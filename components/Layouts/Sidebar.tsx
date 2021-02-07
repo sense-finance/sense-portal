@@ -1,0 +1,46 @@
+/** @jsx jsx */
+import { jsx } from 'theme-ui';
+
+type Props = {
+  children: React.ReactNode;
+  sidebar: React.ReactNode;
+  sticky: boolean;
+};
+
+export default function Sidebar({
+  children,
+  sidebar,
+  sticky,
+  ...props
+}: Props) {
+  const stickyProps = { position: 'sticky', top: 0, height: '100%' };
+  return (
+    <div
+      sx={{
+        display: 'flex',
+        flexWrap: 'wrap',
+      }}
+      {...props}
+    >
+      <main
+        sx={{
+          flexGrow: 99999,
+          flexBasis: 0,
+          minWidth: 320,
+        }}
+      >
+        {children}
+      </main>
+      <aside
+        sx={{
+          ...(sticky ? stickyProps : {}),
+          ml: 4,
+          flexGrow: 1,
+          flexBasis: 'sidebar',
+        }}
+      >
+        {sidebar}
+      </aside>
+    </div>
+  );
+}
