@@ -58,15 +58,13 @@ export default class TVChartContainer extends React.PureComponent<any, Props> {
       allow_symbol_change: false,
       symbol: 'AAPL',
       // BEWARE: no trailing slash is expected in feed URL
-      datafeed: new window.Datafeeds.UDFCompatibleDatafeed(
+      datafeed: new (window as any).Datafeeds.UDFCompatibleDatafeed(
         this.props.datafeedUrl
       ),
       interval: this.props.interval,
       container_id: this.props.containerId,
       library_path: this.props.libraryPath,
       loading_screen: { backgroundColor: theme.colors.background },
-
-      locale: getLanguageFromURL() || 'en',
       charts_storage_url: this.props.chartsStorageUrl,
       charts_storage_api_version: this.props.chartsStorageApiVersion,
       client_id: this.props.clientId,
@@ -88,8 +86,8 @@ export default class TVChartContainer extends React.PureComponent<any, Props> {
       },
     };
 
-    const tvWidget = new widget(widgetOptions);
-    this.tvWidget = tvWidget;
+    const tvWidget = new widget(widgetOptions as any);
+    (this as any).tvWidget = tvWidget;
 
     tvWidget.onChartReady(() => {
       tvWidget.headerReady().then(() => {
@@ -113,7 +111,7 @@ export default class TVChartContainer extends React.PureComponent<any, Props> {
 
   componentWillUnmount() {
     if (this.tvWidget !== null) {
-      this.tvWidget.remove();
+      (this as any).tvWidget.remove();
       this.tvWidget = null;
     }
   }

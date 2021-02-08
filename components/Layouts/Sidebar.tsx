@@ -4,13 +4,13 @@ import { jsx } from 'theme-ui';
 type Props = {
   children: React.ReactNode;
   sidebar: React.ReactNode;
-  sticky: boolean;
+  sticky?: boolean;
 };
 
 export default function Sidebar({
   children,
   sidebar,
-  sticky,
+  sticky = false,
   ...props
 }: Props) {
   const stickyProps = { position: 'sticky', top: 0, height: '100%' };
@@ -32,6 +32,7 @@ export default function Sidebar({
         {children}
       </main>
       <aside
+        // @ts-ignore
         sx={{
           ...(sticky ? stickyProps : {}),
           ml: 4,

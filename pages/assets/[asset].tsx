@@ -34,7 +34,6 @@ import {
 import { format } from 'date-fns';
 
 import { SupportedAssets } from '../../lib/constants';
-import { getAllPostIds, getPostData } from '../../lib/posts';
 import PrimaryLayout from '../../components/Layouts/Primary';
 import SidebarLayout from '../../components/Layouts/Sidebar';
 import TokenInput from '../../components/TokenInput';
@@ -195,7 +194,7 @@ export default function Asset({
   );
 }
 
-const baseTabStyles: SxStyleProp = {
+const baseTabStyles = {
   flex: 1,
   appearance: 'none',
   mx: 3,

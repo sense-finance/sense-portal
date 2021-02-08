@@ -100,7 +100,7 @@ const zeros = [
 // ];
 
 const checkoutWidget = {
-  zeros: ({ zero }: { zero: Zero }) =>
+  zeros: ({ zero }: { zero: Zero | null }) =>
     zero ? (
       <Box sx={{ px: 3 }}>
         <h3 sx={{ textAlign: 'center' }}>
@@ -130,19 +130,19 @@ const checkoutWidget = {
       </Box>
     ),
 
-  claims: ({ claims }) =>
-    claims ? (
+  claims: ({ claim }) =>
+    claim ? (
       <Box>
         <h3>
-          {claims.asset} Claim expiring{' '}
-          <time dateTime={claims.expiration.toLocaleDateString()}>
-            {format(claims.expiration, 'LLLL d, yyyy')}
+          {claim.asset} Claim expiring{' '}
+          <time dateTime={claim.expiration.toLocaleDateString()}>
+            {format(claim.expiration, 'LLLL d, yyyy')}
           </time>
         </h3>
         <Box>
           <TokenInput
             onChange={console.log}
-            placeholder={`0.00 ${claims.asset}`}
+            placeholder={`0.00 ${claim.asset}`}
           />
         </Box>
 
@@ -154,8 +154,8 @@ const checkoutWidget = {
       </Box>
     ),
 
-  pools: ({ pools }) =>
-    pools ? (
+  pools: ({ pool }) =>
+    pool ? (
       <Box>
         <h3>selected pool</h3>
 
@@ -190,7 +190,11 @@ export default function Home(): React.ReactNode {
                     height: 'checkout',
                   }}
                 >
-                  {checkoutWidget[page]({ zero: zeroInCart })}
+                  {checkoutWidget[page]({
+                    zero: zeroInCart,
+                    claim: null,
+                    pool: null,
+                  })}
                 </Card>
               </Stack>
             </section>

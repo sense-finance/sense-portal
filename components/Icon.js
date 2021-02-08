@@ -1,23 +1,15 @@
 import { Box, useThemeUI } from 'theme-ui';
 
-type Props = {
-  name: string;
-  size?: number | string;
-  color?: string;
-  role?: string;
-  focusable?: string;
-  sx: any;
-};
-
 export default function Icon({
   name,
-  size = 3,
+  size = null,
   color = 'currentColor',
   role = 'presentation',
   focusable = 'false',
   sx = {},
   ...rest
 }) {
+  if (!size) size = 3;
   const { theme } = useThemeUI();
   const icons = { ...theme.icons };
 

@@ -15,9 +15,7 @@ type Props = {
 
 export default function FixedIncomeTable({ onSelect, zeros, ...props }: Props) {
   return (
-    <table
-      sx={{ m: 0, textAlign: 'center', m: 'auto', borderCollapse: 'collapse' }}
-    >
+    <table sx={{ textAlign: 'center', m: 'auto', borderCollapse: 'collapse' }}>
       <tr>
         <th sx={{ width: 6 }}>Yield Type</th>
         <th sx={{ width: 7 }}>Expiration</th>

@@ -88,12 +88,6 @@ const AccountSelect = (props) => {
       setChainIdError('network mismatch');
   }, [chainId, error]);
 
-  // FIXME there must be a more direct way to get web3-react & maker to talk to each other
-  //   syncMakerAccount(
-  //     library,
-  //     w3rAddress,
-  //     chainId !== undefined && chainIdToNetworkName(chainId) !== getNetwork()
-  //   );
   const [pending, txs] = useTransactionStore((state) => [
     state.transactions.findIndex((tx) => tx.status === 'pending') > -1,
     state.transactions,
@@ -112,7 +106,9 @@ const AccountSelect = (props) => {
   const bpi = useBreakpointIndex();
 
   useEffect(() => {
-    setAccount({ address: w3rAddress, name: accountName });
+    if (w3rAddress && accountName) {
+      setAccount({ address: w3rAddress, name: accountName });
+    }
   }, [w3rAddress]);
 
   const walletOptions = connectors.map(([name, connector]) => (

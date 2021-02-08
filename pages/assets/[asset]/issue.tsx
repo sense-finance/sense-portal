@@ -6,8 +6,8 @@ import { Stack } from 'raam';
 import { GetStaticProps, GetStaticPaths } from 'next';
 
 import { SupportedAssets } from '../../../lib/constants';
-import { getAllPostIds, getPostData } from '../../../lib/posts';
-import Date from '../../../components/Date';
+// import { getAllPostIds, getPostData } from '../../../lib/posts';
+// import Date from '../../../components/Date';
 import PrimaryLayout from '../../../components/Layouts/Primary';
 
 export default function Asset({

@@ -13,14 +13,10 @@ type Props = {
   zeros: Zero[];
 };
 
-export default function FixedIncomeTable({
-  onSelect,
-  zeros,
-  ...props
-}: Props): React.ReactNode {
+export default function FixedIncomeTable({ onSelect, zeros, ...props }: Props) {
   return (
     <table
-      sx={{ m: 0, textAlign: 'center', m: 'auto', borderCollapse: 'collapse' }}
+      sx={{ textAlign: 'center', m: 'auto', borderCollapse: 'collapse' }}
       {...props}
     >
       <tr>
