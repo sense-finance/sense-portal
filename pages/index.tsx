@@ -37,9 +37,9 @@ export default function Home(): React.ReactNode {
                     px: [3, 'inherit'],
                   }}
                 >
-                  A decentralized protocol which converts a yield bearing asset
-                  into a zero-coupon bond and a yield-only instrument, thereby
-                  allowing fixed rate lending and borrowing
+                  A decentralized protocol for converting a yield bearing asset
+                  into a zero-coupon bond and a yield-only instrument, allowing
+                  fixed rate lending and borrowing
                 </Text>
               </Stack>
             </Container>
