@@ -1,6 +1,6 @@
 /** @jsx jsx */
 import { Flex, Box, jsx } from 'theme-ui';
-import { Fragment, useMemo, useState, useLayoutEffect } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { useTable, useSortBy, useGroupBy, useExpanded } from 'react-table';
 import { Inline } from 'raam';
 import { format } from 'date-fns';
@@ -57,6 +57,21 @@ function bigNumMedian(values: string[]) {
   return min.plus(max).dividedBy(2).toFormat(2);
 }
 
+function assetNames(values: string[]) {
+  const nums: Bignumber[] = values.map(
+    (value) => new Bignumber(value.replace('$', '').replace(',', ''))
+  );
+  let min = nums[0] || 0;
+  let max = nums[0] || 0;
+
+  nums.forEach((value) => {
+    min = min.gt(value) ? value : min;
+    max = max.lt(value) ? value : max;
+  });
+
+  return min.plus(max).dividedBy(2).toFormat(2);
+}
+
 export default function Table({
   data,
   onSelect,
@@ -69,8 +84,14 @@ export default function Table({
       {
         Header: 'Asset',
         accessor: 'asset',
-        aggregate: 'uniqueCount',
-        Aggregated: ({ value }) => `${value} Yield Types`,
+        aggregate: (values) => values,
+        Aggregated: ({ value: assets }) => (
+          <Box>
+            {assets.slice(0, 4).map((asset, i) => (
+              <Icon name={asset} size={'coinSmall'} sx={{ mr: 2 }} key={i} />
+            ))}
+          </Box>
+        ),
       },
       {
         Header: 'Expiration',
@@ -113,6 +134,7 @@ export default function Table({
             desc: false,
           },
         ],
+        groupBy: ['asset'],
       },
     },
     useGroupBy,
@@ -128,10 +150,6 @@ export default function Table({
   const expirationHeader = headerGroups[0].headers.find(
     (header) => header.id === 'Expiration'
   );
-
-  useLayoutEffect(() => {
-    assetHeader.toggleGroupBy();
-  }, []);
 
   // bool: is the table currently grouped by asset?
   const groupedByAsset = groupBy[0] === 'asset';

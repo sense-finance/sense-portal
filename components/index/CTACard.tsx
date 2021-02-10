@@ -26,7 +26,6 @@ export default function CTACard({
           fontWeight: '400',
         }}
         href={href}
-        target="_blank"
         variant="nostyle"
       >
         <Box
