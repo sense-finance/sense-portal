@@ -3,6 +3,7 @@ import Head from 'next/head';
 import { SWRConfig } from 'swr';
 import { ThemeProvider, Flex } from 'theme-ui';
 import { Web3ReactProvider } from '@web3-react/core';
+import { Global } from '@emotion/core';
 
 import '@reach/listbox/styles.css';
 import '@reach/dialog/styles.css';
@@ -27,12 +28,7 @@ export default function App({ Component, pageProps }: AppProps) {
           src="/static/datafeeds/udf/dist/bundle.js"
         />
       </Head>
-      {/* <Head>
-        <meta
-          name="description"
-          content="MakerDAO stakeholders use the Voting Portal to vote on the blockchain. Voting occurs frequently, requiring an active, well-informed governance community."
-        />
-      </Head> */}
+
       <ThemeProvider theme={theme}>
         <SWRConfig
           value={{
@@ -40,6 +36,14 @@ export default function App({ Component, pageProps }: AppProps) {
             fetcher: (url) => fetchJson(url),
           }}
         >
+          <Global
+            styles={{
+              '*': {
+                WebkitFontSmoothing: 'antialiased',
+                MozOsxFontSmoothing: 'grayscale',
+              },
+            }}
+          />
           <Web3ReactProvider getLibrary={getLibrary}>
             <Flex
               sx={{

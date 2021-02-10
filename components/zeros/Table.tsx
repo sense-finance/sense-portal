@@ -23,19 +23,23 @@ export function dateRange(values: string[]) {
   return `${min.toLocaleDateString()} - ${max.toLocaleDateString()}`;
 }
 
-export function pctRange(values: string[]) {
-  const nums: Bignumber[] = values.map(
-    (value) => new Bignumber(value.replace('%', '').replace(',', ''))
-  );
-  let min = nums[0] || 0;
-  let max = nums[0] || 0;
+export function pctRange(zeros) {
+  console.log(zeros, 'zeros');
+  return (values: string[], aggValues) => {
+    console.log(aggValues, 'aggValues');
+    const nums: Bignumber[] = values.map(
+      (value) => new Bignumber(value.replace('%', '').replace(',', ''))
+    );
+    let min = nums[0] || 0;
+    let max = nums[0] || 0;
 
-  nums.forEach((value) => {
-    min = min.gt(value) ? value : min;
-    max = max.lt(value) ? value : max;
-  });
+    nums.forEach((value) => {
+      min = min.gt(value) ? value : min;
+      max = max.lt(value) ? value : max;
+    });
 
-  return `${min.toFormat(2)}% - ${max.toFormat()}%`;
+    return `${min.toFormat(2)}% - ${max.toFormat()}%`;
+  };
 }
 
 function bigNumMedian(values: string[]) {
@@ -76,7 +80,7 @@ export default function Table({
       {
         Header: 'APY',
         accessor: (d) => `${new Bignumber(d.apy).toFormat(2)}%`,
-        aggregate: pctRange,
+        aggregate: pctRange(data),
       },
       {
         Header: '+/- 2% Depth',
@@ -87,6 +91,8 @@ export default function Table({
     ],
     []
   );
+
+  // TVL? Price?
 
   const {
     getTableProps,

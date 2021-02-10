@@ -6,8 +6,8 @@ import Head from 'next/head';
 import Table from '../components/zeros/Table';
 import { fadeIn } from '../lib/keyframes';
 import Cart from '../components/zeros/Cart';
-import SidebarLayout from '../components/Layouts/Sidebar';
-import PrimaryLayout from '../components/Layouts/Primary';
+import SidebarLayout from '../components/layouts/Sidebar';
+import PrimaryLayout from '../components/layouts/Primary';
 import useZerosStore from '../stores/zeros';
 
 export default function Zeros() {
@@ -41,7 +41,10 @@ export default function Zeros() {
   );
 
   return (
-    <PrimaryLayout fade={false}>
+    <PrimaryLayout
+      fade={false}
+      sx={{ maxWidth: [null, null, null, 'page', 'dashboard'] }}
+    >
       <Head>
         <title>Zeros</title>
       </Head>

@@ -18,7 +18,7 @@ export default function PrimaryLayout({
   ...props
 }: React.PropsWithChildren<Props>) {
   return (
-    <div {...props}>
+    <div>
       {/* Header */}
       <Header />
 
@@ -31,6 +31,7 @@ export default function PrimaryLayout({
           minHeight: '100vh',
           animation: fade ? `${fadeIn} 350ms ease` : undefined,
         }}
+        {...props}
       >
         <Box
           as="main"

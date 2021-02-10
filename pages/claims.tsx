@@ -3,7 +3,7 @@ import Head from 'next/head';
 import { useRouter } from 'next/router';
 
 import { fadeIn } from '../lib/keyframes';
-import PrimaryLayout from '../components/Layouts/Primary';
+import PrimaryLayout from '../components/layouts/Primary';
 
 export default function Claims() {
   const {
@@ -11,7 +11,7 @@ export default function Claims() {
   } = useRouter();
 
   return (
-    <PrimaryLayout>
+    <PrimaryLayout sx={{ maxWidth: [null, null, null, 'page', 'dashboard'] }}>
       <Head>
         <title>Claims</title>
       </Head>
