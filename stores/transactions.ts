@@ -50,6 +50,7 @@ const useTransactionsStore = create<Store>((set, get) => ({
       ]),
     });
   },
+
   setMessage: (txId, message) => {
     set(({ transactions }) => {
       const transactionIndex = transactions.findIndex((tx) => tx.id === txId);

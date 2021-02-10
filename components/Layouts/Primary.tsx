@@ -52,7 +52,7 @@ export default function PrimaryLayout({
           }}
         >
           <NavLink
-            href="/terms"
+            href="/"
             target="_blank"
             variant="footer"
             p={1}
@@ -61,7 +61,7 @@ export default function PrimaryLayout({
             Terms
           </NavLink>
           <NavLink
-            href="https://makerdao.com/en/privacy/"
+            href="/"
             target="_blank"
             variant="footer"
             p={2}
@@ -70,7 +70,7 @@ export default function PrimaryLayout({
             Privacy Policy
           </NavLink>
           <NavLink
-            href="https://makerdao.statuspage.io/"
+            href="/"
             target="_blank"
             variant="footer"
             p={2}

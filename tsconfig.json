@@ -21,6 +21,7 @@
     "**/*.ts",
     "**/*.tsx",
     "next.config.js",
-    "lib/theme.js"
+    "lib/theme.js",
+    "components/Icon.js"
   ]
 }

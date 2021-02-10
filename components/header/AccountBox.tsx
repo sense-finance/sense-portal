@@ -24,7 +24,7 @@ const AccountBox = ({ address, accountName, change }: Props): JSX.Element => {
       sx={{
         flexDirection: 'column',
         border: '1px solid',
-        borderColor: 'secondaryMuted',
+        borderColor: 'muted',
         borderRadius: 'medium',
       }}
     >
@@ -64,7 +64,7 @@ const AccountBox = ({ address, accountName, change }: Props): JSX.Element => {
           flexDirection: 'row',
           alignItems: 'stretch',
           borderTop: '1px solid',
-          borderTopColor: 'secondaryMuted',
+          borderTopColor: 'muted',
           variant: 'text.smallText',
           color: 'textSecondary',
         }}
@@ -101,7 +101,7 @@ const AccountBox = ({ address, accountName, change }: Props): JSX.Element => {
             justifyContent: 'center',
             alignItems: 'center',
             borderLeft: '1px solid',
-            borderLeftColor: 'secondaryMuted',
+            borderLeftColor: 'muted',
             color: 'accentBlue',
             p: 2,
             flex: 1,

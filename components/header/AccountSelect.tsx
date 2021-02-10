@@ -259,7 +259,7 @@ const ConnectWalletButton = ({ openModal, address, pending, ...props }) => (
       alignSelf: 'flex-end',
       '&:hover': {
         color: 'text',
-        borderColor: 'onSecondary',
+        borderColor: 'muted',
         backgroundColor: 'darken',
       },
     }}

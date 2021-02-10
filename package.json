@@ -8,6 +8,7 @@
     "start": "next start"
   },
   "dependencies": {
+    "@material-ui/core": "^4.11.3",
     "@metamask/jazzicon": "^2.0.0",
     "@reach/dialog": "^0.13.0",
     "@reach/listbox": "^0.13.0",
@@ -30,7 +31,8 @@
     "raam": "^0.2.3",
     "react": "16.13.1",
     "react-dom": "16.13.1",
-    "recharts": "^2.0.4",
+    "react-table": "^7.6.3",
+    "recharts": "^2.0.6",
     "remark": "^12.0.0",
     "remark-html": "^12.0.0",
     "swr": "^0.4.1",

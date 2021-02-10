@@ -42,34 +42,74 @@ export default function Header(props): JSX.Element {
       }}
       {...props}
     >
-      <Link href={{ pathname: '/' }}>
-        <IconButton aria-label="Sense home">
-          {/* <Icon name="sense_circle" size={4} /> */}
-          <h2>Sense</h2>
-        </IconButton>
-      </Link>
-
       <Flex sx={{ flexDirection: 'row', alignItems: 'center' }}>
-        {/* <Link href={{ pathname: "/polling" }} passHref>
+        <Link href={{ pathname: '/' }}>
+          {/* <IconButton aria-label="Sense home"> */}
+          {/* <Icon name="sense_circle" size={4} /> */}
+          <h3 sx={{ m: 0 }}>Sense</h3>
+          {/* </IconButton> */}
+        </Link>
+
+        <Link href={{ pathname: '/zeros' }} passHref>
           <NavLink
             p={0}
             sx={{
-              display: ["none", "block"],
-              ml: [0, 4, "auto"],
-              color: router?.asPath?.startsWith("/polling")
-                ? "primary"
+              display: ['none', 'block'],
+              ml: 5,
+              color: router?.asPath?.startsWith('/zeros')
+                ? 'primary'
                 : undefined,
             }}
           >
-            Polling
+            Earn
           </NavLink>
-        </Link> */}
+        </Link>
 
-        {/* 
-        {bpi > 1 && account && router.pathname.includes("polling") && (
-          <BallotStatus mr={3} />
-        )} */}
+        <Link href={{ pathname: '/claims' }} passHref>
+          <NavLink
+            p={0}
+            sx={{
+              ml: 5,
+              display: ['none', 'block'],
+              color: router?.asPath?.startsWith('/claims')
+                ? 'primary'
+                : undefined,
+            }}
+          >
+            Speculate
+          </NavLink>
+        </Link>
 
+        <Link href={{ pathname: '/pool' }} passHref>
+          <NavLink
+            p={0}
+            sx={{
+              ml: 5,
+              display: ['none', 'block'],
+              color: router?.asPath?.startsWith('/pool')
+                ? 'primary'
+                : undefined,
+            }}
+          >
+            Pool
+          </NavLink>
+        </Link>
+
+        <Link href={{ pathname: '/faq' }} passHref>
+          <NavLink
+            p={0}
+            sx={{
+              ml: 5,
+              display: ['none', 'block'],
+              color: router?.asPath?.startsWith('/faq') ? 'primary' : undefined,
+            }}
+          >
+            FAQ
+          </NavLink>
+        </Link>
+      </Flex>
+
+      <Flex sx={{ flexDirection: 'row', alignItems: 'center' }}>
         <AccountSelect sx={{ ml: ['auto', 3, 0] }} />
 
         {bpi === 0 && (

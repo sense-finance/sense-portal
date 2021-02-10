@@ -36,6 +36,7 @@ export default function Sidebar({
         sx={{
           ...(sticky ? stickyProps : {}),
           ml: 4,
+          pt: 4,
           flexGrow: 1,
           flexBasis: 'sidebar',
         }}
