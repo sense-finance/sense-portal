@@ -41,7 +41,6 @@ export default forwardRef<HTMLInputElement, Props>(
         return;
       }
 
-      console.log(newValueStr, 'newValueStr');
       onChange(newValue);
       setCurrentValueStr(newValueStr);
     }

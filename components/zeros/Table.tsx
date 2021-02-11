@@ -24,9 +24,7 @@ export function dateRange(values: string[]) {
 }
 
 export function pctRange(zeros) {
-  console.log(zeros, 'zeros');
   return (values: string[], aggValues) => {
-    console.log(aggValues, 'aggValues');
     const nums: Bignumber[] = values.map(
       (value) => new Bignumber(value.replace('%', '').replace(',', ''))
     );
