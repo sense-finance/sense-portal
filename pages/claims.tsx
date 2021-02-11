@@ -3,7 +3,7 @@ import { Box, Text, jsx } from 'theme-ui';
 import Head from 'next/head';
 
 import { fadeIn } from '../lib/keyframes';
-import PrimaryLayout from '../components/layouts/Primary';
+import PrimaryLayout from '../components/Layouts/Primary';
 
 export default function Claims() {
   return (

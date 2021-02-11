@@ -3,7 +3,7 @@ import { jsx } from 'theme-ui';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 
-import PrimaryLayout from '../../components/layouts/Primary';
+import PrimaryLayout from '../../components/Layouts/Primary';
 
 export default function Position() {
   const {
