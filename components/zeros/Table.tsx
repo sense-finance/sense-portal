@@ -317,7 +317,8 @@ export default function Table({ data, onSelect, selectedZero, ...props }) {
                           }}
                           sx={{
                             ...borders,
-                            p: `${theme.sizes[3]}px !important`,
+                            px: `${theme.sizes[3]}px !important`,
+                            py: `${theme.sizes[4]}px !important`,
                           }}
                           key={index}
                         >
