@@ -1,7 +1,14 @@
 /** @jsx jsx */
-import { Flex, Box, jsx } from 'theme-ui';
+import { Flex, Box, Text, IconButton, jsx } from 'theme-ui';
 import { Fragment, useMemo, useState } from 'react';
 import { useTable, useSortBy, useGroupBy, useExpanded } from 'react-table';
+import {
+  ListboxInput,
+  ListboxOption,
+  ListboxButton,
+  ListboxPopover,
+  ListboxList,
+} from '@reach/listbox';
 import { Inline } from 'raam';
 import { format } from 'date-fns';
 import Bignumber from 'bignumber.js';
@@ -70,13 +77,7 @@ function assetNames(values: string[]) {
   return min.plus(max).dividedBy(2).toFormat(2);
 }
 
-export default function Table({
-  data,
-  onSelect,
-  setScrollPosition,
-  selectedZero,
-  ...props
-}) {
+export default function Table({ data, onSelect, selectedZero, ...props }) {
   const columns = useMemo(
     () => [
       {
@@ -156,85 +157,69 @@ export default function Table({
 
   return (
     <>
-      <Flex sx={{ justifyContent: 'space-evenly', mb: 4 }}>
-        <span
-          title={'Toggle sortBy'}
-          onClick={() => {
-            if (expirationHeader.isGrouped) expirationHeader.toggleGroupBy();
-            assetHeader.toggleGroupBy();
-          }}
-          sx={{
-            cursor: 'pointer',
-            textTransform: 'uppercase',
-            p: 2,
-            fontSize: 2,
-            fontWeight: 'bold',
-            borderRadius: 'small',
-            color: assetHeader.isGrouped ? 'background' : 'text',
-            backgroundColor: assetHeader.isGrouped ? 'accent' : 'background',
-            '&:hover': {
-              backgroundColor: assetHeader.isGrouped ? undefined : 'highlight',
-            },
+      <Flex sx={{ justifyContent: 'flex-start', mb: 2 }}>
+        <ListboxInput
+          defaultValue="assetType"
+          onChange={(value) => {
+            if (value === 'assetType') {
+              if (expirationHeader.isGrouped) expirationHeader.toggleGroupBy();
+              if (!assetHeader.isGrouped) assetHeader.toggleGroupBy();
+            }
+            if (value === 'expiration') {
+              if (assetHeader.isGrouped) assetHeader.toggleGroupBy();
+              if (!expirationHeader.isGrouped) expirationHeader.toggleGroupBy();
+            }
           }}
         >
-          group by asset
-        </span>
-
-        <span
-          title={'Toggle sortBy'}
-          onClick={() => {
-            if (assetHeader.isGrouped) assetHeader.toggleGroupBy();
-            expirationHeader.toggleGroupBy();
-          }}
-          sx={{
-            cursor: 'pointer',
-            textTransform: 'uppercase',
-            p: 2,
-            fontSize: 2,
-            fontWeight: 'bold',
-            borderRadius: 'small',
-            color: expirationHeader.isGrouped ? 'background' : 'text',
-            backgroundColor: expirationHeader.isGrouped
-              ? 'accent'
-              : 'background',
-            // @ts-ignore
-            '&:hover': {
-              backgroundColor: !expirationHeader.isGrouped && 'highlight',
-            },
-          }}
-        >
-          group by expiration
-        </span>
+          {({ value, valueLabel, isExpanded }) => (
+            <>
+              <ListboxButton
+                arrow
+                sx={{
+                  py: 2,
+                  px: 3,
+                  borderRadius: 'medium',
+                  color: 'primary',
+                  borderColor: 'primary',
+                  fontSize: 1,
+                  fontWeight: 'bold',
+                }}
+              >
+                <span
+                  data-value={value}
+                  sx={{
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  Group By: {valueLabel}
+                </span>
+              </ListboxButton>
+              <ListboxPopover>
+                <ListboxList
+                  sx={{
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  <ListboxOption value="assetType">Asset Type</ListboxOption>
+                  <ListboxOption value="expiration">Expiration</ListboxOption>
+                </ListboxList>
+              </ListboxPopover>
+            </>
+          )}
+        </ListboxInput>
       </Flex>
 
       <table {...getTableProps()} sx={{ variant: 'table' }} {...props}>
         <thead>
           {headerGroups.map((headerGroup, i) => (
-            <tr {...headerGroup.getHeaderGroupProps()} key={i}>
+            <tr
+              {...headerGroup.getHeaderGroupProps()}
+              key={headerGroup.headers.map((header) => header.id).join('-')}
+            >
               {headerGroup.headers.map((column) => (
                 // Add the sorting props to control sorting. For this example
                 // we can add them into the header props
-                <th
-                  {...column.getHeaderProps(column.getSortByToggleProps())}
-                  sx={{ p: `${theme.sizes[3]}px !important` }}
-                  key={i}
-                >
-                  <Inline gap={2}>
-                    {column.render('Header')}
-                    {/* Add a sort direction indicator */}
-                    <Flex>
-                      {column.isSorted ? (
-                        column.isSortedDesc ? (
-                          <Icon name={'chevron_up'} />
-                        ) : (
-                          <Icon name={'chevron_down'} />
-                        )
-                      ) : (
-                        ''
-                      )}
-                    </Flex>
-                  </Inline>
-                </th>
+                <th {...column.getHeaderProps()} key={i}></th>
               ))}
             </tr>
           ))}
@@ -243,82 +228,205 @@ export default function Table({
           {rows.map((row, i) => {
             prepareRow(row);
 
-            const highlightRow =
+            const selectedRow =
+              row.original?.slug && selectedZero?.slug === row.original.slug;
+
+            const chartHoveredRow =
               row.original?.slug &&
-              (selectedZero?.slug === row.original.slug ||
-                chartHoveredZero?.slug === row.original.slug);
+              chartHoveredZero?.slug === row.original.slug;
+
+            const rowProps = row.getRowProps();
+            delete rowProps.role;
+
+            if (row.canExpand) {
+              return (
+                <Fragment {...rowProps} key={i}>
+                  <tr
+                    {...row.getToggleRowExpandedProps()}
+                    sx={{
+                      alignItems: 'center',
+                      cursor: !row.isExpanded && 'pointer',
+                      transition: 'background-color 0.15s',
+                      '&:hover': {
+                        backgroundColor: !row.isExpanded && 'highlight',
+                      },
+                      '&:active': {
+                        backgroundColor: !row.isExpanded && 'highlightActive',
+                      },
+                    }}
+                  >
+                    {row.cells.map((cell, index) => {
+                      let Cell = () => <div />;
+
+                      if (cell.isGrouped) {
+                        // If it's a grouped cell, add an expander and row count
+                        Cell = () => (
+                          <Flex sx={{ alignItems: 'center', fontSize: 4 }}>
+                            <Icon
+                              name={row.values.asset}
+                              size={4}
+                              sx={{ mr: 2 }}
+                            />
+                            {cell.render('Cell')} ({row.subRows.length})
+                          </Flex>
+                        );
+                      } else if (cell.isAggregated && !row.isExpanded) {
+                        Cell = () => (
+                          <Flex sx={{ flexDirection: 'column' }}>
+                            <Text
+                              sx={{
+                                mb: 2,
+                                textTransform: 'uppercase',
+                                fontSize: 1,
+                              }}
+                            >
+                              {cell.column.Header}
+                            </Text>
+                            <Text sx={{ fontWeight: 'semiBold' }}>
+                              {cell.render('Aggregated')}
+                            </Text>
+                          </Flex>
+                        );
+                      }
+
+                      let borders = {};
+                      if (index === 0) {
+                        borders = {
+                          ...borders,
+                          borderBottomLeftRadius: `${theme.radii.medium}px !important`,
+                          borderTopLeftRadius: `${theme.radii.medium}px !important`,
+                        };
+                      }
+                      if (index === row.cells.length - 1) {
+                        borders = {
+                          ...borders,
+                          borderBottomRightRadius: `${theme.radii.medium}px !important`,
+                          borderTopRightRadius: `${theme.radii.medium}px !important`,
+                        };
+                      }
+
+                      return (
+                        <td
+                          {...cell.getCellProps()}
+                          style={{
+                            background: cell.isGrouped
+                              ? 'muted'
+                              : cell.isAggregated
+                              ? 'muted'
+                              : undefined,
+                          }}
+                          sx={{
+                            ...borders,
+                            p: `${theme.sizes[3]}px !important`,
+                          }}
+                          key={index}
+                        >
+                          <Cell />
+                        </td>
+                      );
+                    })}
+                    <td>
+                      <Box sx={{ color: 'muted', alignItems: 'center' }}>
+                        {row.isExpanded ? (
+                          <Icon
+                            name={'chevron_down'}
+                            size={4}
+                            sx={{
+                              opacity: '75%',
+                            }}
+                          />
+                        ) : (
+                          <Icon
+                            name={'chevron_up'}
+                            size={4}
+                            sx={{
+                              transform: 'rotate(90deg)',
+                              opacity: '75%',
+                            }}
+                          />
+                        )}
+                      </Box>
+                    </td>
+                  </tr>
+
+                  {row.isExpanded && row.values?.asset && groupedByAsset ? (
+                    <tr>
+                      <td />
+                      <td colSpan={visibleColumns.length - 1} sx={{ p: 0 }}>
+                        <Box sx={{ width: '85%' }}>
+                          <h4>{row.values.asset} Yield Curve</h4>
+                          <YieldCurve
+                            mt={5}
+                            mb={5}
+                            ml={5}
+                            mr={5}
+                            onActiveZeroChange={setChartHoveredZero}
+                            zeroAssetGroup={data.filter(
+                              (zero) => zero.asset === row.values.asset
+                            )}
+                          />
+                        </Box>
+                      </td>
+                    </tr>
+                  ) : null}
+                </Fragment>
+              );
+            }
 
             return (
-              <Fragment {...row.getRowProps()} key={i}>
+              <Fragment {...rowProps} key={i}>
                 <tr
                   sx={{
-                    // @ts-ignore
-                    cursor: !row.canExpand && 'pointer',
-                    backgroundColor: highlightRow && 'highlight',
-                    // @ts-ignore
+                    cursor: 'pointer',
+                    backgroundColor:
+                      (chartHoveredRow || selectedRow) && 'highlight',
+                    fontWeight: selectedRow && 'bold',
+                    transition: 'color 0.05s ease, font-weight 0.05s ease',
                     '&:hover': {
-                      backgroundColor: !row.canExpand && 'highlight',
+                      backgroundColor: 'highlight',
+                    },
+                    '&:active': {
+                      backgroundColor: 'highlightActive',
                     },
                   }}
                   onClick={() => {
-                    if (!row.canExpand) {
-                      onSelect(row.original);
-                      // capture the scroll position when linking to a zero page so that we can get back
-                      // to the same spot in the table
-                      setScrollPosition(window.scrollY);
-                    }
+                    onSelect(row.original);
                   }}
                 >
                   {row.cells.map((cell, index) => {
                     let Cell = () => <div />;
 
-                    if (cell.isGrouped) {
-                      // If it's a grouped cell, add an expander and row count
-                      Cell = () => (
-                        <Flex sx={{ alignItems: 'center' }}>
-                          <span
-                            {...row.getToggleRowExpandedProps()}
-                            sx={{ alignItems: 'center', display: 'flex' }}
-                          >
-                            {row.isExpanded ? (
-                              <Icon
-                                name={'arrow_down'}
-                                sx={{ mr: 2, opacity: '75%' }}
-                              />
-                            ) : (
-                              <Icon
-                                name={'arrow_down'}
-                                sx={{
-                                  transform: 'rotate(270deg)',
-                                  opacity: '75%',
-                                  mr: 2,
-                                }}
-                              />
-                            )}
-                          </span>{' '}
-                          <Icon
-                            name={row.values.asset}
-                            size={'coinSmall'}
-                            sx={{ mr: 2 }}
-                          />
-                          {cell.render('Cell')} ({row.subRows.length})
-                        </Flex>
-                      );
-                    } else if (cell.isAggregated) {
+                    if (cell.isAggregated) {
                       Cell = () => cell.render('Aggregated');
                     } else if (!cell.isPlaceholder) {
                       Cell = () =>
-                        index === 0 || (index === 1 && groupedByExpiration) ? ( // Otherwise, just render the regular cell // For cells with repeated values, render null
-                          <Flex>
-                            <Icon
-                              name={row.values.asset}
-                              size={'coinSmall'}
-                              mr={2}
-                            />
-                            {cell.render('Cell')}
+                        index === 1 && groupedByExpiration ? ( // Otherwise, just render the regular cell // For cells with repeated values, render null
+                          <Flex sx={{ flexDirection: 'column' }}>
+                            <Text sx={{ mb: 2 }}>{cell.column.Header}</Text>
+                            <Flex>
+                              <Icon
+                                name={row.values.asset}
+                                size={'coinSmall'}
+                                mr={2}
+                              />
+                              {cell.render('Cell')}
+                            </Flex>
                           </Flex>
                         ) : (
-                          cell.render('Cell')
+                          <Flex sx={{ flexDirection: 'column' }}>
+                            <Text
+                              sx={{
+                                mb: 2,
+                                textTransform: 'uppercase',
+                                fontSize: 1,
+                              }}
+                            >
+                              {cell.column.Header}
+                            </Text>
+                            <Text sx={{ fontWeight: 'semiBold' }}>
+                              {cell.render('Cell')}
+                            </Text>
+                          </Flex>
                         );
                     }
 
@@ -359,27 +467,6 @@ export default function Table({
                     );
                   })}
                 </tr>
-
-                {row.isExpanded && row.values?.asset && groupedByAsset ? (
-                  <tr>
-                    <td />
-                    <td colSpan={visibleColumns.length - 1} sx={{ p: 0 }}>
-                      <Box sx={{ width: '85%' }}>
-                        <h4>{row.values.asset} Yield Curve</h4>
-                        <YieldCurve
-                          mt={5}
-                          mb={5}
-                          ml={5}
-                          mr={5}
-                          onActiveZeroChange={setChartHoveredZero}
-                          zeroAssetGroup={data.filter(
-                            (zero) => zero.asset === row.values.asset
-                          )}
-                        />
-                      </Box>
-                    </td>
-                  </tr>
-                ) : null}
               </Fragment>
             );
           })}

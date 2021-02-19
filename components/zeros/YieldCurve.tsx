@@ -81,7 +81,7 @@ export default function YieldCurve({
             dataKey="expirationTs"
             tickFormatter={(timestamp) => format(timestamp, 'LLLL d, yyyy')}
             type="number"
-            domain={['auto', 'auto']}
+            domain={['dataMin', 'dataMax']}
             scale="time"
           />
           {/* <YAxis /> */}

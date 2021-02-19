@@ -32,9 +32,11 @@ export default function CTACard({
           sx={{
             px: 4,
             py: 3,
+            width: 'ctaCard',
             border: '2px solid',
             borderColor: '#D4D9E180',
             borderRadius: 'medium',
+            transition: 'color 0.15s ease, border-color 0.15s ease',
           }}
           {...props}
         >

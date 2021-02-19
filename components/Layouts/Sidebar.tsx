@@ -26,7 +26,7 @@ export default function Sidebar({
         sx={{
           flexGrow: 99999,
           flexBasis: 0,
-          minWidth: 320,
+          minWidth: 600,
         }}
       >
         {children}

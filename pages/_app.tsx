@@ -42,6 +42,9 @@ export default function App({ Component, pageProps }: AppProps) {
                 WebkitFontSmoothing: 'antialiased',
                 MozOsxFontSmoothing: 'grayscale',
               },
+              '[data-reach-listbox-option][aria-selected="true"]': {
+                backgroundColor: `${theme.colors.primary} !important`,
+              },
             }}
           />
           <Web3ReactProvider getLibrary={getLibrary}>

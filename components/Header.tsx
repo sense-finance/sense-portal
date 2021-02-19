@@ -54,7 +54,7 @@ export default function Header(props): JSX.Element {
           <NavLink
             p={0}
             sx={{
-              display: ['none', 'block'],
+              display: ['none', 'none', 'flex'],
               ml: 5,
               color: router?.asPath?.startsWith('/zeros')
                 ? 'primary'
@@ -70,7 +70,7 @@ export default function Header(props): JSX.Element {
             p={0}
             sx={{
               ml: 5,
-              display: ['none', 'block'],
+              display: ['none', 'none', 'flex'],
               color: router?.asPath?.startsWith('/claims')
                 ? 'primary'
                 : undefined,
@@ -85,7 +85,7 @@ export default function Header(props): JSX.Element {
             p={0}
             sx={{
               ml: 5,
-              display: ['none', 'block'],
+              display: ['none', 'none', 'flex'],
               color: router?.asPath?.startsWith('/pool')
                 ? 'primary'
                 : undefined,
@@ -100,7 +100,7 @@ export default function Header(props): JSX.Element {
             p={0}
             sx={{
               ml: 5,
-              display: ['none', 'block'],
+              display: ['none', 'none', 'flex'],
               color: router?.asPath?.startsWith('/faq') ? 'primary' : undefined,
             }}
           >
@@ -112,7 +112,7 @@ export default function Header(props): JSX.Element {
       <Flex sx={{ flexDirection: 'row', alignItems: 'center' }}>
         <AccountSelect sx={{ ml: ['auto', 3, 0] }} />
 
-        {bpi === 0 && (
+        {bpi <= 1 && (
           <IconButton
             aria-label="Show menu"
             ml="3"

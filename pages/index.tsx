@@ -1,6 +1,6 @@
 /** @jsx jsx */
 import { Container, Heading, Text, Flex, Grid, jsx } from 'theme-ui';
-import { Stack } from 'raam';
+import { Stack, Wrap } from 'raam';
 import { alpha } from '@theme-ui/color';
 import { useRouter } from 'next/router';
 
@@ -22,7 +22,7 @@ export default function Home(): React.ReactNode {
         <section>
           <Stack gap={[4, 6]}>
             <Container pt={4} sx={{ maxWidth: 'title', textAlign: 'center' }}>
-              <Stack gap={3}>
+              <Stack gap={5}>
                 <Heading as="h1" sx={{ color: 'text', fontSize: [7, 8] }}>
                   Sense Protocol
                 </Heading>
@@ -37,9 +37,8 @@ export default function Home(): React.ReactNode {
                     px: [3, 'inherit'],
                   }}
                 >
-                  A decentralized protocol for converting a yield bearing asset
-                  into a zero-coupon bond and a yield-only instrument, allowing
-                  fixed rate lending and borrowing
+                  A governance-minimized DeFi protocol for fixed-rate lending
+                  and rate speculation
                 </Text>
               </Stack>
             </Container>
@@ -49,7 +48,7 @@ export default function Home(): React.ReactNode {
         <section>
           <Stack>
             <Heading as="h1">I&apos;m here to...</Heading>
-            <Grid gap={[4, 5]} sx={{ px: [2, 0] }} columns={[1, 3]}>
+            <Wrap>
               <CTACard
                 title="Earn a Fixed Yield"
                 href="/zeros"
@@ -61,7 +60,7 @@ export default function Home(): React.ReactNode {
                   },
                 }}
               >
-                Get a fixed interest rate on your money.
+                Earn a fixed interest rate on my tokens.
               </CTACard>
               <CTACard
                 title="Speculate on DeFi Rates"
@@ -74,10 +73,10 @@ export default function Home(): React.ReactNode {
                   },
                 }}
               >
-                Get leverate on Defi Protocol rates.
+                Get leverage on Defi Protocol rates.
               </CTACard>
               <CTACard
-                title="Earn a Fixed Yield"
+                title="Provide Liquidity"
                 href="/pool"
                 sx={{
                   '&:hover': {
@@ -88,9 +87,9 @@ export default function Home(): React.ReactNode {
                   },
                 }}
               >
-                Make fees on your yield-bearing assets.
+                Make fees on my yield-bearing assets.
               </CTACard>
-            </Grid>
+            </Wrap>
           </Stack>
         </section>
       </Stack>

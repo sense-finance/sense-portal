@@ -41,7 +41,7 @@ const walletButtonStyle: ThemeUICSSObject = {
   cursor: 'pointer',
   p: 3,
   border: '1px solid',
-  borderColor: 'gray',
+  borderColor: 'muted',
   borderRadius: 'medium',
   flexDirection: 'row',
   alignItems: 'center',
@@ -106,10 +106,15 @@ const AccountSelect = (props) => {
   const bpi = useBreakpointIndex();
 
   useEffect(() => {
-    if (w3rAddress && accountName) {
-      setAccount({ address: w3rAddress, name: accountName });
+    if (w3rAddress) {
+      const name = connectors.find(
+        ([, _connector]) => _connector === connector
+      )?.[0];
+      if (name) {
+        setAccount({ address: w3rAddress, name });
+      }
     }
-  }, [w3rAddress]);
+  }, [w3rAddress, connector]);
 
   const walletOptions = connectors.map(([name, connector]) => (
     <Flex
@@ -117,6 +122,7 @@ const AccountSelect = (props) => {
       key={name}
       onClick={() => {
         activate(connector).then(() => {
+          console.log(name, 'name');
           setAccountName(name);
           setChangeWallet(false);
         });
