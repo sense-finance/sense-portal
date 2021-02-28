@@ -1,16 +1,22 @@
 export enum SupportedNetworks {
-  MAINNET = 'mainnet',
-  KOVAN = 'kovan',
-  TESTNET = 'testnet',
+  ETH_MAINNET = 'eth-mainnet',
+  ETH_KOVAN = 'eth-kovan',
+  ETH_TESTCHAIN = 'eth-testchain',
+}
+
+export enum ColorModes {
+  DEFAULT = 'default',
+  DARK = 'dark',
+  DEEP = 'deep',
 }
 
 export enum SupportedAssets {
   cDai = 'cDai',
 }
 
-export const DEFAULT_NETWORK = SupportedNetworks.MAINNET;
+export const DEFAULT_NETWORK = SupportedNetworks.ETH_MAINNET;
 
 export const ETHERSCAN_PREFIXES = {
-  [SupportedNetworks.MAINNET]: '',
-  [SupportedNetworks.KOVAN]: 'kovan.',
+  [SupportedNetworks.ETH_MAINNET]: '',
+  [SupportedNetworks.ETH_KOVAN]: 'kovan.',
 };

@@ -19,14 +19,8 @@ export default function App({ Component, pageProps }: AppProps) {
   return (
     <div>
       <Head>
-        <script
-          type="text/javascript"
-          src="/static/datafeeds/udf/dist/polyfills.js"
-        />
-        <script
-          type="text/javascript"
-          src="/static/datafeeds/udf/dist/bundle.js"
-        />
+        <script type="text/javascript" src="/static/datafeeds/udf/dist/polyfills.js" />
+        <script type="text/javascript" src="/static/datafeeds/udf/dist/bundle.js" />
       </Head>
 
       <ThemeProvider theme={theme}>
@@ -41,9 +35,16 @@ export default function App({ Component, pageProps }: AppProps) {
               '*': {
                 WebkitFontSmoothing: 'antialiased',
                 MozOsxFontSmoothing: 'grayscale',
+                boxSizing: 'border-box',
               },
               '[data-reach-listbox-option][aria-selected="true"]': {
                 backgroundColor: `${theme.colors.primary} !important`,
+              },
+              body: {
+                margin: 0,
+              },
+              img: {
+                maxWidth: '100%',
               },
             }}
           />

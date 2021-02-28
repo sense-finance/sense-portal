@@ -1,15 +1,5 @@
 /** @jsx jsx */
-import {
-  Card,
-  Text,
-  Flex,
-  Button,
-  Box,
-  Divider,
-  Grid,
-  IconButton,
-  jsx,
-} from 'theme-ui';
+import { Card, Text, Flex, Button, Box, Divider, Grid, IconButton, jsx } from 'theme-ui';
 import { useState, useEffect } from 'react';
 import { format } from 'date-fns';
 import { Stack } from 'raam';
@@ -115,43 +105,20 @@ export default function Cart({
         <Stack gap={3}>
           <Flex sx={{ alignItems: 'center', justifyContent: 'flex-start' }}>
             <Flex sx={{ flexDirection: 'column' }}>
-              <Text
-                sx={{
-                  mb: 2,
-                  textTransform: 'uppercase',
-                  fontSize: 1,
-                }}
-              >
-                Expiry
-              </Text>
-              <time
-                dateTime={selectedZero.expiration.toLocaleDateString()}
-                sx={{ fontWeight: 'semiBold' }}
-              >
+              <Text variant="caps">Expiry</Text>
+              <time dateTime={selectedZero.expiration.toLocaleDateString()} sx={{ fontWeight: 'semiBold' }}>
                 {format(selectedZero.expiration, 'LLLL d, yyyy')}
               </time>
             </Flex>
 
             <Flex sx={{ flexDirection: 'column', ml: 4 }}>
-              <Text
-                sx={{
-                  mb: 2,
-                  textTransform: 'uppercase',
-                  fontSize: 1,
-                }}
-              >
-                APY
-              </Text>
+              <Text variant="caps">APY</Text>
               <Text sx={{ fontWeight: 'semiBold' }}>{selectedZero.apy}%</Text>
             </Flex>
           </Flex>
           <Divider sx={{ mx: -4, mt: -1 }} />
 
-          <Swap
-            initialFrom={zeroName}
-            initialTo={selectedZero.asset}
-            initialApy={selectedZero.apy}
-          />
+          <Swap initialFrom={zeroName} initialTo={selectedZero.asset} initialApy={selectedZero.apy} />
 
           <Grid columns={'1fr 1fr'} sx={{ mt: 3 }}>
             <Button>Approve</Button>
@@ -172,9 +139,7 @@ export default function Cart({
       }}
       {...props}
     >
-      <Text sx={{ color: 'onBackground', fontStyle: 'oblique' }}>
-        Selected Zero will appear here
-      </Text>
+      <Text sx={{ color: 'onBackground', fontStyle: 'oblique' }}>Selected Zero will appear here</Text>
     </Card>
   );
 }

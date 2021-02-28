@@ -2,28 +2,16 @@
 import React, { useEffect, useState } from 'react';
 import { useBreakpointIndex } from '@theme-ui/match-media';
 import { Stack } from 'raam';
-import {
-  jsx,
-  Box,
-  Flex,
-  Text,
-  Spinner,
-  Button,
-  Close,
-  ThemeUICSSObject,
-} from 'theme-ui';
+import { jsx, Box, Flex, Text, Spinner, Button, Close, ThemeUICSSObject } from 'theme-ui';
 import { DialogOverlay, DialogContent } from '@reach/dialog';
 
 import { WalletConnectConnector } from '@web3-react/walletconnect-connector';
-import {
-  useWeb3React,
-  Web3ReactProvider,
-  UnsupportedChainIdError,
-} from '@web3-react/core';
+import { useWeb3React, Web3ReactProvider, UnsupportedChainIdError } from '@web3-react/core';
 
 import Icon from '../Icon';
 import { getLibrary, connectors, ConnectorName } from '../../lib/connectors';
 import useEagerConnect from '../../hooks/useEagerConnect';
+import useInactiveListener from '../../hooks/useInactiveListener';
 import { formatAddress } from '../../lib/utils';
 import { chainIdToNetworkName, getNetwork } from '../../lib/network';
 import useTransactionStore from '../../stores/transactions';
@@ -31,11 +19,10 @@ import { fadeIn, slideUp } from '../../lib/keyframes';
 import AccountBox from './AccountBox';
 // import TransactionBox from "./TransactionBox";
 import Jazzicon from '../Jazzicon';
-// import VotingWeight from "./VotingWeight";
-// import NetworkAlertModal from "./NetworkAlertModal";
+import NetworkAlertModal from './NetworkAlertModal';
 import useAccountsStore from '../../stores/accounts';
 
-export type ChainIdError = null | 'network mismatch' | 'unsupported network';
+export type NetworkError = null | 'network mismatch' | 'unsupported network';
 
 const walletButtonStyle: ThemeUICSSObject = {
   cursor: 'pointer',
@@ -63,29 +50,30 @@ const WrappedAccountSelect = (props): JSX.Element => (
 );
 
 const AccountSelect = (props) => {
-  const {
-    library,
-    account: w3rAddress,
-    activate,
-    connector,
-    error,
-    chainId,
-  } = useWeb3React();
+  const { library, account: w3rAddress, activate, connector, error, chainId } = useWeb3React();
   const account = useAccountsStore((state) => state.currentAccount);
   const address = account?.address;
 
   const triedEager = useEagerConnect();
-  const [chainIdError, setChainIdError] = useState<ChainIdError>(null);
+  const [networkError, setNetworkError] = useState<NetworkError>(null);
   const [setAccount, disconnectAccount] = useAccountsStore((state) => [
     state.setAccount,
     state.disconnectAccount,
   ]);
 
+  // when there's no account connected, react to logins (broadly speaking) on the injected provider, if it exists
+  useInactiveListener(!triedEager);
+
   useEffect(() => {
-    if (error instanceof UnsupportedChainIdError)
-      setChainIdError('unsupported network');
-    if (chainId !== undefined && chainIdToNetworkName(chainId) !== getNetwork())
-      setChainIdError('network mismatch');
+    // show the network alert modal if either
+    // 1) this wallet's web3 react connector doesn't support the network the wallet is on
+    if (error instanceof UnsupportedChainIdError) {
+      setNetworkError('unsupported network');
+    }
+    // 2) the network the wallet is on is different from the one the app is on
+    if (chainId !== undefined && chainIdToNetworkName(chainId) !== getNetwork()) {
+      setNetworkError('network mismatch');
+    }
   }, [chainId, error]);
 
   const [pending, txs] = useTransactionStore((state) => [
@@ -98,18 +86,14 @@ const AccountSelect = (props) => {
   const [changeWallet, setChangeWallet] = React.useState(false);
   const [addresses, setAddresses] = React.useState<string[]>([]);
 
-  const [showHwAddressSelector, setShowHwAddressSelector] = React.useState(
-    false
-  );
+  const [showHwAddressSelector, setShowHwAddressSelector] = React.useState(false);
 
   const close = () => setShowDialog(false);
   const bpi = useBreakpointIndex();
 
   useEffect(() => {
     if (w3rAddress) {
-      const name = connectors.find(
-        ([, _connector]) => _connector === connector
-      )?.[0];
+      const name = connectors.find(([, _connector]) => _connector === connector)?.[0];
       if (name) {
         setAccount({ address: w3rAddress, name });
       }
@@ -142,13 +126,8 @@ const AccountSelect = (props) => {
         mb: 3,
       }}
     >
-      <Button
-        variant="textual"
-        color="primary"
-        sx={{ fontSize: 3, px: 0 }}
-        onClick={onClick}
-      >
-        <Icon name="chevron_left" color="primary" size="10px" mr="2" />
+      <Button onClick={onClick}>
+        <Icon name="chevron_left" color="background" size="10px" mr="2" />
         Back
       </Button>
       <Close sx={closeButtonStyle} aria-label="close" onClick={close} />
@@ -157,10 +136,10 @@ const AccountSelect = (props) => {
 
   return (
     <Box>
-      {/* <NetworkAlertModal
-        chainIdError={chainIdError}
-        walletChainName={chainId ? chainIdToNetworkName(chainId) : null}
-      /> */}
+      <NetworkAlertModal
+        networkError={networkError}
+        walletNetworkName={chainId ? chainIdToNetworkName(chainId) : null}
+      />
       <ConnectWalletButton
         openModal={() => setShowDialog(true)}
         address={address}
@@ -210,11 +189,7 @@ const AccountSelect = (props) => {
                 <Text variant="microHeading" color="onBackgroundAlt">
                   {address ? 'Account' : 'Select a Wallet'}
                 </Text>
-                <Close
-                  aria-label="close"
-                  sx={closeButtonStyle}
-                  onClick={close}
-                />
+                <Close aria-label="close" sx={closeButtonStyle} onClick={close} />
               </Flex>
               {address ? (
                 <>
@@ -228,7 +203,6 @@ const AccountSelect = (props) => {
                   /> */}
                   {/* {txs?.length > 0 && <TransactionBox txs={txs} />} */}
                   <Button
-                    variant="primaryOutline"
                     onClick={close}
                     sx={{
                       display: ['block', 'none'],

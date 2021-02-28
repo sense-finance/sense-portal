@@ -45,15 +45,8 @@ const AccountBox = ({ address, accountName, change }: Props): JSX.Element => {
           </Flex>
         </Flex>
 
-        <Button
-          variant="smallOutline"
-          sx={{ mr: 3, borderRadius: 'small' }}
-          onClick={change}
-        >
-          <Text
-            variant="text.caps"
-            sx={{ color: 'textSecondary', fontSize: 1, px: 1, pt: '1px' }}
-          >
+        <Button sx={{ mr: 3, borderRadius: 'small' }} onClick={change}>
+          <Text variant="text.caps" sx={{ color: 'textSecondary', fontSize: 1, px: 1, pt: '1px' }}>
             change
             {bpi > 0 && ' wallet'}
           </Text>

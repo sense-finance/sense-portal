@@ -2,29 +2,28 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import {
-  Flex,
-  NavLink,
-  Container,
-  Close,
-  Box,
-  IconButton,
-  Divider,
-  Text,
-  jsx,
-} from 'theme-ui';
+import { Flex, NavLink, Container, Close, Box, IconButton, Button, useColorMode, jsx } from 'theme-ui';
 import { useBreakpointIndex } from '@theme-ui/match-media';
 
-// import { getNetwork } from "../lib/maker";
 import Icon from './Icon';
 import AccountSelect from './header/AccountSelect';
+import { ColorModes } from '../lib/constants';
+import { getNetwork } from '../lib/network';
 import useAccountsStore from '../stores/accounts';
 
 export default function Header(props): JSX.Element {
-  //   const network = getNetwork();
   const router = useRouter();
   const [showMobileMenu, setShowMobileMenu] = useState(false);
   const bpi = useBreakpointIndex();
+  const [mode, setMode] = useColorMode();
+
+  const cycleMode = () => {
+    const modes = Object.values(ColorModes) as string[];
+    const i = modes.indexOf(mode);
+    const next = modes[(i + 1) % modes.length];
+    setMode(next);
+  };
+
   const account = useAccountsStore((state) => state.currentAccount);
 
   return (
@@ -50,45 +49,39 @@ export default function Header(props): JSX.Element {
           {/* </IconButton> */}
         </Link>
 
-        <Link href={{ pathname: '/zeros' }} passHref>
+        <Link href={{ pathname: `/${getNetwork()}/zeros` }} passHref>
           <NavLink
             p={0}
             sx={{
               display: ['none', 'none', 'flex'],
               ml: 5,
-              color: router?.asPath?.startsWith('/zeros')
-                ? 'primary'
-                : undefined,
+              color: router?.asPath?.includes('/zeros') ? 'primary' : 'text',
             }}
           >
             Earn
           </NavLink>
         </Link>
 
-        <Link href={{ pathname: '/claims' }} passHref>
+        <Link href={{ pathname: `/${getNetwork()}/claims` }} passHref>
           <NavLink
             p={0}
             sx={{
               ml: 5,
               display: ['none', 'none', 'flex'],
-              color: router?.asPath?.startsWith('/claims')
-                ? 'primary'
-                : undefined,
+              color: router?.asPath?.includes('/claims') ? 'primary' : 'text',
             }}
           >
             Speculate
           </NavLink>
         </Link>
 
-        <Link href={{ pathname: '/pool' }} passHref>
+        <Link href={{ pathname: `/${getNetwork()}/pools` }} passHref>
           <NavLink
             p={0}
             sx={{
               ml: 5,
               display: ['none', 'none', 'flex'],
-              color: router?.asPath?.startsWith('/pool')
-                ? 'primary'
-                : undefined,
+              color: router?.asPath?.includes('/pools') ? 'primary' : 'text',
             }}
           >
             Pool
@@ -101,7 +94,7 @@ export default function Header(props): JSX.Element {
             sx={{
               ml: 5,
               display: ['none', 'none', 'flex'],
-              color: router?.asPath?.startsWith('/faq') ? 'primary' : undefined,
+              color: router?.asPath?.includes('/faq') ? 'primary' : 'text',
             }}
           >
             FAQ
@@ -111,6 +104,9 @@ export default function Header(props): JSX.Element {
 
       <Flex sx={{ flexDirection: 'row', alignItems: 'center' }}>
         <AccountSelect sx={{ ml: ['auto', 3, 0] }} />
+        <Button sx={{ ml: 2 }} onClick={cycleMode}>
+          Cycle Themes
+        </Button>
 
         {bpi <= 1 && (
           <IconButton
@@ -127,9 +123,7 @@ export default function Header(props): JSX.Element {
           </IconButton>
         )}
 
-        {showMobileMenu && (
-          <MobileMenu hide={() => setShowMobileMenu(false)} router={router} />
-        )}
+        {showMobileMenu && <MobileMenu hide={() => setShowMobileMenu(false)} router={router} />}
       </Flex>
     </Box>
   );
@@ -142,11 +136,7 @@ const MobileMenu = ({ hide, router }) => {
 
   return (
     <Container variant="modal">
-      <Close
-        ml="auto"
-        sx={{ display: ['block'], '> svg': { size: [4] } }}
-        onClick={hide}
-      />
+      <Close ml="auto" sx={{ display: ['block'], '> svg': { size: [4] } }} onClick={hide} />
       <Flex
         sx={{
           flexDirection: 'column',

@@ -2,13 +2,7 @@
 import { Flex, Box, Text, IconButton, jsx } from 'theme-ui';
 import { Fragment, useMemo, useState } from 'react';
 import { useTable, useSortBy, useGroupBy, useExpanded } from 'react-table';
-import {
-  ListboxInput,
-  ListboxOption,
-  ListboxButton,
-  ListboxPopover,
-  ListboxList,
-} from '@reach/listbox';
+import { ListboxInput, ListboxOption, ListboxButton, ListboxPopover, ListboxList } from '@reach/listbox';
 import { Inline } from 'raam';
 import { format } from 'date-fns';
 import Bignumber from 'bignumber.js';
@@ -32,9 +26,7 @@ export function dateRange(values: string[]) {
 
 export function pctRange(zeros) {
   return (values: string[], aggValues) => {
-    const nums: Bignumber[] = values.map(
-      (value) => new Bignumber(value.replace('%', '').replace(',', ''))
-    );
+    const nums: Bignumber[] = values.map((value) => new Bignumber(value.replace('%', '').replace(',', '')));
     let min = nums[0] || 0;
     let max = nums[0] || 0;
 
@@ -48,9 +40,7 @@ export function pctRange(zeros) {
 }
 
 function bigNumMedian(values: string[]) {
-  const nums: Bignumber[] = values.map(
-    (value) => new Bignumber(value.replace('$', '').replace(',', ''))
-  );
+  const nums: Bignumber[] = values.map((value) => new Bignumber(value.replace('$', '').replace(',', '')));
   let min = nums[0] || 0;
   let max = nums[0] || 0;
 
@@ -63,9 +53,7 @@ function bigNumMedian(values: string[]) {
 }
 
 function assetNames(values: string[]) {
-  const nums: Bignumber[] = values.map(
-    (value) => new Bignumber(value.replace('$', '').replace(',', ''))
-  );
+  const nums: Bignumber[] = values.map((value) => new Bignumber(value.replace('$', '').replace(',', '')));
   let min = nums[0] || 0;
   let max = nums[0] || 0;
 
@@ -143,12 +131,8 @@ export default function Table({ data, onSelect, selectedZero, ...props }) {
 
   const [chartHoveredZero, setChartHoveredZero] = useState<null | Zero>(null);
 
-  const assetHeader = headerGroups[0].headers.find(
-    (header) => header.id === 'asset'
-  );
-  const expirationHeader = headerGroups[0].headers.find(
-    (header) => header.id === 'Expiration'
-  );
+  const assetHeader = headerGroups[0].headers.find((header) => header.id === 'asset');
+  const expirationHeader = headerGroups[0].headers.find((header) => header.id === 'Expiration');
 
   // bool: is the table currently grouped by asset?
   const groupedByAsset = groupBy[0] === 'asset';
@@ -228,12 +212,9 @@ export default function Table({ data, onSelect, selectedZero, ...props }) {
           {rows.map((row, i) => {
             prepareRow(row);
 
-            const selectedRow =
-              row.original?.slug && selectedZero?.slug === row.original.slug;
+            const selectedRow = row.original?.slug && selectedZero?.slug === row.original.slug;
 
-            const chartHoveredRow =
-              row.original?.slug &&
-              chartHoveredZero?.slug === row.original.slug;
+            const chartHoveredRow = row.original?.slug && chartHoveredZero?.slug === row.original.slug;
 
             const rowProps = row.getRowProps();
             delete rowProps.role;
@@ -262,29 +243,15 @@ export default function Table({ data, onSelect, selectedZero, ...props }) {
                         // If it's a grouped cell, add an expander and row count
                         Cell = () => (
                           <Flex sx={{ alignItems: 'center', fontSize: 4 }}>
-                            <Icon
-                              name={row.values.asset}
-                              size={4}
-                              sx={{ mr: 2 }}
-                            />
+                            <Icon name={row.values.asset} size={4} sx={{ mr: 2 }} />
                             {cell.render('Cell')} ({row.subRows.length})
                           </Flex>
                         );
                       } else if (cell.isAggregated && !row.isExpanded) {
                         Cell = () => (
                           <Flex sx={{ flexDirection: 'column' }}>
-                            <Text
-                              sx={{
-                                mb: 2,
-                                textTransform: 'uppercase',
-                                fontSize: 1,
-                              }}
-                            >
-                              {cell.column.Header}
-                            </Text>
-                            <Text sx={{ fontWeight: 'semiBold' }}>
-                              {cell.render('Aggregated')}
-                            </Text>
+                            <Text variant="caps">{cell.column.Header}</Text>
+                            <Text sx={{ fontWeight: 'semiBold' }}>{cell.render('Aggregated')}</Text>
                           </Flex>
                         );
                       }
@@ -309,11 +276,7 @@ export default function Table({ data, onSelect, selectedZero, ...props }) {
                         <td
                           {...cell.getCellProps()}
                           style={{
-                            background: cell.isGrouped
-                              ? 'muted'
-                              : cell.isAggregated
-                              ? 'muted'
-                              : undefined,
+                            background: cell.isGrouped ? 'muted' : cell.isAggregated ? 'muted' : 'background',
                           }}
                           sx={{
                             ...borders,
@@ -362,9 +325,7 @@ export default function Table({ data, onSelect, selectedZero, ...props }) {
                             ml={5}
                             mr={5}
                             onActiveZeroChange={setChartHoveredZero}
-                            zeroAssetGroup={data.filter(
-                              (zero) => zero.asset === row.values.asset
-                            )}
+                            zeroAssetGroup={data.filter((zero) => zero.asset === row.values.asset)}
                           />
                         </Box>
                       </td>
@@ -379,8 +340,7 @@ export default function Table({ data, onSelect, selectedZero, ...props }) {
                 <tr
                   sx={{
                     cursor: 'pointer',
-                    backgroundColor:
-                      (chartHoveredRow || selectedRow) && 'highlight',
+                    backgroundColor: (chartHoveredRow || selectedRow) && 'highlight',
                     fontWeight: selectedRow && 'bold',
                     transition: 'color 0.05s ease, font-weight 0.05s ease',
                     '&:hover': {
@@ -405,28 +365,14 @@ export default function Table({ data, onSelect, selectedZero, ...props }) {
                           <Flex sx={{ flexDirection: 'column' }}>
                             <Text sx={{ mb: 2 }}>{cell.column.Header}</Text>
                             <Flex>
-                              <Icon
-                                name={row.values.asset}
-                                size={'coinSmall'}
-                                mr={2}
-                              />
+                              <Icon name={row.values.asset} size={'coinSmall'} mr={2} />
                               {cell.render('Cell')}
                             </Flex>
                           </Flex>
                         ) : (
                           <Flex sx={{ flexDirection: 'column' }}>
-                            <Text
-                              sx={{
-                                mb: 2,
-                                textTransform: 'uppercase',
-                                fontSize: 1,
-                              }}
-                            >
-                              {cell.column.Header}
-                            </Text>
-                            <Text sx={{ fontWeight: 'semiBold' }}>
-                              {cell.render('Cell')}
-                            </Text>
+                            <Text variant="caps">{cell.column.Header}</Text>
+                            <Text sx={{ fontWeight: 'semiBold' }}>{cell.render('Cell')}</Text>
                           </Flex>
                         );
                     }
@@ -451,11 +397,7 @@ export default function Table({ data, onSelect, selectedZero, ...props }) {
                       <td
                         {...cell.getCellProps()}
                         style={{
-                          background: cell.isGrouped
-                            ? 'muted'
-                            : cell.isAggregated
-                            ? 'muted'
-                            : undefined,
+                          background: cell.isGrouped ? 'muted' : cell.isAggregated ? 'muted' : 'background',
                         }}
                         sx={{
                           ...borders,

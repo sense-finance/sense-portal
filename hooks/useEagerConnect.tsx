@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useWeb3React } from "@web3-react/core";
+import { isMobile } from "react-device-detect";
 
 import { injectedConnector } from "../lib/connectors";
 
@@ -16,10 +17,16 @@ export default function useEagerConnect() {
           setTried(true);
         });
       } else {
-        setTried(true);
+        if (isMobile && (window as any).ethereum) {
+          activate(injectedConnector, undefined, true).catch(() => {
+            setTried(true);
+          });
+        } else {
+          setTried(true);
+        }
       }
     });
-  }, []); // intentionally only running on mount (make sure it's only mounted once :)
+  }, [activate]); // intentionally only running on mount (make sure it's only mounted once :)
 
   // if the connection worked, wait until we get confirmation of that to flip the flag
   useEffect(() => {

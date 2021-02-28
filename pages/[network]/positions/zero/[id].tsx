@@ -1,0 +1,19 @@
+/** @jsx jsx */
+import { Box, Text, jsx } from 'theme-ui';
+import Head from 'next/head';
+
+import { fadeIn } from '../../../../lib/keyframes';
+import PrimaryLayout from '../../../../components/Layouts/Primary';
+
+export default function Pool() {
+  return (
+    <PrimaryLayout sx={{ maxWidth: [null, null, null, 'page', 'dashboard'] }}>
+      <Head>
+        <title>Zero Position</title>
+      </Head>
+      <Box sx={{ animation: `${fadeIn} 350ms ease` }}>
+        <h1>Claim position</h1>
+      </Box>
+    </PrimaryLayout>
+  );
+}
