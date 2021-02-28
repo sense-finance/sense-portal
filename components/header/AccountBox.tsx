@@ -36,12 +36,10 @@ const AccountBox = ({ address, accountName, change }: Props): JSX.Element => {
         }}
       >
         <Flex sx={{ flexDirection: 'column', ml: 3, py: 3 }}>
-          <Text color="textSecondary" variant="smallText">
-            {accountName}
-          </Text>
+          <Text>{accountName}</Text>
           <Flex sx={{ alignItems: 'center', flexDirection: 'row', mt: 1 }}>
             <Jazzicon address={address} sx={{ mr: 2 }} />
-            <Text sx={{ fontFamily: 'body' }}>{formatAddress(address)}</Text>
+            <Text sx={{ fontFamily: 'mono' }}>{formatAddress(address)}</Text>
           </Flex>
         </Flex>
 

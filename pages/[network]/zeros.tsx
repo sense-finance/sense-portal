@@ -1,5 +1,5 @@
 /** @jsx jsx */
-import { Box, Text, Card, Flex, Heading, jsx } from 'theme-ui';
+import { Box, Text, Card, Flex, Heading, Styled, jsx } from 'theme-ui';
 import { useState } from 'react';
 import Head from 'next/head';
 import { Stack } from 'raam';
@@ -12,11 +12,8 @@ import PrimaryLayout from '../../components/Layouts/Primary';
 import useZerosStore from '../../stores/zeros';
 
 export default function Zeros() {
-  const [selectedStateSlug, setSelectedStateSlug] = useState(null);
-
-  const [availableZeros, tableScrollPosition, selectedZero] = useZerosStore((state) => [
+  const [availableZeros, selectedZero] = useZerosStore((state) => [
     state.availableZeros,
-    state.scrollPosition,
     {
       set: state.setSelectedZero,
       clear: state.clearSelectedZero,
@@ -38,15 +35,15 @@ export default function Zeros() {
           <Stack>
             <Cart selectedZero={selectedZero.value} zeroAssetGroup={zeroAssetGroup} sx={{ mb: 3 }} />
             <Flex sx={{ flexDirection: 'column' }}>
-              <Heading as="h2">Your Positions</Heading>
+              <Styled.h3>Your Positions</Styled.h3>
             </Flex>
           </Stack>
         }
       >
         <Box sx={{ animation: `${fadeIn} 350ms ease` }}>
           <Box sx={{ mb: 4 }}>
-            <h1>Earn a Fixed Rate</h1>
-            <Text sx={{ color: 'onBackground', fontWeight: 'semiBold' }}>
+            <Styled.h2>Earn a Fixed Rate</Styled.h2>
+            <Text variant="faded">
               Earn a fixed interest rate on your money with <strong>no risk of insolvency</strong>. Get
               settled in your target target asset at expiration.
             </Text>

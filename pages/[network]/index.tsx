@@ -1,5 +1,5 @@
 /** @jsx jsx */
-import { Container, Heading, Text, jsx } from 'theme-ui';
+import { Container, Text, Styled, jsx } from 'theme-ui';
 import { Stack, Wrap } from 'raam';
 import { alpha } from '@theme-ui/color';
 
@@ -14,16 +14,13 @@ export default function Home(): React.ReactNode {
           <Stack gap={[4, 6]}>
             <Container pt={4} sx={{ maxWidth: 'title', textAlign: 'center' }}>
               <Stack gap={5}>
-                <Heading as="h1" sx={{ color: 'text', fontSize: [7, 8] }}>
-                  Sense Protocol
-                </Heading>
+                <Styled.h1>Sense Protocol</Styled.h1>
                 <Text
                   as="p"
-                  mb="3"
                   sx={{
-                    color: 'text',
+                    mb: 3,
                     opacity: '0.7',
-                    fontWeight: 500,
+                    fontWeight: 'semiBold',
                     fontSize: [3, 5],
                     px: [3, 'inherit'],
                   }}
@@ -37,7 +34,7 @@ export default function Home(): React.ReactNode {
 
         <section>
           <Stack>
-            <Heading as="h1">I&apos;m here to...</Heading>
+            <Styled.h3>I&apos;m here to...</Styled.h3>
             <Wrap>
               <CTACard
                 title="Earn a Fixed Yield"
@@ -49,7 +46,7 @@ export default function Home(): React.ReactNode {
                   },
                 }}
               >
-                Earn a fixed interest rate on my tokens.
+                Earn a fixed interest rate on tokens.
               </CTACard>
               <CTACard
                 title="Speculate on DeFi Rates"
@@ -73,7 +70,7 @@ export default function Home(): React.ReactNode {
                   },
                 }}
               >
-                Make fees on my yield-bearing assets.
+                Make fees on yield-bearing assets.
               </CTACard>
             </Wrap>
           </Stack>

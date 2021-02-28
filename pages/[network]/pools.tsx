@@ -1,5 +1,5 @@
 /** @jsx jsx */
-import { Box, Text, jsx } from 'theme-ui';
+import { Box, Text, Styled, jsx } from 'theme-ui';
 import Head from 'next/head';
 
 import { fadeIn } from '../../lib/keyframes';
@@ -12,8 +12,8 @@ export default function Pool() {
         <title>Pool</title>
       </Head>
       <Box sx={{ animation: `${fadeIn} 350ms ease` }}>
-        <h1>Provide Liquidity</h1>
-        <Text sx={{ color: 'onBackground', fontWeight: 'semiBold' }}>
+        <Styled.h2>Provide Liquidity</Styled.h2>
+        <Text variant="faded">
           Make fees on your yield-bearing assets by providing liquidity for Zeros and Claims.
         </Text>
       </Box>

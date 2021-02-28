@@ -10,6 +10,7 @@
   "dependencies": {
     "@material-ui/core": "^4.11.3",
     "@metamask/jazzicon": "^2.0.0",
+    "@primer/primitives": "^3.0.0",
     "@reach/dialog": "^0.13.0",
     "@reach/listbox": "^0.13.0",
     "@reach/tabs": "^0.13.0",

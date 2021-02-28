@@ -1,5 +1,5 @@
 /** @jsx jsx */
-import { Box, Text, jsx } from 'theme-ui';
+import { Box, Text, Styled, jsx } from 'theme-ui';
 import Head from 'next/head';
 
 import { fadeIn } from '../../lib/keyframes';
@@ -12,10 +12,8 @@ export default function Claims() {
         <title>Claims</title>
       </Head>
       <Box sx={{ animation: `${fadeIn} 350ms ease` }}>
-        <h1>Leveraged Rates</h1>
-        <Text sx={{ color: 'onBackground', fontWeight: 'semiBold' }}>
-          Get one-click leverage on DeFi interest rates.
-        </Text>
+        <Styled.h2>Leveraged Rates</Styled.h2>
+        <Text variant="faded">Get one-click leverage on DeFi interest rates.</Text>
       </Box>
     </PrimaryLayout>
   );

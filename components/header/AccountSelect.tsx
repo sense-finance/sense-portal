@@ -231,18 +231,8 @@ export default WrappedAccountSelect;
 const ConnectWalletButton = ({ openModal, address, pending, ...props }) => (
   <Button
     aria-label="Connect wallet"
-    sx={{
-      variant: 'buttons.card',
-      borderRadius: 'round',
-      px: [2, 3],
-      py: 2,
-      alignSelf: 'flex-end',
-      '&:hover': {
-        color: 'text',
-        borderColor: 'muted',
-        backgroundColor: 'darken',
-      },
-    }}
+    variant="secondary"
+    sx={{ borderRadius: 'round' }}
     {...props}
     onClick={openModal}
   >

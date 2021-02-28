@@ -1,5 +1,4 @@
 import { AppProps } from 'next/app';
-import Head from 'next/head';
 import { SWRConfig } from 'swr';
 import { ThemeProvider, Flex } from 'theme-ui';
 import { Web3ReactProvider } from '@web3-react/core';
@@ -18,11 +17,6 @@ import theme from '../lib/theme';
 export default function App({ Component, pageProps }: AppProps) {
   return (
     <div>
-      <Head>
-        <script type="text/javascript" src="/static/datafeeds/udf/dist/polyfills.js" />
-        <script type="text/javascript" src="/static/datafeeds/udf/dist/bundle.js" />
-      </Head>
-
       <ThemeProvider theme={theme}>
         <SWRConfig
           value={{
@@ -35,6 +29,7 @@ export default function App({ Component, pageProps }: AppProps) {
               '*': {
                 WebkitFontSmoothing: 'antialiased',
                 MozOsxFontSmoothing: 'grayscale',
+                textRendering: 'optimizeLegibility',
                 boxSizing: 'border-box',
               },
               '[data-reach-listbox-option][aria-selected="true"]': {

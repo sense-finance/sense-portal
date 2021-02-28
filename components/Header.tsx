@@ -2,7 +2,18 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { Flex, NavLink, Container, Close, Box, IconButton, Button, useColorMode, jsx } from 'theme-ui';
+import {
+  Flex,
+  NavLink,
+  Container,
+  Close,
+  Box,
+  IconButton,
+  Button,
+  useColorMode,
+  Styled,
+  jsx,
+} from 'theme-ui';
 import { useBreakpointIndex } from '@theme-ui/match-media';
 
 import Icon from './Icon';
@@ -32,7 +43,6 @@ export default function Header(props): JSX.Element {
       pt={3}
       pb={[4, 5]}
       px={[2, 0]}
-      variant="styles.header"
       sx={{
         display: 'flex',
         alignItems: 'center',
@@ -45,7 +55,7 @@ export default function Header(props): JSX.Element {
         <Link href={{ pathname: '/' }}>
           {/* <IconButton aria-label="Sense home"> */}
           {/* <Icon name="sense_circle" size={4} /> */}
-          <h3 sx={{ m: 0 }}>Sense</h3>
+          <Styled.h3 sx={{ m: 0 }}>Sense</Styled.h3>
           {/* </IconButton> */}
         </Link>
 
@@ -105,7 +115,7 @@ export default function Header(props): JSX.Element {
       <Flex sx={{ flexDirection: 'row', alignItems: 'center' }}>
         <AccountSelect sx={{ ml: ['auto', 3, 0] }} />
         <Button sx={{ ml: 2 }} onClick={cycleMode}>
-          Cycle Themes
+          {mode === 'default' ? 'light' : mode}
         </Button>
 
         {bpi <= 1 && (
