@@ -24,7 +24,7 @@ const AccountBox = ({ address, accountName, change }: Props): JSX.Element => {
       sx={{
         flexDirection: 'column',
         border: '1px solid',
-        borderColor: 'muted',
+        borderColor: 'border',
         borderRadius: 'medium',
       }}
     >
@@ -43,8 +43,8 @@ const AccountBox = ({ address, accountName, change }: Props): JSX.Element => {
           </Flex>
         </Flex>
 
-        <Button sx={{ mr: 3, borderRadius: 'small' }} onClick={change}>
-          <Text variant="text.caps" sx={{ color: 'textSecondary', fontSize: 1, px: 1, pt: '1px' }}>
+        <Button variant="smallPrimary" sx={{ mr: 3, borderRadius: 'small' }} onClick={change}>
+          <Text variant="text.caps" sx={{ fontSize: 'inherit', p: 0, m: 0 }}>
             change
             {bpi > 0 && ' wallet'}
           </Text>
@@ -55,7 +55,7 @@ const AccountBox = ({ address, accountName, change }: Props): JSX.Element => {
           flexDirection: 'row',
           alignItems: 'stretch',
           borderTop: '1px solid',
-          borderTopColor: 'muted',
+          borderTopColor: 'border',
           variant: 'text.smallText',
           color: 'textSecondary',
         }}
@@ -92,7 +92,7 @@ const AccountBox = ({ address, accountName, change }: Props): JSX.Element => {
             justifyContent: 'center',
             alignItems: 'center',
             borderLeft: '1px solid',
-            borderLeftColor: 'muted',
+            borderLeftColor: 'border',
             color: 'accentBlue',
             p: 2,
             flex: 1,

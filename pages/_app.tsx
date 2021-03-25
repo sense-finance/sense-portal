@@ -7,6 +7,7 @@ import { Global } from '@emotion/core';
 import '@reach/listbox/styles.css';
 import '@reach/dialog/styles.css';
 import '@reach/tabs/styles.css';
+import '../lib/fonts.css';
 
 import { fetchJson, getLibrary } from '../lib/utils';
 

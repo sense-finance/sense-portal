@@ -9,6 +9,7 @@ import {
   Close,
   Box,
   IconButton,
+  Text,
   Button,
   useColorMode,
   Styled,
@@ -18,7 +19,7 @@ import { useBreakpointIndex } from '@theme-ui/match-media';
 
 import Icon from './Icon';
 import AccountSelect from './header/AccountSelect';
-import { ColorModes } from '../lib/constants';
+import { ColorModes, SupportedNetworks } from '../lib/constants';
 import { getNetwork } from '../lib/network';
 import useAccountsStore from '../stores/accounts';
 
@@ -51,7 +52,7 @@ export default function Header(props): JSX.Element {
       }}
       {...props}
     >
-      <Flex sx={{ flexDirection: 'row', alignItems: 'center' }}>
+      <Flex sx={{ flexDirection: 'row', alignItems: 'center', cursor: 'default' }}>
         <Link href={{ pathname: '/' }}>
           {/* <IconButton aria-label="Sense home"> */}
           {/* <Icon name="sense_circle" size={4} /> */}
@@ -61,7 +62,6 @@ export default function Header(props): JSX.Element {
 
         <Link href={{ pathname: `/${getNetwork()}/zeros` }} passHref>
           <NavLink
-            p={0}
             sx={{
               display: ['none', 'none', 'flex'],
               ml: 5,
@@ -74,7 +74,6 @@ export default function Header(props): JSX.Element {
 
         <Link href={{ pathname: `/${getNetwork()}/claims` }} passHref>
           <NavLink
-            p={0}
             sx={{
               ml: 5,
               display: ['none', 'none', 'flex'],
@@ -87,7 +86,6 @@ export default function Header(props): JSX.Element {
 
         <Link href={{ pathname: `/${getNetwork()}/pools` }} passHref>
           <NavLink
-            p={0}
             sx={{
               ml: 5,
               display: ['none', 'none', 'flex'],
@@ -100,7 +98,6 @@ export default function Header(props): JSX.Element {
 
         <Link href={{ pathname: '/faq' }} passHref>
           <NavLink
-            p={0}
             sx={{
               ml: 5,
               display: ['none', 'none', 'flex'],
@@ -113,10 +110,22 @@ export default function Header(props): JSX.Element {
       </Flex>
 
       <Flex sx={{ flexDirection: 'row', alignItems: 'center' }}>
-        <AccountSelect sx={{ ml: ['auto', 3, 0] }} />
-        <Button sx={{ ml: 2 }} onClick={cycleMode}>
-          {mode === 'default' ? 'light' : mode}
-        </Button>
+        <Text sx={{ ml: ['auto', 3, 0] }}>
+          <Flex sx={{ alignItems: 'center' }}>
+            <Icon name="ethereum_outline" size={4} sx={{ color: 'text', mr: 2, width: '18px' }} />
+            {
+              {
+                [SupportedNetworks.ETH_MAINNET]: 'Mainnet',
+                [SupportedNetworks.ETH_KOVAN]: 'Kovan',
+                [SupportedNetworks.ETH_TESTCHAIN]: 'Testchain',
+              }[getNetwork()]
+            }
+          </Flex>
+        </Text>
+        <AccountSelect sx={{ ml: 5 }} />
+        <IconButton sx={{ ml: 2 }} onClick={cycleMode}>
+          <Icon name={mode === 'default' ? 'sun' : 'moon'} sx={{ color: 'text' }} />
+        </IconButton>
 
         {bpi <= 1 && (
           <IconButton

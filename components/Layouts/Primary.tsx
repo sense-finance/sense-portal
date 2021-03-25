@@ -1,7 +1,7 @@
 /** @jsx jsx */
 import { Box, Flex, NavLink, jsx } from 'theme-ui';
 import { useRouter } from 'next/router';
-import invariant from 'tiny-invariant';
+import Head from 'next/head';
 
 import Header from '../Header';
 import { fadeIn } from '../../lib/keyframes';
@@ -30,6 +30,9 @@ export default function PrimaryLayout({
 
   return (
     <div>
+      <Head>
+        <link rel="preload" href="/fonts/FuturaPTExtraBold.otf" as="font" crossOrigin="" />
+      </Head>
       {/* Header */}
       <Header />
 

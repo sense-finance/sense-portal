@@ -1,5 +1,5 @@
 /** @jsx jsx */
-import { Box, Link as InternalLink, Text, Flex, jsx } from 'theme-ui';
+import { Box, Link as InternalLink, Text, Flex, Styled, jsx } from 'theme-ui';
 import { darken, alpha } from '@theme-ui/color';
 import Link from 'next/link';
 
@@ -51,7 +51,7 @@ export default function CTACard({ icon, title, children, href, ...props }: Props
               height: [null, 'auto'],
             }}
           >
-            <Text
+            <Styled.h3
               mt="2"
               mb="1"
               sx={{
@@ -61,7 +61,7 @@ export default function CTACard({ icon, title, children, href, ...props }: Props
               }}
             >
               {title}
-            </Text>
+            </Styled.h3>
             <Text
               sx={{
                 fontSize: [2, 3],

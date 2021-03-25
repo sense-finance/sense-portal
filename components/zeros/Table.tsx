@@ -168,6 +168,7 @@ export default function Table({ data, onSelect, selectedZero, ...props }) {
                   borderColor: 'primary',
                   fontSize: 1,
                   fontWeight: 'bold',
+                  cursor: 'pointer',
                 }}
               >
                 <span
@@ -289,7 +290,7 @@ export default function Table({ data, onSelect, selectedZero, ...props }) {
                       );
                     })}
                     <td>
-                      <Box sx={{ color: 'muted', alignItems: 'center' }}>
+                      <Box sx={{ color: 'border', alignItems: 'center' }}>
                         {row.isExpanded ? (
                           <Icon
                             name={'chevron_down'}
