@@ -234,7 +234,7 @@ export default function Table({ data, onSelect, selectedZero, ...props }) {
                         backgroundColor: !row.isExpanded && 'highlight',
                       },
                       '&:active': {
-                        backgroundColor: !row.isExpanded && darken('highlight', 0.02),
+                        // backgroundColor: !row.isExpanded && darken("highlight", 0.02),
                       },
                     }}
                   >
@@ -347,7 +347,7 @@ export default function Table({ data, onSelect, selectedZero, ...props }) {
                       backgroundColor: 'highlight',
                     },
                     '&:active': {
-                      backgroundColor: darken('highlight', 0.02),
+                      // backgroundColor: darken('highlight', 0.02),
                     },
                   }}
                   onClick={() => {

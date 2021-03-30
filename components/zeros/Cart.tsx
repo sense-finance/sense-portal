@@ -21,8 +21,8 @@ function Swap({ initialFrom, initialTo, initialApy, ...props }) {
   const [resultinTo, setResultingTo] = useState();
 
   return (
-    <Flex {...props}>
-      <Flex sx={{ flexDirection: 'column' }}>
+    <Flex sx={{ flexDirection: 'column' }} {...props}>
+      <Stack gap={2}>
         <Flex sx={{ mb: 1 }}>
           <Icon name={from} size={4} mr={2} />
           <Text sx={{ fontSize: 4, mb: 2 }}>{from}</Text>
@@ -33,8 +33,8 @@ function Swap({ initialFrom, initialTo, initialApy, ...props }) {
           //   .dividedBy(fromAmt.plus(1))
           //   .dividedBy(fromAmt)}
         />
-        <Text sx={{ color: 'onBackground', mt: 2 }}>Balance: 0.00 {from}</Text>
-      </Flex>
+        <Text sx={{ color: 'onBackground', mt: 2, fontFamily: 'mono' }}>Balance: 0.00 {from}</Text>
+      </Stack>
 
       {/* <Flex sx={{ justifyContent: "center" }}>
         <Text>
@@ -43,29 +43,47 @@ function Swap({ initialFrom, initialTo, initialApy, ...props }) {
         </Text>
       </Flex> */}
 
-      <Flex sx={{ justifyContent: 'center', mx: 4 }}>
-        <IconButton
+      <Flex
+        sx={{
+          justifyContent: 'center',
+          mx: 4,
+          my: 4,
+        }}
+      >
+        <Box
           sx={{
-            cursor: 'pointer',
+            p: 2,
             borderRadius: 'round',
-            alignItems: 'center',
-          }}
-          aria-label="flip token swap direction"
-          onClick={() => {
-            const [_from, _to] = [from, to];
-            setFrom(_to);
-            setTo(_from);
+            width: 'fit-content',
+            transition: 'background 0.15s ease',
+            '&:hover': {
+              bg: 'muted',
+            },
           }}
         >
-          <Icon name={'swap'} size={5} />
-        </IconButton>
+          <IconButton
+            sx={{
+              cursor: 'pointer',
+              borderRadius: 'round',
+              alignItems: 'center',
+            }}
+            aria-label="flip token swap direction"
+            onClick={() => {
+              const [_from, _to] = [from, to];
+              setFrom(_to);
+              setTo(_from);
+            }}
+          >
+            <Icon name={'arrowSwitch'} size={4} sx={{ transform: 'rotate(90deg)' }} />
+          </IconButton>
+        </Box>
       </Flex>
 
       {/* <Flex sx={{ justifyContent: "center" }}>
         <Text>APY: {apy}%</Text>
       </Flex> */}
 
-      <Flex sx={{ flexDirection: 'column' }}>
+      <Stack gap={2}>
         <Flex sx={{ mb: 1 }}>
           <Icon name={to} size={4} mr={2} />
           <Text sx={{ fontSize: 4, mb: 2 }}>{to}</Text>
@@ -76,49 +94,33 @@ function Swap({ initialFrom, initialTo, initialApy, ...props }) {
           //   .dividedBy(fromAmt.plus(1))
           //   .multipliedBy(fromAmt)}
         />
-        <Text sx={{ color: 'onBackground', mt: 2 }}>Balance: 0.00 {to}</Text>
-      </Flex>
+        <Text sx={{ color: 'onBackground', mt: 2, fontFamily: 'mono' }}>Balance: 0.00 {to}</Text>
+      </Stack>
     </Flex>
   );
 }
 
 export default function Cart({
-  selectedZero,
+  zero,
   zeroAssetGroup,
   ...props
 }: {
-  selectedZero: Zero | null;
+  zero: Zero | null;
   zeroAssetGroup: Zero[];
 }) {
-  if (selectedZero) {
-    const zeroName = `z${selectedZero.asset}`;
+  if (zero) {
+    const zeroName = `z${zero.asset}`;
     return (
       <Card
-        key={selectedZero.slug}
+        key={zero.slug}
         sx={{
-          height: '320px',
           display: 'flex',
           flexDirection: 'column',
         }}
         {...props}
       >
         <Stack gap={3}>
-          <Flex sx={{ alignItems: 'center', justifyContent: 'flex-start' }}>
-            <Flex sx={{ flexDirection: 'column' }}>
-              <Text variant="caps">Expiry</Text>
-              <time dateTime={selectedZero.expiration.toLocaleDateString()} sx={{ fontWeight: 'semiBold' }}>
-                {format(selectedZero.expiration, 'LLLL d, yyyy')}
-              </time>
-            </Flex>
-
-            <Flex sx={{ flexDirection: 'column', ml: 4 }}>
-              <Text variant="caps">APY</Text>
-              <Text sx={{ fontWeight: 'semiBold' }}>{selectedZero.apy}%</Text>
-            </Flex>
-          </Flex>
-          <Divider sx={{ mx: -4, mt: -1 }} />
-
-          <Swap initialFrom={zeroName} initialTo={selectedZero.asset} initialApy={selectedZero.apy} />
+          <Swap initialFrom={zero.asset} initialTo={zeroName} initialApy={zero.apy} />
 
           <Grid columns={'1fr 1fr'} sx={{ mt: 3 }}>
             <Button>Approve</Button>

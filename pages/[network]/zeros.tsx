@@ -2,8 +2,11 @@
 import { Box, Text, Card, Flex, Heading, Styled, jsx } from 'theme-ui';
 import { useState } from 'react';
 import Head from 'next/head';
+import groupBy from 'lodash/groupBy';
 import { Stack } from 'raam';
 
+import AssetCard from '../../components/zeros/AssetCard';
+import Icon from '../../components/Icon';
 import Table from '../../components/zeros/Table';
 import { fadeIn } from '../../lib/keyframes';
 import Cart from '../../components/zeros/Cart';
@@ -21,14 +24,18 @@ export default function Zeros() {
     },
   ]);
 
+  const assets = groupBy(availableZeros, 'asset');
+
   const zeroAssetGroup = availableZeros.filter((zero) => zero.asset === selectedZero.value?.asset);
 
+  const [isOpen, setIsOpen] = useState(false);
+
   return (
-    <PrimaryLayout fade={false} sx={{ maxWidth: [null, null, null, 'page', 'dashboard'] }}>
+    <PrimaryLayout>
       <Head>
         <title>Zeros</title>
       </Head>
-      <SidebarLayout
+      {/* <SidebarLayout
         sx={{ pb: 3 }}
         sticky
         sidebar={
@@ -39,27 +46,32 @@ export default function Zeros() {
             </Flex>
           </Stack>
         }
-      >
-        <Box sx={{ animation: `${fadeIn} 350ms ease` }}>
-          <Box sx={{ mb: 4 }}>
-            <Styled.h2>Earn a Fixed Rate</Styled.h2>
-            <Text variant="faded">
-              Earn a fixed interest rate on your money with <strong>no risk of insolvency</strong>. Get
-              settled in your target target asset at expiration.
-            </Text>
-          </Box>
-          <Card>
-            <Table
-              data={availableZeros}
-              selectedZero={selectedZero.value}
-              onSelect={(zero) => {
-                if (selectedZero.value?.slug === zero.slug) selectedZero.clear();
-                else selectedZero.set(zero);
-              }}
-            />
-          </Card>
+      > */}
+      <Box sx={{ animation: `${fadeIn} 350ms ease` }}>
+        <Box sx={{ mb: 4 }}>
+          {/* <Styled.h2>Earn a Fixed Rate</Styled.h2> */}
+          <Text variant="faded" sx={{ fontStyle: 'oblique' }}>
+            Earn a fixed interest rate
+          </Text>
         </Box>
-      </SidebarLayout>
+        <Stack>
+          {Object.entries(assets).map(([name, zeros], i) => (
+            <AssetCard name={name} zeros={zeros} key={i} />
+          ))}
+        </Stack>
+
+        {/* <Card>
+          <Table
+            data={availableZeros}
+            selectedZero={selectedZero.value}
+            onSelect={(zero) => {
+              if (selectedZero.value?.slug === zero.slug) selectedZero.clear();
+              else selectedZero.set(zero);
+            }}
+          />
+        </Card> */}
+      </Box>
+      {/* </SidebarLayout> */}
     </PrimaryLayout>
   );
 }

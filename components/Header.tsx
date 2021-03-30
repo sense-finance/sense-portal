@@ -1,6 +1,7 @@
 /** @jsx jsx */
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { lighten } from '@theme-ui/color';
 import { useRouter } from 'next/router';
 import {
   Flex,
@@ -12,11 +13,14 @@ import {
   Text,
   Button,
   useColorMode,
+  useThemeUI,
   Styled,
   jsx,
 } from 'theme-ui';
 import { useBreakpointIndex } from '@theme-ui/match-media';
+import ReactTooltip from 'react-tooltip';
 
+import Search from './Search';
 import Icon from './Icon';
 import AccountSelect from './header/AccountSelect';
 import { ColorModes, SupportedNetworks } from '../lib/constants';
@@ -29,6 +33,8 @@ export default function Header(props): JSX.Element {
   const bpi = useBreakpointIndex();
   const [mode, setMode] = useColorMode();
 
+  const { theme } = useThemeUI() as any;
+
   const cycleMode = () => {
     const modes = Object.values(ColorModes) as string[];
     const i = modes.indexOf(mode);
@@ -38,6 +44,9 @@ export default function Header(props): JSX.Element {
 
   const account = useAccountsStore((state) => state.currentAccount);
 
+  const onDetailPage = router.pathname.endsWith('[id]');
+  const onFaq = router.pathname.endsWith('faq');
+
   return (
     <Box
       as="header"
@@ -46,72 +55,46 @@ export default function Header(props): JSX.Element {
       px={[2, 0]}
       sx={{
         display: 'flex',
-        alignItems: 'center',
         justifyContent: 'space-between',
         width: '100%',
       }}
       {...props}
     >
-      <Flex sx={{ flexDirection: 'row', alignItems: 'center', cursor: 'default' }}>
-        <Link href={{ pathname: '/' }}>
-          {/* <IconButton aria-label="Sense home"> */}
-          {/* <Icon name="sense_circle" size={4} /> */}
-          <Styled.h3 sx={{ m: 0 }}>Sense</Styled.h3>
-          {/* </IconButton> */}
-        </Link>
-
-        <Link href={{ pathname: `/${getNetwork()}/zeros` }} passHref>
-          <NavLink
-            sx={{
-              display: ['none', 'none', 'flex'],
-              ml: 5,
-              color: router?.asPath?.includes('/zeros') ? 'primary' : 'text',
-            }}
-          >
-            Earn
-          </NavLink>
-        </Link>
-
-        <Link href={{ pathname: `/${getNetwork()}/claims` }} passHref>
-          <NavLink
-            sx={{
-              ml: 5,
-              display: ['none', 'none', 'flex'],
-              color: router?.asPath?.includes('/claims') ? 'primary' : 'text',
-            }}
-          >
-            Speculate
-          </NavLink>
-        </Link>
-
-        <Link href={{ pathname: `/${getNetwork()}/pools` }} passHref>
-          <NavLink
-            sx={{
-              ml: 5,
-              display: ['none', 'none', 'flex'],
-              color: router?.asPath?.includes('/pools') ? 'primary' : 'text',
-            }}
-          >
-            Pool
-          </NavLink>
-        </Link>
-
-        <Link href={{ pathname: '/faq' }} passHref>
-          <NavLink
-            sx={{
-              ml: 5,
-              display: ['none', 'none', 'flex'],
-              color: router?.asPath?.includes('/faq') ? 'primary' : 'text',
-            }}
-          >
-            FAQ
-          </NavLink>
-        </Link>
-      </Flex>
-
+      <ReactTooltip
+        place="bottom"
+        type="info"
+        effect="solid"
+        sx={{ boxShadow: theme.shadows.lightPrimary, opacity: '1 !important' }}
+        textColor={theme.colors.text}
+        backgroundColor={theme.colors.background}
+        border={true}
+        borderColor={theme.colors.border}
+      />
+      {onDetailPage || onFaq ? (
+        <Close onClick={() => router.back()} sx={{ color: 'text', opacity: 70 }} />
+      ) : (
+        <Search />
+      )}
       <Flex sx={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Text sx={{ ml: ['auto', 3, 0] }}>
-          <Flex sx={{ alignItems: 'center' }}>
+        <Link href="/faq">
+          <Flex
+            sx={{
+              ml: ['auto', 3, 0],
+              alignItems: 'center',
+              cursor: 'pointer',
+              transition: 'color 0.1s ease',
+              '&:hover': { color: 'text' },
+              color: lighten('text', 0.2),
+              display: router?.asPath?.includes('faq') ? 'none' : null,
+            }}
+          >
+            <Icon name="pin" sx={{ mr: 2 }} />
+            <Text sx={{ color: 'text' }}>FAQ</Text>
+          </Flex>
+        </Link>
+
+        <Text sx={{ ml: 5 }} data-tip="The connected network">
+          <Flex sx={{ alignItems: 'center', cursor: 'default' }}>
             <Icon name="ethereum_outline" size={4} sx={{ color: 'text', mr: 2, width: '18px' }} />
             {
               {

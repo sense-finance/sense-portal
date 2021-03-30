@@ -29,7 +29,7 @@ export default function CTACard({ icon, title, children, href, ...props }: Props
             py: 3,
             width: 'ctaCard',
             border: '2px solid',
-            borderColor: darken('muted', 0.05),
+            // borderColor: darken('muted', 0.05),
             borderRadius: 'medium',
             transition: 'color 0.15s ease, border-color 0.15s ease',
           }}
@@ -52,9 +52,9 @@ export default function CTACard({ icon, title, children, href, ...props }: Props
             }}
           >
             <Styled.h3
-              mt="2"
-              mb="1"
               sx={{
+                mt: 2,
+                mb: 1,
                 fontSize: [4, 5],
                 textAlign: 'left',
                 fontWeight: ['semiBold', 'body'],
@@ -65,7 +65,7 @@ export default function CTACard({ icon, title, children, href, ...props }: Props
             <Text
               sx={{
                 fontSize: [2, 3],
-                color: alpha('text', 0.75),
+                // color: alpha("text", 0.75),
                 whiteSpace: 'initial',
               }}
             >

@@ -7,13 +7,14 @@ import PrimaryLayout from '../../components/layouts/Primary';
 
 export default function Claims() {
   return (
-    <PrimaryLayout sx={{ maxWidth: [null, null, null, 'page', 'dashboard'] }}>
+    <PrimaryLayout>
       <Head>
-        <title>Claims</title>
+        <title>Invest</title>
       </Head>
       <Box sx={{ animation: `${fadeIn} 350ms ease` }}>
-        <Styled.h2>Leveraged Rates</Styled.h2>
-        <Text variant="faded">Get one-click leverage on DeFi interest rates.</Text>
+        <Text variant="faded" sx={{ fontStyle: 'oblique' }}>
+          Go long or short DeFi rates
+        </Text>
       </Box>
     </PrimaryLayout>
   );

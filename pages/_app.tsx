@@ -18,7 +18,7 @@ import theme from '../lib/theme';
 export default function App({ Component, pageProps }: AppProps) {
   return (
     <div>
-      <ThemeProvider theme={theme}>
+      <ThemeProvider theme={theme as any}>
         <SWRConfig
           value={{
             refreshInterval: 5000,
@@ -49,7 +49,7 @@ export default function App({ Component, pageProps }: AppProps) {
               sx={{
                 flexDirection: 'column',
                 variant: 'layout.root',
-                px: [3, 4],
+                // px: [3, 4],
               }}
             >
               <Component {...pageProps} />
