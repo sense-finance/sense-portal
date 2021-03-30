@@ -1,9 +1,9 @@
 /** @jsx jsx */
-import { Box, Text, Styled, jsx } from 'theme-ui';
-import Head from 'next/head';
+import { Box, Text, Styled, jsx } from "theme-ui";
+import Head from "next/head";
 
-import { fadeIn } from '../../lib/keyframes';
-import PrimaryLayout from '../../components/layouts/Primary';
+import { fadeIn } from "../../lib/keyframes";
+import PrimaryLayout from "../../components/layouts/Primary";
 
 export default function Claims() {
   return (
@@ -12,7 +12,7 @@ export default function Claims() {
         <title>Invest</title>
       </Head>
       <Box sx={{ animation: `${fadeIn} 350ms ease` }}>
-        <Text variant="faded" sx={{ fontStyle: 'oblique' }}>
+        <Text variant="faded" sx={{ fontStyle: "oblique" }}>
           Go long or short DeFi rates
         </Text>
       </Box>
