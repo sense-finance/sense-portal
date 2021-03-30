@@ -11,7 +11,8 @@ export const useD3 = (renderChartFn, dependencies) => {
 
   useEffect(() => {
     renderChartFn(d3.select(ref.current));
-    return () => null;
+    // eslint-disable-next-line
+    return () => {};
   }, dependencies);
   return ref;
 };
