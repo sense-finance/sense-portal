@@ -1,5 +1,4 @@
 import { AppProps } from 'next/app';
-import Head from 'next/head';
 import { SWRConfig } from 'swr';
 import { ThemeProvider, Flex } from 'theme-ui';
 import { Web3ReactProvider } from '@web3-react/core';
@@ -8,6 +7,7 @@ import { Global } from '@emotion/core';
 import '@reach/listbox/styles.css';
 import '@reach/dialog/styles.css';
 import '@reach/tabs/styles.css';
+import '../lib/fonts.css';
 
 import { fetchJson, getLibrary } from '../lib/utils';
 
@@ -18,12 +18,7 @@ import theme from '../lib/theme';
 export default function App({ Component, pageProps }: AppProps) {
   return (
     <div>
-      <Head>
-        <script type="text/javascript" src="/static/datafeeds/udf/dist/polyfills.js" />
-        <script type="text/javascript" src="/static/datafeeds/udf/dist/bundle.js" />
-      </Head>
-
-      <ThemeProvider theme={theme}>
+      <ThemeProvider theme={theme as any}>
         <SWRConfig
           value={{
             refreshInterval: 5000,
@@ -35,6 +30,7 @@ export default function App({ Component, pageProps }: AppProps) {
               '*': {
                 WebkitFontSmoothing: 'antialiased',
                 MozOsxFontSmoothing: 'grayscale',
+                textRendering: 'optimizeLegibility',
                 boxSizing: 'border-box',
               },
               '[data-reach-listbox-option][aria-selected="true"]': {
@@ -53,7 +49,7 @@ export default function App({ Component, pageProps }: AppProps) {
               sx={{
                 flexDirection: 'column',
                 variant: 'layout.root',
-                px: [3, 4],
+                // px: [3, 4],
               }}
             >
               <Component {...pageProps} />

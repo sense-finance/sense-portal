@@ -28,7 +28,7 @@ const walletButtonStyle: ThemeUICSSObject = {
   cursor: 'pointer',
   p: 3,
   border: '1px solid',
-  borderColor: 'muted',
+  borderColor: 'border',
   borderRadius: 'medium',
   flexDirection: 'row',
   alignItems: 'center',
@@ -162,7 +162,7 @@ const AccountSelect = (props) => {
           {changeWallet ? (
             <>
               <BackButton onClick={() => setChangeWallet(false)} />
-              {walletOptions}
+              <Stack gap={3}>{walletOptions}</Stack>
               {accountName === 'WalletConnect' && (
                 <Flex
                   onClick={() => {
@@ -231,18 +231,8 @@ export default WrappedAccountSelect;
 const ConnectWalletButton = ({ openModal, address, pending, ...props }) => (
   <Button
     aria-label="Connect wallet"
-    sx={{
-      variant: 'buttons.card',
-      borderRadius: 'round',
-      px: [2, 3],
-      py: 2,
-      alignSelf: 'flex-end',
-      '&:hover': {
-        color: 'text',
-        borderColor: 'muted',
-        backgroundColor: 'darken',
-      },
-    }}
+    variant="outline"
+    sx={{ borderRadius: 'round' }}
     {...props}
     onClick={openModal}
   >
@@ -252,7 +242,6 @@ const ConnectWalletButton = ({ openModal, address, pending, ...props }) => (
           <Spinner
             size={16}
             sx={{
-              color: 'mutedOrange',
               alignSelf: 'center',
               mr: 2,
             }}
@@ -262,7 +251,7 @@ const ConnectWalletButton = ({ openModal, address, pending, ...props }) => (
       ) : (
         <Flex sx={{ alignItems: 'center', mr: 2 }}>
           <Jazzicon address={address} sx={{ mr: 2 }} />
-          <Text sx={{ fontFamily: 'body' }}>{formatAddress(address)}</Text>
+          <Text>{formatAddress(address)}</Text>
         </Flex>
       )
     ) : (

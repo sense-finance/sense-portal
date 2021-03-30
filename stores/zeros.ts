@@ -30,17 +30,17 @@ const useZerosStore = create<Store>((set) => ({
     },
     {
       asset: 'aDai',
-      expiration: new Date('March 19 2021'),
+      expiration: new Date('April 19 2021'),
       apy: 1.8,
       twoPctDepth: 100023,
-      slug: 'adai-march-19-2021',
+      slug: 'adai-april-19-2021',
     },
     {
       asset: 'cDai',
-      expiration: new Date('March 19 2021'),
+      expiration: new Date('April 19 2021'),
       apy: 6.41,
       twoPctDepth: 99341,
-      slug: 'cdai-march-19-2021',
+      slug: 'cdai-april-19-2021',
     },
     {
       asset: 'aDai',

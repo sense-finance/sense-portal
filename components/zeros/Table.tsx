@@ -1,5 +1,6 @@
 /** @jsx jsx */
 import { Flex, Box, Text, IconButton, jsx } from 'theme-ui';
+import { darken } from '@theme-ui/color';
 import { Fragment, useMemo, useState } from 'react';
 import { useTable, useSortBy, useGroupBy, useExpanded } from 'react-table';
 import { ListboxInput, ListboxOption, ListboxButton, ListboxPopover, ListboxList } from '@reach/listbox';
@@ -167,6 +168,7 @@ export default function Table({ data, onSelect, selectedZero, ...props }) {
                   borderColor: 'primary',
                   fontSize: 1,
                   fontWeight: 'bold',
+                  cursor: 'pointer',
                 }}
               >
                 <span
@@ -232,7 +234,7 @@ export default function Table({ data, onSelect, selectedZero, ...props }) {
                         backgroundColor: !row.isExpanded && 'highlight',
                       },
                       '&:active': {
-                        backgroundColor: !row.isExpanded && 'highlightActive',
+                        // backgroundColor: !row.isExpanded && darken("highlight", 0.02),
                       },
                     }}
                   >
@@ -275,11 +277,9 @@ export default function Table({ data, onSelect, selectedZero, ...props }) {
                       return (
                         <td
                           {...cell.getCellProps()}
-                          style={{
-                            background: cell.isGrouped ? 'muted' : cell.isAggregated ? 'muted' : 'background',
-                          }}
                           sx={{
                             ...borders,
+                            background: cell.isGrouped ? 'muted' : cell.isAggregated ? 'muted' : 'background',
                             px: `${theme.sizes[3]}px !important`,
                             py: `${theme.sizes[4]}px !important`,
                           }}
@@ -290,7 +290,7 @@ export default function Table({ data, onSelect, selectedZero, ...props }) {
                       );
                     })}
                     <td>
-                      <Box sx={{ color: 'muted', alignItems: 'center' }}>
+                      <Box sx={{ color: 'border', alignItems: 'center' }}>
                         {row.isExpanded ? (
                           <Icon
                             name={'chevron_down'}
@@ -347,7 +347,7 @@ export default function Table({ data, onSelect, selectedZero, ...props }) {
                       backgroundColor: 'highlight',
                     },
                     '&:active': {
-                      backgroundColor: 'highlightActive',
+                      // backgroundColor: darken('highlight', 0.02),
                     },
                   }}
                   onClick={() => {
@@ -396,11 +396,9 @@ export default function Table({ data, onSelect, selectedZero, ...props }) {
                     return (
                       <td
                         {...cell.getCellProps()}
-                        style={{
-                          background: cell.isGrouped ? 'muted' : cell.isAggregated ? 'muted' : 'background',
-                        }}
                         sx={{
                           ...borders,
+
                           p: `${theme.sizes[3]}px !important`,
                         }}
                         key={index}

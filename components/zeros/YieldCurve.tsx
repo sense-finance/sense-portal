@@ -1,21 +1,12 @@
 /** @jsx jsx */
-import { jsx } from 'theme-ui';
-import {
-  XAxis,
-  YAxis,
-  LineChart,
-  Legend,
-  Line,
-  Tooltip,
-  ResponsiveContainer,
-} from 'recharts';
+import { useThemeUI, Card, Flex, Text, jsx } from 'theme-ui';
+import { XAxis, YAxis, LineChart, Legend, Line, Tooltip, ResponsiveContainer } from 'recharts';
 import { useState, useEffect } from 'react';
 import { format } from 'date-fns';
 import throttle from 'lodash/throttle';
 
 import { fadeIn } from '../../lib/keyframes';
 import Zero from '../../types/zero';
-import theme from '../../lib/theme';
 import invariant from 'tiny-invariant';
 
 type Props = {
@@ -27,6 +18,23 @@ type Props = {
   mb?: number;
 };
 
+const CustomTooltip = ({ active, payload, label }: any) => {
+  if (active && payload && payload.length) {
+    return (
+      <Card>
+        <Flex sx={{ flexDirection: 'column' }}>
+          <Text sx={{ mb: 1 }}>{format(label, 'LLLL d, yyyy')}</Text>
+          <Text>
+            APY: <strong>{payload[0].value}%</strong>
+          </Text>
+        </Flex>
+      </Card>
+    );
+  }
+
+  return null;
+};
+
 export default function YieldCurve({
   zeroAssetGroup,
   onActiveZeroChange,
@@ -36,6 +44,8 @@ export default function YieldCurve({
   mb = 5,
   ...props
 }: Props) {
+  const { theme } = useThemeUI() as any;
+
   const [activeZero, setActiveZero] = useState<null | Zero>(null);
 
   useEffect(() => {
@@ -59,9 +69,7 @@ export default function YieldCurve({
         <LineChart
           onMouseMove={throttle((e) => {
             if (e.activeLabel) {
-              const zero = assetGroupWithTs.find(
-                (zero) => zero.expirationTs === e.activeLabel
-              );
+              const zero = assetGroupWithTs.find((zero) => zero.expirationTs === e.activeLabel);
               invariant(zero, 'Zero from chart should be in asset group');
               if (activeZero?.slug !== zero.slug) setActiveZero(zero);
             }
@@ -86,11 +94,7 @@ export default function YieldCurve({
           />
           {/* <YAxis /> */}
 
-          <Tooltip
-            cursor={false}
-            isAnimationActive={false}
-            labelFormatter={(name) => format(name, 'LLLL d, yyyy')}
-          />
+          <Tooltip cursor={false} isAnimationActive={false} content={<CustomTooltip />} />
           <Line
             strokeWidth={3}
             type="monotone"

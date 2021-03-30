@@ -1,5 +1,6 @@
 /** @jsx jsx */
-import { Box, Link as InternalLink, Text, Flex, jsx } from 'theme-ui';
+import { Box, Link as InternalLink, Text, Flex, Styled, jsx } from 'theme-ui';
+import { darken, alpha } from '@theme-ui/color';
 import Link from 'next/link';
 
 import Icon from '../Icon';
@@ -11,19 +12,13 @@ type Props = {
   children: React.ReactNode;
 };
 
-export default function CTACard({
-  icon,
-  title,
-  children,
-  href,
-  ...props
-}: Props) {
+export default function CTACard({ icon, title, children, href, ...props }: Props) {
   return (
     <Link href={{ pathname: href }} passHref>
       <InternalLink
         sx={{
           color: 'text',
-          fontWeight: '400',
+          fontWeight: 'body',
         }}
         href={href}
         variant="nostyle"
@@ -34,7 +29,7 @@ export default function CTACard({
             py: 3,
             width: 'ctaCard',
             border: '2px solid',
-            borderColor: '#D4D9E180',
+            // borderColor: darken('muted', 0.05),
             borderRadius: 'medium',
             transition: 'color 0.15s ease, border-color 0.15s ease',
           }}
@@ -56,21 +51,21 @@ export default function CTACard({
               height: [null, 'auto'],
             }}
           >
-            <Text
-              mt="2"
-              mb="1"
+            <Styled.h3
               sx={{
+                mt: 2,
+                mb: 1,
                 fontSize: [4, 5],
                 textAlign: 'left',
-                fontWeight: ['500', '400'],
+                fontWeight: ['semiBold', 'body'],
               }}
             >
               {title}
-            </Text>
+            </Styled.h3>
             <Text
               sx={{
                 fontSize: [2, 3],
-                color: 'onBackground',
+                // color: alpha("text", 0.75),
                 whiteSpace: 'initial',
               }}
             >

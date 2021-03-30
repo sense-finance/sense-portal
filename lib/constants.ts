@@ -7,7 +7,6 @@ export enum SupportedNetworks {
 export enum ColorModes {
   DEFAULT = 'default',
   DARK = 'dark',
-  DEEP = 'deep',
 }
 
 export enum SupportedAssets {

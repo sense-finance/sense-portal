@@ -1,20 +1,19 @@
 /** @jsx jsx */
-import { Box, Text, jsx } from 'theme-ui';
+import { Box, Text, Styled, jsx } from 'theme-ui';
 import Head from 'next/head';
 
 import { fadeIn } from '../../lib/keyframes';
-import PrimaryLayout from '../../components/Layouts/Primary';
+import PrimaryLayout from '../../components/layouts/Primary';
 
 export default function Claims() {
   return (
-    <PrimaryLayout sx={{ maxWidth: [null, null, null, 'page', 'dashboard'] }}>
+    <PrimaryLayout>
       <Head>
-        <title>Claims</title>
+        <title>Invest</title>
       </Head>
       <Box sx={{ animation: `${fadeIn} 350ms ease` }}>
-        <h1>Leveraged Rates</h1>
-        <Text sx={{ color: 'onBackground', fontWeight: 'semiBold' }}>
-          Get one-click leverage on DeFi interest rates.
+        <Text variant="faded" sx={{ fontStyle: 'oblique' }}>
+          Go long or short DeFi rates
         </Text>
       </Box>
     </PrimaryLayout>

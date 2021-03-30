@@ -1,13 +1,29 @@
 /** @jsx jsx */
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { lighten } from '@theme-ui/color';
 import { useRouter } from 'next/router';
-import { Flex, NavLink, Container, Close, Box, IconButton, Button, useColorMode, jsx } from 'theme-ui';
+import {
+  Flex,
+  NavLink,
+  Container,
+  Close,
+  Box,
+  IconButton,
+  Text,
+  Button,
+  useColorMode,
+  useThemeUI,
+  Styled,
+  jsx,
+} from 'theme-ui';
 import { useBreakpointIndex } from '@theme-ui/match-media';
+import ReactTooltip from 'react-tooltip';
 
+import Search from './Search';
 import Icon from './Icon';
 import AccountSelect from './header/AccountSelect';
-import { ColorModes } from '../lib/constants';
+import { ColorModes, SupportedNetworks } from '../lib/constants';
 import { getNetwork } from '../lib/network';
 import useAccountsStore from '../stores/accounts';
 
@@ -16,6 +32,8 @@ export default function Header(props): JSX.Element {
   const [showMobileMenu, setShowMobileMenu] = useState(false);
   const bpi = useBreakpointIndex();
   const [mode, setMode] = useColorMode();
+
+  const { theme } = useThemeUI() as any;
 
   const cycleMode = () => {
     const modes = Object.values(ColorModes) as string[];
@@ -26,87 +44,71 @@ export default function Header(props): JSX.Element {
 
   const account = useAccountsStore((state) => state.currentAccount);
 
+  const onDetailPage = router.pathname.endsWith('[id]');
+  const onFaq = router.pathname.endsWith('faq');
+
   return (
     <Box
       as="header"
       pt={3}
       pb={[4, 5]}
       px={[2, 0]}
-      variant="styles.header"
       sx={{
         display: 'flex',
-        alignItems: 'center',
         justifyContent: 'space-between',
         width: '100%',
       }}
       {...props}
     >
+      <ReactTooltip
+        place="bottom"
+        type="info"
+        effect="solid"
+        sx={{ boxShadow: theme.shadows.lightPrimary, opacity: '1 !important' }}
+        textColor={theme.colors.text}
+        backgroundColor={theme.colors.background}
+        border={true}
+        borderColor={theme.colors.border}
+      />
+      {onDetailPage || onFaq ? (
+        <Close onClick={() => router.back()} sx={{ color: 'text', opacity: 70 }} />
+      ) : (
+        <Search />
+      )}
       <Flex sx={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Link href={{ pathname: '/' }}>
-          {/* <IconButton aria-label="Sense home"> */}
-          {/* <Icon name="sense_circle" size={4} /> */}
-          <h3 sx={{ m: 0 }}>Sense</h3>
-          {/* </IconButton> */}
-        </Link>
-
-        <Link href={{ pathname: `/${getNetwork()}/zeros` }} passHref>
-          <NavLink
-            p={0}
+        <Link href="/faq">
+          <Flex
             sx={{
-              display: ['none', 'none', 'flex'],
-              ml: 5,
-              color: router?.asPath?.includes('/zeros') ? 'primary' : 'text',
+              ml: ['auto', 3, 0],
+              alignItems: 'center',
+              cursor: 'pointer',
+              transition: 'color 0.1s ease',
+              '&:hover': { color: 'text' },
+              color: lighten('text', 0.2),
+              display: router?.asPath?.includes('faq') ? 'none' : null,
             }}
           >
-            Earn
-          </NavLink>
+            <Icon name="pin" sx={{ mr: 2 }} />
+            <Text sx={{ color: 'text' }}>FAQ</Text>
+          </Flex>
         </Link>
 
-        <Link href={{ pathname: `/${getNetwork()}/claims` }} passHref>
-          <NavLink
-            p={0}
-            sx={{
-              ml: 5,
-              display: ['none', 'none', 'flex'],
-              color: router?.asPath?.includes('/claims') ? 'primary' : 'text',
-            }}
-          >
-            Speculate
-          </NavLink>
-        </Link>
-
-        <Link href={{ pathname: `/${getNetwork()}/pools` }} passHref>
-          <NavLink
-            p={0}
-            sx={{
-              ml: 5,
-              display: ['none', 'none', 'flex'],
-              color: router?.asPath?.includes('/pools') ? 'primary' : 'text',
-            }}
-          >
-            Pool
-          </NavLink>
-        </Link>
-
-        <Link href={{ pathname: '/faq' }} passHref>
-          <NavLink
-            p={0}
-            sx={{
-              ml: 5,
-              display: ['none', 'none', 'flex'],
-              color: router?.asPath?.includes('/faq') ? 'primary' : 'text',
-            }}
-          >
-            FAQ
-          </NavLink>
-        </Link>
-      </Flex>
-
-      <Flex sx={{ flexDirection: 'row', alignItems: 'center' }}>
-        <AccountSelect sx={{ ml: ['auto', 3, 0] }} />
-        <Button sx={{ ml: 2 }} onClick={cycleMode}>
-          Cycle Themes
-        </Button>
+        <Text sx={{ ml: 5 }} data-tip="The connected network">
+          <Flex sx={{ alignItems: 'center', cursor: 'default' }}>
+            <Icon name="ethereum_outline" size={4} sx={{ color: 'text', mr: 2, width: '18px' }} />
+            {
+              {
+                [SupportedNetworks.ETH_MAINNET]: 'Mainnet',
+                [SupportedNetworks.ETH_KOVAN]: 'Kovan',
+                [SupportedNetworks.ETH_TESTCHAIN]: 'Testchain',
+              }[getNetwork()]
+            }
+          </Flex>
+        </Text>
+        <AccountSelect sx={{ ml: 5 }} />
+        <IconButton sx={{ ml: 2 }} onClick={cycleMode}>
+          <Icon name={mode === 'default' ? 'sun' : 'moon'} sx={{ color: 'text' }} />
+        </IconButton>
 
         {bpi <= 1 && (
           <IconButton
