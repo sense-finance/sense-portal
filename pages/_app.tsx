@@ -14,6 +14,9 @@ import { fetchJson, getLibrary } from '../lib/utils';
 import theme from '../lib/theme';
 
 // TODO do we need a network web3react provider? uniswap has one. why is that?
+// TODO local blockchain tx simulator store
+//  - random mocks and expected state changes
+//  - state machines? xstate?
 
 export default function App({ Component, pageProps }: AppProps) {
   return (

@@ -30,7 +30,7 @@ export default function Zero() {
         <Grid columns="1fr 300px">
           <Flex sx={{ flexDirection: 'column', pr: 5 }}>
             <Text variant="faded" sx={{ mb: 4, fontStyle: 'oblique' }}>
-              Buy z{zero.asset}, get settled one-to-one in {zero.asset} at maturity
+              Buy z{zero.asset}, get settled one-to-one in the underlying at maturity
             </Text>
             <Wrap sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 4 }}>
               <Heading>{zero.asset}</Heading>
