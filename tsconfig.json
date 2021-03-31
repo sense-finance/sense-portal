@@ -16,12 +16,5 @@
     "strictNullChecks": true
   },
   "exclude": ["node_modules"],
-  "include": [
-    "next-env.d.ts",
-    "**/*.ts",
-    "**/*.tsx",
-    "next.config.js",
-    "lib/theme.js",
-    "components/Icon.js"
-  ]
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", "next.config.js", "lib/theme.js", "components/Icon.js"]
 }

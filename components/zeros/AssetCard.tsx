@@ -99,7 +99,7 @@ export default function AssetCard({ name, zeros, ...props }) {
         >
           <Field title={'apy'} text={`${fromApy}% - ${toApy}%`} />
           <Field
-            title={'expiration'}
+            title={'maturity'}
             text={`${format(new Date(fromDate), 'LLL d, yy')} - ${format(new Date(toDate), 'LLL d, yy')}`}
           />
           <Field
@@ -132,7 +132,7 @@ export default function AssetCard({ name, zeros, ...props }) {
               >
                 <Flower zeros={zeros} slug={zero.slug} />
                 <Field title={'apy'} text={`${zero.apy}%`} />
-                <Field title={'expiration'} text={format(new Date(zero.expiration), 'LLLL d, yyyy')} />
+                <Field title={'maturity'} text={format(new Date(zero.expiration), 'LLLL d, yyyy')} />
                 <Field title={'+/- 2% Market Depth'} text={new Bignumber(zero.twoPctDepth).toFormat(2)} />
               </Grid>
             </Link>
