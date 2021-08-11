@@ -1,14 +1,14 @@
 /** @jsxImportSource theme-ui */
-import { Box, Flex, NavLink, Themed, Text, Heading, Switch, Divider, jsx } from "theme-ui";
-import { lighten } from "@theme-ui/color";
-import { useRouter } from "next/router";
-import Link from "next/link";
-import Head from "next/head";
+import { Box, Flex, NavLink, Themed, Text, Heading, Switch, Divider, jsx } from 'theme-ui';
+import { lighten } from '@theme-ui/color';
+import { useRouter } from 'next/router';
+import Link from 'next/link';
+import Head from 'next/head';
 
-import Icon from "../Icon";
-import Header from "../Header";
-import { getNetwork } from "../../lib/network";
-import { SupportedNetworks, DEFAULT_NETWORK } from "../../lib/constants";
+import Icon from '../Icon';
+import Header from '../Header';
+import { getNetwork } from '../../lib/network';
+import { SupportedNetworks, DEFAULT_NETWORK } from '../../lib/constants';
 
 type Props = {
   home?: boolean;
@@ -19,29 +19,29 @@ function SidebarElement({ page, title, icon }) {
   const router = useRouter();
 
   return (
-    <Box sx={{ overflow: "hidden", mb: 2 }}>
+    <Box sx={{ overflow: 'hidden', mb: 2 }}>
       <Link href={`/${getNetwork()}${page}`}>
         <Box
           sx={{
-            p: "4px",
-            cursor: "pointer",
-            transition: "color 0.1s ease",
-            "&:hover": { color: router?.asPath?.includes(page) ? null : "text" },
-            color: router?.asPath?.includes(page) ? "primary" : lighten("text", 0.2),
-            fontWeight: router?.asPath?.includes(page) ? "semiBold" : "inherit",
+            p: '4px',
+            cursor: 'pointer',
+            transition: 'color 0.1s ease',
+            '&:hover': { color: router?.asPath?.includes(page) ? null : 'text' },
+            color: router?.asPath?.includes(page) ? 'primary' : lighten('text', 0.2),
+            fontWeight: router?.asPath?.includes(page) ? 'semiBold' : 'inherit',
           }}
         >
-          <Flex sx={{ alignItems: "center" }}>
-            <Box sx={{ p: "2px", mr: "12px", alignItems: "center" }}>
-              <Icon name={icon} size={"20px"} />
+          <Flex sx={{ alignItems: 'center' }}>
+            <Box sx={{ p: '2px', mr: '12px', alignItems: 'center' }}>
+              <Icon name={icon} size={'20px'} />
             </Box>
             <span
               sx={{
-                color: "text",
-                whiteSpace: "normal",
-                fontFeatureSettings: "pnum",
-                fontVariant: "proportional-nums",
-                lineHeight: "20px",
+                color: 'text',
+                whiteSpace: 'normal',
+                fontFeatureSettings: 'pnum',
+                fontVariant: 'proportional-nums',
+                lineHeight: '20px',
               }}
             >
               <Text sx={{ fontSize: 3 }}>{title}</Text>
@@ -58,10 +58,10 @@ export default function PrimaryLayout({
   closeHref,
   home = false,
   ...props
-}: React.PropsWithChildren<Props>) {
+}: React.PropsWithChildren<Props> & { sx?: any }) {
   const router = useRouter();
 
-  const isBrowser = typeof window !== "undefined";
+  const isBrowser = typeof window !== 'undefined';
   // @ts-ignore
   const supportedNetworkQuery = Object.values(SupportedNetworks).includes(router.query.network);
   // if there's a network in the url but it's not known or supported, switch to the default
@@ -70,7 +70,7 @@ export default function PrimaryLayout({
   }
 
   return (
-    <div>
+    <div {...props}>
       <Head>
         <link rel="preload" href="/fonts/TTHovesLight.woff" as="font" crossOrigin="" />
         <link rel="preload" href="/fonts/TTHovesMedium.woff" as="font" crossOrigin="" />
@@ -81,47 +81,46 @@ export default function PrimaryLayout({
       {/* Body */}
       <Flex
         sx={{
-          mx: "auto",
-          width: "100%",
-          flexDirection: "column",
-          minHeight: "100vh",
+          mx: 'auto',
+          width: '100%',
+          flexDirection: 'column',
+          minHeight: '100vh',
         }}
-        {...props}
       >
         <Box
           as="main"
           sx={{
-            width: "100%",
-            flex: "1 1 auto",
-            variant: "layout.main",
-            minWidth: "1024px",
-            position: "relative",
+            width: '100%',
+            flex: '1 1 auto',
+            variant: 'layout.main',
+            minWidth: '1024px',
+            position: 'relative',
           }}
         >
           <Box
             sx={{
-              position: "relative",
-              ml: "auto",
+              position: 'relative',
+              ml: 'auto',
               // pl: "270px", SIDEBAR
-              minHeight: "100vh",
-              maxWidth: "1690px",
+              minHeight: '100vh',
+              maxWidth: '1690px',
               mx: 8,
             }}
           >
             <Header closeHref={closeHref} />
 
-            <Flex sx={{ px: [3, 4], minHeight: "87vh", flexDirection: "column", mt: 4 }}>
-              <Box sx={{ width: "100%", flex: "1 1 auto", variant: "layout.main" }}>{children}</Box>
+            <Flex sx={{ px: [3, 4], minHeight: '87vh', flexDirection: 'column', mt: 4 }}>
+              <Box sx={{ width: '100%', flex: '1 1 auto', variant: 'layout.main' }}>{children}</Box>
 
               {/* Footer */}
               <footer
                 sx={{
                   pt: 4,
                   pb: 3,
-                  display: "flex",
-                  flexWrap: "wrap",
-                  alignItems: "center",
-                  variant: "styles.footer",
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  variant: 'styles.footer',
                   fontSize: 2,
                 }}
               >
@@ -152,7 +151,7 @@ export default function PrimaryLayout({
                 >
                   Status
                 </NavLink>
-                <div sx={{ mx: "auto" }} />
+                <div sx={{ mx: 'auto' }} />
                 <div sx={{ p: 2 }}>© 2021 Sense Finance</div>
               </footer>
             </Flex>
