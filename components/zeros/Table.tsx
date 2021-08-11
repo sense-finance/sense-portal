@@ -1,17 +1,17 @@
-/** @jsx jsx */
-import { Flex, Box, Text, IconButton, jsx } from 'theme-ui';
-import { darken } from '@theme-ui/color';
-import { Fragment, useMemo, useState } from 'react';
-import { useTable, useSortBy, useGroupBy, useExpanded } from 'react-table';
-import { ListboxInput, ListboxOption, ListboxButton, ListboxPopover, ListboxList } from '@reach/listbox';
-import { Inline } from 'raam';
-import { format } from 'date-fns';
-import Bignumber from 'bignumber.js';
+/** @jsxImportSource theme-ui */
+import { Flex, Box, Text, IconButton, jsx } from "theme-ui";
+import { darken } from "@theme-ui/color";
+import { Fragment, useMemo, useState } from "react";
+import { useTable, useSortBy, useGroupBy, useExpanded } from "react-table";
+import { ListboxInput, ListboxOption, ListboxButton, ListboxPopover, ListboxList } from "@reach/listbox";
+import { Inline } from "raam";
+import { format } from "date-fns";
+import Bignumber from "bignumber.js";
 
-import Zero from '../../types/zero';
-import YieldCurve from './YieldCurve';
-import theme from '../../lib/theme';
-import Icon from '../Icon';
+import Zero from "../../types/zero";
+import YieldCurve from "./YieldCurve";
+import theme from "../../lib/theme";
+import Icon from "../Icon";
 
 export function dateRange(values: string[]) {
   const dates = values.map((dateString) => new Date(dateString));
@@ -27,7 +27,7 @@ export function dateRange(values: string[]) {
 
 export function pctRange(zeros) {
   return (values: string[], aggValues) => {
-    const nums: Bignumber[] = values.map((value) => new Bignumber(value.replace('%', '').replace(',', '')));
+    const nums: Bignumber[] = values.map((value) => new Bignumber(value.replace("%", "").replace(",", "")));
     let min = nums[0] || 0;
     let max = nums[0] || 0;
 
@@ -41,7 +41,7 @@ export function pctRange(zeros) {
 }
 
 function bigNumMedian(values: string[]) {
-  const nums: Bignumber[] = values.map((value) => new Bignumber(value.replace('$', '').replace(',', '')));
+  const nums: Bignumber[] = values.map((value) => new Bignumber(value.replace("$", "").replace(",", "")));
   let min = nums[0] || 0;
   let max = nums[0] || 0;
 
@@ -54,7 +54,7 @@ function bigNumMedian(values: string[]) {
 }
 
 function assetNames(values: string[]) {
-  const nums: Bignumber[] = values.map((value) => new Bignumber(value.replace('$', '').replace(',', '')));
+  const nums: Bignumber[] = values.map((value) => new Bignumber(value.replace("$", "").replace(",", "")));
   let min = nums[0] || 0;
   let max = nums[0] || 0;
 
@@ -70,29 +70,29 @@ export default function Table({ data, onSelect, selectedZero, ...props }) {
   const columns = useMemo(
     () => [
       {
-        Header: 'Asset',
-        accessor: 'asset',
+        Header: "Asset",
+        accessor: "asset",
         aggregate: (values) => values,
         Aggregated: ({ value: assets }) => (
           <Box>
             {assets.slice(0, 4).map((asset, i) => (
-              <Icon name={asset} size={'coinSmall'} sx={{ mr: 2 }} key={i} />
+              <Icon name={asset} size={"coinSmall"} sx={{ mr: 2 }} key={i} />
             ))}
           </Box>
         ),
       },
       {
-        Header: 'Expiration',
-        accessor: (d) => format(d.expiration, 'LLLL d, yyyy'),
+        Header: "Expiration",
+        accessor: (d) => format(d.expiration, "LLLL d, yyyy"),
         aggregate: dateRange,
       },
       {
-        Header: 'APY',
+        Header: "APY",
         accessor: (d) => `${new Bignumber(d.apy).toFormat(2)}%`,
         aggregate: pctRange(data),
       },
       {
-        Header: '+/- 2% Depth',
+        Header: "+/- 2% Depth",
         accessor: (d) => `$${new Bignumber(d.twoPctDepth).toFormat(2)}`,
         aggregate: bigNumMedian,
         Aggregated: ({ value }) => `$${value} (median)`,
@@ -118,11 +118,11 @@ export default function Table({ data, onSelect, selectedZero, ...props }) {
       initialState: {
         sortBy: [
           {
-            id: 'asset',
+            id: "asset",
             desc: false,
           },
         ],
-        groupBy: ['asset'],
+        groupBy: ["asset"],
       },
     },
     useGroupBy,
@@ -132,25 +132,25 @@ export default function Table({ data, onSelect, selectedZero, ...props }) {
 
   const [chartHoveredZero, setChartHoveredZero] = useState<null | Zero>(null);
 
-  const assetHeader = headerGroups[0].headers.find((header) => header.id === 'asset');
-  const expirationHeader = headerGroups[0].headers.find((header) => header.id === 'Expiration');
+  const assetHeader = headerGroups[0].headers.find((header) => header.id === "asset");
+  const expirationHeader = headerGroups[0].headers.find((header) => header.id === "Expiration");
 
   // bool: is the table currently grouped by asset?
-  const groupedByAsset = groupBy[0] === 'asset';
+  const groupedByAsset = groupBy[0] === "asset";
   // or expiration?
-  const groupedByExpiration = groupBy[0] === 'Expiration';
+  const groupedByExpiration = groupBy[0] === "Expiration";
 
   return (
     <>
-      <Flex sx={{ justifyContent: 'flex-start', mb: 2 }}>
+      <Flex sx={{ justifyContent: "flex-start", mb: 2 }}>
         <ListboxInput
           defaultValue="assetType"
           onChange={(value) => {
-            if (value === 'assetType') {
+            if (value === "assetType") {
               if (expirationHeader.isGrouped) expirationHeader.toggleGroupBy();
               if (!assetHeader.isGrouped) assetHeader.toggleGroupBy();
             }
-            if (value === 'expiration') {
+            if (value === "expiration") {
               if (assetHeader.isGrouped) assetHeader.toggleGroupBy();
               if (!expirationHeader.isGrouped) expirationHeader.toggleGroupBy();
             }
@@ -163,18 +163,18 @@ export default function Table({ data, onSelect, selectedZero, ...props }) {
                 sx={{
                   py: 2,
                   px: 3,
-                  borderRadius: 'medium',
-                  color: 'primary',
-                  borderColor: 'primary',
+                  borderRadius: "medium",
+                  color: "primary",
+                  borderColor: "primary",
                   fontSize: 1,
-                  fontWeight: 'bold',
-                  cursor: 'pointer',
+                  fontWeight: "bold",
+                  cursor: "pointer",
                 }}
               >
                 <span
                   data-value={value}
                   sx={{
-                    textTransform: 'uppercase',
+                    textTransform: "uppercase",
                   }}
                 >
                   Group By: {valueLabel}
@@ -183,7 +183,7 @@ export default function Table({ data, onSelect, selectedZero, ...props }) {
               <ListboxPopover>
                 <ListboxList
                   sx={{
-                    textTransform: 'uppercase',
+                    textTransform: "uppercase",
                   }}
                 >
                   <ListboxOption value="assetType">Asset Type</ListboxOption>
@@ -195,12 +195,12 @@ export default function Table({ data, onSelect, selectedZero, ...props }) {
         </ListboxInput>
       </Flex>
 
-      <table {...getTableProps()} sx={{ variant: 'table' }} {...props}>
+      <table {...getTableProps()} sx={{ variant: "table" }} {...props}>
         <thead>
           {headerGroups.map((headerGroup, i) => (
             <tr
               {...headerGroup.getHeaderGroupProps()}
-              key={headerGroup.headers.map((header) => header.id).join('-')}
+              key={headerGroup.headers.map((header) => header.id).join("-")}
             >
               {headerGroup.headers.map((column) => (
                 // Add the sorting props to control sorting. For this example
@@ -227,13 +227,13 @@ export default function Table({ data, onSelect, selectedZero, ...props }) {
                   <tr
                     {...row.getToggleRowExpandedProps()}
                     sx={{
-                      alignItems: 'center',
-                      cursor: !row.isExpanded && 'pointer',
-                      transition: 'background-color 0.15s',
-                      '&:hover': {
-                        backgroundColor: !row.isExpanded && 'highlight',
+                      alignItems: "center",
+                      cursor: !row.isExpanded && "pointer",
+                      transition: "background-color 0.15s",
+                      "&:hover": {
+                        backgroundColor: !row.isExpanded && "highlight",
                       },
-                      '&:active': {
+                      "&:active": {
                         // backgroundColor: !row.isExpanded && darken("highlight", 0.02),
                       },
                     }}
@@ -244,16 +244,16 @@ export default function Table({ data, onSelect, selectedZero, ...props }) {
                       if (cell.isGrouped) {
                         // If it's a grouped cell, add an expander and row count
                         Cell = () => (
-                          <Flex sx={{ alignItems: 'center', fontSize: 4 }}>
+                          <Flex sx={{ alignItems: "center", fontSize: 4 }}>
                             <Icon name={row.values.asset} size={4} sx={{ mr: 2 }} />
-                            {cell.render('Cell')} ({row.subRows.length})
+                            {cell.render("Cell")} ({row.subRows.length})
                           </Flex>
                         );
                       } else if (cell.isAggregated && !row.isExpanded) {
                         Cell = () => (
-                          <Flex sx={{ flexDirection: 'column' }}>
+                          <Flex sx={{ flexDirection: "column" }}>
                             <Text variant="caps">{cell.column.Header}</Text>
-                            <Text sx={{ fontWeight: 'semiBold' }}>{cell.render('Aggregated')}</Text>
+                            <Text sx={{ fontWeight: "semiBold" }}>{cell.render("Aggregated")}</Text>
                           </Flex>
                         );
                       }
@@ -279,7 +279,7 @@ export default function Table({ data, onSelect, selectedZero, ...props }) {
                           {...cell.getCellProps()}
                           sx={{
                             ...borders,
-                            background: cell.isGrouped ? 'muted' : cell.isAggregated ? 'muted' : 'background',
+                            background: cell.isGrouped ? "muted" : cell.isAggregated ? "muted" : "background",
                             px: `${theme.sizes[3]}px !important`,
                             py: `${theme.sizes[4]}px !important`,
                           }}
@@ -290,22 +290,22 @@ export default function Table({ data, onSelect, selectedZero, ...props }) {
                       );
                     })}
                     <td>
-                      <Box sx={{ color: 'border', alignItems: 'center' }}>
+                      <Box sx={{ color: "border", alignItems: "center" }}>
                         {row.isExpanded ? (
                           <Icon
-                            name={'chevron_down'}
+                            name={"chevron_down"}
                             size={4}
                             sx={{
-                              opacity: '75%',
+                              opacity: "75%",
                             }}
                           />
                         ) : (
                           <Icon
-                            name={'chevron_up'}
+                            name={"chevron_up"}
                             size={4}
                             sx={{
-                              transform: 'rotate(90deg)',
-                              opacity: '75%',
+                              transform: "rotate(90deg)",
+                              opacity: "75%",
                             }}
                           />
                         )}
@@ -317,7 +317,7 @@ export default function Table({ data, onSelect, selectedZero, ...props }) {
                     <tr>
                       <td />
                       <td colSpan={visibleColumns.length - 1} sx={{ p: 0 }}>
-                        <Box sx={{ width: '85%' }}>
+                        <Box sx={{ width: "85%" }}>
                           <h4>{row.values.asset} Yield Curve</h4>
                           <YieldCurve
                             mt={5}
@@ -339,14 +339,14 @@ export default function Table({ data, onSelect, selectedZero, ...props }) {
               <Fragment {...rowProps} key={i}>
                 <tr
                   sx={{
-                    cursor: 'pointer',
-                    backgroundColor: (chartHoveredRow || selectedRow) && 'highlight',
-                    fontWeight: selectedRow && 'bold',
-                    transition: 'color 0.05s ease, font-weight 0.05s ease',
-                    '&:hover': {
-                      backgroundColor: 'highlight',
+                    cursor: "pointer",
+                    backgroundColor: (chartHoveredRow || selectedRow) && "highlight",
+                    fontWeight: selectedRow && "bold",
+                    transition: "color 0.05s ease, font-weight 0.05s ease",
+                    "&:hover": {
+                      backgroundColor: "highlight",
                     },
-                    '&:active': {
+                    "&:active": {
                       // backgroundColor: darken('highlight', 0.02),
                     },
                   }}
@@ -358,21 +358,21 @@ export default function Table({ data, onSelect, selectedZero, ...props }) {
                     let Cell = () => <div />;
 
                     if (cell.isAggregated) {
-                      Cell = () => cell.render('Aggregated');
+                      Cell = () => cell.render("Aggregated");
                     } else if (!cell.isPlaceholder) {
                       Cell = () =>
                         index === 1 && groupedByExpiration ? ( // Otherwise, just render the regular cell // For cells with repeated values, render null
-                          <Flex sx={{ flexDirection: 'column' }}>
+                          <Flex sx={{ flexDirection: "column" }}>
                             <Text sx={{ mb: 2 }}>{cell.column.Header}</Text>
                             <Flex>
-                              <Icon name={row.values.asset} size={'coinSmall'} mr={2} />
-                              {cell.render('Cell')}
+                              <Icon name={row.values.asset} size={"coinSmall"} mr={2} />
+                              {cell.render("Cell")}
                             </Flex>
                           </Flex>
                         ) : (
-                          <Flex sx={{ flexDirection: 'column' }}>
+                          <Flex sx={{ flexDirection: "column" }}>
                             <Text variant="caps">{cell.column.Header}</Text>
-                            <Text sx={{ fontWeight: 'semiBold' }}>{cell.render('Cell')}</Text>
+                            <Text sx={{ fontWeight: "semiBold" }}>{cell.render("Cell")}</Text>
                           </Flex>
                         );
                     }

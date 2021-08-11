@@ -1,10 +1,10 @@
-/** @jsx jsx */
-import { Container, Text, Styled, Box, jsx } from 'theme-ui';
-import { Stack, Wrap } from 'raam';
-import { alpha } from '@theme-ui/color';
+/** @jsxImportSource theme-ui */
+import { Container, Text, Themed, Box, jsx } from "theme-ui";
+import { Stack, Wrap } from "raam";
+import { alpha } from "@theme-ui/color";
 
-import CTACard from '../../components/index/CTACard';
-import PrimaryLayout from '../../components/layouts/Primary';
+import CTACard from "../../components/index/CTACard";
+import PrimaryLayout from "../../components/layouts/Primary";
 
 export default function Dashboard(): React.ReactNode {
   return (

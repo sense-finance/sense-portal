@@ -1,18 +1,18 @@
-/** @jsx jsx */
-import { Box, Text, Card, Flex, Heading, Styled, jsx } from 'theme-ui';
-import { useState } from 'react';
-import Head from 'next/head';
-import groupBy from 'lodash/groupBy';
-import { Stack } from 'raam';
+/** @jsxImportSource theme-ui */
+import { Box, Text, Card, Flex, Heading, Themed, jsx } from "theme-ui";
+import { useState } from "react";
+import Head from "next/head";
+import groupBy from "lodash/groupBy";
+import { Stack } from "raam";
 
-import AssetCard from '../../components/zeros/AssetCard';
-import Icon from '../../components/Icon';
-import Table from '../../components/zeros/Table';
-import { fadeIn } from '../../lib/keyframes';
-import Cart from '../../components/zeros/Cart';
-import SidebarLayout from '../../components/layouts/Sidebar';
-import PrimaryLayout from '../../components/layouts/Primary';
-import useZerosStore from '../../stores/zeros';
+import AssetCard from "../../components/zeros/AssetCard";
+import Icon from "../../components/Icon";
+import Table from "../../components/zeros/Table";
+import { fadeIn } from "../../lib/keyframes";
+import Cart from "../../components/zeros/Cart";
+import SidebarLayout from "../../components/layouts/Sidebar";
+import PrimaryLayout from "../../components/layouts/Primary";
+import useZerosStore from "../../stores/zeros";
 
 export default function Zeros() {
   const [availableZeros, selectedZero] = useZerosStore((state) => [
@@ -24,7 +24,7 @@ export default function Zeros() {
     },
   ]);
 
-  const assets = groupBy(availableZeros, 'asset');
+  const assets = groupBy(availableZeros, "asset");
 
   const zeroAssetGroup = availableZeros.filter((zero) => zero.asset === selectedZero.value?.asset);
 
@@ -42,15 +42,15 @@ export default function Zeros() {
           <Stack>
             <Cart selectedZero={selectedZero.value} zeroAssetGroup={zeroAssetGroup} sx={{ mb: 3 }} />
             <Flex sx={{ flexDirection: 'column' }}>
-              <Styled.h3>Your Positions</Styled.h3>
+              <Themed.h3>Your Positions</Themed.h3>
             </Flex>
           </Stack>
         }
       > */}
       <Box sx={{ animation: `${fadeIn} 350ms ease` }}>
         <Box sx={{ mb: 4 }}>
-          {/* <Styled.h2>Earn a Fixed Rate</Styled.h2> */}
-          <Text variant="faded" sx={{ fontStyle: 'oblique' }}>
+          {/* <Themed.h2>Earn a Fixed Rate</Themed.h2> */}
+          <Text variant="faded" sx={{ fontStyle: "oblique" }}>
             Earn a fixed interest rate
           </Text>
         </Box>

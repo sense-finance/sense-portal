@@ -1,13 +1,13 @@
-/** @jsx jsx */
-import { useThemeUI, Card, Flex, Text, jsx } from 'theme-ui';
-import { XAxis, YAxis, LineChart, Legend, Line, Tooltip, ResponsiveContainer } from 'recharts';
-import { useState, useEffect } from 'react';
-import { format } from 'date-fns';
-import throttle from 'lodash/throttle';
+/** @jsxImportSource theme-ui */
+import { useThemeUI, Card, Flex, Text, jsx } from "theme-ui";
+import { XAxis, YAxis, LineChart, Legend, Line, Tooltip, ResponsiveContainer } from "recharts";
+import { useState, useEffect } from "react";
+import { format } from "date-fns";
+import throttle from "lodash/throttle";
 
-import { fadeIn } from '../../lib/keyframes';
-import Zero from '../../types/zero';
-import invariant from 'tiny-invariant';
+import { fadeIn } from "../../lib/keyframes";
+import Zero from "../../types/zero";
+import invariant from "tiny-invariant";
 
 type Props = {
   zeroAssetGroup: Zero[];
@@ -22,8 +22,8 @@ const CustomTooltip = ({ active, payload, label }: any) => {
   if (active && payload && payload.length) {
     return (
       <Card>
-        <Flex sx={{ flexDirection: 'column' }}>
-          <Text sx={{ mb: 1 }}>{format(label, 'LLLL d, yyyy')}</Text>
+        <Flex sx={{ flexDirection: "column" }}>
+          <Text sx={{ mb: 1 }}>{format(label, "LLLL d, yyyy")}</Text>
           <Text>
             APY: <strong>{payload[0].value}%</strong>
           </Text>
@@ -70,7 +70,7 @@ export default function YieldCurve({
           onMouseMove={throttle((e) => {
             if (e.activeLabel) {
               const zero = assetGroupWithTs.find((zero) => zero.expirationTs === e.activeLabel);
-              invariant(zero, 'Zero from chart should be in asset group');
+              invariant(zero, "Zero from chart should be in asset group");
               if (activeZero?.slug !== zero.slug) setActiveZero(zero);
             }
           }, 100)}
@@ -87,9 +87,9 @@ export default function YieldCurve({
         >
           <XAxis
             dataKey="expirationTs"
-            tickFormatter={(timestamp) => format(timestamp, 'LLLL d, yyyy')}
+            tickFormatter={(timestamp) => format(timestamp, "LLLL d, yyyy")}
             type="number"
-            domain={['dataMin', 'dataMax']}
+            domain={["dataMin", "dataMax"]}
             scale="time"
           />
           {/* <YAxis /> */}

@@ -1,5 +1,5 @@
-/** @jsx jsx */
-import { Box, Text, Styled, Flex, Grid, Card, Heading, jsx } from "theme-ui";
+/** @jsxImportSource theme-ui */
+import { Box, Text, Themed, Flex, Grid, Card, Heading, jsx } from "theme-ui";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import groupBy from "lodash/groupBy";

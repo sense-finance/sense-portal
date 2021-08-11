@@ -1,5 +1,5 @@
-/** @jsx jsx */
-import { Box, Text, Styled, jsx } from "theme-ui";
+/** @jsxImportSource theme-ui */
+import { Box, Text, Themed, jsx } from "theme-ui";
 import Head from "next/head";
 
 import { fadeIn } from "../../lib/keyframes";
