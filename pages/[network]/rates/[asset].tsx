@@ -14,7 +14,8 @@ export default function Asset() {
     query: { asset },
   } = useRouter();
 
-  const { data, error } = useSwr(`/api/full-data?network=${'sadfds'}&asset=${asset}`);
+  const { data, error } = useSwr(`/api/hourly/${asset}?network=${getNetwork()}`);
+
   return (
     <PrimaryLayout closeHref={`/${getNetwork()}/rates`}>
       <Head>

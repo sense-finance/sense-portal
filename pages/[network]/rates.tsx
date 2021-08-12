@@ -2,7 +2,7 @@
 import { Box, Text, Button, Flex, Card, jsx } from 'theme-ui';
 import Link from 'next/link';
 import Head from 'next/head';
-import { useMemo } from 'react';
+import { useMemo, useEffect, useState } from 'react';
 import useSwr from 'swr';
 import { Stack } from 'raam';
 import ParentSize from '@visx/responsive/lib/components/ParentSize';
@@ -14,13 +14,15 @@ import TVPreviewChart from '../../components/rates/TVPreviewChart';
 import { getNetwork } from '../../lib/network';
 
 export default function Rates() {
-  const { data, error } = useSwr('/api/hourly-all');
+  const [tickers, setTickers] = useState<string[] | null>(null);
 
-  const loaded = !!data;
-  const tickers: string[] | undefined = useMemo(
-    () => (loaded ? ([...new Set(data.map((d) => d.ticker))] as string[]) : undefined),
-    [loaded]
-  );
+  useEffect(() => {
+    fetch('/api/list').then((resp) => {
+      resp.json().then((tickers) => {
+        setTickers(tickers);
+      });
+    });
+  }, []);
 
   return (
     <PrimaryLayout>
