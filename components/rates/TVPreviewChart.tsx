@@ -6,6 +6,7 @@ import useSwr from 'swr';
 import { withSize } from 'react-sizeme';
 import groupBy from 'lodash/groupBy';
 import throttle from 'lodash/throttle';
+import debounce from 'lodash/debounce';
 import moment from 'moment';
 
 import { useRef, useEffect, useMemo, useState } from 'react';
@@ -43,7 +44,6 @@ function TVPreviewChart(props: {
   const container = useRef<HTMLDivElement>(null);
   const chart = useRef<any>(null);
   const series = useRef<any>(null);
-  const cb = useRef<any>(null);
 
   const hourlyData = useMemo(
     () =>
@@ -59,17 +59,14 @@ function TVPreviewChart(props: {
   const [timeframe, setTimeframe] = useState<'7D' | '1M' | '1Y'>('7D');
   const [resRange, setResRange] = useState<{
     resolution: 'HOURLY' | 'DAILY';
-    range: { from: number; to: number };
-  }>('HOURLY');
+    range: { from: number; to: number } | null;
+  }>({ resolution: 'HOURLY', range: null });
 
   const resolutionRef = useRef<'HOURLY' | 'DAILY'>('HOURLY');
-  const timeframeRef = useRef<'7D' | '1M' | '1Y'>('7D');
-
-  timeframeRef.current = timeframe;
 
   const { data, error } = useSwr(`/api/rates/latest?network=${getNetwork()}&asset=${props.asset}`);
 
-  function setChartData(data) {
+  const setChartData = throttle((data) => {
     if (series.current) {
       chart.current.removeSeries(series.current);
       series.current = null;
@@ -88,8 +85,8 @@ function TVPreviewChart(props: {
       },
     });
 
-    setTimeout(() => series.current.setData([...data]), 100);
-  }
+    series.current.setData(data);
+  }, 100);
 
   useEffect(() => {
     if (series.current !== null) {
@@ -97,9 +94,11 @@ function TVPreviewChart(props: {
         HOURLY: hourlyData,
         DAILY: dailyData,
       };
-      series.current.setData(datum[resRange.resolution]);
+      setChartData(datum[resRange.resolution]);
       resolutionRef.current = resRange.resolution;
-      chart.current.timeScale().setVisibleRange(resRange.range);
+      if (resRange.range) {
+        chart.current.timeScale().setVisibleRange(resRange.range);
+      }
     }
   }, [resRange.resolution]);
 
@@ -151,7 +150,7 @@ function TVPreviewChart(props: {
           localization: {
             priceFormatter: (price) => `${round(price, 2)}%`,
           },
-          timeScale: { fixRightEdge: true },
+          // timeScale: { fixRightEdge: true },
         });
 
         setChartData(hourlyData);
@@ -160,23 +159,21 @@ function TVPreviewChart(props: {
           .timeScale()
           .setVisibleLogicalRange({ from: hourlyData.length - 24 * 7 + 1, to: hourlyData.length - 1 });
 
-        chart.current.timeScale().subscribeVisibleLogicalRangeChange(
-          throttle((range) => {
-            if (range) {
-              if (range.to - range.from < 60) {
-                if (resolutionRef.current !== 'HOURLY') {
-                  const range = chart.current.timeScale().getVisibleRange();
-                  setResRange({ resolution: 'HOURLY', range });
-                }
-              } else if (range.to - range.from > 2000) {
-                if (resolutionRef.current !== 'DAILY') {
-                  const range = chart.current.timeScale().getVisibleRange();
-                  setResRange({ resolution: 'DAILY', range });
-                }
+        chart.current.timeScale().subscribeVisibleLogicalRangeChange((range) => {
+          if (range) {
+            if (range.to - range.from < 40) {
+              if (resolutionRef.current !== 'HOURLY') {
+                const range = chart.current.timeScale().getVisibleRange();
+                setTimeout(() => setResRange({ resolution: 'HOURLY', range }), 500);
+              }
+            } else if (range.to - range.from > 2200) {
+              if (resolutionRef.current !== 'DAILY') {
+                const range = chart.current.timeScale().getVisibleRange();
+                setResRange({ resolution: 'DAILY', range });
               }
             }
-          }, 500)
-        );
+          }
+        });
 
         function businessDayToString(businessDay) {
           return businessDay.year + '-' + businessDay.month + '-' + businessDay.day;
@@ -277,34 +274,37 @@ function TVPreviewChart(props: {
     if (chart.current !== null) {
       if (timeframe === '7D') {
         if (resolutionRef.current !== 'HOURLY') {
-          setChartData(hourlyData);
+          // setChartData(hourlyData);
+          setResRange({ resolution: 'HOURLY', range: null });
           resolutionRef.current = 'HOURLY';
         }
-        chart.current.timeScale().setVisibleLogicalRange({
-          from: hourlyData.length > 24 * 7 + 1 ? hourlyData.length - (24 * 7 + 1) : 0,
-          to: hourlyData.length - 1,
-        });
-        chart.current.timeScale().scrollToRealTime();
+        // chart.current.timeScale().setVisibleLogicalRange({
+        //   from: hourlyData.length > 24 * 7 + 1 ? hourlyData.length - (24 * 7 + 1) : 0,
+        //   to: hourlyData.length - 1,
+        // });
+        // chart.current.timeScale().scrollToRealTime();
       } else if (timeframe === '1M') {
         if (resolutionRef.current !== 'HOURLY') {
-          setChartData(hourlyData);
+          // setChartData(hourlyData);
+          setResRange({ resolution: 'HOURLY', range: null });
           resolutionRef.current = 'HOURLY';
         }
-        chart.current.timeScale().setVisibleLogicalRange({
-          from: hourlyData.length > 24 * 31 + 1 ? hourlyData.length - (24 * 31 + 1) : 0,
-          to: hourlyData.length - 1,
-        });
-        chart.current.timeScale().scrollToRealTime();
+        // chart.current.timeScale().setVisibleLogicalRange({
+        //   from: hourlyData.length > 24 * 31 + 1 ? hourlyData.length - (24 * 31 + 1) : 0,
+        //   to: hourlyData.length - 1,
+        // });
+        // chart.current.timeScale().scrollToRealTime();
       } else if (timeframe === '1Y') {
         if (resolutionRef.current !== 'DAILY') {
-          setChartData(dailyData);
+          // setChartData(dailyData);
+          setResRange({ resolution: 'DAILY', range: null });
           resolutionRef.current = 'DAILY';
         }
-        chart.current.timeScale().setVisibleLogicalRange({
-          from: dailyData.length > 366 ? dailyData.length - 366 : 0,
-          to: dailyData.length - 1,
-        });
-        chart.current.timeScale().scrollToRealTime();
+        // chart.current.timeScale().setVisibleLogicalRange({
+        //   from: dailyData.length > 366 ? dailyData.length - 366 : 0,
+        //   to: dailyData.length - 1,
+        // });
+        // chart.current.timeScale().scrollToRealTime();
       }
     }
   }, [timeframe]);

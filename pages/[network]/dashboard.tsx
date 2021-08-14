@@ -1,30 +1,33 @@
 /** @jsxImportSource theme-ui */
-import { Container, Text, Themed, Box, jsx } from "theme-ui";
-import { Stack, Wrap } from "raam";
-import { alpha } from "@theme-ui/color";
+import { Container, Text, Themed, Box, jsx } from 'theme-ui';
+import { Stack, Wrap } from 'raam';
+import { alpha } from '@theme-ui/color';
 
-import CTACard from "../../components/index/CTACard";
-import PrimaryLayout from "../../components/layouts/Primary";
+import { getNetwork } from '../../lib/network';
+import CTACard from '../../components/index/CTACard';
+import PrimaryLayout from '../../components/layouts/Primary';
 
 export default function Dashboard(): React.ReactNode {
   return (
     <PrimaryLayout home>
-      {/* <section sx={{ mt: 9 }}>
-        <Wrap sx={{ display: "flex", justifyContent: "center" }}>
-          <CTACard
-            title="Earn a Fixed Yield"
-            href="/zeros"
-            sx={{
-              color: (theme) => alpha(theme?.rawColors?.primary, 0.03),
-              "&:hover": {
-                backgroundColor: (theme) => alpha(theme?.rawColors?.primary, 0.03),
-                borderColor: (theme) => alpha(theme?.rawColors?.primary, 0.5),
-              },
-            }}
-          >
-            Earn a fixed interest rate on tokens.
-          </CTACard>
-          <CTACard
+      <section sx={{ mt: 9 }}>
+        {/* <Wrap sx={{ display: "flex", justifyContent: "center" }}> */}
+        <CTACard
+          title="Explore rates in DeFi"
+          href={`/${getNetwork()}/rates/`}
+          sx={{
+            // @ts-ignore
+            color: (theme) => alpha(theme?.rawColors?.primary, 0.06),
+            // @ts-ignore
+            '&:hover': {
+              backgroundColor: (theme) => alpha(theme?.rawColors?.primary, 0.03),
+              borderColor: (theme) => alpha(theme?.rawColors?.primary, 0.5),
+            },
+          }}
+        >
+          View the history of rates on yield-bearing assets.
+        </CTACard>
+        {/* <CTACard
             title="Speculate on Rates"
             href="/claims"
             sx={{
@@ -50,8 +53,8 @@ export default function Dashboard(): React.ReactNode {
           >
             Make fees on yield-bearing assets.
           </CTACard>
-        </Wrap>
-      </section> */}
+        </Wrap> */}
+      </section>
     </PrimaryLayout>
   );
 }
