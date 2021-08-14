@@ -8,7 +8,7 @@ import { Stack } from 'raam';
 import ParentSize from '@visx/responsive/lib/components/ParentSize';
 
 import { fadeIn } from '../../lib/keyframes';
-import PrimaryLayout from '../../components/layouts/Primary';
+import PrimaryLayout from '../../components/Layouts/Primary';
 import PreviewChart from '../../components/rates/PreviewChart';
 import TVPreviewChart from '../../components/rates/TVPreviewChart';
 import { getNetwork } from '../../lib/network';

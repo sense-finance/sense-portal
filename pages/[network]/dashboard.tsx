@@ -5,7 +5,7 @@ import { alpha } from '@theme-ui/color';
 
 import { getNetwork } from '../../lib/network';
 import CTACard from '../../components/index/CTACard';
-import PrimaryLayout from '../../components/layouts/Primary';
+import PrimaryLayout from '../../components/Layouts/Primary';
 
 export default function Dashboard(): React.ReactNode {
   return (

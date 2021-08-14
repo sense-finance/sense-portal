@@ -1,8 +1,8 @@
 /** @jsxImportSource theme-ui */
-import { jsx } from "theme-ui";
-import Head from "next/head";
+import { jsx } from 'theme-ui';
+import Head from 'next/head';
 
-import PrimaryLayout from "../components/layouts/Primary";
+import PrimaryLayout from '../components/Layouts/Primary';
 
 export default function FAQ() {
   return (

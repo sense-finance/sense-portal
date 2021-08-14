@@ -4,7 +4,7 @@ import Head from 'next/head';
 import { useRouter } from 'next/router';
 import useSwr from 'swr';
 
-import PrimaryLayout from '../../../components/layouts/Primary';
+import PrimaryLayout from '../../../components/Layouts/Primary';
 import TVPreviewChart from '../../../components/rates/TVPreviewChart';
 import { fadeIn } from '../../../lib/keyframes';
 import { getNetwork } from '../../../lib/network';

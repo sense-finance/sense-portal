@@ -1,13 +1,13 @@
 /** @jsxImportSource theme-ui */
-import { Box, Themed, jsx } from "theme-ui";
-import Head from "next/head";
+import { Box, Themed, jsx } from 'theme-ui';
+import Head from 'next/head';
 
-import { fadeIn } from "../../../../lib/keyframes";
-import PrimaryLayout from "../../../../components/layouts/Primary";
+import { fadeIn } from '../../../../lib/keyframes';
+import PrimaryLayout from '../../../../components/Layouts/Primary';
 
 export default function Pool() {
   return (
-    <PrimaryLayout sx={{ maxWidth: [null, null, null, "page", "dashboard"] }}>
+    <PrimaryLayout sx={{ maxWidth: [null, null, null, 'page', 'dashboard'] }}>
       <Head>
         <title>Zero Position</title>
       </Head>
