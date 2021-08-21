@@ -1,28 +1,20 @@
 /** @jsxImportSource theme-ui */
-import { Box, Text, Button, Flex, Card, jsx } from 'theme-ui';
-import Link from 'next/link';
-import Head from 'next/head';
-import { useMemo, useEffect, useState } from 'react';
-import useSwr from 'swr';
-import { Stack } from 'raam';
-import ParentSize from '@visx/responsive/lib/components/ParentSize';
+import { Box, Text, Button, Flex, Card, jsx } from "theme-ui";
+import Link from "next/link";
+import Head from "next/head";
+import { useMemo, useEffect, useState } from "react";
+import useSwr from "swr";
+import { Stack } from "raam";
+import ParentSize from "@visx/responsive/lib/components/ParentSize";
 
-import { fadeIn } from '../../lib/keyframes';
-import PrimaryLayout from '../../components/Layouts/Primary';
-import PreviewChart from '../../components/rates/PreviewChart';
-import TVPreviewChart from '../../components/rates/TVPreviewChart';
-import { getNetwork } from '../../lib/network';
+import { fadeIn } from "../../lib/keyframes";
+import PrimaryLayout from "../../components/Layouts/Primary";
+import PreviewChart from "../../components/rates/PreviewChart";
+import TVPreviewChart from "../../components/rates/TVPreviewChart";
+import { getNetwork } from "../../lib/network";
 
 export default function Rates() {
-  const [tickers, setTickers] = useState<string[] | null>(null);
-
-  useEffect(() => {
-    fetch('/api/list').then((resp) => {
-      resp.json().then((tickers) => {
-        setTickers(tickers);
-      });
-    });
-  }, []);
+  const { data: tickers, error } = useSwr("/api/list");
 
   return (
     <PrimaryLayout>
@@ -30,7 +22,7 @@ export default function Rates() {
         <title>Invest</title>
       </Head>
       <Box sx={{ animation: `${fadeIn} 350ms ease` }}>
-        <Text variant="faded" sx={{ fontStyle: 'oblique' }}>
+        <Text variant="faded" sx={{ fontStyle: "oblique" }}>
           Charting the universe of yields in DeFi
         </Text>
         <Card
@@ -39,34 +31,34 @@ export default function Rates() {
             width: 304,
             // height: 264,
             p: [3, 3],
-            borderRadius: 'medium',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            position: 'relative',
+            borderRadius: "medium",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+            position: "relative",
           }}
         >
           {/* {data ? ( */}
           <Box>
-            <Flex sx={{ justifyContent: 'center', fontSize: 3, mb: 2 }}>
-              <Text sx={{ fontWeight: 'semiBold' }}>
+            <Flex sx={{ justifyContent: "center", fontSize: 3, mb: 2 }}>
+              <Text sx={{ fontWeight: "semiBold" }}>
                 Compound
                 {/* {data[0].ticker} */}
               </Text>
             </Flex>
-            <Flex sx={{ width: '100%', flexDirection: 'column' }}>
+            <Flex sx={{ width: "100%", flexDirection: "column" }}>
               {tickers
                 ? tickers.map((ticker) => (
                     <Link href={`/${getNetwork()}/rates/${ticker}`} key={ticker}>
                       <Box
                         sx={{
-                          borderRadius: 'medium',
-                          width: '100%',
+                          borderRadius: "medium",
+                          width: "100%",
                           p: 2,
-                          transition: 'background 0.15s ease',
-                          cursor: 'pointer',
-                          '&:hover': {
-                            bg: 'muted',
+                          transition: "background 0.15s ease",
+                          cursor: "pointer",
+                          "&:hover": {
+                            bg: "muted",
                           },
                         }}
                       >
@@ -74,7 +66,7 @@ export default function Rates() {
                       </Box>
                     </Link>
                   ))
-                : 'LOADING'}
+                : "LOADING"}
             </Flex>
           </Box>
           {/* ) : (

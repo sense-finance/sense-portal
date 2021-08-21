@@ -1,26 +1,27 @@
-import { AppProps } from 'next/app';
-import { SWRConfig } from 'swr';
-import { ThemeProvider, Flex, ThemeUIStyleObject } from 'theme-ui';
-import { Web3ReactProvider } from '@web3-react/core';
-import { Global } from '@emotion/react';
+import { AppProps } from "next/app";
+import { SWRConfig } from "swr";
+import { ThemeProvider, Flex, ThemeUIStyleObject } from "theme-ui";
+import { Web3ReactProvider } from "@web3-react/core";
+import { Global } from "@emotion/react";
 
-import '@reach/listbox/styles.css';
-import '@reach/dialog/styles.css';
-import '@reach/tabs/styles.css';
-import '../lib/fonts.css';
+import "@reach/combobox/styles.css";
+import "@reach/listbox/styles.css";
+import "@reach/dialog/styles.css";
+import "@reach/tabs/styles.css";
+import "../lib/fonts.css";
 
-import { fetchJson, getLibrary } from '../lib/utils';
+import { fetchJson, getLibrary } from "../lib/utils";
 
-import theme from '../lib/theme';
+import theme from "../lib/theme";
 
 // TODO do we need a network web3react provider? uniswap has one. why is that?
 // TODO local blockchain tx simulator store
 //  - random mocks and expected state changes
 //  - state machines? xstate?
 
-import {} from 'react';
+import {} from "react";
 
-declare module 'react' {
+declare module "react" {
   interface Attributes {
     sx?: ThemeUIStyleObject;
   }
@@ -38,11 +39,11 @@ export default function App({ Component, pageProps }: AppProps) {
         >
           <Global
             styles={{
-              '*': {
-                WebkitFontSmoothing: 'antialiased',
-                MozOsxFontSmoothing: 'grayscale',
-                textRendering: 'optimizeLegibility',
-                boxSizing: 'border-box',
+              "*": {
+                WebkitFontSmoothing: "antialiased",
+                MozOsxFontSmoothing: "grayscale",
+                textRendering: "optimizeLegibility",
+                boxSizing: "border-box",
               },
               '[data-reach-listbox-option][aria-selected="true"]': {
                 backgroundColor: `${theme.colors.primary} !important`,
@@ -51,15 +52,15 @@ export default function App({ Component, pageProps }: AppProps) {
                 margin: 0,
               },
               img: {
-                maxWidth: '100%',
+                maxWidth: "100%",
               },
             }}
           />
           <Web3ReactProvider getLibrary={getLibrary}>
             <Flex
               sx={{
-                flexDirection: 'column',
-                variant: 'layout.root',
+                flexDirection: "column",
+                variant: "layout.root",
                 // px: [3, 4],
               }}
             >
