@@ -20,15 +20,14 @@ import {
   jsx,
 } from 'theme-ui';
 import { useBreakpointIndex } from '@theme-ui/match-media';
-import ReactTooltip from 'react-tooltip';
 
-import Search from './Search';
+// import Search from './Search';
 import Icon from './Icon';
-import AccountSelect from './Header/AccountSelect';
+// import AccountSelect from './Header/AccountSelect';
 import { ColorModes, SupportedNetworks } from '../lib/constants';
-import { getNetwork } from '../lib/network';
+// import { getNetwork } from '../lib/network';
 import useAccountsStore from '../stores/accounts';
-import { fadeIn } from '@/lib/keyframes';
+// import { fadeIn } from '@/lib/keyframes';
 
 export default function Header(props): JSX.Element {
   const router = useRouter();

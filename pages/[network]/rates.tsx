@@ -175,7 +175,7 @@ export default function Rates({ overview }) {
         sortBy: [
           {
             id: 'symbol',
-            desc: true,
+            desc: false,
           },
         ],
       },
