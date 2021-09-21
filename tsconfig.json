@@ -14,8 +14,20 @@
     "isolatedModules": true,
     "jsx": "preserve",
     "strictNullChecks": true,
-    "downlevelIteration": true
+    "downlevelIteration": true,
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["*"]
+    }
   },
-  "exclude": ["node_modules"],
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", "next.config.js", "lib/theme.js", "components/Icon.js"]
+  "exclude": ["node_modules", "public"],
+  "include": [
+    "next-env.d.ts", 
+    "**/*.ts", 
+    "**/*.tsx",  
+    "next.config.js", 
+    "lib/theme.js", 
+    "components/Icon.js", 
+    "components/Chart/TVChart.tsx", 
+  ]
 }

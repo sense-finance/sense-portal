@@ -1,13 +1,13 @@
 /** @jsxImportSource theme-ui */
-import { useState } from "react";
-import { Flex, Text, Button, Link as ExternalLink, jsx } from "theme-ui";
-import Icon from "../Icon";
-import { useBreakpointIndex } from "@theme-ui/match-media";
+import { useState } from 'react';
+import { Flex, Text, Button, Link as ExternalLink, jsx } from 'theme-ui';
+import Icon from '../Icon';
+import { useBreakpointIndex } from '@theme-ui/match-media';
 
-import { ConnectorName } from "../../lib/connectors";
-import { formatAddress, getEtherscanLink } from "../../lib/utils";
-import { getNetwork } from "../../lib/network";
-import Jazzicon from "../Jazzicon";
+import { ConnectorName } from '../../lib/connectors';
+import { formatAddress, getEtherscanLink } from '../../lib/utils';
+import { getNetwork } from '../../lib/network';
+import Jazzicon from '../Jazzicon';
 
 type Props = {
   address: string;
@@ -17,89 +17,89 @@ type Props = {
 
 const AccountBox = ({ address, accountName, change }: Props): JSX.Element => {
   const bpi = useBreakpointIndex();
-  const [copyAddressText, setCopyAddressText] = useState("Copy Address");
+  const [copyAddressText, setCopyAddressText] = useState('Copy Address');
 
   return (
     <Flex
       sx={{
-        flexDirection: "column",
-        border: "1px solid",
-        borderColor: "border",
-        borderRadius: "medium",
+        flexDirection: 'column',
+        border: '1px solid',
+        borderColor: 'border',
+        borderRadius: 'medium',
       }}
     >
       <Flex
         sx={{
-          flexDirection: "row",
-          justifyContent: "space-between",
-          alignItems: "center",
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          alignItems: 'center',
         }}
       >
-        <Flex sx={{ flexDirection: "column", ml: 3, py: 3 }}>
+        <Flex sx={{ flexDirection: 'column', ml: 3, py: 3 }}>
           <Text>{accountName}</Text>
-          <Flex sx={{ alignItems: "center", flexDirection: "row", mt: 1 }}>
+          <Flex sx={{ alignItems: 'center', flexDirection: 'row', mt: 1 }}>
             <Jazzicon address={address} sx={{ mr: 2 }} />
-            <Text sx={{ fontFamily: "mono" }}>{formatAddress(address)}</Text>
+            <Text sx={{ fontFamily: 'mono' }}>{formatAddress(address)}</Text>
           </Flex>
         </Flex>
 
-        <Button variant="smallPrimary" sx={{ mr: 3, borderRadius: "small" }} onClick={change}>
-          <Text variant="text.caps" sx={{ fontSize: "inherit", p: 0, m: 0 }}>
+        <Button variant="smallPrimary" sx={{ mr: 3, borderRadius: 'small' }} onClick={change}>
+          <Text variant="text.caps" sx={{ fontSize: 'inherit', p: 0, m: 0 }}>
             change
-            {bpi > 0 && " wallet"}
+            {bpi > 0 && ' wallet'}
           </Text>
         </Button>
       </Flex>
       <Flex
         sx={{
-          flexDirection: "row",
-          alignItems: "stretch",
-          borderTop: "1px solid",
-          borderTopColor: "border",
-          variant: "text.smallText",
-          color: "textSecondary",
+          flexDirection: 'row',
+          alignItems: 'stretch',
+          borderTop: '1px solid',
+          borderTopColor: 'border',
+          variant: 'text.smallText',
+          color: 'textSecondary',
         }}
       >
         <Flex
           sx={{
-            justifyContent: "center",
-            alignItems: "center",
+            justifyContent: 'center',
+            alignItems: 'center',
             p: 2,
-            cursor: "pointer",
+            cursor: 'pointer',
             flex: 1,
-            "&:hover": {
-              color: "text",
-              backgroundColor: "background",
-              borderBottomLeftRadius: "medium",
+            '&:hover': {
+              color: 'text',
+              backgroundColor: 'white',
+              borderBottomLeftRadius: 'medium',
             },
           }}
           onClick={() => {
             navigator.clipboard.writeText(address);
-            setCopyAddressText("Copied!");
-            setTimeout(() => setCopyAddressText("Copy Address"), 1000);
+            setCopyAddressText('Copied!');
+            setTimeout(() => setCopyAddressText('Copy Address'), 1000);
           }}
         >
           <Icon name="copy" sx={{ pr: 1 }} />
           {copyAddressText}
         </Flex>
         <ExternalLink
-          href={getEtherscanLink(getNetwork(), address, "address")}
+          href={getEtherscanLink(getNetwork(), address, 'address')}
           target="_blank"
           sx={{
-            whiteSpace: "nowrap",
-            display: "flex",
-            flexDirection: "row",
-            justifyContent: "center",
-            alignItems: "center",
-            borderLeft: "1px solid",
-            borderLeftColor: "border",
-            color: "accentBlue",
+            whiteSpace: 'nowrap',
+            display: 'flex',
+            flexDirection: 'row',
+            justifyContent: 'center',
+            alignItems: 'center',
+            borderLeft: '1px solid',
+            borderLeftColor: 'border',
+            color: 'accentBlue',
             p: 2,
             flex: 1,
-            "&:hover": {
-              color: "blueLinkHover",
-              backgroundColor: "background",
-              borderBottomRightRadius: "medium",
+            '&:hover': {
+              color: 'blueLinkHover',
+              backgroundColor: 'backgrwhiteound',
+              borderBottomRightRadius: 'medium',
             },
           }}
         >

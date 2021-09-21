@@ -1,0 +1,342 @@
+/** @jsxImportSource theme-ui */
+import { Box, Flex, Heading, Card, Text, Button, jsx } from 'theme-ui';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import Head from 'next/head';
+import { useRouter } from 'next/router';
+import useSwr, { mutate, cache } from 'swr';
+import dynamic from 'next/dynamic';
+import { stringifyUrl } from 'query-string';
+import round from 'lodash/round';
+import Skeleton from 'react-loading-skeleton';
+import { Wrap } from 'raam';
+import Bignumber from 'bignumber.js';
+
+import PrimaryLayout from '@/components/Layouts/Primary';
+import ChartSubscriptions from '@/components/Chart/Subscriptions';
+// import TickerSearch from "../../../components/rates/TickerSearch";
+
+import { fadeIn } from '@/lib/keyframes';
+import { getNetwork } from '@/lib/network';
+import { SupportedResolutions, timeframes } from '@/lib/constants';
+
+import Rate from '@/types/rate';
+import { fetchJson, exportAsCsv, exportAsJson } from '@/lib/utils';
+import dayjs from 'dayjs';
+import Timeseries from '@/types/timeseries';
+import tickerNames from '@/lib/meta/tickerNames.json';
+import protocolMeta from '@/lib/meta/protocolMeta';
+import { useBreakpointIndex } from '@theme-ui/match-media';
+
+const TVChartContainer = dynamic(() => import('@/components/Chart/TVChart'), {
+  ssr: false,
+});
+
+export default function Asset() {
+  const {
+    query: { ticker },
+  } = useRouter();
+
+  const bpi = useBreakpointIndex();
+
+  const { data: latestRate } = useSwr<Rate>(
+    ticker
+      ? stringifyUrl({
+          url: `/api/v0.1/rates/${ticker}/latest`,
+          query: {
+            network: 'eth-mainnet',
+          },
+        })
+      : null,
+    { refreshInterval: 1000 }
+  );
+
+  const [monthAgo, now] = useMemo(
+    () => [dayjs().subtract(1, 'months').toISOString(), dayjs().toISOString()],
+    []
+  );
+  const { data: lastMonthDaily } = useSwr<Timeseries>(
+    ticker
+      ? stringifyUrl({
+          url: `/api/v0.1/rates/${ticker}/series`,
+          query: {
+            from: monthAgo,
+            to: now,
+            network: 'eth-mainnet',
+            resolution: SupportedResolutions.DAILY,
+          },
+        })
+      : null
+  );
+
+  const [avg7D, avg30D] = useMemo(() => {
+    if (lastMonthDaily !== undefined) {
+      console.log(lastMonthDaily, 'lastMonthDaily');
+      const last7 = lastMonthDaily.slice(-7);
+      const avg7D = round(last7.reduce((acc, [_, value]) => value + acc, 0) / 7, 2);
+
+      const last30 = lastMonthDaily.slice(-30);
+      const avg30D = round(
+        last30.reduce((acc, [_, value]) => value + acc, 0) / Math.min(30, lastMonthDaily.length),
+        2
+      );
+      return [avg7D, avg30D];
+    } else {
+      return new Array(2);
+    }
+  }, [lastMonthDaily]);
+
+  // Share a chart subscription object between this wrapper and the internals.
+  // The wrapper will push data from subscriptions while the chart internals subscribe to it.
+  const chartSubRef = useMemo(() => new ChartSubscriptions(), []);
+
+  useEffect(() => {
+    if (latestRate && latestRate.earn !== null) {
+      const rateTick: [string, number] = [latestRate.timestamp, latestRate.earn];
+      chartSubRef.newRateTick(rateTick);
+      const talTick: [string, number] = [latestRate.timestamp, latestRate.tal];
+      chartSubRef.newTalTick(talTick);
+    }
+  }, [latestRate, chartSubRef]);
+
+  const exportRates = useCallback(
+    (type: 'JSON' | 'CSV') => {
+      fetchJson(
+        stringifyUrl({
+          url: `/api/v0.1/rates/${ticker}/series`,
+          query: {
+            from: dayjs().subtract(1, 'year').toISOString(),
+            to: dayjs().toISOString(),
+            network: 'eth-mainnet',
+            resolution: SupportedResolutions.DAILY,
+          },
+        })
+      ).then((rates: Timeseries) => {
+        const data = rates
+          .map(([date, rate]) => ({
+            date,
+            rate,
+          }))
+          .filter((d) => d.rate !== null);
+
+        const name = `${ticker}-daily-rates-${new Date().toISOString()}`;
+        if (type === 'JSON') {
+          exportAsJson(data, name);
+        } else {
+          exportAsCsv(data, name);
+        }
+      });
+    },
+    [ticker]
+  );
+
+  const [timeframe, setTimeframe] = useState<typeof timeframes[number]['text']>('7d');
+
+  // const [compareList, setCompareList] = useState<string[]>([]);
+  // const { data, error } = useSwr(`/api/hourly/${asset}?network=${getNetwork()}`);
+  // const { data: d } = useSWRList(
+  //   compareList.map((ticker) => `/api/hourly/${ticker}?network=${getNetwork()}`),
+  //   (key) => fetch(key).then((resp) => resp.json())
+  // );
+
+  const hasMeta = latestRate && protocolMeta[latestRate.protocol] !== undefined;
+  if (ticker === undefined) return null;
+  return (
+    <PrimaryLayout sx={{ backgroundColor: '#f7f8f9', px: 4 }}>
+      <Head>
+        <title>Rates · {ticker}</title>
+      </Head>
+
+      <Box sx={{ animation: `${fadeIn} 350ms ease` }}>
+        <Flex
+          sx={{
+            height: ['600px', '800px', '1000px', '600px'],
+            width: '100%',
+            flexDirection: ['column', 'column', 'column', 'row'],
+          }}
+        >
+          <Flex
+            sx={{
+              flexDirection: 'column',
+              height: '100%',
+              width: '100%',
+              mr: [0, 0, 0, 8],
+            }}
+          >
+            <Flex
+              sx={{
+                flexDirection: ['column', 'row'],
+                justifyContent: 'space-between',
+                alignItems: ['flex-start', 'center'],
+                mb: [3, 3, 3, 0],
+              }}
+            >
+              <Heading as="h4" sx={{ fontWeight: 300, fontSize: [4, 4, 5] }}>
+                {tickerNames[ticker as string] || ticker}
+              </Heading>
+              <Flex sx={{ mb: [3, 3], mt: [3, 3] }}>
+                {timeframes.map((_timeframe, i) => (
+                  <Button
+                    key={i}
+                    variant="smallPrimary"
+                    sx={{
+                      fontSize: 1,
+                      borderRadius: 'medium',
+                      bg: 'inherit',
+                      color: 'text',
+                      ...(_timeframe.text === timeframe && {
+                        backgroundColor: '#313A47',
+                        color: 'white',
+                      }),
+                      '&:hover': {
+                        backgroundColor: _timeframe.text === timeframe ? undefined : '#e9ecf0',
+                      },
+                    }}
+                    onClick={() => setTimeframe(_timeframe.text)}
+                  >
+                    {_timeframe.text.toUpperCase()}
+                  </Button>
+                ))}
+              </Flex>
+            </Flex>
+
+            <Box sx={{ flex: '1 1 auto', height: '100%' }}>
+              <TVChartContainer
+                subNotifier={chartSubRef}
+                symbol={ticker as string}
+                timeframe={timeframe}
+                underlying={latestRate?.underlying}
+                noTal={latestRate ? latestRate.tal < 1 : false}
+              />
+            </Box>
+          </Flex>
+
+          {/* Divider */}
+          <div sx={{ borderLeft: '1px solid', borderColor: 'text', opacity: 0.1, my: [3, 3, 3, 8] }} />
+
+          <Flex
+            sx={{
+              justifyContent: 'center',
+              alignItems: ['left', 'center', 'center', 'flex-start'],
+              width: ['100%', '100%', '100%', '300px'],
+              flexDirection: ['column', 'row', 'row', 'column'],
+              mx: [0, 0, 0, 8],
+              mt: 3,
+            }}
+          >
+            <Flex sx={{ mb: [3, 0, 0, 4], mr: [4, 4, 4, 0] }}>
+              <Flex sx={{ flexDirection: 'column', mr: 5 }}>
+                <Text as="h4" sx={{ fontSize: 4 }}>
+                  7d
+                </Text>
+                <Text sx={{ fontSize: 3 }}>
+                  {avg7D !== undefined ? `${avg7D}%` : <Skeleton width={60} />}
+                </Text>
+              </Flex>
+
+              <Flex sx={{ flexDirection: 'column' }}>
+                <Text as="h4" sx={{ fontSize: 4 }}>
+                  30d
+                </Text>
+                <Text sx={{ fontSize: 3 }}>
+                  {avg30D !== undefined ? `${avg30D}%` : <Skeleton width={60} />}
+                </Text>
+              </Flex>
+            </Flex>
+
+            <Flex sx={{ flexDirection: ['row', 'row', 'row', 'column'] }}>
+              <Flex sx={{ flexDirection: 'column', mb: [0, 0, 0, 4], mr: [4, 4, 4, 0] }}>
+                <Text as="h4" sx={{ fontSize: 4 }}>
+                  Total Amount Locked (TAL)
+                </Text>
+                <Text sx={{ fontSize: 3 }}>
+                  {latestRate ? (
+                    // FIXME: account for yvusdc error where we don't factor for decimal number correctly
+                    `${
+                      latestRate.tal > 1
+                        ? `${new Bignumber(latestRate.tal).toFormat(2)} ${latestRate.underlying}`
+                        : 'N/A'
+                    }`
+                  ) : (
+                    <Skeleton width={60} />
+                  )}
+                </Text>
+              </Flex>
+
+              {hasMeta && latestRate ? (
+                <Flex sx={{ flexDirection: 'column', mb: [0, 0, 0, 4] }}>
+                  <Text as="h4" sx={{ fontSize: 4 }}>
+                    Yield Source
+                  </Text>
+                  <Text sx={{ fontSize: 3 }}>{protocolMeta[latestRate.protocol].yieldSource}</Text>
+                </Flex>
+              ) : null}
+            </Flex>
+
+            {bpi > 2 ? (
+              <Flex>
+                <Text
+                  sx={{ textDecoration: 'underline', cursor: 'pointer', textDecorationStyle: 'dotted' }}
+                  onClick={() => exportRates('CSV')}
+                >
+                  CSV
+                </Text>
+                {','}&nbsp;
+                <Text
+                  sx={{ textDecoration: 'underline', cursor: 'pointer', textDecorationStyle: 'dotted' }}
+                  onClick={() => exportRates('JSON')}
+                >
+                  JSON
+                </Text>{' '}
+              </Flex>
+            ) : null}
+
+            {/* <Flex sx={{ mt: 3, width: "100%" }}>
+              <Text
+                sx={{ textDecoration: "underline", cursor: "pointer", textDecorationStyle: "dotted" }}
+                onClick={exportRates}
+              >
+                Template Data Analysis
+              </Text>
+            </Flex> */}
+          </Flex>
+        </Flex>
+
+        {hasMeta && latestRate ? (
+          <Flex sx={{ width: '100%', justifyContent: 'center' }}>
+            <Flex
+              sx={{
+                mt: [8, 8, 8, 9],
+                px: [3, 6],
+                pb: [3, 6],
+                flexDirection: 'column',
+                width: ['100%', '550px', '700px', '1000px'],
+              }}
+            >
+              <Heading sx={{ minWidth: 7 }}>About {latestRate.protocol}</Heading>
+
+              <Flex sx={{ width: '100%', mt: 6, justifyContent: 'center' }}>
+                <Box sx={{ width: '684px' }}>
+                  {protocolMeta[latestRate.protocol].description.map((text, i) => (
+                    <p key={i}>
+                      <Text sx={{ fontSize: '18px' }}>{text}</Text>
+                    </p>
+                  ))}
+                  <Box>
+                    <a
+                      target="_blank"
+                      href={protocolMeta[latestRate.protocol].link}
+                      rel="noreferrer"
+                      sx={{ variant: 'links.primary' }}
+                    >
+                      Read more
+                    </a>
+                  </Box>
+                </Box>
+              </Flex>
+            </Flex>
+          </Flex>
+        ) : null}
+      </Box>
+    </PrimaryLayout>
+  );
+}

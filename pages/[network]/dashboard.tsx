@@ -3,9 +3,9 @@ import { Container, Text, Themed, Box, jsx } from 'theme-ui';
 import { Stack, Wrap } from 'raam';
 import { alpha } from '@theme-ui/color';
 
-import { getNetwork } from '../../lib/network';
-import CTACard from '../../components/index/CTACard';
-import PrimaryLayout from '../../components/Layouts/Primary';
+import { getNetwork } from '@/lib/network';
+import CTACard from '@/components/dashboard/CTACard';
+import PrimaryLayout from '@/components/Layouts/Primary';
 
 export default function Dashboard(): React.ReactNode {
   return (
@@ -15,6 +15,7 @@ export default function Dashboard(): React.ReactNode {
         <CTACard
           title="Explore rates in DeFi"
           href={`/${getNetwork()}/rates/`}
+          // @ts-ignore
           sx={{
             // @ts-ignore
             color: (theme) => alpha(theme?.rawColors?.primary, 0.06),

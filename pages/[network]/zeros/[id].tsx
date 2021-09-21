@@ -63,7 +63,7 @@ export default function Zero() {
               <HistoricalRate sx={{ mt: 4 }} />
             </Box>
           </Flex>
-
+          {/* @ts-ignore */}
           <Cart zero={zero} zeroAssetGroup={assets[zero.asset]} sx={{ mb: 3 }} />
         </Grid>
       </Box>

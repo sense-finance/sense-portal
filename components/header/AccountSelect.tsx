@@ -1,46 +1,46 @@
 /** @jsxImportSource theme-ui */
-import React, { useEffect, useState } from "react";
-import { useBreakpointIndex } from "@theme-ui/match-media";
-import { Stack } from "raam";
-import { jsx, Box, Flex, Text, Spinner, Button, Close, ThemeUICSSObject } from "theme-ui";
-import { DialogOverlay, DialogContent } from "@reach/dialog";
+import React, { useEffect, useState } from 'react';
+import { useBreakpointIndex } from '@theme-ui/match-media';
+import { Stack } from 'raam';
+import { jsx, Box, Flex, Text, Spinner, Button, Close, ThemeUICSSObject } from 'theme-ui';
+import { DialogOverlay, DialogContent } from '@reach/dialog';
 
-import { WalletConnectConnector } from "@web3-react/walletconnect-connector";
-import { useWeb3React, Web3ReactProvider, UnsupportedChainIdError } from "@web3-react/core";
+import { WalletConnectConnector } from '@web3-react/walletconnect-connector';
+import { useWeb3React, Web3ReactProvider, UnsupportedChainIdError } from '@web3-react/core';
 
-import Icon from "../Icon";
-import { getLibrary, connectors, ConnectorName } from "../../lib/connectors";
-import useEagerConnect from "../../hooks/useEagerConnect";
-import useInactiveListener from "../../hooks/useInactiveListener";
-import { formatAddress } from "../../lib/utils";
-import { chainIdToNetworkName, getNetwork } from "../../lib/network";
-import useTransactionStore from "../../stores/transactions";
-import { fadeIn, slideUp } from "../../lib/keyframes";
-import AccountBox from "./AccountBox";
+import Icon from '../Icon';
+import { getLibrary, connectors, ConnectorName } from '../../lib/connectors';
+import useEagerConnect from '../../lib/hooks/useEagerConnect';
+import useInactiveListener from '../../lib/hooks/useInactiveListener';
+import { formatAddress } from '../../lib/utils';
+import { chainIdToNetworkName, getNetwork } from '../../lib/network';
+import useTransactionStore from '../../stores/transactions';
+import { fadeIn, slideUp } from '../../lib/keyframes';
+import AccountBox from './AccountBox';
 // import TransactionBox from "./TransactionBox";
-import Jazzicon from "../Jazzicon";
-import NetworkAlertModal from "./NetworkAlertModal";
-import useAccountsStore from "../../stores/accounts";
+import Jazzicon from '../Jazzicon';
+import NetworkAlertModal from './NetworkAlertModal';
+import useAccountsStore from '../../stores/accounts';
 
-export type NetworkError = null | "network mismatch" | "unsupported network";
+export type NetworkError = null | 'network mismatch' | 'unsupported network';
 
 const walletButtonStyle: ThemeUICSSObject = {
-  cursor: "pointer",
+  cursor: 'pointer',
   p: 3,
-  border: "1px solid",
-  borderColor: "border",
-  borderRadius: "medium",
-  flexDirection: "row",
-  alignItems: "center",
+  border: '1px solid',
+  borderColor: 'border',
+  borderRadius: 'medium',
+  flexDirection: 'row',
+  alignItems: 'center',
 };
 
 const closeButtonStyle: ThemeUICSSObject = {
   height: 4,
   width: 4,
   p: 0,
-  position: "relative",
-  top: "-4px",
-  left: "8px",
+  position: 'relative',
+  top: '-4px',
+  left: '8px',
 };
 
 const WrappedAccountSelect = (props): JSX.Element => (
@@ -68,16 +68,16 @@ const AccountSelect = (props) => {
     // show the network alert modal if either
     // 1) this wallet's web3 react connector doesn't support the network the wallet is on
     if (error instanceof UnsupportedChainIdError) {
-      setNetworkError("unsupported network");
+      setNetworkError('unsupported network');
     }
     // 2) the network the wallet is on is different from the one the app is on
     if (chainId !== undefined && chainIdToNetworkName(chainId) !== getNetwork()) {
-      setNetworkError("network mismatch");
+      setNetworkError('network mismatch');
     }
   }, [chainId, error]);
 
   const [pending, txs] = useTransactionStore((state) => [
-    state.transactions.findIndex((tx) => tx.status === "pending") > -1,
+    state.transactions.findIndex((tx) => tx.status === 'pending') > -1,
     state.transactions,
   ]);
 
@@ -106,7 +106,7 @@ const AccountSelect = (props) => {
       key={name}
       onClick={() => {
         activate(connector).then(() => {
-          console.log(name, "name");
+          console.log(name, 'name');
           setAccountName(name);
           setChangeWallet(false);
         });
@@ -120,9 +120,9 @@ const AccountSelect = (props) => {
   const BackButton = ({ onClick }) => (
     <Flex
       sx={{
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
         mb: 3,
       }}
     >
@@ -151,11 +151,11 @@ const AccountSelect = (props) => {
           aria-label="Change Wallet"
           sx={
             bpi === 0
-              ? { variant: "dialog.mobile", animation: `${slideUp} 350ms ease` }
+              ? { variant: 'dialog.mobile', animation: `${slideUp} 350ms ease` }
               : {
-                  variant: "dialog.desktop",
+                  variant: 'dialog.desktop',
                   animation: `${fadeIn} 350ms ease`,
-                  width: "450px",
+                  width: '450px',
                 }
           }
         >
@@ -163,7 +163,7 @@ const AccountSelect = (props) => {
             <>
               <BackButton onClick={() => setChangeWallet(false)} />
               <Stack gap={3}>{walletOptions}</Stack>
-              {accountName === "WalletConnect" && (
+              {accountName === 'WalletConnect' && (
                 <Flex
                   onClick={() => {
                     (connector as WalletConnectConnector).walletConnectProvider.disconnect();
@@ -181,13 +181,13 @@ const AccountSelect = (props) => {
             <>
               <Flex
                 sx={{
-                  flexDirection: "row",
-                  justifyContent: "space-between",
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
                   mb: 3,
                 }}
               >
                 <Text variant="microHeading" color="onBackgroundAlt">
-                  {address ? "Account" : "Select a Wallet"}
+                  {address ? 'Account' : 'Select a Wallet'}
                 </Text>
                 <Close aria-label="close" sx={closeButtonStyle} onClick={close} />
               </Flex>
@@ -205,8 +205,8 @@ const AccountSelect = (props) => {
                   <Button
                     onClick={close}
                     sx={{
-                      display: ["block", "none"],
-                      width: "100%",
+                      display: ['block', 'none'],
+                      width: '100%',
                       mt: 4,
                       mb: 2,
                       py: 3,
@@ -232,24 +232,24 @@ const ConnectWalletButton = ({ openModal, address, pending, ...props }) => (
   <Button
     aria-label="Connect wallet"
     variant="outline"
-    sx={{ borderRadius: "round" }}
+    sx={{ borderRadius: 'round' }}
     {...props}
     onClick={openModal}
   >
     {address ? (
       pending ? (
-        <Flex sx={{ display: "inline-flex" }}>
+        <Flex sx={{ display: 'inline-flex' }}>
           <Spinner
             size={16}
             sx={{
-              alignSelf: "center",
+              alignSelf: 'center',
               mr: 2,
             }}
           />
-          <Text sx={{ color: "mutedOrange" }}>TX Pending</Text>
+          <Text sx={{ color: 'mutedOrange' }}>TX Pending</Text>
         </Flex>
       ) : (
-        <Flex sx={{ alignItems: "center", mr: 2 }}>
+        <Flex sx={{ alignItems: 'center', mr: 2 }}>
           <Jazzicon address={address} sx={{ mr: 2 }} />
           <Text>{formatAddress(address)}</Text>
         </Flex>

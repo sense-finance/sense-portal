@@ -3,16 +3,18 @@ import { Box, Flex, NavLink, Themed, Text, Heading, Switch, Divider, jsx } from 
 import { lighten } from '@theme-ui/color';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
-import Head from 'next/head';
+import { useWeb3React } from '@web3-react/core';
 
 import Icon from '../Icon';
 import Header from '../Header';
 import { getNetwork } from '../../lib/network';
 import { SupportedNetworks, DEFAULT_NETWORK } from '../../lib/constants';
+import { useBreakpointIndex } from '@theme-ui/match-media';
 
 type Props = {
   home?: boolean;
-  closeHref?: string;
+  showHeader?: boolean;
+  showFooter?: boolean;
 };
 
 function SidebarElement({ page, title, icon }) {
@@ -55,11 +57,13 @@ function SidebarElement({ page, title, icon }) {
 
 export default function PrimaryLayout({
   children,
-  closeHref,
   home = false,
+  showFooter = true,
+  showHeader = true,
   ...props
 }: React.PropsWithChildren<Props> & { sx?: any }) {
   const router = useRouter();
+  const bpi = useBreakpointIndex();
 
   const isBrowser = typeof window !== 'undefined';
   // @ts-ignore
@@ -70,14 +74,7 @@ export default function PrimaryLayout({
   }
 
   return (
-    <div {...props}>
-      <Head>
-        <link rel="preload" href="/fonts/TTHovesLight.woff" as="font" crossOrigin="" />
-        <link rel="preload" href="/fonts/TTHovesMedium.woff" as="font" crossOrigin="" />
-        <link rel="preload" href="/fonts/PoppinsLight.ttf" as="font" crossOrigin="" />
-        <link rel="preload" href="/fonts/PoppinsRegular.ttf" as="font" crossOrigin="" />
-      </Head>
-
+    <div sx={{ backgroundColor: '#f7f8f9' }}>
       {/* Body */}
       <Flex
         sx={{
@@ -93,7 +90,6 @@ export default function PrimaryLayout({
             width: '100%',
             flex: '1 1 auto',
             variant: 'layout.main',
-            minWidth: '1024px',
             position: 'relative',
           }}
         >
@@ -103,56 +99,70 @@ export default function PrimaryLayout({
               ml: 'auto',
               // pl: "270px", SIDEBAR
               minHeight: '100vh',
-              maxWidth: '1690px',
-              mx: 8,
+              // maxWidth: "1690px",
+              // mx: 8,
             }}
           >
-            <Header closeHref={closeHref} />
+            <Header />
 
-            <Flex sx={{ px: [3, 4], minHeight: '87vh', flexDirection: 'column', mt: 4 }}>
-              <Box sx={{ width: '100%', flex: '1 1 auto', variant: 'layout.main' }}>{children}</Box>
+            <Flex sx={{ minHeight: '87vh', flexDirection: 'column' }}>
+              <Box sx={{ width: '100%', flex: '1 1 auto', variant: 'layout.main' }} {...props}>
+                {children}
+              </Box>
 
               {/* Footer */}
               <footer
                 sx={{
-                  pt: 4,
-                  pb: 3,
+                  pt: [6, 8],
+                  pb: [3, 2],
+                  px: 3,
                   display: 'flex',
                   flexWrap: 'wrap',
                   alignItems: 'center',
-                  variant: 'styles.footer',
+                  backgroundColor: 'inherit',
+                  justifyContent: ['center', null],
+                  color: 'text',
                   fontSize: 2,
                 }}
               >
-                <NavLink
-                  href="/"
+                {bpi !== 0 ? <div sx={{ pl: 2, mr: 3, opacity: 0.5, fontSize: [2, 2] }}>v0.1</div> : null}
+                <a
                   target="_blank"
-                  variant="footer"
-                  p={1}
-                  sx={{ fontWeight: 400, fontSize: 2 }}
+                  href="https://discord.gg/krVGnQgSzG"
+                  sx={{ variant: 'links.nostyle' }}
+                  rel="noreferrer"
                 >
-                  Terms
-                </NavLink>
-                <NavLink
-                  href="/"
+                  <Flex sx={{ mr: 3 }}>
+                    <Icon name="discord" size={[4, 3]} />
+                  </Flex>
+                </a>
+                <a
                   target="_blank"
-                  variant="footer"
-                  p={2}
-                  sx={{ fontWeight: 400, fontSize: 2 }}
+                  href="https://twitter.com/senseprotocol"
+                  sx={{ variant: 'links.nostyle' }}
+                  rel="noreferrer"
                 >
-                  Privacy Policy
-                </NavLink>
-                <NavLink
-                  href="/"
+                  <Flex sx={{ mr: 3 }}>
+                    <Icon name="twitter" sx={{ fill: '#1DA1F2' }} size={[4, 3]} />
+                  </Flex>
+                </a>
+                <a
                   target="_blank"
-                  variant="footer"
-                  p={2}
-                  sx={{ fontWeight: 400, fontSize: 2 }}
+                  href="https://medium.com/sensefinance"
+                  sx={{ variant: 'links.nostyle' }}
+                  rel="noreferrer"
                 >
-                  Status
-                </NavLink>
-                <div sx={{ mx: 'auto' }} />
-                <div sx={{ p: 2 }}>© 2021 Sense Finance</div>
+                  <Flex>
+                    <Icon name="medium" size={[4, 3]} />
+                  </Flex>
+                </a>
+
+                {bpi !== 0 ? (
+                  <>
+                    <div sx={{ mx: 'auto' }} />
+                    <div sx={{ p: 2, fontSize: [1, 2] }}>© 2021 Sense Finance</div>
+                  </>
+                ) : null}
               </footer>
             </Flex>
           </Box>
