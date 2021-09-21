@@ -109,7 +109,7 @@ export default function Rates({ overview }) {
         accessor: 'rawDaily',
         Cell: ({ value: _v }) => {
           if (!_v) return null;
-          const rawDaily: [string, number][] = _v.map(([date, value]) => [date, round(value, 1)]);
+          const rawDaily: [string, number][] = _v.map(([date, value]) => [date, round(value, 3)]);
           const width = smallScreen ? 80 : 136;
 
           const color = rawDaily[rawDaily.length - 1][1] < rawDaily[0][1] ? 'red' : 'green';
