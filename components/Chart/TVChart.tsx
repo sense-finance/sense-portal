@@ -22,7 +22,7 @@ export interface ChartContainerProps {
   subNotifier?: ChartSubscriptionNotifier;
   timeframe: typeof timeframes[number]['text'];
   underlying: undefined | string;
-  noTal: boolean;
+  noTal: undefined | boolean;
 }
 
 const DEFAULT_WIDGET_OPTIONS = {
@@ -116,6 +116,8 @@ function useChartingLib(
   useEffect(() => {
     // If the html element doesn't exist yet, skip this
     if (containerEl.current === null) return;
+    // If we're still trying to figure out if the asset as a TAL, don't load the chart
+    if (props.noTal === undefined) return;
 
     // Teardown the widget if it already exists
     if (chartWidget.current !== null) {
@@ -210,7 +212,7 @@ function useChartingLib(
     return () => {
       _chartWidget.remove();
     };
-  }, []);
+  }, [props.noTal]);
 
   // Update the chart's timeframe (visible date range and resolution).
   useEffect(() => {

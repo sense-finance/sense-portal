@@ -29,8 +29,8 @@ export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) 
   const { rows } = await knex.raw(`
     SELECT time_bucket_gapfill('${bucket}', timestamp) as "date",
         ticker,
-        locf(MIN(earn) + MAX(earn) / 2) as earn,
-        locf(MIN(tal) + MAX(tal) / 2) as tal
+        locf(MIN(earn)) as earn,
+        locf(MIN(tal)) as tal
     FROM rates
     WHERE ticker = '${symbol}' AND earn IS NOT NULL AND timestamp >= '${from}' AND timestamp < '${to}' AND timestamp <= NOW()
     GROUP BY date, ticker
