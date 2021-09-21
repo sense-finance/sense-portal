@@ -16,14 +16,21 @@ export async function getSymbolOverview() {
       WHERE earn IS NOT NULL;
     `);
 
+  const { rows: latestRows } = await knex.raw(`
+    SELECT DISTINCT ON (ticker) * FROM rates
+    ORDER BY ticker, timestamp DESC;
+  `);
+
   return rows.reduce((acc, row) => {
     if (acc[row.ticker] !== undefined) {
       acc[row.ticker].daily.push([row.date.toString(), row.earn]);
     } else {
+      const latest = latestRows.find((_row) => _row.ticker === row.ticker);
       acc[row.ticker] = {
         daily: [[row.date.toString(), row.earn]],
         protocol: row.protocol,
         underlying: row.underlying,
+        latest: latest.earn,
       };
     }
 

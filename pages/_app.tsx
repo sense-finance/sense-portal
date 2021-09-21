@@ -15,7 +15,7 @@ import '../public/fonts/fonts.css';
 import theme from '../lib/theme';
 
 if (typeof window !== 'undefined') {
-  FullStory.init({ orgId: '154XK9', devMode: process.env.NODE_ENV === 'production' });
+  FullStory.init({ orgId: '154XK9' });
 }
 
 // FullStory.event('Subscribed', {
