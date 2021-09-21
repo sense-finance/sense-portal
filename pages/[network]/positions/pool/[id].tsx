@@ -1,9 +1,9 @@
-/** @jsx jsx */
-import { Box, Styled, jsx } from 'theme-ui';
+/** @jsxImportSource theme-ui */
+import { Box, Themed, jsx } from 'theme-ui';
 import Head from 'next/head';
 
 import { fadeIn } from '../../../../lib/keyframes';
-import PrimaryLayout from '../../../../components/layouts/Primary';
+import PrimaryLayout from '../../../../components/Layouts/Primary';
 
 export default function Pool() {
   return (
@@ -12,7 +12,7 @@ export default function Pool() {
         <title>Pool Position</title>
       </Head>
       <Box sx={{ animation: `${fadeIn} 350ms ease` }}>
-        <Styled.h2>Claim position</Styled.h2>
+        <Themed.h2>Claim position</Themed.h2>
       </Box>
     </PrimaryLayout>
   );

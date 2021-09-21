@@ -1,3 +1,6 @@
+import { OpUnitType } from 'dayjs';
+import { daysIntoYear } from './utils';
+
 export enum SupportedNetworks {
   ETH_MAINNET = 'eth-mainnet',
   ETH_KOVAN = 'eth-kovan',
@@ -19,3 +22,24 @@ export const ETHERSCAN_PREFIXES = {
   [SupportedNetworks.ETH_MAINNET]: '',
   [SupportedNetworks.ETH_KOVAN]: 'kovan.',
 };
+
+export enum SupportedResolutions {
+  HOURLY = '1H',
+  DAILY = '1D',
+}
+
+export const timeframes: readonly {
+  text: '7d' | '1m' | '3m' | 'ytd' | '1y';
+  resolution: SupportedResolutions;
+  lookback: { interval: OpUnitType; period: number };
+}[] = [
+  { text: '7d', resolution: SupportedResolutions.HOURLY, lookback: { interval: 'days', period: 7 } },
+  { text: '1m', resolution: SupportedResolutions.HOURLY, lookback: { interval: 'months', period: 1 } },
+  { text: '3m', resolution: SupportedResolutions.DAILY, lookback: { interval: 'months', period: 3 } },
+  {
+    text: 'ytd',
+    resolution: SupportedResolutions.DAILY,
+    lookback: { interval: 'days', period: daysIntoYear(new Date()) },
+  },
+  { text: '1y', resolution: SupportedResolutions.DAILY, lookback: { interval: 'years', period: 1 } },
+] as const;

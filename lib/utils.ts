@@ -1,5 +1,5 @@
+import invariant from 'tiny-invariant';
 import { SupportedNetworks, ETHERSCAN_PREFIXES } from './constants';
-import { Web3Provider } from '@ethersproject/providers';
 
 export function formatAddress(address: string) {
   return address.slice(0, 7) + '...' + address.slice(-4);
@@ -31,27 +31,85 @@ export async function fetchJson(url: RequestInfo, init?: RequestInit): Promise<a
   return json;
 }
 
-// https://medium.com/@mhagemann/the-ultimate-way-to-slugify-a-url-string-in-javascript-b8e4a0d849e1
-/* eslint-disable */
-export function slugify(string: string) {
-  const a = 'àáâäæãåāăąçćčđďèéêëēėęěğǵḧîïíīįìłḿñńǹňôöòóœøōõőṕŕřßśšşșťțûüùúūǘůűųẃẍÿýžźż·/_,:;';
-  const b = 'aaaaaaaaaacccddeeeeeeeegghiiiiiilmnnnnoooooooooprrsssssttuuuuuuuuuwxyyzzz------';
-  const p = new RegExp(a.split('').join('|'), 'g');
-
-  return string
-    .toLowerCase()
-    .replace(/\s+/g, '-')
-    .replace(p, (c) => b.charAt(a.indexOf(c)))
-    .replace(/&/g, '-and-')
-    .replace(/[^\w\-]+/g, '')
-    .replace(/\-\-+/g, '-')
-    .replace(/^-+/, '')
-    .replace(/-+$/, '');
+export function daysIntoYear(date) {
+  return (
+    (Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - Date.UTC(date.getFullYear(), 0, 0)) /
+    24 /
+    60 /
+    60 /
+    1000
+  );
 }
 
-export function getLibrary(provider: any): Web3Provider {
-  const library = new Web3Provider(provider, 'any');
-  library.pollingInterval = 15000;
-  return library;
+/**
+ * Converts an array of objects into a CSV that it exports to the client.
+ *
+ * @param arr - An array of objects with identical keys
+ * @param name - The name for the export (if e.g. `data` is passed in, the downloaded file will be `data.csv`)
+ */
+export function exportAsCsv<T>(arr: T[], _name: string) {
+  invariant(typeof window !== 'undefined', 'exportCsv can only be run client-side');
+
+  const csvString = [Object.keys(arr[0])]
+    .concat(arr as any)
+    .map((it) => Object.values(it).toString())
+    .join('\n');
+
+  const name = `${_name}.csv`;
+  const blob = new Blob([csvString], { type: 'text/csv' });
+  if (window.navigator.msSaveOrOpenBlob) {
+    window.navigator.msSaveOrOpenBlob(blob, name);
+  } else {
+    const a = document.createElement('a');
+    document.body.appendChild(a);
+    const url = window.URL.createObjectURL(blob);
+    a.href = url;
+    a.download = name;
+    a.click();
+    setTimeout(() => {
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    }, 0);
+  }
 }
-/* eslint-disable */
+
+export function exportAsJson(jsonData, _name: string) {
+  const dataStr = JSON.stringify(jsonData);
+  const dataUri = 'data:application/json;charset=utf-8,' + encodeURIComponent(dataStr);
+
+  const name = `${_name}.json`;
+  const linkElement = document.createElement('a');
+  linkElement.setAttribute('href', dataUri);
+  linkElement.setAttribute('download', name);
+  linkElement.click();
+}
+
+/**
+ * Given a resolution string, return the number of minutes in the specified resolution.
+ * @param resolution The resolution to parse
+ * @return The number of minutes in the specified resolution
+ */
+export function resolutionToMins(resolution: string): number {
+  const unit = resolution[resolution.length - 1];
+  let multiplier = 1;
+
+  switch (unit) {
+    case 'M':
+      multiplier = 60 * 24 * 30; // For now this shouldn't even happen!
+      break;
+    case 'h':
+    case 'H':
+      multiplier = 60;
+      break;
+    case 'D':
+      multiplier = 60 * 24;
+      break;
+    case 'W':
+      multiplier = 60 * 24 * 7;
+      break;
+  }
+
+  let base = parseInt(resolution);
+  if (isNaN(base)) base = 1;
+  return base * multiplier;
+}

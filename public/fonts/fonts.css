@@ -1,0 +1,30 @@
+@font-face {
+  font-family: "TT Hoves";
+  src: url("/fonts/TTHovesLight.woff");
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "TT Hoves";
+  src: url("/fonts/TTHovesMedium.woff");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Poppins";
+  src: url("/fonts/PoppinsLight.ttf");
+  font-style: normal;
+  font-weight: 200;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Poppins";
+  src: url("/fonts/PoppinsRegular.ttf");
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+}

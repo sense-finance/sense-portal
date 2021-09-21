@@ -1,4 +1,4 @@
-/** @jsx jsx */
+/** @jsxImportSource theme-ui */
 import { useState } from 'react';
 import { Input, Text, Box, Card, Flex, Grid, IconButton, jsx } from 'theme-ui';
 import invariant from 'tiny-invariant';
@@ -73,7 +73,7 @@ export default function AssetCard({ name, zeros, ...props }) {
       >
         <IconButton sx={{ borderRadius: 'round', alignItems: 'center', display: 'block', mx: 2 }}>
           <Icon
-            name={'chevron_up'}
+            name="chevronUp"
             sx={{
               display: 'block',
               margin: 'auto',

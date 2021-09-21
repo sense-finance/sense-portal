@@ -1,64 +1,74 @@
 import { AppProps } from 'next/app';
-import { SWRConfig } from 'swr';
+import { Web3Provider } from '@ethersproject/providers';
+import * as FullStory from '@fullstory/browser';
 import { ThemeProvider, Flex } from 'theme-ui';
 import { Web3ReactProvider } from '@web3-react/core';
-import { Global } from '@emotion/core';
+import { Global } from '@emotion/react';
+import Head from 'next/head';
 
+import '@reach/combobox/styles.css';
 import '@reach/listbox/styles.css';
 import '@reach/dialog/styles.css';
 import '@reach/tabs/styles.css';
-import '../lib/fonts.css';
 
-import { fetchJson, getLibrary } from '../lib/utils';
-
+import '../public/fonts/fonts.css';
 import theme from '../lib/theme';
 
+if (typeof window !== 'undefined') {
+  FullStory.init({ orgId: '154XK9', devMode: process.env.NODE_ENV === 'production' });
+}
+
+// FullStory.event('Subscribed', {
+//   uid_str: '750948353',
+//   plan_name_str: 'Professional',
+//   plan_price_real: 299,
+//   plan_users_int: 10,
+//   days_in_trial_int: 42,
+//   feature_packs: ['MAPS', 'DEV', 'DATA'],
+// });
+
 // TODO do we need a network web3react provider? uniswap has one. why is that?
-// TODO local blockchain tx simulator store
-//  - random mocks and expected state changes
-//  - state machines? xstate?
 
 export default function App({ Component, pageProps }: AppProps) {
   return (
     <div>
-      <ThemeProvider theme={theme as any}>
-        <SWRConfig
-          value={{
-            refreshInterval: 5000,
-            fetcher: (url) => fetchJson(url),
+      <Head>
+        <link rel="preload" href="/fonts/TTHovesLight.woff" as="font" crossOrigin="" />
+        <link rel="preload" href="/fonts/TTHovesMedium.woff" as="font" crossOrigin="" />
+        <link rel="preload" href="/fonts/PoppinsLight.ttf" as="font" crossOrigin="" />
+        <link rel="preload" href="/fonts/PoppinsRegular.ttf" as="font" crossOrigin="" />
+        <link rel="preload" href="/images/hero-gradient-2" crossOrigin="" />
+        <link rel="preload" href="/images/hero-gradient-3" crossOrigin="" />
+      </Head>
+      {/* @ts-ignore */}
+      <ThemeProvider theme={theme}>
+        <Global
+          styles={{
+            '*': {
+              WebkitFontSmoothing: 'antialiased',
+              MozOsxFontSmoothing: 'grayscale',
+              textRendering: 'optimizeLegibility',
+              boxSizing: 'border-box',
+            },
+            body: {
+              margin: 0,
+            },
+            img: {
+              maxWidth: '100%',
+            },
           }}
-        >
-          <Global
-            styles={{
-              '*': {
-                WebkitFontSmoothing: 'antialiased',
-                MozOsxFontSmoothing: 'grayscale',
-                textRendering: 'optimizeLegibility',
-                boxSizing: 'border-box',
-              },
-              '[data-reach-listbox-option][aria-selected="true"]': {
-                backgroundColor: `${theme.colors.primary} !important`,
-              },
-              body: {
-                margin: 0,
-              },
-              img: {
-                maxWidth: '100%',
-              },
+        />
+        <Web3ReactProvider getLibrary={(provider) => new Web3Provider(provider)}>
+          <Flex
+            sx={{
+              flexDirection: 'column',
+              variant: 'layout.root',
+              // px: [3, 4],
             }}
-          />
-          <Web3ReactProvider getLibrary={getLibrary}>
-            <Flex
-              sx={{
-                flexDirection: 'column',
-                variant: 'layout.root',
-                // px: [3, 4],
-              }}
-            >
-              <Component {...pageProps} />
-            </Flex>
-          </Web3ReactProvider>
-        </SWRConfig>
+          >
+            <Component {...pageProps} />
+          </Flex>
+        </Web3ReactProvider>
       </ThemeProvider>
     </div>
   );

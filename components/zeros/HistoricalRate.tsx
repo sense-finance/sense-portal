@@ -1,29 +1,29 @@
-/** @jsx jsx */
-import { useThemeUI, Text, Card, Flex, jsx } from 'theme-ui';
-import { XAxis, YAxis, LineChart, Legend, Line, Tooltip, ResponsiveContainer } from 'recharts';
-import { useState, useEffect } from 'react';
-import { format } from 'date-fns';
-import throttle from 'lodash/throttle';
+/** @jsxImportSource theme-ui */
+import { useThemeUI, Text, Card, Flex, jsx } from "theme-ui";
+import { XAxis, YAxis, LineChart, Legend, Line, Tooltip, ResponsiveContainer } from "recharts";
+import { useState, useEffect } from "react";
+import { format } from "date-fns";
+import throttle from "lodash/throttle";
 
-import { fadeIn } from '../../lib/keyframes';
-import Zero from '../../types/zero';
-import invariant from 'tiny-invariant';
+import { fadeIn } from "../../lib/keyframes";
+import Zero from "../../types/zero";
+import invariant from "tiny-invariant";
 
 const rates = [
   {
-    time: new Date('August, 1, 2020').getTime(),
+    time: new Date("August, 1, 2020").getTime(),
     apy: 4.3,
   },
   {
-    time: new Date('November, 11, 2020').getTime(),
+    time: new Date("November, 11, 2020").getTime(),
     apy: 7.5,
   },
   {
-    time: new Date('Janurary, 7, 2021').getTime(),
+    time: new Date("Janurary, 7, 2021").getTime(),
     apy: 2.4,
   },
   {
-    time: new Date('March, 25, 2021').getTime(),
+    time: new Date("March, 25, 2021").getTime(),
     apy: 1.5,
   },
 ];
@@ -32,8 +32,8 @@ const CustomTooltip = ({ active, payload, label }: any) => {
   if (active && payload && payload.length) {
     return (
       <Card>
-        <Flex sx={{ flexDirection: 'column' }}>
-          <Text sx={{ mb: 1 }}>{format(label, 'LLLL d, yyyy')}</Text>
+        <Flex sx={{ flexDirection: "column" }}>
+          <Text sx={{ mb: 1 }}>{format(label, "LLLL d, yyyy")}</Text>
           <Text>
             APY: <strong>{payload[0].value}%</strong>
           </Text>
@@ -68,9 +68,9 @@ export default function HistoricalRate({ mr = 20, ml = 20, mt = 5, mb = 5, ...pr
         >
           <XAxis
             dataKey="time"
-            tickFormatter={(timestamp) => format(timestamp, 'LLLL d, yyyy')}
+            tickFormatter={(timestamp) => format(timestamp, "LLLL d, yyyy")}
             type="number"
-            domain={['dataMin', 'dataMax']}
+            domain={["dataMin", "dataMax"]}
             scale="time"
           />
 

@@ -1,4 +1,4 @@
-/** @jsx jsx */
+/** @jsxImportSource theme-ui */
 import { jsx } from 'theme-ui';
 import { useEffect, useRef } from 'react';
 import { Box } from 'theme-ui';
@@ -11,17 +11,14 @@ type AccountIconProps = { address: string };
 export default dynamic(
   async () => {
     const { default: jazzicon } = await import('@metamask/jazzicon');
-    return ({ address, ...props }: AccountIconProps) => {
+    return ({ address, ...props }: AccountIconProps & { sx: any }) => {
       const iconParent = useRef<HTMLDivElement>(null);
 
       useEffect(() => {
-        if (!address || !iconParent.current || typeof window === 'undefined')
-          return;
+        if (!address || !iconParent.current || typeof window === 'undefined') return;
         const parent: HTMLDivElement = iconParent.current;
         if (parent.firstChild) parent.removeChild(parent.firstChild);
-        parent.appendChild(
-          jazzicon(ICON_SIZE, parseInt(address.slice(2, 10), 16))
-        );
+        parent.appendChild(jazzicon(ICON_SIZE, parseInt(address.slice(2, 10), 16)));
       }, [address]);
 
       return (

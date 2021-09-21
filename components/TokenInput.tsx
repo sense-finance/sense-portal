@@ -1,7 +1,7 @@
-/** @jsx jsx */
-import { useState, useEffect, useRef, forwardRef } from 'react';
-import { Input, Text, Box, jsx } from 'theme-ui';
-import BigNumber from 'bignumber.js';
+/** @jsxImportSource theme-ui */
+import { useState, useEffect, useRef, forwardRef } from "react";
+import { Input, Text, Box, jsx } from "theme-ui";
+import BigNumber from "bignumber.js";
 
 type Props = {
   placeholder?: string;
@@ -14,13 +14,10 @@ type Props = {
 };
 
 export default forwardRef<HTMLInputElement, Props>(
-  (
-    { placeholder = '0.00', error, value, ...props }: Props,
-    ref
-  ): JSX.Element => {
+  ({ placeholder = "0.00", error, value, ...props }: Props, ref): JSX.Element => {
     const prevValue = useRef(new BigNumber(0));
     const { onChange, min, max, style } = props;
-    const [currentValueStr, setCurrentValueStr] = useState('');
+    const [currentValueStr, setCurrentValueStr] = useState("");
 
     useEffect(() => {
       if (value && value !== prevValue.current) {
@@ -34,9 +31,8 @@ export default forwardRef<HTMLInputElement, Props>(
 
       /* eslint-disable no-useless-escape */
       if (!/^((0|[1-9]\d*)(\.\d+)?)?$/.test(newValueStr)) return; // only non-negative valid numbers
-      const newValue = new BigNumber(newValueStr || '0');
-      const invalidValue =
-        (min && newValue.lt(min)) || (max && newValue.gt(max));
+      const newValue = new BigNumber(newValueStr || "0");
+      const invalidValue = (min && newValue.lt(min)) || (max && newValue.gt(max));
       if (invalidValue) {
         return;
       }
@@ -56,7 +52,7 @@ export default forwardRef<HTMLInputElement, Props>(
           placeholder={placeholder}
           sx={style}
         />
-        {error && <Text sx={{ color: 'error', fontSize: 2 }}>{error}</Text>}
+        {error && <Text sx={{ color: "error", fontSize: 2 }}>{error}</Text>}
       </Box>
     );
   }

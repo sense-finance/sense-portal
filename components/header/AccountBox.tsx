@@ -1,4 +1,4 @@
-/** @jsx jsx */
+/** @jsxImportSource theme-ui */
 import { useState } from 'react';
 import { Flex, Text, Button, Link as ExternalLink, jsx } from 'theme-ui';
 import Icon from '../Icon';
@@ -69,7 +69,7 @@ const AccountBox = ({ address, accountName, change }: Props): JSX.Element => {
             flex: 1,
             '&:hover': {
               color: 'text',
-              backgroundColor: 'background',
+              backgroundColor: 'white',
               borderBottomLeftRadius: 'medium',
             },
           }}
@@ -98,7 +98,7 @@ const AccountBox = ({ address, accountName, change }: Props): JSX.Element => {
             flex: 1,
             '&:hover': {
               color: 'blueLinkHover',
-              backgroundColor: 'background',
+              backgroundColor: 'backgrwhiteound',
               borderBottomRightRadius: 'medium',
             },
           }}

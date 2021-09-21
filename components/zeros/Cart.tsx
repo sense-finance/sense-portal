@@ -1,13 +1,13 @@
-/** @jsx jsx */
-import { Card, Text, Flex, Button, Box, Divider, Grid, IconButton, jsx } from 'theme-ui';
-import { useState, useEffect } from 'react';
-import { format } from 'date-fns';
-import { Stack } from 'raam';
-import Bignumber from 'bignumber.js';
+/** @jsxImportSource theme-ui */
+import { Card, Text, Flex, Button, Box, Divider, Grid, IconButton, jsx } from "theme-ui";
+import { useState, useEffect } from "react";
+import { format } from "date-fns";
+import { Stack } from "raam";
+import Bignumber from "bignumber.js";
 
-import Icon from '../Icon';
-import TokenInput from '../TokenInput';
-import Zero from '../../types/zero';
+import Icon from "../Icon";
+import TokenInput from "../TokenInput";
+import Zero from "../../types/zero";
 
 function Swap({ initialFrom, initialTo, initialApy, ...props }) {
   const [from, setFrom] = useState(initialFrom);
@@ -16,12 +16,12 @@ function Swap({ initialFrom, initialTo, initialApy, ...props }) {
 
   const [fromAmt, setFromAmt] = useState<Bignumber>(new Bignumber(0));
   const [toAmt, setToAmt] = useState<Bignumber>(new Bignumber(0));
-  const [lastChanged, setLastChanged] = useState<'from' | 'to'>('from');
+  const [lastChanged, setLastChanged] = useState<"from" | "to">("from");
 
   const [resultinTo, setResultingTo] = useState();
 
   return (
-    <Flex sx={{ flexDirection: 'column' }} {...props}>
+    <Flex sx={{ flexDirection: "column" }} {...props}>
       <Stack gap={2}>
         <Flex sx={{ mb: 1 }}>
           <Icon name={from} size={4} mr={2} />
@@ -33,7 +33,7 @@ function Swap({ initialFrom, initialTo, initialApy, ...props }) {
           //   .dividedBy(fromAmt.plus(1))
           //   .dividedBy(fromAmt)}
         />
-        <Text sx={{ color: 'onBackground', mt: 2, fontFamily: 'mono' }}>Balance: 0.00 {from}</Text>
+        <Text sx={{ color: "onBackground", mt: 2, fontFamily: "mono" }}>Balance: 0.00 {from}</Text>
       </Stack>
 
       {/* <Flex sx={{ justifyContent: "center" }}>
@@ -45,7 +45,7 @@ function Swap({ initialFrom, initialTo, initialApy, ...props }) {
 
       <Flex
         sx={{
-          justifyContent: 'center',
+          justifyContent: "center",
           mx: 4,
           my: 4,
         }}
@@ -53,19 +53,19 @@ function Swap({ initialFrom, initialTo, initialApy, ...props }) {
         <Box
           sx={{
             p: 2,
-            borderRadius: 'round',
-            width: 'fit-content',
-            transition: 'background 0.15s ease',
-            '&:hover': {
-              bg: 'muted',
+            borderRadius: "round",
+            width: "fit-content",
+            transition: "background 0.15s ease",
+            "&:hover": {
+              bg: "muted",
             },
           }}
         >
           <IconButton
             sx={{
-              cursor: 'pointer',
-              borderRadius: 'round',
-              alignItems: 'center',
+              cursor: "pointer",
+              borderRadius: "round",
+              alignItems: "center",
             }}
             aria-label="flip token swap direction"
             onClick={() => {
@@ -74,7 +74,7 @@ function Swap({ initialFrom, initialTo, initialApy, ...props }) {
               setTo(_from);
             }}
           >
-            <Icon name={'arrowSwitch'} size={4} sx={{ transform: 'rotate(90deg)' }} />
+            <Icon name={"arrowSwitch"} size={4} sx={{ transform: "rotate(90deg)" }} />
           </IconButton>
         </Box>
       </Flex>
@@ -94,7 +94,7 @@ function Swap({ initialFrom, initialTo, initialApy, ...props }) {
           //   .dividedBy(fromAmt.plus(1))
           //   .multipliedBy(fromAmt)}
         />
-        <Text sx={{ color: 'onBackground', mt: 2, fontFamily: 'mono' }}>Balance: 0.00 {to}</Text>
+        <Text sx={{ color: "onBackground", mt: 2, fontFamily: "mono" }}>Balance: 0.00 {to}</Text>
       </Stack>
     </Flex>
   );
@@ -114,15 +114,15 @@ export default function Cart({
       <Card
         key={zero.slug}
         sx={{
-          display: 'flex',
-          flexDirection: 'column',
+          display: "flex",
+          flexDirection: "column",
         }}
         {...props}
       >
         <Stack gap={3}>
           <Swap initialFrom={zero.asset} initialTo={zeroName} initialApy={zero.apy} />
 
-          <Grid columns={'1fr 1fr'} sx={{ mt: 3 }}>
+          <Grid columns={"1fr 1fr"} sx={{ mt: 3 }}>
             <Button>Approve</Button>
             <Button>Swap</Button>
           </Grid>
@@ -134,14 +134,14 @@ export default function Cart({
   return (
     <Card
       sx={{
-        height: '320px',
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
+        height: "320px",
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
       }}
       {...props}
     >
-      <Text sx={{ color: 'onBackground', fontStyle: 'oblique' }}>Selected Zero will appear here</Text>
+      <Text sx={{ color: "onBackground", fontStyle: "oblique" }}>Selected Zero will appear here</Text>
     </Card>
   );
 }

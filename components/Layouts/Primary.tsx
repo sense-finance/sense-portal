@@ -1,17 +1,20 @@
-/** @jsx jsx */
-import { Box, Flex, NavLink, Styled, Text, Heading, Switch, Divider, jsx } from 'theme-ui';
+/** @jsxImportSource theme-ui */
+import { Box, Flex, NavLink, Themed, Text, Heading, Switch, Divider, jsx } from 'theme-ui';
 import { lighten } from '@theme-ui/color';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
-import Head from 'next/head';
+import { useWeb3React } from '@web3-react/core';
 
 import Icon from '../Icon';
 import Header from '../Header';
 import { getNetwork } from '../../lib/network';
 import { SupportedNetworks, DEFAULT_NETWORK } from '../../lib/constants';
+import { useBreakpointIndex } from '@theme-ui/match-media';
 
 type Props = {
   home?: boolean;
+  showHeader?: boolean;
+  showFooter?: boolean;
 };
 
 function SidebarElement({ page, title, icon }) {
@@ -52,8 +55,15 @@ function SidebarElement({ page, title, icon }) {
   );
 }
 
-export default function PrimaryLayout({ children, home = false, ...props }: React.PropsWithChildren<Props>) {
+export default function PrimaryLayout({
+  children,
+  home = false,
+  showFooter = true,
+  showHeader = true,
+  ...props
+}: React.PropsWithChildren<Props> & { sx?: any }) {
   const router = useRouter();
+  const bpi = useBreakpointIndex();
 
   const isBrowser = typeof window !== 'undefined';
   // @ts-ignore
@@ -64,11 +74,7 @@ export default function PrimaryLayout({ children, home = false, ...props }: Reac
   }
 
   return (
-    <div>
-      <Head>
-        <link rel="preload" href="/fonts/FuturaPTExtraBold.otf" as="font" crossOrigin="" />
-      </Head>
-
+    <div sx={{ backgroundColor: '#f7f8f9' }}>
       {/* Body */}
       <Flex
         sx={{
@@ -77,7 +83,6 @@ export default function PrimaryLayout({ children, home = false, ...props }: Reac
           flexDirection: 'column',
           minHeight: '100vh',
         }}
-        {...props}
       >
         <Box
           as="main"
@@ -85,7 +90,6 @@ export default function PrimaryLayout({ children, home = false, ...props }: Reac
             width: '100%',
             flex: '1 1 auto',
             variant: 'layout.main',
-            minWidth: '1024px',
             position: 'relative',
           }}
         >
@@ -93,113 +97,129 @@ export default function PrimaryLayout({ children, home = false, ...props }: Reac
             sx={{
               position: 'relative',
               ml: 'auto',
-              pl: '270px',
+              // pl: "270px", SIDEBAR
               minHeight: '100vh',
-              maxWidth: '1690px',
-              mx: 4,
+              // maxWidth: "1690px",
+              // mx: 8,
             }}
           >
             <Header />
 
-            <Flex sx={{ px: [3, 4], minHeight: '87vh', flexDirection: 'column', mt: 4 }}>
-              <Box sx={{ width: '100%', flex: '1 1 auto', variant: 'layout.main' }}>{children}</Box>
+            <Flex sx={{ minHeight: '87vh', flexDirection: 'column' }}>
+              <Box sx={{ width: '100%', flex: '1 1 auto', variant: 'layout.main' }} {...props}>
+                {children}
+              </Box>
 
               {/* Footer */}
               <footer
                 sx={{
-                  pt: 4,
-                  pb: 3,
+                  pt: [6, 8],
+                  pb: [3, 2],
+                  px: 3,
                   display: 'flex',
                   flexWrap: 'wrap',
                   alignItems: 'center',
-                  variant: 'styles.footer',
+                  backgroundColor: 'inherit',
+                  justifyContent: ['center', null],
+                  color: 'text',
                   fontSize: 2,
                 }}
               >
-                <NavLink
-                  href="/"
+                {bpi !== 0 ? <div sx={{ pl: 2, mr: 3, opacity: 0.5, fontSize: [2, 2] }}>v0.1</div> : null}
+                <a
                   target="_blank"
-                  variant="footer"
-                  p={1}
-                  sx={{ fontWeight: 400, fontSize: 2 }}
+                  href="https://discord.gg/krVGnQgSzG"
+                  sx={{ variant: 'links.nostyle' }}
+                  rel="noreferrer"
                 >
-                  Terms
-                </NavLink>
-                <NavLink
-                  href="/"
+                  <Flex sx={{ mr: 3 }}>
+                    <Icon name="discord" size={[4, 3]} />
+                  </Flex>
+                </a>
+                <a
                   target="_blank"
-                  variant="footer"
-                  p={2}
-                  sx={{ fontWeight: 400, fontSize: 2 }}
+                  href="https://twitter.com/senseprotocol"
+                  sx={{ variant: 'links.nostyle' }}
+                  rel="noreferrer"
                 >
-                  Privacy Policy
-                </NavLink>
-                <NavLink
-                  href="/"
+                  <Flex sx={{ mr: 3 }}>
+                    <Icon name="twitter" sx={{ fill: '#1DA1F2' }} size={[4, 3]} />
+                  </Flex>
+                </a>
+                <a
                   target="_blank"
-                  variant="footer"
-                  p={2}
-                  sx={{ fontWeight: 400, fontSize: 2 }}
+                  href="https://medium.com/sensefinance"
+                  sx={{ variant: 'links.nostyle' }}
+                  rel="noreferrer"
                 >
-                  Status
-                </NavLink>
-                <div sx={{ mx: 'auto' }} />
-                <div sx={{ p: 2 }}>© 2021 Sense Finance</div>
+                  <Flex>
+                    <Icon name="medium" size={[4, 3]} />
+                  </Flex>
+                </a>
+
+                {bpi !== 0 ? (
+                  <>
+                    <div sx={{ mx: 'auto' }} />
+                    <div sx={{ p: 2, fontSize: [1, 2] }}>© 2021 Sense Finance</div>
+                  </>
+                ) : null}
               </footer>
             </Flex>
           </Box>
 
-          <Box
+          {/* SIDEBAR */}
+          {/* <Box
             sx={{
               bottom: 0,
-              justifyContent: 'flex-end',
-              padding: '13px 12px 20px 20px',
-              position: 'fixed',
+              justifyContent: "flex-end",
+              padding: "13px 12px 20px 20px",
+              position: "fixed",
               top: 0,
-              width: '270px',
-              backgroundColor: 'backgroundSecondary',
-              borderRight: '1px solid #e3e8ed',
+              width: "270px",
+              backgroundColor: "backgroundSecondary",
+              borderRight: "1px solid #e3e8ed",
             }}
           >
-            <Flex sx={{ height: '100%', flexDirection: 'column' }}>
-              <Text variant="caps" sx={{ mb: 3, mt: 3, fontSize: 3, textAlign: 'center' }}>
+            <Flex sx={{ height: "100%", flexDirection: "column" }}>
+              <Text variant="caps" sx={{ mb: 3, mt: 3, fontSize: 3, textAlign: "center" }}>
                 Sense
               </Text>
               <Flex
                 sx={{
-                  flexDirection: 'column',
-                  position: 'relative',
+                  flexDirection: "column",
+                  position: "relative",
                   flexGrow: 1,
-                  overflowY: 'auto',
-                  '-webkit-user-select': 'none',
-                  '-ms-user-select': 'none',
-                  'user-select': 'none',
+                  overflowY: "auto",
+                  "-webkit-user-select": "none",
+                  "-ms-user-select": "none",
+                  "user-select": "none",
                 }}
               >
-                <Styled.ul sx={{ mb: 5 }}>
+                <Themed.ul sx={{ mb: 5 }}>
                   <SidebarElement page="/dashboard" title="Home" icon="home" />
-                </Styled.ul>
+                </Themed.ul>
 
-                <Styled.ul sx={{ mb: 5 }}>
+                <Themed.ul sx={{ mb: 5 }}>
+                  <SidebarElement page="/rates" title="Rates" icon="insights" />
                   <SidebarElement page="/zeros" title="Earn" icon="insights" />
                   <SidebarElement page="/claims" title="Invest" icon="telescope" />
                   <SidebarElement page="/issue" title="Issue" icon="versions" />
-                </Styled.ul>
+                </Themed.ul>
 
                 <Box
                   sx={{
-                    mt: 'auto',
-                    color: lighten('text', 0.4),
-                    cursor: 'default !important',
+                    mt: "auto",
+                    color: lighten("text", 0.4),
+                    cursor: "default !important",
                     // @ts-ignore
-                    label: { cursor: 'default !important' },
+                    label: { cursor: "default !important" },
                   }}
                 >
-                  <Switch label="Viewing test data" checked={true} sx={{ fontWeight: '2px' }} />
+                  <Switch label="Viewing test data" defaultChecked sx={{ fontWeight: "2px" }} />
                 </Box>
               </Flex>
             </Flex>
-          </Box>
+          </Box> */}
         </Box>
       </Flex>
     </div>

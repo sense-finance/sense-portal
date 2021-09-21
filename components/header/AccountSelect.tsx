@@ -1,4 +1,4 @@
-/** @jsx jsx */
+/** @jsxImportSource theme-ui */
 import React, { useEffect, useState } from 'react';
 import { useBreakpointIndex } from '@theme-ui/match-media';
 import { Stack } from 'raam';
@@ -10,8 +10,8 @@ import { useWeb3React, Web3ReactProvider, UnsupportedChainIdError } from '@web3-
 
 import Icon from '../Icon';
 import { getLibrary, connectors, ConnectorName } from '../../lib/connectors';
-import useEagerConnect from '../../hooks/useEagerConnect';
-import useInactiveListener from '../../hooks/useInactiveListener';
+import useEagerConnect from '../../lib/hooks/useEagerConnect';
+import useInactiveListener from '../../lib/hooks/useInactiveListener';
 import { formatAddress } from '../../lib/utils';
 import { chainIdToNetworkName, getNetwork } from '../../lib/network';
 import useTransactionStore from '../../stores/transactions';

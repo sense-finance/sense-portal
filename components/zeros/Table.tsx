@@ -1,4 +1,4 @@
-/** @jsx jsx */
+/** @jsxImportSource theme-ui */
 import { Flex, Box, Text, IconButton, jsx } from 'theme-ui';
 import { darken } from '@theme-ui/color';
 import { Fragment, useMemo, useState } from 'react';
@@ -293,7 +293,7 @@ export default function Table({ data, onSelect, selectedZero, ...props }) {
                       <Box sx={{ color: 'border', alignItems: 'center' }}>
                         {row.isExpanded ? (
                           <Icon
-                            name={'chevron_down'}
+                            name="chevronDown"
                             size={4}
                             sx={{
                               opacity: '75%',
@@ -301,7 +301,7 @@ export default function Table({ data, onSelect, selectedZero, ...props }) {
                           />
                         ) : (
                           <Icon
-                            name={'chevron_up'}
+                            name="chevronUp"
                             size={4}
                             sx={{
                               transform: 'rotate(90deg)',

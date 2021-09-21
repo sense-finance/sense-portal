@@ -1,4 +1,4 @@
-/** @jsx jsx */
+/** @jsxImportSource theme-ui */
 import { Box, Text, Button, Flex, Card, jsx } from 'theme-ui';
 import Head from 'next/head';
 import groupBy from 'lodash/groupBy';
@@ -6,7 +6,7 @@ import { Wrap } from 'raam';
 
 import Icon from '../../components/Icon';
 import { fadeIn } from '../../lib/keyframes';
-import PrimaryLayout from '../../components/layouts/Primary';
+import PrimaryLayout from '../../components/Layouts/Primary';
 import useZerosStore from '../../stores/zeros';
 
 const pools = [
