@@ -95,7 +95,7 @@ const AccountSelect = (props) => {
     if (w3rAddress) {
       const name = connectors.find(([, _connector]) => _connector === connector)?.[0];
       if (name) {
-        setAccount({ address: w3rAddress, name });
+        setAccount({ address: w3rAddress, name, type: 'browser' });
       }
     }
   }, [w3rAddress, connector]);
