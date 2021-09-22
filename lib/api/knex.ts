@@ -1,4 +1,4 @@
-import knex from 'knex';
+import knex from "knex";
 
 /**
  * Global is used here to ensure the connection
@@ -14,6 +14,6 @@ let cached = global.pg;
 if (!cached) cached = global.pg = {};
 
 export function getKnex() {
-  if (!cached.instance) cached.instance = knex({ client: 'pg', connection: process.env.DATABASE_URL });
+  if (!cached.instance) cached.instance = knex({ client: "pg", connection: process.env.DATABASE_URL });
   return cached.instance;
 }

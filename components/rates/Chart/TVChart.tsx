@@ -1,9 +1,9 @@
 /** @jsxImportSource theme-ui */
-import { jsx } from 'theme-ui';
-import { useRef, useEffect, useState } from 'react';
+import { jsx } from "theme-ui";
+import { useRef, useEffect, useState } from "react";
 
-import Datafeed from './Datafeed';
-import { ChartSubscriptionNotifier } from './Subscriptions';
+import Datafeed from "./Datafeed";
+import { ChartSubscriptionNotifier } from "./Subscriptions";
 import {
   widget,
   IChartingLibraryWidget,
@@ -11,94 +11,94 @@ import {
   ChartingLibraryWidgetOptions,
   ThemeName,
   ResolutionString,
-} from '@/public/chart/charting_library/charting_library';
-import { SupportedResolutions, timeframes } from '@/lib/constants';
-import { resolutionToMins } from '@/lib/utils';
-import invariant from 'tiny-invariant';
-import dayjs from 'dayjs';
+} from "@/public/chart/charting_library/charting_library";
+import { SupportedResolutions, timeframes } from "@/lib/constants";
+import { resolutionToMins } from "@/lib/utils";
+import invariant from "tiny-invariant";
+import dayjs from "dayjs";
 
 export interface ChartContainerProps {
   symbol: string;
   subNotifier?: ChartSubscriptionNotifier;
-  timeframe: typeof timeframes[number]['text'];
+  timeframe: typeof timeframes[number]["text"];
   underlying: undefined | string;
   noTal: boolean;
 }
 
 const DEFAULT_WIDGET_OPTIONS = {
-  symbol: 'LOADING',
+  symbol: "LOADING",
   interval: SupportedResolutions.HOURLY as ResolutionString,
-  library_path: '/chart/charting_library/',
-  locale: 'en' as LanguageCode,
+  library_path: "/chart/charting_library/",
+  locale: "en" as LanguageCode,
   disabled_features: [
-    'use_localstorage_for_settings',
-    'study_templates',
-    'header_widget',
-    'control_bar',
-    'popup_hints',
-    'timeframes_toolbar',
-    'border_around_the_chart',
-    'edit_buttons_in_legend',
-    'context_menus',
-    'property_pages',
-    'show_chart_property_page',
-    'go_to_date',
-    'items_favoriting',
-    'compare_symbol',
-    'symbol_info',
-    'legend_context_menu',
-    'volume_force_overlay',
-    'create_volume_indicator_by_default',
-    'display_market_status',
-    'main_series_scale_menu',
-    'left_toolbar',
+    "use_localstorage_for_settings",
+    "study_templates",
+    "header_widget",
+    "control_bar",
+    "popup_hints",
+    "timeframes_toolbar",
+    "border_around_the_chart",
+    "edit_buttons_in_legend",
+    "context_menus",
+    "property_pages",
+    "show_chart_property_page",
+    "go_to_date",
+    "items_favoriting",
+    "compare_symbol",
+    "symbol_info",
+    "legend_context_menu",
+    "volume_force_overlay",
+    "create_volume_indicator_by_default",
+    "display_market_status",
+    "main_series_scale_menu",
+    "left_toolbar",
   ],
   enabled_features: [
     // "pricescale_currency", TODO: re-enable this when we add the currency conversion feature
-    'chart_style_hilo',
-    'countdown',
+    "chart_style_hilo",
+    "countdown",
     // "fix_left_edge"
   ],
   fullscreen: false,
   autosize: true,
   overrides: {
-    'paneProperties.background': '#f7f8f9',
-    'paneProperties.horzGridProperties.color': '#f7f8f9',
-    'paneProperties.vertGridProperties.color': '#f7f8f9',
-    'paneProperties.axisProperties.alignLabels': true,
-    'paneProperties.axisProperties.autoScale': true,
-    'scalesProperties.backgroundColor': '#f7f8f9',
-    'scalesProperties.fontSize': 14,
-    'scalesProperties.textColor': '#001520',
-    'scalesProperties.lineColor': '#f7f8f9',
-    'scalesProperties.showCurrency': true,
-    'scalesProperties.showUnit': true,
+    "paneProperties.background": "#f7f8f9",
+    "paneProperties.horzGridProperties.color": "#f7f8f9",
+    "paneProperties.vertGridProperties.color": "#f7f8f9",
+    "paneProperties.axisProperties.alignLabels": true,
+    "paneProperties.axisProperties.autoScale": true,
+    "scalesProperties.backgroundColor": "#f7f8f9",
+    "scalesProperties.fontSize": 14,
+    "scalesProperties.textColor": "#001520",
+    "scalesProperties.lineColor": "#f7f8f9",
+    "scalesProperties.showCurrency": true,
+    "scalesProperties.showUnit": true,
 
-    'paneProperties.legendProperties.showLegend': false,
-    'paneProperties.legendProperties.showBarChange': false,
-    'paneProperties.legendProperties.showStudyArguments': false,
-    'paneProperties.legendProperties.showStudyTitles': true,
-    'paneProperties.legendProperties.showStudyValues': true,
-    'paneProperties.legendProperties.showSeriesOHLC': true,
-    'paneProperties.legendProperties.showSeriesTitle': true,
+    "paneProperties.legendProperties.showLegend": false,
+    "paneProperties.legendProperties.showBarChange": false,
+    "paneProperties.legendProperties.showStudyArguments": false,
+    "paneProperties.legendProperties.showStudyTitles": true,
+    "paneProperties.legendProperties.showStudyValues": true,
+    "paneProperties.legendProperties.showSeriesOHLC": true,
+    "paneProperties.legendProperties.showSeriesTitle": true,
     // "paneProperties.axisProperties.percentage": true,
 
-    'mainSeriesProperties.showPriceLine': false,
-    'mainSeriesProperties.style': 3, // 3 is an area chart with a gradient, 2 is a line chart
-    'mainSeriesProperties.lineStyle.color': '#45A6FF',
-    'mainSeriesProperties.areaStyle.linecolor': '#45A6FF',
-    'mainSeriesProperties.areaStyle.color1': 'rgba(120, 190, 255, 0.28)',
-    'mainSeriesProperties.areaStyle.color2': '#2662FF',
-    'mainSeriesProperties.areaStyle.linewidth': 3,
+    "mainSeriesProperties.showPriceLine": false,
+    "mainSeriesProperties.style": 3, // 3 is an area chart with a gradient, 2 is a line chart
+    "mainSeriesProperties.lineStyle.color": "#45A6FF",
+    "mainSeriesProperties.areaStyle.linecolor": "#45A6FF",
+    "mainSeriesProperties.areaStyle.color1": "rgba(120, 190, 255, 0.28)",
+    "mainSeriesProperties.areaStyle.color2": "#2662FF",
+    "mainSeriesProperties.areaStyle.linewidth": 3,
   },
   studies_overrides: {},
-  theme: 'Light' as ThemeName,
-  timezone: Intl.DateTimeFormat().resolvedOptions().timeZone as ChartingLibraryWidgetOptions['timezone'],
+  theme: "Light" as ThemeName,
+  timezone: Intl.DateTimeFormat().resolvedOptions().timeZone as ChartingLibraryWidgetOptions["timezone"],
   loading_screen: {
-    backgroundColor: '#f7f8f9',
-    foregroundColor: '#45A6FF',
+    backgroundColor: "#f7f8f9",
+    foregroundColor: "#45A6FF",
   },
-  custom_css_url: '/chart/css/chart-overrides.css',
+  custom_css_url: "/chart/css/chart-overrides.css",
 };
 
 // TODO: latest returns block, compare block with provider's latest block from live indicator
@@ -119,7 +119,7 @@ function useChartingLib(
 
     // Teardown the widget if it already exists
     if (chartWidget.current !== null) {
-      console.warn('TV Widget already exists. Tearing down and re-initializing');
+      console.warn("TV Widget already exists. Tearing down and re-initializing");
       chartWidget.current.remove();
     }
 
@@ -131,18 +131,18 @@ function useChartingLib(
       custom_indicators_getter: function (PineJS) {
         return Promise.resolve([
           {
-            name: 'TAL',
+            name: "TAL",
             metainfo: {
               _metainfoVersion: 40,
-              id: 'TAL@tv-customstudies-1',
-              scriptIdPart: '',
-              name: 'TAL',
-              description: 'TAL',
-              shortDescription: `TAL (${props.underlying ? props.underlying : 'underlying'})`,
+              id: "TAL@tv-customstudies-1",
+              scriptIdPart: "",
+              name: "TAL",
+              description: "TAL",
+              shortDescription: `TAL (${props.underlying ? props.underlying : "underlying"})`,
               is_hidden_study: false,
               is_price_study: false,
               isCustomIndicator: true,
-              plots: [{ id: 'plot_0', type: 'line' }],
+              plots: [{ id: "plot_0", type: "line" }],
               defaults: {
                 styles: {
                   plot_0: {
@@ -154,7 +154,7 @@ function useChartingLib(
                     // Show price line
                     trackPrice: false,
                     // Set the plotted line color to dark red
-                    color: '#FF6B00',
+                    color: "#FF6B00",
                   },
                 },
                 // Precision is set to one digit, e.g. 777.7
@@ -164,7 +164,7 @@ function useChartingLib(
               styles: {
                 plot_0: {
                   // Output name will be displayed in the Style window
-                  title: 'TAL',
+                  title: "TAL",
                   histogramBase: 0,
                 },
               },
@@ -175,7 +175,7 @@ function useChartingLib(
               this.init = function (context, inputCallback) {
                 this._context = context;
                 this._input = inputCallback;
-                const symbol = PineJS.Std.ticker(this._context) + '#TAL';
+                const symbol = PineJS.Std.ticker(this._context) + "#TAL";
                 this._context.new_sym(symbol, PineJS.Std.period(this._context));
               };
 
@@ -197,7 +197,7 @@ function useChartingLib(
 
     _chartWidget.onChartReady(() => {
       if (!props.noTal) {
-        _chartWidget.chart().createStudy('TAL', false, true);
+        _chartWidget.chart().createStudy("TAL", false, true);
       }
       setLoaded(true);
     });
@@ -216,7 +216,7 @@ function useChartingLib(
   useEffect(() => {
     if (loaded && chartWidget.current !== null) {
       const timeframe = timeframes.find((tf) => tf.text === props.timeframe);
-      invariant(timeframe, 'Should successfuly find timeframe.');
+      invariant(timeframe, "Should successfuly find timeframe.");
 
       try {
         const activeChart = chartWidget.current.activeChart();
@@ -238,7 +238,7 @@ function useChartingLib(
         // This catch should only trigger when the active chart is removed during hot reloads.
       } catch (e) {
         // TODO: log an error event to notify the team if this happens in production.
-        console.warn('Active chart unavailable', e);
+        console.warn("Active chart unavailable", e);
       }
     }
   }, [props.timeframe]);
@@ -253,9 +253,9 @@ export default function TVChart(props: ChartContainerProps) {
     <div
       ref={containerEl}
       sx={{
-        height: '100%',
-        display: 'flex',
-        '.valueValue-3kA0oJs5::after': {
+        height: "100%",
+        display: "flex",
+        ".valueValue-3kA0oJs5::after": {
           content: `"fff"`,
         },
       }}

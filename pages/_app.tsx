@@ -1,21 +1,21 @@
-import { AppProps } from 'next/app';
-import { Web3Provider } from '@ethersproject/providers';
-import * as FullStory from '@fullstory/browser';
-import { ThemeProvider, Flex } from 'theme-ui';
-import { Web3ReactProvider } from '@web3-react/core';
-import { Global } from '@emotion/react';
-import Head from 'next/head';
+import { AppProps } from "next/app";
+import { Web3Provider } from "@ethersproject/providers";
+import * as FullStory from "@fullstory/browser";
+import { ThemeProvider, Flex } from "theme-ui";
+import { Web3ReactProvider } from "@web3-react/core";
+import { Global } from "@emotion/react";
+import Head from "next/head";
 
-import '@reach/combobox/styles.css';
-import '@reach/listbox/styles.css';
-import '@reach/dialog/styles.css';
-import '@reach/tabs/styles.css';
+import "@reach/combobox/styles.css";
+import "@reach/listbox/styles.css";
+import "@reach/dialog/styles.css";
+import "@reach/tabs/styles.css";
 
-import '../public/fonts/fonts.css';
-import theme from '../lib/theme';
+import "../public/fonts/fonts.css";
+import theme from "../lib/theme";
 
-if (typeof window !== 'undefined') {
-  FullStory.init({ orgId: '154XK9', devMode: process.env.NODE_ENV === 'production' });
+if (typeof window !== "undefined") {
+  FullStory.init({ orgId: "154XK9", devMode: process.env.NODE_ENV === "production" });
 }
 
 // FullStory.event('Subscribed', {
@@ -44,25 +44,25 @@ export default function App({ Component, pageProps }: AppProps) {
       <ThemeProvider theme={theme}>
         <Global
           styles={{
-            '*': {
-              WebkitFontSmoothing: 'antialiased',
-              MozOsxFontSmoothing: 'grayscale',
-              textRendering: 'optimizeLegibility',
-              boxSizing: 'border-box',
+            "*": {
+              WebkitFontSmoothing: "antialiased",
+              MozOsxFontSmoothing: "grayscale",
+              textRendering: "optimizeLegibility",
+              boxSizing: "border-box",
             },
             body: {
               margin: 0,
             },
             img: {
-              maxWidth: '100%',
+              maxWidth: "100%",
             },
           }}
         />
         <Web3ReactProvider getLibrary={(provider) => new Web3Provider(provider)}>
           <Flex
             sx={{
-              flexDirection: 'column',
-              variant: 'layout.root',
+              flexDirection: "column",
+              variant: "layout.root",
               // px: [3, 4],
             }}
           >

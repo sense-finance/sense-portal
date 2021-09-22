@@ -89,7 +89,7 @@
   },
   "lint-staged": {
     "./{components,lib,pages,stores,types}/**/*.{js,ts,jsx,tsx}": [
-      "prettier --single-quote --write",
+      "prettier --write",
       "eslint"
     ]
   }

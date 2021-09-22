@@ -1,11 +1,11 @@
-import { NextApiRequest, NextApiResponse } from 'next';
-import invariant from 'tiny-invariant';
+import { NextApiRequest, NextApiResponse } from "next";
+import invariant from "tiny-invariant";
 
-import { getKnex } from '@/lib/api/knex';
-import withApiHandler from '@/lib/api/withApiHandler';
+import { getKnex } from "@/lib/api/knex";
+import withApiHandler from "@/lib/api/withApiHandler";
 
-import Timeseries from '@/types/timeseries';
-import { SupportedResolutions } from '@/lib/constants';
+import Timeseries from "@/types/timeseries";
+import { SupportedResolutions } from "@/lib/constants";
 
 export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) => {
   // From URL path ---
@@ -18,13 +18,13 @@ export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) 
   // Optional
   const to = req.query.to ? (req.query.to as string) : new Date().toISOString();
 
-  invariant(symbol && from && resolution, 'Missing query param(s)');
+  invariant(symbol && from && resolution, "Missing query param(s)");
   invariant(
     resolution === SupportedResolutions.HOURLY || resolution === SupportedResolutions.DAILY,
-    'Invalid resolution'
+    "Invalid resolution"
   );
 
-  const bucket = resolution === SupportedResolutions.HOURLY ? '1 hours' : '1 days';
+  const bucket = resolution === SupportedResolutions.HOURLY ? "1 hours" : "1 days";
   const knex = getKnex();
   const { rows } = await knex.raw(`
     SELECT time_bucket_gapfill('${bucket}', timestamp) as "date",

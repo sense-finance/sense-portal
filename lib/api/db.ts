@@ -1,4 +1,4 @@
-import { getKnex } from './knex';
+import { getKnex } from "./knex";
 
 export async function getSymbolOverview() {
   const knex = getKnex();

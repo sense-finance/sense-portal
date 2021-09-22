@@ -1,15 +1,15 @@
 /** @jsxImportSource theme-ui */
-import { Box, Flex, NavLink, Themed, Text, Heading, Switch, Divider, jsx } from 'theme-ui';
-import { lighten } from '@theme-ui/color';
-import { useRouter } from 'next/router';
-import Link from 'next/link';
-import { useWeb3React } from '@web3-react/core';
+import { Box, Flex, NavLink, Themed, Text, Heading, Switch, Divider, jsx } from "theme-ui";
+import { lighten } from "@theme-ui/color";
+import { useRouter } from "next/router";
+import Link from "next/link";
+import { useWeb3React } from "@web3-react/core";
 
-import Icon from '../Icon';
-import Header from '../Header';
-import { getNetwork } from '../../lib/network';
-import { SupportedNetworks, DEFAULT_NETWORK } from '../../lib/constants';
-import { useBreakpointIndex } from '@theme-ui/match-media';
+import Icon from "../Icon";
+import Header from "../Header";
+import { getNetwork } from "../../lib/network";
+import { SupportedNetworks, DEFAULT_NETWORK } from "../../lib/constants";
+import { useBreakpointIndex } from "@theme-ui/match-media";
 
 type Props = {
   home?: boolean;
@@ -21,29 +21,29 @@ function SidebarElement({ page, title, icon }) {
   const router = useRouter();
 
   return (
-    <Box sx={{ overflow: 'hidden', mb: 2 }}>
+    <Box sx={{ overflow: "hidden", mb: 2 }}>
       <Link href={`/${getNetwork()}${page}`}>
         <Box
           sx={{
-            p: '4px',
-            cursor: 'pointer',
-            transition: 'color 0.1s ease',
-            '&:hover': { color: router?.asPath?.includes(page) ? null : 'text' },
-            color: router?.asPath?.includes(page) ? 'primary' : lighten('text', 0.2),
-            fontWeight: router?.asPath?.includes(page) ? 'semiBold' : 'inherit',
+            p: "4px",
+            cursor: "pointer",
+            transition: "color 0.1s ease",
+            "&:hover": { color: router?.asPath?.includes(page) ? null : "text" },
+            color: router?.asPath?.includes(page) ? "primary" : lighten("text", 0.2),
+            fontWeight: router?.asPath?.includes(page) ? "semiBold" : "inherit",
           }}
         >
-          <Flex sx={{ alignItems: 'center' }}>
-            <Box sx={{ p: '2px', mr: '12px', alignItems: 'center' }}>
-              <Icon name={icon} size={'20px'} />
+          <Flex sx={{ alignItems: "center" }}>
+            <Box sx={{ p: "2px", mr: "12px", alignItems: "center" }}>
+              <Icon name={icon} size={"20px"} />
             </Box>
             <span
               sx={{
-                color: 'text',
-                whiteSpace: 'normal',
-                fontFeatureSettings: 'pnum',
-                fontVariant: 'proportional-nums',
-                lineHeight: '20px',
+                color: "text",
+                whiteSpace: "normal",
+                fontFeatureSettings: "pnum",
+                fontVariant: "proportional-nums",
+                lineHeight: "20px",
               }}
             >
               <Text sx={{ fontSize: 3 }}>{title}</Text>
@@ -65,7 +65,7 @@ export default function PrimaryLayout({
   const router = useRouter();
   const bpi = useBreakpointIndex();
 
-  const isBrowser = typeof window !== 'undefined';
+  const isBrowser = typeof window !== "undefined";
   // @ts-ignore
   const supportedNetworkQuery = Object.values(SupportedNetworks).includes(router.query.network);
   // if there's a network in the url but it's not known or supported, switch to the default
@@ -74,39 +74,39 @@ export default function PrimaryLayout({
   }
 
   return (
-    <div sx={{ backgroundColor: '#f7f8f9' }}>
+    <div sx={{ backgroundColor: "#f7f8f9" }}>
       {/* Body */}
       <Flex
         sx={{
-          mx: 'auto',
-          width: '100%',
-          flexDirection: 'column',
-          minHeight: '100vh',
+          mx: "auto",
+          width: "100%",
+          flexDirection: "column",
+          minHeight: "100vh",
         }}
       >
         <Box
           as="main"
           sx={{
-            width: '100%',
-            flex: '1 1 auto',
-            variant: 'layout.main',
-            position: 'relative',
+            width: "100%",
+            flex: "1 1 auto",
+            variant: "layout.main",
+            position: "relative",
           }}
         >
           <Box
             sx={{
-              position: 'relative',
-              ml: 'auto',
+              position: "relative",
+              ml: "auto",
               // pl: "270px", SIDEBAR
-              minHeight: '100vh',
+              minHeight: "100vh",
               // maxWidth: "1690px",
               // mx: 8,
             }}
           >
             <Header />
 
-            <Flex sx={{ minHeight: '87vh', flexDirection: 'column' }}>
-              <Box sx={{ width: '100%', flex: '1 1 auto', variant: 'layout.main' }} {...props}>
+            <Flex sx={{ minHeight: "87vh", flexDirection: "column" }}>
+              <Box sx={{ width: "100%", flex: "1 1 auto", variant: "layout.main" }} {...props}>
                 {children}
               </Box>
 
@@ -116,12 +116,12 @@ export default function PrimaryLayout({
                   pt: [6, 8],
                   pb: [3, 2],
                   px: 3,
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                  backgroundColor: 'inherit',
-                  justifyContent: ['center', null],
-                  color: 'text',
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  backgroundColor: "inherit",
+                  justifyContent: ["center", null],
+                  color: "text",
                   fontSize: 2,
                 }}
               >
@@ -129,7 +129,7 @@ export default function PrimaryLayout({
                 <a
                   target="_blank"
                   href="https://discord.gg/krVGnQgSzG"
-                  sx={{ variant: 'links.nostyle' }}
+                  sx={{ variant: "links.nostyle" }}
                   rel="noreferrer"
                 >
                   <Flex sx={{ mr: 3 }}>
@@ -139,17 +139,17 @@ export default function PrimaryLayout({
                 <a
                   target="_blank"
                   href="https://twitter.com/senseprotocol"
-                  sx={{ variant: 'links.nostyle' }}
+                  sx={{ variant: "links.nostyle" }}
                   rel="noreferrer"
                 >
                   <Flex sx={{ mr: 3 }}>
-                    <Icon name="twitter" sx={{ fill: '#1DA1F2' }} size={[4, 3]} />
+                    <Icon name="twitter" sx={{ fill: "#1DA1F2" }} size={[4, 3]} />
                   </Flex>
                 </a>
                 <a
                   target="_blank"
                   href="https://medium.com/sensefinance"
-                  sx={{ variant: 'links.nostyle' }}
+                  sx={{ variant: "links.nostyle" }}
                   rel="noreferrer"
                 >
                   <Flex>
@@ -159,7 +159,7 @@ export default function PrimaryLayout({
 
                 {bpi !== 0 ? (
                   <>
-                    <div sx={{ mx: 'auto' }} />
+                    <div sx={{ mx: "auto" }} />
                     <div sx={{ p: 2, fontSize: [1, 2] }}>© 2021 Sense Finance</div>
                   </>
                 ) : null}

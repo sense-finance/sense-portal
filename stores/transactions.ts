@@ -1,9 +1,9 @@
-import create from 'zustand';
-import invariant from 'tiny-invariant';
-import { v4 as uuidv4 } from 'uuid';
+import create from "zustand";
+import invariant from "tiny-invariant";
+import { v4 as uuidv4 } from "uuid";
 
-import { parseTxError } from '../lib/errors';
-import TX, { TXMined, TXPending, TXInitialized, TXError } from '../types/transaction';
+import { parseTxError } from "../lib/errors";
+import TX, { TXMined, TXPending, TXInitialized, TXError } from "../types/transaction";
 
 type Hooks = {
   pending?: (txHash: string) => void;
@@ -25,7 +25,7 @@ const useTransactionsStore = create<Store>((set, get) => ({
   transactions: [],
 
   initTx: (txId, from, message) => {
-    const status = 'initialized';
+    const status = "initialized";
     set({
       transactions: get().transactions.concat([
         {
@@ -57,7 +57,7 @@ const useTransactionsStore = create<Store>((set, get) => ({
   },
 
   setPending: (txId, hash) => {
-    const status = 'pending';
+    const status = "pending";
     set(({ transactions }) => {
       const transactionIndex = transactions.findIndex((tx) => tx.id === txId);
       invariant(transactionIndex >= 0, `Unable to find tx id ${txId}`);
@@ -74,7 +74,7 @@ const useTransactionsStore = create<Store>((set, get) => ({
   },
 
   setMined: (txId) => {
-    const status = 'mined';
+    const status = "mined";
     set(({ transactions }) => {
       const transactionIndex = transactions.findIndex((tx) => tx.id === txId);
       invariant(transactionIndex >= 0, `Unable to find tx id ${txId}`);
@@ -90,7 +90,7 @@ const useTransactionsStore = create<Store>((set, get) => ({
   },
 
   setError: (txId, error) => {
-    const status = 'error';
+    const status = "error";
     set(({ transactions }) => {
       const transactionIndex = transactions.findIndex((tx) => tx.id === txId);
       invariant(transactionIndex >= 0, `Unable to find tx id ${txId}`);
@@ -99,7 +99,7 @@ const useTransactionsStore = create<Store>((set, get) => ({
         ...prevState,
         status,
         error: error?.message ? parseTxError(error.message) : null,
-        errorType: transactions[transactionIndex].hash ? 'failed' : 'not sent',
+        errorType: transactions[transactionIndex].hash ? "failed" : "not sent",
       };
 
       transactions[transactionIndex] = nextState;
@@ -108,10 +108,10 @@ const useTransactionsStore = create<Store>((set, get) => ({
     });
   },
 
-  track: async (txCreator, message = '', hooks) => {
+  track: async (txCreator, message = "", hooks) => {
     const txPromise = txCreator();
     const txId = uuidv4();
-    console.log('transactinos store::track is unimplemented');
+    console.log("transactinos store::track is unimplemented");
 
     // TODO:
     // get().initTx(txId, from, message);

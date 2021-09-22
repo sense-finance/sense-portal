@@ -1,13 +1,13 @@
-import { NextApiRequest, NextApiResponse } from 'next';
-import invariant from 'tiny-invariant';
+import { NextApiRequest, NextApiResponse } from "next";
+import invariant from "tiny-invariant";
 
-import { getKnex } from '@/lib/api/knex';
-import withApiHandler from '@/lib/api/withApiHandler';
+import { getKnex } from "@/lib/api/knex";
+import withApiHandler from "@/lib/api/withApiHandler";
 
 export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) => {
   const symbol = req.query.symbol as string;
 
-  invariant(symbol, 'Missing query param(s)');
+  invariant(symbol, "Missing query param(s)");
 
   const knex = getKnex();
   const { rows } = await knex.raw(`
