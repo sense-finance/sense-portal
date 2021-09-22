@@ -12,10 +12,6 @@ export enum ColorModes {
   DARK = 'dark',
 }
 
-export enum SupportedAssets {
-  cDai = 'cDai',
-}
-
 export const DEFAULT_NETWORK = SupportedNetworks.ETH_MAINNET;
 
 export const ETHERSCAN_PREFIXES = {

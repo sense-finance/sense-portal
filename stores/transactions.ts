@@ -3,12 +3,7 @@ import invariant from 'tiny-invariant';
 import { v4 as uuidv4 } from 'uuid';
 
 import { parseTxError } from '../lib/errors';
-import TX, {
-  TXMined,
-  TXPending,
-  TXInitialized,
-  TXError,
-} from '../types/transaction';
+import TX, { TXMined, TXPending, TXInitialized, TXError } from '../types/transaction';
 
 type Hooks = {
   pending?: (txHash: string) => void;
@@ -23,11 +18,7 @@ type Store = {
   setPending: (txId: string, hash: string) => void;
   setMined: (txId: string) => void;
   setError: (txId: string, error?: { message: string }) => void;
-  track: (
-    txCreator: () => Promise<any>,
-    message?: string,
-    hooks?: Hooks
-  ) => any;
+  track: (txCreator: () => Promise<any>, message?: string, hooks?: Hooks) => any;
 };
 
 const useTransactionsStore = create<Store>((set, get) => ({
@@ -118,18 +109,13 @@ const useTransactionsStore = create<Store>((set, get) => ({
   },
 
   track: async (txCreator, message = '', hooks) => {
-    console.log('TODO: track');
-    // const maker = await getMaker();
-    // const txPromise = txCreator();
-    // // noop catch since we handle tx errors via the manager
-    // // eslint-disable-next-line @typescript-eslint/no-empty-function
-    // txPromise.catch(() => {});
-
-    // const from = maker.currentAddress();
+    const txPromise = txCreator();
     const txId = uuidv4();
+    console.log('transactinos store::track is unimplemented');
 
+    // TODO:
     // get().initTx(txId, from, message);
-    // maker.service("transactionManager").listen(txPromise, {
+    // service("transactionManager").listen(txPromise, {
     //   pending: ({ hash }) => {
     //     get().setPending(txId, hash);
     //     if (typeof hooks?.pending === "function") hooks.pending(hash);

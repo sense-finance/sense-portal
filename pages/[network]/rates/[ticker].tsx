@@ -23,7 +23,7 @@ import Rate from '@/types/rate';
 import { fetchJson, exportAsCsv, exportAsJson } from '@/lib/utils';
 import dayjs from 'dayjs';
 import Timeseries from '@/types/timeseries';
-import tickerNames from '@/lib/meta/tickerNames.json';
+import tickerNames from '@/lib/meta/tickerNames';
 import protocolMeta from '@/lib/meta/protocolMeta';
 import { useBreakpointIndex } from '@theme-ui/match-media';
 
