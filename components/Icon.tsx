@@ -1,17 +1,27 @@
 /** @jsxImportSource theme-ui */
-import { Box, useThemeUI, jsx } from 'theme-ui';
+import { Box, useThemeUI, ThemeUIContextValue, jsx } from 'theme-ui';
+
+type IconProps = {
+  name: string;
+  size?: string | string[] | number | number[];
+  color?: string;
+  role?: string;
+  focusable?: string;
+  sx?: any;
+};
 
 export default function Icon({
   name,
-  size = null,
+  size,
   color = 'currentColor',
   role = 'presentation',
   focusable = 'false',
   sx = {},
   ...rest
-}) {
+}: IconProps) {
   if (!size) size = 3;
-  const { theme } = useThemeUI();
+  const themeCtx = useThemeUI();
+  const theme = themeCtx as ThemeUIContextValue & { icons: { [name: string]: any } };
   const icons = { ...theme.icons };
 
   if (!icons[name]) {
@@ -23,6 +33,7 @@ export default function Icon({
     <Box
       as="svg"
       sx={{ ...sx, size: size }}
+      // @ts-ignore
       viewBox={icons[name].viewBox || '0 0 24 24'}
       color={color}
       display="inline-block"
