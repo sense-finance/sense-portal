@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { jsx } from 'theme-ui';
+import { jsx } from "theme-ui";
 
 type Props = {
   children: React.ReactNode;
@@ -10,12 +10,12 @@ type Props = {
 // right-side sidebar – optionally sticky
 // (think robinhood)
 export default function Sidebar({ children, sidebar, sticky = false, ...props }: Props) {
-  const stickyProps = { position: 'sticky', top: 0, height: '100%' };
+  const stickyProps = { position: "sticky", top: 0, height: "100%" };
   return (
     <div
       sx={{
-        display: 'flex',
-        flexWrap: 'wrap',
+        display: "flex",
+        flexWrap: "wrap",
       }}
       {...props}
     >
@@ -35,7 +35,7 @@ export default function Sidebar({ children, sidebar, sticky = false, ...props }:
           ml: 4,
           pt: 4,
           flexGrow: 1,
-          flexBasis: 'sidebar',
+          flexBasis: "sidebar",
         }}
       >
         {sidebar}

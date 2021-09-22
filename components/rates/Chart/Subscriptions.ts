@@ -1,4 +1,4 @@
-import { Bar } from '@/public/chart/charting_library/datafeed-api';
+import { Bar } from "@/public/chart/charting_library/datafeed-api";
 
 export interface PlotValue {
   time: number;

@@ -1,10 +1,10 @@
 /** @jsxImportSource theme-ui */
-import { jsx } from 'theme-ui';
-import { alpha } from '@theme-ui/color';
+import { jsx } from "theme-ui";
+import { alpha } from "@theme-ui/color";
 
-import { getNetwork } from '@/lib/network';
-import CTACard from '@/components/dashboard/CTACard';
-import PrimaryLayout from '@/components/Layouts/Primary';
+import { getNetwork } from "@/lib/network";
+import CTACard from "@/components/dashboard/CTACard";
+import PrimaryLayout from "@/components/Layouts/Primary";
 
 export default function Dashboard(): React.ReactNode {
   return (
@@ -19,7 +19,7 @@ export default function Dashboard(): React.ReactNode {
             // @ts-ignore
             color: (theme) => alpha(theme?.rawColors?.primary, 0.06),
             // @ts-ignore
-            '&:hover': {
+            "&:hover": {
               backgroundColor: (theme) => alpha(theme?.rawColors?.primary, 0.03),
               borderColor: (theme) => alpha(theme?.rawColors?.primary, 0.5),
             },

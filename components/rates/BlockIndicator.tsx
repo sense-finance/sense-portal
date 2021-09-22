@@ -1,12 +1,12 @@
 /** @jsxImportSource theme-ui */
-import { Box, Flex, Text, Image, jsx } from 'theme-ui';
-import { useEffect } from 'react';
-import { css } from '@emotion/react';
+import { Box, Flex, Text, Image, jsx } from "theme-ui";
+import { useEffect } from "react";
+import { css } from "@emotion/react";
 
 export default function BlockIndicator({ live, latestBlock }: { live: boolean; latestBlock?: number }) {
   const _live = live && latestBlock !== undefined;
   return (
-    <Flex sx={{ alignItems: 'center', position: 'relative' }}>
+    <Flex sx={{ alignItems: "center", position: "relative" }}>
       <Box
         key={latestBlock}
         css={css`
@@ -17,7 +17,7 @@ export default function BlockIndicator({ live, latestBlock }: { live: boolean; l
           height: 12px;
 
           &:before {
-            content: '';
+            content: "";
             position: relative;
             display: block;
             width: 250%;
@@ -26,12 +26,12 @@ export default function BlockIndicator({ live, latestBlock }: { live: boolean; l
             margin-left: -75%;
             margin-top: -75%;
             border-radius: 45px;
-            background-color: ${_live ? '#13DA9E' : '#FB2F2F'};
+            background-color: ${_live ? "#13DA9E" : "#FB2F2F"};
             animation: pulse 2.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
           }
 
           &:after {
-            content: '';
+            content: "";
             position: absolute;
             left: 0;
             top: 0;
@@ -64,16 +64,16 @@ export default function BlockIndicator({ live, latestBlock }: { live: boolean; l
             100% {
               transform: scale(0.8);
             }`
-            : ''}
+            : ""}
         `}
       />
       <Text sx={{ ml: 3 }}>
-        Block{' '}
+        Block{" "}
         {_live
           ? (latestBlock as number).toLocaleString(undefined, {
               minimumFractionDigits: 0,
             })
-          : '–'}
+          : "–"}
       </Text>
     </Flex>
   );

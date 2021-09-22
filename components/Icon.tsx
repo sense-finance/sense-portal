@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
-import { Box, jsx } from 'theme-ui';
-import theme from '@/lib/theme';
+import { Box, jsx } from "theme-ui";
+import theme from "@/lib/theme";
 
 type IconProps = {
   name: string;
@@ -14,9 +14,9 @@ type IconProps = {
 export default function Icon({
   name,
   size,
-  color = 'currentColor',
-  role = 'presentation',
-  focusable = 'false',
+  color = "currentColor",
+  role = "presentation",
+  focusable = "false",
   sx = {},
   ...rest
 }: IconProps) {
@@ -33,7 +33,7 @@ export default function Icon({
       as="svg"
       sx={{ ...sx, size: size }}
       // @ts-ignore
-      viewBox={icons[name].viewBox || '0 0 24 24'}
+      viewBox={icons[name].viewBox || "0 0 24 24"}
       color={color}
       display="inline-block"
       verticalAlign="middle"
