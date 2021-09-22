@@ -130,7 +130,7 @@ export default function Header(props): JSX.Element {
                     }}
                   >
                     API Docs
-                    <Icon mr={2} name="arrowTopRight" size={'8px'} sx={{ opacity: 0.8, mb: 2, ml: 1 }} />
+                    <Icon name="arrowTopRight" size={'8px'} sx={{ opacity: 0.8, mb: 2, ml: 1, mr: 2 }} />
                   </Text>
                 </ExternalLink>
                 <Link href="/faq">
@@ -205,7 +205,7 @@ const MobileMenu = ({ hide, router }) => {
           }}
         >
           We&apos;re Hiring
-          <Icon mr={2} name="arrowTopRight" size={4} sx={{ mb: 2, ml: 2 }} />
+          <Icon name="arrowTopRight" size={4} sx={{ mb: 2, mx: 2 }} />
         </NavLink>
         <Divider sx={{ width: '100%' }} />
 
@@ -220,7 +220,7 @@ const MobileMenu = ({ hide, router }) => {
           }}
         >
           API Docs
-          <Icon mr={2} name="arrowTopRight" size={4} sx={{ mb: 2, ml: 2 }} />
+          <Icon name="arrowTopRight" size={4} sx={{ mb: 2, mx: 2 }} />
         </NavLink>
       </Flex>
     </Container>

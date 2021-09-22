@@ -127,7 +127,7 @@ const AccountSelect = (props) => {
       }}
     >
       <Button onClick={onClick}>
-        <Icon name="chevron_left" color="background" size="10px" mr="2" />
+        <Icon name="chevron_left" color="background" size="10px" sx={{ mr: 2 }} />
         Back
       </Button>
       <Close sx={closeButtonStyle} aria-label="close" onClick={close} />
