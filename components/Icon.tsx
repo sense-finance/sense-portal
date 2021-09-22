@@ -1,5 +1,6 @@
 /** @jsxImportSource theme-ui */
-import { Box, useThemeUI, ThemeUIContextValue, jsx } from 'theme-ui';
+import { Box, jsx } from 'theme-ui';
+import theme from '@/lib/theme';
 
 type IconProps = {
   name: string;
@@ -20,8 +21,6 @@ export default function Icon({
   ...rest
 }: IconProps) {
   if (!size) size = 3;
-  const themeCtx = useThemeUI();
-  const theme = themeCtx as ThemeUIContextValue & { icons: { [name: string]: any } };
   const icons = { ...theme.icons };
 
   if (!icons[name]) {
