@@ -1,4 +1,5 @@
-import { Box, useThemeUI } from 'theme-ui';
+/** @jsxImportSource theme-ui */
+import { Box, useThemeUI, jsx } from 'theme-ui';
 
 export default function Icon({
   name,

@@ -144,10 +144,7 @@ export default function Rates({ overview }) {
         },
       },
     ];
-    if (medScreen) {
-      _columns = _columns.filter((column) => column.Header !== '30d APY');
-    } else if (smallScreen) {
-      console.log('small');
+    if (medScreen || smallScreen) {
       _columns = _columns.filter((column) => column.Header !== '30d APY');
     }
     return _columns;

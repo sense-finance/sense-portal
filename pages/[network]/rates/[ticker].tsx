@@ -12,7 +12,7 @@ import { Wrap } from 'raam';
 import Bignumber from 'bignumber.js';
 
 import PrimaryLayout from '@/components/Layouts/Primary';
-import ChartSubscriptions from '@/components/Chart/Subscriptions';
+import ChartSubscriptions from '@/components/rates/Chart/Subscriptions';
 // import TickerSearch from "../../../components/rates/TickerSearch";
 
 import { fadeIn } from '@/lib/keyframes';
@@ -27,7 +27,7 @@ import tickerNames from '@/lib/meta/tickerNames';
 import protocolMeta from '@/lib/meta/protocolMeta';
 import { useBreakpointIndex } from '@theme-ui/match-media';
 
-const TVChartContainer = dynamic(() => import('@/components/Chart/TVChart'), {
+const TVChartContainer = dynamic(() => import('@/components/rates/Chart/TVChart'), {
   ssr: false,
 });
 

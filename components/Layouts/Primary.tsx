@@ -167,7 +167,7 @@ export default function PrimaryLayout({
             </Flex>
           </Box>
 
-          {/* SIDEBAR */}
+          {/* left-side SIDEBAR (think stripe dashboard) */}
           {/* <Box
             sx={{
               bottom: 0,

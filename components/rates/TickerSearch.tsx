@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
-import { Box, Flex, Text, Image, jsx } from 'theme-ui';
-import { useEffect, useState, useMemo, useRef } from 'react';
+import { jsx } from 'theme-ui';
+import { useState, useMemo, useRef } from 'react';
 import throttle from 'lodash/throttle';
 import useSwr from 'swr';
 import { matchSorter } from 'match-sorter';

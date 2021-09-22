@@ -1,6 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { Container, Text, Themed, Box, jsx } from 'theme-ui';
-import { Stack, Wrap } from 'raam';
+import { jsx } from 'theme-ui';
 import { alpha } from '@theme-ui/color';
 
 import { getNetwork } from '@/lib/network';
@@ -10,7 +9,7 @@ import PrimaryLayout from '@/components/Layouts/Primary';
 export default function Dashboard(): React.ReactNode {
   return (
     <PrimaryLayout home>
-      <section sx={{ mt: 9 }}>
+      <section sx={{ mt: 9, mx: 8 }}>
         {/* <Wrap sx={{ display: "flex", justifyContent: "center" }}> */}
         <CTACard
           title="Explore rates in DeFi"

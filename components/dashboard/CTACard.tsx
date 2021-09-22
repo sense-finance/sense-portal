@@ -35,15 +35,6 @@ export default function CTACard({ icon, title, children, href, ...props }: Props
           }}
           {...props}
         >
-          {/* <Flex
-            sx={{
-              flexDirection: "row",
-              justifyContent: "space-between",
-            }}
-          >
-            <Icon name={icon} size="4" />
-            <Icon ml="2" name="arrowTopRight" size="2" color="onSecondary" />
-          </Flex> */}
           <Flex
             sx={{
               flexDirection: 'column',

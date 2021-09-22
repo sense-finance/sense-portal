@@ -28,6 +28,5 @@
     "next.config.js", 
     "lib/theme.js", 
     "components/Icon.js", 
-    "components/Chart/TVChart.tsx", 
   ]
 }

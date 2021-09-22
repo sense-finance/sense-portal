@@ -1,7 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { lighten } from '@theme-ui/color';
 import { useRouter } from 'next/router';
 import {
   Flex,
@@ -11,12 +10,10 @@ import {
   Box,
   IconButton,
   Text,
-  Button,
   useColorMode,
   useThemeUI,
   Divider,
   Link as ExternalLink,
-  Card,
   jsx,
 } from 'theme-ui';
 import { useBreakpointIndex } from '@theme-ui/match-media';
@@ -25,9 +22,7 @@ import { useBreakpointIndex } from '@theme-ui/match-media';
 import Icon from './Icon';
 // import AccountSelect from './Header/AccountSelect';
 import { ColorModes, SupportedNetworks } from '../lib/constants';
-// import { getNetwork } from '../lib/network';
 import useAccountsStore from '../stores/accounts';
-// import { fadeIn } from '@/lib/keyframes';
 
 export default function Header(props): JSX.Element {
   const router = useRouter();
@@ -35,16 +30,17 @@ export default function Header(props): JSX.Element {
   const bpi = useBreakpointIndex();
   const [mode, setMode] = useColorMode();
 
-  const { theme } = useThemeUI() as any;
+  // Dark/Light theme selector
+  // const { theme } = useThemeUI() as any;
+  // const cycleMode = () => {
+  //   const modes = Object.values(ColorModes) as string[];
+  //   const i = modes.indexOf(mode);
+  //   const next = modes[(i + 1) % modes.length];
+  //   setMode(next);
+  // };
 
-  const cycleMode = () => {
-    const modes = Object.values(ColorModes) as string[];
-    const i = modes.indexOf(mode);
-    const next = modes[(i + 1) % modes.length];
-    setMode(next);
-  };
-
-  const account = useAccountsStore((state) => state.currentAccount);
+  // Connected wallet account data
+  // const account = useAccountsStore((state) => state.currentAccount);
 
   return (
     <Box
@@ -59,17 +55,6 @@ export default function Header(props): JSX.Element {
       }}
       {...props}
     >
-      {/* <ReactTooltip
-        place="bottom"
-        type="info"
-        effect="solid"
-        sx={{ boxShadow: theme.shadows.lightPrimary, opacity: "1 !important" }}
-        textColor={theme.colors.text}
-        backgroundColor={theme.colors.background}
-        border={true}
-        borderColor={theme.colors.border}
-      /> */}
-
       <Flex
         sx={{ flexDirection: 'row', alignItems: 'center', width: '100%', zIndex: 2, position: 'relative' }}
       >
