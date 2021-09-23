@@ -1,6 +1,9 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
 import { keyframes } from "@emotion/react";
+import { random, range } from "../lib/utils";
+import { usePrefersReducedMotion } from "../lib/hooks/usePrefersReducedMotion";
+import { useRandomInterval } from "../lib/hooks/useRandomInterval";
 
 // Default color is a bright yellow
 const DEFAULT_COLOR = "hsl(50deg, 100%, 50%)";
@@ -18,8 +21,6 @@ type Sparkle = {
   size: number;
   style: Style;
 };
-
-const random = (min: number, max: number) => Math.floor(Math.random() * (max - min)) + min;
 
 const generateSparkle = (color: string = DEFAULT_COLOR): Sparkle => ({
   id: String(random(10000, 99999)),
@@ -39,7 +40,7 @@ type SparkleProps = {
   style: Style;
 };
 
-const growAndShrink = keyframes`
+const comeInOut = keyframes`
   0% {
     transform: scale(0);
   }
@@ -52,20 +53,26 @@ const growAndShrink = keyframes`
 `;
 
 const spin = keyframes`
-  from {
+  0% {
     transform: rotate(0deg);
   }
-  to {
+  100% {
     transform: rotate(180deg);
   }
 `;
 
+const path =
+  "M80 0C80 0 84.2846 41.2925 101.496 58.504C118.707 75.7154 160 80 160 80C160 80 118.707 84.2846 101.496 101.496C84.2846 118.707 80 160 80 160C80 160 75.7154 118.707 58.504 101.496C41.2925 84.2846 0 80 0 80C0 80 41.2925 75.7154 58.504 58.504C75.7154 41.2925 80 0 80 0Z";
+
 const Sparkle = ({ color, size, style }: SparkleProps) => (
-  <div
+  <span
     sx={{
       position: "absolute",
+      display: "block",
       pointerEvents: "none",
-      animation: `${growAndShrink} 600ms ease-in-out forwards`,
+      "@media (prefers-reduced-motion: no-preference)": {
+        animation: `${comeInOut} 700ms forwards`,
+      },
       ...style,
     }}
   >
@@ -76,38 +83,59 @@ const Sparkle = ({ color, size, style }: SparkleProps) => (
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       sx={{
-        animation: `${spin} 600ms linear forwards`,
+        "@media (prefers-reduced-motion: no-preference)": {
+          animation: `${spin} 1000ms linear`,
+        },
       }}
     >
-      <path
-        d="M80 0C80 0 84.2846 41.2925 101.496 58.504C118.707 75.7154 160 80 160 80C160 80 118.707 84.2846 101.496 101.496C84.2846 118.707 80 160 80 160C80 160 75.7154 118.707 58.504 101.496C41.2925 84.2846 0 80 0 80C0 80 41.2925 75.7154 58.504 58.504C75.7154 41.2925 80 0 80 0Z"
-        fill={color}
-      />
+      <path d={path} fill={color} />
     </svg>
-  </div>
+  </span>
 );
 
 type SparklesProps = {
-  children: React.ReactNode;
+  color: string;
 };
 
-export const Sparkles = ({ children }: SparklesProps): JSX.Element | null => {
-  const [isMounted, setIsMounted] = React.useState(false);
+export const Sparkles = ({
+  color = DEFAULT_COLOR,
+  children,
+  ...props
+}: React.PropsWithChildren<SparklesProps>): JSX.Element | null => {
+  const [sparkles, setSparkles] = React.useState(() => range(3).map(() => generateSparkle(color)));
 
-  React.useEffect(() => {
-    setIsMounted(true);
-  }, []);
+  const prefersReducedMotion = usePrefersReducedMotion();
 
-  const sparkle = generateSparkle();
+  useRandomInterval(
+    () => {
+      const sparkle = generateSparkle(color);
 
-  return isMounted ? (
+      const now = Date.now();
+
+      const nextSparkles = sparkles.filter((sp) => {
+        const delta = now - sp.createdAt;
+        return delta < 750;
+      });
+
+      nextSparkles.push(sparkle);
+
+      setSparkles(nextSparkles);
+    },
+    prefersReducedMotion ? null : 500,
+    prefersReducedMotion ? null : 1000
+  );
+
+  return (
     <span
       style={{
         position: "relative",
         display: "inline-block",
       }}
+      {...props}
     >
-      <Sparkle color={sparkle.color} size={sparkle.size} style={sparkle.style} />
+      {sparkles.map((sparkle) => (
+        <Sparkle key={sparkle.id} color={sparkle.color} size={sparkle.size} style={sparkle.style} />
+      ))}
       <strong
         style={{
           position: "relative",
@@ -118,5 +146,5 @@ export const Sparkles = ({ children }: SparklesProps): JSX.Element | null => {
         {children}
       </strong>
     </span>
-  ) : null;
+  );
 };
