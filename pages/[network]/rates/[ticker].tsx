@@ -54,6 +54,7 @@ export default function Asset() {
     () => [dayjs().subtract(1, "months").toISOString(), dayjs().toISOString()],
     []
   );
+
   const { data: lastMonthDaily } = useSwr<Timeseries>(
     ticker
       ? stringifyUrl({
@@ -129,7 +130,7 @@ export default function Asset() {
     [ticker]
   );
 
-  const [timeframe, setTimeframe] = useState<typeof timeframes[number]["text"]>("7d");
+  const [timeframe, setTimeframe] = useState<typeof timeframes[number]["text"]>("3m");
 
   // const [compareList, setCompareList] = useState<string[]>([]);
   // const { data, error } = useSwr(`/api/hourly/${asset}?network=${getNetwork()}`);

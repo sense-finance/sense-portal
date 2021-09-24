@@ -241,7 +241,7 @@ function useChartingLib(
         console.warn("Active chart unavailable", e);
       }
     }
-  }, [props.timeframe]);
+  }, [props.timeframe, loaded]);
 }
 
 export default function TVChart(props: ChartContainerProps) {
