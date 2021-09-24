@@ -259,7 +259,7 @@ export default function Asset() {
                     // FIXME: account for yvusdc error where we don't factor for decimal number correctly
                     `${
                       latestRate.tal > 1
-                        ? `${new Bignumber(latestRate.tal).toFormat(2)} ${latestRate.underlying}`
+                        ? `${new Bignumber(latestRate.tal).toFormat(0)} ${latestRate.underlying}`
                         : "N/A"
                     }`
                   ) : (

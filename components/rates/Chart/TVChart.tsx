@@ -33,7 +33,14 @@ const DEFAULT_WIDGET_OPTIONS = {
   disabled_features: [
     "use_localstorage_for_settings",
     "study_templates",
-    "header_widget",
+    "header_symbol_search",
+    "header_resolutions",
+    "header_indicators",
+    "header_compare",
+    "header_settings",
+    "header_undo_redo",
+    "header_chart_type",
+    // "header_widget",
     "control_bar",
     "popup_hints",
     "timeframes_toolbar",
@@ -157,8 +164,8 @@ function useChartingLib(
                     color: "#FF6B00",
                   },
                 },
-                // Precision is set to one digit, e.g. 777.7
-                precision: 3,
+                // Precision is set to zero digits, e.g. 777
+                precision: 0,
                 inputs: {},
               },
               styles: {
