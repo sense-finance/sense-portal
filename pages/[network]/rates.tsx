@@ -128,15 +128,20 @@ export default function Rates({ overview }) {
           if (!_v) return null;
           const rawDaily: [string, number][] = _v.map(([date, value]) => [date, round(value, 3)]);
           const width = smallScreen ? 60 : medScreen ? 100 : 136;
+          const height = 40;
+          const margin = { top: 5, right: 5, bottom: 5, left: 5 };
+
+          const innerWidth = width - margin.left - margin.right;
+          const innerHeight = height - margin.top - margin.bottom;
 
           const color = rawDaily[rawDaily.length - 1][1] < rawDaily[0][1] ? "red" : "green";
           const dateScale = scaleTime({
-            range: [0, width],
+            range: [margin.left, innerWidth + margin.left],
             domain: extent(rawDaily, (d) => new Date(d[0])) as [Date, Date],
           });
 
           const rateScale = scaleLinear({
-            range: [40, 0],
+            range: [innerHeight + margin.top, margin.top],
             domain: [min(rawDaily, (d) => d[1]), max(rawDaily, (d) => d[1])],
             nice: true,
           });
