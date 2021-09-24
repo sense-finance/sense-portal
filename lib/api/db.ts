@@ -1,4 +1,4 @@
-import { getKnex } from './knex';
+import { getKnex } from "./knex";
 
 export async function getSymbolOverview() {
   const knex = getKnex();
@@ -6,7 +6,7 @@ export async function getSymbolOverview() {
       SELECT date, ticker, locf(earn) as earn, protocol, underlying FROM 
         (SELECT time_bucket_gapfill('1 days', timestamp) as "date",
         ticker,
-        locf(MIN(earn)) as earn,
+        locf((MIN(earn) + MAX(earn)) / 2) as earn,
         protocol,
         underlying
       FROM rates

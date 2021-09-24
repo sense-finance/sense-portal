@@ -1,33 +1,30 @@
 /** @jsxImportSource theme-ui */
-import { Box, Flex, Heading, Card, Text, Button, jsx } from 'theme-ui';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import Head from 'next/head';
-import { useRouter } from 'next/router';
-import useSwr, { mutate, cache } from 'swr';
-import dynamic from 'next/dynamic';
-import { stringifyUrl } from 'query-string';
-import round from 'lodash/round';
-import Skeleton from 'react-loading-skeleton';
-import { Wrap } from 'raam';
-import Bignumber from 'bignumber.js';
+import { Box, Flex, Heading, Card, Text, Button, jsx } from "theme-ui";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Head from "next/head";
+import { useRouter } from "next/router";
+import useSwr from "swr";
+import dynamic from "next/dynamic";
+import { stringifyUrl } from "query-string";
+import round from "lodash/round";
+import Skeleton from "react-loading-skeleton";
+import Bignumber from "bignumber.js";
 
-import PrimaryLayout from '@/components/Layouts/Primary';
-import ChartSubscriptions from '@/components/Chart/Subscriptions';
+import PrimaryLayout from "@/components/Layouts/Primary";
+import ChartSubscriptions from "@/components/rates/Chart/Subscriptions";
 // import TickerSearch from "../../../components/rates/TickerSearch";
 
-import { fadeIn } from '@/lib/keyframes';
-import { getNetwork } from '@/lib/network';
-import { SupportedResolutions, timeframes } from '@/lib/constants';
+import { fadeIn } from "@/lib/keyframes";
+import { SupportedResolutions, timeframes } from "@/lib/constants";
 
-import Rate from '@/types/rate';
-import { fetchJson, exportAsCsv, exportAsJson } from '@/lib/utils';
-import dayjs from 'dayjs';
-import Timeseries from '@/types/timeseries';
-import tickerNames from '@/lib/meta/tickerNames.json';
-import protocolMeta from '@/lib/meta/protocolMeta';
-import { useBreakpointIndex } from '@theme-ui/match-media';
+import Rate from "@/types/rate";
+import { fetchJson, exportAsCsv, exportAsJson, getTickerTitle } from "@/lib/utils";
+import dayjs from "dayjs";
+import Timeseries from "@/types/timeseries";
+import protocolMeta from "@/lib/meta/protocolMeta";
+import { useBreakpointIndex } from "@theme-ui/match-media";
 
-const TVChartContainer = dynamic(() => import('@/components/Chart/TVChart'), {
+const TVChartContainer = dynamic(() => import("@/components/rates/Chart/TVChart"), {
   ssr: false,
 });
 
@@ -35,7 +32,7 @@ export default function Asset() {
   const {
     query: { ticker },
   } = useRouter();
-
+  const router = useRouter();
   const bpi = useBreakpointIndex();
 
   const { data: latestRate } = useSwr<Rate>(
@@ -43,36 +40,44 @@ export default function Asset() {
       ? stringifyUrl({
           url: `/api/v0.1/rates/${ticker}/latest`,
           query: {
-            network: 'eth-mainnet',
+            network: "eth-mainnet",
           },
         })
       : null,
     { refreshInterval: 1000 }
   );
 
-  console.log(latestRate, 'latestRate');
-
   const [monthAgo, now] = useMemo(
-    () => [dayjs().subtract(1, 'months').toISOString(), dayjs().toISOString()],
+    () => [dayjs().subtract(1, "months").toISOString(), dayjs().toISOString()],
     []
   );
-  const { data: lastMonthDaily } = useSwr<Timeseries>(
+
+  const { data: lastMonthDaily } = useSwr<Timeseries | { error: any }>(
     ticker
       ? stringifyUrl({
           url: `/api/v0.1/rates/${ticker}/series`,
           query: {
             from: monthAgo,
             to: now,
-            network: 'eth-mainnet',
+            network: "eth-mainnet",
             resolution: SupportedResolutions.DAILY,
           },
         })
       : null
   );
 
+  useEffect(() => {
+    if (
+      lastMonthDaily &&
+      Object.prototype.hasOwnProperty.call(lastMonthDaily, "error") &&
+      typeof window !== "undefined"
+    ) {
+      router.replace(`/404`);
+    }
+  }, [lastMonthDaily]);
+
   const [avg7D, avg30D] = useMemo(() => {
-    if (lastMonthDaily !== undefined) {
-      console.log(lastMonthDaily, 'lastMonthDaily');
+    if (lastMonthDaily !== undefined && Array.isArray(lastMonthDaily)) {
       const last7 = lastMonthDaily.slice(-7);
       const avg7D = round(last7.reduce((acc, [_, value]) => value + acc, 0) / 7, 2);
 
@@ -101,14 +106,14 @@ export default function Asset() {
   }, [latestRate, chartSubRef]);
 
   const exportRates = useCallback(
-    (type: 'JSON' | 'CSV') => {
+    (type: "JSON" | "CSV") => {
       fetchJson(
         stringifyUrl({
           url: `/api/v0.1/rates/${ticker}/series`,
           query: {
-            from: dayjs().subtract(1, 'year').toISOString(),
+            from: dayjs().subtract(1, "year").toISOString(),
             to: dayjs().toISOString(),
-            network: 'eth-mainnet',
+            network: "eth-mainnet",
             resolution: SupportedResolutions.DAILY,
           },
         })
@@ -121,7 +126,7 @@ export default function Asset() {
           .filter((d) => d.rate !== null);
 
         const name = `${ticker}-daily-rates-${new Date().toISOString()}`;
-        if (type === 'JSON') {
+        if (type === "JSON") {
           exportAsJson(data, name);
         } else {
           exportAsCsv(data, name);
@@ -131,7 +136,7 @@ export default function Asset() {
     [ticker]
   );
 
-  const [timeframe, setTimeframe] = useState<typeof timeframes[number]['text']>('7d');
+  const [timeframe, setTimeframe] = useState<typeof timeframes[number]["text"]>("1m");
 
   // const [compareList, setCompareList] = useState<string[]>([]);
   // const { data, error } = useSwr(`/api/hourly/${asset}?network=${getNetwork()}`);
@@ -143,7 +148,7 @@ export default function Asset() {
   const hasMeta = latestRate && protocolMeta[latestRate.protocol] !== undefined;
   if (ticker === undefined) return null;
   return (
-    <PrimaryLayout sx={{ backgroundColor: '#f7f8f9', px: 4 }}>
+    <PrimaryLayout sx={{ backgroundColor: "#f7f8f9", px: 4 }}>
       <Head>
         <title>Rates · {ticker}</title>
       </Head>
@@ -151,29 +156,31 @@ export default function Asset() {
       <Box sx={{ animation: `${fadeIn} 350ms ease` }}>
         <Flex
           sx={{
-            height: ['600px', '800px', '1000px', '600px'],
-            width: '100%',
-            flexDirection: ['column', 'column', 'column', 'row'],
+            height: ["600px", "800px", "1000px", "600px"],
+            width: "100%",
+            flexDirection: ["column", "column", "column", "row"],
           }}
         >
           <Flex
             sx={{
-              flexDirection: 'column',
-              height: '100%',
-              width: '100%',
+              flexDirection: "column",
+              height: "100%",
+              width: "100%",
               mr: [0, 0, 0, 8],
             }}
           >
             <Flex
               sx={{
-                flexDirection: ['column', 'row'],
-                justifyContent: 'space-between',
-                alignItems: ['flex-start', 'center'],
+                flexDirection: ["column", "row"],
+                justifyContent: "space-between",
+                alignItems: ["flex-start", "center"],
                 mb: [3, 3, 3, 0],
               }}
             >
               <Heading as="h4" sx={{ fontWeight: 300, fontSize: [4, 4, 5] }}>
-                {tickerNames[ticker as string] || ticker}
+                {`${getTickerTitle(ticker as string)} ${
+                  latestRate?.underlying ? "– " + latestRate?.underlying : ""
+                }` || ticker}
               </Heading>
               <Flex sx={{ mb: [3, 3], mt: [3, 3] }}>
                 {timeframes.map((_timeframe, i) => (
@@ -182,15 +189,15 @@ export default function Asset() {
                     variant="smallPrimary"
                     sx={{
                       fontSize: 1,
-                      borderRadius: 'medium',
-                      bg: 'inherit',
-                      color: 'text',
+                      borderRadius: "medium",
+                      bg: "inherit",
+                      color: "text",
                       ...(_timeframe.text === timeframe && {
-                        backgroundColor: '#313A47',
-                        color: 'white',
+                        backgroundColor: "#313A47",
+                        color: "white",
                       }),
-                      '&:hover': {
-                        backgroundColor: _timeframe.text === timeframe ? undefined : '#e9ecf0',
+                      "&:hover": {
+                        backgroundColor: _timeframe.text === timeframe ? undefined : "#e9ecf0",
                       },
                     }}
                     onClick={() => setTimeframe(_timeframe.text)}
@@ -201,7 +208,13 @@ export default function Asset() {
               </Flex>
             </Flex>
 
-            <Box sx={{ flex: '1 1 auto', height: '100%' }}>
+            <Box
+              sx={{
+                flex: "1 1 auto",
+                height: "100%",
+                mx: (theme) => (theme.space ? [`-${theme.space[3]}px`, 0] : "0px"),
+              }}
+            >
               <TVChartContainer
                 subNotifier={chartSubRef}
                 symbol={ticker as string}
@@ -213,20 +226,20 @@ export default function Asset() {
           </Flex>
 
           {/* Divider */}
-          <div sx={{ borderLeft: '1px solid', borderColor: 'text', opacity: 0.1, my: [3, 3, 3, 8] }} />
+          <div sx={{ borderLeft: "1px solid", borderColor: "text", opacity: 0.1, my: [3, 3, 3, 8] }} />
 
           <Flex
             sx={{
-              justifyContent: 'center',
-              alignItems: ['left', 'center', 'center', 'flex-start'],
-              width: ['100%', '100%', '100%', '300px'],
-              flexDirection: ['column', 'row', 'row', 'column'],
+              justifyContent: "center",
+              alignItems: ["left", "center", "center", "flex-start"],
+              width: ["100%", "100%", "100%", "300px"],
+              flexDirection: ["column", "row", "row", "column"],
               mx: [0, 0, 0, 8],
               mt: 3,
             }}
           >
             <Flex sx={{ mb: [3, 0, 0, 4], mr: [4, 4, 4, 0] }}>
-              <Flex sx={{ flexDirection: 'column', mr: 5 }}>
+              <Flex sx={{ flexDirection: "column", mr: 5 }}>
                 <Text as="h4" sx={{ fontSize: 4 }}>
                   7d
                 </Text>
@@ -235,7 +248,7 @@ export default function Asset() {
                 </Text>
               </Flex>
 
-              <Flex sx={{ flexDirection: 'column' }}>
+              <Flex sx={{ flexDirection: "column" }}>
                 <Text as="h4" sx={{ fontSize: 4 }}>
                   30d
                 </Text>
@@ -245,8 +258,8 @@ export default function Asset() {
               </Flex>
             </Flex>
 
-            <Flex sx={{ flexDirection: ['row', 'row', 'row', 'column'] }}>
-              <Flex sx={{ flexDirection: 'column', mb: [0, 0, 0, 4], mr: [4, 4, 4, 0] }}>
+            <Flex sx={{ flexDirection: ["row", "row", "row", "column"] }}>
+              <Flex sx={{ flexDirection: "column", mb: [0, 0, 0, 4], mr: [4, 4, 4, 0] }}>
                 <Text as="h4" sx={{ fontSize: 4 }}>
                   Total Amount Locked (TAL)
                 </Text>
@@ -255,8 +268,8 @@ export default function Asset() {
                     // FIXME: account for yvusdc error where we don't factor for decimal number correctly
                     `${
                       latestRate.tal > 1
-                        ? `${new Bignumber(latestRate.tal).toFormat(2)} ${latestRate.underlying}`
-                        : 'N/A'
+                        ? `${new Bignumber(latestRate.tal).toFormat(0)} ${latestRate.underlying}`
+                        : "N/A"
                     }`
                   ) : (
                     <Skeleton width={60} />
@@ -265,7 +278,7 @@ export default function Asset() {
               </Flex>
 
               {hasMeta && latestRate ? (
-                <Flex sx={{ flexDirection: 'column', mb: [0, 0, 0, 4] }}>
+                <Flex sx={{ flexDirection: "column", mb: [0, 0, 0, 4] }}>
                   <Text as="h4" sx={{ fontSize: 4 }}>
                     Yield Source
                   </Text>
@@ -277,18 +290,18 @@ export default function Asset() {
             {bpi > 2 ? (
               <Flex>
                 <Text
-                  sx={{ textDecoration: 'underline', cursor: 'pointer', textDecorationStyle: 'dotted' }}
-                  onClick={() => exportRates('CSV')}
+                  sx={{ textDecoration: "underline", cursor: "pointer", textDecorationStyle: "dotted" }}
+                  onClick={() => exportRates("CSV")}
                 >
                   CSV
                 </Text>
-                {','}&nbsp;
+                {","}&nbsp;
                 <Text
-                  sx={{ textDecoration: 'underline', cursor: 'pointer', textDecorationStyle: 'dotted' }}
-                  onClick={() => exportRates('JSON')}
+                  sx={{ textDecoration: "underline", cursor: "pointer", textDecorationStyle: "dotted" }}
+                  onClick={() => exportRates("JSON")}
                 >
                   JSON
-                </Text>{' '}
+                </Text>{" "}
               </Flex>
             ) : null}
 
@@ -304,23 +317,23 @@ export default function Asset() {
         </Flex>
 
         {hasMeta && latestRate ? (
-          <Flex sx={{ width: '100%', justifyContent: 'center' }}>
+          <Flex sx={{ width: "100%", justifyContent: "center" }}>
             <Flex
               sx={{
                 mt: [8, 8, 8, 9],
                 px: [3, 6],
                 pb: [3, 6],
-                flexDirection: 'column',
-                width: ['100%', '550px', '700px', '1000px'],
+                flexDirection: "column",
+                width: ["100%", "550px", "700px", "1000px"],
               }}
             >
               <Heading sx={{ minWidth: 7 }}>About {latestRate.protocol}</Heading>
 
-              <Flex sx={{ width: '100%', mt: 6, justifyContent: 'center' }}>
-                <Box sx={{ width: '684px' }}>
+              <Flex sx={{ width: "100%", mt: 6, justifyContent: "center" }}>
+                <Box sx={{ width: "684px" }}>
                   {protocolMeta[latestRate.protocol].description.map((text, i) => (
                     <p key={i}>
-                      <Text sx={{ fontSize: '18px' }}>{text}</Text>
+                      <Text sx={{ fontSize: "18px" }}>{text}</Text>
                     </p>
                   ))}
                   <Box>
@@ -328,7 +341,7 @@ export default function Asset() {
                       target="_blank"
                       href={protocolMeta[latestRate.protocol].link}
                       rel="noreferrer"
-                      sx={{ variant: 'links.primary' }}
+                      sx={{ variant: "links.primary" }}
                     >
                       Read more
                     </a>

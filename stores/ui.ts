@@ -1,17 +1,15 @@
-import create from 'zustand';
-
-import Account from '../types/account';
+import create from "zustand";
 
 type Store = {
-  openZeroAssetCards: { [name: string]: boolean };
-  setZeroAssetCard: (name: string, isOpen: boolean) => void;
+  ratesTableFilters: { [filterType in "protocol" | "underlying"]: string };
+  setRatesTableFilter: (name: string, value: string) => void;
 };
 
 const useUIStore = create<Store>((set, get) => ({
-  openZeroAssetCards: {},
+  ratesTableFilters: { protocol: "default", underlying: "default" },
 
-  setZeroAssetCard: (name: string, isOpen: boolean) => {
-    set({ openZeroAssetCards: { ...get().openZeroAssetCards, [name]: isOpen } });
+  setRatesTableFilter: (filterType: "protocol" | "underlying", value: string) => {
+    set({ ratesTableFilters: { ...get().ratesTableFilters, [filterType]: value } });
   },
 }));
 

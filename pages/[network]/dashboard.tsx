@@ -1,16 +1,15 @@
 /** @jsxImportSource theme-ui */
-import { Container, Text, Themed, Box, jsx } from 'theme-ui';
-import { Stack, Wrap } from 'raam';
-import { alpha } from '@theme-ui/color';
+import { jsx } from "theme-ui";
+import { alpha } from "@theme-ui/color";
 
-import { getNetwork } from '@/lib/network';
-import CTACard from '@/components/dashboard/CTACard';
-import PrimaryLayout from '@/components/Layouts/Primary';
+import { getNetwork } from "@/lib/network";
+import CTACard from "@/components/dashboard/CTACard";
+import PrimaryLayout from "@/components/Layouts/Primary";
 
 export default function Dashboard(): React.ReactNode {
   return (
     <PrimaryLayout home>
-      <section sx={{ mt: 9 }}>
+      <section sx={{ mt: 9, mx: 8 }}>
         {/* <Wrap sx={{ display: "flex", justifyContent: "center" }}> */}
         <CTACard
           title="Explore rates in DeFi"
@@ -20,7 +19,7 @@ export default function Dashboard(): React.ReactNode {
             // @ts-ignore
             color: (theme) => alpha(theme?.rawColors?.primary, 0.06),
             // @ts-ignore
-            '&:hover': {
+            "&:hover": {
               backgroundColor: (theme) => alpha(theme?.rawColors?.primary, 0.03),
               borderColor: (theme) => alpha(theme?.rawColors?.primary, 0.5),
             },

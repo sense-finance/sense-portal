@@ -1,4 +1,3 @@
-declare module "remark-html" {
-  const html: any;
-  export default html;
+interface Navigator {
+  msSaveOrOpenBlob(blob: any, defaultName?: string | undefined): void;
 }

@@ -1,8 +1,8 @@
-export type TxStatus = 'initialized' | 'pending' | 'mined' | 'error';
+export type TxStatus = "initialized" | "pending" | "mined" | "error";
 
 export type TXInitialized = {
   from: string;
-  status: 'initialized';
+  status: "initialized";
   id: string;
   submittedAt: Date;
   message: null | string;
@@ -13,7 +13,7 @@ export type TXInitialized = {
 
 export type TXPending = {
   from: string;
-  status: 'pending';
+  status: "pending";
   id: string;
   submittedAt: Date;
   message: null | string;
@@ -22,13 +22,13 @@ export type TXPending = {
   errorType: null;
 };
 
-export type TXMined = Omit<TXPending, 'status'> & {
-  status: 'mined';
+export type TXMined = Omit<TXPending, "status"> & {
+  status: "mined";
 };
 
 export type TXError = {
   from: string;
-  status: 'error';
+  status: "error";
   id: string;
   submittedAt: Date;
   message: null | string;

@@ -1,6 +1,6 @@
-import create from 'zustand';
+import create from "zustand";
 
-import Account from '../types/account';
+import Account from "../types/account";
 
 // TODO do we need the address type (eg metamask) in here?
 type Store = {

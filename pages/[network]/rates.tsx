@@ -1,33 +1,34 @@
 /** @jsxImportSource theme-ui */
-import { Box, Text, Button, Flex, Heading, Card, Grid, Link as ExternalLink, jsx } from 'theme-ui';
-import Link from 'next/link';
-import Head from 'next/head';
-import { useEffect, useMemo, useState } from 'react';
-import { useTable, useSortBy, usePagination } from 'react-table';
-import Image from 'next/image';
-import ParentSize from '@visx/responsive/lib/components/ParentSize';
-import round from 'lodash/round';
-import { Area } from '@visx/shape';
-import { curveMonotoneX } from '@visx/curve';
-import { max, extent, min } from 'd3-array';
-import { scaleTime, scaleLinear } from '@visx/scale';
-import { ListboxInput, ListboxButton, ListboxPopover, ListboxList, ListboxOption } from '@reach/listbox';
-import ReactTooltip from 'react-tooltip';
-import { useHotkeys } from 'react-hotkeys-hook';
-import { Wrap } from 'raam';
-import Skeleton from 'react-loading-skeleton';
+import { Box, Text, Button, Flex, Heading, Card, Grid, jsx } from "theme-ui";
+import Link from "next/link";
+import Head from "next/head";
+import { useEffect, useMemo } from "react";
+import { useTable, useSortBy, usePagination } from "react-table";
+import round from "lodash/round";
+import { Area } from "@visx/shape";
+import { curveMonotoneX } from "@visx/curve";
+import { max, extent, min } from "d3-array";
+import { scaleTime, scaleLinear } from "@visx/scale";
+import { ListboxInput, ListboxButton, ListboxPopover, ListboxList, ListboxOption } from "@reach/listbox";
+import ReactTooltip from "react-tooltip";
+import { useHotkeys } from "react-hotkeys-hook";
+import Skeleton from "react-loading-skeleton";
+import { useBreakpointIndex } from "@theme-ui/match-media";
 
-import { fadeIn } from '@/lib/keyframes';
-import PrimaryLayout from '@/components/Layouts/Primary';
-import { getNetwork } from '@/lib/network';
-import Icon from '@/components/Icon';
-import { getSymbolOverview } from '@/lib/api/db';
-import theme from '@/lib/theme';
-import { useBreakpointIndex } from '@theme-ui/match-media';
+import { fadeIn } from "@/lib/keyframes";
+import PrimaryLayout from "@/components/Layouts/Primary";
+import { getNetwork } from "@/lib/network";
+import Icon from "@/components/Icon";
+import { getSymbolOverview } from "@/lib/api/db";
+import { getTickerTitle } from "@/lib/utils";
+import theme from "@/lib/theme";
+import useUiStore from "@/stores/ui";
 
 export default function Rates({ overview }) {
-  const [filterUnderlying, setFilterUnderlying] = useState<null | string>(null);
-  const [filterProtocol, setFilterProtocol] = useState<null | string>(null);
+  const [ratesTableFilters, setRatesTableFilter] = useUiStore((state) => [
+    state.ratesTableFilters,
+    state.setRatesTableFilter,
+  ]);
 
   const bpi = useBreakpointIndex();
 
@@ -42,7 +43,8 @@ export default function Rates({ overview }) {
     }[] = [];
 
     const data = { ...overview };
-    if (filterProtocol && filterProtocol !== 'default') {
+    const filterProtocol = ratesTableFilters.protocol;
+    if (filterProtocol !== "default") {
       for (const symbol in data) {
         if (data[symbol].protocol !== filterProtocol) {
           delete data[symbol];
@@ -50,7 +52,8 @@ export default function Rates({ overview }) {
       }
     }
 
-    if (filterUnderlying && filterUnderlying !== 'default') {
+    const filterUnderlying = ratesTableFilters.underlying;
+    if (filterUnderlying !== "default") {
       for (const symbol in data) {
         if (data[symbol].underlying !== filterUnderlying) {
           delete data[symbol];
@@ -78,41 +81,55 @@ export default function Rates({ overview }) {
       });
     }
     return _rows;
-  }, [overview, filterUnderlying, filterProtocol]);
+  }, [overview, ratesTableFilters]);
 
   const columns = useMemo(() => {
     const medScreen = bpi == 2;
     const smallScreen = bpi <= 1;
     let _columns = [
       {
-        Header: 'Symbol',
-        accessor: 'symbol',
-        Cell: ({ value }) => <Text sx={{ fontWeight: 'bold' }}>{value}</Text>,
+        Header: "Symbol",
+        accessor: "symbol",
+        Cell: ({ value }) => {
+          const title = getTickerTitle(value);
+          if (title === null) {
+            return <Text sx={{ fontWeight: "bold", cursor: "pointer" }}>{value}</Text>;
+          } else {
+            return (
+              <Flex sx={{ position: "relative", cursor: "pointer" }} key={value}>
+                <Text sx={{ fontWeight: "bold", position: "relative", whiteSpace: "nowrap" }}>{value}</Text>
+                <Text sx={{ fontSize: 0, position: "absolute", top: "22px", whiteSpace: "nowrap" }}>
+                  {title}
+                </Text>
+              </Flex>
+            );
+          }
+        },
       },
       {
-        Header: 'APY',
-        accessor: 'current',
+        Header: "APY",
+        accessor: "current",
         Cell: ({ value }) => <Text>{value}%</Text>,
       },
       {
-        Header: '7d APY',
-        accessor: 'avg7D',
+        Header: "7d APY",
+        accessor: "avg7D",
         Cell: ({ value }) => <Text>{value}%</Text>,
       },
       {
-        Header: '30d APY',
-        accessor: 'avg30D',
+        Header: "30d APY",
+        accessor: "avg30D",
         Cell: ({ value }) => <Text>{value}%</Text>,
       },
       {
-        Header: 'Last 30 Days',
-        accessor: 'rawDaily',
+        Header: "Last 30 Days",
+        accessor: "rawDaily",
         Cell: ({ value: _v }) => {
           if (!_v) return null;
           const rawDaily: [string, number][] = _v.map(([date, value]) => [date, round(value, 3)]);
-          const width = smallScreen ? 80 : 136;
+          const width = smallScreen ? 60 : medScreen ? 100 : 136;
 
-          const color = rawDaily[rawDaily.length - 1][1] < rawDaily[0][1] ? 'red' : 'green';
+          const color = rawDaily[rawDaily.length - 1][1] < rawDaily[0][1] ? "red" : "green";
           const dateScale = scaleTime({
             range: [0, width],
             domain: extent(rawDaily, (d) => new Date(d[0])) as [Date, Date],
@@ -125,8 +142,8 @@ export default function Rates({ overview }) {
           });
 
           const colors = {
-            green: '#58BD7D',
-            red: '#FF6838',
+            green: "#58BD7D",
+            red: "#FF6838",
           };
 
           return (
@@ -145,7 +162,7 @@ export default function Rates({ overview }) {
       },
     ];
     if (medScreen || smallScreen) {
-      _columns = _columns.filter((column) => column.Header !== '30d APY');
+      _columns = _columns.filter((column) => column.Header !== "30d APY");
     }
     return _columns;
   }, [rows, bpi]);
@@ -156,7 +173,6 @@ export default function Rates({ overview }) {
     headerGroups,
     prepareRow,
     page,
-    gotoPage,
     canPreviousPage,
     canNextPage,
     pageCount,
@@ -171,8 +187,8 @@ export default function Rates({ overview }) {
         pageSize: 10,
         sortBy: [
           {
-            id: 'symbol',
-            desc: false,
+            id: "current",
+            desc: true,
           },
         ],
       },
@@ -186,7 +202,7 @@ export default function Rates({ overview }) {
   }, [page]);
 
   useHotkeys(
-    'j',
+    "j",
     () => {
       if (canNextPage) {
         nextPage();
@@ -197,7 +213,7 @@ export default function Rates({ overview }) {
   );
 
   useHotkeys(
-    'k',
+    "k",
     () => {
       if (canPreviousPage) {
         previousPage();
@@ -236,65 +252,52 @@ export default function Rates({ overview }) {
           left: 0,
           right: 0,
           zIndex: 0,
-          height: ['500px', '500px', '500px', '500px', '600px'], // 528px
-          position: 'absolute',
-          '.rates-hero': {
+          height: "100%",
+          position: "absolute",
+          ".rates-hero": {
             // borderRadius: "roundish",
           },
         }}
       >
-        <Image
+        <img
           src="/images/hero-gradient-3.png"
-          layout="fill"
-          objectFit="cover"
-          loading="eager"
           className="rates-hero"
+          sx={{
+            objectFit: "cover",
+            height: ["550px", "550px", "550px", "550px", "650px"],
+            maxHeight: "50%",
+            width: "100%",
+          }}
         />
       </div>
-
-      {/* <div
-        sx={{
-          mt: 3,
-          top: 544,
-          left: 16,
-          right: 16,
-          zIndex: -1,
-          // maxHeight: "calc(100% - 536px - 30px)",
-          // width: "100%",
-          height: "528px",
-          position: "absolute",
-          borderRadius: "roundish",
-          backgroundColor: "#f4f4f4",
-        }}
-      /> */}
 
       <ReactTooltip
         place="bottom"
         type="info"
         effect="solid"
-        sx={{ boxShadow: 'lightPrimary', opacity: '1', color: 'text' }}
+        sx={{ boxShadow: "lightPrimary", opacity: "1", color: "text" }}
         html={true}
         textColor={theme.colors.text}
-        backgroundColor={'#fff'}
+        backgroundColor={"#fff"}
         border={false}
       />
 
-      <Flex sx={{ my: 8, mt: [6, 8], pt: 5, zIndex: 1, justifyContent: 'center' }}>
+      <Flex sx={{ my: 8, mt: [3, 8], pt: 5, zIndex: 1, justifyContent: "center" }}>
         <Card
           sx={{
-            backgroundColor: 'white',
+            backgroundColor: "white",
             animation: `${fadeIn} 750ms ease`,
-            borderRadius: ['0px', 'roundish'],
-            wdith: ['100%', 'auto'],
-            boxShadow: 'lightPrimary',
-            border: 'none',
-            maxWidth: '1280px',
+            borderRadius: ["0px", "0px", "0px", "roundish"],
+            width: ["100%", "100%", "100%", "auto"],
+            boxShadow: "lightPrimary",
+            border: "none",
+            maxWidth: "1280px",
             px: [2, 4, 6, 8, 9],
             py: [3, 8, 8, 8, 8],
-            mx: [0, 0, 4, 8, 9],
-            height: '100%',
+            mx: [0, 0, 0, 8, 9],
+            height: "100%",
             zIndex: 1,
-            position: 'relative',
+            position: "relative",
           }}
         >
           {/* <Icon
@@ -302,75 +305,21 @@ export default function Rates({ overview }) {
             sx={{ mr: 3, position: "absolute", top: 16, left: 16, width: "24px", height: "auto" }}
           /> */}
 
-          <Box sx={{ width: '100%', textAlign: 'center', mt: 5, mb: [3, 5] }}>
-            <Heading as="h1" sx={{ fontSize: ['28px', '40px', '48px'], zIndex: 1, position: 'relative' }}>
+          <Box sx={{ width: "100%", textAlign: "center", mt: 5, mb: [3, 5] }}>
+            <Heading as="h1" sx={{ fontSize: ["28px", "40px", "48px"], zIndex: 1, position: "relative" }}>
               Explore DeFi Yields
             </Heading>
           </Box>
           <Box>
             <Grid
               sx={{
-                alignItems: 'center',
-                width: '100%',
+                alignItems: "center",
+                width: "100%",
                 mb: 3,
                 mx: 3,
               }}
               columns="repeat(4, min-content)"
             >
-              {/* <Button
-                onClick={() => setFilterBtn("ALL")}
-                sx={{
-                  backgroundColor: "inherit",
-                  color: "text",
-                  width: "fit-content",
-                  px: 3,
-                  py: 1,
-                  borderRadius: "medium",
-                  transition: "background 0.15s ease, color 0.15s ease",
-                  ...(filterBtn === "ALL" && {
-                    backgroundColor: "#313A47",
-                    color: "white",
-                  }),
-                }}
-              >
-                All
-              </Button> */}
-              {/* <Button
-                onClick={() => setFilterBtn("TRENDING")}
-                sx={{
-                  backgroundColor: "inherit",
-                  color: "text",
-                  width: "fit-content",
-                  px: 3,
-                  py: 1,
-                  borderRadius: "medium",
-                  transition: "background 0.15s ease, color 0.15s ease",
-                  ...(filterBtn === "TRENDING" && {
-                    backgroundColor: "#353945",
-                    color: "white",
-                  }),
-                }}
-              >
-                Trending
-              </Button> */}
-              {/* <Button
-                onClick={() => setFilterBtn("TOP MOVERS")}
-                sx={{
-                  backgroundColor: "inherit",
-                  color: "text",
-                  width: "fit-content",
-                  px: 3,
-                  py: 1,
-                  borderRadius: "medium",
-                  transition: "background 0.15s ease, color 0.15s ease",
-                  ...(filterBtn === "TOP MOVERS" && {
-                    backgroundColor: "#353945",
-                    color: "white",
-                  }),
-                }}
-              >
-                Top Movers
-              </Button> */}
               {/* <Button
                 onClick={() => setFilterBtn("MOST ACTIVE")}
                 sx={{
@@ -393,26 +342,31 @@ export default function Rates({ overview }) {
 
             <Flex
               sx={{
-                flexDirection: ['column', 'row'],
-                alignItems: ['flex-start', 'center'],
-                justifyContent: 'center',
-                width: 'auto',
+                flexDirection: ["column", "row"],
+                alignItems: "center",
+                justifyContent: "center",
+                width: "auto",
                 mb: 3,
                 mx: [4, 0],
-                // mr: 6,
-                // pr: "4px",
               }}
             >
-              <Flex sx={{ alignItems: 'center' }}>
+              <Flex sx={{ alignItems: "center" }}>
                 <Text>Protocol:</Text>
-                <ListboxInput defaultValue="default" onChange={(value) => setFilterProtocol(value)}>
+                <ListboxInput
+                  defaultValue={ratesTableFilters.protocol}
+                  onChange={(value) => setRatesTableFilter("protocol", value)}
+                >
                   <ListboxButton
                     arrow={
                       <Flex>
-                        <Icon name="chevronDown" size={'12px'} sx={{ color: 'text' }} />
+                        <Icon name="chevronDown" size={"12px"} sx={{ color: "text" }} />
                       </Flex>
                     }
-                    sx={{ border: 'none', color: '#777e90', opacity: 0.75 }}
+                    sx={{
+                      border: "none",
+                      color: ratesTableFilters.protocol === "default" ? "#777e90" : "text",
+                      opacity: ratesTableFilters.protocol === "default" ? 0.75 : 1,
+                    }}
                   />
                   <ListboxPopover sx={{ zIndex: 1 }}>
                     <ListboxList>
@@ -433,16 +387,23 @@ export default function Rates({ overview }) {
                 </ListboxInput>
               </Flex>
 
-              <Flex sx={{ alignItems: 'center' }}>
+              <Flex sx={{ alignItems: "center" }}>
                 <Text>Underlying:</Text>
-                <ListboxInput defaultValue="default" onChange={(value) => setFilterUnderlying(value)}>
+                <ListboxInput
+                  defaultValue={ratesTableFilters.underlying}
+                  onChange={(value) => setRatesTableFilter("underlying", value)}
+                >
                   <ListboxButton
                     arrow={
                       <Flex>
-                        <Icon name="chevronDown" size={'12px'} sx={{ color: 'text' }} />
+                        <Icon name="chevronDown" size={"12px"} sx={{ color: "text" }} />
                       </Flex>
                     }
-                    sx={{ border: 'none', color: '#777e90', opacity: 0.75 }}
+                    sx={{
+                      border: "none",
+                      color: ratesTableFilters.underlying === "default" ? "#777e90" : "text",
+                      opacity: ratesTableFilters.underlying === "default" ? 0.75 : 1,
+                    }}
                   />
                   <ListboxPopover sx={{ zIndex: 1 }}>
                     <ListboxList>
@@ -464,34 +425,33 @@ export default function Rates({ overview }) {
               </Flex>
             </Flex>
           </Box>
-          <table {...getTableProps()} sx={{ width: '100%', borderSpacing: 0 }}>
-            <thead sx={{ borderBottom: '1px solid #E6E8EC' }}>
+          <table {...getTableProps()} sx={{ width: "100%", borderSpacing: 0 }}>
+            <thead sx={{ borderBottom: "1px solid #E6E8EC" }}>
               {headerGroups.map((headerGroup, i) => (
                 <tr {...headerGroup.getHeaderGroupProps()} key={i}>
                   {headerGroup.headers.map((column, j) => (
                     <th
                       {...column.getHeaderProps(
-                        column.id !== 'rawDaily' ? column.getSortByToggleProps() : undefined
+                        column.id !== "rawDaily" ? column.getSortByToggleProps() : undefined
                       )}
                       sx={{
                         p: 3,
-                        px: [3, 4, 6],
-                        // minWidth: j === 0 ? ["130px", "130px", "140px", "140px", "140px"] : "auto",
-                        textAlign: 'left',
-                        color: '#777E90',
-                        // backgroundColor: "#313A47",
-                        // color: "white",
-                        fontWeight: 'body',
+                        px: [2, 4, 6],
+                        pr: j === 0 ? [4, 4] : null,
+                        textAlign: "left",
+                        color: "#777E90",
+                        fontWeight: "body",
+                        fontSize: [1, 2],
                       }}
                       key={`${i}${j}`}
                     >
-                      {column.render('Header')}
-                      <span sx={{ alignItems: 'center', ml: 2 }}>
+                      {column.render("Header")}
+                      <span sx={{ alignItems: "center", ml: 2 }}>
                         {column.isSorted ? (
                           column.isSortedDesc ? (
-                            <Icon name="chevronDown" size={'12px'} />
+                            <Icon name="chevronDown" size={"12px"} />
                           ) : (
-                            <Icon name="chevronUp" size={'12px'} />
+                            <Icon name="chevronUp" size={"12px"} />
                           )
                         ) : null}
                       </span>
@@ -508,18 +468,18 @@ export default function Rates({ overview }) {
                     <tr
                       {...row.getRowProps()}
                       sx={{
-                        transition: 'background 0.15s ease',
-                        cursor: 'pointer',
-                        '&:hover': {
-                          bg: 'muted',
+                        transition: "background 0.15s ease",
+
+                        "&:hover": {
+                          bg: "muted",
                         },
-                        'td:first-of-type': {
-                          borderTopLeftRadius: 'medium',
-                          borderBottomLeftRadius: 'medium',
+                        "td:first-of-type": {
+                          borderTopLeftRadius: "medium",
+                          borderBottomLeftRadius: "medium",
                         },
-                        'td:last-of-type': {
-                          borderTopRightRadius: 'medium',
-                          borderBottomRightRadius: 'medium',
+                        "td:last-of-type": {
+                          borderTopRightRadius: "medium",
+                          borderBottomRightRadius: "medium",
                         },
                       }}
                     >
@@ -528,11 +488,12 @@ export default function Rates({ overview }) {
                           {...cell.getCellProps()}
                           sx={{
                             p: 3,
-                            px: [3, 4, 6],
+                            px: [2, 4, 6],
+                            width: i === row.cells.length - 1 ? "1%" : null, // don't stretch the last cell of each row
                           }}
                           key={i}
                         >
-                          {cell.render('Cell')}
+                          {cell.render("Cell")}
                         </td>
                       ))}
                     </tr>
@@ -542,7 +503,7 @@ export default function Rates({ overview }) {
             </tbody>
           </table>
 
-          <Flex sx={{ mx: 3, mt: 4, justifyContent: ['center', 'space-between'] }}>
+          <Flex sx={{ mx: 3, mt: 4, justifyContent: ["center", "space-between"] }}>
             {/* <Button onClick={() => gotoPage(0)} disabled={!canPreviousPage}>
               {"<<"}
             </Button>{" "} */}
@@ -550,45 +511,45 @@ export default function Rates({ overview }) {
             <Box>
               <Button
                 sx={{
-                  backgroundColor: 'inherit',
-                  color: 'text',
-                  width: 'fit-content',
+                  backgroundColor: "inherit",
+                  color: "text",
+                  width: "fit-content",
                   px: 3,
                   py: 1,
-                  borderRadius: 'roundish',
-                  '&:disabled': {
+                  borderRadius: "roundish",
+                  "&:disabled": {
                     opacity: 0.5,
-                    cursor: 'default',
+                    cursor: "default",
                   },
                 }}
                 onClick={() => previousPage()}
                 disabled={!canPreviousPage}
               >
-                <Icon name="chevronLeft" size={['16px', '12px']} />
-              </Button>{' '}
+                <Icon name="chevronLeft" size={["16px", "12px"]} />
+              </Button>{" "}
               <Button
                 sx={{
-                  backgroundColor: 'inherit',
-                  color: 'text',
-                  width: 'fit-content',
+                  backgroundColor: "inherit",
+                  color: "text",
+                  width: "fit-content",
                   px: 3,
                   py: 1,
-                  borderRadius: 'roundish',
-                  '&:disabled': {
+                  borderRadius: "roundish",
+                  "&:disabled": {
                     opacity: 0.5,
-                    cursor: 'default',
+                    cursor: "default",
                   },
                 }}
                 onClick={() => nextPage()}
                 disabled={!canNextPage}
               >
-                <Icon name="chevronRight" size={['16px', '12px']} />
-              </Button>{' '}
+                <Icon name="chevronRight" size={["16px", "12px"]} />
+              </Button>{" "}
               <Flex
-                sx={{ display: 'inline-flex', alignItems: 'center', color: 'text', fontSize: ['18px', 2] }}
+                sx={{ display: "inline-flex", alignItems: "center", color: "text", fontSize: ["18px", 2] }}
               >
                 <span>
-                  Page <strong>{pageIndex + 1} </strong>of <strong>{pageCount}</strong>{' '}
+                  Page <strong>{pageIndex + 1} </strong>of <strong>{pageCount}</strong>{" "}
                 </span>
                 {/* {bpi > 0 ? (
                   <Text
@@ -655,5 +616,5 @@ export async function getStaticProps() {
 }
 
 export async function getStaticPaths() {
-  return { paths: [{ params: { network: 'eth-mainnet' } }], fallback: 'blocking' };
+  return { paths: [{ params: { network: "eth-mainnet" } }], fallback: "blocking" };
 }

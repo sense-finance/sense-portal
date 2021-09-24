@@ -7,6 +7,8 @@ type Props = {
   sticky?: boolean;
 };
 
+// right-side sidebar – optionally sticky
+// (think robinhood)
 export default function Sidebar({ children, sidebar, sticky = false, ...props }: Props) {
   const stickyProps = { position: "sticky", top: 0, height: "100%" };
   return (

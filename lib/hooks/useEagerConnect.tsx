@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
-import { useWeb3React } from '@web3-react/core';
-import { isMobile } from 'react-device-detect';
+import { useEffect, useState } from "react";
+import { useWeb3React } from "@web3-react/core";
+import { isMobile } from "react-device-detect";
 
-import { injectedConnector } from '../connectors';
+import { injectedConnector } from "../connectors";
 
 // https://github.com/NoahZinsmeister/web3-react/tree/v6/example
 export default function useEagerConnect() {

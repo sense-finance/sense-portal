@@ -1,10 +1,10 @@
-import { stringifyUrl } from 'query-string';
-import invariant from 'tiny-invariant';
+import { stringifyUrl } from "query-string";
+import invariant from "tiny-invariant";
 
-import { ChartSubscriptionNotifier } from './Subscriptions';
-import Timeseries from '@/types/timeseries';
-import { SupportedResolutions } from '@/lib/constants';
-import { fetchJson, resolutionToMins } from '@/lib/utils';
+import { ChartSubscriptionNotifier } from "./Subscriptions";
+import Timeseries from "@/types/timeseries";
+import { SupportedResolutions } from "@/lib/constants";
+import { fetchJson, resolutionToMins } from "@/lib/utils";
 
 import {
   IDatafeedChartApi,
@@ -19,7 +19,7 @@ import {
   HistoryCallback,
   PeriodParams,
   Bar,
-} from '@/public/chart/charting_library/datafeed-api';
+} from "@/public/chart/charting_library/datafeed-api";
 
 export interface ChartTimeRange {
   start?: Date;
@@ -31,14 +31,9 @@ function roundToCandle(seconds: number, candleSeconds: number): number {
 }
 
 class TraderatorDataFeed implements IDatafeedChartApi, IExternalDatafeed {
-  private executionId?: string;
-  private isGuest?: boolean;
   private unsubCBs: Record<string, () => void>;
-  private lastOrderTick: number | null = null;
   private latestPlotTime: number | null = null;
   private subs?: ChartSubscriptionNotifier;
-
-  private timeRange?: ChartTimeRange;
 
   constructor(subs?: ChartSubscriptionNotifier) {
     this.unsubCBs = {};
@@ -50,7 +45,8 @@ class TraderatorDataFeed implements IDatafeedChartApi, IExternalDatafeed {
       callback({
         exchanges: [],
         symbols_types: [],
-        currency_codes: ['Native', 'USD'],
+        supported_resolutions: Object.values(SupportedResolutions) as ResolutionString[],
+        currency_codes: ["Native", "USD"],
         supports_marks: false,
         supports_time: false,
         supports_timescale_marks: false,
@@ -69,23 +65,23 @@ class TraderatorDataFeed implements IDatafeedChartApi, IExternalDatafeed {
         onResolve({
           name: symbolName,
           full_name: symbolName,
-          exchange: '',
-          listed_exchange: '',
+          exchange: "",
+          listed_exchange: "",
           ticker: symbolName,
           description: symbolName,
           supported_resolutions: Object.values(SupportedResolutions) as ResolutionString[],
-          type: 'crypto',
-          session: '24x7',
+          type: "crypto",
+          session: "24x7",
           has_seconds: false,
           has_daily: true,
           has_intraday: true,
           has_weekly_and_monthly: false,
-          intraday_multipliers: ['60'],
+          intraday_multipliers: ["60"],
           has_no_volume: true,
-          timezone: 'Etc/UTC' as LibrarySymbolInfo['timezone'],
-          original_currency_code: 'Native',
-          currency_code: extension.currencyCode ?? 'Native',
-          format: 'price',
+          timezone: "Etc/UTC" as LibrarySymbolInfo["timezone"],
+          original_currency_code: "Native",
+          currency_code: extension.currencyCode ?? "Native",
+          format: "price",
           minmov: 1,
           pricescale: 1000,
           minmove2: 0,
@@ -102,10 +98,10 @@ class TraderatorDataFeed implements IDatafeedChartApi, IExternalDatafeed {
     onResult: HistoryCallback,
     onError: ErrorCallback
   ) {
-    if (symbolInfo.ticker === 'LOADING') return onResult([], { noData: true });
+    if (symbolInfo.ticker === "LOADING") return onResult([], { noData: true });
 
     if (symbolInfo.ticker!.match(/TAL/gi)) {
-      symbolInfo.name = symbolInfo.name.split('#')[0];
+      symbolInfo.name = symbolInfo.name.split("#")[0];
     }
 
     const candleSize = resolutionToMins(resolution);
@@ -123,7 +119,7 @@ class TraderatorDataFeed implements IDatafeedChartApi, IExternalDatafeed {
     const endTime = new Date(endTimeSeconds * 1000);
 
     if (startTime > endTime) {
-      console.warn('Chart start time higher than end time');
+      console.warn("Chart start time higher than end time");
       // startTimeSeconds = Math.max(
       //   endTimeSeconds - candleSeconds * 100,
       //   (this.timeRange?.start?.getTime() ?? endTime.getTime()) / 1000
@@ -137,7 +133,7 @@ class TraderatorDataFeed implements IDatafeedChartApi, IExternalDatafeed {
     };
 
     const formattedResolutionStr = resolutionStrings[candleSeconds];
-    invariant(formattedResolutionStr !== undefined, 'Unsupported resolution');
+    invariant(formattedResolutionStr !== undefined, "Unsupported resolution");
 
     const rates: Timeseries = await fetchJson(
       stringifyUrl({
@@ -145,7 +141,7 @@ class TraderatorDataFeed implements IDatafeedChartApi, IExternalDatafeed {
         query: {
           from: startTime.toISOString(),
           to: endTime.toISOString(),
-          network: 'eth-mainnet',
+          network: "eth-mainnet",
           resolution: formattedResolutionStr,
         },
       })

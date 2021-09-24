@@ -1,23 +1,25 @@
-import invariant from 'tiny-invariant';
-import { SupportedNetworks, ETHERSCAN_PREFIXES } from './constants';
+import invariant from "tiny-invariant";
+
+import { SupportedNetworks, ETHERSCAN_PREFIXES } from "./constants";
+import tickerTitles from "./meta/tickerTitles";
 
 export function formatAddress(address: string) {
-  return address.slice(0, 7) + '...' + address.slice(-4);
+  return address.slice(0, 7) + "..." + address.slice(-4);
 }
 
 export function getEtherscanLink(
   network: SupportedNetworks,
   data: string,
-  type: 'transaction' | 'address'
+  type: "transaction" | "address"
 ): string {
   const prefix = `https://${
     ETHERSCAN_PREFIXES[network] || ETHERSCAN_PREFIXES[SupportedNetworks.ETH_MAINNET]
   }etherscan.io`;
 
   switch (type) {
-    case 'transaction':
+    case "transaction":
       return `${prefix}/tx/${data}`;
-    case 'address':
+    case "address":
     default:
       return `${prefix}/address/${data}`;
   }
@@ -48,19 +50,19 @@ export function daysIntoYear(date) {
  * @param name - The name for the export (if e.g. `data` is passed in, the downloaded file will be `data.csv`)
  */
 export function exportAsCsv<T>(arr: T[], _name: string) {
-  invariant(typeof window !== 'undefined', 'exportCsv can only be run client-side');
+  invariant(typeof window !== "undefined", "exportCsv can only be run client-side");
 
   const csvString = [Object.keys(arr[0])]
     .concat(arr as any)
     .map((it) => Object.values(it).toString())
-    .join('\n');
+    .join("\n");
 
   const name = `${_name}.csv`;
-  const blob = new Blob([csvString], { type: 'text/csv' });
+  const blob = new Blob([csvString], { type: "text/csv" });
   if (window.navigator.msSaveOrOpenBlob) {
     window.navigator.msSaveOrOpenBlob(blob, name);
   } else {
-    const a = document.createElement('a');
+    const a = document.createElement("a");
     document.body.appendChild(a);
     const url = window.URL.createObjectURL(blob);
     a.href = url;
@@ -75,12 +77,12 @@ export function exportAsCsv<T>(arr: T[], _name: string) {
 
 export function exportAsJson(jsonData, _name: string) {
   const dataStr = JSON.stringify(jsonData);
-  const dataUri = 'data:application/json;charset=utf-8,' + encodeURIComponent(dataStr);
+  const dataUri = "data:application/json;charset=utf-8," + encodeURIComponent(dataStr);
 
   const name = `${_name}.json`;
-  const linkElement = document.createElement('a');
-  linkElement.setAttribute('href', dataUri);
-  linkElement.setAttribute('download', name);
+  const linkElement = document.createElement("a");
+  linkElement.setAttribute("href", dataUri);
+  linkElement.setAttribute("download", name);
   linkElement.click();
 }
 
@@ -94,17 +96,17 @@ export function resolutionToMins(resolution: string): number {
   let multiplier = 1;
 
   switch (unit) {
-    case 'M':
+    case "M":
       multiplier = 60 * 24 * 30; // For now this shouldn't even happen!
       break;
-    case 'h':
-    case 'H':
+    case "h":
+    case "H":
       multiplier = 60;
       break;
-    case 'D':
+    case "D":
       multiplier = 60 * 24;
       break;
-    case 'W':
+    case "W":
       multiplier = 60 * 24 * 7;
       break;
   }
@@ -112,4 +114,13 @@ export function resolutionToMins(resolution: string): number {
   let base = parseInt(resolution);
   if (isNaN(base)) base = 1;
   return base * multiplier;
+}
+
+export function getTickerTitle(ticker: string): string | null {
+  for (const { exp, title } of tickerTitles) {
+    if (exp.test(ticker)) {
+      return title;
+    }
+  }
+  return null;
 }
