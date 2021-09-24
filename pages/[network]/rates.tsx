@@ -110,7 +110,7 @@ export default function Rates({ overview }) {
         Cell: ({ value: _v }) => {
           if (!_v) return null;
           const rawDaily: [string, number][] = _v.map(([date, value]) => [date, round(value, 1)]);
-          const width = smallScreen ? 80 : 136;
+          const width = smallScreen ? 60 : medScreen ? 100 : 136;
 
           const color = rawDaily[rawDaily.length - 1][1] < rawDaily[0][1] ? "red" : "green";
           const dateScale = scaleTime({
@@ -252,22 +252,6 @@ export default function Rates({ overview }) {
         />
       </div>
 
-      {/* <div
-        sx={{
-          mt: 3,
-          top: 544,
-          left: 16,
-          right: 16,
-          zIndex: -1,
-          // maxHeight: "calc(100% - 536px - 30px)",
-          // width: "100%",
-          height: "528px",
-          position: "absolute",
-          borderRadius: "roundish",
-          backgroundColor: "#f4f4f4",
-        }}
-      /> */}
-
       <ReactTooltip
         place="bottom"
         type="info"
@@ -317,60 +301,6 @@ export default function Rates({ overview }) {
               }}
               columns="repeat(4, min-content)"
             >
-              {/* <Button
-                onClick={() => setFilterBtn("ALL")}
-                sx={{
-                  backgroundColor: "inherit",
-                  color: "text",
-                  width: "fit-content",
-                  px: 3,
-                  py: 1,
-                  borderRadius: "medium",
-                  transition: "background 0.15s ease, color 0.15s ease",
-                  ...(filterBtn === "ALL" && {
-                    backgroundColor: "#313A47",
-                    color: "white",
-                  }),
-                }}
-              >
-                All
-              </Button> */}
-              {/* <Button
-                onClick={() => setFilterBtn("TRENDING")}
-                sx={{
-                  backgroundColor: "inherit",
-                  color: "text",
-                  width: "fit-content",
-                  px: 3,
-                  py: 1,
-                  borderRadius: "medium",
-                  transition: "background 0.15s ease, color 0.15s ease",
-                  ...(filterBtn === "TRENDING" && {
-                    backgroundColor: "#353945",
-                    color: "white",
-                  }),
-                }}
-              >
-                Trending
-              </Button> */}
-              {/* <Button
-                onClick={() => setFilterBtn("TOP MOVERS")}
-                sx={{
-                  backgroundColor: "inherit",
-                  color: "text",
-                  width: "fit-content",
-                  px: 3,
-                  py: 1,
-                  borderRadius: "medium",
-                  transition: "background 0.15s ease, color 0.15s ease",
-                  ...(filterBtn === "TOP MOVERS" && {
-                    backgroundColor: "#353945",
-                    color: "white",
-                  }),
-                }}
-              >
-                Top Movers
-              </Button> */}
               {/* <Button
                 onClick={() => setFilterBtn("MOST ACTIVE")}
                 sx={{
@@ -475,7 +405,7 @@ export default function Rates({ overview }) {
                       )}
                       sx={{
                         p: 3,
-                        px: [3, 4, 6],
+                        px: [2, 4, 6],
                         // minWidth: j === 0 ? ["130px", "130px", "140px", "140px", "140px"] : "auto",
                         textAlign: "left",
                         color: "#777E90",
@@ -528,7 +458,7 @@ export default function Rates({ overview }) {
                           {...cell.getCellProps()}
                           sx={{
                             p: 3,
-                            px: [3, 4, 6],
+                            px: [2, 4, 6],
                           }}
                           key={i}
                         >

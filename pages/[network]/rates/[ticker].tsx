@@ -199,7 +199,13 @@ export default function Asset() {
               </Flex>
             </Flex>
 
-            <Box sx={{ flex: "1 1 auto", height: "100%" }}>
+            <Box
+              sx={{
+                flex: "1 1 auto",
+                height: "100%",
+                mx: (theme) => (theme.space ? `-${theme.space[3]}px` : "0px"),
+              }}
+            >
               <TVChartContainer
                 subNotifier={chartSubRef}
                 symbol={ticker as string}
