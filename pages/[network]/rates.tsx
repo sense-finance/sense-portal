@@ -253,7 +253,7 @@ export default function Rates({ overview }) {
       </Head>
       <div
         sx={{
-          top: 72,
+          top: 0,
           left: 0,
           right: 0,
           zIndex: 0,
@@ -269,6 +269,7 @@ export default function Rates({ overview }) {
           className="rates-hero"
           sx={{
             objectFit: "cover",
+            mt: "72px",
             height: ["550px", "550px", "550px", "550px", "650px"],
             maxHeight: "50%",
             width: "100%",
