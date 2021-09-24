@@ -1,11 +1,10 @@
 /** @jsxImportSource theme-ui */
-import { Box, Text, Button, Flex, Heading, Card, Grid, Link as ExternalLink, jsx } from "theme-ui";
+import { Box, Text, Button, Flex, Heading, Card, Grid, jsx } from "theme-ui";
 import Link from "next/link";
 import Head from "next/head";
 import { useEffect, useMemo, useState } from "react";
 import { useTable, useSortBy, usePagination } from "react-table";
 import Image from "next/image";
-import ParentSize from "@visx/responsive/lib/components/ParentSize";
 import round from "lodash/round";
 import { Area } from "@visx/shape";
 import { curveMonotoneX } from "@visx/curve";
@@ -14,8 +13,8 @@ import { scaleTime, scaleLinear } from "@visx/scale";
 import { ListboxInput, ListboxButton, ListboxPopover, ListboxList, ListboxOption } from "@reach/listbox";
 import ReactTooltip from "react-tooltip";
 import { useHotkeys } from "react-hotkeys-hook";
-import { Wrap } from "raam";
 import Skeleton from "react-loading-skeleton";
+import { useBreakpointIndex } from "@theme-ui/match-media";
 
 import { fadeIn } from "@/lib/keyframes";
 import PrimaryLayout from "@/components/Layouts/Primary";
@@ -23,11 +22,13 @@ import { getNetwork } from "@/lib/network";
 import Icon from "@/components/Icon";
 import { getSymbolOverview } from "@/lib/api/db";
 import theme from "@/lib/theme";
-import { useBreakpointIndex } from "@theme-ui/match-media";
+import useUiStore from "@/stores/ui";
 
 export default function Rates({ overview }) {
-  const [filterUnderlying, setFilterUnderlying] = useState<null | string>(null);
-  const [filterProtocol, setFilterProtocol] = useState<null | string>(null);
+  const [ratesTableFilters, setRatesTableFilter] = useUiStore((state) => [
+    state.ratesTableFilters,
+    state.setRatesTableFilter,
+  ]);
 
   const bpi = useBreakpointIndex();
 
@@ -42,7 +43,8 @@ export default function Rates({ overview }) {
     }[] = [];
 
     const data = { ...overview };
-    if (filterProtocol && filterProtocol !== "default") {
+    const filterProtocol = ratesTableFilters.protocol;
+    if (filterProtocol !== "default") {
       for (const symbol in data) {
         if (data[symbol].protocol !== filterProtocol) {
           delete data[symbol];
@@ -50,7 +52,8 @@ export default function Rates({ overview }) {
       }
     }
 
-    if (filterUnderlying && filterUnderlying !== "default") {
+    const filterUnderlying = ratesTableFilters.underlying;
+    if (filterUnderlying !== "default") {
       for (const symbol in data) {
         if (data[symbol].underlying !== filterUnderlying) {
           delete data[symbol];
@@ -78,7 +81,7 @@ export default function Rates({ overview }) {
       });
     }
     return _rows;
-  }, [overview, filterUnderlying, filterProtocol]);
+  }, [overview, ratesTableFilters]);
 
   const columns = useMemo(() => {
     const medScreen = bpi == 2;
@@ -248,6 +251,7 @@ export default function Rates({ overview }) {
           layout="fill"
           objectFit="cover"
           loading="eager"
+          priority={true}
           className="rates-hero"
         />
       </div>
@@ -335,7 +339,10 @@ export default function Rates({ overview }) {
             >
               <Flex sx={{ alignItems: "center" }}>
                 <Text>Protocol:</Text>
-                <ListboxInput defaultValue="default" onChange={(value) => setFilterProtocol(value)}>
+                <ListboxInput
+                  defaultValue={ratesTableFilters.protocol}
+                  onChange={(value) => setRatesTableFilter("protocol", value)}
+                >
                   <ListboxButton
                     arrow={
                       <Flex>
@@ -365,7 +372,10 @@ export default function Rates({ overview }) {
 
               <Flex sx={{ alignItems: "center" }}>
                 <Text>Underlying:</Text>
-                <ListboxInput defaultValue="default" onChange={(value) => setFilterUnderlying(value)}>
+                <ListboxInput
+                  defaultValue={ratesTableFilters.underlying}
+                  onChange={(value) => setRatesTableFilter("underlying", value)}
+                >
                   <ListboxButton
                     arrow={
                       <Flex>

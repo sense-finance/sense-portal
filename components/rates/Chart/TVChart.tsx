@@ -66,6 +66,7 @@ const DEFAULT_WIDGET_OPTIONS = {
     "countdown",
     // "fix_left_edge"
   ],
+  supported_resolutions: Object.values(SupportedResolutions) as ResolutionString[],
   fullscreen: false,
   autosize: true,
   overrides: {
@@ -87,7 +88,7 @@ const DEFAULT_WIDGET_OPTIONS = {
     "paneProperties.legendProperties.showStudyTitles": true,
     "paneProperties.legendProperties.showStudyValues": true,
     "paneProperties.legendProperties.showSeriesOHLC": true,
-    "paneProperties.legendProperties.showSeriesTitle": true,
+    "paneProperties.legendProperties.showSeriesTitle": false,
     // "paneProperties.axisProperties.percentage": true,
 
     "mainSeriesProperties.showPriceLine": false,
@@ -155,7 +156,7 @@ function useChartingLib(
                   plot_0: {
                     linestyle: 0,
                     visible: true,
-                    linewidth: 2,
+                    linewidth: 3,
                     // Plot type is Line
                     plottype: 2,
                     // Show price line

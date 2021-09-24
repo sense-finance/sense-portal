@@ -40,6 +40,16 @@ html.theme-dark .group-wWM3zP_M {
     border-bottom: 0.1px rgba(117, 134, 150, .6) solid;
 }
 
+
+/* Keep all chart header elements to the right side */
+.wrap-3tiHesTk {
+    justify-content: flex-end;
+}
+
+.fill-2axUON87 {
+    display: none;
+}
+
 .valueValue-3kA0oJs5 {
     font-size: 18px;
 }
