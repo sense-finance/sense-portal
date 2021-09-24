@@ -17,18 +17,14 @@ export const usePrefersReducedMotion = (): boolean => {
   React.useEffect(() => {
     const mediaQueryList = window.matchMedia(QUERY);
 
-    // FIXME: When the TODO below is fixed, this type needs to be worked
-    // out.
-    const listener = (event: any) => {
+    const listener = (event: MediaQueryListEvent) => {
       setPrefersReducedMotion(!event.matches);
     };
 
-    // TODO: Need to check out this deprecation warning.
-    // Quite possible solution is https://stackoverflow.com/a/56466334/9591973.
-    mediaQueryList.addListener(listener);
+    mediaQueryList.addEventListener("change", listener);
 
     return () => {
-      mediaQueryList.removeListener(listener);
+      mediaQueryList.removeEventListener("change", listener);
     };
   }, []);
 
