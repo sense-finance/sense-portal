@@ -6,6 +6,10 @@
     --tv-color-platform-background: #f7f8f9;
 }
 
+body {
+    background-color: #f7f8f9;
+}
+
 /* Manual Overrides */
 
 

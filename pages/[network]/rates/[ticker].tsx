@@ -47,8 +47,6 @@ export default function Asset() {
     { refreshInterval: 1000 }
   );
 
-  console.log(latestRate, "latestRate");
-
   const [monthAgo, now] = useMemo(
     () => [dayjs().subtract(1, "months").toISOString(), dayjs().toISOString()],
     []
@@ -138,7 +136,7 @@ export default function Asset() {
     [ticker]
   );
 
-  const [timeframe, setTimeframe] = useState<typeof timeframes[number]["text"]>("3m");
+  const [timeframe, setTimeframe] = useState<typeof timeframes[number]["text"]>("1m");
 
   // const [compareList, setCompareList] = useState<string[]>([]);
   // const { data, error } = useSwr(`/api/hourly/${asset}?network=${getNetwork()}`);

@@ -73,14 +73,21 @@ const DEFAULT_WIDGET_OPTIONS = {
     "paneProperties.background": "#f7f8f9",
     "paneProperties.horzGridProperties.color": "#f7f8f9",
     "paneProperties.vertGridProperties.color": "#f7f8f9",
-    "paneProperties.axisProperties.alignLabels": true,
-    "paneProperties.axisProperties.autoScale": true,
+    // "paneProperties.axisProperties.alignLabels": true,
     "scalesProperties.backgroundColor": "#f7f8f9",
     "scalesProperties.fontSize": 14,
     "scalesProperties.textColor": "#001520",
     "scalesProperties.lineColor": "#f7f8f9",
     "scalesProperties.showCurrency": true,
     "scalesProperties.showUnit": true,
+
+    "paneProperties.topMargin": 30,
+    "paneProperties.bottomMargin": 20,
+    "paneProperties.axisProperties.autoScale": true,
+    "paneProperties.axisProperties.lockScale": false,
+    "timeScale.rightOffset": 20,
+    "mainSeriesProperties.priceAxisProperties.autoScale": true,
+    "mainSeriesProperties.priceAxisProperties.autoScaleDisabled": false,
 
     "paneProperties.legendProperties.showLegend": false,
     "paneProperties.legendProperties.showBarChange": false,
@@ -233,17 +240,23 @@ function useChartingLib(
         // If the resolution is changing, set the new resolution before updating the visible range.
         if (resolutionToMins(timeframe.resolution) !== resolutionToMins(activeChart.resolution())) {
           activeChart.setResolution(timeframe.resolution as ResolutionString, () => {
-            activeChart.setVisibleRange({
-              from: dayjs().subtract(timeframe.lookback.period, timeframe.lookback.interval).unix(),
-              to: dayjs().unix(),
-            });
+            activeChart.setVisibleRange(
+              {
+                from: dayjs().subtract(timeframe.lookback.period, timeframe.lookback.interval).unix(),
+                to: dayjs().unix(),
+              },
+              { percentRightMargin: 5 }
+            );
           });
           // Otherwise, just update the visible range.
         } else {
-          activeChart.setVisibleRange({
-            from: dayjs().subtract(timeframe.lookback.period, timeframe.lookback.interval).unix(),
-            to: dayjs().unix(),
-          });
+          activeChart.setVisibleRange(
+            {
+              from: dayjs().subtract(timeframe.lookback.period, timeframe.lookback.interval).unix(),
+              to: dayjs().unix(),
+            },
+            { percentRightMargin: 5 }
+          );
         }
         // This catch should only trigger when the active chart is removed during hot reloads.
       } catch (e) {
