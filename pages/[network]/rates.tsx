@@ -2,9 +2,8 @@
 import { Box, Text, Button, Flex, Heading, Card, Grid, jsx } from "theme-ui";
 import Link from "next/link";
 import Head from "next/head";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { useTable, useSortBy, usePagination } from "react-table";
-import Image from "next/image";
 import round from "lodash/round";
 import { Area } from "@visx/shape";
 import { curveMonotoneX } from "@visx/curve";
@@ -21,6 +20,7 @@ import PrimaryLayout from "@/components/Layouts/Primary";
 import { getNetwork } from "@/lib/network";
 import Icon from "@/components/Icon";
 import { getSymbolOverview } from "@/lib/api/db";
+import { getTickerTitle } from "@/lib/utils";
 import theme from "@/lib/theme";
 import useUiStore from "@/stores/ui";
 
@@ -90,7 +90,21 @@ export default function Rates({ overview }) {
       {
         Header: "Symbol",
         accessor: "symbol",
-        Cell: ({ value }) => <Text sx={{ fontWeight: "bold" }}>{value}</Text>,
+        Cell: ({ value }) => {
+          const title = getTickerTitle(value);
+          if (title === null) {
+            return <Text sx={{ fontWeight: "bold", cursor: "pointer" }}>{value}</Text>;
+          } else {
+            return (
+              <Flex sx={{ position: "relative", cursor: "pointer" }} key={value}>
+                <Text sx={{ fontWeight: "bold", position: "relative", whiteSpace: "nowrap" }}>{value}</Text>
+                <Text sx={{ fontSize: 0, position: "absolute", top: "22px", whiteSpace: "nowrap" }}>
+                  {title}
+                </Text>
+              </Flex>
+            );
+          }
+        },
       },
       {
         Header: "APY",
@@ -159,7 +173,6 @@ export default function Rates({ overview }) {
     headerGroups,
     prepareRow,
     page,
-    gotoPage,
     canPreviousPage,
     canNextPage,
     pageCount,
@@ -174,8 +187,8 @@ export default function Rates({ overview }) {
         pageSize: 10,
         sortBy: [
           {
-            id: "symbol",
-            desc: false,
+            id: "current",
+            desc: true,
           },
         ],
       },
@@ -239,20 +252,22 @@ export default function Rates({ overview }) {
           left: 0,
           right: 0,
           zIndex: 0,
-          height: ["500px", "500px", "500px", "500px", "600px"], // 528px
+          height: "100%",
           position: "absolute",
           ".rates-hero": {
             // borderRadius: "roundish",
           },
         }}
       >
-        <Image
+        <img
           src="/images/hero-gradient-3.png"
-          layout="fill"
-          objectFit="cover"
-          loading="eager"
-          priority={true}
           className="rates-hero"
+          sx={{
+            objectFit: "cover",
+            height: ["550px", "550px", "550px", "550px", "650px"],
+            maxHeight: "50%",
+            width: "100%",
+          }}
         />
       </div>
 
@@ -267,19 +282,19 @@ export default function Rates({ overview }) {
         border={false}
       />
 
-      <Flex sx={{ my: 8, mt: [6, 8], pt: 5, zIndex: 1, justifyContent: "center" }}>
+      <Flex sx={{ my: 8, mt: [3, 8], pt: 5, zIndex: 1, justifyContent: "center" }}>
         <Card
           sx={{
             backgroundColor: "white",
             animation: `${fadeIn} 750ms ease`,
-            borderRadius: ["0px", "roundish"],
-            wdith: ["100%", "auto"],
+            borderRadius: ["0px", "0px", "0px", "roundish"],
+            width: ["100%", "100%", "100%", "auto"],
             boxShadow: "lightPrimary",
             border: "none",
             maxWidth: "1280px",
             px: [2, 4, 6, 8, 9],
             py: [3, 8, 8, 8, 8],
-            mx: [0, 0, 4, 8, 9],
+            mx: [0, 0, 0, 8, 9],
             height: "100%",
             zIndex: 1,
             position: "relative",
@@ -328,13 +343,11 @@ export default function Rates({ overview }) {
             <Flex
               sx={{
                 flexDirection: ["column", "row"],
-                alignItems: ["flex-start", "center"],
+                alignItems: "center",
                 justifyContent: "center",
                 width: "auto",
                 mb: 3,
                 mx: [4, 0],
-                // mr: 6,
-                // pr: "4px",
               }}
             >
               <Flex sx={{ alignItems: "center" }}>
@@ -349,7 +362,11 @@ export default function Rates({ overview }) {
                         <Icon name="chevronDown" size={"12px"} sx={{ color: "text" }} />
                       </Flex>
                     }
-                    sx={{ border: "none", color: "#777e90", opacity: 0.75 }}
+                    sx={{
+                      border: "none",
+                      color: ratesTableFilters.protocol === "default" ? "#777e90" : "text",
+                      opacity: ratesTableFilters.protocol === "default" ? 0.75 : 1,
+                    }}
                   />
                   <ListboxPopover sx={{ zIndex: 1 }}>
                     <ListboxList>
@@ -382,7 +399,11 @@ export default function Rates({ overview }) {
                         <Icon name="chevronDown" size={"12px"} sx={{ color: "text" }} />
                       </Flex>
                     }
-                    sx={{ border: "none", color: "#777e90", opacity: 0.75 }}
+                    sx={{
+                      border: "none",
+                      color: ratesTableFilters.underlying === "default" ? "#777e90" : "text",
+                      opacity: ratesTableFilters.underlying === "default" ? 0.75 : 1,
+                    }}
                   />
                   <ListboxPopover sx={{ zIndex: 1 }}>
                     <ListboxList>
@@ -416,12 +437,11 @@ export default function Rates({ overview }) {
                       sx={{
                         p: 3,
                         px: [2, 4, 6],
-                        // minWidth: j === 0 ? ["130px", "130px", "140px", "140px", "140px"] : "auto",
+                        pr: j === 0 ? [4, 4] : null,
                         textAlign: "left",
                         color: "#777E90",
-                        // backgroundColor: "#313A47",
-                        // color: "white",
                         fontWeight: "body",
+                        fontSize: [1, 2],
                       }}
                       key={`${i}${j}`}
                     >
@@ -449,7 +469,7 @@ export default function Rates({ overview }) {
                       {...row.getRowProps()}
                       sx={{
                         transition: "background 0.15s ease",
-                        cursor: "pointer",
+
                         "&:hover": {
                           bg: "muted",
                         },
@@ -469,6 +489,7 @@ export default function Rates({ overview }) {
                           sx={{
                             p: 3,
                             px: [2, 4, 6],
+                            width: i === row.cells.length - 1 ? "1%" : null, // don't stretch the last cell of each row
                           }}
                           key={i}
                         >

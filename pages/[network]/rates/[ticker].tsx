@@ -3,12 +3,11 @@ import { Box, Flex, Heading, Card, Text, Button, jsx } from "theme-ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Head from "next/head";
 import { useRouter } from "next/router";
-import useSwr, { mutate, cache } from "swr";
+import useSwr from "swr";
 import dynamic from "next/dynamic";
 import { stringifyUrl } from "query-string";
 import round from "lodash/round";
 import Skeleton from "react-loading-skeleton";
-import { Wrap } from "raam";
 import Bignumber from "bignumber.js";
 
 import PrimaryLayout from "@/components/Layouts/Primary";
@@ -16,14 +15,12 @@ import ChartSubscriptions from "@/components/rates/Chart/Subscriptions";
 // import TickerSearch from "../../../components/rates/TickerSearch";
 
 import { fadeIn } from "@/lib/keyframes";
-import { getNetwork } from "@/lib/network";
 import { SupportedResolutions, timeframes } from "@/lib/constants";
 
 import Rate from "@/types/rate";
-import { fetchJson, exportAsCsv, exportAsJson } from "@/lib/utils";
+import { fetchJson, exportAsCsv, exportAsJson, getTickerTitle } from "@/lib/utils";
 import dayjs from "dayjs";
 import Timeseries from "@/types/timeseries";
-import tickerNames from "@/lib/meta/tickerNames";
 import protocolMeta from "@/lib/meta/protocolMeta";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 
@@ -35,7 +32,7 @@ export default function Asset() {
   const {
     query: { ticker },
   } = useRouter();
-
+  const router = useRouter();
   const bpi = useBreakpointIndex();
 
   const { data: latestRate } = useSwr<Rate>(
@@ -55,7 +52,7 @@ export default function Asset() {
     []
   );
 
-  const { data: lastMonthDaily } = useSwr<Timeseries>(
+  const { data: lastMonthDaily } = useSwr<Timeseries | { error: any }>(
     ticker
       ? stringifyUrl({
           url: `/api/v0.1/rates/${ticker}/series`,
@@ -69,8 +66,18 @@ export default function Asset() {
       : null
   );
 
+  useEffect(() => {
+    if (
+      lastMonthDaily &&
+      Object.prototype.hasOwnProperty.call(lastMonthDaily, "error") &&
+      typeof window !== "undefined"
+    ) {
+      router.replace(`/404`);
+    }
+  }, [lastMonthDaily]);
+
   const [avg7D, avg30D] = useMemo(() => {
-    if (lastMonthDaily !== undefined) {
+    if (lastMonthDaily !== undefined && Array.isArray(lastMonthDaily)) {
       const last7 = lastMonthDaily.slice(-7);
       const avg7D = round(last7.reduce((acc, [_, value]) => value + acc, 0) / 7, 2);
 
@@ -171,7 +178,9 @@ export default function Asset() {
               }}
             >
               <Heading as="h4" sx={{ fontWeight: 300, fontSize: [4, 4, 5] }}>
-                {tickerNames[ticker as string] || ticker}
+                {`${getTickerTitle(ticker as string)} ${
+                  latestRate?.underlying ? "– " + latestRate?.underlying : ""
+                }` || ticker}
               </Heading>
               <Flex sx={{ mb: [3, 3], mt: [3, 3] }}>
                 {timeframes.map((_timeframe, i) => (
@@ -203,7 +212,7 @@ export default function Asset() {
               sx={{
                 flex: "1 1 auto",
                 height: "100%",
-                mx: (theme) => (theme.space ? `-${theme.space[3]}px` : "0px"),
+                mx: (theme) => (theme.space ? [`-${theme.space[3]}px`, 0] : "0px"),
               }}
             >
               <TVChartContainer

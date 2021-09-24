@@ -218,7 +218,7 @@ function useChartingLib(
     return () => {
       _chartWidget.remove();
     };
-  }, []);
+  }, [props.underlying]);
 
   // Update the chart's timeframe (visible date range and resolution).
   useEffect(() => {
