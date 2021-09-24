@@ -50,8 +50,6 @@ export default function Asset() {
     { refreshInterval: 1000 }
   );
 
-  console.log(latestRate, "latestRate");
-
   const [monthAgo, now] = useMemo(
     () => [dayjs().subtract(1, "months").toISOString(), dayjs().toISOString()],
     []
