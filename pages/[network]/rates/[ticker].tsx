@@ -47,6 +47,8 @@ export default function Asset() {
     { refreshInterval: 1000 }
   );
 
+  console.log(latestRate, "latestRate");
+
   const [monthAgo, now] = useMemo(
     () => [dayjs().subtract(1, "months").toISOString(), dayjs().toISOString()],
     []
@@ -220,7 +222,7 @@ export default function Asset() {
                 symbol={ticker as string}
                 timeframe={timeframe}
                 underlying={latestRate?.underlying}
-                noTal={latestRate ? latestRate.tal < 1 : false}
+                noTal={latestRate ? latestRate.tal < 1 : undefined}
               />
             </Box>
           </Flex>

@@ -74,7 +74,7 @@ export default function Rates({ overview }) {
 
       _rows.push({
         symbol,
-        current: round(daily[daily.length - 1][1], 2),
+        current: round(data[symbol].latest, 2),
         avg7D,
         avg30D,
         rawDaily: daily,
@@ -126,7 +126,7 @@ export default function Rates({ overview }) {
         accessor: "rawDaily",
         Cell: ({ value: _v }) => {
           if (!_v) return null;
-          const rawDaily: [string, number][] = _v.map(([date, value]) => [date, round(value, 1)]);
+          const rawDaily: [string, number][] = _v.map(([date, value]) => [date, round(value, 3)]);
           const width = smallScreen ? 60 : medScreen ? 100 : 136;
 
           const color = rawDaily[rawDaily.length - 1][1] < rawDaily[0][1] ? "red" : "green";
