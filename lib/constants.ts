@@ -21,6 +21,9 @@ export const ETHERSCAN_PREFIXES = {
 
 export enum SupportedResolutions {
   HOURLY = "1H",
+  HOURLY2 = "2H",
+  HOURLY3 = "3H",
+  HOURLY4 = "4H",
   DAILY = "1D",
 }
 

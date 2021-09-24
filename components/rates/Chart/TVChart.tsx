@@ -22,7 +22,7 @@ export interface ChartContainerProps {
   subNotifier?: ChartSubscriptionNotifier;
   timeframe: typeof timeframes[number]["text"];
   underlying: undefined | string;
-  noTal: boolean;
+  noTal: undefined | boolean;
 }
 
 const DEFAULT_WIDGET_OPTIONS = {
@@ -33,7 +33,14 @@ const DEFAULT_WIDGET_OPTIONS = {
   disabled_features: [
     "use_localstorage_for_settings",
     "study_templates",
-    "header_widget",
+    "header_symbol_search",
+    "header_resolutions",
+    "header_indicators",
+    "header_compare",
+    "header_settings",
+    "header_undo_redo",
+    "header_chart_type",
+    // "header_widget",
     "control_bar",
     "popup_hints",
     "timeframes_toolbar",
@@ -59,14 +66,14 @@ const DEFAULT_WIDGET_OPTIONS = {
     "countdown",
     // "fix_left_edge"
   ],
+  supported_resolutions: Object.values(SupportedResolutions) as ResolutionString[],
   fullscreen: false,
   autosize: true,
   overrides: {
     "paneProperties.background": "#f7f8f9",
     "paneProperties.horzGridProperties.color": "#f7f8f9",
     "paneProperties.vertGridProperties.color": "#f7f8f9",
-    "paneProperties.axisProperties.alignLabels": true,
-    "paneProperties.axisProperties.autoScale": true,
+    // "paneProperties.axisProperties.alignLabels": true,
     "scalesProperties.backgroundColor": "#f7f8f9",
     "scalesProperties.fontSize": 14,
     "scalesProperties.textColor": "#001520",
@@ -74,13 +81,21 @@ const DEFAULT_WIDGET_OPTIONS = {
     "scalesProperties.showCurrency": true,
     "scalesProperties.showUnit": true,
 
+    "paneProperties.topMargin": 30,
+    "paneProperties.bottomMargin": 20,
+    "paneProperties.axisProperties.autoScale": true,
+    "paneProperties.axisProperties.lockScale": false,
+    "timeScale.rightOffset": 20,
+    "mainSeriesProperties.priceAxisProperties.autoScale": true,
+    "mainSeriesProperties.priceAxisProperties.autoScaleDisabled": false,
+
     "paneProperties.legendProperties.showLegend": false,
     "paneProperties.legendProperties.showBarChange": false,
     "paneProperties.legendProperties.showStudyArguments": false,
     "paneProperties.legendProperties.showStudyTitles": true,
     "paneProperties.legendProperties.showStudyValues": true,
     "paneProperties.legendProperties.showSeriesOHLC": true,
-    "paneProperties.legendProperties.showSeriesTitle": true,
+    "paneProperties.legendProperties.showSeriesTitle": false,
     // "paneProperties.axisProperties.percentage": true,
 
     "mainSeriesProperties.showPriceLine": false,
@@ -116,6 +131,8 @@ function useChartingLib(
   useEffect(() => {
     // If the html element doesn't exist yet, skip this
     if (containerEl.current === null) return;
+    // If we're still trying to figure out if the asset as a TAL, don't load the chart
+    if (props.noTal === undefined) return;
 
     // Teardown the widget if it already exists
     if (chartWidget.current !== null) {
@@ -148,7 +165,7 @@ function useChartingLib(
                   plot_0: {
                     linestyle: 0,
                     visible: true,
-                    linewidth: 2,
+                    linewidth: 3,
                     // Plot type is Line
                     plottype: 2,
                     // Show price line
@@ -157,8 +174,8 @@ function useChartingLib(
                     color: "#FF6B00",
                   },
                 },
-                // Precision is set to one digit, e.g. 777.7
-                precision: 3,
+                // Precision is set to zero digits, e.g. 777
+                precision: 0,
                 inputs: {},
               },
               styles: {
@@ -210,7 +227,7 @@ function useChartingLib(
     return () => {
       _chartWidget.remove();
     };
-  }, []);
+  }, [props.noTal]);
 
   // Update the chart's timeframe (visible date range and resolution).
   useEffect(() => {
@@ -223,17 +240,23 @@ function useChartingLib(
         // If the resolution is changing, set the new resolution before updating the visible range.
         if (resolutionToMins(timeframe.resolution) !== resolutionToMins(activeChart.resolution())) {
           activeChart.setResolution(timeframe.resolution as ResolutionString, () => {
-            activeChart.setVisibleRange({
-              from: dayjs().subtract(timeframe.lookback.period, timeframe.lookback.interval).unix(),
-              to: dayjs().unix(),
-            });
+            activeChart.setVisibleRange(
+              {
+                from: dayjs().subtract(timeframe.lookback.period, timeframe.lookback.interval).unix(),
+                to: dayjs().unix(),
+              },
+              { percentRightMargin: 5 }
+            );
           });
           // Otherwise, just update the visible range.
         } else {
-          activeChart.setVisibleRange({
-            from: dayjs().subtract(timeframe.lookback.period, timeframe.lookback.interval).unix(),
-            to: dayjs().unix(),
-          });
+          activeChart.setVisibleRange(
+            {
+              from: dayjs().subtract(timeframe.lookback.period, timeframe.lookback.interval).unix(),
+              to: dayjs().unix(),
+            },
+            { percentRightMargin: 5 }
+          );
         }
         // This catch should only trigger when the active chart is removed during hot reloads.
       } catch (e) {
@@ -241,7 +264,7 @@ function useChartingLib(
         console.warn("Active chart unavailable", e);
       }
     }
-  }, [props.timeframe]);
+  }, [props.timeframe, loaded]);
 }
 
 export default function TVChart(props: ChartContainerProps) {

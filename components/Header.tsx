@@ -72,7 +72,7 @@ export default function Header(props): JSX.Element {
           }}
         >
           <Flex sx={{ width: "200px", m: 0, p: 0 }}>
-            <Link href="/">
+            <Link href="/eth-mainnet/rates">
               <Icon name="logoWithText" sx={{ width: "110px", height: "100%", cursor: "pointer" }} />
             </Link>
           </Flex>

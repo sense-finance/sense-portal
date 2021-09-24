@@ -3,12 +3,11 @@ import { Box, Flex, Heading, Card, Text, Button, jsx } from "theme-ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Head from "next/head";
 import { useRouter } from "next/router";
-import useSwr, { mutate, cache } from "swr";
+import useSwr from "swr";
 import dynamic from "next/dynamic";
 import { stringifyUrl } from "query-string";
 import round from "lodash/round";
 import Skeleton from "react-loading-skeleton";
-import { Wrap } from "raam";
 import Bignumber from "bignumber.js";
 
 import PrimaryLayout from "@/components/Layouts/Primary";
@@ -16,14 +15,12 @@ import ChartSubscriptions from "@/components/rates/Chart/Subscriptions";
 // import TickerSearch from "../../../components/rates/TickerSearch";
 
 import { fadeIn } from "@/lib/keyframes";
-import { getNetwork } from "@/lib/network";
 import { SupportedResolutions, timeframes } from "@/lib/constants";
 
 import Rate from "@/types/rate";
-import { fetchJson, exportAsCsv, exportAsJson } from "@/lib/utils";
+import { fetchJson, exportAsCsv, exportAsJson, getTickerTitle } from "@/lib/utils";
 import dayjs from "dayjs";
 import Timeseries from "@/types/timeseries";
-import tickerNames from "@/lib/meta/tickerNames";
 import protocolMeta from "@/lib/meta/protocolMeta";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 
@@ -35,7 +32,7 @@ export default function Asset() {
   const {
     query: { ticker },
   } = useRouter();
-
+  const router = useRouter();
   const bpi = useBreakpointIndex();
 
   const { data: latestRate } = useSwr<Rate>(
@@ -54,7 +51,8 @@ export default function Asset() {
     () => [dayjs().subtract(1, "months").toISOString(), dayjs().toISOString()],
     []
   );
-  const { data: lastMonthDaily } = useSwr<Timeseries>(
+
+  const { data: lastMonthDaily } = useSwr<Timeseries | { error: any }>(
     ticker
       ? stringifyUrl({
           url: `/api/v0.1/rates/${ticker}/series`,
@@ -68,9 +66,18 @@ export default function Asset() {
       : null
   );
 
+  useEffect(() => {
+    if (
+      lastMonthDaily &&
+      Object.prototype.hasOwnProperty.call(lastMonthDaily, "error") &&
+      typeof window !== "undefined"
+    ) {
+      router.replace(`/404`);
+    }
+  }, [lastMonthDaily]);
+
   const [avg7D, avg30D] = useMemo(() => {
-    if (lastMonthDaily !== undefined) {
-      console.log(lastMonthDaily, "lastMonthDaily");
+    if (lastMonthDaily !== undefined && Array.isArray(lastMonthDaily)) {
       const last7 = lastMonthDaily.slice(-7);
       const avg7D = round(last7.reduce((acc, [_, value]) => value + acc, 0) / 7, 2);
 
@@ -129,7 +136,7 @@ export default function Asset() {
     [ticker]
   );
 
-  const [timeframe, setTimeframe] = useState<typeof timeframes[number]["text"]>("7d");
+  const [timeframe, setTimeframe] = useState<typeof timeframes[number]["text"]>("1m");
 
   // const [compareList, setCompareList] = useState<string[]>([]);
   // const { data, error } = useSwr(`/api/hourly/${asset}?network=${getNetwork()}`);
@@ -171,7 +178,9 @@ export default function Asset() {
               }}
             >
               <Heading as="h4" sx={{ fontWeight: 300, fontSize: [4, 4, 5] }}>
-                {tickerNames[ticker as string] || ticker}
+                {`${getTickerTitle(ticker as string)} ${
+                  latestRate?.underlying ? "– " + latestRate?.underlying : ""
+                }` || ticker}
               </Heading>
               <Flex sx={{ mb: [3, 3], mt: [3, 3] }}>
                 {timeframes.map((_timeframe, i) => (
@@ -199,13 +208,19 @@ export default function Asset() {
               </Flex>
             </Flex>
 
-            <Box sx={{ flex: "1 1 auto", height: "100%" }}>
+            <Box
+              sx={{
+                flex: "1 1 auto",
+                height: "100%",
+                mx: (theme) => (theme.space ? [`-${theme.space[3]}px`, 0] : "0px"),
+              }}
+            >
               <TVChartContainer
                 subNotifier={chartSubRef}
                 symbol={ticker as string}
                 timeframe={timeframe}
                 underlying={latestRate?.underlying}
-                noTal={latestRate ? latestRate.tal < 1 : false}
+                noTal={latestRate ? latestRate.tal < 1 : undefined}
               />
             </Box>
           </Flex>
@@ -253,7 +268,7 @@ export default function Asset() {
                     // FIXME: account for yvusdc error where we don't factor for decimal number correctly
                     `${
                       latestRate.tal > 1
-                        ? `${new Bignumber(latestRate.tal).toFormat(2)} ${latestRate.underlying}`
+                        ? `${new Bignumber(latestRate.tal).toFormat(0)} ${latestRate.underlying}`
                         : "N/A"
                     }`
                   ) : (

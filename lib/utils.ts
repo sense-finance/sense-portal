@@ -1,5 +1,7 @@
 import invariant from "tiny-invariant";
+
 import { SupportedNetworks, ETHERSCAN_PREFIXES } from "./constants";
+import tickerTitles from "./meta/tickerTitles";
 
 export function formatAddress(address: string) {
   return address.slice(0, 7) + "..." + address.slice(-4);
@@ -145,4 +147,13 @@ export function range(start: number, end?: number, step = 1): number[] {
   }
 
   return output;
+}
+
+export function getTickerTitle(ticker: string): string | null {
+  for (const { exp, title } of tickerTitles) {
+    if (exp.test(ticker)) {
+      return title;
+    }
+  }
+  return null;
 }

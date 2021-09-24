@@ -31,14 +31,9 @@ function roundToCandle(seconds: number, candleSeconds: number): number {
 }
 
 class TraderatorDataFeed implements IDatafeedChartApi, IExternalDatafeed {
-  private executionId?: string;
-  private isGuest?: boolean;
   private unsubCBs: Record<string, () => void>;
-  private lastOrderTick: number | null = null;
   private latestPlotTime: number | null = null;
   private subs?: ChartSubscriptionNotifier;
-
-  private timeRange?: ChartTimeRange;
 
   constructor(subs?: ChartSubscriptionNotifier) {
     this.unsubCBs = {};
@@ -50,6 +45,7 @@ class TraderatorDataFeed implements IDatafeedChartApi, IExternalDatafeed {
       callback({
         exchanges: [],
         symbols_types: [],
+        supported_resolutions: Object.values(SupportedResolutions) as ResolutionString[],
         currency_codes: ["Native", "USD"],
         supports_marks: false,
         supports_time: false,
@@ -149,20 +145,6 @@ class TraderatorDataFeed implements IDatafeedChartApi, IExternalDatafeed {
           resolution: formattedResolutionStr,
         },
       })
-    );
-
-    console.log(
-      stringifyUrl({
-        url: `/api/v0.1/rates/${symbolInfo.name}/series`,
-        query: {
-          from: startTime.toISOString(),
-          to: endTime.toISOString(),
-          network: "eth-mainnet",
-          resolution: formattedResolutionStr,
-        },
-      }),
-      "url",
-      rates
     );
 
     if (symbolInfo.ticker!.match(/TAL/gi)) {
