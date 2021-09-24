@@ -151,20 +151,6 @@ class TraderatorDataFeed implements IDatafeedChartApi, IExternalDatafeed {
       })
     );
 
-    console.log(
-      stringifyUrl({
-        url: `/api/v0.1/rates/${symbolInfo.name}/series`,
-        query: {
-          from: startTime.toISOString(),
-          to: endTime.toISOString(),
-          network: "eth-mainnet",
-          resolution: formattedResolutionStr,
-        },
-      }),
-      "url",
-      rates
-    );
-
     if (symbolInfo.ticker!.match(/TAL/gi)) {
       const datum: Bar[] = rates.map(([date, _, value]) => ({
         time: new Date(date).getTime(),

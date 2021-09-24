@@ -50,6 +50,8 @@ export default function Asset() {
     { refreshInterval: 1000 }
   );
 
+  console.log(latestRate, "latestRate");
+
   const [monthAgo, now] = useMemo(
     () => [dayjs().subtract(1, "months").toISOString(), dayjs().toISOString()],
     []
@@ -71,7 +73,6 @@ export default function Asset() {
 
   const [avg7D, avg30D] = useMemo(() => {
     if (lastMonthDaily !== undefined) {
-      console.log(lastMonthDaily, "lastMonthDaily");
       const last7 = lastMonthDaily.slice(-7);
       const avg7D = round(last7.reduce((acc, [_, value]) => value + acc, 0) / 7, 2);
 
