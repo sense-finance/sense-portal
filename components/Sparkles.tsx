@@ -1,5 +1,6 @@
 /** @jsxImportSource theme-ui */
-import * as React from "react";
+import { useState } from "react";
+import { ThemeUIStyleObject } from "theme-ui";
 import { keyframes } from "@emotion/react";
 import { random, range } from "../lib/utils";
 import { usePrefersReducedMotion } from "../lib/hooks/usePrefersReducedMotion";
@@ -39,7 +40,7 @@ function generateSparkle(color: string = DEFAULT_COLOR): Sparkle {
 type SparkleProps = {
   color: string;
   size: number;
-  style: PositionStyles;
+  sx?: ThemeUIStyleObject;
 };
 
 const comeInOut = keyframes`
@@ -66,7 +67,7 @@ const spin = keyframes`
 const path =
   "M80 0C80 0 84.2846 41.2925 101.496 58.504C118.707 75.7154 160 80 160 80C160 80 118.707 84.2846 101.496 101.496C84.2846 118.707 80 160 80 160C80 160 75.7154 118.707 58.504 101.496C41.2925 84.2846 0 80 0 80C0 80 41.2925 75.7154 58.504 58.504C75.7154 41.2925 80 0 80 0Z";
 
-function Sparkle({ color, size, style }: SparkleProps): JSX.Element {
+function Sparkle({ color, size, ...props }: SparkleProps): JSX.Element {
   return (
     <span
       sx={{
@@ -76,8 +77,8 @@ function Sparkle({ color, size, style }: SparkleProps): JSX.Element {
         "@media (prefers-reduced-motion: no-preference)": {
           animation: `${comeInOut} 700ms forwards`,
         },
-        ...style,
       }}
+      {...props}
     >
       <svg
         width={size}
@@ -99,6 +100,7 @@ function Sparkle({ color, size, style }: SparkleProps): JSX.Element {
 
 type SparklesProps = {
   color?: string;
+  sx?: ThemeUIStyleObject;
 };
 
 export default function Sparkles({
@@ -106,7 +108,7 @@ export default function Sparkles({
   children,
   ...props
 }: React.PropsWithChildren<SparklesProps>): JSX.Element {
-  const [sparkles, setSparkles] = React.useState(() => range(3).map(() => generateSparkle(color)));
+  const [sparkles, setSparkles] = useState(() => range(3).map(() => generateSparkle(color)));
 
   const prefersReducedMotion = usePrefersReducedMotion();
 
@@ -138,7 +140,7 @@ export default function Sparkles({
       {...props}
     >
       {sparkles.map((sparkle) => (
-        <Sparkle key={sparkle.id} color={sparkle.color} size={sparkle.size} style={sparkle.positionStyles} />
+        <Sparkle key={sparkle.id} color={sparkle.color} size={sparkle.size} sx={sparkle.positionStyles} />
       ))}
       <strong
         sx={{
