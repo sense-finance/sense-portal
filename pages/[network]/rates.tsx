@@ -14,6 +14,7 @@ import ReactTooltip from "react-tooltip";
 import { useHotkeys } from "react-hotkeys-hook";
 import Skeleton from "react-loading-skeleton";
 import { useBreakpointIndex } from "@theme-ui/match-media";
+import Image from "next/image";
 
 import { fadeIn } from "@/lib/keyframes";
 import PrimaryLayout from "@/components/Layouts/Primary";
@@ -253,27 +254,23 @@ export default function Rates({ overview }) {
       </Head>
       <div
         sx={{
-          top: 0,
+          top: 72,
           left: 0,
           right: 0,
           zIndex: 0,
-          height: "100%",
+          height: ["500px", "500px", "500px", "500px", "600px"], // 528px
           position: "absolute",
           ".rates-hero": {
             // borderRadius: "roundish",
           },
         }}
       >
-        <img
+        <Image
           src="/images/hero-gradient-3.png"
+          layout="fill"
+          loading="eager"
           className="rates-hero"
-          sx={{
-            objectFit: "cover",
-            mt: "72px",
-            height: ["550px", "550px", "550px", "550px", "650px"],
-            maxHeight: "50%",
-            width: "100%",
-          }}
+          quality={50}
         />
       </div>
 
