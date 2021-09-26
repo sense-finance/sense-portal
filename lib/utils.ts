@@ -88,7 +88,7 @@ export function exportAsJson(jsonData, _name: string) {
 
 /**
  * Given a resolution string, return the number of minutes in the specified resolution.
- * @param resolution The resolution to parse
+ * @param resolution - The resolution to parse
  * @return The number of minutes in the specified resolution
  */
 export function resolutionToMins(resolution: string): number {
@@ -114,6 +114,39 @@ export function resolutionToMins(resolution: string): number {
   let base = parseInt(resolution);
   if (isNaN(base)) base = 1;
   return base * multiplier;
+}
+
+/**
+ * Given lower and upper bounds, return a random number within the interval.
+ * @param min - The inclusive lower bound.
+ * @param max - The exclusive upper bound.
+ * @return A random integer in the interval [min, max).
+ */
+export function random(min: number, max: number): number {
+  return Math.floor(Math.random() * (max - min)) + min;
+}
+
+/**
+ * Given a start, an end and a step, return a sequence of numbers from start
+ * to end, that differ in step at a time.
+ * @param start - The inclusive lower bound of the range.
+ * @param end - The exclusive upper bound of the range.
+ * @param step - The distance between each number in the range.
+ * @return A range from `start` to `end` with a step of `step`.
+ */
+export function range(start: number, end?: number, step = 1): number[] {
+  const output: number[] = [];
+
+  if (typeof end === "undefined") {
+    end = start;
+    start = 0;
+  }
+
+  for (let i = start; i < end; i += step) {
+    output.push(i);
+  }
+
+  return output;
 }
 
 export function getTickerTitle(ticker: string): string | null {
