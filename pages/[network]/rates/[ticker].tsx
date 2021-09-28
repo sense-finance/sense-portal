@@ -136,7 +136,7 @@ export default function Asset() {
     [ticker]
   );
 
-  const [timeframe, setTimeframe] = useState<typeof timeframes[number]["text"]>("1m");
+  const [timeframe, setTimeframe] = useState<typeof timeframes[number]["text"]>("7d");
 
   // const [compareList, setCompareList] = useState<string[]>([]);
   // const { data, error } = useSwr(`/api/hourly/${asset}?network=${getNetwork()}`);

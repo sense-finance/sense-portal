@@ -4,14 +4,19 @@
     --tv-color-pane-background: #f7f8f9;
     --tv-color-pane-background-secondary: #f7f8f9;
     --tv-color-platform-background: #f7f8f9;
+    background-color: #f7f8f9 !important;
 }
 
 body {
-    background-color: #f7f8f9;
+    background-color: #f7f8f9 !important;
 }
 
 /* Manual Overrides */
 
+
+.inner-3YzQuyJx {
+    background-color: var(--tv-color-pane-background) !important;
+}
 
 /* Background for the top toolbar (eg. "Indicators"/ Fullscreen buttons) is normally tied to `--tv-color-pane-background`*/
 
