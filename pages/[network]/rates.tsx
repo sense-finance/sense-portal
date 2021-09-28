@@ -203,16 +203,15 @@ export default function Rates({ overview }) {
     usePagination
   );
 
+  // If the page index changes, scroll to top
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [page]);
+  }, [pageIndex]);
 
   useHotkeys(
     "j",
     () => {
-      if (canNextPage) {
-        nextPage();
-      }
+      if (canNextPage) nextPage();
     },
     {},
     [canNextPage, nextPage]
@@ -221,9 +220,7 @@ export default function Rates({ overview }) {
   useHotkeys(
     "k",
     () => {
-      if (canPreviousPage) {
-        previousPage();
-      }
+      if (canPreviousPage) previousPage();
     },
     {},
     [canNextPage, nextPage]

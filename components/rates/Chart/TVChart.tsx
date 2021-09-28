@@ -12,7 +12,7 @@ import {
   ThemeName,
   ResolutionString,
 } from "@/public/chart/charting_library/charting_library";
-import { SupportedResolutions, timeframes } from "@/lib/constants";
+import { SupportedResolutions, timeframes as timeframeCtxs } from "@/lib/constants";
 import { resolutionToMins } from "@/lib/utils";
 import invariant from "tiny-invariant";
 import dayjs from "dayjs";
@@ -20,7 +20,7 @@ import dayjs from "dayjs";
 export interface ChartContainerProps {
   symbol: string;
   subNotifier?: ChartSubscriptionNotifier;
-  timeframe: typeof timeframes[number]["text"];
+  timeframe: typeof timeframeCtxs[number]["text"];
   underlying: undefined | string;
   noTal: undefined | boolean;
 }
@@ -62,9 +62,7 @@ const DEFAULT_WIDGET_OPTIONS = {
   ],
   enabled_features: [
     // "pricescale_currency", TODO: re-enable this when we add the currency conversion feature
-    "chart_style_hilo",
     "countdown",
-    // "fix_left_edge"
   ],
   supported_resolutions: Object.values(SupportedResolutions) as ResolutionString[],
   fullscreen: false,
@@ -73,13 +71,12 @@ const DEFAULT_WIDGET_OPTIONS = {
     "paneProperties.background": "#f7f8f9",
     "paneProperties.horzGridProperties.color": "#f7f8f9",
     "paneProperties.vertGridProperties.color": "#f7f8f9",
-    // "paneProperties.axisProperties.alignLabels": true,
+    "paneProperties.axisProperties.alignLabels": true,
     "scalesProperties.backgroundColor": "#f7f8f9",
     "scalesProperties.fontSize": 14,
     "scalesProperties.textColor": "#001520",
     "scalesProperties.lineColor": "#f7f8f9",
     "scalesProperties.showCurrency": true,
-    "scalesProperties.showUnit": true,
 
     "paneProperties.topMargin": 30,
     "paneProperties.bottomMargin": 20,
@@ -96,7 +93,6 @@ const DEFAULT_WIDGET_OPTIONS = {
     "paneProperties.legendProperties.showStudyValues": true,
     "paneProperties.legendProperties.showSeriesOHLC": true,
     "paneProperties.legendProperties.showSeriesTitle": false,
-    // "paneProperties.axisProperties.percentage": true,
 
     "mainSeriesProperties.showPriceLine": false,
     "mainSeriesProperties.style": 3, // 3 is an area chart with a gradient, 2 is a line chart
@@ -117,7 +113,6 @@ const DEFAULT_WIDGET_OPTIONS = {
 };
 
 // TODO: latest returns block, compare block with provider's latest block from live indicator
-// TODO: allow screenshots
 
 function useChartingLib(
   props: ChartContainerProps,
@@ -232,17 +227,16 @@ function useChartingLib(
   // Update the chart's timeframe (visible date range and resolution).
   useEffect(() => {
     if (loaded && chartWidget.current !== null) {
-      const timeframe = timeframes.find((tf) => tf.text === props.timeframe);
-      invariant(timeframe, "Should successfuly find timeframe.");
-
+      const timeframeCtx = timeframeCtxs.find((tf) => tf.text === props.timeframe);
+      invariant(timeframeCtx, "Should successfuly find timeframe.");
       try {
         const activeChart = chartWidget.current.activeChart();
         // If the resolution is changing, set the new resolution before updating the visible range.
-        if (resolutionToMins(timeframe.resolution) !== resolutionToMins(activeChart.resolution())) {
-          activeChart.setResolution(timeframe.resolution as ResolutionString, () => {
+        if (resolutionToMins(timeframeCtx.resolution) !== resolutionToMins(activeChart.resolution())) {
+          activeChart.setResolution(timeframeCtx.resolution as ResolutionString, () => {
             activeChart.setVisibleRange(
               {
-                from: dayjs().subtract(timeframe.lookback.period, timeframe.lookback.interval).unix(),
+                from: dayjs().subtract(timeframeCtx.lookback.period, timeframeCtx.lookback.interval).unix(),
                 to: dayjs().unix(),
               },
               { percentRightMargin: 5 }
@@ -252,7 +246,7 @@ function useChartingLib(
         } else {
           activeChart.setVisibleRange(
             {
-              from: dayjs().subtract(timeframe.lookback.period, timeframe.lookback.interval).unix(),
+              from: dayjs().subtract(timeframeCtx.lookback.period, timeframeCtx.lookback.interval).unix(),
               to: dayjs().unix(),
             },
             { percentRightMargin: 5 }
