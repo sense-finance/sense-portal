@@ -353,8 +353,8 @@ export default function Rates({ overview }) {
                 mx: [4, 0],
               }}
             >
-              <Flex sx={{ alignItems: "center" }}>
-                <Text>Protocol:</Text>
+              <Flex sx={{ alignItems: "center", mr: 2 }}>
+                <Text>Protocol</Text>
                 <ListboxInput
                   defaultValue={ratesTableFilters.protocol}
                   onChange={(value) => setRatesTableFilter("protocol", value)}
@@ -367,6 +367,7 @@ export default function Rates({ overview }) {
                     }
                     sx={{
                       border: "none",
+                      cursor: "pointer",
                       color: ratesTableFilters.protocol === "default" ? "#777e90" : "text",
                       opacity: ratesTableFilters.protocol === "default" ? 0.75 : 1,
                     }}
@@ -390,8 +391,8 @@ export default function Rates({ overview }) {
                 </ListboxInput>
               </Flex>
 
-              <Flex sx={{ alignItems: "center" }}>
-                <Text>Underlying:</Text>
+              <Flex sx={{ alignItems: "center", ml: 2 }}>
+                <Text>Underlying</Text>
                 <ListboxInput
                   defaultValue={ratesTableFilters.underlying}
                   onChange={(value) => setRatesTableFilter("underlying", value)}
@@ -404,6 +405,7 @@ export default function Rates({ overview }) {
                     }
                     sx={{
                       border: "none",
+                      cursor: "pointer",
                       color: ratesTableFilters.underlying === "default" ? "#777e90" : "text",
                       opacity: ratesTableFilters.underlying === "default" ? 0.75 : 1,
                     }}
@@ -442,22 +444,24 @@ export default function Rates({ overview }) {
                         px: [2, 4, 6],
                         pr: j === 0 ? [4, 4] : null,
                         textAlign: "left",
-                        color: "#777E90",
-                        fontWeight: "body",
-                        fontSize: [1, 2],
+                        cursor: "default !important",
                       }}
                       key={`${i}${j}`}
                     >
-                      {column.render("Header")}
-                      <span sx={{ alignItems: "center", ml: 2 }}>
-                        {column.isSorted ? (
-                          column.isSortedDesc ? (
-                            <Icon name="chevronDown" size={"12px"} />
-                          ) : (
-                            <Icon name="chevronUp" size={"12px"} />
-                          )
-                        ) : null}
-                      </span>
+                      <Text
+                        sx={{ color: "#777E90", fontWeight: "body", fontSize: [1, 2], cursor: "pointer" }}
+                      >
+                        {column.render("Header")}
+                        <span sx={{ alignItems: "center", ml: 2 }}>
+                          {column.isSorted ? (
+                            column.isSortedDesc ? (
+                              <Icon name="chevronDown" size={"12px"} />
+                            ) : (
+                              <Icon name="chevronUp" size={"12px"} />
+                            )
+                          ) : null}
+                        </span>
+                      </Text>
                     </th>
                   ))}
                 </tr>
@@ -472,7 +476,6 @@ export default function Rates({ overview }) {
                       {...row.getRowProps()}
                       sx={{
                         transition: "background 0.15s ease",
-
                         "&:hover": {
                           bg: "muted",
                         },
