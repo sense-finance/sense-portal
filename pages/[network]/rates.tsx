@@ -288,7 +288,7 @@ export default function Rates({ overview }) {
             backgroundColor: "white",
             animation: `${fadeIn} 750ms ease`,
             borderRadius: ["0px", "0px", "0px", "roundish"],
-            width: ["100%", "100%", "100%", "auto"],
+            width: "100%",
             boxShadow: "lightPrimary",
             border: "none",
             maxWidth: "1280px",
