@@ -21,9 +21,7 @@ import { getNetwork } from "@/lib/network";
 import Icon from "@/components/Icon";
 import { getSymbolOverview } from "@/lib/api/db";
 import { getTickerTitle } from "@/lib/utils";
-import theme from "@/lib/theme";
 import useUiStore from "@/stores/ui";
-import Tooltip from "../../components/Tooltip";
 
 export default function Rates({ overview }) {
   const [ratesTableFilters, setRatesTableFilter] = useUiStore((state) => [
