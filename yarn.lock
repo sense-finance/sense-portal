@@ -10412,19 +10412,6 @@ fsevents@~2.3.1:
   languageName: node
   linkType: hard
 
-"react-tooltip@npm:^4.2.17":
-  version: 4.2.17
-  resolution: "react-tooltip@npm:4.2.17"
-  dependencies:
-    prop-types: ^15.7.2
-    uuid: ^7.0.3
-  peerDependencies:
-    react: ">=16.0.0"
-    react-dom: ">=16.0.0"
-  checksum: 286e86063ed2d4f65f803511081e76c4de55615b4c402a611a8f98964995adc94a27e95cc877c7698f7c303767c47b4d710dd8af0ab5c3ecf569ba2ebb67a06e
-  languageName: node
-  linkType: hard
-
 "react-transition-group@npm:2.9.0":
   version: 2.9.0
   resolution: "react-transition-group@npm:2.9.0"
@@ -11145,7 +11132,6 @@ resolve@^2.0.0-next.3:
     react-loading-skeleton: ^2.2.0
     react-sizeme: ^3.0.1
     react-table: ^7.7.0
-    react-tooltip: ^4.2.17
     recharts: ^2.0.6
     remark: ^12.0.0
     remark-html: ^12.0.0
@@ -12599,15 +12585,6 @@ typescript@^4.3.5:
   bin:
     uuid: ./bin/uuid
   checksum: 58de2feed61c59060b40f8203c0e4ed7fd6f99d42534a499f1741218a1dd0c129f4aa1de797bcf822c8ea5da7e4137aa3673431a96dae729047f7aca7b27866f
-  languageName: node
-  linkType: hard
-
-"uuid@npm:^7.0.3":
-  version: 7.0.3
-  resolution: "uuid@npm:7.0.3"
-  bin:
-    uuid: dist/bin/uuid
-  checksum: f5b7b5cc28accac68d5c083fd51cca64896639ebd4cca88c6cfb363801aaa83aa439c86dfc8446ea250a7a98d17afd2ad9e88d9d4958c79a412eccb93bae29de
   languageName: node
   linkType: hard
 

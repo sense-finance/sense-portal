@@ -10,7 +10,6 @@ import { curveMonotoneX } from "@visx/curve";
 import { max, extent, min } from "d3-array";
 import { scaleTime, scaleLinear } from "@visx/scale";
 import { ListboxInput, ListboxButton, ListboxPopover, ListboxList, ListboxOption } from "@reach/listbox";
-import ReactTooltip from "react-tooltip";
 import { useHotkeys } from "react-hotkeys-hook";
 import Skeleton from "react-loading-skeleton";
 import { useBreakpointIndex } from "@theme-ui/match-media";
@@ -24,6 +23,7 @@ import { getSymbolOverview } from "@/lib/api/db";
 import { getTickerTitle } from "@/lib/utils";
 import theme from "@/lib/theme";
 import useUiStore from "@/stores/ui";
+import Tooltip from "../../components/Tooltip";
 
 export default function Rates({ overview }) {
   const [ratesTableFilters, setRatesTableFilter] = useUiStore((state) => [
@@ -271,17 +271,6 @@ export default function Rates({ overview }) {
         />
       </div>
 
-      <ReactTooltip
-        place="bottom"
-        type="info"
-        effect="solid"
-        sx={{ boxShadow: "lightPrimary", opacity: "1", color: "text" }}
-        html={true}
-        textColor={theme.colors.text}
-        backgroundColor={"#fff"}
-        border={false}
-      />
-
       <Flex sx={{ my: 8, mt: [3, 8], pt: 5, zIndex: 1, justifyContent: "center" }}>
         <Card
           sx={{
@@ -306,9 +295,11 @@ export default function Rates({ overview }) {
           /> */}
 
           <Box sx={{ width: "100%", textAlign: "center", mt: 5, mb: [3, 5] }}>
-            <Heading as="h1" sx={{ fontSize: ["28px", "40px", "48px"], zIndex: 1, position: "relative" }}>
-              Explore DeFi Yields
-            </Heading>
+            <Tooltip content="Sup, I'm a Tooltip">
+              <Heading as="h1" sx={{ fontSize: ["28px", "40px", "48px"], zIndex: 1, position: "relative" }}>
+                Explore DeFi Yields
+              </Heading>
+            </Tooltip>
           </Box>
           <Box>
             <Grid

@@ -1,13 +1,18 @@
 /** @jsxImportSource theme-ui */
+import * as React from "react";
 import * as RadixTooltip from "@radix-ui/react-tooltip";
 
-export default function Tooltip(): JSX.Element {
+type TooltipProps = {
+  content: React.ReactNode;
+};
+
+export default function Tooltip({ content, children }: React.PropsWithChildren<TooltipProps>): JSX.Element {
   return (
     <RadixTooltip.Root>
-      <RadixTooltip.Trigger />
-      <RadixTooltip.Content>
+      <RadixTooltip.Trigger asChild>{children}</RadixTooltip.Trigger>
+      <RadixTooltip.Content asChild>
         <RadixTooltip.Arrow />
-        Sup. Imma tooltip
+        {content}
       </RadixTooltip.Content>
     </RadixTooltip.Root>
   );
