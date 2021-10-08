@@ -295,11 +295,9 @@ export default function Rates({ overview }) {
           /> */}
 
           <Box sx={{ width: "100%", textAlign: "center", mt: 5, mb: [3, 5] }}>
-            <Tooltip content="Sup, I'm a Tooltip">
-              <Heading as="h1" sx={{ fontSize: ["28px", "40px", "48px"], zIndex: 1, position: "relative" }}>
-                Explore DeFi Yields
-              </Heading>
-            </Tooltip>
+            <Heading as="h1" sx={{ fontSize: ["28px", "40px", "48px"], zIndex: 1, position: "relative" }}>
+              Explore DeFi Yields
+            </Heading>
           </Box>
           <Box>
             <Grid
