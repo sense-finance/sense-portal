@@ -1,5 +1,6 @@
 /** @jsxImportSource theme-ui */
-import { Box, Text, Button, Flex, Heading, Card, Grid, jsx } from "theme-ui";
+import { Box, Text, Button, Flex, Heading, Card, Grid } from "theme-ui";
+import { GetStaticPathsResult, GetStaticPropsResult, InferGetStaticPropsType } from "next";
 import Link from "next/link";
 import Head from "next/head";
 import { useEffect, useMemo } from "react";
@@ -23,7 +24,7 @@ import { getSymbolOverview } from "@/lib/api/db";
 import { getTickerTitle } from "@/lib/utils";
 import useUiStore from "@/stores/ui";
 
-export default function Rates({ overview }) {
+export default function Rates({ overview }: InferGetStaticPropsType<typeof getStaticProps>): JSX.Element {
   const [ratesTableFilters, setRatesTableFilter] = useUiStore((state) => [
     state.ratesTableFilters,
     state.setRatesTableFilter,
@@ -586,8 +587,7 @@ export default function Rates({ overview }) {
     </PrimaryLayout>
   );
 }
-
-export async function getStaticProps() {
+export async function getStaticProps(): Promise<GetStaticPropsResult<any>> {
   // TODO: parameterized page size and sort
   const overview = await getSymbolOverview();
 
@@ -605,6 +605,6 @@ export async function getStaticProps() {
   };
 }
 
-export async function getStaticPaths() {
+export async function getStaticPaths(): Promise<GetStaticPathsResult<any>> {
   return { paths: [{ params: { network: "eth-mainnet" } }], fallback: "blocking" };
 }
