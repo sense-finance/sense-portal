@@ -24,7 +24,9 @@ export default function Popover({
 }: React.PropsWithChildren<PopoverProps>): JSX.Element {
   return (
     <RadixPopover.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange} modal={modal}>
-      <RadixPopover.Trigger asChild>{children}</RadixPopover.Trigger>
+      <RadixPopover.Trigger sx={{ cursor: "pointer" }} asChild>
+        {children}
+      </RadixPopover.Trigger>
       <RadixPopover.Content
         sx={{
           borderRadius: theme.radii.small,
