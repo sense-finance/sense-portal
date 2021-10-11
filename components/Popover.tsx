@@ -1,6 +1,7 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
 import * as RadixPopover from "@radix-ui/react-popover";
+import { Close } from "theme-ui";
 import theme from "../lib/theme";
 import {
   slideDownAndFade,
@@ -56,7 +57,9 @@ export default function Popover({
             fill: theme.colors.background,
           }}
         />
-        <RadixPopover.Close aria-label="Close">{/* TODO: We need a close icon here */}X</RadixPopover.Close>
+        <RadixPopover.Close asChild aria-label="Close">
+          <Close />
+        </RadixPopover.Close>
       </RadixPopover.Content>
     </RadixPopover.Root>
   );
