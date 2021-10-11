@@ -1,5 +1,5 @@
 import * as React from "react";
-import { render, screen } from "@testing-library/react";
+import { render, screen } from "../test/test-utils";
 import userEvent from "@testing-library/user-event";
 import Tooltip from "./Tooltip";
 
@@ -10,9 +10,12 @@ describe("Tooltip", () => {
     const headingContent = "Tooltip test";
 
     render(
-      <Tooltip content={tooltipContent}>
-        <h1>{headingContent}</h1>
-      </Tooltip>
+      <div>
+        <Tooltip content={tooltipContent}>
+          <h1>{headingContent}</h1>
+        </Tooltip>
+        <h2>Hello</h2>
+      </div>
     );
 
     const heading = await screen.findByRole("heading", {
@@ -27,4 +30,10 @@ describe("Tooltip", () => {
     userEvent.unhover(screen.getByText(tooltipText));
     expect(screen.queryByText(tooltipText)).not.toBeInTheDocument();
   });
+});
+
+it("should render", () => {
+  render(<p>Haha</p>);
+
+  expect(screen.getByText("Haha")).toBeInTheDocument();
 });
