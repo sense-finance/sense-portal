@@ -10,12 +10,9 @@ describe("Tooltip", () => {
     const headingContent = "Tooltip test";
 
     render(
-      <div>
-        <Tooltip content={tooltipContent}>
-          <h1>{headingContent}</h1>
-        </Tooltip>
-        <h2>Hello</h2>
-      </div>
+      <Tooltip content={tooltipContent}>
+        <h1>{headingContent}</h1>
+      </Tooltip>
     );
 
     const heading = await screen.findByRole("heading", {
@@ -27,7 +24,8 @@ describe("Tooltip", () => {
     userEvent.hover(heading);
     // The tooltip text is rendered twice, once rendered normally, and once
     // wrapped in radix's VisuallyHiddenPrimitive for accessibility reasons: https://tinyurl.com/exxz7j6
-    expect(await screen.findByRole("tooltip")).toBeInTheDocument();
+
+    expect(await screen.findByRole("tooltip", { name: tooltipText })).toBeInTheDocument();
     expect(screen.getAllByText(tooltipText)).toHaveLength(2);
 
     userEvent.unhover(heading);
