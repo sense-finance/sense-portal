@@ -15,6 +15,7 @@ import { useHotkeys } from "react-hotkeys-hook";
 import Skeleton from "react-loading-skeleton";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import Image from "next/image";
+import { Stack } from "raam";
 
 import { fadeIn } from "@/lib/keyframes";
 import PrimaryLayout from "@/components/Layouts/Primary";
@@ -23,6 +24,8 @@ import Icon from "@/components/Icon";
 import { getSymbolOverview } from "@/lib/api/db";
 import { getTickerTitle } from "@/lib/utils";
 import useUiStore from "@/stores/ui";
+import Tooltip from "@/components/Tooltip";
+import KeyboardKey from "@/components/KeyboardKey";
 
 export default function Rates({ overview }: InferGetStaticPropsType<typeof getStaticProps>): JSX.Element {
   const [ratesTableFilters, setRatesTableFilter] = useUiStore((state) => [
@@ -542,43 +545,31 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                 <span>
                   Page <strong>{pageIndex + 1} </strong>of <strong>{pageCount}</strong>{" "}
                 </span>
-                {/* {bpi > 0 ? (
-                  <Text
-                    data-tip={`<div><strong>Shortcuts</strong><div style="display: grid;">
-                    <div>Next page 
-                    <span style="font-family: -apple-system, BlinkMacSystemFont, 'avenir next';
-                      font-size: 14px;
-                      font-weight: 500;
-                      box-shadow: 0 0 0 1px #dedede, 1px 1px 0 1px #e8e8e8;
-                      margin: 0 4px;
-                      min-width: 6px;
-                      padding-left: 4px;
-                      padding-right: 4px;
-                      padding-bottom: 2px;
-                      text-align: center;
-                      white-space: nowrap;
-                      border-radius: .25rem;">j</span>
-                    </div><div>Previous page 
-                    <span style="font-family: -apple-system, BlinkMacSystemFont, 'avenir next';
-                      font-size: 14px;
-                      font-weight: 500;
-                      box-shadow: 0 0 0 1px #dedede, 1px 1px 0 1px #e8e8e8;
-                      margin: 0 4px;
-                      min-width: 6px;
-                      padding-left: 4px;
-                      padding-right: 4px;
-                      text-align: center;
-                      white-space: nowrap;
-                      border-radius: .25rem;">k</span>
-                      </div></div></div>`}
-                    sx={{ ml: 3, zIndex: 10 }}
-                  >
-                    {" "}
-                    <Flex>
-                      <Icon name="info" size={3} sx={{ color: "text", opacity: 0.75 }} />{" "}
-                    </Flex>{" "}
-                  </Text>
-                ) : null} */}
+                {bpi > 0 ? (
+                  <Flex sx={{ ml: 2 }}>
+                    <Tooltip
+                      content={
+                        <Stack gap={2}>
+                          <strong>Shortcuts</strong>
+                          <Stack gap={1}>
+                            <div>
+                              Next page
+                              <KeyboardKey>j</KeyboardKey>
+                            </div>
+                            <div>
+                              Previous page
+                              <KeyboardKey>k</KeyboardKey>
+                            </div>
+                          </Stack>
+                        </Stack>
+                      }
+                    >
+                      <Flex>
+                        <Icon name="info" sx={{ color: "text", opacity: 0.75 }} />
+                      </Flex>
+                    </Tooltip>
+                  </Flex>
+                ) : null}
               </Flex>
             </Box>
           </Flex>
