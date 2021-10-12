@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import Tooltip from "./Tooltip";
 
 describe("Tooltip", () => {
-  it("should render on hover", async () => {
+  it("should render on hover and close when unhovered", async () => {
     const tooltipText = "Sup, I am a Tooltip";
     const tooltipContent = <p>{tooltipText}</p>;
     const headingContent = "Tooltip test";
@@ -31,10 +31,4 @@ describe("Tooltip", () => {
     userEvent.unhover(heading);
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
   });
-});
-
-it("should render", () => {
-  render(<p>Haha</p>);
-
-  expect(screen.getByText("Haha")).toBeInTheDocument();
 });
