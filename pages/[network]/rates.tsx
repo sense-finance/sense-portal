@@ -1,5 +1,6 @@
 /** @jsxImportSource theme-ui */
-import { Box, Text, Button, Flex, Heading, Card, Grid, jsx } from "theme-ui";
+import { Box, Text, Button, Flex, Heading, Card, Grid } from "theme-ui";
+import { GetStaticPathsResult, GetStaticPropsResult, InferGetStaticPropsType } from "next";
 import Link from "next/link";
 import Head from "next/head";
 import { useEffect, useMemo } from "react";
@@ -10,7 +11,6 @@ import { curveMonotoneX } from "@visx/curve";
 import { max, extent, min } from "d3-array";
 import { scaleTime, scaleLinear } from "@visx/scale";
 import { ListboxInput, ListboxButton, ListboxPopover, ListboxList, ListboxOption } from "@reach/listbox";
-import ReactTooltip from "react-tooltip";
 import { useHotkeys } from "react-hotkeys-hook";
 import Skeleton from "react-loading-skeleton";
 import { useBreakpointIndex } from "@theme-ui/match-media";
@@ -22,10 +22,9 @@ import { getNetwork } from "@/lib/network";
 import Icon from "@/components/Icon";
 import { getSymbolOverview } from "@/lib/api/db";
 import { getTickerTitle } from "@/lib/utils";
-import theme from "@/lib/theme";
 import useUiStore from "@/stores/ui";
 
-export default function Rates({ overview }) {
+export default function Rates({ overview }: InferGetStaticPropsType<typeof getStaticProps>): JSX.Element {
   const [ratesTableFilters, setRatesTableFilter] = useUiStore((state) => [
     state.ratesTableFilters,
     state.setRatesTableFilter,
@@ -270,17 +269,6 @@ export default function Rates({ overview }) {
           quality={50}
         />
       </div>
-
-      <ReactTooltip
-        place="bottom"
-        type="info"
-        effect="solid"
-        sx={{ boxShadow: "lightPrimary", opacity: "1", color: "text" }}
-        html={true}
-        textColor={theme.colors.text}
-        backgroundColor={"#fff"}
-        border={false}
-      />
 
       <Flex sx={{ my: 8, mt: [3, 8], pt: 5, zIndex: 1, justifyContent: "center" }}>
         <Card
@@ -599,8 +587,7 @@ export default function Rates({ overview }) {
     </PrimaryLayout>
   );
 }
-
-export async function getStaticProps() {
+export async function getStaticProps(): Promise<GetStaticPropsResult<any>> {
   // TODO: parameterized page size and sort
   const overview = await getSymbolOverview();
 
@@ -618,6 +605,6 @@ export async function getStaticProps() {
   };
 }
 
-export async function getStaticPaths() {
+export async function getStaticPaths(): Promise<GetStaticPathsResult<any>> {
   return { paths: [{ params: { network: "eth-mainnet" } }], fallback: "blocking" };
 }
