@@ -22,9 +22,9 @@ describe("Tooltip", () => {
     expect(heading).toBeInTheDocument();
 
     userEvent.hover(heading);
+
     // The tooltip text is rendered twice, once rendered normally, and once
     // wrapped in radix's VisuallyHiddenPrimitive for accessibility reasons: https://tinyurl.com/exxz7j6
-
     expect(await screen.findByRole("tooltip", { name: tooltipText })).toBeInTheDocument();
     expect(screen.getAllByText(tooltipText)).toHaveLength(2);
 
