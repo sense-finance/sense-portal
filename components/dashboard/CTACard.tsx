@@ -28,7 +28,7 @@ export default function CTACard({ icon, title, children, href, ...props }: Props
             px: 4,
             py: 3,
             width: "ctaCard",
-            border: "2px solid",
+            border: "0.2rem solid",
             // borderColor: darken('muted', 0.05),
             borderRadius: "medium",
             transition: "color 0.15s ease, border-color 0.15s ease",

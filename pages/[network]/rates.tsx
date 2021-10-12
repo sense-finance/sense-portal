@@ -98,7 +98,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
             return (
               <Flex sx={{ position: "relative", cursor: "pointer" }} key={value}>
                 <Text sx={{ fontWeight: "bold", position: "relative", whiteSpace: "nowrap" }}>{value}</Text>
-                <Text sx={{ fontSize: 0, position: "absolute", top: "22px", whiteSpace: "nowrap" }}>
+                <Text sx={{ fontSize: 0, position: "absolute", top: "2.2rem", whiteSpace: "nowrap" }}>
                   {title}
                 </Text>
               </Flex>
@@ -254,7 +254,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
           left: 0,
           right: 0,
           zIndex: 0,
-          height: ["500px", "500px", "500px", "500px", "600px"], // 528px
+          height: ["50.0rem", "50.0rem", "50.0rem", "50.0rem", "60.0rem"], // 52.8rem
           position: "absolute",
           ".rates-hero": {
             // borderRadius: "roundish",
@@ -275,11 +275,11 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
           sx={{
             backgroundColor: "white",
             animation: `${fadeIn} 750ms ease`,
-            borderRadius: ["0px", "0px", "0px", "roundish"],
+            borderRadius: ["0.0rem", "0.0rem", "0.0rem", "roundish"],
             width: "100%",
             boxShadow: "lightPrimary",
             border: "none",
-            maxWidth: "1280px",
+            maxWidth: "128.0rem",
             px: [2, 4, 6, 8, 9],
             py: [3, 8, 8, 8, 8],
             mx: [0, 0, 0, 8, 9],
@@ -290,11 +290,14 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
         >
           {/* <Icon
             name="telescope"
-            sx={{ mr: 3, position: "absolute", top: 16, left: 16, width: "24px", height: "auto" }}
+            sx={{ mr: 3, position: "absolute", top: 16, left: 16, width: "2.4rem", height: "auto" }}
           /> */}
 
           <Box sx={{ width: "100%", textAlign: "center", mt: 5, mb: [3, 5] }}>
-            <Heading as="h1" sx={{ fontSize: ["28px", "40px", "48px"], zIndex: 1, position: "relative" }}>
+            <Heading
+              as="h1"
+              sx={{ fontSize: ["2.8rem", "4.0rem", "4.8rem"], zIndex: 1, position: "relative" }}
+            >
               Explore DeFi Yields
             </Heading>
           </Box>
@@ -347,7 +350,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                   <ListboxButton
                     arrow={
                       <Flex>
-                        <Icon name="chevronDown" size={"12px"} sx={{ color: "text" }} />
+                        <Icon name="chevronDown" size={"1.2rem"} sx={{ color: "text" }} />
                       </Flex>
                     }
                     sx={{
@@ -385,7 +388,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                   <ListboxButton
                     arrow={
                       <Flex>
-                        <Icon name="chevronDown" size={"12px"} sx={{ color: "text" }} />
+                        <Icon name="chevronDown" size={"1.2rem"} sx={{ color: "text" }} />
                       </Flex>
                     }
                     sx={{
@@ -416,7 +419,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
             </Flex>
           </Box>
           <table {...getTableProps()} sx={{ width: "100%", borderSpacing: 0 }}>
-            <thead sx={{ borderBottom: "1px solid #E6E8EC" }}>
+            <thead sx={{ borderBottom: "0.1rem solid #E6E8EC" }}>
               {headerGroups.map((headerGroup, i) => (
                 <tr {...headerGroup.getHeaderGroupProps()} key={i}>
                   {headerGroup.headers.map((column, j) => (
@@ -440,9 +443,9 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                         <span sx={{ alignItems: "center", ml: 2 }}>
                           {column.isSorted ? (
                             column.isSortedDesc ? (
-                              <Icon name="chevronDown" size={"12px"} />
+                              <Icon name="chevronDown" size={"1.2rem"} />
                             ) : (
-                              <Icon name="chevronUp" size={"12px"} />
+                              <Icon name="chevronUp" size={"1.2rem"} />
                             )
                           ) : null}
                         </span>
@@ -516,7 +519,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                 onClick={() => previousPage()}
                 disabled={!canPreviousPage}
               >
-                <Icon name="chevronLeft" size={["16px", "12px"]} />
+                <Icon name="chevronLeft" size={["1.6rem", "1.2rem"]} />
               </Button>{" "}
               <Button
                 sx={{
@@ -534,10 +537,10 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                 onClick={() => nextPage()}
                 disabled={!canNextPage}
               >
-                <Icon name="chevronRight" size={["16px", "12px"]} />
+                <Icon name="chevronRight" size={["1.6rem", "1.2rem"]} />
               </Button>{" "}
               <Flex
-                sx={{ display: "inline-flex", alignItems: "center", color: "text", fontSize: ["18px", 2] }}
+                sx={{ display: "inline-flex", alignItems: "center", color: "text", fontSize: ["1.8rem", 2] }}
               >
                 <span>
                   Page <strong>{pageIndex + 1} </strong>of <strong>{pageCount}</strong>{" "}
@@ -547,26 +550,26 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                     data-tip={`<div><strong>Shortcuts</strong><div style="display: grid;">
                     <div>Next page 
                     <span style="font-family: -apple-system, BlinkMacSystemFont, 'avenir next';
-                      font-size: 14px;
+                      font-size: 1.4rem;
                       font-weight: 500;
-                      box-shadow: 0 0 0 1px #dedede, 1px 1px 0 1px #e8e8e8;
-                      margin: 0 4px;
-                      min-width: 6px;
-                      padding-left: 4px;
-                      padding-right: 4px;
-                      padding-bottom: 2px;
+                      box-shadow: 0 0 0 0.1rem #dedede, 0.1rem 0.1rem 0 0.1rem #e8e8e8;
+                      margin: 0 0.4rem;
+                      min-width: 0.6rem;
+                      padding-left: 0.4rem;
+                      padding-right: 0.4rem;
+                      padding-bottom: 0.2rem;
                       text-align: center;
                       white-space: nowrap;
                       border-radius: .25rem;">j</span>
                     </div><div>Previous page 
                     <span style="font-family: -apple-system, BlinkMacSystemFont, 'avenir next';
-                      font-size: 14px;
+                      font-size: 1.4rem;
                       font-weight: 500;
-                      box-shadow: 0 0 0 1px #dedede, 1px 1px 0 1px #e8e8e8;
-                      margin: 0 4px;
-                      min-width: 6px;
-                      padding-left: 4px;
-                      padding-right: 4px;
+                      box-shadow: 0 0 0 0.1rem #dedede, 0.1rem 0.1rem 0 0.1rem #e8e8e8;
+                      margin: 0 0.4rem;
+                      min-width: 0.6rem;
+                      padding-left: 0.4rem;
+                      padding-right: 0.4rem;
                       text-align: center;
                       white-space: nowrap;
                       border-radius: .25rem;">k</span>

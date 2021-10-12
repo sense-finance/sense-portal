@@ -8,7 +8,7 @@ export default function Custom404() {
   return (
     <Flex sx={{ alignItems: "center", flexDirection: "column", p: 8 }}>
       <Link href="/">
-        <Icon name="logoWithText" sx={{ width: "180px", height: "100%", cursor: "pointer", mb: 3 }} />
+        <Icon name="logoWithText" sx={{ width: "18.0rem", height: "100%", cursor: "pointer", mb: 3 }} />
       </Link>
 
       <h1>404 - Page Not Found</h1>

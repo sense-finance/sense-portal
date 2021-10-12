@@ -156,7 +156,7 @@ export default function Asset() {
       <Box sx={{ animation: `${fadeIn} 350ms ease` }}>
         <Flex
           sx={{
-            height: ["600px", "800px", "1000px", "600px"],
+            height: ["60.0rem", "80.0rem", "100.0rem", "60.0rem"],
             width: "100%",
             flexDirection: ["column", "column", "column", "row"],
           }}
@@ -212,7 +212,7 @@ export default function Asset() {
               sx={{
                 flex: "1 1 auto",
                 height: "100%",
-                mx: (theme) => (theme.space ? [`-${theme.space[3]}px`, 0] : "0px"),
+                mx: (theme) => (theme.space ? [`-${theme.space[3]}`, 0] : "0.0rem"),
               }}
             >
               <TVChartContainer
@@ -226,13 +226,13 @@ export default function Asset() {
           </Flex>
 
           {/* Divider */}
-          <div sx={{ borderLeft: "1px solid", borderColor: "text", opacity: 0.1, my: [3, 3, 3, 8] }} />
+          <div sx={{ borderLeft: "0.1rem solid", borderColor: "text", opacity: 0.1, my: [3, 3, 3, 8] }} />
 
           <Flex
             sx={{
               justifyContent: "center",
               alignItems: ["left", "center", "center", "flex-start"],
-              width: ["100%", "100%", "100%", "300px"],
+              width: ["100%", "100%", "100%", "30.0rem"],
               flexDirection: ["column", "row", "row", "column"],
               mx: [0, 0, 0, 8],
               mt: 3,
@@ -324,16 +324,16 @@ export default function Asset() {
                 px: [3, 6],
                 pb: [3, 6],
                 flexDirection: "column",
-                width: ["100%", "550px", "700px", "1000px"],
+                width: ["100%", "55.0rem", "70.0rem", "100.0rem"],
               }}
             >
               <Heading sx={{ minWidth: 7 }}>About {latestRate.protocol}</Heading>
 
               <Flex sx={{ width: "100%", mt: 6, justifyContent: "center" }}>
-                <Box sx={{ width: "684px" }}>
+                <Box sx={{ width: "68.4rem" }}>
                   {protocolMeta[latestRate.protocol].description.map((text, i) => (
                     <p key={i}>
-                      <Text sx={{ fontSize: "18px" }}>{text}</Text>
+                      <Text sx={{ fontSize: "1.8rem" }}>{text}</Text>
                     </p>
                   ))}
                   <Box>

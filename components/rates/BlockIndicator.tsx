@@ -13,8 +13,8 @@ export default function BlockIndicator({ live, latestBlock }: { live: boolean; l
           position: absolute;
           top: 50%;
           transform: translateX(-50%) translateY(-50%);
-          width: 12px;
-          height: 12px;
+          width: 1.2rem;
+          height: 1.2rem;
 
           &:before {
             content: "";
@@ -25,7 +25,7 @@ export default function BlockIndicator({ live, latestBlock }: { live: boolean; l
             box-sizing: border-box;
             margin-left: -75%;
             margin-top: -75%;
-            border-radius: 45px;
+            border-radius: 4.5rem;
             background-color: ${_live ? "#13DA9E" : "#FB2F2F"};
             animation: pulse 2.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
           }
@@ -39,7 +39,7 @@ export default function BlockIndicator({ live, latestBlock }: { live: boolean; l
             width: 100%;
             height: 100%;
             background-color: #13da9e;
-            border-radius: 50px;
+            border-radius: 5rem;
             animation: circle 2.5s cubic-bezier(0.455, 0.03, 0.515, 0.955) -0.4s infinite;
           }
 

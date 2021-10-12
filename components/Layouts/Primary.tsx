@@ -25,7 +25,7 @@ function SidebarElement({ page, title, icon }) {
       <Link href={`/${getNetwork()}${page}`}>
         <Box
           sx={{
-            p: "4px",
+            p: 1,
             cursor: "pointer",
             transition: "color 0.1s ease",
             "&:hover": { color: router?.asPath?.includes(page) ? null : "text" },
@@ -34,8 +34,8 @@ function SidebarElement({ page, title, icon }) {
           }}
         >
           <Flex sx={{ alignItems: "center" }}>
-            <Box sx={{ p: "2px", mr: "12px", alignItems: "center" }}>
-              <Icon name={icon} size={"20px"} />
+            <Box sx={{ p: "0.2rem", mr: "1.2rem", alignItems: "center" }}>
+              <Icon name={icon} size={"2.0rem"} />
             </Box>
             <span
               sx={{
@@ -43,7 +43,7 @@ function SidebarElement({ page, title, icon }) {
                 whiteSpace: "normal",
                 fontFeatureSettings: "pnum",
                 fontVariant: "proportional-nums",
-                lineHeight: "20px",
+                lineHeight: "2.0rem",
               }}
             >
               <Text sx={{ fontSize: 3 }}>{title}</Text>
@@ -97,9 +97,9 @@ export default function PrimaryLayout({
             sx={{
               position: "relative",
               ml: "auto",
-              // pl: "270px", SIDEBAR
+              // pl: "27.0rem", SIDEBAR
               minHeight: "100vh",
-              // maxWidth: "1690px",
+              // maxWidth: "169.0rem",
               // mx: 8,
             }}
           >
@@ -172,12 +172,12 @@ export default function PrimaryLayout({
             sx={{
               bottom: 0,
               justifyContent: "flex-end",
-              padding: "13px 12px 20px 20px",
+              padding: "1.3rem 1.2rem 2.0rem 2.0rem",
               position: "fixed",
               top: 0,
-              width: "270px",
+              width: "27.0rem",
               backgroundColor: "backgroundSecondary",
-              borderRight: "1px solid #e3e8ed",
+              borderRight: "0.1rem solid #e3e8ed",
             }}
           >
             <Flex sx={{ height: "100%", flexDirection: "column" }}>
@@ -215,7 +215,7 @@ export default function PrimaryLayout({
                     label: { cursor: "default !important" },
                   }}
                 >
-                  <Switch label="Viewing test data" defaultChecked sx={{ fontWeight: "2px" }} />
+                  <Switch label="Viewing test data" defaultChecked sx={{ fontWeight: "0.2rem" }} />
                 </Box>
               </Flex>
             </Flex>
