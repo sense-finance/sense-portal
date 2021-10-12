@@ -2,7 +2,6 @@
 import * as React from "react";
 import * as RadixPopover from "@radix-ui/react-popover";
 import { Close } from "theme-ui";
-import theme from "../lib/theme";
 import {
   slideDownAndFade,
   slideLeftAndFade,
@@ -30,14 +29,14 @@ export default function Popover({
       </RadixPopover.Trigger>
       <RadixPopover.Content
         sx={{
-          borderRadius: theme.radii.small,
-          padding: theme.space[3],
-          width: theme.sizes[7],
-          fontSize: theme.fontSizes[1],
-          lineHeight: theme.lineHeights.condensedUltra,
-          color: theme.colors.text,
-          backgroundColor: theme.colors.background,
-          boxShadow: theme.shadows.lightPrimary,
+          borderRadius: "small",
+          padding: 3,
+          width: 7,
+          fontSize: 1,
+          lineHeight: "condensedUltra",
+          color: "text",
+          backgroundColor: "background",
+          boxShadow: "lightPrimary",
           "@media (prefers-reduced-motion: no-preference)": {
             animationTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)",
             willChange: "transform, opacity",
@@ -54,7 +53,7 @@ export default function Popover({
         {content}
         <RadixPopover.Arrow
           sx={{
-            fill: theme.colors.background,
+            fill: "background",
           }}
         />
         <RadixPopover.Close asChild aria-label="Close">

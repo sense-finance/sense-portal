@@ -12,22 +12,6 @@ interface TooltipProps extends RadixTooltip.TooltipProps {
   content: React.ReactNode;
 }
 
-export const TooltipContent = React.forwardRef<
-  HTMLDivElement,
-  React.PropsWithChildren<RadixTooltip.TooltipContentProps>
->(
-  ({ children, ...props }, forwardedRef): JSX.Element => (
-    <RadixTooltip.Content sideOffset={5} {...props} ref={forwardedRef}>
-      {children}
-      <RadixTooltip.Arrow
-        sx={{
-          fill: "background",
-        }}
-      />
-    </RadixTooltip.Content>
-  )
-);
-
 export default function Tooltip({
   content,
   children,
@@ -39,7 +23,7 @@ export default function Tooltip({
   return (
     <RadixTooltip.Root delayDuration={100} open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       <RadixTooltip.Trigger asChild>{children}</RadixTooltip.Trigger>
-      <TooltipContent
+      <RadixTooltip.Content
         sx={{
           borderRadius: "small",
           py: 2,
@@ -63,7 +47,12 @@ export default function Tooltip({
         {...props}
       >
         {content}
-      </TooltipContent>
+        <RadixTooltip.Arrow
+          sx={{
+            fill: "background",
+          }}
+        />
+      </RadixTooltip.Content>
     </RadixTooltip.Root>
   );
 }
