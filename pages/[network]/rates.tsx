@@ -275,7 +275,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
           sx={{
             backgroundColor: "white",
             animation: `${fadeIn} 750ms ease`,
-            borderRadius: ["0.0rem", "0.0rem", "0.0rem", "roundish"],
+            borderRadius: ["0rem", "0rem", "0rem", "roundish"],
             width: "100%",
             boxShadow: "lightPrimary",
             border: "none",
