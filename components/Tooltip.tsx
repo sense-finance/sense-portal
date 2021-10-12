@@ -1,7 +1,6 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
 import * as RadixTooltip from "@radix-ui/react-tooltip";
-import theme from "../lib/theme";
 import {
   slideDownAndFade,
   slideLeftAndFade,
@@ -22,7 +21,7 @@ export const TooltipContent = React.forwardRef<
       {children}
       <RadixTooltip.Arrow
         sx={{
-          fill: theme.colors.background,
+          fill: "background",
         }}
       />
     </RadixTooltip.Content>
@@ -42,13 +41,14 @@ export default function Tooltip({
       <RadixTooltip.Trigger asChild>{children}</RadixTooltip.Trigger>
       <TooltipContent
         sx={{
-          borderRadius: theme.radii.small,
-          padding: `${theme.space[2]}px ${theme.space[3]}px`,
-          fontSize: theme.fontSizes[1],
-          lineHeight: theme.lineHeights.condensedUltra,
-          color: theme.colors.text,
-          backgroundColor: theme.colors.background,
-          boxShadow: theme.shadows.lightPrimary,
+          borderRadius: "small",
+          py: 2,
+          px: 3,
+          fontSize: 1,
+          lineHeight: "condensedUltra",
+          color: "text",
+          backgroundColor: "background",
+          boxShadow: "lightPrimary",
           "@media (prefers-reduced-motion: no-preference)": {
             animationTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)",
             willChange: "transform, opacity",
