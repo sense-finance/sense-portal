@@ -13,10 +13,10 @@ export const fadeIn = keyframes`
 export const slideUp = keyframes`
   0%   { 
     opacity: .5; 
-    -webkit-transform: translateY(75px);
-    -moz-transform: translateY(75px);
-    -o-transform: translateY(75px);
-    transform:  translateY(75px);
+    -webkit-transform: translateY(7.5rem);
+    -moz-transform: translateY(7.5rem);
+    -o-transform: translateY(7.5rem);
+    transform:  translateY(7.5rem);
   }
   100% { 
     opacity: 0.75; 
