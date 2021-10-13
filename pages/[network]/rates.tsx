@@ -567,9 +567,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                         </Stack>
                       }
                     >
-                      <Flex>
-                        <Icon name="info" sx={{ color: "text", opacity: 0.75 }} />
-                      </Flex>
+                      <Icon name="info" sx={{ mb: "0.2rem", color: "text", opacity: 0.75 }} />
                     </Tooltip>
                   </Flex>
                 ) : null}
