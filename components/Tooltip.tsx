@@ -3,7 +3,9 @@ import * as React from "react";
 import * as RadixTooltip from "@radix-ui/react-tooltip";
 import { slideDownAndFade, slideLeftAndFade, slideRightAndFade, slideUpAndFade } from "../lib/keyframes";
 
-interface TooltipProps extends RadixTooltip.TooltipProps {
+type RootAndContentProps = RadixTooltip.TooltipProps & RadixTooltip.TooltipContentProps;
+
+interface TooltipProps extends RootAndContentProps {
   content: React.ReactNode;
 }
 
@@ -13,16 +15,23 @@ export default function Tooltip({
   open,
   defaultOpen,
   onOpenChange,
+  delayDuration = 700,
+  skipDelayDuration = 300,
   ...props
 }: React.PropsWithChildren<TooltipProps>): JSX.Element {
   return (
-    <RadixTooltip.Root delayDuration={100} open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
+    <RadixTooltip.Root
+      delayDuration={delayDuration}
+      open={open}
+      defaultOpen={defaultOpen}
+      onOpenChange={onOpenChange}
+      skipDelayDuration={skipDelayDuration}
+    >
       <RadixTooltip.Trigger asChild>{children}</RadixTooltip.Trigger>
       <RadixTooltip.Content
         sx={{
           borderRadius: "small",
-          py: 2,
-          px: 3,
+          p: 3,
           fontSize: 1,
           lineHeight: "condensedUltra",
           color: "text",

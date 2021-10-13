@@ -551,8 +551,11 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                 {bpi > 0 ? (
                   <Flex sx={{ ml: 2 }}>
                     <Tooltip
+                      delayDuration={100}
+                      sideOffset={8}
                       sx={{
                         width: "18rem",
+                        borderRadius: "medium",
                       }}
                       content={
                         <Stack gap={3}>
