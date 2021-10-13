@@ -64,7 +64,7 @@
 //   );
 //   return (
 //     <Flex sx={{ alignItems: "center" }}>
-//       <svg ref={ref as any} sx={{ height: "50px" }}>
+//       <svg ref={ref as any} sx={{ height: "5.0rem" }}>
 //         <g className="plot-area" />
 //       </svg>
 //     </Flex>

@@ -113,11 +113,11 @@ export default function FAQ() {
         <title>FAQ</title>
       </Head>
       <Flex sx={{ width: "100%", justifyContent: "center" }}>
-        <div sx={{ width: ["100%", "684px"], px: [5, 5, 0] }}>
+        <div sx={{ width: ["100%", "68.4rem"], px: [5, 5, 0] }}>
           <h1 sx={{ fontWeight: 300, fontFamily: "heading", mb: 5 }}>Frequently Asked Questions</h1>
           <Grid>
             {qas.map((qa, i) => (
-              <Flex sx={{ flexDirection: "column", lineHeight: "12px", mb: 3 }} key={i}>
+              <Flex sx={{ flexDirection: "column", lineHeight: "1.2rem", mb: 3 }} key={i}>
                 <Text as="h4" sx={{ fontSize: 4 }}>
                   {qa.question}
                 </Text>

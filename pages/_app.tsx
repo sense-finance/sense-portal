@@ -50,7 +50,13 @@ export default function App({ Component, pageProps }: AppProps) {
               textRendering: "optimizeLegibility",
               boxSizing: "border-box",
             },
+            html: {
+              /* 10px */
+              fontSize: "62.5%",
+            },
             body: {
+              /* 16px */
+              fontSize: "1.6rem",
               margin: 0,
             },
             img: {

@@ -27,7 +27,7 @@ const NetworkAlertModal = ({
           sx={
             bpi === 0
               ? { variant: "dialog.mobile", animation: `${slideUp} 350ms ease` }
-              : { variant: "dialog.desktop", animation: `${fadeIn} 350ms ease`, width: "450px" }
+              : { variant: "dialog.desktop", animation: `${fadeIn} 350ms ease`, width: "45.0rem" }
           }
         >
           <Flex sx={{ flexDirection: "column", alignItems: "center", mb: 3 }}>
@@ -35,7 +35,7 @@ const NetworkAlertModal = ({
               <Text variant="microHeading" sx={{ alignItems: "center" }}>
                 Warning
               </Text>
-              <Icon name="warning" sx={{ ml: 3, width: "23px", height: "23px" }} />
+              <Icon name="warning" sx={{ ml: 3, width: "2.3rem", height: "2.3rem" }} />
             </Flex>
 
             <Text sx={{ mt: 3 }}>
@@ -59,7 +59,7 @@ const NetworkAlertModal = ({
           sx={
             bpi === 0
               ? { variant: "dialog.mobile", animation: `${slideUp} 350ms ease` }
-              : { variant: "dialog.desktop", animation: `${fadeIn} 350ms ease`, width: "450px" }
+              : { variant: "dialog.desktop", animation: `${fadeIn} 350ms ease`, width: "45.0rem" }
           }
         >
           <Flex sx={{ flexDirection: "column", alignItems: "center", mb: 3 }}>
@@ -67,7 +67,7 @@ const NetworkAlertModal = ({
               <Text variant="microHeading" sx={{ alignItems: "center" }}>
                 Warning
               </Text>
-              <Icon name="warning" sx={{ ml: 3, width: "23px", height: "23px" }} />
+              <Icon name="warning" sx={{ ml: 3, width: "2.3rem", height: "2.3rem" }} />
             </Flex>
 
             <Text sx={{ mt: 3 }}>

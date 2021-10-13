@@ -27,7 +27,7 @@ html.theme-dark .group-wWM3zP_M {
 /* Also adjust the padding for the same element */
 
 .group-wWM3zP_M {
-    margin-left: 0px;
+    margin-left: 0rem;
 }
 
 /* Remove border around the Indicators button */
@@ -40,13 +40,13 @@ html.theme-dark .group-wWM3zP_M {
 
 .layout__area--center,
 .layout__area--top {
-    transform: translateX(-4px);
+    transform: translateX(-0.4rem);
 }
 
-/* When we set `--tv-color-platform-background` to black it removes the 1px grey line between the top toolbar and the chart */
+/* When we set `--tv-color-platform-background` to black it removes the 0.1rem grey line between the top toolbar and the chart */
 
 .toolbar-2n2cwgp5 {
-    border-bottom: 0.1px rgba(117, 134, 150, .6) solid;
+    border-bottom: 0.01rem rgba(117, 134, 150, .6) solid;
 }
 
 
@@ -60,7 +60,7 @@ html.theme-dark .group-wWM3zP_M {
 }
 
 .valueValue-3kA0oJs5 {
-    font-size: 18px;
+    font-size: 1.8rem;
 }
 
 .chart-markup-table > tr:nth-of-type(1) .valueValue-3kA0oJs5::after {
@@ -73,7 +73,7 @@ html.theme-dark .group-wWM3zP_M {
 }
 
 .titleWrapper-1Zs2rjQ6 {
-    font-size: 16px;
+    font-size: 1.6rem;
 }
 
 
