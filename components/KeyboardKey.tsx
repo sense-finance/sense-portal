@@ -8,15 +8,14 @@ export default function KeyboardKey({
     <span
       sx={{
         display: "inline-block",
-        fontFamily: "-apple-system, BlinkMacSystemFont, 'avenir next'",
+        fontFamily: "mono",
         boxShadow: "keyboardKey",
         mx: 1,
         width: 3,
         px: 1,
-        py: "0.2rem",
+        py: "0.3rem",
         textAlign: "center",
         whiteSpace: "nowrap",
-        fontWeight: "bold",
         borderRadius: "xs",
       }}
       {...props}

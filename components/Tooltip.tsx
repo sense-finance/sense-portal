@@ -27,7 +27,7 @@ export default function Tooltip({
           lineHeight: "condensedUltra",
           color: "text",
           backgroundColor: "background",
-          boxShadow: "lightPrimary",
+          boxShadow: "primary",
           "@media (prefers-reduced-motion: no-preference)": {
             animationTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)",
             willChange: "transform, opacity",

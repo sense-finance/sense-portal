@@ -551,18 +551,21 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                 {bpi > 0 ? (
                   <Flex sx={{ ml: 2 }}>
                     <Tooltip
+                      sx={{
+                        width: "18rem",
+                      }}
                       content={
-                        <Stack gap={2}>
-                          <strong>Shortcuts</strong>
-                          <Stack gap={1}>
-                            <div>
+                        <Stack gap={3}>
+                          <strong sx={{ fontSize: 2 }}>Shortcuts</strong>
+                          <Stack gap={2}>
+                            <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
                               Next page
                               <KeyboardKey>j</KeyboardKey>
-                            </div>
-                            <div>
+                            </Flex>
+                            <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
                               Previous page
                               <KeyboardKey>k</KeyboardKey>
-                            </div>
+                            </Flex>
                           </Stack>
                         </Stack>
                       }
