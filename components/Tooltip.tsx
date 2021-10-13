@@ -15,7 +15,7 @@ export default function Tooltip({
   open,
   defaultOpen,
   onOpenChange,
-  delayDuration = 700,
+  delayDuration = 100,
   skipDelayDuration = 300,
   ...props
 }: React.PropsWithChildren<TooltipProps>): JSX.Element {
@@ -29,6 +29,7 @@ export default function Tooltip({
     >
       <RadixTooltip.Trigger asChild>{children}</RadixTooltip.Trigger>
       <RadixTooltip.Content
+        sideOffset={8}
         sx={{
           borderRadius: "small",
           p: 3,
