@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { Box, Text, Button, Flex, Heading, Card, Grid } from "theme-ui";
+import { Box, Text, Button, Flex, Heading, Card, Grid, Divider } from "theme-ui";
 import { GetStaticPathsResult, GetStaticPropsResult, InferGetStaticPropsType } from "next";
 import Link from "next/link";
 import Head from "next/head";
@@ -15,6 +15,7 @@ import { useHotkeys } from "react-hotkeys-hook";
 import Skeleton from "react-loading-skeleton";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import Image from "next/image";
+import { Stack } from "raam";
 
 import { fadeIn } from "@/lib/keyframes";
 import PrimaryLayout from "@/components/Layouts/Primary";
@@ -23,6 +24,8 @@ import Icon from "@/components/Icon";
 import { getSymbolOverview } from "@/lib/api/db";
 import { getTickerTitle } from "@/lib/utils";
 import useUiStore from "@/stores/ui";
+import Tooltip from "@/components/Tooltip";
+import KeyboardKey from "@/components/KeyboardKey";
 
 export default function Rates({ overview }: InferGetStaticPropsType<typeof getStaticProps>): JSX.Element {
   const [ratesTableFilters, setRatesTableFilter] = useUiStore((state) => [
@@ -545,43 +548,33 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                 <span>
                   Page <strong>{pageIndex + 1} </strong>of <strong>{pageCount}</strong>{" "}
                 </span>
-                {/* {bpi > 0 ? (
-                  <Text
-                    data-tip={`<div><strong>Shortcuts</strong><div style="display: grid;">
-                    <div>Next page 
-                    <span style="font-family: -apple-system, BlinkMacSystemFont, 'avenir next';
-                      font-size: 1.4rem;
-                      font-weight: 500;
-                      box-shadow: 0 0 0 0.1rem #dedede, 0.1rem 0.1rem 0 0.1rem #e8e8e8;
-                      margin: 0 0.4rem;
-                      min-width: 0.6rem;
-                      padding-left: 0.4rem;
-                      padding-right: 0.4rem;
-                      padding-bottom: 0.2rem;
-                      text-align: center;
-                      white-space: nowrap;
-                      border-radius: .25rem;">j</span>
-                    </div><div>Previous page 
-                    <span style="font-family: -apple-system, BlinkMacSystemFont, 'avenir next';
-                      font-size: 1.4rem;
-                      font-weight: 500;
-                      box-shadow: 0 0 0 0.1rem #dedede, 0.1rem 0.1rem 0 0.1rem #e8e8e8;
-                      margin: 0 0.4rem;
-                      min-width: 0.6rem;
-                      padding-left: 0.4rem;
-                      padding-right: 0.4rem;
-                      text-align: center;
-                      white-space: nowrap;
-                      border-radius: .25rem;">k</span>
-                      </div></div></div>`}
-                    sx={{ ml: 3, zIndex: 10 }}
-                  >
-                    {" "}
-                    <Flex>
-                      <Icon name="info" size={3} sx={{ color: "text", opacity: 0.75 }} />{" "}
-                    </Flex>{" "}
-                  </Text>
-                ) : null} */}
+                {bpi > 0 ? (
+                  <Flex sx={{ ml: 2 }}>
+                    <Tooltip
+                      sx={{
+                        width: "18rem",
+                        borderRadius: "medium",
+                      }}
+                      content={
+                        <Stack gap={2}>
+                          <strong sx={{ fontSize: 2 }}>Shortcuts</strong>
+                          <Stack gap={2}>
+                            <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
+                              Next page
+                              <KeyboardKey>j</KeyboardKey>
+                            </Flex>
+                            <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
+                              Previous page
+                              <KeyboardKey>k</KeyboardKey>
+                            </Flex>
+                          </Stack>
+                        </Stack>
+                      }
+                    >
+                      <Icon name="info" sx={{ mb: "0.2rem", color: "text", opacity: 0.75 }} />
+                    </Tooltip>
+                  </Flex>
+                ) : null}
               </Flex>
             </Box>
           </Flex>
