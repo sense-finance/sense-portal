@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { Box, Text, Button, Flex, Heading, Card, Grid } from "theme-ui";
+import { Box, Text, Button, Flex, Heading, Card, Grid, Divider } from "theme-ui";
 import { GetStaticPathsResult, GetStaticPropsResult, InferGetStaticPropsType } from "next";
 import Link from "next/link";
 import Head from "next/head";
@@ -558,7 +558,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                         borderRadius: "medium",
                       }}
                       content={
-                        <Stack gap={3}>
+                        <Stack gap={2}>
                           <strong sx={{ fontSize: 2 }}>Shortcuts</strong>
                           <Stack gap={2}>
                             <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
