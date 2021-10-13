@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
-import { Box, Flex, Heading, Card, Text, Button, jsx } from "theme-ui";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Box, Flex, Heading, Text, Button } from "theme-ui";
+import * as React from "react";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import useSwr from "swr";
@@ -28,7 +28,7 @@ const TVChartContainer = dynamic(() => import("@/components/rates/Chart/TVChart"
   ssr: false,
 });
 
-export default function Asset() {
+export default function Asset(): JSX.Element | null {
   const {
     query: { ticker },
   } = useRouter();
@@ -47,7 +47,7 @@ export default function Asset() {
     { refreshInterval: 1000 }
   );
 
-  const [monthAgo, now] = useMemo(
+  const [monthAgo, now] = React.useMemo(
     () => [dayjs().subtract(1, "months").toISOString(), dayjs().toISOString()],
     []
   );
@@ -66,7 +66,7 @@ export default function Asset() {
       : null
   );
 
-  useEffect(() => {
+  React.useEffect(() => {
     if (
       lastMonthDaily &&
       Object.prototype.hasOwnProperty.call(lastMonthDaily, "error") &&
@@ -76,7 +76,7 @@ export default function Asset() {
     }
   }, [lastMonthDaily]);
 
-  const [avg7D, avg30D] = useMemo(() => {
+  const [avg7D, avg30D] = React.useMemo(() => {
     if (lastMonthDaily !== undefined && Array.isArray(lastMonthDaily)) {
       const last7 = lastMonthDaily.slice(-7);
       const avg7D = round(last7.reduce((acc, [_, value]) => value + acc, 0) / 7, 2);
@@ -94,9 +94,9 @@ export default function Asset() {
 
   // Share a chart subscription object between this wrapper and the internals.
   // The wrapper will push data from subscriptions while the chart internals subscribe to it.
-  const chartSubRef = useMemo(() => new ChartSubscriptions(), []);
+  const chartSubRef = React.useMemo(() => new ChartSubscriptions(), []);
 
-  useEffect(() => {
+  React.useEffect(() => {
     if (latestRate && latestRate.earn !== null) {
       const rateTick: [string, number] = [latestRate.timestamp, latestRate.earn];
       chartSubRef.newRateTick(rateTick);
@@ -105,7 +105,7 @@ export default function Asset() {
     }
   }, [latestRate, chartSubRef]);
 
-  const exportRates = useCallback(
+  const exportRates = React.useCallback(
     (type: "JSON" | "CSV") => {
       fetchJson(
         stringifyUrl({
@@ -136,9 +136,9 @@ export default function Asset() {
     [ticker]
   );
 
-  const [timeframe, setTimeframe] = useState<typeof timeframes[number]["text"]>("7d");
+  const [timeframe, setTimeframe] = React.useState<typeof timeframes[number]["text"]>("7d");
 
-  // const [compareList, setCompareList] = useState<string[]>([]);
+  // const [compareList, setCompareList] = React.useState<string[]>([]);
   // const { data, error } = useSwr(`/api/hourly/${asset}?network=${getNetwork()}`);
   // const { data: d } = useSWRList(
   //   compareList.map((ticker) => `/api/hourly/${ticker}?network=${getNetwork()}`),
