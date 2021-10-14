@@ -59,6 +59,13 @@ function CardRow({ title, value, ...props }: CardRowProps): JSX.Element {
   );
 }
 
+const cardRows = [
+  { title: "Implied rate", value: "10%" },
+  { title: "Sell for", value: "-9.50%" },
+  { title: "Maturity", value: "Oct 1st" },
+  { title: "Balance", value: "$9,435.20", sx: { pt: 5, fontSize: 4 } },
+];
+
 function PositionCard({ position }: PositionCardProps): JSX.Element {
   return (
     <Flex
@@ -98,10 +105,9 @@ function PositionCard({ position }: PositionCardProps): JSX.Element {
 
       <Symbol symbol={position.symbol} />
 
-      <CardRow title="Implied rate" value="10%" />
-      <CardRow title="Sell for" value="-9.50%" />
-      <CardRow title="Maturity" value="Oct 1st" />
-      <CardRow title="Balance" value="$9,435.20" sx={{ pt: 5, fontSize: 4 }} />
+      {cardRows.map((row) => (
+        <CardRow key={row.title} {...row} />
+      ))}
 
       <Flex sx={{ pt: 5, justifyContent: "center" }}>
         <Button
