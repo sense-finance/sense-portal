@@ -1,16 +1,35 @@
 /** @jsxImportSource theme-ui */
 import { Box, Button, Flex, Grid, Heading, Paragraph, Text, ThemeUIStyleObject } from "theme-ui";
 import Head from "next/head";
+import Image from "next/image";
 
 import PrimaryLayout from "@/components/Layouts/Primary";
 
 import { fadeIn } from "@/lib/keyframes";
 
-function Symbols(): JSX.Element {
+const dummyPositions: Array<Position> = [
+  { id: 1, name: "cDai Zeros", symbol: "dai", underlying: "dai" },
+  { id: 2, name: "cDai Zeros", symbol: "usdc", underlying: "dai" },
+  { id: 3, name: "cDai Zeros", symbol: "wbtc", underlying: "dai" },
+  { id: 4, name: "cDai Zeros", symbol: "eth", underlying: "dai" },
+];
+
+type SymbolProps = {
+  symbol: string;
+  sx?: ThemeUIStyleObject;
+};
+
+function Symbol({ symbol, ...props }: SymbolProps): JSX.Element {
   return (
-    <div>
-      <p>Symbols</p>
-    </div>
+    <Flex sx={{ py: 5, justifyContent: "center", alignItems: "center" }}>
+      <Image
+        src={`/images/currency/${symbol}.svg`}
+        alt={`${symbol} token`}
+        width={90}
+        height={90}
+        {...props}
+      />
+    </Flex>
   );
 }
 
@@ -61,7 +80,7 @@ function PositionCard({ position }: PositionCardProps): JSX.Element {
         >
           {position.name}
         </h5>
-        <div
+        <span
           sx={{
             py: "0.2rem",
             px: "0.8rem",
@@ -74,15 +93,15 @@ function PositionCard({ position }: PositionCardProps): JSX.Element {
           }}
         >
           +0.79%
-        </div>
+        </span>
       </Flex>
 
-      <Symbols />
+      <Symbol symbol={position.symbol} />
 
       <CardRow title="Implied rate" value="10%" />
       <CardRow title="Sell for" value="-9.50%" />
       <CardRow title="Maturity" value="Oct 1st" />
-      <CardRow title="Balance" value="9,435.20" sx={{ pt: 5, fontSize: 4 }} />
+      <CardRow title="Balance" value="$9,435.20" sx={{ pt: 5, fontSize: 4 }} />
 
       <Flex sx={{ pt: 5, justifyContent: "center" }}>
         <Button
@@ -105,13 +124,6 @@ function PositionCard({ position }: PositionCardProps): JSX.Element {
     </Flex>
   );
 }
-
-const dummyPositions: Array<Position> = [
-  { id: 1, name: "cDai Zeros", symbol: "cdai", underlying: "dai" },
-  { id: 2, name: "cDai Zeros", symbol: "cdai", underlying: "dai" },
-  { id: 3, name: "cDai Zeros", symbol: "cdai", underlying: "dai" },
-  { id: 4, name: "cDai Zeros", symbol: "cdai", underlying: "dai" },
-];
 
 function Positions(): JSX.Element {
   return (
