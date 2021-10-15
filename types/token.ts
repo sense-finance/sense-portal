@@ -1,12 +1,7 @@
 export type Token = {
   name: string;
-  balance: string;
-};
-
-export type StrippedToken = Token & {
-  impliedRate: number;
-  maturity: Date;
-  profit: number;
+  balance: number;
+  symbol: unknown;
 };
 
 export type Target = Token & {
@@ -17,12 +12,18 @@ export type SToken = Token & {
   apy: number;
 };
 
+export type StrippedToken = Token & {
+  impliedRate: number;
+  maturity: Date;
+  profit: number;
+};
+
 export type Zero = StrippedToken & {
   fixedRate: number;
 };
 
 export type Claim = StrippedToken & {
-  interesAccrued: number;
+  accruedInterest: number;
 };
 
-export type PositionKind = Target | SToken | Zero | Claim;
+export type TokenKind = Target | SToken | Zero | Claim;

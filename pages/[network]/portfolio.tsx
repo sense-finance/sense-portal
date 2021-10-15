@@ -4,9 +4,11 @@ import Head from "next/head";
 import Image from "next/image";
 
 import PrimaryLayout from "@/components/Layouts/Primary";
+import { Claim, SToken, Target, TokenKind, Zero } from "../../types/token";
+import dayjs from "dayjs";
 
 type SymbolProps = {
-  symbol: string;
+  symbol: unknown;
   sx?: ThemeUIStyleObject;
 };
 
@@ -25,14 +27,14 @@ function Symbol({ symbol, ...props }: SymbolProps): JSX.Element {
 }
 
 type Position = {
-  id: number;
-  name: string;
-  symbol: string;
-  underlying: string;
+  target: Target;
+  sToken?: SToken;
+  zeros?: Zero;
+  claims?: Claim;
 };
 
-type PositionCardProps = {
-  position: Position;
+type TokenCardProps = {
+  token: TokenKind;
 };
 
 type CardRowProps = {
@@ -57,7 +59,7 @@ const cardRows = [
   { title: "Balance", value: "$9,435.20", sx: { pt: 5, fontSize: 4 } },
 ];
 
-function PositionCard({ position }: PositionCardProps): JSX.Element {
+function TokenCard({ token }: TokenCardProps): JSX.Element {
   return (
     <Flex
       sx={{
@@ -80,11 +82,11 @@ function PositionCard({ position }: PositionCardProps): JSX.Element {
             my: 0,
           }}
         >
-          {position.name}
+          {token.name}
         </h5>
       </Flex>
 
-      <Symbol symbol={position.symbol} />
+      <Symbol symbol={token.symbol} />
 
       {cardRows.map((row) => (
         <CardRow key={row.title} {...row} />
@@ -117,14 +119,28 @@ function PositionCard({ position }: PositionCardProps): JSX.Element {
 }
 
 const dummyPositions: Array<Position> = [
-  { id: 1, name: "cDai Zeros", symbol: "dai", underlying: "dai" },
-  { id: 2, name: "cDai Zeros", symbol: "usdc", underlying: "dai" },
-  { id: 3, name: "cDai Zeros", symbol: "wbtc", underlying: "dai" },
-  { id: 4, name: "cDai Zeros", symbol: "eth", underlying: "dai" },
-  { id: 5, name: "cDai Zeros", symbol: "dai", underlying: "dai" },
-  { id: 6, name: "cDai Zeros", symbol: "usdc", underlying: "dai" },
-  { id: 7, name: "cDai Zeros", symbol: "wbtc", underlying: "dai" },
-  { id: 8, name: "cDai Zeros", symbol: "eth", underlying: "dai" },
+  {
+    target: { name: "cDai", balance: 32000.1, symbol: "cDai", apy: 6 },
+    sToken: { name: "scDai", balance: 22213.2, symbol: "scDai", apy: 7 },
+    zeros: {
+      name: "cDai Zeros",
+      balance: 9345.2,
+      symbol: "cDai-z",
+      impliedRate: 10,
+      fixedRate: 7,
+      maturity: dayjs().month(9).date(1).year(2021).toDate(),
+      profit: -9.5,
+    },
+    claims: {
+      name: "cDai Claims",
+      balance: 12114.33,
+      symbol: "cDai-c",
+      impliedRate: 10,
+      accruedInterest: 3,
+      maturity: dayjs().month(9).date(1).year(2021).toDate(),
+      profit: 4.2,
+    },
+  },
 ];
 
 function Positions(): JSX.Element {
@@ -142,7 +158,12 @@ function Positions(): JSX.Element {
         sx={{ pt: ["4rem", "7rem"], px: [0, "2rem", "4rem", "6rem"] }}
       >
         {dummyPositions.map((position) => (
-          <PositionCard key={position.id} position={position} />
+          <>
+            <TokenCard key={position.target.name} token={position.target} />
+            {position.sToken && <TokenCard key={position.sToken.name} token={position.sToken} />}
+            {position.zeros && <TokenCard key={position.zeros.name} token={position.zeros} />}
+            {position.claims && <TokenCard key={position.claims.name} token={position.claims} />}
+          </>
         ))}
       </Grid>
     </Box>
