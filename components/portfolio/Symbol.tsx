@@ -22,7 +22,7 @@ export default function Symbol({
   return (
     <Flex
       sx={{
-        py: 5,
+        pt: 5,
         justifyContent: "center",
         alignItems: "center",
       }}
