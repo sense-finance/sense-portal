@@ -1,7 +1,7 @@
 export type Token = {
   name: string;
   balance: number;
-  symbol: unknown;
+  symbol: string;
 };
 
 export type Target = Token & {
