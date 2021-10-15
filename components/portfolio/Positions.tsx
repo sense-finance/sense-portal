@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { Box, Button, Flex, Grid, Heading, Text, ThemeUIStyleObject } from "theme-ui";
+import { Box, Button, ButtonProps, Flex, Grid, Heading, Text, ThemeUIStyleObject } from "theme-ui";
 
 import Symbol from "@/components/portfolio/Symbol";
 import { Claim, SToken, Target, TokenKind, Zero } from "../../types/token";
@@ -28,11 +28,38 @@ function CardRow({ title, value, ...props }: CardRowProps): JSX.Element {
   );
 }
 
+function TokenCTA({ children, ...props }: ButtonProps): JSX.Element {
+  return (
+    <Button
+      sx={{
+        width: "fit-content",
+        backgroundColor: "transparent",
+        py: "1.2rem",
+        px: 3,
+        fontFamily: "body",
+        fontSize: 1,
+        lineHeight: "1.6rem",
+        borderRadius: "round",
+        border: `2px solid #E6E8EC`,
+        color: "text",
+        "&:hover": {
+          border: "2px solid #45A6FF",
+          color: "primary",
+        },
+      }}
+      {...props}
+    >
+      {children}
+    </Button>
+  );
+}
+
 type TokenCardProps = {
   token: TokenKind;
+  button: JSX.Element;
 };
 
-function TokenCard({ token, children }: React.PropsWithChildren<TokenCardProps>): JSX.Element {
+function TokenCard({ token, children, button }: React.PropsWithChildren<TokenCardProps>): JSX.Element {
   return (
     <Box>
       <Flex
@@ -60,28 +87,7 @@ function TokenCard({ token, children }: React.PropsWithChildren<TokenCardProps>)
 
         {children}
 
-        <Flex sx={{ pt: 5, justifyContent: "center" }}>
-          <Button
-            sx={{
-              width: "fit-content",
-              backgroundColor: "transparent",
-              py: "1.2rem",
-              px: 3,
-              fontFamily: "body",
-              fontSize: 1,
-              lineHeight: "1.6rem",
-              borderRadius: "round",
-              border: `2px solid #E6E8EC`,
-              color: "text",
-              "&:hover": {
-                border: "2px solid #45A6FF",
-                color: "primary",
-              },
-            }}
-          >
-            Supercharge
-          </Button>
-        </Flex>
+        <Flex sx={{ pt: 5, justifyContent: "center" }}>{button}</Flex>
       </Flex>
     </Box>
   );
@@ -147,13 +153,13 @@ function EmptyCard({ name }: { name: string }) {
 function PositionRow({ position }): JSX.Element {
   return (
     <>
-      <TokenCard token={position.target}>
+      <TokenCard token={position.target} button={<TokenCTA>Supercharge</TokenCTA>}>
         <Symbol symbol="cDai" primary="dai" accent="comp" />
         <CardRow title="Current APY" value={`${position.target.apy}%`} />
         <CardRow title="Balance" value={moneyStr(position.target.balance)} sx={{ pt: 5, fontSize: 4 }} />
       </TokenCard>
       {position.sToken ? (
-        <TokenCard token={position.sToken}>
+        <TokenCard token={position.sToken} button={<TokenCTA>Withdraw</TokenCTA>}>
           <Symbol symbol="scDai" primary="dai" accent="comp" secondaryAccent="sense" />
           <CardRow title="Current APY" value={`${position.sToken.apy}%`} />
           <CardRow title="Balance" value={moneyStr(position.sToken.balance)} sx={{ pt: 5, fontSize: 4 }} />
@@ -162,7 +168,7 @@ function PositionRow({ position }): JSX.Element {
         <EmptyCard name="sTokens" />
       )}
       {position.zeros ? (
-        <TokenCard token={position.zeros}>
+        <TokenCard token={position.zeros} button={<TokenCTA>Lend</TokenCTA>}>
           <Symbol symbol="cDai Zeros" primary="dai" accent="comp" secondary="zeros" />
           <CardRow title="Current Implied Rate" value={`${position.zeros.impliedRate}%`} />
           <CardRow title="Sell for" value={`${position.zeros.profit}% profit`} />
@@ -174,7 +180,7 @@ function PositionRow({ position }): JSX.Element {
         <EmptyCard name="Zeros" />
       )}
       {position.claims ? (
-        <TokenCard token={position.claims}>
+        <TokenCard token={position.claims} button={<TokenCTA>Recycle</TokenCTA>}>
           <Symbol symbol="cDai Zeros" primary="dai" accent="comp" secondary="claims" />
           <CardRow title="Current Implied Rate" value={`${position.claims.impliedRate}%`} />
           <CardRow title="Sell for" value={`${position.claims.profit}% profit`} />
