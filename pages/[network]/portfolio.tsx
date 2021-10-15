@@ -5,15 +5,6 @@ import Image from "next/image";
 
 import PrimaryLayout from "@/components/Layouts/Primary";
 
-import { fadeIn } from "@/lib/keyframes";
-
-const dummyPositions: Array<Position> = [
-  { id: 1, name: "cDai Zeros", symbol: "dai", underlying: "dai" },
-  { id: 2, name: "cDai Zeros", symbol: "usdc", underlying: "dai" },
-  { id: 3, name: "cDai Zeros", symbol: "wbtc", underlying: "dai" },
-  { id: 4, name: "cDai Zeros", symbol: "eth", underlying: "dai" },
-];
-
 type SymbolProps = {
   symbol: string;
   sx?: ThemeUIStyleObject;
@@ -73,12 +64,16 @@ function PositionCard({ position }: PositionCardProps): JSX.Element {
         flexDirection: "column",
         py: 4,
         px: 5,
-        backgroundColor: "white",
         fontFamily: "body",
         borderRadius: "small",
+
+        "&:hover": {
+          backgroundColor: "white",
+          boxShadow: "lightPrimary",
+        },
       }}
     >
-      <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
+      <Flex sx={{ justifyContent: "center" }}>
         <h5
           sx={{
             fontSize: 4,
@@ -87,20 +82,6 @@ function PositionCard({ position }: PositionCardProps): JSX.Element {
         >
           {position.name}
         </h5>
-        <span
-          sx={{
-            py: "0.2rem",
-            px: "0.8rem",
-            fontSize: 0,
-            fontWeight: "bold",
-            lineHeight: "2rem",
-            backgroundColor: Math.random() < 0.5 ? "red" : "green",
-            borderRadius: "round",
-            color: "whiteText",
-          }}
-        >
-          +0.79%
-        </span>
       </Flex>
 
       <Symbol symbol={position.symbol} />
@@ -113,15 +94,19 @@ function PositionCard({ position }: PositionCardProps): JSX.Element {
         <Button
           sx={{
             width: "fit-content",
-            backgroundColor: "background",
+            backgroundColor: "transparent",
             py: "1.2rem",
             px: 3,
             fontFamily: "body",
             fontSize: 1,
             lineHeight: "1.6rem",
             borderRadius: "round",
-            border: "2px solid #45A6FF",
-            color: "primary",
+            border: `2px solid #E6E8EC`,
+            color: "text",
+            "&:hover": {
+              border: "2px solid #45A6FF",
+              color: "primary",
+            },
           }}
         >
           Supercharge
@@ -130,6 +115,17 @@ function PositionCard({ position }: PositionCardProps): JSX.Element {
     </Flex>
   );
 }
+
+const dummyPositions: Array<Position> = [
+  { id: 1, name: "cDai Zeros", symbol: "dai", underlying: "dai" },
+  { id: 2, name: "cDai Zeros", symbol: "usdc", underlying: "dai" },
+  { id: 3, name: "cDai Zeros", symbol: "wbtc", underlying: "dai" },
+  { id: 4, name: "cDai Zeros", symbol: "eth", underlying: "dai" },
+  { id: 5, name: "cDai Zeros", symbol: "dai", underlying: "dai" },
+  { id: 6, name: "cDai Zeros", symbol: "usdc", underlying: "dai" },
+  { id: 7, name: "cDai Zeros", symbol: "wbtc", underlying: "dai" },
+  { id: 8, name: "cDai Zeros", symbol: "eth", underlying: "dai" },
+];
 
 function Positions(): JSX.Element {
   return (
@@ -165,7 +161,7 @@ export default function Portfolio(): JSX.Element {
         <title>Portfolio</title>
       </Head>
 
-      <Flex sx={{ flexDirection: "column", animation: `${fadeIn} 350ms ease` }}>
+      <Flex sx={{ flexDirection: "column" }}>
         <Flex sx={{ alignItems: "baseline" }}>
           <Heading sx={{ fontSize: [4, 5], fontWeight: "light", color: "text" }}>Portfolio Summary</Heading>
           <Paragraph sx={{ color: "text", ml: 3, fontSize: 4, fontWeight: "bold" }}>$9,435.20</Paragraph>
