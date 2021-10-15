@@ -157,3 +157,11 @@ export function getTickerTitle(ticker: string): string | null {
   }
   return null;
 }
+
+export function moneyStr(value: number, decimals = 2): string {
+  return Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: decimals,
+  }).format(value ?? 0);
+}
