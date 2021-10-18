@@ -2,7 +2,7 @@
 import { Box, Button, ButtonProps, Flex, Grid, Heading, Text, ThemeUIStyleObject } from "theme-ui";
 
 import Symbol from "@/components/portfolio/Symbol";
-import { TokenKind, Position } from "@/types/token";
+import { Asset, Position } from "@/types/token";
 import { dayjs } from "@/lib/dayjs";
 import { moneyStr } from "@/lib/utils";
 
@@ -49,7 +49,7 @@ function TokenCTA({ children, ...props }: ButtonProps): JSX.Element {
 }
 
 type TokenCardProps = {
-  token: TokenKind;
+  token: Asset;
   button: JSX.Element;
 };
 

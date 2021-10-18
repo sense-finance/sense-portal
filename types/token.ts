@@ -26,7 +26,7 @@ export type Claim = StrippedToken & {
   accruedInterest: number;
 };
 
-export type TokenKind = Target | SToken | Zero | Claim;
+export type Asset = Target | SToken | Zero | Claim;
 
 export type Position = {
   target: Target;
