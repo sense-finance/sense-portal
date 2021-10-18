@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { Box, Flex, Heading, Text, Button } from "theme-ui";
+import { Box, Flex, Heading, Text, Button, Grid, Link as InternalLink } from "theme-ui";
 import * as React from "react";
 import Head from "next/head";
 import { useRouter } from "next/router";
@@ -23,6 +23,9 @@ import dayjs from "dayjs";
 import Timeseries from "@/types/timeseries";
 import protocolMeta from "@/lib/meta/protocolMeta";
 import { useBreakpointIndex } from "@theme-ui/match-media";
+import Link from "next/link";
+import Positions from "@/components/portfolio/Positions";
+import { getNetwork } from "@/lib/network";
 
 const TVChartContainer = dynamic(() => import("@/components/rates/Chart/TVChart"), {
   ssr: false,
@@ -351,6 +354,120 @@ export default function Asset(): JSX.Element | null {
             </Flex>
           </Flex>
         ) : null}
+
+        <Flex sx={{ flexDirection: "column" }}>
+          <Flex
+            sx={{
+              margin: "auto",
+              pt: 5,
+              px: [3, 6],
+              width: ["100%", "55.0rem", "70.0rem", "100.0rem"],
+              alignItems: "center",
+              justifyContent: "space-between",
+            }}
+          >
+            <Heading>Your Positions</Heading>
+            <Link passHref href={`/${getNetwork()}/portfolio`}>
+              <InternalLink
+                sx={{ display: "inline-flex", width: "fit-content", cursor: "pointer" }}
+                variant="nostyle"
+              >
+                View all
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                  sx={{ ml: 2 }}
+                >
+                  <path
+                    d="M3.6665 11H18.3332"
+                    stroke="black"
+                    strokeWidth="1.83333"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M11.9165 4.5835L18.3332 11.0002L11.9165 17.4168"
+                    stroke="black"
+                    strokeWidth="1.83333"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </InternalLink>
+            </Link>
+          </Flex>
+
+          <Grid
+            gap={[3, 3, 4, 5]}
+            columns={[1, 2, 3, 4]}
+            sx={{ pt: ["4rem", "7rem"], px: [0, "2rem", "4rem", "6rem"] }}
+          >
+            <Positions />
+          </Grid>
+
+          <Grid gap={[8]} columns={[1, 3]} sx={{ pt: ["4rem", "7rem"], px: [0, "2rem", "4rem", "6rem"] }}>
+            <Box>
+              <Flex
+                sx={{
+                  width: "fit-content",
+                  justifyContent: "center",
+                  alignItems: "center",
+                  backgroundColor: "#EAEBEE",
+                  borderRadius: "round",
+                  py: "0.2rem",
+                  px: "0.8rem",
+                }}
+              >
+                Supercharge
+              </Flex>
+              <p>
+                Did you know that Supercharge can do this and that and also cool thing is that it can do
+                something else aswell!
+              </p>
+            </Box>
+            <Box>
+              <Flex
+                sx={{
+                  width: "fit-content",
+                  justifyContent: "center",
+                  alignItems: "center",
+                  backgroundColor: "#EAEBEE",
+                  borderRadius: "round",
+                  py: "0.2rem",
+                  px: "0.8rem",
+                }}
+              >
+                Recycle Claims
+              </Flex>
+              <p>
+                Did you know that Supercharge can do this and that and also cool thing is that it can do
+                something else aswell!
+              </p>
+            </Box>
+            <Box>
+              <Flex
+                sx={{
+                  width: "fit-content",
+                  justifyContent: "center",
+                  alignItems: "center",
+                  backgroundColor: "#EAEBEE",
+                  borderRadius: "round",
+                  py: "0.2rem",
+                  px: "0.8rem",
+                }}
+              >
+                Supercharge
+              </Flex>
+              <p>
+                Did you know that Supercharge can do this and that and also cool thing is that it can do
+                something else aswell!
+              </p>
+            </Box>
+          </Grid>
+        </Flex>
       </Box>
     </PrimaryLayout>
   );

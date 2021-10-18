@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { Box, Flex, Heading, Paragraph } from "theme-ui";
+import { Box, Flex, Grid, Heading, Paragraph } from "theme-ui";
 import Head from "next/head";
 
 import PrimaryLayout from "@/components/Layouts/Primary";
@@ -25,7 +25,26 @@ export default function Portfolio(): JSX.Element {
 
         <Box sx={{ height: "cart" }}>{/* Here goes the graph section */}</Box>
 
-        <Positions />
+        <Box>
+          <Heading
+            sx={{
+              textAlign: ["center", "center", "left"],
+              fontSize: [4, 5],
+              fontWeight: "light",
+              color: "text",
+            }}
+          >
+            Positions
+          </Heading>
+
+          <Grid
+            gap={[3, 3, 4, 5]}
+            columns={[1, 2, 3, 4]}
+            sx={{ pt: ["4rem", "7rem"], px: [0, "2rem", "4rem", "6rem"] }}
+          >
+            <Positions />
+          </Grid>
+        </Box>
       </Flex>
     </PrimaryLayout>
   );

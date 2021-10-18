@@ -27,3 +27,10 @@ export type Claim = StrippedToken & {
 };
 
 export type TokenKind = Target | SToken | Zero | Claim;
+
+export type Position = {
+  target: Target;
+  sToken?: SToken;
+  zeros?: Zero;
+  claims?: Claim;
+};

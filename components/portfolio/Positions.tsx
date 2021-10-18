@@ -2,16 +2,9 @@
 import { Box, Button, ButtonProps, Flex, Grid, Heading, Text, ThemeUIStyleObject } from "theme-ui";
 
 import Symbol from "@/components/portfolio/Symbol";
-import { Claim, SToken, Target, TokenKind, Zero } from "../../types/token";
-import { dayjs } from "../../lib/dayjs";
-import { moneyStr } from "../../lib/utils";
-
-type Position = {
-  target: Target;
-  sToken?: SToken;
-  zeros?: Zero;
-  claims?: Claim;
-};
+import { TokenKind, Position } from "@/types/token";
+import { dayjs } from "@/lib/dayjs";
+import { moneyStr } from "@/lib/utils";
 
 type CardRowProps = {
   title: string;
@@ -196,22 +189,10 @@ function PositionRow({ position }): JSX.Element {
 
 export default function Positions(): JSX.Element {
   return (
-    <Box>
-      <Heading
-        sx={{ textAlign: ["center", "center", "left"], fontSize: [4, 5], fontWeight: "light", color: "text" }}
-      >
-        Positions
-      </Heading>
-
-      <Grid
-        gap={[3, 3, 3, 4]}
-        columns={[1, 2, 3, 4]}
-        sx={{ pt: ["4rem", "7rem"], px: [0, "2rem", "4rem", "6rem"] }}
-      >
-        {dummyPositions.map((position, idx) => (
-          <PositionRow key={`${position.target.name}-${idx}`} position={position} />
-        ))}
-      </Grid>
-    </Box>
+    <>
+      {dummyPositions.map((position, idx) => (
+        <PositionRow key={`${position.target.name}-${idx}`} position={position} />
+      ))}
+    </>
   );
 }
