@@ -36,7 +36,8 @@ function TokenCTA({ children, ...props }: ButtonProps): JSX.Element {
         border: `2px solid #E6E8EC`,
         color: "text",
         "&:hover": {
-          border: "2px solid #45A6FF",
+          // @ts-ignore
+          border: (theme) => `2px solid ${theme.colors.primary}`,
           color: "primary",
         },
       }}

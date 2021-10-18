@@ -1,11 +1,15 @@
 /** @jsxImportSource theme-ui */
+import * as React from "react";
 import { Box, Flex, Grid, Heading, Paragraph } from "theme-ui";
 import Head from "next/head";
 
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Positions from "@/components/portfolio/Positions";
+import TxDialog from "@/components/portfolio/TxDialog";
 
 export default function Portfolio(): JSX.Element {
+  const [isOpen, setIsOpen] = React.useState(true);
+
   return (
     <PrimaryLayout
       sx={{
@@ -16,7 +20,6 @@ export default function Portfolio(): JSX.Element {
       <Head>
         <title>Portfolio</title>
       </Head>
-
       <Flex sx={{ flexDirection: "column" }}>
         <Flex sx={{ alignItems: "baseline" }}>
           <Heading sx={{ fontSize: [4, 5], fontWeight: "light", color: "text" }}>Portfolio Summary</Heading>
@@ -46,6 +49,7 @@ export default function Portfolio(): JSX.Element {
           </Grid>
         </Box>
       </Flex>
+      {isOpen && <TxDialog isOpen={isOpen} onDismiss={() => setIsOpen(false)} />}
     </PrimaryLayout>
   );
 }

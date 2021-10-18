@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useState } from "react";
-import { jsx, Flex, Text, NavLink } from "theme-ui";
+import { Flex, Text, NavLink } from "theme-ui";
 import { DialogOverlay, DialogContent } from "@reach/dialog";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 
@@ -15,7 +15,7 @@ const NetworkAlertModal = ({
 }: {
   networkError: NetworkError;
   walletNetworkName: SupportedNetworks | null;
-}) => {
+}): JSX.Element | null => {
   const [showDialog, setShowDialog] = useState(true);
   const bpi = useBreakpointIndex();
 
