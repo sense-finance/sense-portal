@@ -5,17 +5,17 @@ import Image from "next/image";
 type ZerosOrClaims = "zeros" | "claims";
 type SymbolProps = {
   symbol: string;
-  name: string;
+  underlying: string;
   protocol?: string;
-  stripKind?: ZerosOrClaims;
+  assetType?: ZerosOrClaims;
   isSToken?: boolean;
   sx?: ThemeUIStyleObject;
 };
 
 export default function Symbol({
   symbol,
-  name,
-  stripKind,
+  underlying,
+  assetType,
   protocol,
   isSToken,
   ...props
@@ -67,7 +67,7 @@ export default function Symbol({
           }}
         >
           <Image
-            src={`/images/tokens/${name}.svg`}
+            src={`/images/tokens/${underlying}.svg`}
             alt={`${symbol} token`}
             width={67}
             height={67}
@@ -75,7 +75,7 @@ export default function Symbol({
           />
         </div>
 
-        {stripKind && (
+        {assetType && (
           <div
             sx={{
               position: "absolute",
@@ -84,7 +84,7 @@ export default function Symbol({
               bottom: 0,
             }}
           >
-            <Image src={`/images/tokens/${stripKind}.svg`} width={67} height={67} />
+            <Image src={`/images/tokens/${assetType}.svg`} width={67} height={67} />
           </div>
         )}
       </Box>
