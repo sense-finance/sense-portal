@@ -147,13 +147,13 @@ function PositionRow({ position }): JSX.Element {
   return (
     <>
       <TokenCard token={position.target} button={<TokenCTA>Supercharge</TokenCTA>}>
-        <Symbol symbol="cDai" primary="dai" accent="comp" />
+        <Symbol symbol="cDai" name="dai" protocol="comp" />
         <CardRow title="Current APY" value={`${position.target.apy}%`} />
         <CardRow title="Balance" value={moneyStr(position.target.balance)} sx={{ pt: 5, fontSize: 4 }} />
       </TokenCard>
       {position.sToken ? (
         <TokenCard token={position.sToken} button={<TokenCTA>Withdraw</TokenCTA>}>
-          <Symbol symbol="scDai" primary="dai" accent="comp" secondaryAccent="sense" />
+          <Symbol symbol="scDai" name="dai" protocol="comp" isSToken />
           <CardRow title="Current APY" value={`${position.sToken.apy}%`} />
           <CardRow title="Balance" value={moneyStr(position.sToken.balance)} sx={{ pt: 5, fontSize: 4 }} />
         </TokenCard>
@@ -162,7 +162,7 @@ function PositionRow({ position }): JSX.Element {
       )}
       {position.zeros ? (
         <TokenCard token={position.zeros} button={<TokenCTA>Lend</TokenCTA>}>
-          <Symbol symbol="cDai Zeros" primary="dai" accent="comp" secondary="zeros" />
+          <Symbol symbol="cDai Zeros" name="dai" protocol="comp" stripKind="zeros" />
           <CardRow title="Current Implied Rate" value={`${position.zeros.impliedRate}%`} />
           <CardRow title="Sell for" value={`${position.zeros.profit}% profit`} />
           <CardRow title="Hold for" value={`${position.zeros.fixedRate}% fixed rate`} />
@@ -174,7 +174,7 @@ function PositionRow({ position }): JSX.Element {
       )}
       {position.claims ? (
         <TokenCard token={position.claims} button={<TokenCTA>Recycle</TokenCTA>}>
-          <Symbol symbol="cDai Zeros" primary="dai" accent="comp" secondary="claims" />
+          <Symbol symbol="cDai Zeros" name="dai" protocol="comp" stripKind="claims" />
           <CardRow title="Current Implied Rate" value={`${position.claims.impliedRate}%`} />
           <CardRow title="Sell for" value={`${position.claims.profit}% profit`} />
           <CardRow title="Series Maturity" value={dayjs(position.claims.maturity).format("MMM Do")} />

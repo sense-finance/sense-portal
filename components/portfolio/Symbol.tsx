@@ -2,21 +2,22 @@
 import { Box, Flex, ThemeUIStyleObject } from "theme-ui";
 import Image from "next/image";
 
+type ZerosOrClaims = "zeros" | "claims";
 type SymbolProps = {
   symbol: string;
-  primary: string;
-  secondary?: string;
-  accent?: string;
-  secondaryAccent?: string;
+  name: string;
+  protocol?: string;
+  stripKind?: ZerosOrClaims;
+  isSToken?: boolean;
   sx?: ThemeUIStyleObject;
 };
 
 export default function Symbol({
   symbol,
-  primary,
-  secondary,
-  accent,
-  secondaryAccent,
+  name,
+  stripKind,
+  protocol,
+  isSToken,
   ...props
 }: SymbolProps): JSX.Element {
   return (
@@ -33,7 +34,7 @@ export default function Symbol({
           mx: "auto",
         }}
       >
-        {accent && (
+        {protocol && (
           <div
             sx={{
               zIndex: 2,
@@ -42,11 +43,11 @@ export default function Symbol({
               left: -2,
             }}
           >
-            <Image src={`/images/tokens/${accent}.svg`} width={36} height={36} />
+            <Image src={`/images/tokens/${protocol}.svg`} width={36} height={36} />
           </div>
         )}
 
-        {secondaryAccent && (
+        {isSToken && (
           <div
             sx={{
               zIndex: 2,
@@ -55,7 +56,7 @@ export default function Symbol({
               left: -4,
             }}
           >
-            <Image src={`/images/tokens/${secondaryAccent}.svg`} width={36} height={36} />
+            <Image src={`/images/tokens/sense.svg`} width={36} height={36} />
           </div>
         )}
 
@@ -66,7 +67,7 @@ export default function Symbol({
           }}
         >
           <Image
-            src={`/images/tokens/${primary}.svg`}
+            src={`/images/tokens/${name}.svg`}
             alt={`${symbol} token`}
             width={67}
             height={67}
@@ -74,7 +75,7 @@ export default function Symbol({
           />
         </div>
 
-        {secondary && (
+        {stripKind && (
           <div
             sx={{
               position: "absolute",
@@ -83,7 +84,7 @@ export default function Symbol({
               bottom: 0,
             }}
           >
-            <Image src={`/images/tokens/${secondary}.svg`} width={67} height={67} />
+            <Image src={`/images/tokens/${stripKind}.svg`} width={67} height={67} />
           </div>
         )}
       </Box>
