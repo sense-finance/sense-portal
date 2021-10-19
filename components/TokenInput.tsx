@@ -1,22 +1,22 @@
 /** @jsxImportSource theme-ui */
 import { useState, useEffect, useRef, forwardRef } from "react";
-import { Input, Text, Box, jsx } from "theme-ui";
+import { Input, Text, Box, ThemeUIStyleObject } from "theme-ui";
 import BigNumber from "bignumber.js";
 
-type Props = {
+type TokenInputProps = {
   placeholder?: string;
   onChange: (value: BigNumber) => void;
   value?: BigNumber;
   min?: BigNumber;
   max?: BigNumber;
   error?: string | false;
-  style?: any;
+  sx?: ThemeUIStyleObject;
 };
 
-export default forwardRef<HTMLInputElement, Props>(
-  ({ placeholder = "0.00", error, value, ...props }: Props, ref): JSX.Element => {
+export default forwardRef<HTMLInputElement, TokenInputProps>(
+  ({ placeholder = "0.00", error, value, ...props }: TokenInputProps, ref): JSX.Element => {
     const prevValue = useRef(new BigNumber(0));
-    const { onChange, min, max, style } = props;
+    const { onChange, min, max, sx } = props;
     const [currentValueStr, setCurrentValueStr] = useState("");
 
     useEffect(() => {
@@ -26,7 +26,7 @@ export default forwardRef<HTMLInputElement, Props>(
       }
     }, [value]);
 
-    function updateValue(e: { currentTarget: { value: string } }) {
+    const updateValue = (e: React.ChangeEvent<HTMLInputElement>) => {
       const newValueStr = e.currentTarget.value;
 
       /* eslint-disable no-useless-escape */
@@ -39,18 +39,19 @@ export default forwardRef<HTMLInputElement, Props>(
 
       onChange(newValue);
       setCurrentValueStr(newValueStr);
-    }
+    };
 
     return (
       <Box>
         <Input
           ref={ref}
-          aria-label="mkr-input"
+          aria-label="token-input"
           type="number"
           onChange={updateValue}
           value={currentValueStr}
           placeholder={placeholder}
-          sx={style}
+          variant="nostyle"
+          sx={sx}
         />
         {error && <Text sx={{ color: "error", fontSize: 2 }}>{error}</Text>}
       </Box>

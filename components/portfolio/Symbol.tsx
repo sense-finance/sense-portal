@@ -9,6 +9,13 @@ type SymbolProps = {
   protocol?: string;
   assetType?: ZerosOrClaims;
   isSToken?: boolean;
+
+  // Multiplier to control the size of the symbol.
+  // Base is 1rem, i.e. 10px, so to make the
+  // base symbol have a width of 100px, the scale should
+  // be 10.
+  // By default it is 6.7.
+  scale?: number;
   sx?: ThemeUIStyleObject;
 };
 
@@ -18,6 +25,7 @@ export default function Symbol({
   assetType,
   protocol,
   isSToken,
+  scale = 6.7,
   ...props
 }: SymbolProps): JSX.Element {
   return (
@@ -43,7 +51,7 @@ export default function Symbol({
               left: -2,
             }}
           >
-            <Image src={`/images/tokens/${protocol}.svg`} width={36} height={36} />
+            <Image src={`/images/tokens/${protocol}.svg`} width={5.3 * scale} height={5.3 * scale} />
           </div>
         )}
 
@@ -56,7 +64,7 @@ export default function Symbol({
               left: -4,
             }}
           >
-            <Image src={`/images/tokens/sense.svg`} width={36} height={36} />
+            <Image src={`/images/tokens/sense.svg`} width={5.3 * scale} height={5.3 * scale} />
           </div>
         )}
 
@@ -69,8 +77,8 @@ export default function Symbol({
           <Image
             src={`/images/tokens/${underlying}.svg`}
             alt={`${symbol} token`}
-            width={67}
-            height={67}
+            width={10 * scale}
+            height={10 * scale}
             {...props}
           />
         </div>
@@ -84,7 +92,7 @@ export default function Symbol({
               bottom: 0,
             }}
           >
-            <Image src={`/images/tokens/${assetType}.svg`} width={67} height={67} />
+            <Image src={`/images/tokens/${assetType}.svg`} width={10 * scale} height={10 * scale} />
           </div>
         )}
       </Box>

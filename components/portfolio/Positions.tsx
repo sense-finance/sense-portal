@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { Box, Button, ButtonProps, Flex, Grid, Heading, Text, ThemeUIStyleObject } from "theme-ui";
+import { Box, Button, ButtonProps, Flex, Text, ThemeUIStyleObject } from "theme-ui";
 
 import Symbol from "@/components/portfolio/Symbol";
 import { Asset, Position } from "@/types/token";
