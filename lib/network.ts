@@ -1,3 +1,5 @@
+import { ethers } from "ethers";
+
 import { SupportedNetworks, DEFAULT_NETWORK } from "./constants";
 
 export function networkToRpc(network: SupportedNetworks, nodeProvider?: "infura" | "alchemy") {
@@ -75,4 +77,33 @@ let networkSingleton: SupportedNetworks;
 export function getNetwork(): SupportedNetworks {
   if (!networkSingleton) networkSingleton = determineNetwork();
   return networkSingleton;
+}
+
+type ProviderSingletons = {
+  [SupportedNetworks.ETH_MAINNET]: null | ethers.providers.AlchemyProvider;
+  [SupportedNetworks.ETH_KOVAN]: null | ethers.providers.AlchemyProvider;
+  [SupportedNetworks.ETH_TESTCHAIN]: null | ethers.providers.AlchemyProvider;
+};
+
+const providerSingletons: ProviderSingletons = {
+  [SupportedNetworks.ETH_MAINNET]: null,
+  [SupportedNetworks.ETH_KOVAN]: null,
+  [SupportedNetworks.ETH_TESTCHAIN]: null,
+};
+
+export function getProvider(network?: SupportedNetworks): ethers.providers.AlchemyProvider {
+  // Chose the network we are referring to or default to the one set by the system
+  const currentNetwork = network ? network : getNetwork();
+
+  let provider;
+  if (providerSingletons[currentNetwork] === null) {
+    provider = new ethers.providers.AlchemyProvider(
+      currentNetwork.replace(/^eth-/, ""),
+      process.env.NEXT_PUBLIC_ALCHEMY_KEY
+    );
+
+    providerSingletons[currentNetwork] = provider;
+  }
+
+  return provider;
 }
