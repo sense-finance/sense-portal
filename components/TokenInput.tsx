@@ -4,6 +4,7 @@ import { Input, Text, Box, ThemeUIStyleObject } from "theme-ui";
 import BigNumber from "bignumber.js";
 
 type TokenInputProps = {
+  id?: string;
   placeholder?: string;
   onChange: (value: BigNumber) => void;
   value?: BigNumber;
@@ -14,9 +15,11 @@ type TokenInputProps = {
 };
 
 export default forwardRef<HTMLInputElement, TokenInputProps>(
-  ({ placeholder = "0.00", error, value, ...props }: TokenInputProps, ref): JSX.Element => {
+  (
+    { placeholder = "0.00", error, value, onChange, min, max, ...props }: TokenInputProps,
+    ref
+  ): JSX.Element => {
     const prevValue = useRef(new BigNumber(0));
-    const { onChange, min, max, sx } = props;
     const [currentValueStr, setCurrentValueStr] = useState("");
 
     useEffect(() => {
@@ -50,8 +53,7 @@ export default forwardRef<HTMLInputElement, TokenInputProps>(
           onChange={updateValue}
           value={currentValueStr}
           placeholder={placeholder}
-          variant="nostyle"
-          sx={sx}
+          {...props}
         />
         {error && <Text sx={{ color: "error", fontSize: 2 }}>{error}</Text>}
       </Box>
