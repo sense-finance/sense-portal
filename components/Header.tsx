@@ -20,7 +20,7 @@ import { useBreakpointIndex } from "@theme-ui/match-media";
 
 // import Search from './Search';
 import Icon from "./Icon";
-// import AccountSelect from './Header/AccountSelect';
+import AccountSelect from "./Header/AccountSelect";
 import { ColorModes, SupportedNetworks } from "../lib/constants";
 import useAccountsStore from "../stores/accounts";
 
@@ -102,7 +102,7 @@ export default function Header(props): JSX.Element {
               >
                 <Text sx={{ fontWeight: 500, fontFamily: "heading" }}>We&apos;re hiring</Text>
               </ExternalLink>
-              <Flex sx={{ width: "20.0rem", justifyContent: "flex-end" }}>
+              <Flex sx={{ width: "40.0rem", justifyContent: "flex-end" }}>
                 <ExternalLink
                   href="https://docs.sense.finance/rates-api/"
                   target="_blank"
@@ -151,6 +151,7 @@ export default function Header(props): JSX.Element {
                     FAQ
                   </Text>
                 </Link>
+                <AccountSelect />
               </Flex>
             </>
           )}
