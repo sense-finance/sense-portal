@@ -1,6 +1,8 @@
 import { ethers } from "ethers";
 
 import { SupportedNetworks, DEFAULT_NETWORK } from "./constants";
+import contracts from "./chaindata/contracts";
+import invariant from "tiny-invariant";
 
 export function networkToRpc(network: SupportedNetworks, nodeProvider?: "infura" | "alchemy") {
   switch (network) {
@@ -95,8 +97,8 @@ export function getProvider(network?: SupportedNetworks): ethers.providers.Alche
   // Chose the network we are referring to or default to the one set by the system
   const currentNetwork = network ? network : getNetwork();
 
-  let provider;
-  if (providerSingletons[currentNetwork] === null) {
+  let provider = providerSingletons[currentNetwork];
+  if (provider === null) {
     provider = new ethers.providers.AlchemyProvider(
       currentNetwork.replace(/^eth-/, ""),
       process.env.NEXT_PUBLIC_ALCHEMY_KEY
@@ -106,4 +108,22 @@ export function getProvider(network?: SupportedNetworks): ethers.providers.Alche
   }
 
   return provider;
+}
+
+export async function getContract(name: string): Promise<ethers.Contract> {
+  const network = getNetwork();
+  const provider = getProvider();
+
+  const contractsForNetwork = contracts[network];
+  invariant(contractsForNetwork !== null, `Contracts for network ${network} not found`);
+
+  const contractData = contractsForNetwork[name];
+  invariant(contractData !== null, `Failed to find address for contract ${name} on network ${network}`);
+
+  const { address, abiName } = contractData;
+
+  const abi = await import(`./chaindata/abis/${abiName}.json`).then((module) => module.default);
+  invariant(abi !== null, `Failed to find abi named ${abiName} for contract ${name} on network ${network}`);
+
+  return new ethers.Contract(address, abi, provider);
 }

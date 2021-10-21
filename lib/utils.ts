@@ -1,4 +1,5 @@
 import invariant from "tiny-invariant";
+import { ethers } from "ethers";
 
 import { SupportedNetworks, ETHERSCAN_PREFIXES } from "./constants";
 import tickerTitles from "./meta/tickerTitles";
