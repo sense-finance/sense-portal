@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import { Stack } from "raam";
-import { jsx, Box, Flex, Text, Spinner, Button, Close, ThemeUICSSObject } from "theme-ui";
+import { Heading, Box, Flex, Text, Spinner, Button, Close, ThemeUICSSObject } from "theme-ui";
 import { DialogOverlay, DialogContent } from "@reach/dialog";
 
 import { WalletConnectConnector } from "@web3-react/walletconnect-connector";
@@ -146,7 +146,7 @@ const AccountSelect = (props) => {
         pending={pending}
         {...props}
       />
-      <DialogOverlay isOpen={showDialog} onDismiss={close}>
+      <DialogOverlay isOpen={showDialog} onDismiss={close} sx={{ zIndex: 2 }}>
         <DialogContent
           aria-label="Change Wallet"
           sx={
@@ -186,9 +186,16 @@ const AccountSelect = (props) => {
                   mb: 3,
                 }}
               >
-                <Text variant="microHeading" color="onBackgroundAlt">
+                <Heading
+                  sx={{
+                    textAlign: ["center", "center", "left"],
+                    fontSize: [4, 5],
+                    fontWeight: "light",
+                    color: "text",
+                  }}
+                >
                   {address ? "Account" : "Select a Wallet"}
-                </Text>
+                </Heading>
                 <Close aria-label="close" sx={closeButtonStyle} onClick={close} />
               </Flex>
               {address ? (
@@ -197,6 +204,7 @@ const AccountSelect = (props) => {
                     {...{ address, accountName }}
                     // This needs to be the change function for the wallet select dropdown
                     change={() => setChangeWallet(true)}
+                    sx={{ mb: 3 }}
                   />
                   {/* <VotingWeight
                     sx={{ borderBottom: "0.1rem solid secondaryMuted", py: 1 }}
