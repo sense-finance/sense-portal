@@ -8,7 +8,6 @@ import { getContract } from "@/lib/network";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Positions from "@/components/portfolio/Positions";
 import TxDialog from "@/components/portfolio/TxDialog";
-import useSWR from "swr";
 
 const STUB_USER = "0x25125eb3f41fd79f14f6ce5adf81930f1356ab7b";
 
@@ -16,11 +15,13 @@ export default function Portfolio(): JSX.Element {
   const [isOpen, setIsOpen] = React.useState(true);
 
   React.useEffect(() => {
-    (async () => {
+    const getDaiBalance = async () => {
       const token = await getContract("cDAI");
       const balance = await token.balanceOf(STUB_USER);
       console.log(ethers.utils.formatUnits(balance, 8), "user cDAI balance");
-    })();
+    };
+
+    getDaiBalance();
   }, []);
 
   return (

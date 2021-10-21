@@ -4,7 +4,7 @@ import { SupportedNetworks, DEFAULT_NETWORK } from "./constants";
 import contracts from "./chaindata/contracts";
 import invariant from "tiny-invariant";
 
-export function networkToRpc(network: SupportedNetworks, nodeProvider?: "infura" | "alchemy") {
+export function networkToRpc(network: SupportedNetworks, nodeProvider?: "infura" | "alchemy"): string {
   switch (network) {
     case SupportedNetworks.ETH_MAINNET:
       if (nodeProvider === "alchemy") {
@@ -94,7 +94,7 @@ const providerSingletons: ProviderSingletons = {
 };
 
 export function getProvider(network?: SupportedNetworks): ethers.providers.AlchemyProvider {
-  // Chose the network we are referring to or default to the one set by the system
+  // Chose the network we are referring to or default to the one set by the system.
   const currentNetwork = network ? network : getNetwork();
 
   let provider = providerSingletons[currentNetwork];
