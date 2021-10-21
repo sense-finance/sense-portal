@@ -65,15 +65,15 @@ export default function Header(props): JSX.Element {
             position: "relative",
             alignItems: "center",
             backgroundColor: "white",
-            borderBottom: "1px solid",
+            borderBottom: "0.1rem solid",
             borderColor: "#dee2e4",
             py: 3,
             px: 3,
           }}
         >
-          <Flex sx={{ width: "200px", m: 0, p: 0 }}>
+          <Flex sx={{ width: "20.0rem", m: 0, p: 0 }}>
             <Link href="/eth-mainnet/rates">
-              <Icon name="logoWithText" sx={{ width: "110px", height: "100%", cursor: "pointer" }} />
+              <Icon name="logoWithText" sx={{ width: "11.0rem", height: "100%", cursor: "pointer" }} />
             </Link>
           </Flex>
 
@@ -82,13 +82,13 @@ export default function Header(props): JSX.Element {
               aria-label="Show menu"
               ml="3"
               sx={{
-                height: "28px",
-                width: "24px",
+                height: "2.8rem",
+                width: "2.4rem",
                 p: 0,
               }}
               onClick={() => setShowMobileMenu(true)}
             >
-              <Icon name="menu" sx={{ width: "18px" }} />
+              <Icon name="menu" sx={{ width: "1.8rem" }} />
             </IconButton>
           ) : (
             <>
@@ -102,7 +102,7 @@ export default function Header(props): JSX.Element {
               >
                 <Text sx={{ fontWeight: 500, fontFamily: "heading" }}>We&apos;re hiring</Text>
               </ExternalLink>
-              <Flex sx={{ width: "200px", justifyContent: "flex-end" }}>
+              <Flex sx={{ width: "20.0rem", justifyContent: "flex-end" }}>
                 <ExternalLink
                   href="https://docs.sense.finance/rates-api/"
                   target="_blank"
@@ -130,7 +130,7 @@ export default function Header(props): JSX.Element {
                     }}
                   >
                     API Docs
-                    <Icon name="arrowTopRight" size={"8px"} sx={{ opacity: 0.8, mb: 2, ml: 1, mr: 2 }} />
+                    <Icon name="arrowTopRight" size={"0.8rem"} sx={{ opacity: 0.8, mb: 2, ml: 1, mr: 2 }} />
                   </Text>
                 </ExternalLink>
                 <Link href="/faq">

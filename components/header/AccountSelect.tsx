@@ -27,7 +27,7 @@ export type NetworkError = null | "network mismatch" | "unsupported network";
 const walletButtonStyle: ThemeUICSSObject = {
   cursor: "pointer",
   p: 3,
-  border: "1px solid",
+  border: "0.1rem solid",
   borderColor: "border",
   borderRadius: "medium",
   flexDirection: "row",
@@ -39,8 +39,8 @@ const closeButtonStyle: ThemeUICSSObject = {
   width: 4,
   p: 0,
   position: "relative",
-  top: "-4px",
-  left: "8px",
+  top: "-0.4rem",
+  left: "0.8rem",
 };
 
 const WrappedAccountSelect = (props): JSX.Element => (
@@ -127,7 +127,7 @@ const AccountSelect = (props) => {
       }}
     >
       <Button onClick={onClick}>
-        <Icon name="chevron_left" color="background" size="10px" sx={{ mr: 2 }} />
+        <Icon name="chevron_left" color="background" size="1.0rem" sx={{ mr: 2 }} />
         Back
       </Button>
       <Close sx={closeButtonStyle} aria-label="close" onClick={close} />
@@ -155,7 +155,7 @@ const AccountSelect = (props) => {
               : {
                   variant: "dialog.desktop",
                   animation: `${fadeIn} 350ms ease`,
-                  width: "450px",
+                  width: "45.0rem",
                 }
           }
         >
@@ -199,7 +199,7 @@ const AccountSelect = (props) => {
                     change={() => setChangeWallet(true)}
                   />
                   {/* <VotingWeight
-                    sx={{ borderBottom: "1px solid secondaryMuted", py: 1 }}
+                    sx={{ borderBottom: "0.1rem solid secondaryMuted", py: 1 }}
                   /> */}
                   {/* {txs?.length > 0 && <TransactionBox txs={txs} />} */}
                   <Button
