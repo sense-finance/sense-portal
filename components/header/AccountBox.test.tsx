@@ -2,11 +2,11 @@ import * as React from "react";
 import { ethers } from "ethers";
 import userEvent from "@testing-library/user-event";
 
-import { render, screen } from "../../test/test-utils";
+import { render, screen } from "@/test/test-utils";
 import AccountBox from "./AccountBox";
 
-describe("Tooltip", () => {
-  it("should render on hover and close when unhovered", async () => {
+describe("AccountBox", () => {
+  it("should render with working buttons", () => {
     const accountName = "metaMask";
     const address = ethers.constants.AddressZero;
     const changeCb = jest.fn();

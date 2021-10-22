@@ -24,7 +24,7 @@ const NetworkAlertModal = ({
   const [showDialog, setShowDialog] = useState(true);
   const bpi = useBreakpointIndex();
   const account = useAccountsStore((state) => state.currentAccount);
-  const { pathname } = useRouter();
+  const router = useRouter();
 
   if (networkError === "network mismatch") {
     return (
@@ -50,7 +50,7 @@ const NetworkAlertModal = ({
             {walletNetworkName ? (
               <Link
                 href={{
-                  pathname: pathname,
+                  pathname: router.pathname,
                   query: { network: walletNetworkName },
                 }}
               >
