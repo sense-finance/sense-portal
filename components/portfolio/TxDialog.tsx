@@ -69,7 +69,8 @@ function DialogTab({ children }: DialogTabProps): JSX.Element {
             lineHeight: "4rem",
             fontFamily: "body",
             fontSize: 5,
-            border: "0.2rem solid #F3F4F6",
+            border: "0.2rem solid",
+            borderColor: "border",
             borderRadius: "medium",
           }}
         />

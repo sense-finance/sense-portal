@@ -10,7 +10,7 @@ import {
   Box,
   IconButton,
   Text,
-  useColorMode,
+  // useColorMode,
   // useThemeUI,
   Divider,
   Link as ExternalLink,
@@ -19,7 +19,7 @@ import { useBreakpointIndex } from "@theme-ui/match-media";
 
 // import Search from './Search';
 import Icon from "./Icon";
-import AccountSelect from "./Header/AccountSelect";
+import AccountSelect from "@/components/Header/AccountSelect";
 // import { ColorModes, SupportedNetworks } from "../lib/constants";
 
 export default function Header(props): JSX.Element {

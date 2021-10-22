@@ -46,6 +46,7 @@ const NetworkAlertModal = ({
               Your wallet and this page are connected to different networks. You can either switch the page or
               switch your wallet.
             </Text>
+
             {walletNetworkName ? (
               <Link
                 href={{
@@ -58,7 +59,8 @@ const NetworkAlertModal = ({
                     cursor: "pointer",
                     p: 3,
                     mb: 3,
-                    border: "0.1rem solid #F3F4F6",
+                    border: "0.1rem solid",
+                    borderColor: "border",
                     borderRadius: "medium",
                     flexDirection: "row",
                     alignItems: "center",
@@ -75,7 +77,8 @@ const NetworkAlertModal = ({
                 sx={{
                   cursor: "pointer",
                   p: 3,
-                  border: "0.1rem solid #F3F4F6",
+                  border: "0.1rem solid",
+                  borderColor: "border",
                   borderRadius: "medium",
                   flexDirection: "row",
                   alignItems: "center",
@@ -100,7 +103,6 @@ const NetworkAlertModal = ({
                           params: [{ chainId: "0x" + chainId.toString(16), rpcUrl }],
                         });
                       } catch (addError) {
-                        // handle "add" error
                         console.error(`Failed to add network to ${account.name}`);
                       }
                     }

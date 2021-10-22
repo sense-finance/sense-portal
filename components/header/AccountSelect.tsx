@@ -108,7 +108,8 @@ function AccountSelect(props): JSX.Element {
       sx={{
         cursor: "pointer",
         p: 3,
-        border: "0.1rem solid #F3F4F6",
+        border: "0.1rem solid",
+        borderColor: "border",
         borderRadius: "medium",
         flexDirection: "row",
         alignItems: "center",
