@@ -71,10 +71,11 @@ function AccountSelect(props): JSX.Element {
     // 1) this wallet's web3 react connector doesn't support the network the wallet is on
     if (error instanceof UnsupportedChainIdError) {
       setNetworkError("unsupported network");
-    }
-    // 2) the network the wallet is on is different from the one the app is on
-    if (chainId !== undefined && chainIdToNetworkName(chainId) !== getNetwork()) {
+      // 2) the network the wallet is on is different from the one the app is on
+    } else if (chainId !== undefined && chainIdToNetworkName(chainId) !== getNetwork()) {
       setNetworkError("network mismatch");
+    } else {
+      setNetworkError(null);
     }
   }, [chainId, error]);
 
@@ -171,7 +172,7 @@ function AccountSelect(props): JSX.Element {
             <>
               <BackButton onClick={() => setChangeWallet(false)} />
               <Stack gap={3}>{walletOptions}</Stack>
-              {accountName === "WalletConnect" && (
+              {accountName === "walletConnect" && (
                 <Flex
                   onClick={() => {
                     (connector as WalletConnectConnector).walletConnectProvider.disconnect();

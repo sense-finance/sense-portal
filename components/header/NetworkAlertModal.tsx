@@ -1,13 +1,18 @@
 /** @jsxImportSource theme-ui */
 import { useState } from "react";
-import { Flex, Text, NavLink } from "theme-ui";
+import { Flex, Text, Box, Heading } from "theme-ui";
 import { DialogOverlay, DialogContent } from "@reach/dialog";
 import { useBreakpointIndex } from "@theme-ui/match-media";
+import { useRouter } from "next/router";
+import Link from "next/link";
+import { ethers } from "ethers";
 
 import Icon from "../Icon";
-import { SupportedNetworks } from "../../lib/constants";
-import { fadeIn, slideUp } from "../../lib/keyframes";
+import { getNetwork, networkToRpc, formatNetworkName } from "@/lib/network";
+import { SupportedNetworks } from "@/lib/constants";
+import { fadeIn, slideUp } from "@/lib/keyframes";
 import { NetworkError } from "./AccountSelect";
+import useAccountsStore from "@/stores/accounts";
 
 const NetworkAlertModal = ({
   networkError,
@@ -18,10 +23,12 @@ const NetworkAlertModal = ({
 }): JSX.Element | null => {
   const [showDialog, setShowDialog] = useState(true);
   const bpi = useBreakpointIndex();
+  const account = useAccountsStore((state) => state.currentAccount);
+  const { pathname } = useRouter();
 
   if (networkError === "network mismatch") {
     return (
-      <DialogOverlay isOpen={showDialog} onDismiss={() => setShowDialog(false)}>
+      <DialogOverlay isOpen={showDialog} onDismiss={() => setShowDialog(false)} sx={{ zIndex: 2 }}>
         <DialogContent
           aria-label="Network Mismatch"
           sx={
@@ -30,21 +37,80 @@ const NetworkAlertModal = ({
               : { variant: "dialog.desktop", animation: `${fadeIn} 350ms ease`, width: "45.0rem" }
           }
         >
-          <Flex sx={{ flexDirection: "column", alignItems: "center", mb: 3 }}>
-            <Flex sx={{ alignItems: "center" }}>
-              <Text variant="microHeading" sx={{ alignItems: "center" }}>
-                Warning
-              </Text>
-              <Icon name="warning" sx={{ ml: 3, width: "2.3rem", height: "2.3rem" }} />
+          <Flex sx={{ flexDirection: "column", mb: 3, p: 3 }}>
+            <Flex sx={{ justifyContent: "center" }}>
+              <Heading sx={{ fontSize: [3, 4], fontWeight: "light" }}>Notice</Heading>
             </Flex>
 
-            <Text sx={{ mt: 3 }}>
-              Your wallet and this page are connected to different networks. To have the page match your
-              wallet&apos;s network ({walletNetworkName}),{" "}
-              <NavLink href={`/${walletNetworkName}`} p={0} sx={{}}>
-                click here.
-              </NavLink>
+            <Text sx={{ my: 3 }}>
+              Your wallet and this page are connected to different networks. You can either switch the page or
+              switch your wallet.
             </Text>
+            {walletNetworkName ? (
+              <Link
+                href={{
+                  pathname: pathname,
+                  query: { network: walletNetworkName },
+                }}
+              >
+                <Flex
+                  sx={{
+                    cursor: "pointer",
+                    p: 3,
+                    mb: 3,
+                    border: "0.1rem solid #F3F4F6",
+                    borderRadius: "medium",
+                    flexDirection: "row",
+                    alignItems: "center",
+                  }}
+                >
+                  <Text>Switch page to {formatNetworkName(walletNetworkName)} </Text>{" "}
+                  <Icon name="chevronRight" size={"1.2rem"} sx={{ ml: 2 }} />
+                </Flex>
+              </Link>
+            ) : null}
+
+            {account?.name === "metaMask" ? (
+              <Flex
+                sx={{
+                  cursor: "pointer",
+                  p: 3,
+                  border: "0.1rem solid #F3F4F6",
+                  borderRadius: "medium",
+                  flexDirection: "row",
+                  alignItems: "center",
+                }}
+                onClick={async () => {
+                  const rpcUrl = networkToRpc(getNetwork());
+                  const provider = new ethers.providers.JsonRpcProvider(rpcUrl);
+                  const { chainId } = await provider.getNetwork();
+                  try {
+                    // @ts-ignore
+                    await window.ethereum.request({
+                      method: "wallet_switchEthereumChain",
+                      params: [{ chainId: "0x" + chainId.toString(16) }],
+                    });
+                  } catch (switchError) {
+                    // This error code indicates that the chain has not been added to MetaMask
+                    if (switchError.code === 4902) {
+                      try {
+                        // @ts-ignore
+                        await window.ethereum.request({
+                          method: "wallet_addEthereumChain",
+                          params: [{ chainId: "0x" + chainId.toString(16), rpcUrl }],
+                        });
+                      } catch (addError) {
+                        // handle "add" error
+                        console.error(`Failed to add network to ${account.name}`);
+                      }
+                    }
+                  }
+                }}
+              >
+                <Text>Switch wallet to {formatNetworkName(getNetwork())}</Text>{" "}
+                <Icon name="chevronRight" size={"1.2rem"} sx={{ ml: 2 }} />
+              </Flex>
+            ) : null}
           </Flex>
         </DialogContent>
       </DialogOverlay>

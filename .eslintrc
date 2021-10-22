@@ -24,7 +24,7 @@
     }
   },
   "rules": {
-    "@typescript-eslint/ban-ts-comment": ["warn"],
+    "@typescript-eslint/ban-ts-comment": "off",
     "no-console": "off",
     "linebreak-style": ["error", "unix"],
     "semi": ["error", "always"],
@@ -38,3 +38,4 @@
     }
   }
 }
+
