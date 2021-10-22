@@ -111,16 +111,24 @@ function EmptyCard({ name }: { name: string }) {
 function PositionRow({ position }): JSX.Element {
   const [isOpen, toggleIsOpen] = React.useReducer((prevOpen) => !prevOpen, false);
 
+  const cardActionCreator = (action: () => Promise<unknown>) => async () => {
+    await action();
+    toggleIsOpen();
+  };
+
+  const handleLend = toggleIsOpen;
+  // const handleLend = cardActionCreator(() => {});
+
   return (
     <>
       <TokenCard token={position.target} button={<TokenCTA onClick={toggleIsOpen}>Supercharge</TokenCTA>}>
-        <Symbol symbol="cDai" underlying="dai" protocol="comp" />
+        <Symbol symbol="cDAI" underlying="dai" protocol="comp" />
         <CardRow title="Current APY" value={`${position.target.apy}%`} />
         <CardRow title="Balance" value={moneyStr(position.target.balance)} sx={{ pt: 5, fontSize: 4 }} />
       </TokenCard>
       {position.sToken ? (
         <TokenCard token={position.sToken} button={<TokenCTA onClick={toggleIsOpen}>Withdraw</TokenCTA>}>
-          <Symbol symbol="scDai" underlying="dai" protocol="comp" isSToken />
+          <Symbol symbol="scDAI" underlying="dai" protocol="comp" isSToken />
           <CardRow title="Current APY" value={`${position.sToken.apy}%`} />
           <CardRow title="Balance" value={moneyStr(position.sToken.balance)} sx={{ pt: 5, fontSize: 4 }} />
         </TokenCard>
@@ -129,7 +137,7 @@ function PositionRow({ position }): JSX.Element {
       )}
       {position.zeros ? (
         <TokenCard token={position.zeros} button={<TokenCTA onClick={toggleIsOpen}>Lend</TokenCTA>}>
-          <Symbol symbol="cDai Zeros" underlying="dai" protocol="comp" assetType="zeros" />
+          <Symbol symbol="cDAI Zeros" underlying="dai" protocol="comp" assetType="zeros" />
           <CardRow title="Current Implied Rate" value={`${position.zeros.impliedRate}%`} />
           <CardRow title="Sell for" value={`${position.zeros.profit}% profit`} />
           <CardRow title="Hold for" value={`${position.zeros.fixedRate}% fixed rate`} />
@@ -140,8 +148,23 @@ function PositionRow({ position }): JSX.Element {
         <EmptyCard name="Zeros" />
       )}
       {position.claims ? (
-        <TokenCard token={position.claims} button={<TokenCTA onClick={toggleIsOpen}>Recycle</TokenCTA>}>
-          <Symbol symbol="cDai Zeros" underlying="dai" protocol="comp" assetType="claims" />
+        <TokenCard
+          token={position.claims}
+          button={
+            <Flex
+              sx={{
+                flex: "1",
+                alignItems: "center",
+                justifyContent: "space-between",
+              }}
+            >
+              <TokenCTA onClick={toggleIsOpen}>Recycle</TokenCTA>
+              <span>or</span>
+              <TokenCTA onClick={handleLend}>Lend</TokenCTA>
+            </Flex>
+          }
+        >
+          <Symbol symbol="cDAI Zeros" underlying="dai" protocol="comp" assetType="claims" />
           <CardRow title="Current Implied Rate" value={`${position.claims.impliedRate}%`} />
           <CardRow title="Sell for" value={`${position.claims.profit}% profit`} />
           <CardRow title="Series Maturity" value={dayjs(position.claims.maturity).format("MMM Do")} />
@@ -150,7 +173,7 @@ function PositionRow({ position }): JSX.Element {
       ) : (
         <EmptyCard name="Claims" />
       )}
-      {isOpen && <TxDialog isOpen={isOpen} onDismiss={toggleIsOpen} />}
+      {isOpen && <TxDialog isOpen={isOpen} onDismiss={toggleIsOpen} position={position} />}
     </>
   );
 }

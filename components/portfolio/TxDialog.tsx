@@ -5,28 +5,48 @@ import { DialogOverlay, DialogContent } from "@reach/dialog";
 import { Tabs, TabList, Tab, TabPanels, TabPanel } from "@reach/tabs";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import BigNumber from "bignumber.js";
+import useSWR from "swr";
 
 import { fadeIn, slideUp } from "@/lib/keyframes";
 import Symbol from "./Symbol";
-import { getEtherscanLink, moneyStr } from "@/lib/utils";
+import { getEtherscanLink } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
 import Icon from "../Icon";
 import TokenInput from "../TokenInput";
+import { Position } from "@/types/token";
+import useAccountsStore from "@/stores/accounts";
+import { chainApi } from "@/lib/api";
+
+function useBalance(token: string, user?: string): BalanceRequestResult {
+  const { data, error } = useSWR(user ? `${token}/balance/${user}` : null, () =>
+    chainApi.getBalance(token, user)
+  );
+
+  return {
+    balance: data,
+    isPending: !error && !data,
+    isError: error,
+  };
+}
 
 type DialogTabProps = {
   children: React.ReactNode;
+  position: Position;
 };
 
-function DialogTab({ children }: DialogTabProps): JSX.Element {
+function DialogTab({ children, position }: DialogTabProps): JSX.Element {
   const [amount, setAmount] = React.useState(new BigNumber(0.0));
+
+  const account = useAccountsStore((state) => state.currentAccount);
+  const { balance } = useBalance(position.target.name, account?.address);
+
+  console.log(balance, account, position.target.name);
 
   // TODO: Properly read the TokenInput component and see if it handles all
   // edge cases.
   // Update: It behaves weirdly so we should revisit this component in the near
   // future.
   const handleAmountChange = (newAmount: BigNumber) => setAmount(newAmount);
-
-  const balance = 9999;
 
   return (
     <Flex
@@ -54,7 +74,7 @@ function DialogTab({ children }: DialogTabProps): JSX.Element {
           fontWeight: "body",
         }}
       >
-        Wallet Balance: {moneyStr(balance)}
+        Wallet Balance: {balance}
       </Label>
       <Box sx={{ position: "relative", width: "100%" }}>
         <TokenInput
@@ -120,12 +140,19 @@ function DialogTab({ children }: DialogTabProps): JSX.Element {
   );
 }
 
+type BalanceRequestResult = {
+  balance: string | undefined;
+  isPending: boolean;
+  isError: boolean;
+};
+
 type TxDialogProps = {
   isOpen: boolean;
   onDismiss: () => void;
+  position: Position;
 };
 
-function TxDialog({ isOpen, onDismiss }: TxDialogProps): JSX.Element | null {
+function TxDialog({ isOpen, onDismiss, position }: TxDialogProps): JSX.Element | null {
   const bpi = useBreakpointIndex();
   const [tabIndex, setTabIndex] = React.useState(0);
 
@@ -196,7 +223,7 @@ function TxDialog({ isOpen, onDismiss }: TxDialogProps): JSX.Element | null {
 
             <TabPanels>
               <TabPanel>
-                <DialogTab>
+                <DialogTab position={position}>
                   <Button
                     sx={{
                       width: 7,
@@ -217,7 +244,7 @@ function TxDialog({ isOpen, onDismiss }: TxDialogProps): JSX.Element | null {
                 </DialogTab>
               </TabPanel>
               <TabPanel>
-                <DialogTab>
+                <DialogTab position={position}>
                   <Button
                     sx={{
                       width: 7,
