@@ -71,7 +71,7 @@ export default function Header(props): JSX.Element {
             px: 3,
           }}
         >
-          <Flex sx={{ width: "20.0rem", m: 0, p: 0 }}>
+          <Flex sx={{ m: 0, p: 0 }}>
             <Link href="/eth-mainnet/rates">
               <Icon name="logoWithText" sx={{ width: "11.0rem", height: "100%", cursor: "pointer" }} />
             </Link>
@@ -91,69 +91,82 @@ export default function Header(props): JSX.Element {
               <Icon name="menu" sx={{ width: "1.8rem" }} />
             </IconButton>
           ) : (
-            <>
+            <Flex sx={{ justifyContent: "flex-end" }}>
               <ExternalLink
                 href="https://sensefinance.notion.site/Sense-is-Hiring-46803aea92234788b8a4621fa3b46ac2"
                 target="_blank"
                 rel="noreferrer"
                 sx={{
                   variant: "links.nostyle",
+                  display: "flex",
+                  alignItems: "center",
                 }}
               >
-                <Text sx={{ fontWeight: 500, fontFamily: "heading" }}>We&apos;re hiring</Text>
-              </ExternalLink>
-              <Flex sx={{ width: "40.0rem", justifyContent: "flex-end" }}>
-                <ExternalLink
-                  href="https://docs.sense.finance/rates-api/"
-                  target="_blank"
-                  rel="noreferrer"
+                <Text
                   sx={{
-                    variant: "links.nostyle",
-                    display: "flex",
-                    alignItems: "center",
+                    fontWeight: 500,
+                    fontFamily: "heading",
+                    px: 3,
+                    py: 2,
+                    borderRadius: "medium",
+                    "&:hover": {
+                      backgroundColor: "muted",
+                    },
                   }}
                 >
-                  <Text
-                    sx={{
-                      ml: 2,
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      px: 3,
-                      py: 2,
-                      borderRadius: "medium",
-                      transition: "background-color 0.2s ease",
-                      fontFamily: "heading",
-                      "&:hover": {
-                        backgroundColor: "muted",
-                      },
-                    }}
-                  >
-                    API Docs
-                    <Icon name="arrowTopRight" size={"0.8rem"} sx={{ opacity: 0.8, mb: 2, ml: 1, mr: 2 }} />
-                  </Text>
-                </ExternalLink>
-                <Link href="/faq">
-                  <Text
-                    sx={{
-                      mr: 2,
-                      cursor: "pointer",
-                      px: 3,
-                      py: 2,
-                      borderRadius: "medium",
-                      transition: "background-color 0.2s ease",
-                      fontFamily: "TT Hoves",
-                      "&:hover": {
-                        backgroundColor: "muted",
-                      },
-                    }}
-                  >
-                    FAQ
-                  </Text>
-                </Link>
-                <AccountSelect />
-              </Flex>
-            </>
+                  We&apos;re hiring
+                </Text>
+              </ExternalLink>
+              <ExternalLink
+                href="https://docs.sense.finance/rates-api/"
+                target="_blank"
+                rel="noreferrer"
+                sx={{
+                  variant: "links.nostyle",
+                  display: "flex",
+                  alignItems: "center",
+                }}
+              >
+                <Text
+                  sx={{
+                    ml: 2,
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    px: 3,
+                    py: 2,
+                    borderRadius: "medium",
+                    transition: "background-color 0.2s ease",
+                    fontFamily: "heading",
+                    "&:hover": {
+                      backgroundColor: "muted",
+                    },
+                  }}
+                >
+                  API Docs
+                  <Icon name="arrowTopRight" size={"0.8rem"} sx={{ opacity: 0.8, mb: 2, ml: 1, mr: 2 }} />
+                </Text>
+              </ExternalLink>
+              <Link href="/faq">
+                <Text
+                  sx={{
+                    mr: 2,
+                    cursor: "pointer",
+                    px: 3,
+                    py: 2,
+                    borderRadius: "medium",
+                    transition: "background-color 0.2s ease",
+                    fontFamily: "TT Hoves",
+                    "&:hover": {
+                      backgroundColor: "muted",
+                    },
+                  }}
+                >
+                  FAQ
+                </Text>
+              </Link>
+              <AccountSelect />
+            </Flex>
           )}
         </Flex>
 

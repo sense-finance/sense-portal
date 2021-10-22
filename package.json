@@ -69,7 +69,7 @@
     "theme-ui": "^0.10.0",
     "tiny-invariant": "^1.1.0",
     "uuid": "^8.3.2",
-    "zustand": "^3.3.1"
+    "zustand": "^3.6.0"
   },
   "devDependencies": {
     "@babel/preset-react": "^7.14.5",

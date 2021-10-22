@@ -4,23 +4,24 @@ import { useBreakpointIndex } from "@theme-ui/match-media";
 import { Stack } from "raam";
 import { Heading, Box, Flex, Text, Spinner, Button, Close, ThemeUICSSObject } from "theme-ui";
 import { DialogOverlay, DialogContent } from "@reach/dialog";
+import { ethers } from "ethers";
 
 import { WalletConnectConnector } from "@web3-react/walletconnect-connector";
 import { useWeb3React, Web3ReactProvider, UnsupportedChainIdError } from "@web3-react/core";
 
 import Icon from "../Icon";
-import { getLibrary, connectors, ConnectorName } from "../../lib/connectors";
-import useEagerConnect from "../../lib/hooks/useEagerConnect";
-import useInactiveListener from "../../lib/hooks/useInactiveListener";
-import { formatAddress } from "../../lib/utils";
-import { chainIdToNetworkName, getNetwork } from "../../lib/network";
-import useTransactionStore from "../../stores/transactions";
-import { fadeIn, slideUp } from "../../lib/keyframes";
+import { connectors, ConnectorName } from "@/lib/connectors";
+import useEagerConnect from "@/lib/hooks/useEagerConnect";
+import useInactiveListener from "@/lib/hooks/useInactiveListener";
+import { formatAddress } from "@/lib/utils";
+import { chainIdToNetworkName, getNetwork } from "@/lib/network";
+import useTransactionStore from "@/stores/transactions";
+import { fadeIn, slideUp } from "@/lib/keyframes";
 import AccountBox from "./AccountBox";
 // import TransactionBox from "./TransactionBox";
 import Jazzicon from "../Jazzicon";
 import NetworkAlertModal from "./NetworkAlertModal";
-import useAccountsStore from "../../stores/accounts";
+import useAccountsStore from "@/stores/accounts";
 
 export type NetworkError = null | "network mismatch" | "unsupported network";
 
@@ -43,16 +44,17 @@ const closeButtonStyle: ThemeUICSSObject = {
   left: "0.8rem",
 };
 
-const WrappedAccountSelect = (props): JSX.Element => (
-  <Web3ReactProvider getLibrary={getLibrary}>
-    <AccountSelect {...props} />
-  </Web3ReactProvider>
-);
+function WrappedAccountSelect(props): JSX.Element {
+  return (
+    <Web3ReactProvider getLibrary={(provider) => new ethers.providers.Web3Provider(provider)}>
+      <AccountSelect {...props} />
+    </Web3ReactProvider>
+  );
+}
 
-const AccountSelect = (props) => {
-  const { library, account: w3rAddress, activate, connector, error, chainId } = useWeb3React();
+function AccountSelect(props): JSX.Element {
+  const { library, account: address, activate, connector, error, chainId } = useWeb3React();
   const account = useAccountsStore((state) => state.currentAccount);
-  const address = account?.address;
 
   const triedEager = useEagerConnect();
   const [networkError, setNetworkError] = useState<NetworkError>(null);
@@ -92,13 +94,13 @@ const AccountSelect = (props) => {
   const bpi = useBreakpointIndex();
 
   useEffect(() => {
-    if (w3rAddress) {
+    if (address && library) {
       const name = connectors.find(([, _connector]) => _connector === connector)?.[0];
       if (name) {
-        setAccount({ address: w3rAddress, name, type: "browser" });
+        setAccount({ address, name, type: "browser" }, library.getSigner());
       }
     }
-  }, [w3rAddress, connector]);
+  }, [address, connector]);
 
   const walletOptions = connectors.map(([name, connector]) => (
     <Flex
@@ -232,7 +234,7 @@ const AccountSelect = (props) => {
       </DialogOverlay>
     </Box>
   );
-};
+}
 
 export default WrappedAccountSelect;
 
