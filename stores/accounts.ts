@@ -4,7 +4,7 @@ import { ethers } from "ethers";
 import Account from "../types/account";
 
 // TODO do we need the address type (eg metamask) in here?
-// TODO are we listeneing to account changes correctly?
+// TODO are we listening to account changes correctly?
 type Store = {
   currentAccount?: Account;
   signer?: ethers.Signer;
