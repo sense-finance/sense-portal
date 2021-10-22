@@ -1,5 +1,4 @@
 /** @jsxImportSource theme-ui */
-import * as React from "react";
 import { Box, Flex, Grid, Heading, Paragraph, Button } from "theme-ui";
 import Head from "next/head";
 import { ethers } from "ethers";
@@ -12,16 +11,14 @@ import useAccountsStore from "@/stores/accounts";
 import useTransactionsStore from "@/stores/transactions";
 import { Position } from "@/types/token";
 
-const STUB_USER = "0x25125eb3f41fd79f14f6ce5adf81930f1356ab7b";
-
 const STUB_POSITIONS: Array<Position> = [
   {
-    target: { name: "cDai", balance: 32000.1, symbol: "cDai", apy: 6 },
-    sToken: { name: "scDai", balance: 22213.2, symbol: "scDai", apy: 7 },
+    target: { name: "cDAI", balance: 32000.1, symbol: "cDAI", apy: 6 },
+    sToken: { name: "scDAI", balance: 22213.2, symbol: "scDAI", apy: 7 },
     zeros: {
-      name: "cDai Zeros",
+      name: "cDAI Zeros",
       balance: 9345.2,
-      symbol: "cDai-z",
+      symbol: "cDAI-z",
       impliedRate: 10,
       fixedRate: 7,
       maturity: dayjs().month(9).date(1).year(2021).toDate(),
@@ -29,21 +26,21 @@ const STUB_POSITIONS: Array<Position> = [
     },
   },
   {
-    target: { name: "cDai", balance: 32000.1, symbol: "cDai", apy: 6 },
-    sToken: { name: "scDai", balance: 22213.2, symbol: "scDai", apy: 7 },
+    target: { name: "cDAI", balance: 32000.1, symbol: "cDAI", apy: 6 },
+    sToken: { name: "scDAI", balance: 22213.2, symbol: "scDAI", apy: 7 },
     zeros: {
-      name: "cDai Zeros",
+      name: "cDAI Zeros",
       balance: 9345.2,
-      symbol: "cDai-z",
+      symbol: "cDAI-z",
       impliedRate: 10,
       fixedRate: 7,
       maturity: dayjs().month(10).date(1).year(2021).toDate(),
       profit: -9.5,
     },
     claims: {
-      name: "cDai Claims",
+      name: "cDAI Claims",
       balance: 12114.33,
-      symbol: "cDai-c",
+      symbol: "cDAI-c",
       impliedRate: 10,
       accruedInterest: 3,
       maturity: dayjs().month(9).date(1).year(2021).toDate(),
@@ -56,15 +53,7 @@ export default function Portfolio(): JSX.Element {
   const account = useAccountsStore((state) => state.currentAccount);
   const track = useTransactionsStore((state) => state.track);
 
-  React.useEffect(() => {
-    const getDaiBalance = async () => {
-      const token = await getContract("cDAI");
-      const balance = await token.balanceOf(STUB_USER);
-      console.log(ethers.utils.formatUnits(balance, 8), "user cDAI balance");
-    };
-
-    getDaiBalance();
-  }, []);
+  console.log(account);
 
   return (
     <PrimaryLayout

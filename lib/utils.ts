@@ -159,7 +159,7 @@ export function getTickerTitle(ticker: string): string | null {
   return null;
 }
 
-export function moneyStr(value: number, decimals = 2): string {
+export function moneyStr(value?: number | bigint, decimals = 2): string {
   return Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
