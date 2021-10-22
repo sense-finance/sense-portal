@@ -2,9 +2,9 @@ import create from "zustand";
 import invariant from "tiny-invariant";
 import { v4 as uuidv4 } from "uuid";
 
+import useAccountsStore from "./accounts";
 import { parseTxError } from "../lib/errors";
 import TX, { TXMined, TXPending, TXInitialized, TXError } from "../types/transaction";
-import { ethers } from "ethers";
 
 type Hooks = {
   pending?: (txHash: string) => void;
@@ -113,19 +113,29 @@ const useTransactionsStore = create<Store>((set, get) => ({
     const tx = txCreator();
     const txId = uuidv4();
 
-    get().initTx(txId, tx.from, message);
+    const { currentAccount } = useAccountsStore.getState();
+    invariant(currentAccount !== undefined, "Failed to determine tx sender");
+
+    get().initTx(txId, currentAccount.address, message);
+
     async function manageTx() {
-      get().setPending(txId, tx.transactionHash);
-      if (hooks.pending) hooks.pending(tx.transactionHash);
-      tx.wait()
-        .then(() => {
+      try {
+        const receipt = await tx;
+        get().setPending(txId, tx.transactionHash);
+        if (hooks.pending) hooks.pending(tx.transactionHash);
+
+        try {
+          await receipt.wait();
           get().setMined(txId);
           if (hooks.mined) hooks.mined(txId, tx.transactionHash);
-        })
-        .catch((err) => {
+        } catch (err) {
           get().setError(txId, err);
           if (hooks.error) hooks.error();
-        });
+        }
+      } catch (err) {
+        get().setError(txId, err);
+        if (hooks.error) hooks.error();
+      }
     }
 
     manageTx();
