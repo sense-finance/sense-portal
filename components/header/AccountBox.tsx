@@ -24,7 +24,8 @@ const AccountBox = ({ address, accountName, change, ...props }: Props): JSX.Elem
     <Flex
       sx={{
         flexDirection: "column",
-        border: "0.1rem solid #F3F4F6",
+        border: "0.1rem solid",
+        borderColor: "border",
         borderRadius: "medium",
       }}
       {...props}
@@ -54,7 +55,8 @@ const AccountBox = ({ address, accountName, change, ...props }: Props): JSX.Elem
         sx={{
           flexDirection: "row",
           alignItems: "stretch",
-          borderTop: "0.1rem solid #F3F4F6",
+          borderTop: "0.1rem solid",
+          borderColor: "border",
           variant: "text.smallText",
           color: "textSecondary",
         }}
@@ -90,7 +92,8 @@ const AccountBox = ({ address, accountName, change, ...props }: Props): JSX.Elem
             flexDirection: "row",
             justifyContent: "center",
             alignItems: "center",
-            borderLeft: "0.1rem solid #F3F4F6",
+            borderLeft: "0.1rem solid",
+            borderColor: "border",
             color: "text",
             textDecoration: "none",
             p: 2,

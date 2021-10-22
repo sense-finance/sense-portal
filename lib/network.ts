@@ -141,13 +141,13 @@ export async function getContract(name: string, tryConnected = false): Promise<e
   const contractsForNetwork = contracts[network];
   invariant(contractsForNetwork !== null, `Contracts for network ${network} not found`);
 
-  const contractData = contractsForNetwork[name];
-  invariant(contractData !== null, `Failed to find address for contract ${name} on network ${network}`);
+  const contractData = contractsForNetwork?.[name];
+  invariant(!!contractData, `Failed to find address for contract ${name} on network ${network}`);
 
   const { address, abiName } = contractData;
 
   const abi = await import(`./chaindata/abis/${abiName}.json`).then((module) => module.default);
-  invariant(abi !== null, `Failed to find abi named ${abiName} for contract ${name} on network ${network}`);
+  invariant(!!abi, `Failed to find abi named ${abiName} for contract ${name} on network ${network}`);
 
   if (tryConnected) {
     const { signer } = useAccountsStore.getState();
