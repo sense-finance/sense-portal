@@ -5,25 +5,43 @@ import { SupportedNetworks, DEFAULT_NETWORK } from "./constants";
 import contracts from "./chaindata/contracts";
 import invariant from "tiny-invariant";
 
-export function networkToRpc(network: SupportedNetworks, nodeProvider?: "infura" | "alchemy"): string {
+export function networkToRpc(
+  network: SupportedNetworks,
+  nodeProvider: "infura" | "alchemy" = "alchemy"
+): string {
   switch (network) {
     case SupportedNetworks.ETH_MAINNET:
       if (nodeProvider === "alchemy") {
-        return `https://eth-mainnet.alchemyapi.io/v2/${process.env.ALCHEMY_KEY}`;
+        return `https://eth-mainnet.alchemyapi.io/v2/${process.env.NEXT_PUBLIC_ALCHEMY_KEY}`;
       }
-      return `https://mainnet.infura.io/v3/${process.env.INFURA_KEY}`;
+      return `https://mainnet.infura.io/v3/${process.env.NEXT_PUBLIC_INFURA_KEY}`;
     case SupportedNetworks.ETH_KOVAN:
       if (nodeProvider === "alchemy") {
-        return `https://eth-kovan.alchemyapi.io/v2/${process.env.ALCHEMY_KEY}`;
+        return `https://eth-kovan.alchemyapi.io/v2/${process.env.NEXT_PUBLIC_ALCHEMY_KEY}`;
       }
-      return `https://kovan.infura.io/v3/${process.env.INFURA_KEY}`;
+      return `https://kovan.infura.io/v3/${process.env.NEXT_PUBLIC_INFURA_KEY}`;
     case SupportedNetworks.ETH_TESTCHAIN:
+      // try to parse it out of the url
       return "http://localhost:2000";
     default:
       if (nodeProvider === "alchemy") {
-        return `https://eth-mainnet.alchemyapi.io/v2/${process.env.ALCHEMY_KEY}`;
+        return `https://eth-mainnet.alchemyapi.io/v2/${process.env.NEXT_PUBLIC_ALCHEMY_KEY}`;
       }
-      return `https://mainnet.infura.io/v3/${process.env.INFURA_KEY}`;
+      return `https://mainnet.infura.io/v3/${process.env.NEXT_PUBLIC_INFURA_KEY}`;
+  }
+}
+
+export function formatNetworkName(network: SupportedNetworks): string {
+  switch (network) {
+    case SupportedNetworks.ETH_MAINNET:
+      return `Mainnet`;
+    case SupportedNetworks.ETH_KOVAN:
+      return `Kovan`;
+    case SupportedNetworks.ETH_TESTCHAIN:
+      // try to parse it out of the url
+      return "Testnet";
+    default:
+      return `Mainnet`;
   }
 }
 
@@ -111,10 +129,13 @@ export function getProvider(network?: SupportedNetworks): ethers.providers.Alche
   return provider;
 }
 
-export async function getContract(
-  name: string,
-  { tryConnected } = { tryConnected: false }
-): Promise<ethers.Contract> {
+/**
+ * Returns an ethers contract instance.
+ * @param name - The name of the contract. An address and abi must exist in `chaindata/` for the current network.
+ * @param tryConnected - Should we try to connect a wallet signer to the contract
+ * (a wallet must be connected, otherwise this will throw). Defaults to false.
+ */
+export async function getContract(name: string, tryConnected = false): Promise<ethers.Contract> {
   const network = getNetwork();
 
   const contractsForNetwork = contracts[network];

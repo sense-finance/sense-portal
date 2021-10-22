@@ -11,24 +11,22 @@ import {
   IconButton,
   Text,
   useColorMode,
-  useThemeUI,
+  // useThemeUI,
   Divider,
   Link as ExternalLink,
-  jsx,
 } from "theme-ui";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 
 // import Search from './Search';
 import Icon from "./Icon";
 import AccountSelect from "./Header/AccountSelect";
-import { ColorModes, SupportedNetworks } from "../lib/constants";
-import useAccountsStore from "../stores/accounts";
+// import { ColorModes, SupportedNetworks } from "../lib/constants";
 
 export default function Header(props): JSX.Element {
   const router = useRouter();
   const [showMobileMenu, setShowMobileMenu] = useState(false);
   const bpi = useBreakpointIndex();
-  const [mode, setMode] = useColorMode();
+  // const [mode, setMode] = useColorMode();
 
   // Dark/Light theme selector
   // const { theme } = useThemeUI() as any;
@@ -38,9 +36,6 @@ export default function Header(props): JSX.Element {
   //   const next = modes[(i + 1) % modes.length];
   //   setMode(next);
   // };
-
-  // Connected wallet account data
-  // const account = useAccountsStore((state) => state.currentAccount);
 
   return (
     <Box

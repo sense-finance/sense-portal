@@ -39,6 +39,7 @@ export default function App({ Component, pageProps }: AppProps) {
         <link rel="preload" href="/fonts/PoppinsRegular.ttf" as="font" crossOrigin="" />
         <link rel="preload" href="/images/hero-gradient-2" crossOrigin="" />
         <link rel="preload" href="/images/hero-gradient-3" crossOrigin="" />
+        <link rel="shortcut icon" href="/favicon.ico" />
       </Head>
       {/* @ts-ignore */}
       <ThemeProvider theme={theme}>

@@ -4,6 +4,7 @@ import { v4 as uuidv4 } from "uuid";
 
 import { parseTxError } from "../lib/errors";
 import TX, { TXMined, TXPending, TXInitialized, TXError } from "../types/transaction";
+import { ethers } from "ethers";
 
 type Hooks = {
   pending?: (txHash: string) => void;
@@ -18,7 +19,7 @@ type Store = {
   setPending: (txId: string, hash: string) => void;
   setMined: (txId: string) => void;
   setError: (txId: string, error?: { message: string }) => void;
-  track: (txCreator: () => Promise<any>, message?: string, hooks?: Hooks) => any;
+  track: (txCreator: () => any, message?: string, hooks?: Hooks) => any;
 };
 
 const useTransactionsStore = create<Store>((set, get) => ({
@@ -108,28 +109,26 @@ const useTransactionsStore = create<Store>((set, get) => ({
     });
   },
 
-  track: async (txCreator, message = "", hooks) => {
-    const txPromise = txCreator();
+  track: async (txCreator, message = "", hooks = {}) => {
+    const tx = txCreator();
     const txId = uuidv4();
-    console.log("transactinos store::track is unimplemented");
 
-    // TODO:
-    // get().initTx(txId, from, message);
-    // service("transactionManager").listen(txPromise, {
-    //   pending: ({ hash }) => {
-    //     get().setPending(txId, hash);
-    //     if (typeof hooks?.pending === "function") hooks.pending(hash);
-    //   },
-    //   mined: ({ hash }) => {
-    //     get().setMined(txId);
-    //     if (typeof hooks?.mined === "function") hooks.mined(txId, hash);
-    //   },
-    //   error: (_, error) => {
-    //     get().setError(txId, error);
-    //     if (typeof hooks?.error === "function") hooks.error();
-    //   },
-    // });
+    get().initTx(txId, tx.from, message);
+    async function manageTx() {
+      get().setPending(txId, tx.transactionHash);
+      if (hooks.pending) hooks.pending(tx.transactionHash);
+      tx.wait()
+        .then(() => {
+          get().setMined(txId);
+          if (hooks.mined) hooks.mined(txId, tx.transactionHash);
+        })
+        .catch((err) => {
+          get().setError(txId, err);
+          if (hooks.error) hooks.error();
+        });
+    }
 
+    manageTx();
     return txId;
   },
 }));
