@@ -3,18 +3,56 @@ import * as React from "react";
 import { Box, Flex, Grid, Heading, Paragraph, Button } from "theme-ui";
 import Head from "next/head";
 import { ethers } from "ethers";
+import { dayjs } from "@/lib/dayjs";
 
 import { getContract } from "@/lib/network";
 import PrimaryLayout from "@/components/Layouts/Primary";
-import Positions from "@/components/portfolio/Positions";
-import TxDialog from "@/components/portfolio/TxDialog";
+import PositionList from "@/components/portfolio/PositionList";
 import useAccountsStore from "@/stores/accounts";
 import useTransactionsStore from "@/stores/transactions";
+import { Position } from "@/types/token";
 
 const STUB_USER = "0x25125eb3f41fd79f14f6ce5adf81930f1356ab7b";
 
+const STUB_POSITIONS: Array<Position> = [
+  {
+    target: { name: "cDai", balance: 32000.1, symbol: "cDai", apy: 6 },
+    sToken: { name: "scDai", balance: 22213.2, symbol: "scDai", apy: 7 },
+    zeros: {
+      name: "cDai Zeros",
+      balance: 9345.2,
+      symbol: "cDai-z",
+      impliedRate: 10,
+      fixedRate: 7,
+      maturity: dayjs().month(9).date(1).year(2021).toDate(),
+      profit: -9.5,
+    },
+  },
+  {
+    target: { name: "cDai", balance: 32000.1, symbol: "cDai", apy: 6 },
+    sToken: { name: "scDai", balance: 22213.2, symbol: "scDai", apy: 7 },
+    zeros: {
+      name: "cDai Zeros",
+      balance: 9345.2,
+      symbol: "cDai-z",
+      impliedRate: 10,
+      fixedRate: 7,
+      maturity: dayjs().month(10).date(1).year(2021).toDate(),
+      profit: -9.5,
+    },
+    claims: {
+      name: "cDai Claims",
+      balance: 12114.33,
+      symbol: "cDai-c",
+      impliedRate: 10,
+      accruedInterest: 3,
+      maturity: dayjs().month(9).date(1).year(2021).toDate(),
+      profit: 4.2,
+    },
+  },
+];
+
 export default function Portfolio(): JSX.Element {
-  const [isOpen, setIsOpen] = React.useState(false);
   const account = useAccountsStore((state) => state.currentAccount);
   const track = useTransactionsStore((state) => state.track);
 
@@ -78,15 +116,13 @@ export default function Portfolio(): JSX.Element {
               columns={[1, 2, 3, 4]}
               sx={{ pt: ["4rem", "7rem"], px: [0, "2rem", "4rem", "6rem"] }}
             >
-              <Positions />
+              <PositionList positions={STUB_POSITIONS} />
             </Grid>
           </Box>
         </Flex>
       ) : (
         <Flex sx={{ m: 5, justifyContent: "center" }}>Please connect your wallet</Flex>
       )}
-
-      {isOpen && <TxDialog isOpen={isOpen} onDismiss={() => setIsOpen(false)} />}
     </PrimaryLayout>
   );
 }

@@ -24,12 +24,66 @@ import Timeseries from "@/types/timeseries";
 import protocolMeta from "@/lib/meta/protocolMeta";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import Link from "next/link";
-import Positions from "@/components/portfolio/Positions";
+import PositionList from "@/components/portfolio/PositionList";
 import { getNetwork } from "@/lib/network";
+import { Position } from "@/types/token";
+
+const STUB_POSITIONS: Array<Position> = [
+  {
+    target: { name: "cDai", balance: 32000.1, symbol: "cDai", apy: 6 },
+    sToken: { name: "scDai", balance: 22213.2, symbol: "scDai", apy: 7 },
+    zeros: {
+      name: "cDai Zeros",
+      balance: 9345.2,
+      symbol: "cDai-z",
+      impliedRate: 10,
+      fixedRate: 7,
+      maturity: dayjs().month(10).date(1).year(2021).toDate(),
+      profit: -9.5,
+    },
+    claims: {
+      name: "cDai Claims",
+      balance: 12114.33,
+      symbol: "cDai-c",
+      impliedRate: 10,
+      accruedInterest: 3,
+      maturity: dayjs().month(9).date(1).year(2021).toDate(),
+      profit: 4.2,
+    },
+  },
+];
 
 const TVChartContainer = dynamic(() => import("@/components/rates/Chart/TVChart"), {
   ssr: false,
 });
+
+type InfoBoxProps = {
+  title: string;
+};
+
+function InfoBox({ title, children }: React.PropsWithChildren<InfoBoxProps>): JSX.Element {
+  return (
+    <Box>
+      <Flex
+        sx={{
+          width: "fit-content",
+          justifyContent: "center",
+          alignItems: "center",
+          backgroundColor: "#EAEBEE",
+          borderRadius: "round",
+          py: "0.4rem",
+          px: "1rem",
+          textTransform: "uppercase",
+          fontWeight: "bold",
+          color: "text",
+        }}
+      >
+        {title}
+      </Flex>
+      <p>{children}</p>
+    </Box>
+  );
+}
 
 export default function Asset(): JSX.Element | null {
   const {
@@ -405,67 +459,22 @@ export default function Asset(): JSX.Element | null {
             columns={[1, 2, 3, 4]}
             sx={{ pt: ["4rem", "7rem"], px: [0, "2rem", "4rem", "6rem"] }}
           >
-            <Positions />
+            <PositionList positions={STUB_POSITIONS} />
           </Grid>
 
           <Grid gap={[8]} columns={[1, 3]} sx={{ pt: ["4rem", "7rem"], px: [0, "2rem", "4rem", "6rem"] }}>
-            <Box>
-              <Flex
-                sx={{
-                  width: "fit-content",
-                  justifyContent: "center",
-                  alignItems: "center",
-                  backgroundColor: "#EAEBEE",
-                  borderRadius: "round",
-                  py: "0.2rem",
-                  px: "0.8rem",
-                }}
-              >
-                Supercharge
-              </Flex>
-              <p>
-                Did you know that Supercharge can do this and that and also cool thing is that it can do
-                something else aswell!
-              </p>
-            </Box>
-            <Box>
-              <Flex
-                sx={{
-                  width: "fit-content",
-                  justifyContent: "center",
-                  alignItems: "center",
-                  backgroundColor: "#EAEBEE",
-                  borderRadius: "round",
-                  py: "0.2rem",
-                  px: "0.8rem",
-                }}
-              >
-                Recycle Claims
-              </Flex>
-              <p>
-                Did you know that Supercharge can do this and that and also cool thing is that it can do
-                something else aswell!
-              </p>
-            </Box>
-            <Box>
-              <Flex
-                sx={{
-                  width: "fit-content",
-                  justifyContent: "center",
-                  alignItems: "center",
-                  backgroundColor: "#EAEBEE",
-                  borderRadius: "round",
-                  py: "0.2rem",
-                  px: "0.8rem",
-                }}
-              >
-                Supercharge
-              </Flex>
-              <p>
-                Did you know that Supercharge can do this and that and also cool thing is that it can do
-                something else aswell!
-              </p>
-            </Box>
+            <InfoBox title="Supercharge">
+              Did you know that Supercharge can do this and that and also cool thing is that it can do
+              something else aswell!
+            </InfoBox>
+            <InfoBox title="Recycle Claims">
+              Did you know that Recycle Claims can do this and that and also cool thing is that it can do
+              something else aswell!
+            </InfoBox>
+            <InfoBox title="Lend">
+              Did you know that Lend can do this and that and also cool thing is that it can do something else
+              aswell!
+            </InfoBox>
           </Grid>
         </Flex>
       </Box>
