@@ -7,16 +7,16 @@ import { SupportedNetworks } from "./constants";
 
 const POLLING_INTERVAL = 12000;
 
-export type ConnectorName = "MetaMask" | "WalletConnect" | "WalletLink";
+export type ConnectorName = "metaMask" | "walletConnect" | "walletLink";
 
 export const injectedConnector = new InjectedConnector({
   supportedChainIds: [1, 42, 999],
 });
 
 export const connectors: Array<[ConnectorName, AbstractConnector]> = [
-  ["MetaMask", injectedConnector],
+  ["metaMask", injectedConnector],
   [
-    "WalletConnect",
+    "walletConnect",
     new WalletConnectConnector({
       rpc: { 1: networkToRpc(SupportedNetworks.ETH_MAINNET, "alchemy") },
       bridge: "https://bridge.walletconnect.org",
@@ -25,7 +25,7 @@ export const connectors: Array<[ConnectorName, AbstractConnector]> = [
     }),
   ],
   [
-    "WalletLink",
+    "walletLink",
     new WalletLinkConnector({
       url: networkToRpc(SupportedNetworks.ETH_MAINNET, "alchemy"),
       appName: "sense",

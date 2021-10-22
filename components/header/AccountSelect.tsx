@@ -104,18 +104,24 @@ function AccountSelect(props): JSX.Element {
 
   const walletOptions = connectors.map(([name, connector]) => (
     <Flex
-      sx={walletButtonStyle}
+      sx={{
+        cursor: "pointer",
+        p: 3,
+        border: "0.1rem solid #F3F4F6",
+        borderRadius: "medium",
+        flexDirection: "row",
+        alignItems: "center",
+      }}
       key={name}
       onClick={() => {
         activate(connector).then(() => {
-          console.log(name, "name");
           setAccountName(name);
           setChangeWallet(false);
         });
       }}
     >
-      <Icon name={name} />
-      <Text sx={{ ml: 3 }}>{name}</Text>
+      <Icon name={name} size={4} />
+      <Text sx={{ ml: 3 }}>{name[0].toUpperCase() + name.slice(1)}</Text>
     </Flex>
   ));
 
@@ -129,7 +135,7 @@ function AccountSelect(props): JSX.Element {
       }}
     >
       <Button onClick={onClick}>
-        <Icon name="chevron_left" color="background" size="1.0rem" sx={{ mr: 2 }} />
+        <Icon name="chevronLeft" color="background" size="1.0rem" sx={{ mr: 2 }} />
         Back
       </Button>
       <Close sx={closeButtonStyle} aria-label="close" onClick={close} />
