@@ -1,7 +1,9 @@
 /** @jsxImportSource theme-ui */
+import * as React from "react";
 import { Box, Button, ButtonProps, Flex, Text, ThemeUIStyleObject } from "theme-ui";
 
 import Symbol from "@/components/portfolio/Symbol";
+import TxDialog from "@/components/portfolio/TxDialog";
 import { Asset, Position } from "@/types/token";
 import { dayjs } from "@/lib/dayjs";
 import { moneyStr } from "@/lib/utils";
@@ -87,44 +89,6 @@ function TokenCard({ token, children, button }: React.PropsWithChildren<TokenCar
   );
 }
 
-const dummyPositions: Array<Position> = [
-  {
-    target: { name: "cDai", balance: 32000.1, symbol: "cDai", apy: 6 },
-    sToken: { name: "scDai", balance: 22213.2, symbol: "scDai", apy: 7 },
-    zeros: {
-      name: "cDai Zeros",
-      balance: 9345.2,
-      symbol: "cDai-z",
-      impliedRate: 10,
-      fixedRate: 7,
-      maturity: dayjs().month(9).date(1).year(2021).toDate(),
-      profit: -9.5,
-    },
-  },
-  {
-    target: { name: "cDai", balance: 32000.1, symbol: "cDai", apy: 6 },
-    sToken: { name: "scDai", balance: 22213.2, symbol: "scDai", apy: 7 },
-    zeros: {
-      name: "cDai Zeros",
-      balance: 9345.2,
-      symbol: "cDai-z",
-      impliedRate: 10,
-      fixedRate: 7,
-      maturity: dayjs().month(9).date(1).year(2021).toDate(),
-      profit: -9.5,
-    },
-    claims: {
-      name: "cDai Claims",
-      balance: 12114.33,
-      symbol: "cDai-c",
-      impliedRate: 10,
-      accruedInterest: 3,
-      maturity: dayjs().month(9).date(1).year(2021).toDate(),
-      profit: 4.2,
-    },
-  },
-];
-
 function EmptyCard({ name }: { name: string }) {
   return (
     <Flex
@@ -145,15 +109,17 @@ function EmptyCard({ name }: { name: string }) {
 }
 
 function PositionRow({ position }): JSX.Element {
+  const [isOpen, toggleIsOpen] = React.useReducer((prevOpen) => !prevOpen, false);
+
   return (
     <>
-      <TokenCard token={position.target} button={<TokenCTA>Supercharge</TokenCTA>}>
+      <TokenCard token={position.target} button={<TokenCTA onClick={toggleIsOpen}>Supercharge</TokenCTA>}>
         <Symbol symbol="cDai" underlying="dai" protocol="comp" />
         <CardRow title="Current APY" value={`${position.target.apy}%`} />
         <CardRow title="Balance" value={moneyStr(position.target.balance)} sx={{ pt: 5, fontSize: 4 }} />
       </TokenCard>
       {position.sToken ? (
-        <TokenCard token={position.sToken} button={<TokenCTA>Withdraw</TokenCTA>}>
+        <TokenCard token={position.sToken} button={<TokenCTA onClick={toggleIsOpen}>Withdraw</TokenCTA>}>
           <Symbol symbol="scDai" underlying="dai" protocol="comp" isSToken />
           <CardRow title="Current APY" value={`${position.sToken.apy}%`} />
           <CardRow title="Balance" value={moneyStr(position.sToken.balance)} sx={{ pt: 5, fontSize: 4 }} />
@@ -162,7 +128,7 @@ function PositionRow({ position }): JSX.Element {
         <EmptyCard name="sTokens" />
       )}
       {position.zeros ? (
-        <TokenCard token={position.zeros} button={<TokenCTA>Lend</TokenCTA>}>
+        <TokenCard token={position.zeros} button={<TokenCTA onClick={toggleIsOpen}>Lend</TokenCTA>}>
           <Symbol symbol="cDai Zeros" underlying="dai" protocol="comp" assetType="zeros" />
           <CardRow title="Current Implied Rate" value={`${position.zeros.impliedRate}%`} />
           <CardRow title="Sell for" value={`${position.zeros.profit}% profit`} />
@@ -174,7 +140,7 @@ function PositionRow({ position }): JSX.Element {
         <EmptyCard name="Zeros" />
       )}
       {position.claims ? (
-        <TokenCard token={position.claims} button={<TokenCTA>Recycle</TokenCTA>}>
+        <TokenCard token={position.claims} button={<TokenCTA onClick={toggleIsOpen}>Recycle</TokenCTA>}>
           <Symbol symbol="cDai Zeros" underlying="dai" protocol="comp" assetType="claims" />
           <CardRow title="Current Implied Rate" value={`${position.claims.impliedRate}%`} />
           <CardRow title="Sell for" value={`${position.claims.profit}% profit`} />
@@ -184,14 +150,19 @@ function PositionRow({ position }): JSX.Element {
       ) : (
         <EmptyCard name="Claims" />
       )}
+      {isOpen && <TxDialog isOpen={isOpen} onDismiss={toggleIsOpen} />}
     </>
   );
 }
 
-export default function Positions(): JSX.Element {
+type PositionListProps = {
+  positions: Array<Position>;
+};
+
+export default function PositionList({ positions }: PositionListProps): JSX.Element {
   return (
     <>
-      {dummyPositions.map((position, idx) => (
+      {positions.map((position, idx) => (
         <PositionRow key={`${position.target.name}-${idx}`} position={position} />
       ))}
     </>
