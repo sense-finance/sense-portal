@@ -1,5 +1,6 @@
 import { ethers } from "ethers";
 
+import useAccountsStore from "@/stores/accounts";
 import { SupportedNetworks, DEFAULT_NETWORK } from "./constants";
 import contracts from "./chaindata/contracts";
 import invariant from "tiny-invariant";
@@ -110,9 +111,11 @@ export function getProvider(network?: SupportedNetworks): ethers.providers.Alche
   return provider;
 }
 
-export async function getContract(name: string): Promise<ethers.Contract> {
+export async function getContract(
+  name: string,
+  { tryConnected } = { tryConnected: false }
+): Promise<ethers.Contract> {
   const network = getNetwork();
-  const provider = getProvider();
 
   const contractsForNetwork = contracts[network];
   invariant(contractsForNetwork !== null, `Contracts for network ${network} not found`);
@@ -125,5 +128,12 @@ export async function getContract(name: string): Promise<ethers.Contract> {
   const abi = await import(`./chaindata/abis/${abiName}.json`).then((module) => module.default);
   invariant(abi !== null, `Failed to find abi named ${abiName} for contract ${name} on network ${network}`);
 
-  return new ethers.Contract(address, abi, provider);
+  if (tryConnected) {
+    const { signer } = useAccountsStore.getState();
+    invariant(signer, "Failed to get a connected contract, no wallet signer was found");
+    return new ethers.Contract(address, abi, signer);
+  } else {
+    const provider = getProvider();
+    return new ethers.Contract(address, abi, provider);
+  }
 }

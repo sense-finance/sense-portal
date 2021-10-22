@@ -7,9 +7,7 @@ import { SupportedNetworks } from "./constants";
 
 const POLLING_INTERVAL = 12000;
 
-export const getLibrary = (provider, connector) => ({ provider, connector });
-
-export type ConnectorName = "MetaMask" | "WalletConnect" | "WalletLink" | "Trezor" | "Ledger";
+export type ConnectorName = "MetaMask" | "WalletConnect" | "WalletLink";
 
 export const injectedConnector = new InjectedConnector({
   supportedChainIds: [1, 42, 999],
@@ -20,7 +18,7 @@ export const connectors: Array<[ConnectorName, AbstractConnector]> = [
   [
     "WalletConnect",
     new WalletConnectConnector({
-      rpc: { 1: networkToRpc(SupportedNetworks.ETH_MAINNET, "infura") },
+      rpc: { 1: networkToRpc(SupportedNetworks.ETH_MAINNET, "alchemy") },
       bridge: "https://bridge.walletconnect.org",
       qrcode: true,
       pollingInterval: POLLING_INTERVAL,
@@ -29,7 +27,7 @@ export const connectors: Array<[ConnectorName, AbstractConnector]> = [
   [
     "WalletLink",
     new WalletLinkConnector({
-      url: networkToRpc(SupportedNetworks.ETH_MAINNET, "infura"),
+      url: networkToRpc(SupportedNetworks.ETH_MAINNET, "alchemy"),
       appName: "sense",
     }),
   ],
