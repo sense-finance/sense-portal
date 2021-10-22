@@ -4,9 +4,9 @@ import { Flex, Text, Button, Link as ExternalLink, ThemeUIStyleObject } from "th
 import Icon from "../Icon";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 
-import { ConnectorName } from "../../lib/connectors";
-import { formatAddress, getEtherscanLink } from "../../lib/utils";
-import { getNetwork } from "../../lib/network";
+import { ConnectorName } from "@/lib/connectors";
+import { formatAddress, getEtherscanLink } from "@/lib/utils";
+import { getNetwork } from "@/lib/network";
 import Jazzicon from "../Jazzicon";
 
 type Props = {
