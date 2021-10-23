@@ -10,13 +10,30 @@ export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) 
   invariant(symbol, "Missing query param(s)");
 
   const knex = getKnex();
-  const { rows } = await knex.raw(`
+  const {
+    rows: [rateRow],
+  } = await knex.raw(`
     SELECT * FROM rates
     WHERE ticker = '${symbol}'
     ORDER BY timestamp DESC
     LIMIT 1;
   `);
 
-  invariant(rows.length === 1, `Unable to select a rate for ticker ${symbol}`);
-  res.status(200).json(rows[0]);
+  invariant(!!rateRow, `Unable to select a rate for ticker ${symbol}`);
+
+  const {
+    rows: [priceRow],
+  } = await knex.raw(`
+    SELECT price FROM prices
+    WHERE ticker = '${rateRow.underlying}'
+    ORDER BY timestamp DESC
+    LIMIT 1;
+`);
+
+  if (priceRow !== undefined) {
+    rateRow.mktCap = rateRow.tal * priceRow.price;
+  }
+
+  delete rateRow.tal;
+  res.status(200).json(rateRow);
 });

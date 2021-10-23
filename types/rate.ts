@@ -5,7 +5,7 @@ type Rate = {
   chain: string;
   underlying: string;
   block: number;
-  tal: number;
+  mktCap: number;
   earn: null | number;
   borrow: null | number;
 };

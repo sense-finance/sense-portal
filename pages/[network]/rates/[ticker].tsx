@@ -157,8 +157,8 @@ export default function Asset(): JSX.Element | null {
     if (latestRate && latestRate.earn !== null) {
       const rateTick: [string, number] = [latestRate.timestamp, latestRate.earn];
       chartSubRef.newRateTick(rateTick);
-      const talTick: [string, number] = [latestRate.timestamp, latestRate.tal];
-      chartSubRef.newTalTick(talTick);
+      const mktCapTick: [string, number] = [latestRate.timestamp, latestRate.mktCap];
+      chartSubRef.newMktCapTick(mktCapTick);
     }
   }, [latestRate, chartSubRef]);
 
@@ -277,7 +277,7 @@ export default function Asset(): JSX.Element | null {
                 symbol={ticker as string}
                 timeframe={timeframe}
                 underlying={latestRate?.underlying}
-                noTal={latestRate ? latestRate.tal < 1 : undefined}
+                noMktCap={latestRate ? latestRate.mktCap < 1 : undefined}
               />
             </Box>
           </Flex>
@@ -318,16 +318,11 @@ export default function Asset(): JSX.Element | null {
             <Flex sx={{ flexDirection: ["row", "row", "row", "column"] }}>
               <Flex sx={{ flexDirection: "column", mb: [0, 0, 0, 4], mr: [4, 4, 4, 0] }}>
                 <Text as="h4" sx={{ fontSize: 4 }}>
-                  Total Amount Locked (TAL)
+                  Market Cap
                 </Text>
                 <Text sx={{ fontSize: 3 }}>
                   {latestRate ? (
-                    // FIXME: account for yvusdc error where we don't factor for decimal number correctly
-                    `${
-                      latestRate.tal > 1
-                        ? `${new Bignumber(latestRate.tal).toFormat(0)} ${latestRate.underlying}`
-                        : "N/A"
-                    }`
+                    `${latestRate.mktCap > 1 ? `$${new Bignumber(latestRate.mktCap).toFormat(0)}` : "N/A"}`
                   ) : (
                     <Skeleton width={60} />
                   )}
