@@ -23,7 +23,7 @@ import Jazzicon from "../Jazzicon";
 import NetworkAlertModal from "./NetworkAlertModal";
 import useAccountsStore from "@/stores/accounts";
 
-export type NetworkError = null | "network mismatch" | "unsupported network";
+export type NetworkError = null | "NETWORK_MISMATCH" | "UNSUPPORTED_NETWORK";
 
 const walletButtonStyle: ThemeUICSSObject = {
   cursor: "pointer",
@@ -70,10 +70,10 @@ function AccountSelect(props): JSX.Element {
     // show the network alert modal if either
     // 1) this wallet's web3 react connector doesn't support the network the wallet is on
     if (error instanceof UnsupportedChainIdError) {
-      setNetworkError("unsupported network");
+      setNetworkError("UNSUPPORTED_NETWORK");
       // 2) the network the wallet is on is different from the one the app is on
     } else if (chainId !== undefined && chainIdToNetworkName(chainId) !== getNetwork()) {
-      setNetworkError("network mismatch");
+      setNetworkError("NETWORK_MISMATCH");
     } else {
       setNetworkError(null);
     }

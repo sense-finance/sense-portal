@@ -1,10 +1,9 @@
 /** @jsxImportSource theme-ui */
 import { useState } from "react";
-import { Flex, Text, Box, Heading } from "theme-ui";
+import { Flex, Text, Link as InternalLink, Heading } from "theme-ui";
 import { DialogOverlay, DialogContent } from "@reach/dialog";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import { useRouter } from "next/router";
-import Link from "next/link";
 import { ethers } from "ethers";
 
 import Icon from "../Icon";
@@ -17,6 +16,7 @@ import useAccountsStore from "@/stores/accounts";
 const NetworkAlertModal = ({
   networkError,
   walletNetworkName,
+  ...props
 }: {
   networkError: NetworkError;
   walletNetworkName: SupportedNetworks | null;
@@ -26,9 +26,10 @@ const NetworkAlertModal = ({
   const account = useAccountsStore((state) => state.currentAccount);
   const router = useRouter();
 
-  if (networkError === "network mismatch") {
+  if (networkError === "NETWORK_MISMATCH") {
+    console.log(router, "router");
     return (
-      <DialogOverlay isOpen={showDialog} onDismiss={() => setShowDialog(false)} sx={{ zIndex: 2 }}>
+      <DialogOverlay isOpen={showDialog} onDismiss={() => setShowDialog(false)} sx={{ zIndex: 2 }} {...props}>
         <DialogContent
           aria-label="Network Mismatch"
           sx={
@@ -48,28 +49,26 @@ const NetworkAlertModal = ({
             </Text>
 
             {walletNetworkName ? (
-              <Link
-                href={{
-                  pathname: router.pathname,
-                  query: { network: walletNetworkName },
+              <Flex
+                sx={{
+                  cursor: "pointer",
+                  p: 3,
+                  mb: 3,
+                  border: "0.1rem solid",
+                  borderColor: "border",
+                  borderRadius: "medium",
+                  flexDirection: "row",
+                  alignItems: "center",
+                }}
+                onClick={() => {
+                  router.push({ pathname: router.pathname, query: { network: walletNetworkName } });
+                  // all of our state could be wrong, easist thing is to just reload the page
+                  router.events.on("routeChangeComplete", () => router.reload());
                 }}
               >
-                <Flex
-                  sx={{
-                    cursor: "pointer",
-                    p: 3,
-                    mb: 3,
-                    border: "0.1rem solid",
-                    borderColor: "border",
-                    borderRadius: "medium",
-                    flexDirection: "row",
-                    alignItems: "center",
-                  }}
-                >
-                  <Text>Switch page to {formatNetworkName(walletNetworkName)} </Text>{" "}
-                  <Icon name="chevronRight" size={"1.2rem"} sx={{ ml: 2 }} />
-                </Flex>
-              </Link>
+                <Text>Switch page to {formatNetworkName(walletNetworkName)} </Text>{" "}
+                <Icon name="chevronRight" size={"1.2rem"} sx={{ ml: 2 }} />
+              </Flex>
             ) : null}
 
             {account?.name === "metaMask" ? (
@@ -119,9 +118,9 @@ const NetworkAlertModal = ({
     );
   }
 
-  if (networkError === "unsupported network") {
+  if (networkError === "UNSUPPORTED_NETWORK") {
     return (
-      <DialogOverlay isOpen={showDialog} onDismiss={() => setShowDialog(false)}>
+      <DialogOverlay isOpen={showDialog} onDismiss={() => setShowDialog(false)} {...props}>
         <DialogContent
           aria-label="Unsupported Network"
           sx={
