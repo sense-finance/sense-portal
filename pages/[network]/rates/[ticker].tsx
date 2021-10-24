@@ -7,8 +7,6 @@ import useSwr from "swr";
 import dynamic from "next/dynamic";
 import { stringifyUrl } from "query-string";
 import round from "lodash/round";
-import Skeleton from "react-loading-skeleton";
-import Bignumber from "bignumber.js";
 
 import PrimaryLayout from "@/components/Layouts/Primary";
 import ChartSubscriptions from "@/components/rates/Chart/Subscriptions";
@@ -27,6 +25,7 @@ import Link from "next/link";
 import PositionList from "@/components/portfolio/PositionList";
 import { getNetwork } from "@/lib/network";
 import { Position } from "@/types/token";
+import TradeSection from "@/components/rates/TradeSection";
 
 const STUB_POSITIONS: Array<Position> = [
   {
@@ -282,94 +281,13 @@ export default function Asset(): JSX.Element | null {
             </Box>
           </Flex>
 
-          {/* Divider */}
-          <div sx={{ borderLeft: "0.1rem solid", borderColor: "text", opacity: 0.1, my: [3, 3, 3, 8] }} />
-
           <Flex
             sx={{
-              justifyContent: "center",
-              alignItems: ["left", "center", "center", "flex-start"],
-              width: ["100%", "100%", "100%", "30.0rem"],
+              width: ["100%", "100%", "100%", "100rem"],
               flexDirection: ["column", "row", "row", "column"],
-              mx: [0, 0, 0, 8],
-              mt: 3,
             }}
           >
-            <Flex sx={{ mb: [3, 0, 0, 4], mr: [4, 4, 4, 0] }}>
-              <Flex sx={{ flexDirection: "column", mr: 5 }}>
-                <Text as="h4" sx={{ fontSize: 4 }}>
-                  7d
-                </Text>
-                <Text sx={{ fontSize: 3 }}>
-                  {avg7D !== undefined ? `${avg7D}%` : <Skeleton width={60} />}
-                </Text>
-              </Flex>
-
-              <Flex sx={{ flexDirection: "column" }}>
-                <Text as="h4" sx={{ fontSize: 4 }}>
-                  30d
-                </Text>
-                <Text sx={{ fontSize: 3 }}>
-                  {avg30D !== undefined ? `${avg30D}%` : <Skeleton width={60} />}
-                </Text>
-              </Flex>
-            </Flex>
-
-            <Flex sx={{ flexDirection: ["row", "row", "row", "column"] }}>
-              <Flex sx={{ flexDirection: "column", mb: [0, 0, 0, 4], mr: [4, 4, 4, 0] }}>
-                <Text as="h4" sx={{ fontSize: 4 }}>
-                  Total Amount Locked (TAL)
-                </Text>
-                <Text sx={{ fontSize: 3 }}>
-                  {latestRate ? (
-                    // FIXME: account for yvusdc error where we don't factor for decimal number correctly
-                    `${
-                      latestRate.tal > 1
-                        ? `${new Bignumber(latestRate.tal).toFormat(0)} ${latestRate.underlying}`
-                        : "N/A"
-                    }`
-                  ) : (
-                    <Skeleton width={60} />
-                  )}
-                </Text>
-              </Flex>
-
-              {hasMeta && latestRate ? (
-                <Flex sx={{ flexDirection: "column", mb: [0, 0, 0, 4] }}>
-                  <Text as="h4" sx={{ fontSize: 4 }}>
-                    Yield Source
-                  </Text>
-                  <Text sx={{ fontSize: 3 }}>{protocolMeta[latestRate.protocol].yieldSource}</Text>
-                </Flex>
-              ) : null}
-            </Flex>
-
-            {bpi > 2 ? (
-              <Flex>
-                <Text
-                  sx={{ textDecoration: "underline", cursor: "pointer", textDecorationStyle: "dotted" }}
-                  onClick={() => exportRates("CSV")}
-                >
-                  CSV
-                </Text>
-                {","}&nbsp;
-                <Text
-                  sx={{ textDecoration: "underline", cursor: "pointer", textDecorationStyle: "dotted" }}
-                  onClick={() => exportRates("JSON")}
-                >
-                  JSON
-                </Text>{" "}
-              </Flex>
-            ) : null}
-
-            {/* <Flex sx={{ mt: 3, width: "100%" }}>
-              <Text
-                sx={{ textDecoration: "underline", cursor: "pointer", textDecorationStyle: "dotted" }}
-                onClick={exportRates}
-              >
-                Template Data Analysis
-              </Text>
-            </Flex> */}
+            <TradeSection />
           </Flex>
         </Flex>
 
