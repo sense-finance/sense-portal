@@ -4,6 +4,7 @@
 /node_modules
 /.pnp
 .pnp.js
+/.contracts
 
 # testing
 /coverage
@@ -33,3 +34,6 @@ yarn-error.log*
 !.yarn/plugins
 !.yarn/sdks
 !.yarn/versions
+
+# testchain data
+/lib/chaindata/localhost

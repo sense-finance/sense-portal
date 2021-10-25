@@ -6,12 +6,12 @@ import { useBreakpointIndex } from "@theme-ui/match-media";
 
 import { ConnectorName } from "@/lib/connectors";
 import { formatAddress, getEtherscanLink } from "@/lib/utils";
-import { getNetwork } from "@/lib/network";
+import { formatNetworkName, getNetwork } from "@/lib/network";
 import Jazzicon from "../Jazzicon";
 
 type Props = {
   address: string;
-  accountName: ConnectorName | undefined;
+  accountName: ConnectorName;
   change: () => void;
   sx?: ThemeUIStyleObject;
 };
@@ -39,7 +39,7 @@ const AccountBox = ({ address, accountName, change, ...props }: Props): JSX.Elem
         }}
       >
         <Flex sx={{ flexDirection: "column" }}>
-          <Text>{accountName}</Text>
+          <Text>{accountName[0].toUpperCase() + accountName.slice(1)}</Text>
           <Flex sx={{ alignItems: "center", flexDirection: "row", mt: 1 }}>
             <Jazzicon address={address} sx={{ mr: 2 }} />
             <Text>{formatAddress(address)}</Text>

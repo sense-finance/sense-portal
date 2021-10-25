@@ -27,7 +27,6 @@ const NetworkAlertModal = ({
   const router = useRouter();
 
   if (networkError === "NETWORK_MISMATCH") {
-    console.log(router, "router");
     return (
       <DialogOverlay isOpen={showDialog} onDismiss={() => setShowDialog(false)} sx={{ zIndex: 2 }} {...props}>
         <DialogContent
@@ -99,7 +98,7 @@ const NetworkAlertModal = ({
                         // @ts-ignore
                         await window.ethereum.request({
                           method: "wallet_addEthereumChain",
-                          params: [{ chainId: "0x" + chainId.toString(16), rpcUrl }],
+                          params: [{ chainId: "0x" + chainId.toString(16), rpcUrls: [rpcUrl] }],
                         });
                       } catch (addError) {
                         console.error(`Failed to add network to ${account.name}`);
@@ -120,7 +119,7 @@ const NetworkAlertModal = ({
 
   if (networkError === "UNSUPPORTED_NETWORK") {
     return (
-      <DialogOverlay isOpen={showDialog} onDismiss={() => setShowDialog(false)} {...props}>
+      <DialogOverlay isOpen={showDialog} onDismiss={() => setShowDialog(false)} sx={{ zIndex: 2 }} {...props}>
         <DialogContent
           aria-label="Unsupported Network"
           sx={
@@ -139,7 +138,8 @@ const NetworkAlertModal = ({
 
             <Text sx={{ mt: 3 }}>
               Your wallet is connected to an unsupported network, please switch it to{" "}
-              {SupportedNetworks.ETH_MAINNET} or {SupportedNetworks.ETH_KOVAN} to continue.
+              {formatNetworkName(SupportedNetworks.ETH_MAINNET)} or{" "}
+              {formatNetworkName(SupportedNetworks.ETH_KOVAN)} to continue.
             </Text>
           </Flex>
         </DialogContent>
