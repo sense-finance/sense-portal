@@ -262,7 +262,9 @@ function Panel(): JSX.Element {
         <TabPanel>
           <TradeForm />
         </TabPanel>
-        <TabPanel></TabPanel>
+        <TabPanel>
+          <TradeForm />
+        </TabPanel>
       </TabPanels>
     </Tabs>
   );
@@ -336,7 +338,9 @@ export default function TradeSection(): JSX.Element {
         <TabPanel>
           <Panel />
         </TabPanel>
-        <TabPanel></TabPanel>
+        <TabPanel>
+          <Panel />
+        </TabPanel>
       </TabPanels>
     </Tabs>
   );

@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { Box, Flex, Heading, Text, Button, Grid, Link as InternalLink } from "theme-ui";
+import { Box, Flex, Heading, Button, Grid, Link as InternalLink } from "theme-ui";
 import * as React from "react";
 import Head from "next/head";
 import { useRouter } from "next/router";
@@ -19,13 +19,13 @@ import Rate from "@/types/rate";
 import { fetchJson, exportAsCsv, exportAsJson, getTickerTitle } from "@/lib/utils";
 import dayjs from "dayjs";
 import Timeseries from "@/types/timeseries";
-import protocolMeta from "@/lib/meta/protocolMeta";
-import { useBreakpointIndex } from "@theme-ui/match-media";
 import Link from "next/link";
 import PositionList from "@/components/portfolio/PositionList";
 import { getNetwork } from "@/lib/network";
 import { Position } from "@/types/token";
 import TradeSection from "@/components/rates/TradeSection";
+import ProtocolInfoSection from "@/components/rates/ProtocolInfoSection";
+import InfoBox from "@/components/rates/InfoBox";
 
 const STUB_POSITIONS: Array<Position> = [
   {
@@ -56,40 +56,11 @@ const TVChartContainer = dynamic(() => import("@/components/rates/Chart/TVChart"
   ssr: false,
 });
 
-type InfoBoxProps = {
-  title: string;
-};
-
-function InfoBox({ title, children }: React.PropsWithChildren<InfoBoxProps>): JSX.Element {
-  return (
-    <Box>
-      <Flex
-        sx={{
-          width: "fit-content",
-          justifyContent: "center",
-          alignItems: "center",
-          backgroundColor: "#EAEBEE",
-          borderRadius: "round",
-          py: "0.4rem",
-          px: "1rem",
-          textTransform: "uppercase",
-          fontWeight: "bold",
-          color: "text",
-        }}
-      >
-        {title}
-      </Flex>
-      <p>{children}</p>
-    </Box>
-  );
-}
-
 export default function Asset(): JSX.Element | null {
   const {
     query: { ticker },
   } = useRouter();
   const router = useRouter();
-  const bpi = useBreakpointIndex();
 
   const { data: latestRate } = useSwr<Rate>(
     ticker
@@ -201,10 +172,10 @@ export default function Asset(): JSX.Element | null {
   //   (key) => fetch(key).then((resp) => resp.json())
   // );
 
-  const hasMeta = latestRate && protocolMeta[latestRate.protocol] !== undefined;
   if (ticker === undefined) return null;
+
   return (
-    <PrimaryLayout sx={{ backgroundColor: "#f7f8f9", px: 4 }}>
+    <PrimaryLayout sx={{ backgroundColor: "#f7f8f9", px: 6 }}>
       <Head>
         <title>Rates · {ticker}</title>
       </Head>
@@ -291,49 +262,14 @@ export default function Asset(): JSX.Element | null {
           </Flex>
         </Flex>
 
-        {hasMeta && latestRate ? (
-          <Flex sx={{ width: "100%", justifyContent: "center" }}>
-            <Flex
-              sx={{
-                mt: [8, 8, 8, 9],
-                px: [3, 6],
-                pb: [3, 6],
-                flexDirection: "column",
-                width: ["100%", "55.0rem", "70.0rem", "100.0rem"],
-              }}
-            >
-              <Heading sx={{ minWidth: 7 }}>About {latestRate.protocol}</Heading>
-
-              <Flex sx={{ width: "100%", mt: 6, justifyContent: "center" }}>
-                <Box sx={{ width: "68.4rem" }}>
-                  {protocolMeta[latestRate.protocol].description.map((text, i) => (
-                    <p key={i}>
-                      <Text sx={{ fontSize: "1.8rem" }}>{text}</Text>
-                    </p>
-                  ))}
-                  <Box>
-                    <a
-                      target="_blank"
-                      href={protocolMeta[latestRate.protocol].link}
-                      rel="noreferrer"
-                      sx={{ variant: "links.primary" }}
-                    >
-                      Read more
-                    </a>
-                  </Box>
-                </Box>
-              </Flex>
-            </Flex>
-          </Flex>
-        ) : null}
+        <ProtocolInfoSection rate={latestRate} />
 
         <Flex sx={{ flexDirection: "column" }}>
           <Flex
             sx={{
               margin: "auto",
-              pt: 5,
-              px: [3, 6],
-              width: ["100%", "55.0rem", "70.0rem", "100.0rem"],
+              mt: 5,
+              width: "100%",
               alignItems: "center",
               justifyContent: "space-between",
             }}
