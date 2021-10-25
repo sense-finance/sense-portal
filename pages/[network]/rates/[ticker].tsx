@@ -24,7 +24,7 @@ import PositionList from "@/components/portfolio/PositionList";
 import { getNetwork } from "@/lib/network";
 import { Position } from "@/types/token";
 import TradeSection from "@/components/rates/TradeSection";
-import ProtocolInfoSection from "@/components/rates/ProtocolInfoSection";
+import ProtocolStatsSection from "@/components/rates/ProtocolStatsSection";
 import InfoBox from "@/components/rates/InfoBox";
 
 const STUB_POSITIONS: Array<Position> = [
@@ -262,7 +262,7 @@ export default function Asset(): JSX.Element | null {
           </Flex>
         </Flex>
 
-        <ProtocolInfoSection rate={latestRate} />
+        <ProtocolStatsSection rate={latestRate} />
 
         <Flex sx={{ flexDirection: "column" }}>
           <Flex

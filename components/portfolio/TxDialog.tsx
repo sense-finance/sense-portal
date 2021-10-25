@@ -30,7 +30,7 @@ function useBalance(token: string, user?: string): BalanceRequestResult {
 }
 
 type DialogTabProps = {
-  children: React.ReactNode;
+  children: React.ReactChild;
   position: Position;
 };
 
