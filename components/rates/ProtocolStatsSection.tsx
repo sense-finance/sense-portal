@@ -4,7 +4,7 @@ import { Box, Flex, Grid, Heading, Text } from "theme-ui";
 
 import protocolMeta from "@/lib/meta/protocolMeta";
 import Rate from "@/types/rate";
-import { moneyStr } from "../../lib/utils";
+import { moneyStr } from "@/lib/utils";
 
 type ProtocolStatProps = {
   title: string;
