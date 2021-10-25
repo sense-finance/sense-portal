@@ -17,8 +17,13 @@ function TradeForm(): JSX.Element {
   const handleDateChange = (idx: number) => setSelectedDate(idx);
   const handleAmountChange = (newAmount: BigNumber) => setAmount(newAmount);
 
+  const target = "cDAI";
   const apy = 10;
   const tolerance = "2.00%";
+  const formattedDate = dayjs()
+    .month(startingMonth + selectedDate + 1)
+    .date(1)
+    .format("MMM Do");
 
   return (
     <>
@@ -69,6 +74,9 @@ function TradeForm(): JSX.Element {
                     }
                   : {
                       backgroundColor: "transparent",
+                      "&:hover": {
+                        color: "primary",
+                      },
                     }),
               }}
             >
@@ -109,10 +117,7 @@ function TradeForm(): JSX.Element {
               color: "primary",
             }}
           >
-            {dayjs()
-              .month(startingMonth + selectedDate + 1)
-              .date(1)
-              .format("MMM Do")}
+            {formattedDate}
           </span>
           .
         </p>
@@ -124,14 +129,12 @@ function TradeForm(): JSX.Element {
           onChange={handleAmountChange}
           sx={{
             backgroundColor: "white",
-            variant: "noStyle",
-            pl: 4,
+            pl: 3,
             pr: "9rem",
-            py: "1.6rem",
-            lineHeight: "4rem",
+            py: 3,
             fontFamily: "body",
             color: "#B2B4BF",
-            fontSize: 5,
+            fontSize: 3,
             border: "0.1rem solid",
             borderColor: "#9c9fa8",
             borderRadius: "medium",
@@ -148,13 +151,51 @@ function TradeForm(): JSX.Element {
             bottom: 0,
             pr: "1.6rem",
             fontFamily: "body",
-            fontSize: 5,
+            fontSize: 3,
           }}
         >
-          USD
+          {target}
         </span>
       </Box>
-
+      <Box sx={{ mt: 5, position: "relative", width: "100%" }}>
+        <TokenInput
+          id="amount-input"
+          value={amount}
+          disabled
+          sx={{
+            backgroundColor: "transparent",
+            pl: 3,
+            pr: "9rem",
+            py: 3,
+            fontFamily: "body",
+            color: "#B2B4BF",
+            fontSize: 3,
+            border: "0.1rem solid",
+            borderColor: "#9c9fa8",
+            borderRadius: "medium",
+          }}
+        />
+        <span
+          sx={{
+            backgroundColor: "transparent",
+            position: "absolute",
+            display: "inline-flex",
+            alignItems: "center",
+            right: 0,
+            top: 0,
+            bottom: 0,
+            pr: "1.6rem",
+            fontFamily: "body",
+            fontSize: 3,
+          }}
+        >
+          {target}:
+          {dayjs()
+            .month(startingMonth + selectedDate + 1)
+            .date(1)
+            .format("MMM Do")}
+        </span>
+      </Box>
       <Flex
         sx={{
           py: 2,

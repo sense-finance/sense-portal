@@ -5,8 +5,9 @@ import BigNumber from "bignumber.js";
 
 type TokenInputProps = {
   id?: string;
+  disabled?: boolean;
   placeholder?: string;
-  onChange: (value: BigNumber) => void;
+  onChange?: (value: BigNumber) => void;
   value?: BigNumber;
   min?: BigNumber;
   max?: BigNumber;
@@ -40,7 +41,7 @@ export default forwardRef<HTMLInputElement, TokenInputProps>(
         return;
       }
 
-      onChange(newValue);
+      onChange?.(newValue);
       setCurrentValueStr(newValueStr);
     };
 
