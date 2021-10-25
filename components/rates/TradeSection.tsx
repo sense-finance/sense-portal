@@ -129,7 +129,7 @@ function TradeForm(): JSX.Element {
           onChange={handleAmountChange}
           sx={{
             backgroundColor: "white",
-            pl: 3,
+            pl: 4,
             pr: "9rem",
             py: 3,
             fontFamily: "body",
@@ -149,7 +149,7 @@ function TradeForm(): JSX.Element {
             right: 0,
             top: 0,
             bottom: 0,
-            pr: "1.6rem",
+            pr: 4,
             fontFamily: "body",
             fontSize: 3,
           }}
@@ -164,7 +164,7 @@ function TradeForm(): JSX.Element {
           disabled
           sx={{
             backgroundColor: "transparent",
-            pl: 3,
+            pl: 4,
             pr: "9rem",
             py: 3,
             fontFamily: "body",
@@ -184,7 +184,7 @@ function TradeForm(): JSX.Element {
             right: 0,
             top: 0,
             bottom: 0,
-            pr: "1.6rem",
+            pr: 4,
             fontFamily: "body",
             fontSize: 3,
           }}
