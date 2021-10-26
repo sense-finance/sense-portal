@@ -12,13 +12,14 @@ import { useRouter } from "next/router";
 import useSWR from "swr";
 import { chainApi } from "@/lib/api";
 import { getContract } from "@/lib/network";
+import { ethers } from "ethers";
 
 const startingMonth = dayjs().get("month") + 1;
 
 type TradeType = "long" | "short";
 
 const feed = "dummyFeed.eth";
-const peripheryContractAddress = "periphery.eth";
+const peripheryAddress = "periphery.eth";
 const backfill = 1;
 const minAccepted = 0.5;
 
@@ -42,17 +43,24 @@ export default function TradeForm(): JSX.Element {
 
   const { data: userAllowsTxs } = useSWR(account?.address ? `/allowance/${account?.address}` : null, () =>
     // FIXME: Its not cDAI. No clue how to get the target from the ticker.
-    chainApi.getAllowance("cDAI", account ? account?.address : "", peripheryContractAddress)
+    chainApi.getAllowance("cDAI", account ? account?.address : "", peripheryAddress)
   );
 
   console.log(userAllowsTxs);
   console.log(ticker);
   console.log(account);
 
+  const handleApprove = async () => {
+    // FIXME: This should be the target. (I think derived from `ticker`)
+    const contract = await getContract(/* ticker */ "cDAI");
+    // FIXME: Properly handle conversion to BigNumber.
+    contract.approve(peripheryAddress, ethers.constants.MaxUint256);
+  };
+
   const handleBuyingZeros = async () => {
     // FIXME: This is probably not the correct sintax to get a contract from
     // its address.
-    const contract = await getContract(peripheryContractAddress);
+    const contract = await getContract(peripheryAddress);
     const date = dateToUint256(
       dayjs()
         .month(startingMonth + selectedDate + 1)
@@ -65,7 +73,7 @@ export default function TradeForm(): JSX.Element {
 
   const handleBuyingClaims = async () => {
     // FIXME: This is probably not the correct sintax to get a contract from
-    const contract = await getContract(peripheryContractAddress);
+    const contract = await getContract(peripheryAddress);
     const date = dateToUint256(
       dayjs()
         .month(startingMonth + selectedDate + 1)
@@ -77,8 +85,11 @@ export default function TradeForm(): JSX.Element {
   };
 
   const [buttonText, buttonHandler] = userAllowsTxs
-    ? [tradeType === "long" ? "Buy Claims" : "Buy Zeros", handleBuyingZeros]
-    : ["Approve", handleBuyingClaims];
+    ? [
+        tradeType === "long" ? "Buy Claims" : "Buy Zeros",
+        tradeType === "long" ? handleBuyingClaims : handleBuyingZeros,
+      ]
+    : ["Approve", handleApprove];
 
   const target = ticker;
   const apy = 10;
