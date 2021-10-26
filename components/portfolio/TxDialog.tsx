@@ -5,7 +5,6 @@ import { DialogOverlay, DialogContent } from "@reach/dialog";
 import { Tabs, TabList, Tab, TabPanels, TabPanel } from "@reach/tabs";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import BigNumber from "bignumber.js";
-import useSWR from "swr";
 
 import { fadeIn, slideUp } from "@/lib/keyframes";
 import Symbol from "./Symbol";
@@ -15,19 +14,7 @@ import Icon from "../Icon";
 import TokenInput from "../TokenInput";
 import { Position } from "@/types/token";
 import useAccountsStore from "@/stores/accounts";
-import { chainApi } from "@/lib/api";
-
-function useBalance(token: string, user?: string): BalanceRequestResult {
-  const { data, error } = useSWR(user ? `${token}/balance/${user}` : null, () =>
-    chainApi.getBalance(token, user)
-  );
-
-  return {
-    balance: data,
-    isPending: !error && !data,
-    isError: error,
-  };
-}
+import { useBalance } from "@/lib/hooks";
 
 type DialogTabProps = {
   children: React.ReactChild;
@@ -139,12 +126,6 @@ function DialogTab({ children, position }: DialogTabProps): JSX.Element {
     </Flex>
   );
 }
-
-type BalanceRequestResult = {
-  balance: string | undefined;
-  isPending: boolean;
-  isError: boolean;
-};
 
 type TxDialogProps = {
   isOpen: boolean;

@@ -53,6 +53,13 @@ export default function Portfolio(): JSX.Element {
   const account = useAccountsStore((state) => state.currentAccount);
   const track = useTransactionsStore((state) => state.track);
 
+  /* FIXME: example only */
+  const handleSendTransaction = async () => {
+    const token = await getContract("cDAI", true);
+    track(() => token.approve(ethers.constants.AddressZero, ethers.constants.MaxUint256));
+    // track
+  };
+
   console.log(account);
 
   return (
@@ -74,15 +81,7 @@ export default function Portfolio(): JSX.Element {
 
           {/* FIXME: example only */}
           <Flex>
-            <Button
-              onClick={async () => {
-                const token = await getContract("cDAI", true);
-                track(() => token.approve(ethers.constants.AddressZero, ethers.constants.MaxUint256));
-                // track
-              }}
-            >
-              Send example transaction
-            </Button>
+            <Button onClick={handleSendTransaction}>Send example transaction</Button>
           </Flex>
           {/* FIXME: example only */}
 

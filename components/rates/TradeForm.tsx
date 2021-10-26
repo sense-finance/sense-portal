@@ -7,6 +7,8 @@ import * as RadioGroup from "@radix-ui/react-radio-group";
 
 import Icon from "../Icon";
 import TokenInput from "../TokenInput";
+import useAccountsStore from "@/stores/accounts";
+import { useBalance } from "@/lib/hooks";
 
 const startingMonth = dayjs().get("month") + 1;
 
@@ -20,6 +22,9 @@ export default function TradeForm(): JSX.Element {
   const handleDateChange = (idx: number) => setSelectedDate(idx);
   const handleTradeTypeChange = (newType: TradeType) => setTradeType(newType);
   const handleAmountChange = (newAmount: BigNumber) => setAmount(newAmount);
+
+  const account = useAccountsStore((state) => state.currentAccount);
+  const { balance } = useBalance("cDAI", account?.address);
 
   const target = "cDAI";
   const apy = 10;
