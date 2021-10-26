@@ -16,6 +16,7 @@
     "@metamask/jazzicon": "^2.0.0",
     "@primer/primitives": "^3.0.0",
     "@radix-ui/react-popover": "^0.1.0",
+    "@radix-ui/react-radio-group": "^0.1.1",
     "@radix-ui/react-tooltip": "^0.1.0",
     "@reach/combobox": "^0.16.1",
     "@reach/dialog": "^0.16.0",
