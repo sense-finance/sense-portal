@@ -9,7 +9,8 @@
     "start": "next start",
     "test": "jest",
     "test:watch": "jest --watch",
-    "testchain": "node ./scripts/launch-testchain"
+    "testchain": "node ./scripts/launch-testchain",
+    "testchain-task": "node ./scripts/testchain-task"
   },
   "dependencies": {
     "@emotion/core": "^11.0.0",

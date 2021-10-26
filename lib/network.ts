@@ -21,6 +21,7 @@ export function networkToRpc(
       }
       return `https://kovan.infura.io/v3/${process.env.NEXT_PUBLIC_INFURA_KEY}`;
     case SupportedNetworks.ETH_LOCALHOST:
+      console.log(window.location.pathname, "window.location.pathname");
       // TODO: try to parse it out of the url?
       return "http://localhost:8545";
     default:

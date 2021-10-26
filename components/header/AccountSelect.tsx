@@ -20,10 +20,8 @@ import { fadeIn, slideUp } from "@/lib/keyframes";
 import AccountBox from "./AccountBox";
 // import TransactionBox from "./TransactionBox";
 import Jazzicon from "../Jazzicon";
-import NetworkAlertModal from "./NetworkAlertModal";
+import NetworkAlertModal, { NetworkError } from "../NetworkAlertModal";
 import useAccountsStore from "@/stores/accounts";
-
-export type NetworkError = null | "NETWORK_MISMATCH" | "UNSUPPORTED_NETWORK";
 
 const walletButtonStyle: ThemeUICSSObject = {
   cursor: "pointer",
@@ -208,7 +206,7 @@ function AccountSelect(props): JSX.Element {
                 </Heading>
                 <Close aria-label="close" sx={closeButtonStyle} onClick={close} />
               </Flex>
-              {address ? (
+              {address && accountName ? (
                 <>
                   <AccountBox
                     {...{ address, accountName }}

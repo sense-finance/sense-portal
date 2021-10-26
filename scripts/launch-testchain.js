@@ -1,6 +1,7 @@
-const { exec } = require("child_process");
 const inquirer = require("inquirer");
 const fs = require("fs");
+
+const { execShellCommand } = require("./shared");
 
 require("dotenv").config({ path: "./.env" });
 
@@ -54,7 +55,7 @@ async function main() {
 
   // install sub deps
   {
-    const cmd = `yarn`;
+    const cmd = `yarn install`;
     const cwd = "./.contracts";
     console.log(cwd, cmd);
     const msg = await execShellCommand(cmd, cwd);
@@ -80,13 +81,13 @@ async function main() {
 
     // copy the abi files over to `/chaindata`
     {
-      const cmd = `copyfiles -f "./.contracts/**/*.json" ./lib/chaindata/localhost/${tagName}/abis/`;
+      const cmd = `copyfiles -f "./.contracts/abi/**/*.json" ./lib/chaindata/localhost/${tagName}/abi/`;
       console.log(cmd);
       const msg = await execShellCommand(cmd);
       console.log(msg);
     }
 
-    // copy the addresses over to `/chaindata`
+    // copy the addresses and additional, deployment-speicfic abis over to `/chaindata`
     {
       const deployment = JSON.parse(fs.readFileSync("./temp-deployment.json", "utf8"));
       const { contracts } = deployment;
@@ -119,25 +120,3 @@ async function main() {
 }
 
 main();
-
-function execShellCommand(cmd, cwd = null, pipe = false) {
-  return new Promise((resolve, reject) => {
-    if (cwd) {
-      const _process = exec(cmd, { cwd }, (error, stdout, stderr) => {
-        if (error) {
-          reject(error);
-        }
-        resolve(stdout ? stdout : stderr);
-      });
-      if (pipe) _process.stdout.pipe(process.stdout);
-    } else {
-      const _process = exec(cmd, (error, stdout, stderr) => {
-        if (error) {
-          reject(error);
-        }
-        resolve(stdout ? stdout : stderr);
-      });
-      if (pipe) _process.stdout.pipe(process.stdout);
-    }
-  });
-}

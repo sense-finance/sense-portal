@@ -35,4 +35,4 @@ To start a local testchain, run the testchain script:
 yarn testchain
 ```
 
-The script will ask you to chose a `tag` from the [Sense v1](https://github.com/sense-finance/sense-v1) contracts repo. It often makes sense to use to the latest one, but there times where it's useful to use a previous stable version. Note that the `tag` has potential implications for the contracts *and* the deploy scripts, so there  
+The script will ask you to chose a `tag` from the [Sense v1](https://github.com/sense-finance/sense-v1) contracts repo. Note that the `tag` has potential implications for the contracts *and* the deploy scripts. Important to note that, within a git tag, the addresses and abis will stay the same. This allows us to, for example, run the deployment scripts once locally to get addresses, then connect to a remote testchain where those same scripts have been run without the server needed to communicate deployment info back to the client.

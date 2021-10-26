@@ -1,17 +1,18 @@
 /** @jsxImportSource theme-ui */
 import { useState } from "react";
-import { Flex, Text, Link as InternalLink, Heading } from "theme-ui";
+import { Flex, Text, Heading } from "theme-ui";
 import { DialogOverlay, DialogContent } from "@reach/dialog";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import { useRouter } from "next/router";
 import { ethers } from "ethers";
 
-import Icon from "../Icon";
+import Icon from "./Icon";
 import { getNetwork, networkToRpc, formatNetworkName } from "@/lib/network";
-import { SupportedNetworks } from "@/lib/constants";
+import { SupportedNetworks, DEFAULT_NETWORK } from "@/lib/constants";
 import { fadeIn, slideUp } from "@/lib/keyframes";
-import { NetworkError } from "./AccountSelect";
 import useAccountsStore from "@/stores/accounts";
+
+export type NetworkError = null | "NETWORK_MISMATCH" | "UNSUPPORTED_NETWORK" | "CANT_CONNECT";
 
 const NetworkAlertModal = ({
   networkError,
@@ -25,6 +26,7 @@ const NetworkAlertModal = ({
   const bpi = useBreakpointIndex();
   const account = useAccountsStore((state) => state.currentAccount);
   const router = useRouter();
+  const isLocalhost = getNetwork() === SupportedNetworks.ETH_LOCALHOST;
 
   if (networkError === "NETWORK_MISMATCH") {
     return (
@@ -70,7 +72,7 @@ const NetworkAlertModal = ({
               </Flex>
             ) : null}
 
-            {account?.name === "metaMask" ? (
+            {account?.name === "metaMask" && !isLocalhost ? (
               <Flex
                 sx={{
                   cursor: "pointer",
@@ -111,6 +113,19 @@ const NetworkAlertModal = ({
                 <Icon name="chevronRight" size={"1.2rem"} sx={{ ml: 2 }} />
               </Flex>
             ) : null}
+
+            {isLocalhost ? (
+              <Flex
+                sx={{
+                  p: 3,
+                  flexDirection: "row",
+                  alignItems: "center",
+                }}
+              >
+                {" "}
+                <Text>Switch wallet to {networkToRpc(getNetwork())}</Text>
+              </Flex>
+            ) : null}
           </Flex>
         </DialogContent>
       </DialogOverlay>
@@ -141,6 +156,52 @@ const NetworkAlertModal = ({
               {formatNetworkName(SupportedNetworks.ETH_MAINNET)} or{" "}
               {formatNetworkName(SupportedNetworks.ETH_KOVAN)} to continue.
             </Text>
+          </Flex>
+        </DialogContent>
+      </DialogOverlay>
+    );
+  }
+
+  if (networkError === "CANT_CONNECT") {
+    return (
+      <DialogOverlay isOpen={showDialog} onDismiss={() => setShowDialog(false)} sx={{ zIndex: 2 }} {...props}>
+        <DialogContent
+          aria-label="Unsupported Network"
+          sx={
+            bpi === 0
+              ? { variant: "dialog.mobile", animation: `${slideUp} 350ms ease` }
+              : { variant: "dialog.desktop", animation: `${fadeIn} 350ms ease`, width: "45.0rem" }
+          }
+        >
+          <Flex sx={{ flexDirection: "column", alignItems: "center", mb: 3 }}>
+            <Flex sx={{ alignItems: "center" }}>
+              <Text variant="microHeading" sx={{ alignItems: "center" }}>
+                Warning
+              </Text>
+              <Icon name="warning" sx={{ ml: 3, width: "2.3rem", height: "2.3rem" }} />
+            </Flex>
+
+            <Text sx={{ mt: 3 }}>Unable to connect to the network set in the URL.</Text>
+            <Flex
+              sx={{
+                cursor: "pointer",
+                p: 3,
+                mb: 3,
+                border: "0.1rem solid",
+                borderColor: "border",
+                borderRadius: "medium",
+                flexDirection: "row",
+                alignItems: "center",
+              }}
+              onClick={() => {
+                router.push({ pathname: router.pathname, query: { network: DEFAULT_NETWORK } });
+                // all of our state could be wrong, easist thing is to just reload the page
+                router.events.on("routeChangeComplete", () => router.reload());
+              }}
+            >
+              <Text>Switch page to {formatNetworkName(DEFAULT_NETWORK)} </Text>{" "}
+              <Icon name="chevronRight" size={"1.2rem"} sx={{ ml: 2 }} />
+            </Flex>
           </Flex>
         </DialogContent>
       </DialogOverlay>

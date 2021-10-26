@@ -39,7 +39,7 @@ const AccountBox = ({ address, accountName, change, ...props }: Props): JSX.Elem
         }}
       >
         <Flex sx={{ flexDirection: "column" }}>
-          <Text>{accountName[0].toUpperCase() + accountName.slice(1)}</Text>
+          <Text>{accountName ? accountName[0].toUpperCase() + accountName.slice(1) : ""}</Text>
           <Flex sx={{ alignItems: "center", flexDirection: "row", mt: 1 }}>
             <Jazzicon address={address} sx={{ mr: 2 }} />
             <Text>{formatAddress(address)}</Text>
