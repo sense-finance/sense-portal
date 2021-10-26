@@ -8,9 +8,9 @@ type BalanceRequestResult = {
   isError: boolean;
 };
 
-export default function useBalance(token: string, user?: string): BalanceRequestResult {
-  const { data, error } = useSWR(user ? `${token}/balance/${user}` : null, () =>
-    chainApi.getBalance(token, user)
+export default function useBalance(symbol: string, user?: string): BalanceRequestResult {
+  const { data, error } = useSWR(user ? `${symbol}/balance/${user}` : null, () =>
+    chainApi.getBalance(symbol, user)
   );
 
   return {

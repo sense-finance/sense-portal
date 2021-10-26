@@ -7,6 +7,13 @@ const getBalance = async (token: string, user?: string): Promise<string> => {
   return ethers.utils.formatUnits(balance, 8);
 };
 
+const getAllowance = async (token: string, owner: string, spender: string): Promise<string> => {
+  const contract = await getContract(token);
+  const isApprovedAccount = await contract.allowance(owner, spender);
+  return isApprovedAccount;
+};
+
 export default {
   getBalance,
+  getAllowance,
 };

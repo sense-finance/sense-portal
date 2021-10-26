@@ -8,11 +8,22 @@ import * as RadioGroup from "@radix-ui/react-radio-group";
 import Icon from "../Icon";
 import TokenInput from "../TokenInput";
 import useAccountsStore from "@/stores/accounts";
-import { useBalance } from "@/lib/hooks";
+import { useRouter } from "next/router";
+import useSWR from "swr";
+import { chainApi } from "@/lib/api";
+import { getContract } from "@/lib/network";
 
 const startingMonth = dayjs().get("month") + 1;
 
 type TradeType = "long" | "short";
+
+const feed = "dummyFeed.eth";
+const peripheryContractAddress = "periphery.eth";
+const backfill = 1;
+const minAccepted = 0.5;
+
+// FIXME: Signature should be (Date): number.
+const dateToUint256 = (date: Date): Date => date;
 
 export default function TradeForm(): JSX.Element {
   const [selectedDate, setSelectedDate] = React.useState(0);
@@ -23,10 +34,53 @@ export default function TradeForm(): JSX.Element {
   const handleTradeTypeChange = (newType: TradeType) => setTradeType(newType);
   const handleAmountChange = (newAmount: BigNumber) => setAmount(newAmount);
 
+  const {
+    // FIXME: How can I get the target from the ticker.
+    query: { ticker },
+  } = useRouter();
   const account = useAccountsStore((state) => state.currentAccount);
-  const { balance } = useBalance("cDAI", account?.address);
 
-  const target = "cDAI";
+  const { data: userAllowsTxs } = useSWR(account?.address ? `/allowance/${account?.address}` : null, () =>
+    // FIXME: Its not cDAI. No clue how to get the target from the ticker.
+    chainApi.getAllowance("cDAI", account ? account?.address : "", peripheryContractAddress)
+  );
+
+  console.log(userAllowsTxs);
+  console.log(ticker);
+  console.log(account);
+
+  const handleBuyingZeros = async () => {
+    // FIXME: This is probably not the correct sintax to get a contract from
+    // its address.
+    const contract = await getContract(peripheryContractAddress);
+    const date = dateToUint256(
+      dayjs()
+        .month(startingMonth + selectedDate + 1)
+        .date(1)
+        .toDate()
+    );
+    // FIXME: Properly handle conversion to BigNumber.
+    contract.swapTargetForZeros(feed, date, amount, backfill, minAccepted);
+  };
+
+  const handleBuyingClaims = async () => {
+    // FIXME: This is probably not the correct sintax to get a contract from
+    const contract = await getContract(peripheryContractAddress);
+    const date = dateToUint256(
+      dayjs()
+        .month(startingMonth + selectedDate + 1)
+        .date(1)
+        .toDate()
+    );
+    // FIXME: Properly handle conversion to BigNumber.
+    contract.swapTargetForClaims(feed, date, amount, backfill, minAccepted);
+  };
+
+  const [buttonText, buttonHandler] = userAllowsTxs
+    ? [tradeType === "long" ? "Buy Claims" : "Buy Zeros", handleBuyingZeros]
+    : ["Approve", handleBuyingClaims];
+
+  const target = ticker;
   const apy = 10;
   const tolerance = "2.00%";
   const formattedDate = dayjs()
@@ -286,6 +340,7 @@ export default function TradeForm(): JSX.Element {
         }}
       >
         <Button
+          onClick={buttonHandler}
           sx={{
             width: "buttonMed",
             mt: 5,
@@ -301,7 +356,7 @@ export default function TradeForm(): JSX.Element {
             "&:hover": { backgroundColor: "darkerPrimary" },
           }}
         >
-          Approve
+          {buttonText}
         </Button>
       </Flex>
     </>

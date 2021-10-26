@@ -55,8 +55,8 @@ export default function Portfolio(): JSX.Element {
 
   /* FIXME: example only */
   const handleSendTransaction = async () => {
-    const token = await getContract("cDAI", true);
-    track(() => token.approve(ethers.constants.AddressZero, ethers.constants.MaxUint256));
+    const contract = await getContract("cDAI", true);
+    track(() => contract.approve(ethers.constants.AddressZero, ethers.constants.MaxUint256));
     // track
   };
 
