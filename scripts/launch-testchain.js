@@ -111,6 +111,9 @@ async function main() {
 
   // cache the latest localhost testchain tag
   {
+    const cmd = `rm ./lib/chaindata/localhost/cache.json`;
+    console.log(cmd);
+    await execShellCommand(cmd);
     const cache = { tag: tagName };
     fs.writeFileSync(`./lib/chaindata/localhost/cache.json`, JSON.stringify(cache));
   }

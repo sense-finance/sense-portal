@@ -21,9 +21,8 @@ export function networkToRpc(
       }
       return `https://kovan.infura.io/v3/${process.env.NEXT_PUBLIC_INFURA_KEY}`;
     case SupportedNetworks.ETH_LOCALHOST:
-      console.log(window.location.pathname, "window.location.pathname");
       // TODO: try to parse it out of the url?
-      return "http://localhost:8545";
+      return "http://localhost:8545/";
     default:
       if (nodeProvider === "alchemy") {
         return `https://eth-mainnet.alchemyapi.io/v2/${process.env.NEXT_PUBLIC_ALCHEMY_KEY}`;
@@ -104,9 +103,9 @@ export function getNetwork(): SupportedNetworks {
 }
 
 type ProviderSingletons = {
-  [SupportedNetworks.ETH_MAINNET]: null | ethers.providers.AlchemyProvider;
-  [SupportedNetworks.ETH_KOVAN]: null | ethers.providers.AlchemyProvider;
-  [SupportedNetworks.ETH_LOCALHOST]: null | ethers.providers.AlchemyProvider;
+  [SupportedNetworks.ETH_MAINNET]: null | ethers.providers.AlchemyProvider | ethers.providers.JsonRpcProvider;
+  [SupportedNetworks.ETH_KOVAN]: null | ethers.providers.AlchemyProvider | ethers.providers.JsonRpcProvider;
+  [SupportedNetworks.ETH_LOCALHOST]: null | ethers.providers.JsonRpcProvider;
 };
 
 const providerSingletons: ProviderSingletons = {
@@ -115,16 +114,23 @@ const providerSingletons: ProviderSingletons = {
   [SupportedNetworks.ETH_LOCALHOST]: null,
 };
 
-export function getProvider(network?: SupportedNetworks): ethers.providers.AlchemyProvider {
+export function getProvider(
+  network?: SupportedNetworks
+): ethers.providers.AlchemyProvider | ethers.providers.JsonRpcProvider {
   // Chose the network we are referring to or default to the one set by the system.
   const currentNetwork = network ? network : getNetwork();
 
   let provider = providerSingletons[currentNetwork];
   if (provider === null) {
-    provider = new ethers.providers.AlchemyProvider(
-      currentNetwork.replace(/^eth-/, ""),
-      process.env.NEXT_PUBLIC_ALCHEMY_KEY
-    );
+    console.log(network);
+    if (network === SupportedNetworks.ETH_LOCALHOST) {
+      provider = new ethers.providers.JsonRpcProvider(networkToRpc(network));
+    } else {
+      provider = new ethers.providers.AlchemyProvider(
+        currentNetwork.replace(/^eth-/, ""),
+        process.env.NEXT_PUBLIC_ALCHEMY_KEY
+      );
+    }
 
     providerSingletons[currentNetwork] = provider;
   }
@@ -146,7 +152,7 @@ export async function getContract(name: string, tryConnected = false): Promise<e
     invariant(signer, "Failed to get a connected contract, no wallet signer was found");
     return new ethers.Contract(address, abi, signer);
   } else {
-    const provider = getProvider();
+    const provider = getProvider(getNetwork());
     return new ethers.Contract(address, abi, provider);
   }
 }

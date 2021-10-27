@@ -28,7 +28,7 @@ async function findAbi(name: string, tag?: string): Promise<ethers.ContractInter
     // if there's a tag, first look in the tag's deployment folder
     if (_tag) {
       try {
-        return await import(`./localhost/${_tag}/abis/${_name}.json`).then((module) => module.default);
+        return await import(`./localhost/${_tag}/abi/${_name}.json`).then((module) => module.default);
       } catch (_) {
         console.log(`Failed to find abi ${_name} in ${_tag} dir`);
       }
@@ -53,7 +53,7 @@ async function findAbi(name: string, tag?: string): Promise<ethers.ContractInter
       return await _findAbi(fallbackName, tag);
     } else {
       // if not, there's nothing else we can do here
-      throw new Error(`Failed to find address for ${name} on network ${network}`);
+      throw new Error(`Failed to find abi for ${name} on network ${network}`);
     }
   }
 }
@@ -70,9 +70,10 @@ export async function resolveAddressAndAbi(
     const abi = await findAbi(name, tag);
 
     const addresses = await import(`./localhost/${tag}/addresses.json`).then((module) => module.default);
-    const address = addresses?.[name];
+    const address = addresses?.[name]?.address;
     invariant(address !== undefined, `Failed to find address for ${name} on network ${network}`);
 
+    console.log(`Successfully resolved address and abi for ${name} on network ${network}`);
     return { address, abi };
   } else {
     const abi = await findAbi(name);
