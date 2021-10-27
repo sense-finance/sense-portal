@@ -39,21 +39,32 @@ export default function TradeForm(): JSX.Element {
     // FIXME: How can I get the target from the ticker.
     query: { ticker },
   } = useRouter();
-  const account = useAccountsStore((state) => state.currentAccount);
+  const userAccount = useAccountsStore((state) => state.currentAccount);
 
-  const { data: userAllowsTxs } = useSWR(account?.address ? `/allowance/${account?.address}` : null, () =>
-    // FIXME: Its not cDAI. No clue how to get the target from the ticker.
-    chainApi.getAllowance("cDAI", account ? account?.address : "", peripheryAddress)
+  const { data: allowance } = useSWR(
+    userAccount?.address ? `/allowance/${userAccount?.address}` : null,
+    async () => {
+      const peripheryContract = await getContract("Periphery");
+      // FIXME: Its not cDAI. No clue how to get the target from the ticker.
+      const allowance = await chainApi.getAllowance(
+        "cDAI",
+        userAccount?.address ?? "",
+        peripheryContract.address
+      );
+
+      return allowance;
+    }
   );
 
+  console.log("allowance", allowance);
+  const userAllowsTxs = allowance?.comparedTo(0) === 1;
   console.log(userAllowsTxs);
   console.log(ticker);
-  console.log(account);
+  console.log(userAccount);
 
   const handleApprove = async () => {
     // FIXME: This should be the target. (I think derived from `ticker`)
     const contract = await getContract(/* ticker */ "cDAI");
-    // FIXME: Properly handle conversion to BigNumber.
     contract.approve(peripheryAddress, ethers.constants.MaxUint256);
   };
 
@@ -84,6 +95,7 @@ export default function TradeForm(): JSX.Element {
     contract.swapTargetForClaims(feed, date, amount, backfill, minAccepted);
   };
 
+  const buttonDisabled = allowance === undefined;
   const [buttonText, buttonHandler] = userAllowsTxs
     ? [
         tradeType === "long" ? "Buy Claims" : "Buy Zeros",
@@ -352,6 +364,7 @@ export default function TradeForm(): JSX.Element {
       >
         <Button
           onClick={buttonHandler}
+          disabled={buttonDisabled}
           sx={{
             width: "buttonMed",
             mt: 5,
@@ -365,6 +378,12 @@ export default function TradeForm(): JSX.Element {
             borderRadius: "small",
             color: "white",
             "&:hover": { backgroundColor: "darkerPrimary" },
+            "&:disabled": {
+              backgroundColor: "transparent",
+              border: (theme) => `2px solid ${theme?.colors?.gray}`,
+              color: "gray",
+              cursor: "default",
+            },
           }}
         >
           {buttonText}

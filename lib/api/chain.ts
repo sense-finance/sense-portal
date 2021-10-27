@@ -1,4 +1,5 @@
 import { getContract } from "@/lib/network";
+import BigNumber from "bignumber.js";
 import { ethers } from "ethers";
 
 const getBalance = async (token: string, user?: string): Promise<string> => {
@@ -7,10 +8,10 @@ const getBalance = async (token: string, user?: string): Promise<string> => {
   return ethers.utils.formatUnits(balance, 8);
 };
 
-const getAllowance = async (token: string, owner: string, spender: string): Promise<string> => {
+const getAllowance = async (token: string, owner: string, spender: string): Promise<BigNumber> => {
   const contract = await getContract(token);
-  const isApprovedAccount = await contract.allowance(owner, spender);
-  return isApprovedAccount;
+  const allowance = await contract.allowance(owner, spender);
+  return new BigNumber(allowance);
 };
 
 export default {
