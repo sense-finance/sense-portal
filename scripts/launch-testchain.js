@@ -34,7 +34,12 @@ async function main() {
 
   // ask the user which gh tag to use for the contracts/deployment scripts
   const { tag } = await inquirer.prompt([
-    { type: "list", name: "tag", message: "Which sense-v1 tag would you like to use?", choices: tags },
+    {
+      type: "list",
+      name: "tag",
+      message: "Which sense-v1 tag would you like to use?",
+      choices: tags.reverse().filter((d) => !!d),
+    },
   ]);
   const tagName = tag.split(" ")[0];
   {
@@ -66,7 +71,8 @@ async function main() {
   if (!fs.existsSync(`./lib/chaindata/localhost/${tagName}`)) {
     // do a dry deploy of the contracts to get the abis and addresses
     {
-      const cmd = "yarn hardhat --network hardhat deploy --export ../temp-deployment.json";
+      const cmd =
+        "yarn hardhat --network hardhat deploy --export ../temp-deployment.json --tags scenario:simulated";
       const cwd = "./.contracts";
       console.log(cwd, cmd);
       console.log("Deploying contracts");
@@ -97,7 +103,9 @@ async function main() {
       }
       fs.writeFileSync(`./lib/chaindata/localhost/${tagName}/addresses.json`, JSON.stringify(addresses));
       // delete temp deployments file
-      await execShellCommand("rm ./temp-deployment.json");
+      await execShellCommand(
+        `mv ./temp-deployment.json ./lib/chaindata/localhost/${tagName}/deployment.json`
+      );
     }
   }
 
@@ -109,7 +117,7 @@ async function main() {
 
   // start the testchain
   console.log("Starting the testchain");
-  const cmd = "yarn hardhat --network hardhat node";
+  const cmd = "yarn hardhat --network hardhat node --tags scenario:simulated";
   const cwd = "./.contracts";
   console.log(cwd, cmd);
   try {
