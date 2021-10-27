@@ -54,8 +54,12 @@ async function main() {
   {
     const cmd = "cp .env .contracts/.env";
     console.log(cmd);
-    const msg = await execShellCommand(cmd);
-    if (msg) console.log(msg);
+    try {
+      await execShellCommand(cmd);
+    } catch (_) {
+      console.log("Must have a local .env file");
+      throw new Error();
+    }
   }
 
   // install sub deps
@@ -111,9 +115,12 @@ async function main() {
 
   // cache the latest localhost testchain tag
   {
-    const cmd = `rm ./lib/chaindata/localhost/cache.json`;
-    console.log(cmd);
-    await execShellCommand(cmd);
+    try {
+      const cmd = `rm ./lib/chaindata/localhost/cache.json`;
+      console.log(cmd);
+      await execShellCommand(cmd);
+    } catch (_) {}
+
     const cache = { tag: tagName };
     fs.writeFileSync(`./lib/chaindata/localhost/cache.json`, JSON.stringify(cache));
   }
