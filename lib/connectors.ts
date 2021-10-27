@@ -10,7 +10,7 @@ const POLLING_INTERVAL = 12000;
 export type ConnectorName = "metaMask" | "walletConnect" | "walletLink";
 
 export const injectedConnector = new InjectedConnector({
-  supportedChainIds: [1, 42, 999],
+  supportedChainIds: [1, 42, 111, 999],
 });
 
 export const connectors: Array<[ConnectorName, AbstractConnector]> = [
