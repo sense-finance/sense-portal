@@ -56,11 +56,10 @@ export default function Portfolio(): JSX.Element {
 
   React.useEffect(() => {
     async function run() {
-      const divider = await getContract("Divider");
-      const eventFilter = divider.filters.SeriesInitialized();
-      const series = await divider.queryFilter(eventFilter);
-      console.log(series, "series!");
-
+      // const divider = await getContract("Divider");
+      // const eventFilter = divider.filters.SeriesInitialized();
+      // const series = await divider.queryFilter(eventFilter);
+      // console.log(series, "series!");
       // can also do things like:
       // const cDai = await getContract("cDAI");
       // cDai.transfer(<address>, <amount>)
