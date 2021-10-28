@@ -14,7 +14,6 @@ import ChartSubscriptions from "@/components/rates/Chart/Subscriptions";
 import { fadeIn } from "@/lib/keyframes";
 import { SupportedResolutions, timeframes } from "@/lib/constants";
 
-import Rate from "@/types/rate";
 import { getTickerTitle } from "@/lib/utils";
 import dayjs from "dayjs";
 import Timeseries from "@/types/timeseries";
@@ -25,6 +24,7 @@ import { Position } from "@/types/token";
 import TradeSection from "@/components/rates/TradeSection";
 import ProtocolStatsSection from "@/components/rates/ProtocolStatsSection";
 import InfoBox from "@/components/rates/InfoBox";
+import { useRate } from "@/lib/hooks";
 
 const STUB_POSITIONS: Array<Position> = [
   {
@@ -59,17 +59,7 @@ export default function Asset(): JSX.Element | null {
   const router = useRouter();
   const ticker = router.query.ticker;
 
-  const { data: latestRate } = useSwr<Rate>(
-    ticker
-      ? stringifyUrl({
-          url: `/api/v0.1/rates/${ticker}/latest`,
-          query: {
-            network: "eth-mainnet",
-          },
-        })
-      : null,
-    { refreshInterval: 1000 }
-  );
+  const { rate: latestRate } = useRate("eth-mainnet");
 
   const [monthAgo, now] = React.useMemo(
     () => [dayjs().subtract(1, "months").toISOString(), dayjs().toISOString()],

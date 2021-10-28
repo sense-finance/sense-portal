@@ -69,7 +69,7 @@ const useTimeframeDiff = (timeframe?: Timeseries | { error: unknown }, daysBack 
     }
   }, [timeframe]);
 
-const useRatesExporter = (ticker: TickerType) =>
+const useRatesExporter = (ticker: TickerType, network: string) =>
   React.useCallback(
     (type: "JSON" | "CSV") => {
       fetchJson(
@@ -78,7 +78,7 @@ const useRatesExporter = (ticker: TickerType) =>
           query: {
             from: dayjs().subtract(1, "year").toISOString(),
             to: dayjs().toISOString(),
-            network: "eth-mainnet",
+            network,
             resolution: SupportedResolutions.DAILY,
           },
         })
@@ -112,6 +112,7 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
 
   const router = useRouter();
   const ticker = router.query.ticker;
+  const network = router.query?.network ?? "eth-mainnet";
 
   const [twoMonthsAgo, now] = useMonthsBackToNow(2);
 
@@ -119,7 +120,7 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
     from: twoMonthsAgo,
     to: now,
     // FIXME: Shouldn't be static.
-    network: "eth-mainnet",
+    network,
     resolution: SupportedResolutions.DAILY,
   });
 
@@ -127,7 +128,7 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
   const [avg7D, diff7D] = useTimeframeDiff(lastTwoMonthsDaily, 7);
   const [avg30D, diff30D] = useTimeframeDiff(lastTwoMonthsDaily, 30);
 
-  const exportRates = useRatesExporter(ticker);
+  const exportRates = useRatesExporter(ticker, Array.isArray(network) ? network[0] : network);
 
   return hasMeta ? (
     <Flex

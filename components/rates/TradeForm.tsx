@@ -8,11 +8,12 @@ import * as RadioGroup from "@radix-ui/react-radio-group";
 import Icon from "../Icon";
 import TokenInput from "../TokenInput";
 import useAccountsStore from "@/stores/accounts";
-import { useRouter } from "next/router";
 import useSWR from "swr";
 import { chainApi } from "@/lib/api";
 import { getContract } from "@/lib/network";
 import { ethers } from "ethers";
+import { useRate } from "@/lib/hooks";
+import round from "lodash/round";
 
 const startingMonth = dayjs().get("month") + 1;
 
@@ -26,28 +27,38 @@ const minAccepted = 0.5;
 // FIXME: Signature should be (Date): number.
 const dateToUint256 = (date: Date): Date => date;
 
-export default function TradeForm(): JSX.Element {
+type TradeFormProps = {
+  trade?: boolean;
+};
+
+export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
   const [selectedDate, setSelectedDate] = React.useState(0);
   const [tradeType, setTradeType] = React.useState<TradeType>("long");
   const [amount, setAmount] = React.useState(new BigNumber(0.0));
+
+  const { rate } = useRate();
+
+  const target = rate?.ticker ?? "";
+  const apy = round(rate?.earn ?? 0, 2);
+  // FIXME: https://linear.app/sense-finance/issue/ENG-84#comment-6536d384
+  const tolerance = "2.00%";
+  const formattedDate = dayjs()
+    .month(startingMonth + selectedDate + 1)
+    .date(1)
+    .format("MMM Do");
 
   const handleDateChange = (idx: number) => setSelectedDate(idx);
   const handleTradeTypeChange = (newType: TradeType) => setTradeType(newType);
   const handleAmountChange = (newAmount: BigNumber) => setAmount(newAmount);
 
-  const {
-    // FIXME: How can I get the target from the ticker.
-    query: { ticker },
-  } = useRouter();
   const userAccount = useAccountsStore((state) => state.currentAccount);
 
   const { data: allowance } = useSWR(
     userAccount?.address ? `/allowance/${userAccount?.address}` : null,
     async () => {
-      const peripheryContract = await getContract("Periphery");
-      // FIXME: Its not cDAI. No clue how to get the target from the ticker.
+      const peripheryContract = await getContract(peripheryAddress);
       const allowance = await chainApi.getAllowance(
-        "cDAI",
+        target,
         userAccount?.address ?? "",
         peripheryContract.address
       );
@@ -56,21 +67,14 @@ export default function TradeForm(): JSX.Element {
     }
   );
 
-  console.log("allowance", allowance);
   const userAllowsTxs = allowance?.comparedTo(0) === 1;
-  console.log(userAllowsTxs);
-  console.log(ticker);
-  console.log(userAccount);
 
   const handleApprove = async () => {
-    // FIXME: This should be the target. (I think derived from `ticker`)
-    const contract = await getContract(/* ticker */ "cDAI");
+    const contract = await getContract(target);
     contract.approve(peripheryAddress, ethers.constants.MaxUint256);
   };
 
   const handleBuyingZeros = async () => {
-    // FIXME: This is probably not the correct sintax to get a contract from
-    // its address.
     const contract = await getContract(peripheryAddress);
     const date = dateToUint256(
       dayjs()
@@ -83,7 +87,6 @@ export default function TradeForm(): JSX.Element {
   };
 
   const handleBuyingClaims = async () => {
-    // FIXME: This is probably not the correct sintax to get a contract from
     const contract = await getContract(peripheryAddress);
     const date = dateToUint256(
       dayjs()
@@ -98,81 +101,75 @@ export default function TradeForm(): JSX.Element {
   const buttonDisabled = allowance === undefined;
   const [buttonText, buttonHandler] = userAllowsTxs
     ? [
-        tradeType === "long" ? "Buy Claims" : "Buy Zeros",
-        tradeType === "long" ? handleBuyingClaims : handleBuyingZeros,
+        tradeType === "long" && trade ? "Buy Claims" : "Buy Zeros",
+        tradeType === "long" && trade ? handleBuyingClaims : handleBuyingZeros,
       ]
     : ["Approve", handleApprove];
 
-  const target = ticker;
-  const apy = 10;
-  const tolerance = "2.00%";
-  const formattedDate = dayjs()
-    .month(startingMonth + selectedDate + 1)
-    .date(1)
-    .format("MMM Do");
-
   return (
     <>
-      <RadioGroup.Root
-        value={tradeType}
-        onValueChange={handleTradeTypeChange}
-        defaultValue="long"
-        aria-label="Trade type"
-        sx={{
-          width: "fit-content",
-          border: "0.1rem solid",
-          borderColor: "#9c9fa8",
-          borderRadius: "small",
-          mt: 5,
-          display: "flex",
-          backgroundColor: "transparent",
-        }}
-      >
-        <RadioGroup.Item
-          value="long"
+      {trade && (
+        <RadioGroup.Root
+          value={tradeType}
+          onValueChange={handleTradeTypeChange}
+          defaultValue="long"
+          aria-label="Trade type"
           sx={{
-            border: "none",
-            cursor: "pointer",
-            py: 2,
-            px: 4,
-            fontFamily: "body",
-            fontSize: 2,
-            ...(tradeType === "long"
-              ? {
-                  backgroundColor: "lighterRed",
-                  color: "red",
-                }
-              : {
-                  backgroundColor: "transparent",
-                  color: "text",
-                }),
+            width: "fit-content",
+            border: "0.1rem solid",
+            borderColor: "#9c9fa8",
+            borderRadius: "small",
+            mt: 5,
+            display: "flex",
+            backgroundColor: "transparent",
           }}
         >
-          Long
-        </RadioGroup.Item>
-        <RadioGroup.Item
-          value="short"
-          sx={{
-            border: "none",
-            cursor: "pointer",
-            py: 2,
-            px: 4,
-            fontFamily: "body",
-            fontSize: 2,
-            ...(tradeType === "short"
-              ? {
-                  backgroundColor: "lighterRed",
-                  color: "red",
-                }
-              : {
-                  backgroundColor: "transparent",
-                  color: "text",
-                }),
-          }}
-        >
-          Short
-        </RadioGroup.Item>
-      </RadioGroup.Root>
+          <RadioGroup.Item
+            value="long"
+            sx={{
+              border: "none",
+              cursor: "pointer",
+              py: 2,
+              px: 4,
+              fontFamily: "body",
+              fontSize: 2,
+              ...(tradeType === "long"
+                ? {
+                    backgroundColor: "lighterRed",
+                    color: "red",
+                  }
+                : {
+                    backgroundColor: "transparent",
+                    color: "text",
+                  }),
+            }}
+          >
+            Long
+          </RadioGroup.Item>
+          <RadioGroup.Item
+            value="short"
+            sx={{
+              border: "none",
+              cursor: "pointer",
+              py: 2,
+              px: 4,
+              fontFamily: "body",
+              fontSize: 2,
+              ...(tradeType === "short"
+                ? {
+                    backgroundColor: "lighterRed",
+                    color: "red",
+                  }
+                : {
+                    backgroundColor: "transparent",
+                    color: "text",
+                  }),
+            }}
+          >
+            Short
+          </RadioGroup.Item>
+        </RadioGroup.Root>
+      )}
       <Flex
         sx={{
           border: "0.1rem solid",

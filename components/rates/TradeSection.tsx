@@ -69,7 +69,7 @@ export default function TradeSection(): JSX.Element {
 
       <TabPanels>
         <TabPanel>
-          <TradeForm />
+          <TradeForm trade />
         </TabPanel>
         <TabPanel>
           <TradeForm />
