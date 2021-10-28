@@ -150,13 +150,13 @@ export function range(start: number, end?: number, step = 1): number[] {
   return output;
 }
 
-export function getTickerTitle(ticker: string): string | null {
+export function getTickerTitle(ticker: string): string {
   for (const { exp, title } of tickerTitles) {
     if (exp.test(ticker)) {
       return title;
     }
   }
-  return null;
+  return "";
 }
 
 export function moneyStr(value?: number | bigint, decimals = 2): string {
