@@ -50,23 +50,24 @@ const useMonthsBackToNow = (numberOfMonthsBack: number) =>
     []
   );
 
+const roundedAverage = (timeframe: Timeseries, days: number): number => {
+  const lastDays = timeframe.slice(-days);
+  return round(lastDays.reduce((acc, [, value]) => value + acc, 0) / lastDays.length, 2);
+};
+
 const useTimeframeDiff = (timeframe?: Timeseries | { error: unknown }, daysBack = 1) =>
   React.useMemo(() => {
     if (timeframe !== undefined && Array.isArray(timeframe)) {
       const avg = roundedAverage(timeframe, daysBack);
-      const previousAvg = roundedAverage(timeframe.slice(-daysBack * 2, -daysBack), daysBack);
-      const diff = avg === 0 ? 0.0 : round(previousAvg / avg, 2);
+      const dateRange = timeframe.slice(-daysBack * 2 - 2, -daysBack - 1);
+      const previousAvg = roundedAverage(dateRange, daysBack);
+      const diff = avg === 0 ? 0.0 : round((avg - previousAvg) / previousAvg, 2);
 
       return [avg, diff];
     } else {
       return new Array(2);
     }
   }, [timeframe]);
-
-const roundedAverage = (timeframe: Timeseries, days: number): number => {
-  const lastDays = timeframe.slice(-days);
-  return round(lastDays.reduce((acc, [, value]) => value + acc, 0) / lastDays.length, 2);
-};
 
 const useRatesExporter = (ticker: TickerType) =>
   React.useCallback(
