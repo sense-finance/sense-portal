@@ -20,6 +20,6 @@
       "@/*": ["*"]
     }
   },
-  "exclude": ["node_modules", "public", "test"],
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", "next.config.js", "lib/theme.js"]
+  "exclude": ["node_modules", "public", "test", "scripts"],
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", "next.config.js", "lib/theme.js", "scripts/testchain.js"]
 }

@@ -1,5 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { Box, Flex, Grid, Heading, Paragraph, Button } from "theme-ui";
+import * as React from "react";
 import Head from "next/head";
 import { ethers } from "ethers";
 import { dayjs } from "@/lib/dayjs";
@@ -59,6 +60,22 @@ export default function Portfolio(): JSX.Element {
     track(() => contract.approve(ethers.constants.AddressZero, ethers.constants.MaxUint256));
     // track
   };
+
+  React.useEffect(() => {
+    async function run() {
+      // const divider = await getContract("Divider");
+      // const eventFilter = divider.filters.SeriesInitialized();
+      // const series = await divider.queryFilter(eventFilter);
+      // console.log(series, "series!");
+      // can also do things like:
+      // const cDai = await getContract("cDAI");
+      // cDai.transfer(<address>, <amount>)
+      // const cDai = await getContract("cETH");
+      // const cDaiFeed = await getContract("cDAI-AdminFeed");
+    }
+
+    run();
+  }, []);
 
   console.log(account);
 
