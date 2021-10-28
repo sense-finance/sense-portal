@@ -59,7 +59,7 @@ export default function Asset(): JSX.Element | null {
   const router = useRouter();
   const ticker = router.query.ticker;
 
-  const { rate: latestRate } = useRate("eth-mainnet");
+  const { rate: latestRate } = useRate();
 
   const [monthAgo, now] = React.useMemo(
     () => [dayjs().subtract(1, "months").toISOString(), dayjs().toISOString()],
