@@ -6,7 +6,6 @@ import { useRouter } from "next/router";
 import useSwr from "swr";
 import dynamic from "next/dynamic";
 import { stringifyUrl } from "query-string";
-import round from "lodash/round";
 
 import PrimaryLayout from "@/components/Layouts/Primary";
 import ChartSubscriptions from "@/components/rates/Chart/Subscriptions";
@@ -16,7 +15,7 @@ import { fadeIn } from "@/lib/keyframes";
 import { SupportedResolutions, timeframes } from "@/lib/constants";
 
 import Rate from "@/types/rate";
-import { fetchJson, exportAsCsv, exportAsJson, getTickerTitle } from "@/lib/utils";
+import { getTickerTitle } from "@/lib/utils";
 import dayjs from "dayjs";
 import Timeseries from "@/types/timeseries";
 import Link from "next/link";
@@ -57,10 +56,8 @@ const TVChartContainer = dynamic(() => import("@/components/rates/Chart/TVChart"
 });
 
 export default function Asset(): JSX.Element | null {
-  const {
-    query: { ticker },
-  } = useRouter();
   const router = useRouter();
+  const ticker = router.query.ticker;
 
   const { data: latestRate } = useSwr<Rate>(
     ticker
@@ -79,7 +76,7 @@ export default function Asset(): JSX.Element | null {
     []
   );
 
-  const { data: lastMonthDaily } = useSwr<Timeseries | { error: any }>(
+  const { data: lastMonthDaily } = useSwr<Timeseries | { error: unknown }>(
     ticker
       ? stringifyUrl({
           url: `/api/v0.1/rates/${ticker}/series`,
@@ -103,22 +100,6 @@ export default function Asset(): JSX.Element | null {
     }
   }, [lastMonthDaily]);
 
-  const [avg7D, avg30D] = React.useMemo(() => {
-    if (lastMonthDaily !== undefined && Array.isArray(lastMonthDaily)) {
-      const last7 = lastMonthDaily.slice(-7);
-      const avg7D = round(last7.reduce((acc, [_, value]) => value + acc, 0) / 7, 2);
-
-      const last30 = lastMonthDaily.slice(-30);
-      const avg30D = round(
-        last30.reduce((acc, [_, value]) => value + acc, 0) / Math.min(30, lastMonthDaily.length),
-        2
-      );
-      return [avg7D, avg30D];
-    } else {
-      return new Array(2);
-    }
-  }, [lastMonthDaily]);
-
   // Share a chart subscription object between this wrapper and the internals.
   // The wrapper will push data from subscriptions while the chart internals subscribe to it.
   const chartSubRef = React.useMemo(() => new ChartSubscriptions(), []);
@@ -131,37 +112,6 @@ export default function Asset(): JSX.Element | null {
       chartSubRef.newTalTick(talTick);
     }
   }, [latestRate, chartSubRef]);
-
-  const exportRates = React.useCallback(
-    (type: "JSON" | "CSV") => {
-      fetchJson(
-        stringifyUrl({
-          url: `/api/v0.1/rates/${ticker}/series`,
-          query: {
-            from: dayjs().subtract(1, "year").toISOString(),
-            to: dayjs().toISOString(),
-            network: "eth-mainnet",
-            resolution: SupportedResolutions.DAILY,
-          },
-        })
-      ).then((rates: Timeseries) => {
-        const data = rates
-          .map(([date, rate]) => ({
-            date,
-            rate,
-          }))
-          .filter((d) => d.rate !== null);
-
-        const name = `${ticker}-daily-rates-${new Date().toISOString()}`;
-        if (type === "JSON") {
-          exportAsJson(data, name);
-        } else {
-          exportAsCsv(data, name);
-        }
-      });
-    },
-    [ticker]
-  );
 
   const [timeframe, setTimeframe] = React.useState<typeof timeframes[number]["text"]>("7d");
 
