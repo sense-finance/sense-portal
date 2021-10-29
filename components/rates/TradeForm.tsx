@@ -122,6 +122,7 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
             mt: 5,
             display: "flex",
             backgroundColor: "transparent",
+            overflow: "hidden",
           }}
         >
           <RadioGroup.Item
