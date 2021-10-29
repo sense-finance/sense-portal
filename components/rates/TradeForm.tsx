@@ -12,7 +12,7 @@ import useSWR from "swr";
 import { chainApi } from "@/lib/api";
 import { getContract } from "@/lib/network";
 import { ethers } from "ethers";
-import { useRate } from "@/lib/hooks";
+import { useBalance, useRate } from "@/lib/hooks";
 import round from "lodash/round";
 import useTransactionsStore from "@/stores/transactions";
 
@@ -35,7 +35,8 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
   const [isPending, toggleIsPending] = React.useReducer((prevPending) => !prevPending, false);
   const [selectedDate, setSelectedDate] = React.useState(0);
   const [tradeType, setTradeType] = React.useState<TradeType>("long");
-  const [amount, setAmount] = React.useState(new BigNumber(0.0));
+  const [targetAmount, setTargetAmount] = React.useState(new BigNumber(0.0));
+  const [ytAmount, setYTAmount] = React.useState(new BigNumber(0.0));
 
   const { rate } = useRate();
 
@@ -50,9 +51,11 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
 
   const handleDateChange = (idx: number) => setSelectedDate(idx);
   const handleTradeTypeChange = (newType: TradeType) => setTradeType(newType);
-  const handleAmountChange = (newAmount: BigNumber) => setAmount(newAmount);
+  const handleTargetAmountChange = (newAmount: BigNumber) => setTargetAmount(newAmount);
 
   const userAccount = useAccountsStore((state) => state.currentAccount);
+  const { balance: targetBalance } = useBalance(target, userAccount?.address);
+  console.log(targetBalance);
   const track = useTransactionsStore((state) => state.track);
 
   const { data: allowance } = useSWR(
@@ -91,7 +94,7 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
         .toDate()
     );
     // FIXME: Properly handle conversion to BigNumber.
-    peripheryContract.swapTargetForZeros(feed, date, amount, backfill, minAccepted);
+    peripheryContract.swapTargetForZeros(feed, date, targetAmount, backfill, minAccepted);
   };
 
   const handleBuyingClaims = async () => {
@@ -103,7 +106,7 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
         .toDate()
     );
     // FIXME: Properly handle conversion to BigNumber.
-    peripheryContract.swapTargetForClaims(feed, date, amount, backfill, minAccepted);
+    peripheryContract.swapTargetForClaims(feed, date, targetAmount, backfill, minAccepted);
   };
 
   const userAllowsTxs = allowance?.gt(0);
@@ -111,7 +114,8 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
   const [buttonText, buttonHandler] = userAllowsTxs
     ? [wantsClaims ? "Buy Claims" : "Buy Zeros", wantsClaims ? handleBuyingClaims : handleBuyingZeros]
     : ["Approve", handleApprove];
-  const buttonDisabled = allowance === undefined || isPending;
+  const buttonDisabled =
+    allowance === undefined || isPending || targetAmount < new BigNumber(targetBalance ?? 0);
 
   return (
     <>
@@ -275,9 +279,9 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
       </Flex>
       <Box sx={{ mt: 5, position: "relative", width: "100%" }}>
         <TokenInput
-          id="amount-input"
-          value={amount}
-          onChange={handleAmountChange}
+          id="target-input"
+          value={targetAmount}
+          onChange={handleTargetAmountChange}
           sx={{
             backgroundColor: "white",
             pl: 4,
@@ -310,11 +314,10 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
       </Box>
       <Box sx={{ mt: 5, position: "relative", width: "100%" }}>
         <TokenInput
-          id="amount-input"
-          value={amount}
-          disabled
+          id="token-input"
+          value={ytAmount}
           sx={{
-            backgroundColor: "transparent",
+            backgroundColor: "white",
             pl: 4,
             pr: "9rem",
             py: 3,
