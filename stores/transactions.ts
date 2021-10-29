@@ -9,7 +9,7 @@ import TX, { TXMined, TXPending, TXInitialized, TXError } from "../types/transac
 type Hooks = {
   pending?: (txHash: string) => void;
   mined?: (txId: string, txHash: string) => void;
-  error?: () => void;
+  error?: (error?: unknown) => void;
 };
 
 type Store = {
@@ -130,11 +130,11 @@ const useTransactionsStore = create<Store>((set, get) => ({
           if (hooks.mined) hooks.mined(txId, tx.transactionHash);
         } catch (err) {
           get().setError(txId, err);
-          if (hooks.error) hooks.error();
+          if (hooks.error) hooks.error(err);
         }
       } catch (err) {
         get().setError(txId, err);
-        if (hooks.error) hooks.error();
+        if (hooks.error) hooks.error(err);
       }
     }
 

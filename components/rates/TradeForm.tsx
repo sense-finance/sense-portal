@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
-import { Box, Button, Flex, Spinner } from "theme-ui";
+import { Box, Button, Flex, Spinner, Text } from "theme-ui";
 import dayjs from "dayjs";
 import BigNumber from "bignumber.js";
 import * as RadioGroup from "@radix-ui/react-radio-group";
@@ -20,12 +20,11 @@ const startingMonth = dayjs().get("month") + 1;
 
 type TradeType = "long" | "short";
 
-const feed = "dummyFeed.eth";
-const backfill = 1;
-const minAccepted = 0.5;
+const backfill = 0;
+const minAccepted = 0;
 
 // FIXME: Signature should be (Date): number.
-const dateToUint256 = (date: Date): Date => date;
+const dateToUint256 = (date: Date): number => Math.ceil(date.getTime() / 1000);
 
 type TradeFormProps = {
   trade?: boolean;
@@ -35,8 +34,8 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
   const [isPending, toggleIsPending] = React.useReducer((prevPending) => !prevPending, false);
   const [selectedDate, setSelectedDate] = React.useState(0);
   const [tradeType, setTradeType] = React.useState<TradeType>("long");
-  const [targetAmount, setTargetAmount] = React.useState(new BigNumber(0.0));
-  const [ytAmount, setYTAmount] = React.useState(new BigNumber(0.0));
+  const [targetAmount, setTargetAmount] = React.useState(new BigNumber(0));
+  const [ytAmount, setYTAmount] = React.useState(new BigNumber(0));
 
   const { rate } = useRate();
 
@@ -52,6 +51,7 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
   const handleDateChange = (idx: number) => setSelectedDate(idx);
   const handleTradeTypeChange = (newType: TradeType) => setTradeType(newType);
   const handleTargetAmountChange = (newAmount: BigNumber) => setTargetAmount(newAmount);
+  const handleYTAmountChange = (newAmount: BigNumber) => setYTAmount(newAmount);
 
   const userAccount = useAccountsStore((state) => state.currentAccount);
   const { balance: targetBalance } = useBalance(target, userAccount?.address);
@@ -81,32 +81,68 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
       {
         pending: toggleIsPending,
         mined: toggleIsPending,
+        error: (error) => console.log(error),
       }
     );
   };
 
   const handleBuyingZeros = async () => {
     const peripheryContract = await getContract("Periphery", true);
+    const feedContract = await getContract(`${target}-AdminFeed`, true);
     const date = dateToUint256(
       dayjs()
         .month(startingMonth + selectedDate + 1)
+        .startOf("day")
+        .add(1, "hour")
         .date(1)
         .toDate()
     );
-    // FIXME: Properly handle conversion to BigNumber.
-    peripheryContract.swapTargetForZeros(feed, date, targetAmount, backfill, minAccepted);
+
+    track(
+      () =>
+        peripheryContract.swapTargetForZeros(
+          feedContract.address,
+          date,
+          targetAmount.toNumber(),
+          backfill,
+          minAccepted
+        ),
+      `Swap ${targetAmount} ${target} for Zeros.`,
+      {
+        pending: toggleIsPending,
+        mined: toggleIsPending,
+        error: (error) => console.log(error),
+      }
+    );
   };
 
   const handleBuyingClaims = async () => {
-    const peripheryContract = await getContract("Periphery");
+    const peripheryContract = await getContract("Periphery", true);
+    const feedContract = await getContract(`${target}-AdminFeed`, true);
     const date = dateToUint256(
       dayjs()
         .month(startingMonth + selectedDate + 1)
+        .startOf("day")
+        .add(1, "hour")
         .date(1)
         .toDate()
     );
-    // FIXME: Properly handle conversion to BigNumber.
-    peripheryContract.swapTargetForClaims(feed, date, targetAmount, backfill, minAccepted);
+
+    track(
+      () =>
+        peripheryContract.swapTargetForClaims(
+          feedContract.address,
+          date,
+          targetAmount.toNumber(),
+          minAccepted
+        ),
+      `Swap ${targetAmount} ${target} for Claims.`,
+      {
+        pending: toggleIsPending,
+        mined: toggleIsPending,
+        error: (error) => console.log(error),
+      }
+    );
   };
 
   const userAllowsTxs = allowance?.gt(0);
@@ -115,11 +151,11 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
     ? [wantsClaims ? "Buy Claims" : "Buy Zeros", wantsClaims ? handleBuyingClaims : handleBuyingZeros]
     : ["Approve", handleApprove];
   const buttonDisabled =
-    allowance === undefined || isPending || targetAmount < new BigNumber(targetBalance ?? 0);
+    allowance === undefined || isPending || new BigNumber(targetBalance ?? 0) < targetAmount;
 
   return (
     <>
-      {trade && (
+      {trade ? (
         <RadioGroup.Root
           value={tradeType}
           onValueChange={handleTradeTypeChange}
@@ -181,6 +217,10 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
             Short
           </RadioGroup.Item>
         </RadioGroup.Root>
+      ) : (
+        <p>
+          <Text>Earn a fixed yield</Text>
+        </p>
       )}
       <Flex
         sx={{
@@ -257,8 +297,8 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
             px: 4,
           }}
         >
-          Purchase {target} {wantsClaims ? "Claims" : "Zeros"} to go short the future implied interest rate.
-          You will be able to profit when the implied interest rate drops below{" "}
+          Purchase {target} {wantsClaims ? "Claims" : "Zeros"} to go {tradeType} the future implied interest
+          rate. You will be able to profit when the implied interest rate drops below{" "}
           <span
             sx={{
               color: "primary",
@@ -316,6 +356,7 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
         <TokenInput
           id="token-input"
           value={ytAmount}
+          onChange={handleYTAmountChange}
           sx={{
             backgroundColor: "white",
             pl: 4,

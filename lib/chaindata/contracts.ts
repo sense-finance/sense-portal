@@ -16,10 +16,11 @@ const ADDRESSES = {
 };
 
 // if a contract's abi can not be found by its name (`cDAI`, for ex), then this mapping
-// is used to find an alternative, more general abi that will work (`cToken`, for ex)
+// is used to find an alternative, more general abi, that will work (`cToken`, for ex)
 const ABI_FALLBACKS = {
   cDAI: "cToken",
   cETH: "cToken",
+  "cDAI-AdminFeed": "AdminFeed",
 };
 
 async function findAbi(name: string, tag?: string): Promise<ethers.ContractInterface> {
