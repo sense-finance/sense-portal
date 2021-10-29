@@ -9,9 +9,9 @@ const getBalance = async (token: string, user?: string): Promise<string> => {
 };
 
 const getAllowance = async (token: string, owner: string, spender: string): Promise<BigNumber> => {
-  const contract = await getContract(token);
+  const contract = await getContract(token, true);
   const allowance = await contract.allowance(owner, spender);
-  return new BigNumber(allowance);
+  return allowance;
 };
 
 export default {

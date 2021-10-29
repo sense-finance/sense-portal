@@ -64,8 +64,7 @@ export async function resolveAddressAndAbi(
   const network = getNetwork();
   if (network === SupportedNetworks.ETH_LOCALHOST) {
     // get the tag from the most recently spun up testchain
-    const cachePath = "./localhost/cache.json";
-    const { tag } = await import(cachePath).then((module) => module.default);
+    const { tag } = await import("./localhost/cache.json").then((module) => module.default);
     invariant(tag !== null, `Metadata for local testchain not found, is there one running?`);
 
     const abi = await findAbi(name, tag);

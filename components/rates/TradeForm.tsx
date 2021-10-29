@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
-import { Box, Button, Flex } from "theme-ui";
+import { Box, Button, Flex, Spinner } from "theme-ui";
 import dayjs from "dayjs";
 import BigNumber from "bignumber.js";
 import * as RadioGroup from "@radix-ui/react-radio-group";
@@ -14,13 +14,13 @@ import { getContract } from "@/lib/network";
 import { ethers } from "ethers";
 import { useRate } from "@/lib/hooks";
 import round from "lodash/round";
+import useTransactionsStore from "@/stores/transactions";
 
 const startingMonth = dayjs().get("month") + 1;
 
 type TradeType = "long" | "short";
 
 const feed = "dummyFeed.eth";
-const peripheryAddress = "periphery.eth";
 const backfill = 1;
 const minAccepted = 0.5;
 
@@ -32,6 +32,7 @@ type TradeFormProps = {
 };
 
 export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
+  const [isPending, toggleIsPending] = React.useReducer((prevPending) => !prevPending, false);
   const [selectedDate, setSelectedDate] = React.useState(0);
   const [tradeType, setTradeType] = React.useState<TradeType>("long");
   const [amount, setAmount] = React.useState(new BigNumber(0.0));
@@ -52,11 +53,12 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
   const handleAmountChange = (newAmount: BigNumber) => setAmount(newAmount);
 
   const userAccount = useAccountsStore((state) => state.currentAccount);
+  const track = useTransactionsStore((state) => state.track);
 
   const { data: allowance } = useSWR(
     userAccount?.address ? `/allowance/${userAccount?.address}` : null,
     async () => {
-      const peripheryContract = await getContract(peripheryAddress);
+      const peripheryContract = await getContract("Periphery", true);
       const allowance = await chainApi.getAllowance(
         target,
         userAccount?.address ?? "",
@@ -67,15 +69,21 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
     }
   );
 
-  const userAllowsTxs = allowance?.comparedTo(0) === 1;
-
   const handleApprove = async () => {
-    const contract = await getContract(target);
-    contract.approve(peripheryAddress, ethers.constants.MaxUint256);
+    const targetContract = await getContract(target, true);
+    const peripheryContract = await getContract("Periphery", true);
+    track(
+      () => targetContract.approve(peripheryContract.address, ethers.constants.MaxUint256),
+      `Authorize Sense to spend ${target}.`,
+      {
+        pending: toggleIsPending,
+        mined: toggleIsPending,
+      }
+    );
   };
 
   const handleBuyingZeros = async () => {
-    const contract = await getContract(peripheryAddress);
+    const peripheryContract = await getContract("Periphery", true);
     const date = dateToUint256(
       dayjs()
         .month(startingMonth + selectedDate + 1)
@@ -83,11 +91,11 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
         .toDate()
     );
     // FIXME: Properly handle conversion to BigNumber.
-    contract.swapTargetForZeros(feed, date, amount, backfill, minAccepted);
+    peripheryContract.swapTargetForZeros(feed, date, amount, backfill, minAccepted);
   };
 
   const handleBuyingClaims = async () => {
-    const contract = await getContract(peripheryAddress);
+    const peripheryContract = await getContract("Periphery");
     const date = dateToUint256(
       dayjs()
         .month(startingMonth + selectedDate + 1)
@@ -95,16 +103,15 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
         .toDate()
     );
     // FIXME: Properly handle conversion to BigNumber.
-    contract.swapTargetForClaims(feed, date, amount, backfill, minAccepted);
+    peripheryContract.swapTargetForClaims(feed, date, amount, backfill, minAccepted);
   };
 
-  const buttonDisabled = allowance === undefined;
+  const userAllowsTxs = allowance?.gt(0);
+  const wantsClaims = trade && tradeType === "long";
   const [buttonText, buttonHandler] = userAllowsTxs
-    ? [
-        tradeType === "long" && trade ? "Buy Claims" : "Buy Zeros",
-        tradeType === "long" && trade ? handleBuyingClaims : handleBuyingZeros,
-      ]
+    ? [wantsClaims ? "Buy Claims" : "Buy Zeros", wantsClaims ? handleBuyingClaims : handleBuyingZeros]
     : ["Approve", handleApprove];
+  const buttonDisabled = allowance === undefined || isPending;
 
   return (
     <>
@@ -246,8 +253,8 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
             px: 4,
           }}
         >
-          Purchase cDAI Zeros to go short the future implied interest rate. You will be able to profit when
-          the implied interest rate drops below{" "}
+          Purchase {target} {wantsClaims ? "Claims" : "Zeros"} to go short the future implied interest rate.
+          You will be able to profit when the implied interest rate drops below{" "}
           <span
             sx={{
               color: "primary",
@@ -333,7 +340,7 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
             fontSize: 3,
           }}
         >
-          {target}:
+          {`${target} ${wantsClaims ? "Claims" : "Zeros"}`}:
           {dayjs()
             .month(startingMonth + selectedDate + 1)
             .date(1)
@@ -364,7 +371,10 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
           onClick={buttonHandler}
           disabled={buttonDisabled}
           sx={{
-            width: "buttonMed",
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: isPending ? "space-between" : "center",
+            // width: "buttonMed",
             mt: 5,
             backgroundColor: "primary",
             py: 2,
@@ -384,7 +394,8 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
             },
           }}
         >
-          {buttonText}
+          {isPending ? "Pending..." : buttonText}
+          {isPending && <Spinner size={16} />}
         </Button>
       </Flex>
     </>
