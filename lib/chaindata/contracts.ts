@@ -21,6 +21,7 @@ const ABI_FALLBACKS = {
   cDAI: "cToken",
   cETH: "cToken",
   "cDAI-AdminFeed": "AdminFeed",
+  STABLE: "Token",
 };
 
 async function findAbi(name: string, tag?: string): Promise<ethers.ContractInterface> {

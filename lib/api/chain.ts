@@ -1,6 +1,7 @@
 import { getContract } from "@/lib/network";
 import BigNumber from "bignumber.js";
 import { ethers } from "ethers";
+import { SeriesInitialized } from "@/types/series";
 
 const getBalance = async (token: string, user?: string): Promise<string> => {
   const contract = await getContract(token);
@@ -16,7 +17,7 @@ const getAllowance = async (token: string, owner: string, spender: string): Prom
 
 // Function to get the rate for swapping between two tokens.
 // @param fromToken: string - the token to swap from
-// @param toToken: string - the token to swap to
+// @param toToken: "zero" | "claim" - the token to swap to
 //
 // @returns BigNumber - the rate of the swap
 //
@@ -24,14 +25,35 @@ const getAllowance = async (token: string, owner: string, spender: string): Prom
 // ```
 // getSwapRate("0x0d8775f648430679a709e98d2b0cb6250d2887ef", "0x6b175474e89094c44da98b954eedeac495271d0f")
 // ```
-const getRate = async (fromToken: string, toToken: string): Promise<BigNumber> => {
-  const peripheryContract = await getContract("Periphery");
-  const rate = await peripheryContract.price(fromToken, toToken);
-  return rate;
+const getSwapRate = async (
+  series: SeriesInitialized,
+  fromToken: string,
+  toToken: "zero" | "claim"
+): Promise<BigNumber> => {
+  const adminFeed = await getContract(`${fromToken}-AdminFeed`, true);
+  const peripheryContract = await getContract("Periphery", true);
+  const targetToUnderlying = await adminFeed.callStatic.scale();
+
+  const underlying = await getContract("STABLE", true);
+  console.log(underlying.address, series[toToken]);
+  const underlyingToAsset = await peripheryContract.price(underlying.address, series[toToken]);
+  return new BigNumber(targetToUnderlying.toNumber() * underlyingToAsset);
+};
+
+// Function to get the initialized series from the `Divider` contract.
+// @param targetAddress -  the address of the target token to filter by.
+//
+// @returns Promise<unknown> - the initialized series
+const getSeries = async (targetAddress: string): Promise<SeriesInitialized[]> => {
+  const divider = await getContract("Divider");
+  const eventFilter = divider.filters.SeriesInitialized(null, null, null, null, null, targetAddress);
+  const series = await divider.queryFilter(eventFilter);
+  return series.map((s) => s.decode?.(s.data, s.topics));
 };
 
 export default {
   getAllowance,
   getBalance,
-  getRate,
+  getSeries,
+  getSwapRate,
 };

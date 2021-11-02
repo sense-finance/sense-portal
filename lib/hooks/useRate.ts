@@ -6,7 +6,7 @@ import { useRouter } from "next/router";
 
 type RateRequestResult = {
   rate?: Rate;
-  isPending: boolean;
+  isFetchingRate: boolean;
   isError: boolean;
 };
 
@@ -27,7 +27,7 @@ export default function useRate(): RateRequestResult {
 
   return {
     rate: data,
-    isPending: !error && !data,
+    isFetchingRate: !error && !data,
     isError: error,
   };
 }

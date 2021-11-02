@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
 import { Box, Button, Flex, Spinner, Text } from "theme-ui";
-import dayjs from "dayjs";
+import { dayjs } from "@/lib/dayjs";
 import BigNumber from "bignumber.js";
 import * as RadioGroup from "@radix-ui/react-radio-group";
 
@@ -15,8 +15,8 @@ import { ethers } from "ethers";
 import { useBalance, useRate } from "@/lib/hooks";
 import round from "lodash/round";
 import useTransactionsStore from "@/stores/transactions";
-
-const startingMonth = dayjs().get("month") + 1;
+import { SeriesInitialized } from "@/types/series";
+import Skeleton from "react-loading-skeleton";
 
 type TradeType = "long" | "short";
 
@@ -26,16 +26,30 @@ const minAccepted = 0;
 // FIXME: Signature should be (Date): number.
 const dateToUint256 = (date: Date): number => Math.ceil(date.getTime() / 1000);
 
+// Decode a utc number as a unix timestamp to a formatted date.
+const decodeDate = (date: number): string => dayjs.unix(date).format("MMM Do");
+
+// Get a formatted date from a series.
+const getMaturity = (series: SeriesInitialized): number => series.maturity.toNumber();
+
 type TradeFormProps = {
   trade?: boolean;
 };
 
+// Function to get the maturity of a `SeriesInitialized`.
+
 export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
   const [isPending, toggleIsPending] = React.useReducer((prevPending) => !prevPending, false);
-  const [selectedDate, setSelectedDate] = React.useState(0);
+  const [selectedSeries, setSelectedSeries] = React.useState(0);
   const [tradeType, setTradeType] = React.useState<TradeType>("long");
   const [targetAmount, setTargetAmount] = React.useState(new BigNumber(0));
   const [ytAmount, setYTAmount] = React.useState(new BigNumber(0));
+
+  // FIXME: This should be put in the cache.
+  // I need to figure out how this is done with useSWR.
+  // Also, we have to take into account if a series hasn't been initialized
+  // yet, so we don't mistakenly allow swapping to an uninitialized series.
+  const [activeSeries, setActiveSeries] = React.useState<SeriesInitialized[]>([]);
 
   const { rate } = useRate();
 
@@ -43,19 +57,40 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
   const apy = round(rate?.earn ?? 0, 2);
   // FIXME: https://linear.app/sense-finance/issue/ENG-84#comment-6536d384
   const tolerance = "2.00%";
-  const formattedDate = dayjs()
-    .month(startingMonth + selectedDate + 1)
-    .date(1)
-    .format("MMM Do");
 
-  const handleDateChange = (idx: number) => setSelectedDate(idx);
+  const isFetchingSeries = activeSeries.length === 0;
+  const series = activeSeries[selectedSeries];
+  const formattedDate = isFetchingSeries ? null : decodeDate(getMaturity(series));
+
+  React.useEffect(() => {
+    const fetchSeries = async () => {
+      const targetContract = await getContract(target);
+      const series = await chainApi.getSeries(targetContract.address);
+      setActiveSeries(series);
+    };
+
+    if (target !== "") {
+      fetchSeries();
+    }
+  }, [target]);
+
+  const wantsClaims = trade && tradeType === "long";
+  const { data, error } = useSWR<BigNumber>(
+    target === "" || isFetchingSeries
+      ? null
+      : `${target}/to/${wantsClaims ? "claims" : "zeros"}/ending/${getMaturity(series)}`,
+    () => chainApi.getSwapRate(series, target, "zero"),
+    { refreshInterval: 1000 }
+  );
+  // console.log(data);
+
+  const handleDateChange = (idx: number) => setSelectedSeries(idx);
   const handleTradeTypeChange = (newType: TradeType) => setTradeType(newType);
   const handleTargetAmountChange = (newAmount: BigNumber) => setTargetAmount(newAmount);
   const handleYTAmountChange = (newAmount: BigNumber) => setYTAmount(newAmount);
 
   const userAccount = useAccountsStore((state) => state.currentAccount);
   const { balance: targetBalance } = useBalance(target, userAccount?.address);
-  console.log(targetBalance);
   const track = useTransactionsStore((state) => state.track);
 
   const { data: allowance } = useSWR(
@@ -89,14 +124,7 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
   const handleBuyingZeros = async () => {
     const peripheryContract = await getContract("Periphery", true);
     const feedContract = await getContract(`${target}-AdminFeed`, true);
-    const date = dateToUint256(
-      dayjs()
-        .month(startingMonth + selectedDate + 1)
-        .startOf("day")
-        .add(1, "hour")
-        .date(1)
-        .toDate()
-    );
+    const date = new BigNumber(getMaturity(series));
 
     track(
       () =>
@@ -119,14 +147,7 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
   const handleBuyingClaims = async () => {
     const peripheryContract = await getContract("Periphery", true);
     const feedContract = await getContract(`${target}-AdminFeed`, true);
-    const date = dateToUint256(
-      dayjs()
-        .month(startingMonth + selectedDate + 1)
-        .startOf("day")
-        .add(1, "hour")
-        .date(1)
-        .toDate()
-    );
+    const date = new BigNumber(getMaturity(series));
 
     track(
       () =>
@@ -146,7 +167,6 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
   };
 
   const userAllowsTxs = allowance?.gt(0);
-  const wantsClaims = trade && tradeType === "long";
   const [buttonText, buttonHandler] = userAllowsTxs
     ? [wantsClaims ? "Buy Claims" : "Buy Zeros", wantsClaims ? handleBuyingClaims : handleBuyingZeros]
     : ["Approve", handleApprove];
@@ -245,16 +265,20 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
           <span sx={{ pl: 2 }}>Pick</span>
         </Flex>
         {[...Array(3).keys()].map((i) => {
-          // This needs some thought.
-          // What happens if a user opens the browser on November 30th,
-          // stays on for two days and then chooses January 1st?
-          const month = startingMonth + i + 1;
+          const series = activeSeries[i];
+          const placeholderMaturity = dayjs
+            .utc()
+            .month(dayjs().month() + i + 2)
+            .startOf("month")
+            .format("MMM Do");
 
-          const date = dayjs().month(month).date(1).format("MMM Do");
+          const disabled = isFetchingSeries || series === undefined;
+          const date = disabled ? placeholderMaturity : decodeDate(getMaturity(series));
 
           return (
             <Button
               onClick={() => handleDateChange(i)}
+              disabled={disabled}
               key={date}
               sx={{
                 color: "text",
@@ -263,15 +287,25 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
                 fontFamily: "body",
                 fontWeight: "body",
                 fontSize: 2,
-                ...(i === selectedDate
+                "&:disabled": {
+                  color: "#B2B4BF",
+                  backgroundColor: "transparent",
+                  "&:hover": {},
+                },
+                ...(i === selectedSeries
                   ? {
                       backgroundColor: "#D6EBFF",
                     }
                   : {
                       backgroundColor: "transparent",
-                      "&:hover": {
-                        color: "primary",
-                      },
+                      "&:hover":
+                        series !== undefined
+                          ? {
+                              color: "primary",
+                            }
+                          : {
+                              cursor: "default",
+                            },
                     }),
               }}
             >
@@ -312,7 +346,7 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
               color: "primary",
             }}
           >
-            {formattedDate}
+            {formattedDate === null ? <Skeleton width={60} /> : formattedDate}
           </span>
           .
         </p>
@@ -385,10 +419,7 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
           }}
         >
           {`${target} ${wantsClaims ? "Claims" : "Zeros"}`}:
-          {dayjs()
-            .month(startingMonth + selectedDate + 1)
-            .date(1)
-            .format("MMM Do")}
+          {formattedDate === null ? <Skeleton width={60} /> : formattedDate}
         </span>
       </Box>
       <Flex
