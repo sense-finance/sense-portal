@@ -22,9 +22,10 @@ const ABI_FALLBACKS = {
   cETH: "cToken",
   "cDAI-AdminFeed": "AdminFeed",
   STABLE: "Token",
+  Adapter: "BaseAdapter",
 };
 
-async function findAbi(name: string, tag?: string): Promise<ethers.ContractInterface> {
+export async function findAbi(name: string, tag?: string): Promise<ethers.ContractInterface> {
   const network = getNetwork();
   async function _findAbi(_name: string, _tag?: string): Promise<ethers.ContractInterface> {
     // if there's a tag, first look in the tag's deployment folder

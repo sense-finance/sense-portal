@@ -1,7 +1,8 @@
-import { getContract } from "@/lib/network";
+import { getContract, getNetwork, getProvider } from "@/lib/network";
 import BigNumber from "bignumber.js";
 import { ethers } from "ethers";
 import { SeriesInitialized } from "@/types/series";
+import { findAbi } from "../chaindata/contracts";
 
 const getBalance = async (token: string, user?: string): Promise<string> => {
   const contract = await getContract(token);
@@ -30,14 +31,28 @@ const getSwapRate = async (
   fromToken: string,
   toToken: "zero" | "claim"
 ): Promise<BigNumber> => {
-  const adminFeed = await getContract(`${fromToken}-AdminFeed`, true);
-  const peripheryContract = await getContract("Periphery", true);
-  const targetToUnderlying = await adminFeed.callStatic.scale();
+  const factoryContract = await getContract("MockFactory", true);
+  const eventFilter = factoryContract.filters.AdapterDeployed();
+  const addresses = await factoryContract.queryFilter(eventFilter);
+  const decodedAddresses = addresses.map((a) => a.decode?.(a.data, a.topics));
+  const adapterAbi = await findAbi("Adapter", "v0.2");
 
-  const underlying = await getContract("STABLE", true);
-  console.log(underlying.address, series[toToken]);
-  const underlyingToAsset = await peripheryContract.price(underlying.address, series[toToken]);
-  return new BigNumber(targetToUnderlying.toNumber() * underlyingToAsset);
+  const provider = getProvider(getNetwork());
+  const contracts = decodedAddresses.map((da) => new ethers.Contract(da[0], adapterAbi, provider));
+
+  let adapter;
+  for (let i = 0; i < contracts.length; i++) {
+    const symbol = (await contracts[i].symbol()).replace(/-adapter$/, "");
+    if (symbol === fromToken) {
+      adapter = contracts[i];
+    }
+  }
+
+  const targetToUnderlying = await adapter.callStatic.scale();
+  const underlying = await adapter.underlying();
+  const peripheryContract = await getContract("Periphery", true);
+  const underlyingToAsset = await peripheryContract.price(underlying, series[toToken]);
+  return targetToUnderlying.mul(underlyingToAsset);
 };
 
 // Function to get the initialized series from the `Divider` contract.
