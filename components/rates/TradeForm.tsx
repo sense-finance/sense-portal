@@ -238,8 +238,8 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
           </RadioGroup.Item>
         </RadioGroup.Root>
       ) : (
-        <p>
-          <Text>Earn a fixed yield</Text>
+        <p sx={{ display: "inline-flex", alignItems: "center", mt: 5, mb: 0, height: "4.2rem" }}>
+          <Text sx={{ fontSize: 4, fontWeight: "semiBold", fontFamily: "heading" }}>Earn a fixed yield</Text>
         </p>
       )}
       <Flex
