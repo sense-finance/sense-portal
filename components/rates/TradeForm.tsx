@@ -10,21 +10,20 @@ import TokenInput from "../TokenInput";
 import useAccountsStore from "@/stores/accounts";
 import useSWR from "swr";
 import { chainApi } from "@/lib/api";
-import { getContract } from "@/lib/network";
+import { getContract, getNetwork, getProvider } from "@/lib/network";
 import { ethers } from "ethers";
 import { useBalance, useRate } from "@/lib/hooks";
 import round from "lodash/round";
 import useTransactionsStore from "@/stores/transactions";
 import { SeriesInitialized } from "@/types/series";
 import Skeleton from "react-loading-skeleton";
+import { findAbi } from "@/lib/chaindata/contracts";
+import { getAdapter } from "@/lib/chaindata/utils";
+import invariant from "tiny-invariant";
 
 type TradeType = "long" | "short";
 
-const backfill = 0;
 const minAccepted = 0;
-
-// FIXME: Signature should be (Date): number.
-const dateToUint256 = (date: Date): number => Math.ceil(date.getTime() / 1000);
 
 // Decode a utc number as a unix timestamp to a formatted date.
 const decodeDate = (date: number): string => dayjs.unix(date).format("MMM Do");
@@ -80,7 +79,7 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
       ? null
       : `${target}/to/${wantsClaims ? "claims" : "zeros"}/ending/${getMaturity(series)}`,
     () => chainApi.getSwapRate(series, target, "zero"),
-    { refreshInterval: 1000 }
+    { refreshInterval: 10000 }
   );
   // console.log(data);
 
@@ -123,16 +122,19 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
 
   const handleBuyingZeros = async () => {
     const peripheryContract = await getContract("Periphery", true);
-    const feedContract = await getContract(`${target}-AdminFeed`, true);
     const date = new BigNumber(getMaturity(series));
+
+    const adapter = await getAdapter(target);
+
+    // Handle not finding an Adapter for `target`.
+    invariant(adapter !== null, `No adapter found for ${target}.`);
 
     track(
       () =>
         peripheryContract.swapTargetForZeros(
-          feedContract.address,
-          date,
-          targetAmount.toNumber(),
-          backfill,
+          adapter.address,
+          date.toString(),
+          ethers.utils.parseEther("0.1"),
           minAccepted
         ),
       `Swap ${targetAmount} ${target} for Zeros.`,
@@ -146,15 +148,19 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
 
   const handleBuyingClaims = async () => {
     const peripheryContract = await getContract("Periphery", true);
-    const feedContract = await getContract(`${target}-AdminFeed`, true);
     const date = new BigNumber(getMaturity(series));
+
+    const adapter = await getAdapter(target);
+
+    // Handle not finding an Adapter for `target`.
+    invariant(adapter !== null, `No adapter found for ${target}.`);
 
     track(
       () =>
         peripheryContract.swapTargetForClaims(
-          feedContract.address,
-          date,
-          targetAmount.toNumber(),
+          adapter.address,
+          date.toString(),
+          ethers.utils.parseEther("0.1"),
           minAccepted
         ),
       `Swap ${targetAmount} ${target} for Claims.`,
