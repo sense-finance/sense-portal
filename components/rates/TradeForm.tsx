@@ -10,14 +10,13 @@ import TokenInput from "../TokenInput";
 import useAccountsStore from "@/stores/accounts";
 import useSWR from "swr";
 import { chainApi } from "@/lib/api";
-import { getContract, getNetwork, getProvider } from "@/lib/network";
+import { getContract } from "@/lib/network";
 import { ethers } from "ethers";
 import { useBalance, useRate } from "@/lib/hooks";
 import round from "lodash/round";
 import useTransactionsStore from "@/stores/transactions";
 import { SeriesInitialized } from "@/types/series";
 import Skeleton from "react-loading-skeleton";
-import { findAbi } from "@/lib/chaindata/contracts";
 import { getAdapter } from "@/lib/chaindata/utils";
 import invariant from "tiny-invariant";
 
@@ -171,6 +170,44 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
       }
     );
   };
+
+  const date = (
+    <span
+      sx={{
+        color: "primary",
+      }}
+    >
+      {formattedDate === null ? <Skeleton width={60} /> : formattedDate}
+    </span>
+  );
+
+  const apyElement = (
+    <span
+      sx={{
+        color: "primary",
+      }}
+    >
+      {apy}% APY
+    </span>
+  );
+
+  const formCopy = trade ? (
+    tradeType === "long" ? (
+      <>
+        Purchase {target} Claims to go long the future implied interest rate. You will profit if {target}{" "}
+        delivers at least an avg of {apyElement}% APY until {date}.
+      </>
+    ) : (
+      <>
+        Purchase {target} Zeros to go short the future implied interest rate. You will be able to profit when
+        the implied interest rate drops below {apyElement}% APY before {date}.
+      </>
+    )
+  ) : (
+    <>
+      Purchase and hold {target} Zeros until {date} to earn a fixed rate of {apyElement}% APY in DAI.
+    </>
+  );
 
   const userAllowsTxs = allowance?.gt(0);
   const [buttonText, buttonHandler] = userAllowsTxs
@@ -337,24 +374,7 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
             px: 4,
           }}
         >
-          Purchase {target} {wantsClaims ? "Claims" : "Zeros"} to go {tradeType} the future implied interest
-          rate. You will be able to profit when the implied interest rate drops below{" "}
-          <span
-            sx={{
-              color: "primary",
-            }}
-          >
-            {apy}% APY
-          </span>{" "}
-          before{" "}
-          <span
-            sx={{
-              color: "primary",
-            }}
-          >
-            {formattedDate === null ? <Skeleton width={60} /> : formattedDate}
-          </span>
-          .
+          {formCopy}
         </p>
       </Flex>
       <Box sx={{ mt: 5, position: "relative", width: "100%" }}>
