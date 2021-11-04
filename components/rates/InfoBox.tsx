@@ -3,9 +3,14 @@ import { Box, Flex } from "theme-ui";
 
 type InfoBoxProps = {
   title: string;
+  flex?: boolean;
 };
 
-export default function InfoBox({ title, children }: React.PropsWithChildren<InfoBoxProps>): JSX.Element {
+export default function InfoBox({
+  title,
+  flex,
+  children,
+}: React.PropsWithChildren<InfoBoxProps>): JSX.Element {
   return (
     <Box>
       <Flex
@@ -24,7 +29,13 @@ export default function InfoBox({ title, children }: React.PropsWithChildren<Inf
       >
         {title}
       </Flex>
-      <p>{children}</p>
+      <p
+        sx={
+          flex ? { mt: 2, mb: 0, width: "100%", display: "inline-flex", justifyContent: "space-between" } : {}
+        }
+      >
+        {children}
+      </p>
     </Box>
   );
 }

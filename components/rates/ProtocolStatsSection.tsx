@@ -15,22 +15,7 @@ import Timeseries from "@/types/timeseries";
 import { StringifiableRecord, stringifyUrl } from "query-string";
 import { SupportedResolutions } from "@/lib/constants";
 import { fetchJson, exportAsCsv, exportAsJson } from "@/lib/utils";
-
-type ProtocolStatProps = {
-  title: string;
-  children: React.ReactChild;
-};
-
-function ProtocolStat({ title, children }: ProtocolStatProps): JSX.Element {
-  return (
-    <Box sx={{ px: 3 }}>
-      <h6 sx={{ m: 0, fontSize: 2, fontWeight: "bold" }}>{title}</h6>
-      <p sx={{ mt: 2, mb: 0, width: "100%", display: "inline-flex", justifyContent: "space-between" }}>
-        {children}
-      </p>
-    </Box>
-  );
-}
+import InfoBox from "@/components/rates/InfoBox";
 
 type TickerType = string | string[] | undefined;
 
@@ -191,19 +176,17 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
           </Box>
         </Box>
         <Grid gap={[3, 3, 6, 6]} columns={[4, 4, 2, 2]} sx={{ px: 4, alignItems: "center" }}>
-          <ProtocolStat title="CURRENT APY % (24h)">
-            <>
-              <Text sx={{ fontSize: 4 }}>{avg1D !== undefined ? `${avg1D}%` : <Skeleton width={60} />}</Text>
-              <Text sx={{ fontSize: 4, color: diff1D > 0 ? "green" : "red" }}>
-                {avg1D !== undefined ? (
-                  `${diff1D > 0 ? "+" : "-"}${Math.abs(diff1D)}%`
-                ) : (
-                  <Skeleton width={60} />
-                )}
-              </Text>
-            </>
-          </ProtocolStat>
-          <ProtocolStat title="TVL (1h)">
+          <InfoBox flex title="CURRENT APY % (24h)">
+            <Text sx={{ fontSize: 4 }}>{avg1D !== undefined ? `${avg1D}%` : <Skeleton width={60} />}</Text>
+            <Text sx={{ fontSize: 4, color: diff1D > 0 ? "green" : "red" }}>
+              {avg1D !== undefined ? (
+                `${diff1D > 0 ? "+" : "-"}${Math.abs(diff1D)}%`
+              ) : (
+                <Skeleton width={60} />
+              )}
+            </Text>
+          </InfoBox>
+          <InfoBox flex title="TVL (1h)">
             <>
               <Text sx={{ fontSize: 4 }}>
                 {rate ? (
@@ -214,8 +197,8 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
                 )}
               </Text>
             </>
-          </ProtocolStat>
-          <ProtocolStat title="7D AVG APY %">
+          </InfoBox>
+          <InfoBox flex title="7D AVG APY %">
             <>
               <Text sx={{ fontSize: 4 }}>{avg7D !== undefined ? `${avg7D}%` : <Skeleton width={60} />}</Text>
               <Text sx={{ fontSize: 4, color: diff7D > 0 ? "green" : "red" }}>
@@ -226,8 +209,8 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
                 )}
               </Text>
             </>
-          </ProtocolStat>
-          <ProtocolStat title="30D AVG APY %">
+          </InfoBox>
+          <InfoBox flex title="30D AVG APY %">
             <>
               <Text sx={{ fontSize: 4 }}>
                 {avg30D !== undefined ? `${avg30D}%` : <Skeleton width={60} />}
@@ -240,7 +223,7 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
                 )}
               </Text>
             </>
-          </ProtocolStat>
+          </InfoBox>
         </Grid>
       </Grid>
     </Flex>
