@@ -9,14 +9,14 @@ import Timeseries from "@/types/timeseries";
 import { SupportedResolutions } from "@/lib/constants";
 
 export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) => {
-  // From URL path ---
+  // from URL path ---
   const symbol = req.query.symbol as string;
 
-  // From query params ---
-  // Required
+  // from query params ---
+  // required
   const resolution = req.query.resolution as string;
   const from = req.query.from as string; // ISO date string
-  // Optional
+  // optional
   const to = req.query.to ? (req.query.to as string) : new Date().toISOString();
 
   invariant(symbol && from && resolution, "Missing query param(s)");
@@ -54,51 +54,49 @@ export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) 
       ORDER BY timestamp ASC;
   `);
 
-  const [{ rows: ratesRows }, { rows: priceRows }] = await Promise.all([
+  const [{ rows: ratesRows }, { rows: pricesRows }] = await Promise.all([
     ratesSeriesPromise,
     priceSeriesPromise,
   ]);
 
-  // Transform TAL (total amount locked) into market cap in $ terms
+  // transform TAL (total amount locked) into market cap in $ terms
   const ONE_DAY = 60 * 60 * 24;
-  const series: { earn: number; date: string; mktCap?: number }[] = [];
+  const series: { earn: number; date: string; mktCap: number | null }[] = [];
 
-  let priceIndex = 0;
+  let pricesIndex = 0;
   // double iteration to associate rates with the right prices
   for (let i = 0; i < ratesRows.length; i++) {
     const { earn, tal, date: _rateDate } = ratesRows[i];
-    // if we don't have any prices for this underlying, there's nothing to do here but append w.o. Mkt Cap
-    if (priceRows.length === 0) {
-      series.push({ earn, date: _rateDate });
+    // if we don't have any prices for this underlying
+    if (pricesRows.length === 0) {
+      // there's nothing to do here but append w.o. mkt cap
+      series.push({ earn, date: _rateDate, mktCap: null });
     } else {
       const rateDate = dayjs(_rateDate);
-      // is the rate for this iteration is more than a day before our price index
-      if (rateDate.diff(dayjs(priceRows[priceIndex].date), "seconds") + ONE_DAY < 0) {
-        // then we don't have prices this far back, so again we append w.o. Mkr Cap
-        series.push({ earn, date: _rateDate });
+      // if the rate for this iteration is more than a day before our price index
+      if (rateDate.diff(dayjs(pricesRows[pricesIndex].date), "seconds") + ONE_DAY < 0) {
+        // then we don't have prices this far back, so again we append w.o. mkt cap
+        series.push({ earn, date: _rateDate, mktCap: null });
       } else {
         // otherwise, there is a price we can use! let's find it
-        let diff = Math.abs(rateDate.diff(dayjs(priceRows[priceIndex].date), "seconds"));
-        while (priceIndex + 1 < priceRows.length) {
-          const incDiff = Math.abs(rateDate.diff(priceRows[priceIndex + 1].date, "seconds"));
+        let diff = Math.abs(rateDate.diff(dayjs(pricesRows[pricesIndex].date), "seconds"));
+        while (pricesIndex + 1 < pricesRows.length) {
+          // determine the incremental difference in time between the rate, and the price for this iteration
+          const incDiff = Math.abs(rateDate.diff(pricesRows[pricesIndex + 1].date, "seconds"));
           // if inc diff is smaller than current diff, we're getting closer so keep iterating
           if (incDiff < diff) {
-            priceIndex++;
+            pricesIndex++;
             diff = incDiff;
           } else {
-            // if it's bigger, than price index is at the closest price, so break the loop
+            // if it's bigger, then pricesIndex is at the closest price, so break the loop
             break;
           }
         }
-        series.push({ earn, date: _rateDate, mktCap: priceRows[priceIndex].price * tal });
+        series.push({ earn, date: _rateDate, mktCap: pricesRows[pricesIndex].price * tal });
       }
     }
   }
 
-  const timeseries: Timeseries = series.map((d) => [
-    d.date,
-    d.earn,
-    d.mktCap === undefined ? null : d.mktCap,
-  ]);
+  const timeseries: Timeseries = series.map((d) => [d.date, d.earn, d.mktCap]);
   res.status(200).json(timeseries);
 });

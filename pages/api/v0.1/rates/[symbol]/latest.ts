@@ -11,7 +11,7 @@ export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) 
 
   const knex = getKnex();
   const {
-    rows: [rateRow],
+    rows: [ratesRow],
   } = await knex.raw(`
     SELECT * FROM rates
     WHERE ticker = '${symbol}'
@@ -19,21 +19,21 @@ export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) 
     LIMIT 1;
   `);
 
-  invariant(!!rateRow, `Unable to select a rate for ticker ${symbol}`);
+  invariant(!!ratesRow, `Unable to select a rate for ticker ${symbol}`);
 
   const {
-    rows: [priceRow],
+    rows: [pricseRow],
   } = await knex.raw(`
     SELECT price FROM prices
-    WHERE ticker = '${rateRow.underlying}'
+    WHERE ticker = '${ratesRow.underlying}'
     ORDER BY timestamp DESC
     LIMIT 1;
 `);
 
-  if (priceRow !== undefined) {
-    rateRow.mktCap = rateRow.tal * priceRow.price;
+  if (pricseRow !== undefined) {
+    ratesRow.mktCap = ratesRow.tal * pricseRow.price;
   }
 
-  delete rateRow.tal;
-  res.status(200).json(rateRow);
+  delete ratesRow.tal;
+  res.status(200).json(ratesRow);
 });
