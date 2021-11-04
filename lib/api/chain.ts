@@ -1,9 +1,10 @@
-import { getContract } from "@/lib/network";
 import BigNumber from "bignumber.js";
+import invariant from "tiny-invariant";
 import { ethers } from "ethers";
+
 import { SeriesInitialized } from "@/types/series";
 import { getAdapter } from "@/lib/chaindata/utils";
-import invariant from "tiny-invariant";
+import { getContract } from "@/lib/network";
 
 const getBalance = async (token: string, user?: string): Promise<string> => {
   const contract = await getContract(token);
@@ -45,12 +46,13 @@ const getSwapRate = async (
 };
 
 // Function to get the initialized series from the `Divider` contract.
-// @param targetAddress -  the address of the target token to filter by.
+// @param target -  the name of the target token.
 //
 // @returns Promise<unknown> - the initialized series
-const getSeries = async (targetAddress: string): Promise<SeriesInitialized[]> => {
+const getSeries = async (target: string): Promise<SeriesInitialized[]> => {
   const divider = await getContract("Divider");
-  const eventFilter = divider.filters.SeriesInitialized(null, null, null, null, null, targetAddress);
+  const targetContract = await getContract(target);
+  const eventFilter = divider.filters.SeriesInitialized(null, null, null, null, null, targetContract.address);
   const series = await divider.queryFilter(eventFilter);
   return series.map((s) => s.decode?.(s.data, s.topics));
 };

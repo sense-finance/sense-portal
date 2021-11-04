@@ -19,22 +19,30 @@ import { SeriesInitialized } from "@/types/series";
 import Skeleton from "react-loading-skeleton";
 import { getAdapter } from "@/lib/chaindata/utils";
 import invariant from "tiny-invariant";
+import { useActiveSeries } from "../../lib/hooks/chainQueries";
 
 type TradeType = "long" | "short";
 
 const minAccepted = 0;
 
+const dummySeries = {
+  adapter: "",
+  maturity: new BigNumber(1),
+  zero: "",
+  claim: "",
+  sponsor: "",
+  target: "",
+};
+
 // Decode a utc number as a unix timestamp to a formatted date.
 const decodeDate = (date: number): string => dayjs.unix(date).format("MMM Do");
 
 // Get a formatted date from a series.
-const getMaturity = (series: SeriesInitialized): number => series.maturity.toNumber();
+const getMaturity = (series: SeriesInitialized): number => series?.maturity.toNumber() ?? dayjs().unix();
 
 type TradeFormProps = {
   trade?: boolean;
 };
-
-// Function to get the maturity of a `SeriesInitialized`.
 
 export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
   const [isPending, toggleIsPending] = React.useReducer((prevPending) => !prevPending, false);
@@ -43,12 +51,6 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
   const [targetAmount, setTargetAmount] = React.useState(new BigNumber(0));
   const [ytAmount, setYTAmount] = React.useState(new BigNumber(0));
 
-  // FIXME: This should be put in the cache.
-  // I need to figure out how this is done with useSWR.
-  // Also, we have to take into account if a series hasn't been initialized
-  // yet, so we don't mistakenly allow swapping to an uninitialized series.
-  const [activeSeries, setActiveSeries] = React.useState<SeriesInitialized[]>([]);
-
   const { rate } = useRate();
 
   const target = rate?.ticker ?? "";
@@ -56,21 +58,9 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
   // FIXME: https://linear.app/sense-finance/issue/ENG-84#comment-6536d384
   const tolerance = "2.00%";
 
-  const isFetchingSeries = activeSeries.length === 0;
+  const { activeSeries, isPending: isFetchingSeries } = useActiveSeries(target);
   const series = activeSeries[selectedSeries];
   const formattedDate = isFetchingSeries ? null : decodeDate(getMaturity(series));
-
-  React.useEffect(() => {
-    const fetchSeries = async () => {
-      const targetContract = await getContract(target);
-      const series = await chainApi.getSeries(targetContract.address);
-      setActiveSeries(series);
-    };
-
-    if (target !== "") {
-      fetchSeries();
-    }
-  }, [target]);
 
   const wantsClaims = trade && tradeType === "long";
   const { data, error } = useSWR<BigNumber>(
@@ -80,7 +70,6 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
     () => chainApi.getSwapRate(series, target, "zero"),
     { refreshInterval: 10000 }
   );
-  // console.log(data);
 
   const handleDateChange = (idx: number) => setSelectedSeries(idx);
   const handleTradeTypeChange = (newType: TradeType) => setTradeType(newType);
@@ -187,7 +176,7 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
         color: "primary",
       }}
     >
-      {apy}% APY
+      {apy}%
     </span>
   );
 
@@ -195,17 +184,17 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
     tradeType === "long" ? (
       <>
         Purchase {target} Claims to go long the future implied interest rate. You will profit if {target}{" "}
-        delivers at least an avg of {apyElement}% APY until {date}.
+        delivers at least an avg of {apyElement} APY until {date}.
       </>
     ) : (
       <>
         Purchase {target} Zeros to go short the future implied interest rate. You will be able to profit when
-        the implied interest rate drops below {apyElement}% APY before {date}.
+        the implied interest rate drops below {apyElement} APY before {date}.
       </>
     )
   ) : (
     <>
-      Purchase and hold {target} Zeros until {date} to earn a fixed rate of {apyElement}% APY in DAI.
+      Purchase and hold {target} Zeros until {date} to earn a fixed rate of {apyElement} APY in DAI.
     </>
   );
 
