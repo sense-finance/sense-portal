@@ -44,7 +44,7 @@ const useTimeframeDiff = (timeframe?: Timeseries | { error: unknown }, daysBack 
   React.useMemo(() => {
     if (timeframe !== undefined && Array.isArray(timeframe)) {
       const avg = roundedAverage(timeframe, daysBack);
-      const dateRange = timeframe.slice(-daysBack * 2 - 2, -daysBack - 1);
+      const dateRange = timeframe.slice(-daysBack * 2, -daysBack);
       const previousAvg = roundedAverage(dateRange, daysBack);
       const diff = avg === 0 ? 0.0 : round((avg - previousAvg) / previousAvg, 2);
 
@@ -104,7 +104,6 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
   const { data: lastTwoMonthsDaily } = useRates(ticker, {
     from: twoMonthsAgo,
     to: now,
-    // FIXME: Shouldn't be static.
     network,
     resolution: SupportedResolutions.DAILY,
   });
