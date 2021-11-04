@@ -25,15 +25,6 @@ type TradeType = "long" | "short";
 
 const minAccepted = 0;
 
-const dummySeries = {
-  adapter: "",
-  maturity: new BigNumber(1),
-  zero: "",
-  claim: "",
-  sponsor: "",
-  target: "",
-};
-
 // Decode a utc number as a unix timestamp to a formatted date.
 const decodeDate = (date: number): string => dayjs.unix(date).format("MMM Do");
 
