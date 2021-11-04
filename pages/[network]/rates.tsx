@@ -216,7 +216,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
       if (canNextPage) nextPage();
     },
     {},
-    [canNextPage, nextPage]
+    [canNextPage, nextPage, pageIndex]
   );
 
   useHotkeys(
@@ -225,7 +225,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
       if (canPreviousPage) previousPage();
     },
     {},
-    [canNextPage, nextPage]
+    [canNextPage, nextPage, pageIndex]
   );
 
   const protocols = useMemo(() => {

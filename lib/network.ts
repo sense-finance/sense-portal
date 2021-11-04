@@ -2,7 +2,7 @@ import { ethers } from "ethers";
 
 import useAccountsStore from "@/stores/accounts";
 import { SupportedNetworks, DEFAULT_NETWORK } from "./constants";
-import contracts from "./chaindata/contracts";
+import { resolveAddressAndAbi } from "./chaindata/contracts";
 import invariant from "tiny-invariant";
 
 export function networkToRpc(
@@ -20,9 +20,9 @@ export function networkToRpc(
         return `https://eth-kovan.alchemyapi.io/v2/${process.env.NEXT_PUBLIC_ALCHEMY_KEY}`;
       }
       return `https://kovan.infura.io/v3/${process.env.NEXT_PUBLIC_INFURA_KEY}`;
-    case SupportedNetworks.ETH_TESTCHAIN:
-      // try to parse it out of the url
-      return "http://localhost:2000";
+    case SupportedNetworks.ETH_LOCALHOST:
+      // TODO: try to parse it out of the url?
+      return "http://localhost:8545/";
     default:
       if (nodeProvider === "alchemy") {
         return `https://eth-mainnet.alchemyapi.io/v2/${process.env.NEXT_PUBLIC_ALCHEMY_KEY}`;
@@ -37,9 +37,8 @@ export function formatNetworkName(network: SupportedNetworks): string {
       return `Mainnet`;
     case SupportedNetworks.ETH_KOVAN:
       return `Kovan`;
-    case SupportedNetworks.ETH_TESTCHAIN:
-      // try to parse it out of the url
-      return "Testnet";
+    case SupportedNetworks.ETH_LOCALHOST:
+      return "Localhost";
     default:
       return `Mainnet`;
   }
@@ -51,10 +50,13 @@ export function chainIdToNetworkName(chainId: number): SupportedNetworks {
       return SupportedNetworks.ETH_MAINNET;
     case 42:
       return SupportedNetworks.ETH_KOVAN;
+    case 111:
+      return SupportedNetworks.ETH_LOCALHOST;
     case 999:
-      return SupportedNetworks.ETH_TESTCHAIN;
+      return SupportedNetworks.ETH_LOCALHOST;
     case 1337:
-      return SupportedNetworks.ETH_TESTCHAIN;
+      return SupportedNetworks.ETH_LOCALHOST;
+
     default:
       throw new Error(`Unsupported chain id ${chainId}`);
   }
@@ -64,7 +66,7 @@ export function chainIdToNetworkName(chainId: number): SupportedNetworks {
 function determineNetwork(): SupportedNetworks {
   if (typeof (global as any).__TESTCHAIN__ !== "undefined" && (global as any).__TESTCHAIN__) {
     // if the testhchain global is set, connect to the testchain
-    return SupportedNetworks.ETH_TESTCHAIN;
+    return SupportedNetworks.ETH_LOCALHOST;
   } else if (typeof window === "undefined") {
     // if not on the browser, connect to the default network
     // (eg when generating static pages at build-time)
@@ -72,12 +74,12 @@ function determineNetwork(): SupportedNetworks {
   } else {
     // otherwise, to determine the network...
     // 1) check the URL
-    if (window.location.pathname.includes("mainnet")) {
+    if (window.location.pathname.includes("eth-mainnet")) {
       return SupportedNetworks.ETH_MAINNET;
-    } else if (window.location.pathname.includes("kovan")) {
+    } else if (window.location.pathname.includes("eth-kovan")) {
       return SupportedNetworks.ETH_KOVAN;
-    } else if (window.location.pathname.includes("testnet")) {
-      return SupportedNetworks.ETH_TESTCHAIN;
+    } else if (window.location.pathname.includes("eth-localhost")) {
+      return SupportedNetworks.ETH_LOCALHOST;
     }
     // 2) check the browser provider if there is one
     if (typeof (window as any).ethereum !== "undefined") {
@@ -101,27 +103,34 @@ export function getNetwork(): SupportedNetworks {
 }
 
 type ProviderSingletons = {
-  [SupportedNetworks.ETH_MAINNET]: null | ethers.providers.AlchemyProvider;
-  [SupportedNetworks.ETH_KOVAN]: null | ethers.providers.AlchemyProvider;
-  [SupportedNetworks.ETH_TESTCHAIN]: null | ethers.providers.AlchemyProvider;
+  [SupportedNetworks.ETH_MAINNET]: null | ethers.providers.AlchemyProvider | ethers.providers.JsonRpcProvider;
+  [SupportedNetworks.ETH_KOVAN]: null | ethers.providers.AlchemyProvider | ethers.providers.JsonRpcProvider;
+  [SupportedNetworks.ETH_LOCALHOST]: null | ethers.providers.JsonRpcProvider;
 };
 
 const providerSingletons: ProviderSingletons = {
   [SupportedNetworks.ETH_MAINNET]: null,
   [SupportedNetworks.ETH_KOVAN]: null,
-  [SupportedNetworks.ETH_TESTCHAIN]: null,
+  [SupportedNetworks.ETH_LOCALHOST]: null,
 };
 
-export function getProvider(network?: SupportedNetworks): ethers.providers.AlchemyProvider {
+export function getProvider(
+  network?: SupportedNetworks
+): ethers.providers.AlchemyProvider | ethers.providers.JsonRpcProvider {
   // Chose the network we are referring to or default to the one set by the system.
   const currentNetwork = network ? network : getNetwork();
 
   let provider = providerSingletons[currentNetwork];
   if (provider === null) {
-    provider = new ethers.providers.AlchemyProvider(
-      currentNetwork.replace(/^eth-/, ""),
-      process.env.NEXT_PUBLIC_ALCHEMY_KEY
-    );
+    console.log(network);
+    if (network === SupportedNetworks.ETH_LOCALHOST) {
+      provider = new ethers.providers.JsonRpcProvider(networkToRpc(network));
+    } else {
+      provider = new ethers.providers.AlchemyProvider(
+        currentNetwork.replace(/^eth-/, ""),
+        process.env.NEXT_PUBLIC_ALCHEMY_KEY
+      );
+    }
 
     providerSingletons[currentNetwork] = provider;
   }
@@ -136,25 +145,14 @@ export function getProvider(network?: SupportedNetworks): ethers.providers.Alche
  * (a wallet must be connected, otherwise this will throw). Defaults to false.
  */
 export async function getContract(name: string, tryConnected = false): Promise<ethers.Contract> {
-  const network = getNetwork();
-
-  const contractsForNetwork = contracts[network];
-  invariant(contractsForNetwork !== null, `Contracts for network ${network} not found`);
-
-  const contractData = contractsForNetwork?.[name];
-  invariant(!!contractData, `Failed to find address for contract ${name} on network ${network}`);
-
-  const { address, abiName } = contractData;
-
-  const abi = await import(`./chaindata/abis/${abiName}.json`).then((module) => module.default);
-  invariant(!!abi, `Failed to find abi named ${abiName} for contract ${name} on network ${network}`);
+  const { address, abi } = await resolveAddressAndAbi(name);
 
   if (tryConnected) {
     const { signer } = useAccountsStore.getState();
     invariant(signer, "Failed to get a connected contract, no wallet signer was found");
     return new ethers.Contract(address, abi, signer);
   } else {
-    const provider = getProvider();
+    const provider = getProvider(getNetwork());
     return new ethers.Contract(address, abi, provider);
   }
 }

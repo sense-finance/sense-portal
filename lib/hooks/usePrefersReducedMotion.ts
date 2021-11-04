@@ -11,7 +11,7 @@ const getInitialState = () => {
   return isRenderingOnServer ? true : !window.matchMedia(QUERY).matches;
 };
 
-export const usePrefersReducedMotion = (): boolean => {
+export default function usePrefersReducedMotion(): boolean {
   const [prefersReducedMotion, setPrefersReducedMotion] = React.useState(getInitialState);
 
   React.useEffect(() => {
@@ -29,4 +29,4 @@ export const usePrefersReducedMotion = (): boolean => {
   }, []);
 
   return prefersReducedMotion;
-};
+}
