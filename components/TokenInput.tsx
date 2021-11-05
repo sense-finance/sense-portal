@@ -34,7 +34,7 @@ export default forwardRef<HTMLInputElement, TokenInputProps>(
 
       const regex = /^\d*\.?\d*$/;
       if (!regex.test(newValueStr)) return; // only non-negative valid numbers
-      const newValue = new BigNumber(newValueStr || "0");
+      const newValue = new BigNumber(newValueStr && newValueStr !== "." ? newValueStr : "0");
       const invalidValue = (min && newValue.lt(min)) || (max && newValue.gt(max));
       if (invalidValue) {
         return;
