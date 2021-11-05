@@ -17,7 +17,7 @@ type TokenInputProps = {
 
 export default forwardRef<HTMLInputElement, TokenInputProps>(
   (
-    { placeholder = "0.00", error, value, onChange, min, max, ...props }: TokenInputProps,
+    { placeholder = "0.0", error, value, onChange, min, max, ...props }: TokenInputProps,
     ref
   ): JSX.Element => {
     const prevValue = useRef(new BigNumber(0));

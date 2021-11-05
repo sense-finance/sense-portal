@@ -50,6 +50,10 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
   // FIXME: https://linear.app/sense-finance/issue/ENG-84#comment-6536d384
   // const tolerance = "2.00%";
 
+  const userAccount = useAccountsStore((state) => state.currentAccount);
+  const { balance: targetBalance } = useBalance(target, userAccount?.address);
+  const track = useTransactionsStore((state) => state.track);
+
   const { activeSeries, isPending: isFetchingSeries } = useActiveSeries(target);
   const series = activeSeries[selectedSeries];
   const formattedDate = isFetchingSeries ? null : decodeDate(getMaturity(series));
@@ -63,15 +67,12 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
     { refreshInterval: TEN_SECONDS_IN_MS }
   );
 
-  const ytAmount = swapRate ? ethers.utils.formatEther(swapRate.times(targetAmount).toString()) : "0";
+  const ytAmount =
+    swapRate !== undefined ? ethers.utils.formatEther(swapRate.times(targetAmount).toString()) : "0.0";
 
   const handleDateChange = (idx: number) => setSelectedSeries(idx);
   const handleTradeTypeChange = (newType: TradeType) => setTradeType(newType);
   const handleTargetAmountChange = (newAmount: BigNumber) => setTargetAmount(newAmount);
-
-  const userAccount = useAccountsStore((state) => state.currentAccount);
-  const { balance: targetBalance } = useBalance(target, userAccount?.address);
-  const track = useTransactionsStore((state) => state.track);
 
   const { data: allowance } = useSWR(
     userAccount?.address ? `/allowance/${userAccount?.address}` : null,

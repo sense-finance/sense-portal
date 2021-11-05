@@ -42,9 +42,10 @@ const getSwapRate = async (
   const underlying = await adapter.underlying();
   const peripheryContract = await getContract("Periphery", true);
   const underlyingToAsset = await peripheryContract.price(underlying, series[toToken]);
-  const swapRate: ethers.BigNumber = targetToUnderlying.mul(underlyingToAsset).div(new BigNumber("1e18"));
-  const formattedRate = ethers.utils.formatEther(swapRate);
-  return new BigNumber(formattedRate);
+  const swapRate: ethers.BigNumber = targetToUnderlying
+    .mul(underlyingToAsset)
+    .div(ethers.BigNumber.from((1e18).toString()));
+  return new BigNumber(swapRate.toString());
 };
 
 // Function to get the initialized series from the `Divider` contract.
