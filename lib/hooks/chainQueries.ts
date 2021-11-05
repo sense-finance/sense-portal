@@ -30,10 +30,10 @@ type ActiveSeriesResult = {
   isError: boolean;
 };
 
-const oneDayInMilliseconds = 60 * 60 * 24 * 1000;
+const ONE_DAY_IN_MS = 60 * 60 * 24 * 1000;
 export function useActiveSeries(target: string): ActiveSeriesResult {
   const { data, error } = useSWR<SeriesInitialized[]>(`${target}/series`, () => chainApi.getSeries(target), {
-    refreshInterval: oneDayInMilliseconds,
+    refreshInterval: ONE_DAY_IN_MS,
   });
 
   return {

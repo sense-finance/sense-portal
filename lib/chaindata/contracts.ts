@@ -33,7 +33,7 @@ export async function findAbi(name: string, tag?: string): Promise<ethers.Contra
       try {
         return await import(`./localhost/${_tag}/abi/${_name}.json`).then((module) => module.default);
       } catch (_) {
-        console.log(`Failed to find abi ${_name} in ${_tag} dir`);
+        console.warn(`Failed to find abi ${_name} in ${_tag} dir`);
       }
     }
 
@@ -41,7 +41,7 @@ export async function findAbi(name: string, tag?: string): Promise<ethers.Contra
     try {
       return await import(`./abi/${_name}.json`).then((module) => module.default);
     } catch (_) {
-      console.log(`Failed to find address for ${_name} on network ${network}`);
+      console.warn(`Failed to find address for ${_name} on network ${network}`);
       throw new Error();
     }
   }

@@ -17,7 +17,7 @@ type TokenInputProps = {
 
 export default forwardRef<HTMLInputElement, TokenInputProps>(
   (
-    { placeholder = "0.00", error, value, onChange, min, max, ...props }: TokenInputProps,
+    { placeholder = "0.0", error, value, onChange, min, max, ...props }: TokenInputProps,
     ref
   ): JSX.Element => {
     const prevValue = useRef(new BigNumber(0));
@@ -25,7 +25,6 @@ export default forwardRef<HTMLInputElement, TokenInputProps>(
 
     useEffect(() => {
       if (value && value !== prevValue.current) {
-        setCurrentValueStr(value.toFixed(2));
         prevValue.current = value;
       }
     }, [value]);
@@ -33,9 +32,9 @@ export default forwardRef<HTMLInputElement, TokenInputProps>(
     const updateValue = (e: React.ChangeEvent<HTMLInputElement>) => {
       const newValueStr = e.currentTarget.value;
 
-      /* eslint-disable no-useless-escape */
-      if (!/^((0|[1-9]\d*)(\.\d+)?)?$/.test(newValueStr)) return; // only non-negative valid numbers
-      const newValue = new BigNumber(newValueStr || "0");
+      const regex = /^\d*\.?\d*$/;
+      if (!regex.test(newValueStr)) return; // only non-negative valid numbers
+      const newValue = new BigNumber(newValueStr && newValueStr !== "." ? newValueStr : "0");
       const invalidValue = (min && newValue.lt(min)) || (max && newValue.gt(max));
       if (invalidValue) {
         return;
@@ -49,8 +48,10 @@ export default forwardRef<HTMLInputElement, TokenInputProps>(
       <Box>
         <Input
           ref={ref}
+          // FIXME: We should extend HTMLInputElement to have all the props and
+          // give this component a proper arial label that comes from the
+          // parent.
           aria-label="token-input"
-          type="number"
           onChange={updateValue}
           value={currentValueStr}
           placeholder={placeholder}

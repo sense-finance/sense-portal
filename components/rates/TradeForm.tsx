@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
-import { Box, Button, Flex, Spinner, Text } from "theme-ui";
+import { Box, Button, Flex, Spinner, Text, Input } from "theme-ui";
 import { dayjs } from "@/lib/dayjs";
 import BigNumber from "bignumber.js";
 import * as RadioGroup from "@radix-ui/react-radio-group";
@@ -25,15 +25,6 @@ type TradeType = "long" | "short";
 
 const minAccepted = 0;
 
-const dummySeries = {
-  adapter: "",
-  maturity: new BigNumber(1),
-  zero: "",
-  claim: "",
-  sponsor: "",
-  target: "",
-};
-
 // Decode a utc number as a unix timestamp to a formatted date.
 const decodeDate = (date: number): string => dayjs.unix(date).format("MMM Do");
 
@@ -44,41 +35,44 @@ type TradeFormProps = {
   trade?: boolean;
 };
 
+const TEN_SECONDS_IN_MS = 10 * 1000;
+
 export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
   const [isPending, toggleIsPending] = React.useReducer((prevPending) => !prevPending, false);
   const [selectedSeries, setSelectedSeries] = React.useState(0);
   const [tradeType, setTradeType] = React.useState<TradeType>("long");
   const [targetAmount, setTargetAmount] = React.useState(new BigNumber(0));
-  const [ytAmount, setYTAmount] = React.useState(new BigNumber(0));
 
   const { rate } = useRate();
 
   const target = rate?.ticker ?? "";
   const apy = round(rate?.earn ?? 0, 2);
   // FIXME: https://linear.app/sense-finance/issue/ENG-84#comment-6536d384
-  const tolerance = "2.00%";
+  // const tolerance = "2.00%";
+
+  const userAccount = useAccountsStore((state) => state.currentAccount);
+  const { balance: targetBalance } = useBalance(target, userAccount?.address);
+  const track = useTransactionsStore((state) => state.track);
 
   const { activeSeries, isPending: isFetchingSeries } = useActiveSeries(target);
   const series = activeSeries[selectedSeries];
   const formattedDate = isFetchingSeries ? null : decodeDate(getMaturity(series));
 
   const wantsClaims = trade && tradeType === "long";
-  const { data, error } = useSWR<BigNumber>(
+  const { data: swapRate, error } = useSWR<BigNumber>(
     target === "" || isFetchingSeries
       ? null
       : `${target}/to/${wantsClaims ? "claims" : "zeros"}/ending/${getMaturity(series)}`,
     () => chainApi.getSwapRate(series, target, "zero"),
-    { refreshInterval: 10000 }
+    { refreshInterval: TEN_SECONDS_IN_MS }
   );
+
+  const ytAmount =
+    swapRate !== undefined ? ethers.utils.formatEther(swapRate.times(targetAmount).toString()) : "0.0";
 
   const handleDateChange = (idx: number) => setSelectedSeries(idx);
   const handleTradeTypeChange = (newType: TradeType) => setTradeType(newType);
   const handleTargetAmountChange = (newAmount: BigNumber) => setTargetAmount(newAmount);
-  const handleYTAmountChange = (newAmount: BigNumber) => setYTAmount(newAmount);
-
-  const userAccount = useAccountsStore((state) => state.currentAccount);
-  const { balance: targetBalance } = useBalance(target, userAccount?.address);
-  const track = useTransactionsStore((state) => state.track);
 
   const { data: allowance } = useSWR(
     userAccount?.address ? `/allowance/${userAccount?.address}` : null,
@@ -369,7 +363,7 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
       <Box sx={{ mt: 5, position: "relative", width: "100%" }}>
         <TokenInput
           id="target-input"
-          value={targetAmount}
+          value={targetAmount.isZero() ? undefined : targetAmount}
           onChange={handleTargetAmountChange}
           sx={{
             backgroundColor: "white",
@@ -402,12 +396,12 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
         </span>
       </Box>
       <Box sx={{ mt: 5, position: "relative", width: "100%" }}>
-        <TokenInput
+        <Input
           id="token-input"
           value={ytAmount}
-          onChange={handleYTAmountChange}
+          readOnly
           sx={{
-            backgroundColor: "white",
+            backgroundColor: "transparent",
             pl: 4,
             pr: "9rem",
             py: 3,
@@ -437,21 +431,21 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
           {formattedDate === null ? <Skeleton width={60} /> : formattedDate}
         </span>
       </Box>
-      <Flex
-        sx={{
-          py: 2,
-          px: 4,
-          border: "0.1rem solid",
-          borderColor: "#9c9fa8",
-          borderRadius: "small",
-          mt: 5,
-          backgroundColor: "transparent",
-          justifyContent: "space-between",
-        }}
-      >
-        <span>Slipagge Tolerance</span>
-        <span>{tolerance}</span>
-      </Flex>
+      {/* <Flex
+            sx={{
+            py: 2,
+            px: 4,
+            border: "0.1rem solid",
+            borderColor: "#9c9fa8",
+            borderRadius: "small",
+            mt: 5,
+            backgroundColor: "transparent",
+            justifyContent: "space-between",
+            }}
+            >
+            <span>Slipagge Tolerance</span>
+            <span>{tolerance}</span>
+            </Flex> */}
       <Flex
         sx={{
           justifyContent: "center",
