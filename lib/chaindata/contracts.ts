@@ -16,13 +16,16 @@ const ADDRESSES = {
 };
 
 // if a contract's abi can not be found by its name (`cDAI`, for ex), then this mapping
-// is used to find an alternative, more general abi that will work (`cToken`, for ex)
+// is used to find an alternative, more general abi, that will work (`cToken`, for ex)
 const ABI_FALLBACKS = {
   cDAI: "cToken",
   cETH: "cToken",
+  "cDAI-AdminFeed": "AdminFeed",
+  STABLE: "Token",
+  Adapter: "BaseAdapter",
 };
 
-async function findAbi(name: string, tag?: string): Promise<ethers.ContractInterface> {
+export async function findAbi(name: string, tag?: string): Promise<ethers.ContractInterface> {
   const network = getNetwork();
   async function _findAbi(_name: string, _tag?: string): Promise<ethers.ContractInterface> {
     // if there's a tag, first look in the tag's deployment folder
@@ -30,7 +33,7 @@ async function findAbi(name: string, tag?: string): Promise<ethers.ContractInter
       try {
         return await import(`./localhost/${_tag}/abi/${_name}.json`).then((module) => module.default);
       } catch (_) {
-        console.log(`Failed to find abi ${_name} in ${_tag} dir`);
+        console.warn(`Failed to find abi ${_name} in ${_tag} dir`);
       }
     }
 
@@ -38,7 +41,7 @@ async function findAbi(name: string, tag?: string): Promise<ethers.ContractInter
     try {
       return await import(`./abi/${_name}.json`).then((module) => module.default);
     } catch (_) {
-      console.log(`Failed to find address for ${_name} on network ${network}`);
+      console.warn(`Failed to find address for ${_name} on network ${network}`);
       throw new Error();
     }
   }
@@ -64,8 +67,7 @@ export async function resolveAddressAndAbi(
   const network = getNetwork();
   if (network === SupportedNetworks.ETH_LOCALHOST) {
     // get the tag from the most recently spun up testchain
-    const cachePath = "./localhost/cache.json";
-    const { tag } = await import(cachePath).then((module) => module.default);
+    const { tag } = await import("./localhost/cache.json").then((module) => module.default);
     invariant(tag !== null, `Metadata for local testchain not found, is there one running?`);
 
     const abi = await findAbi(name, tag);

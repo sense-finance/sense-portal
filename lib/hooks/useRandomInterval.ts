@@ -1,11 +1,11 @@
 import * as React from "react";
 import { random } from "../utils";
 
-export const useRandomInterval = (
+export default function useRandomInterval(
   callback: () => void,
   minDelay: number | null,
   maxDelay: number | null
-): (() => void) => {
+): () => void {
   const timeoutId = React.useRef<number | undefined>();
   const savedCallback = React.useRef(callback);
 
@@ -38,4 +38,4 @@ export const useRandomInterval = (
   }, []);
 
   return cancel;
-};
+}

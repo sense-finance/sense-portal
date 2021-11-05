@@ -8,7 +8,7 @@ import { injectedConnector } from "../connectors";
  * Use for network and injected - logs user in
  * and out after checking what network theyre on
  */
-export default function useInactiveListener(suppress = false) {
+export default function useInactiveListener(suppress = false): void {
   const { active, error, activate } = useWeb3React(); // specifically using useWeb3React because of what this hook does
 
   useEffect(() => {
