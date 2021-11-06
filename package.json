@@ -111,5 +111,6 @@
       "prettier --write",
       "eslint"
     ]
-  }
+  },
+  "packageManager": "yarn@3.1.0"
 }
