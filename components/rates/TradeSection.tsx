@@ -14,7 +14,7 @@ export default function TradeSection(): JSX.Element {
         sx={{
           display: "flex",
           backgroundColor: "transparent",
-          borderBottom: "0.1rem solid #9C9FA8",
+          borderBottom: (theme) => `0.1rem solid ${theme?.colors?.borderGray}`,
         }}
       >
         <Tab

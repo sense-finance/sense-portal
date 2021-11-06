@@ -45,7 +45,7 @@ export default forwardRef<HTMLInputElement, TokenInputProps>(
     };
 
     return (
-      <Box>
+      <div>
         <Input
           ref={ref}
           // FIXME: We should extend HTMLInputElement to have all the props and
@@ -58,7 +58,7 @@ export default forwardRef<HTMLInputElement, TokenInputProps>(
           {...props}
         />
         {error && <Text sx={{ color: "error", fontSize: 2 }}>{error}</Text>}
-      </Box>
+      </div>
     );
   }
 );

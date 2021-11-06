@@ -5,6 +5,10 @@ import { useRouter } from "next/router";
 import { chainApi } from "@/lib/api";
 import { SeriesInitialized } from "@/types/series";
 import Rate from "@/types/rate";
+import { SupportedNetworks } from "@/lib/constants";
+
+const ONE_DAY_IN_MS = 60 * 60 * 24 * 1000;
+const TICKER_REFRESH_RATE_MS = 1000;
 
 type BalanceResult = {
   balance: string | undefined;
@@ -30,7 +34,6 @@ type ActiveSeriesResult = {
   isError: boolean;
 };
 
-const ONE_DAY_IN_MS = 60 * 60 * 24 * 1000;
 export function useActiveSeries(target: string): ActiveSeriesResult {
   const { data, error } = useSWR<SeriesInitialized[]>(`${target}/series`, () => chainApi.getSeries(target), {
     refreshInterval: ONE_DAY_IN_MS,
@@ -52,7 +55,7 @@ type RateRequestResult = {
 export function useRate(): RateRequestResult {
   const router = useRouter();
   const ticker = router.query.ticker;
-  const network = router.query?.network ?? "eth-mainnet";
+  const network = router.query?.network ?? SupportedNetworks.ETH_MAINNET;
 
   const { data, error } = useSWR<Rate>(
     ticker
@@ -61,7 +64,7 @@ export function useRate(): RateRequestResult {
           query: { network },
         })
       : null,
-    { refreshInterval: 1000 }
+    { refreshInterval: TICKER_REFRESH_RATE_MS }
   );
 
   return {

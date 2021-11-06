@@ -1,7 +1,7 @@
 import { ethers } from "ethers";
 import invariant from "tiny-invariant";
 
-import { SupportedNetworks } from "../constants";
+import { SupportedNetworks } from "@/lib/constants";
 import { getNetwork } from "../network";
 
 // mainnet and kovan addresses

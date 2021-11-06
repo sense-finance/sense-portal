@@ -12,7 +12,7 @@ import ChartSubscriptions from "@/components/rates/Chart/Subscriptions";
 // import TickerSearch from "../../../components/rates/TickerSearch";
 
 import { fadeIn } from "@/lib/keyframes";
-import { SupportedResolutions, timeframes } from "@/lib/constants";
+import { SupportedNetworks, SupportedResolutions, timeframes } from "@/lib/constants";
 
 import { getTickerTitle } from "@/lib/utils";
 import dayjs from "dayjs";
@@ -73,7 +73,7 @@ export default function Asset(): JSX.Element | null {
           query: {
             from: monthAgo,
             to: now,
-            network: "eth-mainnet",
+            network: SupportedNetworks.ETH_MAINNET,
             resolution: SupportedResolutions.DAILY,
           },
         })

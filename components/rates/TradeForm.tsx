@@ -108,7 +108,7 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
 
     const adapter = await getAdapter(target);
 
-    // Handle not finding an Adapter for `target`.
+    // FIXME: Handle not finding an Adapter for `target` properly.
     invariant(adapter !== null, `No adapter found for ${target}.`);
 
     track(
@@ -134,7 +134,7 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
 
     const adapter = await getAdapter(target);
 
-    // Handle not finding an Adapter for `target`.
+    // FIXME: Handle not finding an Adapter for `target` properly.
     invariant(adapter !== null, `No adapter found for ${target}.`);
 
     track(
@@ -210,7 +210,7 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
           sx={{
             width: "fit-content",
             border: "0.1rem solid",
-            borderColor: "#9c9fa8",
+            borderColor: "borderGray",
             borderRadius: "small",
             mt: 5,
             display: "flex",
@@ -271,7 +271,7 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
       <Flex
         sx={{
           border: "0.1rem solid",
-          borderColor: "#9c9fa8",
+          borderColor: "borderGray",
           borderRadius: "small",
           mt: 5,
           backgroundColor: "transparent",
@@ -343,7 +343,7 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
       <Flex
         sx={{
           border: "0.1rem solid",
-          borderColor: "#9c9fa8",
+          borderColor: "borderGray",
           borderRadius: "small",
           mt: 5,
           backgroundColor: "transparent",
@@ -374,7 +374,7 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
             color: "#B2B4BF",
             fontSize: 3,
             border: "0.1rem solid",
-            borderColor: "#9c9fa8",
+            borderColor: "borderGray",
             borderRadius: "medium",
           }}
         />
@@ -409,7 +409,7 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
             color: "#B2B4BF",
             fontSize: 3,
             border: "0.1rem solid",
-            borderColor: "#9c9fa8",
+            borderColor: "borderGray",
             borderRadius: "medium",
           }}
         />
@@ -436,7 +436,7 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
             py: 2,
             px: 4,
             border: "0.1rem solid",
-            borderColor: "#9c9fa8",
+            borderColor: "borderGray",
             borderRadius: "small",
             mt: 5,
             backgroundColor: "transparent",

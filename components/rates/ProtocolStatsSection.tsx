@@ -29,12 +29,6 @@ const useRates = (ticker: TickerType, query: StringifiableRecord) =>
       : null
   );
 
-const useMonthsBackToNow = (numberOfMonthsBack: number) =>
-  React.useMemo(
-    () => [dayjs().subtract(numberOfMonthsBack, "months").toISOString(), dayjs().toISOString()],
-    []
-  );
-
 const roundedAverage = (timeframe: Timeseries, days: number): number => {
   const lastDays = timeframe.slice(-days);
   return round(lastDays.reduce((acc, [, value]) => value + acc, 0) / lastDays.length, 2);
@@ -99,7 +93,7 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
   const ticker = router.query.ticker;
   const network = router.query?.network ?? "eth-mainnet";
 
-  const [twoMonthsAgo, now] = useMonthsBackToNow(2);
+  const [twoMonthsAgo, now] = [dayjs().subtract(2, "months").toISOString(), dayjs().toISOString()];
 
   const { data: lastTwoMonthsDaily } = useRates(ticker, {
     from: twoMonthsAgo,
