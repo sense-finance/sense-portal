@@ -27,37 +27,31 @@ export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) 
 
   const knex = getKnex();
 
-  const {
-    rows: [{ underlying }],
-  } = await knex.raw(`
-    SELECT underlying
-    FROM rates
-    WHERE ticker = '${symbol}'
-    LIMIT 1;
-`);
+  const { underlying } = await knex("rates").select("underlying").where("ticker", symbol).first();
 
   const bucket = resolution === SupportedResolutions.HOURLY ? "1 hours" : "1 days";
-  const ratesSeriesPromise = knex.raw(`
-      SELECT time_bucket_gapfill('${bucket}', timestamp) as "date",
-          locf((MIN(earn) + MAX(earn)) / 2) as earn,
-          locf((MIN(tal) + MAX(tal)) / 2) as tal
-      FROM rates
-      WHERE ticker = '${symbol}' AND earn IS NOT NULL AND timestamp >= '${from}' AND timestamp < '${to}' AND timestamp <= NOW()
-      GROUP BY date, ticker
-      ORDER BY date ASC;
-    `);
+  const ratesSeriesPromise = knex("rates")
+    .select(
+      knex.raw(`time_bucket_gapfill('${bucket}', timestamp) as date`),
+      knex.raw(`locf((MIN(earn) + MAX(earn)) / 2) as earn`),
+      knex.raw(`locf((MIN(tal) + MAX(tal)) / 2) as tal`)
+    )
+    .where("ticker", "=", symbol)
+    .andWhere("timestamp", ">=", from)
+    .andWhere("timestamp", "<", to)
+    .andWhere("timestamp", "<=", "NOW()")
+    .groupBy("date", "ticker")
+    .orderBy("date", "asc");
 
-  const priceSeriesPromise = knex.raw(`
-      SELECT price, timestamp as date
-      FROM prices
-      WHERE ticker = '${underlying}' AND timestamp >='${from}' AND timestamp < '${to}' AND timestamp <= NOW()
-      ORDER BY timestamp ASC;
-  `);
+  const priceSeriesPromise = knex("prices")
+    .select("price", "timestamp as date")
+    .where("ticker", "=", underlying)
+    .andWhere("timestamp", ">=", from)
+    .andWhere("timestamp", "<", to)
+    .andWhere("timestamp", "<=", "NOW()")
+    .orderBy("timestamp", "asc");
 
-  const [{ rows: ratesRows }, { rows: pricesRows }] = await Promise.all([
-    ratesSeriesPromise,
-    priceSeriesPromise,
-  ]);
+  const [ratesRows, pricesRows] = await Promise.all([ratesSeriesPromise, priceSeriesPromise]);
 
   // transform TAL (total amount locked) into market cap in $ terms
   const ONE_DAY = 60 * 60 * 24;
