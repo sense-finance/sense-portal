@@ -1,6 +1,7 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
 import { Tabs, TabList, Tab, TabPanels, TabPanel } from "@reach/tabs";
+
 import TradeForm from "./TradeForm";
 
 export default function TradeSection(): JSX.Element {
@@ -41,36 +42,9 @@ export default function TradeSection(): JSX.Element {
         >
           Trade
         </Tab>
-        <Tab
-          sx={{
-            width: "5.2rem",
-            height: "3rem",
-            px: 0,
-            fontSize: 2,
-            ...(tabIndex === 1
-              ? {
-                  color: "primary",
-                  borderBottom: "0.3rem solid",
-                  borderBottomColor: "primary",
-                }
-              : {
-                  color: "text",
-                  borderBottom: "0.3rem solid",
-                  borderBottomColor: "border",
-                  "&:hover": {
-                    color: "primary",
-                  },
-                }),
-          }}
-        >
-          Fix
-        </Tab>
       </TabList>
 
       <TabPanels>
-        <TabPanel>
-          <TradeForm trade />
-        </TabPanel>
         <TabPanel>
           <TradeForm />
         </TabPanel>

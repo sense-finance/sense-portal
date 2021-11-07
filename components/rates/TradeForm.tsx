@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
-import { Box, Button, Flex, Spinner, Text, Input } from "theme-ui";
+import { Box, Button, Flex, Spinner, Input } from "theme-ui";
 import { dayjs } from "@/lib/dayjs";
 import BigNumber from "bignumber.js";
 import * as RadioGroup from "@radix-ui/react-radio-group";
@@ -20,23 +20,87 @@ import useTransactionsStore from "@/stores/transactions";
 import { SeriesInitialized } from "@/types/series";
 import { getAdapter } from "@/lib/chaindata/utils";
 
-type TradeType = "long" | "short";
+type TradeType = "long" | "short" | "fix";
 
 const minAccepted = 0;
+
+const getFormCopy = (
+  type: TradeType,
+  target: string,
+  apyElement: React.ReactElement,
+  date: React.ReactElement
+): React.ReactElement => {
+  switch (type) {
+    case "long":
+      return (
+        <>
+          Purchase {target} Claims to go long the future implied interest rate. You will profit if {target}{" "}
+          delivers at least an avg of {apyElement} APY until {date}.
+        </>
+      );
+    case "short":
+      return (
+        <>
+          Purchase {target} Zeros to go short the future implied interest rate. You will be able to profit
+          when the implied interest rate drops below {apyElement} APY before {date}.
+        </>
+      );
+    case "fix":
+      return (
+        <>
+          Purchase and hold {target} Zeros until {date} to earn a fixed rate of {apyElement} APY in DAI.
+        </>
+      );
+  }
+};
+
+type TradeRadioItemProps = {
+  tradeType: TradeType;
+  selected: boolean;
+};
+
+function TradeRadioItem({
+  tradeType,
+  selected,
+  children,
+}: React.PropsWithChildren<TradeRadioItemProps>): JSX.Element {
+  return (
+    <RadioGroup.Item
+      value={tradeType}
+      sx={{
+        border: "none",
+        cursor: "pointer",
+        py: 2,
+        px: 4,
+        fontFamily: "body",
+        fontSize: 2,
+        "&:first-letter": {
+          textTransform: "capitalize",
+        },
+        ...(selected
+          ? {
+              backgroundColor: "lighterRed",
+              color: "red",
+            }
+          : {
+              backgroundColor: "transparent",
+              color: "text",
+            }),
+      }}
+    >
+      {children}
+    </RadioGroup.Item>
+  );
+}
 
 // Decode a utc number as a unix timestamp to a formatted date.
 const formatDate = (date: number): string => dayjs.unix(date).format("MMM Do");
 
-// Get a formatted date from a series.
 const getMaturity = (series: SeriesInitialized): number => series?.maturity.toNumber() ?? dayjs().unix();
-
-type TradeFormProps = {
-  trade?: boolean;
-};
 
 const TEN_SECONDS_IN_MS = 10 * 1000;
 
-export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
+export default function TradeForm(): JSX.Element {
   const [isPending, toggleIsPending] = React.useReducer((prevPending) => !prevPending, false);
   const [selectedSeries, setSelectedSeries] = React.useState(0);
   const [tradeType, setTradeType] = React.useState<TradeType>("long");
@@ -57,7 +121,7 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
   const series = activeSeries[selectedSeries];
   const formattedDate = isFetchingSeries ? null : formatDate(getMaturity(series));
 
-  const wantsClaims = trade && tradeType === "long";
+  const wantsClaims = tradeType === "long";
   const { data: swapRate } = useSWR<BigNumber>(
     target === "" || isFetchingSeries
       ? null
@@ -173,23 +237,7 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
     </span>
   );
 
-  const formCopy = trade ? (
-    tradeType === "long" ? (
-      <>
-        Purchase {target} Claims to go long the future implied interest rate. You will profit if {target}{" "}
-        delivers at least an avg of {apyElement} APY until {date}.
-      </>
-    ) : (
-      <>
-        Purchase {target} Zeros to go short the future implied interest rate. You will be able to profit when
-        the implied interest rate drops below {apyElement} APY before {date}.
-      </>
-    )
-  ) : (
-    <>
-      Purchase and hold {target} Zeros until {date} to earn a fixed rate of {apyElement} APY in DAI.
-    </>
-  );
+  const formCopy = getFormCopy(tradeType, target, apyElement, date);
 
   const userAllowsTxs = allowance?.gt(0);
   const [buttonText, buttonHandler] = userAllowsTxs
@@ -203,73 +251,32 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
 
   return (
     <>
-      {trade ? (
-        <RadioGroup.Root
-          value={tradeType}
-          onValueChange={handleTradeTypeChange}
-          defaultValue="long"
-          aria-label="Trade type"
-          sx={{
-            width: "fit-content",
-            border: "0.1rem solid",
-            borderColor: "borderGray",
-            borderRadius: "small",
-            mt: 5,
-            display: "flex",
-            backgroundColor: "transparent",
-            overflow: "hidden",
-          }}
-        >
-          <RadioGroup.Item
-            value="long"
-            sx={{
-              border: "none",
-              cursor: "pointer",
-              py: 2,
-              px: 4,
-              fontFamily: "body",
-              fontSize: 2,
-              ...(tradeType === "long"
-                ? {
-                    backgroundColor: "lighterRed",
-                    color: "red",
-                  }
-                : {
-                    backgroundColor: "transparent",
-                    color: "text",
-                  }),
-            }}
-          >
-            Long
-          </RadioGroup.Item>
-          <RadioGroup.Item
-            value="short"
-            sx={{
-              border: "none",
-              cursor: "pointer",
-              py: 2,
-              px: 4,
-              fontFamily: "body",
-              fontSize: 2,
-              ...(tradeType === "short"
-                ? {
-                    backgroundColor: "lighterRed",
-                    color: "red",
-                  }
-                : {
-                    backgroundColor: "transparent",
-                    color: "text",
-                  }),
-            }}
-          >
-            Short
-          </RadioGroup.Item>
-        </RadioGroup.Root>
-      ) : (
-        <p sx={{ display: "inline-flex", alignItems: "center", mt: 5, mb: 0, height: "4.2rem" }}>
-          <Text sx={{ fontSize: 4, fontWeight: "semiBold", fontFamily: "heading" }}>Earn a fixed yield</Text>
-        </p>
-      )}
+      <RadioGroup.Root
+        value={tradeType}
+        onValueChange={handleTradeTypeChange}
+        defaultValue="long"
+        aria-label="Trade Type"
+        sx={{
+          width: "fit-content",
+          border: "0.1rem solid",
+          borderColor: "borderGray",
+          borderRadius: "small",
+          mt: 5,
+          display: "flex",
+          backgroundColor: "transparent",
+          overflow: "hidden",
+        }}
+      >
+        <TradeRadioItem tradeType="long" selected={tradeType === "long"}>
+          Long
+        </TradeRadioItem>
+        <TradeRadioItem tradeType="short" selected={tradeType === "short"}>
+          Short
+        </TradeRadioItem>
+        <TradeRadioItem tradeType="fix" selected={tradeType === "fix"}>
+          Fix Rate
+        </TradeRadioItem>
+      </RadioGroup.Root>
       <Flex
         sx={{
           border: "0.1rem solid",
@@ -290,7 +297,7 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
           }}
         >
           <Icon name="calendar" sx={{ width: "coinSmall", height: "coinSmall" }} />
-          <span sx={{ pl: 2 }}>Pick</span>
+          <span sx={{ pl: 2 }}>Maturity</span>
         </Flex>
         {[...Array(3).keys()].map((i) => {
           const series = activeSeries[i];
