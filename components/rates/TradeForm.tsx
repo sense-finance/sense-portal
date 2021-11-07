@@ -4,29 +4,28 @@ import { Box, Button, Flex, Spinner, Text, Input } from "theme-ui";
 import { dayjs } from "@/lib/dayjs";
 import BigNumber from "bignumber.js";
 import * as RadioGroup from "@radix-ui/react-radio-group";
+import invariant from "tiny-invariant";
+import Skeleton from "react-loading-skeleton";
+import round from "lodash/round";
+import useSWR from "swr";
+import { ethers } from "ethers";
 
 import Icon from "../Icon";
 import TokenInput from "../TokenInput";
 import useAccountsStore from "@/stores/accounts";
-import useSWR from "swr";
 import { chainApi } from "@/lib/api";
 import { getContract } from "@/lib/network";
-import { ethers } from "ethers";
-import { useBalance, useRate } from "@/lib/hooks";
-import round from "lodash/round";
+import { useBalance, useRate, useActiveSeries } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { SeriesInitialized } from "@/types/series";
-import Skeleton from "react-loading-skeleton";
 import { getAdapter } from "@/lib/chaindata/utils";
-import invariant from "tiny-invariant";
-import { useActiveSeries } from "../../lib/hooks/chainQueries";
 
 type TradeType = "long" | "short";
 
 const minAccepted = 0;
 
 // Decode a utc number as a unix timestamp to a formatted date.
-const decodeDate = (date: number): string => dayjs.unix(date).format("MMM Do");
+const formatDate = (date: number): string => dayjs.unix(date).format("MMM Do");
 
 // Get a formatted date from a series.
 const getMaturity = (series: SeriesInitialized): number => series?.maturity.toNumber() ?? dayjs().unix();
@@ -56,10 +55,10 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
 
   const { activeSeries, isPending: isFetchingSeries } = useActiveSeries(target);
   const series = activeSeries[selectedSeries];
-  const formattedDate = isFetchingSeries ? null : decodeDate(getMaturity(series));
+  const formattedDate = isFetchingSeries ? null : formatDate(getMaturity(series));
 
   const wantsClaims = trade && tradeType === "long";
-  const { data: swapRate, error } = useSWR<BigNumber>(
+  const { data: swapRate } = useSWR<BigNumber>(
     target === "" || isFetchingSeries
       ? null
       : `${target}/to/${wantsClaims ? "claims" : "zeros"}/ending/${getMaturity(series)}`,
@@ -302,7 +301,7 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
             .format("MMM Do");
 
           const disabled = isFetchingSeries || series === undefined;
-          const date = disabled ? placeholderMaturity : decodeDate(getMaturity(series));
+          const date = disabled ? placeholderMaturity : formatDate(getMaturity(series));
 
           return (
             <Button
