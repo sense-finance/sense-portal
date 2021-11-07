@@ -189,8 +189,7 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
             <>
               <Text sx={{ fontSize: 4 }}>
                 {rate ? (
-                  // FIXME: account for yvusdc error where we don't factor for decimal number correctly
-                  `$${rate.mktCap > 1 ? `${new BigNumber(rate.mktCap).toFormat(0)}` : "N/A"}`
+                  `$${rate.mktCap === null ? "N/A" : `${new BigNumber(rate.mktCap).toFormat(0)}`}`
                 ) : (
                   <Skeleton width={60} />
                 )}

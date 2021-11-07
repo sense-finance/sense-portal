@@ -126,7 +126,7 @@ function useChartingLib(
   useEffect(() => {
     // If the html element doesn't exist yet, skip this
     if (containerEl.current === null) return;
-    // If we're still trying to figure out if the asset is a MKT CAP, don't load the chart
+    // If we're still trying to figure out if the asset has a MKT CAP, don't load the chart
     if (props.noMktCap === undefined) return;
 
     // Teardown the widget if it already exists
