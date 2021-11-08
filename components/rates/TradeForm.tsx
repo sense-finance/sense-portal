@@ -105,6 +105,7 @@ export default function TradeForm(): JSX.Element {
   const [selectedSeries, setSelectedSeries] = React.useState(0);
   const [tradeType, setTradeType] = React.useState<TradeType>("long");
   const [targetAmount, setTargetAmount] = React.useState(new BigNumber(0));
+  const normalizedTargetAmount = targetAmount.times(new BigNumber(Math.pow(10, 18)));
 
   const { rate } = useRate();
 
@@ -168,7 +169,6 @@ export default function TradeForm(): JSX.Element {
   const handleBuyingZeros = async () => {
     const peripheryContract = await getContract("Periphery", true);
     const date = new BigNumber(getMaturity(series));
-    const normalizedTargetAmount = targetAmount.times(new BigNumber(Math.pow(10, 18)));
 
     const adapter = await getAdapter(target);
 
@@ -195,7 +195,6 @@ export default function TradeForm(): JSX.Element {
   const handleBuyingClaims = async () => {
     const peripheryContract = await getContract("Periphery", true);
     const date = new BigNumber(getMaturity(series));
-    const normalizedTargetAmount = targetAmount.times(new BigNumber(Math.pow(10, 18)));
 
     const adapter = await getAdapter(target);
 
@@ -246,10 +245,9 @@ export default function TradeForm(): JSX.Element {
     ? [wantsClaims ? "Buy Claims" : "Buy Zeros", wantsClaims ? handleBuyingClaims : handleBuyingZeros]
     : ["Approve", handleApprove];
 
-  const buttonDisabled =
-    allowance === undefined ||
-    isPending ||
-    (new BigNumber(targetBalance ?? 0) < targetAmount && userAllowsTxs);
+  const notEnoughBalance = new BigNumber(targetBalance?.toString() ?? 0).isLessThan(normalizedTargetAmount);
+
+  const buttonDisabled = allowance === undefined || isPending || (notEnoughBalance && userAllowsTxs);
 
   return (
     <>
