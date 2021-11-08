@@ -7,7 +7,7 @@ import * as RadioGroup from "@radix-ui/react-radio-group";
 import invariant from "tiny-invariant";
 import Skeleton from "react-loading-skeleton";
 import round from "lodash/round";
-import useSWR from "swr";
+import useSWR, { mutate } from "swr";
 import { ethers } from "ethers";
 
 import Icon from "../Icon";
@@ -118,8 +118,6 @@ export default function TradeForm(): JSX.Element {
   const normalizedDecimals = ethers.BigNumber.from(10).pow(targetDecimals ?? 18);
   const normalizedTargetAmount = targetAmount.times(new BigNumber(normalizedDecimals.toString()));
 
-  const track = useTransactionsStore((state) => state.track);
-
   const { activeSeries, isPending: isFetchingSeries } = useActiveSeries(target);
   const series = activeSeries[selectedSeries];
   const formattedDate = isFetchingSeries ? null : formatDate(getMaturity(series));
@@ -154,6 +152,7 @@ export default function TradeForm(): JSX.Element {
     }
   );
 
+  const track = useTransactionsStore((state) => state.track);
   const handleApprove = async () => {
     const targetContract = await getContract(target, true);
     const peripheryContract = await getContract("Periphery", true);
@@ -162,7 +161,7 @@ export default function TradeForm(): JSX.Element {
       `Authorize Sense to spend ${target}.`,
       {
         pending: toggleIsPending,
-        mined: toggleIsPending,
+        mined: () => mutate(`${target}/allowance/${userAccount?.address}`),
         error: (error) => console.log(error),
       }
     );
