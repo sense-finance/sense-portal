@@ -196,8 +196,11 @@ export default function TradeForm({ trade }: TradeFormProps): JSX.Element {
   const [buttonText, buttonHandler] = userAllowsTxs
     ? [wantsClaims ? "Buy Claims" : "Buy Zeros", wantsClaims ? handleBuyingClaims : handleBuyingZeros]
     : ["Approve", handleApprove];
+
   const buttonDisabled =
-    allowance === undefined || isPending || new BigNumber(targetBalance ?? 0) < targetAmount;
+    allowance === undefined ||
+    isPending ||
+    (new BigNumber(targetBalance ?? 0) < targetAmount && userAllowsTxs);
 
   return (
     <>
