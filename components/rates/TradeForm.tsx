@@ -161,7 +161,10 @@ export default function TradeForm(): JSX.Element {
       `Authorize Sense to spend ${target}.`,
       {
         pending: toggleIsPending,
-        mined: () => mutate(`${target}/allowance/${userAccount?.address}`),
+        mined: () => {
+          mutate(`${target}/allowance/${userAccount?.address}`);
+          toggleIsPending();
+        },
         error: (error) => console.log(error),
       }
     );
