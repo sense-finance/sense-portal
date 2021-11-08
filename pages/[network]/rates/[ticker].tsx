@@ -98,8 +98,10 @@ export default function Asset(): JSX.Element | null {
     if (latestRate && latestRate.earn !== null) {
       const rateTick: [string, number] = [latestRate.timestamp, latestRate.earn];
       chartSubRef.newRateTick(rateTick);
-      const talTick: [string, number] = [latestRate.timestamp, latestRate.tal];
-      chartSubRef.newTalTick(talTick);
+      if (latestRate.mktCap !== null) {
+        const mktCapTick: [string, number] = [latestRate.timestamp, latestRate.mktCap];
+        chartSubRef.newMktCapTick(mktCapTick);
+      }
     }
   }, [latestRate, chartSubRef]);
 
@@ -187,7 +189,7 @@ export default function Asset(): JSX.Element | null {
                 symbol={ticker as string}
                 timeframe={timeframe}
                 underlying={latestRate?.underlying}
-                noTal={latestRate ? latestRate.tal < 1 : undefined}
+                noMktCap={latestRate ? latestRate.mktCap !== null : undefined}
               />
             </Box>
           </Flex>

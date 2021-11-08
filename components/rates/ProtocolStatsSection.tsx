@@ -179,12 +179,11 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
               )}
             </Text>
           </InfoBox>
-          <InfoBox flex title="TVL (1h)">
+          <InfoBox flex title="Market Cap">
             <>
               <Text sx={{ fontSize: 4 }}>
                 {rate ? (
-                  // FIXME: account for yvusdc error where we don't factor for decimal number correctly
-                  `${rate.tal > 1 ? `${new BigNumber(rate.tal).toFormat(0)} ${rate.underlying}` : "N/A"}`
+                  `$${rate.mktCap === null ? "N/A" : `${new BigNumber(rate.mktCap).toFormat(0)}`}`
                 ) : (
                   <Skeleton width={60} />
                 )}
