@@ -138,7 +138,7 @@ export default function TradeForm(): JSX.Element {
   const handleTargetAmountChange = (newAmount: BigNumber) => setTargetAmount(newAmount);
 
   const { data: allowance } = useSWR(
-    userAccount?.address ? `/allowance/${userAccount?.address}` : null,
+    target !== "" && userAccount?.address ? `${target}/allowance/${userAccount?.address}` : null,
     async () => {
       const peripheryContract = await getContract("Periphery", true);
       const allowance = await chainApi.getAllowance(
