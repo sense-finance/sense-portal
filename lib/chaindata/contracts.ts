@@ -65,7 +65,7 @@ export async function resolveAddressAndAbi(
   name: string
 ): Promise<{ address: string; abi: ethers.ContractInterface }> {
   const network = getNetwork();
-  if (network === SupportedNetworks.ETH_LOCALHOST) {
+  if ([SupportedNetworks.ETH_LOCALHOST, SupportedNetworks.ETH_OBSIDIAN].includes(network)) {
     // get the tag from the most recently spun up testchain
     const { tag } = await import("./localhost/cache.json").then((module) => module.default);
     invariant(tag !== null, `Metadata for local testchain not found, is there one running?`);
