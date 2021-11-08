@@ -4,7 +4,8 @@ import { daysIntoYear } from "./utils";
 export enum SupportedNetworks {
   ETH_MAINNET = "eth-mainnet",
   ETH_KOVAN = "eth-kovan",
-  ETH_TESTCHAIN = "eth-testchain",
+  ETH_LOCALHOST = "eth-localhost",
+  ETH_OBSIDIAN = "eth-obsidian",
 }
 
 export enum ColorModes {

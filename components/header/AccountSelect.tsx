@@ -2,27 +2,26 @@
 import React, { useEffect, useState } from "react";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import { Stack } from "raam";
-import { jsx, Box, Flex, Text, Spinner, Button, Close, ThemeUICSSObject } from "theme-ui";
+import { Heading, Box, Flex, Text, Spinner, Button, Close, ThemeUICSSObject } from "theme-ui";
 import { DialogOverlay, DialogContent } from "@reach/dialog";
+import { ethers } from "ethers";
 
 import { WalletConnectConnector } from "@web3-react/walletconnect-connector";
 import { useWeb3React, Web3ReactProvider, UnsupportedChainIdError } from "@web3-react/core";
 
 import Icon from "../Icon";
-import { getLibrary, connectors, ConnectorName } from "../../lib/connectors";
-import useEagerConnect from "../../lib/hooks/useEagerConnect";
-import useInactiveListener from "../../lib/hooks/useInactiveListener";
-import { formatAddress } from "../../lib/utils";
-import { chainIdToNetworkName, getNetwork } from "../../lib/network";
-import useTransactionStore from "../../stores/transactions";
-import { fadeIn, slideUp } from "../../lib/keyframes";
+import { connectors, ConnectorName } from "@/lib/connectors";
+import { useEagerConnect } from "@/lib/hooks";
+import { useInactiveListener } from "@/lib/hooks";
+import { formatAddress } from "@/lib/utils";
+import { chainIdToNetworkName, getNetwork } from "@/lib/network";
+import useTransactionStore from "@/stores/transactions";
+import { fadeIn, slideUp } from "@/lib/keyframes";
 import AccountBox from "./AccountBox";
 // import TransactionBox from "./TransactionBox";
 import Jazzicon from "../Jazzicon";
-import NetworkAlertModal from "./NetworkAlertModal";
-import useAccountsStore from "../../stores/accounts";
-
-export type NetworkError = null | "network mismatch" | "unsupported network";
+import NetworkAlertModal, { NetworkError } from "../NetworkAlertModal";
+import useAccountsStore from "@/stores/accounts";
 
 const walletButtonStyle: ThemeUICSSObject = {
   cursor: "pointer",
@@ -43,16 +42,17 @@ const closeButtonStyle: ThemeUICSSObject = {
   left: "0.8rem",
 };
 
-const WrappedAccountSelect = (props): JSX.Element => (
-  <Web3ReactProvider getLibrary={getLibrary}>
-    <AccountSelect {...props} />
-  </Web3ReactProvider>
-);
+function WrappedAccountSelect(props): JSX.Element {
+  return (
+    <Web3ReactProvider getLibrary={(provider) => new ethers.providers.Web3Provider(provider)}>
+      <AccountSelect {...props} />
+    </Web3ReactProvider>
+  );
+}
 
-const AccountSelect = (props) => {
-  const { library, account: w3rAddress, activate, connector, error, chainId } = useWeb3React();
+function AccountSelect(props): JSX.Element {
+  const { library, account: address, activate, connector, error, chainId } = useWeb3React();
   const account = useAccountsStore((state) => state.currentAccount);
-  const address = account?.address;
 
   const triedEager = useEagerConnect();
   const [networkError, setNetworkError] = useState<NetworkError>(null);
@@ -68,11 +68,12 @@ const AccountSelect = (props) => {
     // show the network alert modal if either
     // 1) this wallet's web3 react connector doesn't support the network the wallet is on
     if (error instanceof UnsupportedChainIdError) {
-      setNetworkError("unsupported network");
-    }
-    // 2) the network the wallet is on is different from the one the app is on
-    if (chainId !== undefined && chainIdToNetworkName(chainId) !== getNetwork()) {
-      setNetworkError("network mismatch");
+      setNetworkError("UNSUPPORTED_NETWORK");
+      // 2) the network the wallet is on is different from the one the app is on
+    } else if (chainId !== undefined && chainIdToNetworkName(chainId) !== getNetwork()) {
+      setNetworkError("NETWORK_MISMATCH");
+    } else {
+      setNetworkError(null);
     }
   }, [chainId, error]);
 
@@ -92,28 +93,35 @@ const AccountSelect = (props) => {
   const bpi = useBreakpointIndex();
 
   useEffect(() => {
-    if (w3rAddress) {
+    if (address && library) {
       const name = connectors.find(([, _connector]) => _connector === connector)?.[0];
       if (name) {
-        setAccount({ address: w3rAddress, name, type: "browser" });
+        setAccount({ address, name, type: "browser" }, library.getSigner());
       }
     }
-  }, [w3rAddress, connector]);
+  }, [address, connector]);
 
   const walletOptions = connectors.map(([name, connector]) => (
     <Flex
-      sx={walletButtonStyle}
+      sx={{
+        cursor: "pointer",
+        p: 3,
+        border: "0.1rem solid",
+        borderColor: "border",
+        borderRadius: "medium",
+        flexDirection: "row",
+        alignItems: "center",
+      }}
       key={name}
       onClick={() => {
         activate(connector).then(() => {
-          console.log(name, "name");
           setAccountName(name);
           setChangeWallet(false);
         });
       }}
     >
-      <Icon name={name} />
-      <Text sx={{ ml: 3 }}>{name}</Text>
+      <Icon name={name} size={4} />
+      <Text sx={{ ml: 3 }}>{name[0].toUpperCase() + name.slice(1)}</Text>
     </Flex>
   ));
 
@@ -127,7 +135,7 @@ const AccountSelect = (props) => {
       }}
     >
       <Button onClick={onClick}>
-        <Icon name="chevron_left" color="background" size="1.0rem" sx={{ mr: 2 }} />
+        <Icon name="chevronLeft" color="background" size="1.0rem" sx={{ mr: 2 }} />
         Back
       </Button>
       <Close sx={closeButtonStyle} aria-label="close" onClick={close} />
@@ -146,7 +154,7 @@ const AccountSelect = (props) => {
         pending={pending}
         {...props}
       />
-      <DialogOverlay isOpen={showDialog} onDismiss={close}>
+      <DialogOverlay isOpen={showDialog} onDismiss={close} sx={{ zIndex: 2 }}>
         <DialogContent
           aria-label="Change Wallet"
           sx={
@@ -163,7 +171,7 @@ const AccountSelect = (props) => {
             <>
               <BackButton onClick={() => setChangeWallet(false)} />
               <Stack gap={3}>{walletOptions}</Stack>
-              {accountName === "WalletConnect" && (
+              {accountName === "walletConnect" && (
                 <Flex
                   onClick={() => {
                     (connector as WalletConnectConnector).walletConnectProvider.disconnect();
@@ -186,17 +194,25 @@ const AccountSelect = (props) => {
                   mb: 3,
                 }}
               >
-                <Text variant="microHeading" color="onBackgroundAlt">
+                <Heading
+                  sx={{
+                    textAlign: ["center", "center", "left"],
+                    fontSize: [4, 5],
+                    fontWeight: "light",
+                    color: "text",
+                  }}
+                >
                   {address ? "Account" : "Select a Wallet"}
-                </Text>
+                </Heading>
                 <Close aria-label="close" sx={closeButtonStyle} onClick={close} />
               </Flex>
-              {address ? (
+              {address && accountName ? (
                 <>
                   <AccountBox
                     {...{ address, accountName }}
                     // This needs to be the change function for the wallet select dropdown
                     change={() => setChangeWallet(true)}
+                    sx={{ mb: 3 }}
                   />
                   {/* <VotingWeight
                     sx={{ borderBottom: "0.1rem solid secondaryMuted", py: 1 }}
@@ -224,7 +240,7 @@ const AccountSelect = (props) => {
       </DialogOverlay>
     </Box>
   );
-};
+}
 
 export default WrappedAccountSelect;
 

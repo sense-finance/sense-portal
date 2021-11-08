@@ -1,3 +1,3 @@
-type Timeseries = [string, number, number][]; // [ISO date string, rate, TAL][]
+type Timeseries = [string, number, number | null][]; // [ISO date string, rate, market cap][]
 
 export default Timeseries;

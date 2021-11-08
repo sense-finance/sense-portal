@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { Box, Text, Button, Flex, Heading, Card, Grid, Divider } from "theme-ui";
+import { Box, Text, Button, Flex, Heading, Card, Grid } from "theme-ui";
 import { GetStaticPathsResult, GetStaticPropsResult, InferGetStaticPropsType } from "next";
 import Link from "next/link";
 import Head from "next/head";
@@ -26,6 +26,7 @@ import { getTickerTitle } from "@/lib/utils";
 import useUiStore from "@/stores/ui";
 import Tooltip from "@/components/Tooltip";
 import KeyboardKey from "@/components/KeyboardKey";
+import { SupportedNetworks } from "@/lib/constants";
 
 export default function Rates({ overview }: InferGetStaticPropsType<typeof getStaticProps>): JSX.Element {
   const [ratesTableFilters, setRatesTableFilter] = useUiStore((state) => [
@@ -602,5 +603,5 @@ export async function getStaticProps(): Promise<GetStaticPropsResult<any>> {
 }
 
 export async function getStaticPaths(): Promise<GetStaticPathsResult<any>> {
-  return { paths: [{ params: { network: "eth-mainnet" } }], fallback: "blocking" };
+  return { paths: [{ params: { network: SupportedNetworks.ETH_MAINNET } }], fallback: "blocking" };
 }

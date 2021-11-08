@@ -11,25 +11,25 @@ export interface ColorChange {
 }
 
 type RateTickCallback = ([string, number]) => void;
-type TalTickCallback = ([string, number]) => void;
+type MktCapTickCallback = ([string, number]) => void;
 type UnsubscribeCallback = () => void;
 
 export interface ChartSubscriptionNotifier {
   onRateTick(cb: RateTickCallback): UnsubscribeCallback;
-  onTalTick(cb: RateTickCallback): UnsubscribeCallback;
+  onMktCapTick(cb: RateTickCallback): UnsubscribeCallback;
   cleanup(): void;
 }
 
 export interface ChartSubscriptionSource {
   newRateTick(rateTick: [string, number]): void;
-  newTalTick(rateTick: [string, number]): void;
+  newMktCapTick(rateTick: [string, number]): void;
 }
 
 export default class ChartSubscriptions implements ChartSubscriptionSource, ChartSubscriptionNotifier {
   private _rateSubs: RateTickCallback[] = [];
   private _latestRateTick: [string, number] | null = null;
-  private _talSubs: RateTickCallback[] = [];
-  private _latestTalTick: [string, number] | null = null;
+  private _mktCapSubs: MktCapTickCallback[] = [];
+  private _latestMktCapTick: [string, number] | null = null;
 
   /**
    * Builds a callback that removes the given callback from the subscribers list.
@@ -48,12 +48,12 @@ export default class ChartSubscriptions implements ChartSubscriptionSource, Char
     return this._unsubCB(this._rateSubs, cb);
   }
 
-  onTalTick(cb: TalTickCallback): UnsubscribeCallback {
-    this._talSubs.push(cb);
-    if (this._latestTalTick) {
-      cb(this._latestTalTick);
+  onMktCapTick(cb: MktCapTickCallback): UnsubscribeCallback {
+    this._mktCapSubs.push(cb);
+    if (this._latestMktCapTick) {
+      cb(this._latestMktCapTick);
     }
-    return this._unsubCB(this._talSubs, cb);
+    return this._unsubCB(this._mktCapSubs, cb);
   }
 
   newRateTick(rateTick: [string, number]): void {
@@ -61,13 +61,13 @@ export default class ChartSubscriptions implements ChartSubscriptionSource, Char
     this._rateSubs.forEach((cb) => cb(rateTick));
   }
 
-  newTalTick(talTick: [string, number]): void {
-    this._latestTalTick = talTick;
-    this._talSubs.forEach((cb) => cb(talTick));
+  newMktCapTick(mktCapTick: [string, number]): void {
+    this._latestMktCapTick = mktCapTick;
+    this._mktCapSubs.forEach((cb) => cb(mktCapTick));
   }
 
   cleanup(): void {
     this._rateSubs = [];
-    this._talSubs = [];
+    this._mktCapSubs = [];
   }
 }

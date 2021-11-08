@@ -22,7 +22,7 @@ export interface ChartContainerProps {
   subNotifier?: ChartSubscriptionNotifier;
   timeframe: typeof timeframeCtxs[number]["text"];
   underlying: undefined | string;
-  noTal: undefined | boolean;
+  noMktCap: undefined | boolean;
 }
 
 const DEFAULT_WIDGET_OPTIONS = {
@@ -126,8 +126,8 @@ function useChartingLib(
   useEffect(() => {
     // If the html element doesn't exist yet, skip this
     if (containerEl.current === null) return;
-    // If we're still trying to figure out if the asset as a TAL, don't load the chart
-    if (props.noTal === undefined) return;
+    // If we're still trying to figure out if the asset has a MKT CAP, don't load the chart
+    if (props.noMktCap === undefined) return;
 
     // Teardown the widget if it already exists
     if (chartWidget.current !== null) {
@@ -143,14 +143,14 @@ function useChartingLib(
       custom_indicators_getter: function (PineJS) {
         return Promise.resolve([
           {
-            name: "TAL",
+            name: "MKT-CAP",
             metainfo: {
               _metainfoVersion: 40,
-              id: "TAL@tv-customstudies-1",
+              id: "MKT-CAP@tv-customstudies-1",
               scriptIdPart: "",
-              name: "TAL",
-              description: "TAL",
-              shortDescription: `TAL (${props.underlying ? props.underlying : "underlying"})`,
+              name: "MKT-CAP",
+              description: "MKT-CAP",
+              shortDescription: `Market Cap ($)`,
               is_hidden_study: false,
               is_price_study: false,
               isCustomIndicator: true,
@@ -176,7 +176,7 @@ function useChartingLib(
               styles: {
                 plot_0: {
                   // Output name will be displayed in the Style window
-                  title: "TAL",
+                  title: "MKT-CAP",
                   histogramBase: 0,
                 },
               },
@@ -187,7 +187,7 @@ function useChartingLib(
               this.init = function (context, inputCallback) {
                 this._context = context;
                 this._input = inputCallback;
-                const symbol = PineJS.Std.ticker(this._context) + "#TAL";
+                const symbol = PineJS.Std.ticker(this._context) + "#MKT-CAP";
                 this._context.new_sym(symbol, PineJS.Std.period(this._context));
               };
 
@@ -208,8 +208,8 @@ function useChartingLib(
     chartWidget.current = _chartWidget;
 
     _chartWidget.onChartReady(() => {
-      if (!props.noTal) {
-        _chartWidget.chart().createStudy("TAL", false, true);
+      if (!props.noMktCap) {
+        _chartWidget.chart().createStudy("MKT-CAP", false, true);
       }
       setLoaded(true);
     });
@@ -222,7 +222,7 @@ function useChartingLib(
     return () => {
       _chartWidget.remove();
     };
-  }, [props.noTal]);
+  }, [props.noMktCap]);
 
   // Update the chart's timeframe (visible date range and resolution).
   useEffect(() => {

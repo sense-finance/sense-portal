@@ -1,6 +1,6 @@
 import { useRouter } from "next/router";
 
-import { DEFAULT_NETWORK } from "../lib/constants";
+import { DEFAULT_NETWORK } from "@/lib/constants";
 
 export default function Home(): React.ReactNode {
   const router = useRouter();

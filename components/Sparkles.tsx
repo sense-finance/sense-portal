@@ -2,9 +2,9 @@
 import { useState } from "react";
 import { ThemeUIStyleObject } from "theme-ui";
 import { keyframes } from "@emotion/react";
-import { random, range } from "../lib/utils";
-import { usePrefersReducedMotion } from "../lib/hooks/usePrefersReducedMotion";
-import { useRandomInterval } from "../lib/hooks/useRandomInterval";
+import { random, range } from "@/lib/utils";
+import { usePrefersReducedMotion } from "@/lib/hooks";
+import { useRandomInterval } from "@/lib/hooks";
 
 // Default color is a bright yellow
 const DEFAULT_COLOR = "hsl(50deg, 100%, 50%)";

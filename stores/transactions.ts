@@ -2,13 +2,14 @@ import create from "zustand";
 import invariant from "tiny-invariant";
 import { v4 as uuidv4 } from "uuid";
 
+import useAccountsStore from "./accounts";
 import { parseTxError } from "../lib/errors";
 import TX, { TXMined, TXPending, TXInitialized, TXError } from "../types/transaction";
 
 type Hooks = {
   pending?: (txHash: string) => void;
   mined?: (txId: string, txHash: string) => void;
-  error?: () => void;
+  error?: (error?: unknown) => void;
 };
 
 type Store = {
@@ -18,7 +19,7 @@ type Store = {
   setPending: (txId: string, hash: string) => void;
   setMined: (txId: string) => void;
   setError: (txId: string, error?: { message: string }) => void;
-  track: (txCreator: () => Promise<any>, message?: string, hooks?: Hooks) => any;
+  track: (txCreator: () => any, message?: string, hooks?: Hooks) => any;
 };
 
 const useTransactionsStore = create<Store>((set, get) => ({
@@ -108,28 +109,36 @@ const useTransactionsStore = create<Store>((set, get) => ({
     });
   },
 
-  track: async (txCreator, message = "", hooks) => {
-    const txPromise = txCreator();
+  track: async (txCreator, message = "", hooks = {}) => {
+    const tx = txCreator();
     const txId = uuidv4();
-    console.log("transactinos store::track is unimplemented");
 
-    // TODO:
-    // get().initTx(txId, from, message);
-    // service("transactionManager").listen(txPromise, {
-    //   pending: ({ hash }) => {
-    //     get().setPending(txId, hash);
-    //     if (typeof hooks?.pending === "function") hooks.pending(hash);
-    //   },
-    //   mined: ({ hash }) => {
-    //     get().setMined(txId);
-    //     if (typeof hooks?.mined === "function") hooks.mined(txId, hash);
-    //   },
-    //   error: (_, error) => {
-    //     get().setError(txId, error);
-    //     if (typeof hooks?.error === "function") hooks.error();
-    //   },
-    // });
+    const { currentAccount } = useAccountsStore.getState();
+    invariant(currentAccount !== undefined, "Failed to determine tx sender");
 
+    get().initTx(txId, currentAccount.address, message);
+
+    async function manageTx() {
+      try {
+        const receipt = await tx;
+        get().setPending(txId, tx.transactionHash);
+        if (hooks.pending) hooks.pending(tx.transactionHash);
+
+        try {
+          await receipt.wait();
+          get().setMined(txId);
+          if (hooks.mined) hooks.mined(txId, tx.transactionHash);
+        } catch (err) {
+          get().setError(txId, err);
+          if (hooks.error) hooks.error(err);
+        }
+      } catch (err) {
+        get().setError(txId, err);
+        if (hooks.error) hooks.error(err);
+      }
+    }
+
+    manageTx();
     return txId;
   },
 }));

@@ -8,7 +8,9 @@
     "build": "next build",
     "start": "next start",
     "test": "jest",
-    "test:watch": "jest --watch"
+    "test:watch": "jest --watch",
+    "testchain": "node ./scripts/launch-testchain",
+    "testchain-task": "node ./scripts/testchain-task"
   },
   "dependencies": {
     "@emotion/core": "^11.0.0",
@@ -16,6 +18,7 @@
     "@metamask/jazzicon": "^2.0.0",
     "@primer/primitives": "^3.0.0",
     "@radix-ui/react-popover": "^0.1.0",
+    "@radix-ui/react-radio-group": "^0.1.1",
     "@radix-ui/react-tooltip": "^0.1.0",
     "@reach/combobox": "^0.16.1",
     "@reach/dialog": "^0.16.0",
@@ -69,7 +72,7 @@
     "theme-ui": "^0.10.0",
     "tiny-invariant": "^1.1.0",
     "uuid": "^8.3.2",
-    "zustand": "^3.3.1"
+    "zustand": "^3.6.0"
   },
   "devDependencies": {
     "@babel/preset-react": "^7.14.5",
@@ -82,6 +85,7 @@
     "@typescript-eslint/eslint-plugin": "^4.14.2",
     "@typescript-eslint/parser": "^4.14.2",
     "babel-jest": "^27.2.5",
+    "copyfiles": "^2.4.1",
     "dotenv": "^8.2.0",
     "eslint": "^7.19.0",
     "eslint-config-next": "^11.1.0",
@@ -90,6 +94,7 @@
     "eslint-plugin-testing-library": "^4.12.4",
     "husky": "^4.3.8",
     "identity-obj-proxy": "^3.0.0",
+    "inquirer": "^8.2.0",
     "jest": "^27.2.5",
     "lint-staged": "^10.5.4",
     "prettier": "^2.2.1",

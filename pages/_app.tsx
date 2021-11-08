@@ -1,3 +1,4 @@
+import * as React from "react";
 import { AppProps } from "next/app";
 import { Web3Provider } from "@ethersproject/providers";
 import * as FullStory from "@fullstory/browser";
@@ -13,6 +14,7 @@ import "@reach/tabs/styles.css";
 
 import "../public/fonts/fonts.css";
 import theme from "../lib/theme";
+import NetworkAlertModal, { NetworkError } from "../components/NetworkAlertModal";
 
 if (typeof window !== "undefined") {
   FullStory.init({ orgId: "154XK9" });
@@ -27,9 +29,8 @@ if (typeof window !== "undefined") {
 //   feature_packs: ['MAPS', 'DEV', 'DATA'],
 // });
 
-// TODO do we need a network web3react provider? uniswap has one. why is that?
-
 export default function App({ Component, pageProps }: AppProps) {
+  const [networkError, setNetworkError] = React.useState<NetworkError>(null);
   return (
     <div>
       <Head>
@@ -39,6 +40,7 @@ export default function App({ Component, pageProps }: AppProps) {
         <link rel="preload" href="/fonts/PoppinsRegular.ttf" as="font" crossOrigin="" />
         <link rel="preload" href="/images/hero-gradient-2" crossOrigin="" />
         <link rel="preload" href="/images/hero-gradient-3" crossOrigin="" />
+        <link rel="shortcut icon" href="/favicon.ico" />
       </Head>
       {/* @ts-ignore */}
       <ThemeProvider theme={theme}>

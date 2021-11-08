@@ -1,21 +1,22 @@
 /** @jsxImportSource theme-ui */
 import { useState } from "react";
-import { Flex, Text, Button, Link as ExternalLink, jsx } from "theme-ui";
+import { Flex, Text, Button, Link as ExternalLink, ThemeUIStyleObject } from "theme-ui";
 import Icon from "../Icon";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 
-import { ConnectorName } from "../../lib/connectors";
-import { formatAddress, getEtherscanLink } from "../../lib/utils";
-import { getNetwork } from "../../lib/network";
+import { ConnectorName } from "@/lib/connectors";
+import { formatAddress, getEtherscanLink } from "@/lib/utils";
+import { formatNetworkName, getNetwork } from "@/lib/network";
 import Jazzicon from "../Jazzicon";
 
 type Props = {
   address: string;
-  accountName: ConnectorName | undefined;
+  accountName: ConnectorName;
   change: () => void;
+  sx?: ThemeUIStyleObject;
 };
 
-const AccountBox = ({ address, accountName, change }: Props): JSX.Element => {
+const AccountBox = ({ address, accountName, change, ...props }: Props): JSX.Element => {
   const bpi = useBreakpointIndex();
   const [copyAddressText, setCopyAddressText] = useState("Copy Address");
 
@@ -27,27 +28,27 @@ const AccountBox = ({ address, accountName, change }: Props): JSX.Element => {
         borderColor: "border",
         borderRadius: "medium",
       }}
+      {...props}
     >
       <Flex
         sx={{
           flexDirection: "row",
           justifyContent: "space-between",
           alignItems: "center",
+          p: 3,
         }}
       >
-        <Flex sx={{ flexDirection: "column", ml: 3, py: 3 }}>
-          <Text>{accountName}</Text>
+        <Flex sx={{ flexDirection: "column" }}>
+          <Text>{accountName ? accountName[0].toUpperCase() + accountName.slice(1) : ""}</Text>
           <Flex sx={{ alignItems: "center", flexDirection: "row", mt: 1 }}>
             <Jazzicon address={address} sx={{ mr: 2 }} />
-            <Text sx={{ fontFamily: "mono" }}>{formatAddress(address)}</Text>
+            <Text>{formatAddress(address)}</Text>
           </Flex>
         </Flex>
 
-        <Button variant="smallPrimary" sx={{ mr: 3, borderRadius: "small" }} onClick={change}>
-          <Text variant="text.caps" sx={{ fontSize: "inherit", p: 0, m: 0 }}>
-            change
-            {bpi > 0 && " wallet"}
-          </Text>
+        <Button onClick={change}>
+          Change
+          {bpi > 0 && " Wallet"}
         </Button>
       </Flex>
       <Flex
@@ -55,7 +56,7 @@ const AccountBox = ({ address, accountName, change }: Props): JSX.Element => {
           flexDirection: "row",
           alignItems: "stretch",
           borderTop: "0.1rem solid",
-          borderTopColor: "border",
+          borderColor: "border",
           variant: "text.smallText",
           color: "textSecondary",
         }}
@@ -69,7 +70,7 @@ const AccountBox = ({ address, accountName, change }: Props): JSX.Element => {
             flex: 1,
             "&:hover": {
               color: "text",
-              backgroundColor: "white",
+              backgroundColor: "secondaryBackground",
               borderBottomLeftRadius: "medium",
             },
           }}
@@ -92,13 +93,14 @@ const AccountBox = ({ address, accountName, change }: Props): JSX.Element => {
             justifyContent: "center",
             alignItems: "center",
             borderLeft: "0.1rem solid",
-            borderLeftColor: "border",
-            color: "accentBlue",
+            borderColor: "border",
+            color: "text",
+            textDecoration: "none",
             p: 2,
             flex: 1,
             "&:hover": {
               color: "blueLinkHover",
-              backgroundColor: "backgrwhiteound",
+              backgroundColor: "secondaryBackground",
               borderBottomRightRadius: "medium",
             },
           }}

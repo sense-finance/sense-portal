@@ -100,7 +100,7 @@ class TraderatorDataFeed implements IDatafeedChartApi, IExternalDatafeed {
   ) {
     if (symbolInfo.ticker === "LOADING") return onResult([], { noData: true });
 
-    if (symbolInfo.ticker!.match(/TAL/gi)) {
+    if (symbolInfo.ticker!.match(/MKT-CAP/gi)) {
       symbolInfo.name = symbolInfo.name.split("#")[0];
     }
 
@@ -147,13 +147,13 @@ class TraderatorDataFeed implements IDatafeedChartApi, IExternalDatafeed {
       })
     );
 
-    if (symbolInfo.ticker!.match(/TAL/gi)) {
+    if (symbolInfo.ticker!.match(/MKT-CAP/gi)) {
       const datum: Bar[] = rates.map(([date, _, value]) => ({
         time: new Date(date).getTime(),
-        open: value,
-        close: value,
-        high: value,
-        low: value,
+        open: value || NaN,
+        close: value || NaN,
+        high: value || NaN,
+        low: value || NaN,
         volume: 0,
       }));
 
@@ -189,8 +189,8 @@ class TraderatorDataFeed implements IDatafeedChartApi, IExternalDatafeed {
     onResetCacheNeededCallback: () => void
   ) {
     if (!this.subs || listenerGuid.match(/LOADING/gi)) return;
-    if (_symbolInfo.ticker!.match(/TAL/gi)) {
-      this.unsubCBs[listenerGuid] = this.subs.onTalTick(([date, value]) => {
+    if (_symbolInfo.ticker!.match(/MKT-CAP/gi)) {
+      this.unsubCBs[listenerGuid] = this.subs.onMktCapTick(([date, value]) => {
         const bar: Bar = {
           time: new Date(date).getTime(),
           open: value,

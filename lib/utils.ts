@@ -1,9 +1,10 @@
 import invariant from "tiny-invariant";
+import { ethers } from "ethers";
 
 import { SupportedNetworks, ETHERSCAN_PREFIXES } from "./constants";
 import tickerTitles from "./meta/tickerTitles";
 
-export function formatAddress(address: string) {
+export function formatAddress(address: string): string {
   return address.slice(0, 7) + "..." + address.slice(-4);
 }
 
@@ -33,7 +34,7 @@ export async function fetchJson(url: RequestInfo, init?: RequestInit): Promise<a
   return json;
 }
 
-export function daysIntoYear(date) {
+export function daysIntoYear(date: Date): number {
   return (
     (Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - Date.UTC(date.getFullYear(), 0, 0)) /
     24 /
@@ -49,7 +50,7 @@ export function daysIntoYear(date) {
  * @param arr - An array of objects with identical keys
  * @param name - The name for the export (if e.g. `data` is passed in, the downloaded file will be `data.csv`)
  */
-export function exportAsCsv<T>(arr: T[], _name: string) {
+export function exportAsCsv<T>(arr: T[], _name: string): void {
   invariant(typeof window !== "undefined", "exportCsv can only be run client-side");
 
   const csvString = [Object.keys(arr[0])]
@@ -75,7 +76,7 @@ export function exportAsCsv<T>(arr: T[], _name: string) {
   }
 }
 
-export function exportAsJson(jsonData, _name: string) {
+export function exportAsJson(jsonData: unknown, _name: string): void {
   const dataStr = JSON.stringify(jsonData);
   const dataUri = "data:application/json;charset=utf-8," + encodeURIComponent(dataStr);
 
@@ -156,4 +157,12 @@ export function getTickerTitle(ticker: string): string {
     }
   }
   return "";
+}
+
+export function moneyStr(value?: number | bigint, decimals = 2): string {
+  return Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: decimals,
+  }).format(value ?? 0);
 }

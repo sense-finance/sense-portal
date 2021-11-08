@@ -9,7 +9,7 @@ type Props = {
   title: string;
   href?: string;
   icon?: string;
-  children: React.ReactNode;
+  children: React.ReactChild;
 };
 
 export default function CTACard({ icon, title, children, href, ...props }: Props) {
