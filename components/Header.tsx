@@ -20,10 +20,12 @@ import { useBreakpointIndex } from "@theme-ui/match-media";
 // import Search from './Search';
 import Icon from "./Icon";
 import AccountSelect from "./header/AccountSelect";
+import { SupportedNetworks } from "../lib/constants";
 // import { ColorModes, SupportedNetworks } from "../lib/constants";
 
 export default function Header(props): JSX.Element {
   const router = useRouter();
+  const network = router?.query?.network ?? SupportedNetworks.ETH_MAINNET;
   const [showMobileMenu, setShowMobileMenu] = useState(false);
   const bpi = useBreakpointIndex();
   // const [mode, setMode] = useColorMode();
@@ -67,7 +69,7 @@ export default function Header(props): JSX.Element {
           }}
         >
           <Flex sx={{ m: 0, p: 0 }}>
-            <Link href="/eth-mainnet/rates">
+            <Link href={`/${network}/rates`}>
               <Icon name="logoWithText" sx={{ width: "11.0rem", height: "100%", cursor: "pointer" }} />
             </Link>
           </Flex>

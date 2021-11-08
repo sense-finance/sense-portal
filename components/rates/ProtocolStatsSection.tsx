@@ -8,12 +8,12 @@ import round from "lodash/round";
 import dayjs from "dayjs";
 import { useRouter } from "next/router";
 import useSWR from "swr";
+import { StringifiableRecord, stringifyUrl } from "query-string";
 
 import protocolMeta from "@/lib/meta/protocolMeta";
 import Rate from "@/types/rate";
 import Timeseries from "@/types/timeseries";
-import { StringifiableRecord, stringifyUrl } from "query-string";
-import { SupportedResolutions } from "@/lib/constants";
+import { SupportedNetworks, SupportedResolutions } from "@/lib/constants";
 import { fetchJson, exportAsCsv, exportAsJson } from "@/lib/utils";
 import InfoBox from "@/components/rates/InfoBox";
 
@@ -91,7 +91,7 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
 
   const router = useRouter();
   const ticker = router.query.ticker;
-  const network = router.query?.network ?? "eth-mainnet";
+  const network = router.query?.network ?? SupportedNetworks.ETH_MAINNET;
 
   const [twoMonthsAgo, now] = [dayjs().subtract(2, "months").toISOString(), dayjs().toISOString()];
 

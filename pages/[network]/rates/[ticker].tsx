@@ -1,27 +1,25 @@
 /** @jsxImportSource theme-ui */
-import { Box, Flex, Heading, Button, Grid, Link as InternalLink } from "theme-ui";
 import * as React from "react";
+import { Box, Flex, Heading, Button, Grid, Link as InternalLink } from "theme-ui";
 import Head from "next/head";
+import dayjs from "dayjs";
 import { useRouter } from "next/router";
 import useSwr from "swr";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { stringifyUrl } from "query-string";
 
 import PrimaryLayout from "@/components/Layouts/Primary";
 import ChartSubscriptions from "@/components/rates/Chart/Subscriptions";
 // import TickerSearch from "../../../components/rates/TickerSearch";
-
 import { fadeIn } from "@/lib/keyframes";
 import { SupportedNetworks, SupportedResolutions, timeframes } from "@/lib/constants";
-
 import { getTickerTitle } from "@/lib/utils";
-import dayjs from "dayjs";
 import Timeseries from "@/types/timeseries";
-import Link from "next/link";
 import PositionList from "@/components/portfolio/PositionList";
+import TradeSection from "@/components/rates/TradeSection";
 import { getNetwork } from "@/lib/network";
 import { Position } from "@/types/token";
-import TradeSection from "@/components/rates/TradeSection";
 import ProtocolStatsSection from "@/components/rates/ProtocolStatsSection";
 import InfoBox from "@/components/rates/InfoBox";
 import { useRate } from "@/lib/hooks";
@@ -61,10 +59,7 @@ export default function Asset(): JSX.Element | null {
 
   const { rate: latestRate } = useRate();
 
-  const [monthAgo, now] = React.useMemo(
-    () => [dayjs().subtract(1, "months").toISOString(), dayjs().toISOString()],
-    []
-  );
+  const [monthAgo, now] = [dayjs().subtract(1, "months").toISOString(), dayjs().toISOString()];
 
   const { data: lastMonthDaily } = useSwr<Timeseries | { error: unknown }>(
     ticker
