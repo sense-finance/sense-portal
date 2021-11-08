@@ -1,6 +1,7 @@
 import useSWR from "swr";
 import { stringifyUrl } from "query-string";
 import { useRouter } from "next/router";
+import { ethers } from "ethers";
 
 import { chainApi } from "@/lib/api";
 import { SeriesInitialized } from "@/types/series";
@@ -11,18 +12,23 @@ const ONE_DAY_IN_MS = 60 * 60 * 24 * 1000;
 const TICKER_REFRESH_RATE_MS = 1000;
 
 type BalanceResult = {
-  balance: string | undefined;
+  balance: ethers.BigNumber | undefined;
+  decimals: ethers.BigNumber | undefined;
   isPending: boolean;
   isError: boolean;
 };
 
-export function useBalance(symbol: string, user?: string): BalanceResult {
-  const { data, error } = useSWR(user ? `${symbol}/balance/${user}` : null, () =>
-    chainApi.getBalance(symbol, user)
+export function useBalance(token: string, user?: string): BalanceResult {
+  const { data, error } = useSWR(user ? `${token}/balance/${user}` : null, () =>
+    chainApi.getBalance(token, user)
   );
 
+  const balance = data?.[0];
+  const decimals = data?.[1];
+
   return {
-    balance: data,
+    balance,
+    decimals,
     isPending: !error && !data,
     isError: error,
   };

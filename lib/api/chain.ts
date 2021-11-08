@@ -6,10 +6,11 @@ import { SeriesInitialized } from "@/types/series";
 import { getAdapter } from "@/lib/chaindata/utils";
 import { getContract } from "@/lib/network";
 
-const getBalance = async (token: string, user?: string): Promise<string> => {
+const getBalance = async (token: string, user?: string): Promise<[ethers.BigNumber, ethers.BigNumber]> => {
   const contract = await getContract(token);
-  const balance = await contract.balanceOf(user);
-  return balance;
+  // Promise all the balance and decimals of token
+  const [balance, decimals] = await Promise.all([contract.balanceOf(user), contract.decimals()]);
+  return [balance, decimals];
 };
 
 const getAllowance = async (token: string, owner: string, spender: string): Promise<BigNumber> => {

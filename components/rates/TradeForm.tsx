@@ -105,7 +105,6 @@ export default function TradeForm(): JSX.Element {
   const [selectedSeries, setSelectedSeries] = React.useState(0);
   const [tradeType, setTradeType] = React.useState<TradeType>("long");
   const [targetAmount, setTargetAmount] = React.useState(new BigNumber(0));
-  const normalizedTargetAmount = targetAmount.times(new BigNumber(Math.pow(10, 18)));
 
   const { rate } = useRate();
 
@@ -115,7 +114,10 @@ export default function TradeForm(): JSX.Element {
   // const tolerance = "2.00%";
 
   const userAccount = useAccountsStore((state) => state.currentAccount);
-  const { balance: targetBalance } = useBalance(target, userAccount?.address);
+  const { balance: targetBalance, decimals: targetDecimals } = useBalance(target, userAccount?.address);
+  const normalizedDecimals = ethers.BigNumber.from(10).pow(targetDecimals ?? 18);
+  const normalizedTargetAmount = targetAmount.times(new BigNumber(normalizedDecimals.toString()));
+
   const track = useTransactionsStore((state) => state.track);
 
   const { activeSeries, isPending: isFetchingSeries } = useActiveSeries(target);
