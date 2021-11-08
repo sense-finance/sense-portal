@@ -168,6 +168,7 @@ export default function TradeForm(): JSX.Element {
   const handleBuyingZeros = async () => {
     const peripheryContract = await getContract("Periphery", true);
     const date = new BigNumber(getMaturity(series));
+    const normalizedTargetAmount = targetAmount.times(new BigNumber(Math.pow(10, 18)));
 
     const adapter = await getAdapter(target);
 
@@ -179,7 +180,7 @@ export default function TradeForm(): JSX.Element {
         peripheryContract.swapTargetForZeros(
           adapter.address,
           date.toString(),
-          ethers.utils.parseEther("0.1"),
+          ethers.BigNumber.from(normalizedTargetAmount.toString()),
           minAccepted
         ),
       `Swap ${targetAmount} ${target} for Zeros.`,
@@ -194,6 +195,7 @@ export default function TradeForm(): JSX.Element {
   const handleBuyingClaims = async () => {
     const peripheryContract = await getContract("Periphery", true);
     const date = new BigNumber(getMaturity(series));
+    const normalizedTargetAmount = targetAmount.times(new BigNumber(Math.pow(10, 18)));
 
     const adapter = await getAdapter(target);
 
@@ -205,7 +207,7 @@ export default function TradeForm(): JSX.Element {
         peripheryContract.swapTargetForClaims(
           adapter.address,
           date.toString(),
-          ethers.utils.parseEther("0.1"),
+          ethers.BigNumber.from(normalizedTargetAmount.toString()),
           minAccepted
         ),
       `Swap ${targetAmount} ${target} for Claims.`,
