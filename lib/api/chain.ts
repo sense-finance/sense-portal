@@ -8,7 +8,6 @@ import { getContract } from "@/lib/network";
 
 const getBalance = async (token: string, user?: string): Promise<[ethers.BigNumber, ethers.BigNumber]> => {
   const contract = await getContract(token);
-  // Promise all the balance and decimals of token
   const [balance, decimals] = await Promise.all([contract.balanceOf(user), contract.decimals()]);
   return [balance, decimals];
 };
@@ -19,16 +18,6 @@ const getAllowance = async (token: string, owner: string, spender: string): Prom
   return allowance;
 };
 
-// Function to get the rate for swapping between two tokens.
-// @param fromToken: string - the token to swap from
-// @param toToken: "zero" | "claim" - the token to swap to
-//
-// @returns BigNumber - the rate of the swap
-//
-// @example
-// ```
-// getSwapRate("0x0d8775f648430679a709e98d2b0cb6250d2887ef", "0x6b175474e89094c44da98b954eedeac495271d0f")
-// ```
 const getSwapRate = async (
   series: SeriesInitialized,
   fromToken: string,
@@ -49,10 +38,6 @@ const getSwapRate = async (
   return new BigNumber(swapRate.toString());
 };
 
-// Function to get the initialized series from the `Divider` contract.
-// @param target -  the name of the target token.
-//
-// @returns Promise<unknown> - the initialized series
 const getSeries = async (target: string): Promise<SeriesInitialized[]> => {
   const divider = await getContract("Divider");
   const targetContract = await getContract(target);

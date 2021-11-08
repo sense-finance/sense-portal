@@ -7,6 +7,7 @@ import { chainApi } from "@/lib/api";
 import { SeriesInitialized } from "@/types/series";
 import Rate from "@/types/rate";
 import { SupportedNetworks } from "@/lib/constants";
+import { SWRResult, URLParam } from "@/types/utils";
 
 const ONE_DAY_IN_MS = 60 * 60 * 24 * 1000;
 const TICKER_REFRESH_RATE_MS = 1000;
@@ -14,13 +15,12 @@ const TICKER_REFRESH_RATE_MS = 1000;
 type BalanceResult = {
   balance: ethers.BigNumber | undefined;
   decimals: ethers.BigNumber | undefined;
-  isPending: boolean;
-  isError: boolean;
-};
+} & SWRResult;
 
-export function useBalance(token: string, user?: string): BalanceResult {
-  const { data, error } = useSWR(user ? `${token}/balance/${user}` : null, () =>
-    chainApi.getBalance(token, user)
+export function useBalance(token: URLParam, user?: string): BalanceResult {
+  const { data, error } = useSWR(
+    user ? `${token}/balance/${user}` : null,
+    token && !Array.isArray(token) ? () => chainApi.getBalance(token, user) : null
   );
 
   const balance = data?.[0];
@@ -36,12 +36,10 @@ export function useBalance(token: string, user?: string): BalanceResult {
 
 type ActiveSeriesResult = {
   activeSeries: SeriesInitialized[];
-  isPending: boolean;
-  isError: boolean;
-};
+} & SWRResult;
 
 export function useActiveSeries(target: string): ActiveSeriesResult {
-  const { data, error } = useSWR<SeriesInitialized[]>(`${target}/series`, () => chainApi.getSeries(target), {
+  const { data, error } = useSWR(`${target}/series`, () => chainApi.getSeries(target), {
     refreshInterval: ONE_DAY_IN_MS,
   });
 
@@ -54,9 +52,7 @@ export function useActiveSeries(target: string): ActiveSeriesResult {
 
 type RateRequestResult = {
   rate?: Rate;
-  isFetchingRate: boolean;
-  isError: boolean;
-};
+} & SWRResult;
 
 export function useRate(): RateRequestResult {
   const router = useRouter();
@@ -75,7 +71,7 @@ export function useRate(): RateRequestResult {
 
   return {
     rate: data,
-    isFetchingRate: !error && !data,
+    isPending: !error && !data,
     isError: error,
   };
 }
