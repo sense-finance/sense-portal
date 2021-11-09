@@ -17,8 +17,8 @@ const getBalance = async (token: URLParam, user?: string): Promise<[ethers.BigNu
   return Promise.reject(`No token was provided to the getBalance function.`);
 };
 
-const getAllowance = async (token: string, owner: string, spender: string): Promise<BigNumber> => {
-  const contract = await getContract(token, true);
+const getAllowance = async (token?: string, owner?: string, spender?: string): Promise<BigNumber> => {
+  const contract = await getContract(`${token}`, true);
   const allowance = await contract.allowance(owner, spender);
   return allowance;
 };

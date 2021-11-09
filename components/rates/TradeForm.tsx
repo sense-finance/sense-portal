@@ -113,7 +113,7 @@ export default function TradeForm(): JSX.Element {
   const network = router.query?.network ?? SupportedNetworks.ETH_MAINNET;
   const { rate } = useRate(ticker, `${network}`);
 
-  const target = ticker;
+  const target = rate?.ticker ?? "";
   const apy = round(rate?.earn ?? 0, 2);
   // FIXME: https://linear.app/sense-finance/issue/ENG-84#comment-6536d384
   // const tolerance = "2.00%";
@@ -317,7 +317,7 @@ export default function TradeForm(): JSX.Element {
             .format("MMM Do");
 
           const disabled = isFetchingSeries || series === undefined;
-          const date = disabled ? placeholderMaturity : formatDate(getMaturity(series));
+          const date = disabled ? placeholderMaturity : formatDate(getMaturity(series).toNumber());
 
           return (
             <Button
