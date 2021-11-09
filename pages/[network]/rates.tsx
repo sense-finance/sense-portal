@@ -22,7 +22,7 @@ import PrimaryLayout from "@/components/Layouts/Primary";
 import { getNetwork } from "@/lib/network";
 import Icon from "@/components/Icon";
 import { getSymbolOverview } from "@/lib/api/db";
-import { getTickerTitle } from "@/lib/utils";
+import { getTickerMetadata } from "@/lib/utils";
 import useUiStore from "@/stores/ui";
 import Tooltip from "@/components/Tooltip";
 import KeyboardKey from "@/components/KeyboardKey";
@@ -95,8 +95,8 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
         Header: "Symbol",
         accessor: "symbol",
         Cell: ({ value }) => {
-          const title = getTickerTitle(value);
-          if (title === null) {
+          const title = getTickerMetadata(value)?.title;
+          if (!title) {
             return <Text sx={{ fontWeight: "bold", cursor: "pointer" }}>{value}</Text>;
           } else {
             return (

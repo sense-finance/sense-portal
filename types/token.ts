@@ -1,36 +1,26 @@
+import dayjs from "dayjs";
+import BigNumber from "bignumber.js";
+
 export type Token = {
-  name: string;
-  balance: number;
-  symbol: string;
+  balance: BigNumber;
+  target: string;
+  maturity: dayjs.Dayjs;
 };
 
-export type Target = Token & {
-  apy: number;
+// export type StrippedToken = Token & {
+//   impliedRate: number;
+//   maturity: dayjs.Dayjs;
+//   profit: number;
+// };
+
+export type Zero = Token & {
+  kind: "zero";
+  impliedRate: BigNumber;
 };
 
-export type SToken = Token & {
-  apy: number;
+export type Claim = Token & {
+  kind: "claim";
+  apy?: number;
 };
 
-export type StrippedToken = Token & {
-  impliedRate: number;
-  maturity: Date;
-  profit: number;
-};
-
-export type Zero = StrippedToken & {
-  fixedRate: number;
-};
-
-export type Claim = StrippedToken & {
-  accruedInterest: number;
-};
-
-export type Asset = Target | SToken | Zero | Claim;
-
-export type Position = {
-  target: Target;
-  sToken?: SToken;
-  zeros?: Zero;
-  claims?: Claim;
-};
+export type Position = Zero | Claim;

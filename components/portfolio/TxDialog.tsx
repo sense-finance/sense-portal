@@ -12,13 +12,13 @@ import { getEtherscanLink } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
 import Icon from "../Icon";
 import TokenInput from "../TokenInput";
-import { Position } from "@/types/token";
 import useAccountsStore from "@/stores/accounts";
 import { useBalance } from "@/lib/hooks";
 
 type DialogTabProps = {
   children: React.ReactChild;
-  position: Position;
+  // @ts-ignore
+  position: any;
 };
 
 function DialogTab({ children, position }: DialogTabProps): JSX.Element {
@@ -27,7 +27,7 @@ function DialogTab({ children, position }: DialogTabProps): JSX.Element {
   const account = useAccountsStore((state) => state.currentAccount);
   const { balance } = useBalance(position.target.name, account?.address);
 
-  console.log(balance, account, position.target.name);
+  // console.log(balance, account, position.target.name);
 
   // TODO: Properly read the TokenInput component and see if it handles all
   // edge cases.

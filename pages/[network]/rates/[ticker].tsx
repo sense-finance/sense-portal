@@ -14,40 +14,16 @@ import ChartSubscriptions from "@/components/rates/Chart/Subscriptions";
 // import TickerSearch from "../../../components/rates/TickerSearch";
 import { fadeIn } from "@/lib/keyframes";
 import { SupportedNetworks, SupportedResolutions, timeframes } from "@/lib/constants";
-import { getTickerTitle } from "@/lib/utils";
+import { getTickerMetadata } from "@/lib/utils";
 import Timeseries from "@/types/timeseries";
-import PositionList from "@/components/portfolio/PositionList";
-import TradeSection from "@/components/rates/TradeSection";
 import { getNetwork } from "@/lib/network";
-import { Position } from "@/types/token";
+import { usePositions } from "@/lib/hooks/chainQueries";
+import TradeSection from "@/components/rates/TradeSection";
 import ProtocolStatsSection from "@/components/rates/ProtocolStatsSection";
 import InfoBox from "@/components/rates/InfoBox";
+import { PositionCard } from "@/components/portfolio/PositionCard";
 import { useRate } from "@/lib/hooks";
-
-const STUB_POSITIONS: Array<Position> = [
-  {
-    target: { name: "cDai", balance: 32000.1, symbol: "cDai", apy: 6 },
-    sToken: { name: "scDai", balance: 22213.2, symbol: "scDai", apy: 7 },
-    zeros: {
-      name: "cDai Zeros",
-      balance: 9345.2,
-      symbol: "cDai-z",
-      impliedRate: 10,
-      fixedRate: 7,
-      maturity: dayjs().month(10).date(1).year(2021).toDate(),
-      profit: -9.5,
-    },
-    claims: {
-      name: "cDai Claims",
-      balance: 12114.33,
-      symbol: "cDai-c",
-      impliedRate: 10,
-      accruedInterest: 3,
-      maturity: dayjs().month(9).date(1).year(2021).toDate(),
-      profit: 4.2,
-    },
-  },
-];
+import useAccountsStore from "@/stores/accounts";
 
 const TVChartContainer = dynamic(() => import("@/components/rates/Chart/TVChart"), {
   ssr: false,
@@ -58,8 +34,10 @@ const now = dayjs().toISOString();
 
 export default function Asset(): JSX.Element | null {
   const router = useRouter();
+  const account = useAccountsStore((state) => state.currentAccount);
   const ticker = router.query.ticker;
   const network = router.query?.network ?? SupportedNetworks.ETH_MAINNET;
+  const { positions } = usePositions(account, ticker?.toString());
 
   const { rate: latestRate } = useRate(ticker, `${network}`);
 
@@ -144,7 +122,7 @@ export default function Asset(): JSX.Element | null {
               }}
             >
               <Heading as="h4" sx={{ fontWeight: 300, fontSize: [4, 4, 5] }}>
-                {`${getTickerTitle(ticker as string)} ${
+                {`${getTickerMetadata(ticker as string)?.title} ${
                   latestRate?.underlying ? "– " + latestRate?.underlying : ""
                 }` || ticker}
               </Heading>
@@ -204,56 +182,59 @@ export default function Asset(): JSX.Element | null {
         <ProtocolStatsSection rate={latestRate} />
 
         <Flex sx={{ flexDirection: "column" }}>
-          <Flex
-            sx={{
-              margin: "auto",
-              mt: 5,
-              width: "100%",
-              alignItems: "center",
-              justifyContent: "space-between",
-            }}
-          >
-            <Heading>Your Positions</Heading>
-            <Link passHref href={`/${getNetwork()}/portfolio`}>
-              <InternalLink
-                sx={{ display: "inline-flex", width: "fit-content", cursor: "pointer" }}
-                variant="nostyle"
-              >
-                View all
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 20 20"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  sx={{ ml: 2 }}
+          <Box>
+            <Flex
+              sx={{
+                margin: "auto",
+                my: 5,
+                width: "100%",
+                alignItems: "center",
+                justifyContent: "space-between",
+              }}
+            >
+              <Heading>Your Positions</Heading>
+              <Link passHref href={`/${getNetwork()}/portfolio`}>
+                <InternalLink
+                  sx={{ display: "inline-flex", width: "fit-content", cursor: "pointer" }}
+                  variant="nostyle"
                 >
-                  <path
-                    d="M3.6665 11H18.3332"
-                    stroke="black"
-                    strokeWidth="1.83333"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d="M11.9165 4.5835L18.3332 11.0002L11.9165 17.4168"
-                    stroke="black"
-                    strokeWidth="1.83333"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </InternalLink>
-            </Link>
-          </Flex>
-
-          <Grid
-            gap={[3, 3, 4, 5]}
-            columns={[1, 2, 3, 4]}
-            sx={{ pt: ["4rem", "7rem"], px: [0, "2rem", "4rem", "6rem"] }}
-          >
-            <PositionList positions={STUB_POSITIONS} />
-          </Grid>
+                  View all
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 20 20"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                    sx={{ ml: 2 }}
+                  >
+                    <path
+                      d="M3.6665 11H18.3332"
+                      stroke="black"
+                      strokeWidth="1.83333"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M11.9165 4.5835L18.3332 11.0002L11.9165 17.4168"
+                      stroke="black"
+                      strokeWidth="1.83333"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </InternalLink>
+              </Link>
+            </Flex>
+            {positions.length === 0 ? (
+              <div>You have no positions</div>
+            ) : (
+              <Grid gap="5.6rem 6.3rem" columns={[1, 2, 3, 4]}>
+                {positions.map((p) => (
+                  <PositionCard position={p} key={`${p.target}-${p.kind}-${p.maturity}`}></PositionCard>
+                ))}
+              </Grid>
+            )}
+          </Box>
 
           <Grid gap={[8]} columns={[1, 3]} sx={{ pt: ["4rem", "7rem"], px: [0, "2rem", "4rem", "6rem"] }}>
             <InfoBox title="Supercharge">
