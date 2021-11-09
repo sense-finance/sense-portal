@@ -8,13 +8,11 @@ import { getContract } from "@/lib/network";
 import { URLParam } from "@/types/utils";
 
 const getBalance = async (token: URLParam, user?: string): Promise<[ethers.BigNumber, ethers.BigNumber]> => {
-  if (token) {
-    const contract = await getContract(`${token}`);
-    const [balance, decimals] = await Promise.all([contract.balanceOf(user), contract.decimals()]);
-    return [balance, decimals];
-  }
+  if (!token) return Promise.reject(`No token was provided to the getBalance function.`);
 
-  return Promise.reject(`No token was provided to the getBalance function.`);
+  const contract = await getContract(`${token}`);
+  const [balance, decimals] = await Promise.all([contract.balanceOf(user), contract.decimals()]);
+  return [balance, decimals];
 };
 
 const getAllowance = async (token?: string, owner?: string, spender?: string): Promise<BigNumber> => {
