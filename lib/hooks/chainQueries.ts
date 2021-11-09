@@ -6,7 +6,6 @@ import { ethers } from "ethers";
 import { chainApi } from "@/lib/api";
 import { SeriesInitialized } from "@/types/series";
 import Rate from "@/types/rate";
-import { SupportedNetworks } from "@/lib/constants";
 import { SWRResponse, URLParam } from "@/types/utils";
 import { ethersToBn } from "@/lib/bignumber";
 
