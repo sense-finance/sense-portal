@@ -43,3 +43,5 @@ export const timeframes: readonly {
   },
   { text: "1y", resolution: SupportedResolutions.DAILY, lookback: { interval: "years", period: 1 } },
 ] as const;
+
+export const FALLBACK_DECIMALS = 18;

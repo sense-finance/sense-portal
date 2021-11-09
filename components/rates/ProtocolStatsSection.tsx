@@ -13,7 +13,7 @@ import { StringifiableRecord, stringifyUrl } from "query-string";
 import protocolMeta from "@/lib/meta/protocolMeta";
 import Rate from "@/types/rate";
 import Timeseries from "@/types/timeseries";
-import { SupportedResolutions } from "@/lib/constants";
+import { SupportedNetworks, SupportedResolutions } from "@/lib/constants";
 import { fetchJson, exportAsCsv, exportAsJson } from "@/lib/utils";
 import InfoBox from "@/components/rates/InfoBox";
 import { URLParam } from "@/types/utils";
@@ -92,7 +92,7 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
 
   const router = useRouter();
   const ticker = router.query.ticker;
-  const network = router.query?.network ?? "eth-mainnet";
+  const network = router.query?.network ?? SupportedNetworks.ETH_MAINNET;
 
   const { data: lastTwoMonthsDaily } = useRates(ticker, {
     from: twoMonthsAgo,

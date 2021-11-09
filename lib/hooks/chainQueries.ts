@@ -1,68 +1,96 @@
 import useSWR from "swr";
 import { stringifyUrl } from "query-string";
-import { useRouter } from "next/router";
+import BigNumber from "bignumber.js";
 import { ethers } from "ethers";
 
 import { chainApi } from "@/lib/api";
 import { SeriesInitialized } from "@/types/series";
 import Rate from "@/types/rate";
-import { SupportedNetworks } from "@/lib/constants";
-import { SWRResult, URLParam } from "@/types/utils";
+import { SWRResponse, URLParam } from "@/types/utils";
+import { ethersToBn } from "@/lib/bignumber";
+import { FALLBACK_DECIMALS } from "../constants";
 
+const TEN_SECONDS_IN_MS = 10 * 1000;
 const ONE_DAY_IN_MS = 60 * 60 * 24 * 1000;
 const TICKER_REFRESH_RATE_MS = 1000;
 
-type BalanceResult = {
-  balance: ethers.BigNumber | undefined;
-  decimals: ethers.BigNumber | undefined;
-} & SWRResult;
+type BalanceTuple = [ethers.BigNumber, ethers.BigNumber];
 
-export function useBalance(token: URLParam, user?: string): BalanceResult {
-  const { data, error } = useSWR(
-    user ? `${token}/balance/${user}` : null,
-    token && !Array.isArray(token) ? () => chainApi.getBalance(token, user) : null
+type BalanceResponse = {
+  balance: BigNumber | undefined;
+  decimals: BigNumber | undefined;
+  precisionMultiplier: BigNumber;
+} & SWRResponse<BalanceTuple>;
+
+export function useBalance(token: URLParam, user?: string): BalanceResponse {
+  const response = useSWR<BalanceTuple>(user ? `${token}/balance/${user}` : null, () =>
+    chainApi.getBalance(token, user)
   );
 
-  const balance = data?.[0];
-  const decimals = data?.[1];
+  const balance = ethersToBn(response.data?.[0]);
+  const decimals = ethersToBn(response.data?.[1]);
+  const precisionMultiplier = new BigNumber(10).pow(decimals ?? FALLBACK_DECIMALS);
 
   return {
     balance,
     decimals,
-    isPending: !error && !data,
-    isError: error,
+    precisionMultiplier,
+    isPending: !response.error && !response.data,
+    ...response,
   };
 }
 
-type ActiveSeriesResult = {
-  activeSeries: SeriesInitialized[];
-} & SWRResult;
+type SwapRateParams = {
+  target: URLParam;
+  asset: "claims" | "zeros";
+  series: SeriesInitialized;
+  utcDate: BigNumber;
+  enabled: boolean;
+};
 
-export function useActiveSeries(target: string): ActiveSeriesResult {
-  const { data, error } = useSWR(`${target}/series`, () => chainApi.getSeries(target), {
+type SwapRateResponse = {
+  swapRate: BigNumber | undefined;
+} & SWRResponse<ethers.BigNumber>;
+
+export function useSwapRate({ target, asset, series, utcDate, enabled }: SwapRateParams): SwapRateResponse {
+  const response = useSWR<ethers.BigNumber>(
+    enabled ? `${target}/to/${asset}/ending/${utcDate}` : null,
+    () => chainApi.getSwapRate(series, `${target}`, "zero"),
+    { refreshInterval: TEN_SECONDS_IN_MS }
+  );
+
+  return {
+    swapRate: ethersToBn(response.data),
+    isPending: !response.error && !response.data,
+    ...response,
+  };
+}
+
+type ActiveSeriesResponse = {
+  activeSeries: SeriesInitialized[];
+} & SWRResponse<SeriesInitialized[]>;
+
+export function useActiveSeries(target: URLParam): ActiveSeriesResponse {
+  const response = useSWR<SeriesInitialized[]>(`${target}/series`, () => chainApi.getSeries(target), {
     refreshInterval: ONE_DAY_IN_MS,
   });
 
   return {
-    activeSeries: data ?? [],
-    isPending: !error && !data,
-    isError: error,
+    activeSeries: response.data ?? [],
+    isPending: !response.error && !response.data,
+    ...response,
   };
 }
 
-type RateRequestResult = {
+type RateRequestResponse = {
   rate?: Rate;
-} & SWRResult;
+} & SWRResponse<Rate>;
 
-export function useRate(): RateRequestResult {
-  const router = useRouter();
-  const ticker = router.query.ticker;
-  const network = router.query?.network ?? SupportedNetworks.ETH_MAINNET;
-
-  const { data, error } = useSWR<Rate>(
-    ticker
+export function useRate(target: URLParam, network: string): RateRequestResponse {
+  const response = useSWR<Rate>(
+    target
       ? stringifyUrl({
-          url: `/api/v0.1/rates/${ticker}/latest`,
+          url: `/api/v0.1/rates/${target}/latest`,
           query: { network },
         })
       : null,
@@ -70,8 +98,8 @@ export function useRate(): RateRequestResult {
   );
 
   return {
-    rate: data,
-    isPending: !error && !data,
-    isError: error,
+    rate: response.data,
+    isPending: !response.error && !response.data,
+    ...response,
   };
 }
