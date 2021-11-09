@@ -19,7 +19,7 @@ import { useSwapRate, useBalance, useRate, useActiveSeries } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { SeriesInitialized } from "@/types/series";
 import { getAdapter } from "@/lib/chaindata/utils";
-import { FALLBACK_DECIMALS, SupportedNetworks } from "@/lib/constants";
+import { SupportedNetworks } from "@/lib/constants";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { useRouter } from "next/router";
 
@@ -119,8 +119,7 @@ export default function TradeForm(): JSX.Element {
   // const tolerance = "2.00%";
 
   const userAccount = useAccountsStore((state) => state.currentAccount);
-  const { balance: targetBalance, decimals: targetDecimals } = useBalance(target, userAccount?.address);
-  const precisionMultiplier = new BigNumber(10).pow(targetDecimals ?? FALLBACK_DECIMALS);
+  const { balance: targetBalance, precisionMultiplier } = useBalance(target, userAccount?.address);
   const rawTargetAmount = targetAmount.times(precisionMultiplier);
 
   const { activeSeries, isPending: isFetchingSeries } = useActiveSeries(target);

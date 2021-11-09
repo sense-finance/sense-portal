@@ -8,6 +8,7 @@ import { SeriesInitialized } from "@/types/series";
 import Rate from "@/types/rate";
 import { SWRResponse, URLParam } from "@/types/utils";
 import { ethersToBn } from "@/lib/bignumber";
+import { FALLBACK_DECIMALS } from "../constants";
 
 const TEN_SECONDS_IN_MS = 10 * 1000;
 const ONE_DAY_IN_MS = 60 * 60 * 24 * 1000;
@@ -18,6 +19,7 @@ type BalanceTuple = [ethers.BigNumber, ethers.BigNumber];
 type BalanceResponse = {
   balance: BigNumber | undefined;
   decimals: BigNumber | undefined;
+  precisionMultiplier: BigNumber;
 } & SWRResponse<BalanceTuple>;
 
 export function useBalance(token: URLParam, user?: string): BalanceResponse {
@@ -25,12 +27,14 @@ export function useBalance(token: URLParam, user?: string): BalanceResponse {
     chainApi.getBalance(token, user)
   );
 
-  const balance = response.data?.[0];
-  const decimals = response.data?.[1];
+  const balance = ethersToBn(response.data?.[0]);
+  const decimals = ethersToBn(response.data?.[1]);
+  const precisionMultiplier = new BigNumber(10).pow(decimals ?? FALLBACK_DECIMALS);
 
   return {
-    balance: ethersToBn(balance),
-    decimals: ethersToBn(decimals),
+    balance,
+    decimals,
+    precisionMultiplier,
     isPending: !response.error && !response.data,
     ...response,
   };
