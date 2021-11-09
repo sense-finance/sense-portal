@@ -1,6 +1,5 @@
 import useSWR from "swr";
 import { stringifyUrl } from "query-string";
-import { useRouter } from "next/router";
 import BigNumber from "bignumber.js";
 import { ethers } from "ethers";
 
@@ -68,7 +67,7 @@ type ActiveSeriesResponse = {
   activeSeries: SeriesInitialized[];
 } & SWRResponse<SeriesInitialized[]>;
 
-export function useActiveSeries(target: string): ActiveSeriesResponse {
+export function useActiveSeries(target: URLParam): ActiveSeriesResponse {
   const response = useSWR<SeriesInitialized[]>(`${target}/series`, () => chainApi.getSeries(target), {
     refreshInterval: ONE_DAY_IN_MS,
   });
@@ -84,15 +83,11 @@ type RateRequestResponse = {
   rate?: Rate;
 } & SWRResponse<Rate>;
 
-export function useRate(): RateRequestResponse {
-  const router = useRouter();
-  const ticker = router.query.ticker;
-  const network = router.query?.network ?? SupportedNetworks.ETH_MAINNET;
-
+export function useRate(target: URLParam, network: string): RateRequestResponse {
   const response = useSWR<Rate>(
-    ticker
+    target
       ? stringifyUrl({
-          url: `/api/v0.1/rates/${ticker}/latest`,
+          url: `/api/v0.1/rates/${target}/latest`,
           query: { network },
         })
       : null,

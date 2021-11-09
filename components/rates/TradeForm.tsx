@@ -19,8 +19,9 @@ import { useSwapRate, useBalance, useRate, useActiveSeries } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { SeriesInitialized } from "@/types/series";
 import { getAdapter } from "@/lib/chaindata/utils";
-import { FALLBACK_DECIMALS } from "@/lib/constants";
+import { FALLBACK_DECIMALS, SupportedNetworks } from "@/lib/constants";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
+import { useRouter } from "next/router";
 
 type TradeType = "long" | "short" | "fix";
 
@@ -107,9 +108,12 @@ export default function TradeForm(): JSX.Element {
   const [tradeType, setTradeType] = React.useState<TradeType>("long");
   const [targetAmount, setTargetAmount] = React.useState(new BigNumber(0));
 
-  const { rate } = useRate();
+  const router = useRouter();
+  const ticker = router.query.ticker;
+  const network = router.query?.network ?? SupportedNetworks.ETH_MAINNET;
+  const { rate } = useRate(ticker, `${network}`);
 
-  const target = rate?.ticker ?? "";
+  const target = ticker;
   const apy = round(rate?.earn ?? 0, 2);
   // FIXME: https://linear.app/sense-finance/issue/ENG-84#comment-6536d384
   // const tolerance = "2.00%";

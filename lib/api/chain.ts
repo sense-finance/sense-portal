@@ -43,9 +43,9 @@ const getSwapRate = async (
   return swapRate;
 };
 
-const getSeries = async (target: string): Promise<SeriesInitialized[]> => {
+const getSeries = async (target: URLParam): Promise<SeriesInitialized[]> => {
   const divider = await getContract("Divider");
-  const targetContract = await getContract(target);
+  const targetContract = await getContract(`${target}`);
   const eventFilter = divider.filters.SeriesInitialized(null, null, null, null, null, targetContract.address);
   const series = await divider.queryFilter(eventFilter);
   return series.map((s) => s.decode?.(s.data, s.topics));
