@@ -1,6 +1,7 @@
+import { responseInterface } from "swr";
+
 export type URLParam = string | string[] | undefined;
 
-export type SWRResult = {
+export type SWRResponse<Data, Error = unknown> = {
   isPending: boolean;
-  isError: boolean;
-};
+} & responseInterface<Data, Error>;
