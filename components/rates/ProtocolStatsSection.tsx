@@ -84,6 +84,8 @@ type ProtocolStatsSectionProps = {
   rate?: Rate;
 };
 
+const [twoMonthsAgo, now] = [dayjs().subtract(2, "months").toISOString(), dayjs().toISOString()];
+
 export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps): JSX.Element | null {
   const hasMeta = rate && protocolMeta[rate.protocol] !== undefined;
 
@@ -92,8 +94,6 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
   const router = useRouter();
   const ticker = router.query.ticker;
   const network = router.query?.network ?? SupportedNetworks.ETH_MAINNET;
-
-  const [twoMonthsAgo, now] = [dayjs().subtract(2, "months").toISOString(), dayjs().toISOString()];
 
   const { data: lastTwoMonthsDaily } = useRates(ticker, {
     from: twoMonthsAgo,
