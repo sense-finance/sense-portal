@@ -8,11 +8,11 @@ import round from "lodash/round";
 import dayjs from "dayjs";
 import { useRouter } from "next/router";
 import useSWR from "swr";
+import { StringifiableRecord, stringifyUrl } from "query-string";
 
 import protocolMeta from "@/lib/meta/protocolMeta";
 import Rate from "@/types/rate";
 import Timeseries from "@/types/timeseries";
-import { StringifiableRecord, stringifyUrl } from "query-string";
 import { SupportedResolutions } from "@/lib/constants";
 import { fetchJson, exportAsCsv, exportAsJson } from "@/lib/utils";
 import InfoBox from "@/components/rates/InfoBox";
