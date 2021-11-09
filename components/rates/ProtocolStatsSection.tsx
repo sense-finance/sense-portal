@@ -83,7 +83,8 @@ type ProtocolStatsSectionProps = {
   rate?: Rate;
 };
 
-const [twoMonthsAgo, now] = [dayjs().subtract(2, "months").toISOString(), dayjs().toISOString()];
+const twoMonthsAgo = dayjs().subtract(2, "months").toISOString();
+const now = dayjs().toISOString();
 
 export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps): JSX.Element | null {
   const hasMeta = rate && protocolMeta[rate.protocol] !== undefined;

@@ -53,14 +53,15 @@ const TVChartContainer = dynamic(() => import("@/components/rates/Chart/TVChart"
   ssr: false,
 });
 
+const monthAgo = dayjs().subtract(1, "months").toISOString();
+const now = dayjs().toISOString();
+
 export default function Asset(): JSX.Element | null {
   const router = useRouter();
   const ticker = router.query.ticker;
   const network = router.query?.network ?? SupportedNetworks.ETH_MAINNET;
 
   const { rate: latestRate } = useRate(ticker, `${network}`);
-
-  const [monthAgo, now] = [dayjs().subtract(1, "months").toISOString(), dayjs().toISOString()];
 
   const { data: lastMonthDaily } = useSwr<Timeseries | { error: unknown }>(
     ticker
