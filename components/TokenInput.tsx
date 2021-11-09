@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useState, useEffect, useRef, forwardRef } from "react";
-import { Input, Text, Box, ThemeUIStyleObject } from "theme-ui";
+import { Input, Text, ThemeUIStyleObject } from "theme-ui";
 import BigNumber from "bignumber.js";
 
 type TokenInputProps = {

@@ -5,11 +5,16 @@ import { ethers } from "ethers";
 import { SeriesInitialized } from "@/types/series";
 import { getAdapter } from "@/lib/chaindata/utils";
 import { getContract } from "@/lib/network";
+import { URLParam } from "@/types/utils";
 
-const getBalance = async (token: string, user?: string): Promise<[ethers.BigNumber, ethers.BigNumber]> => {
-  const contract = await getContract(token);
-  const [balance, decimals] = await Promise.all([contract.balanceOf(user), contract.decimals()]);
-  return [balance, decimals];
+const getBalance = async (token: URLParam, user?: string): Promise<[ethers.BigNumber, ethers.BigNumber]> => {
+  if (token) {
+    const contract = await getContract(`${token}`);
+    const [balance, decimals] = await Promise.all([contract.balanceOf(user), contract.decimals()]);
+    return [balance, decimals];
+  }
+
+  return Promise.reject(`No token was provided to the getBalance function.`);
 };
 
 const getAllowance = async (token: string, owner: string, spender: string): Promise<BigNumber> => {
@@ -22,7 +27,7 @@ const getSwapRate = async (
   series: SeriesInitialized,
   fromToken: string,
   toToken: "zero" | "claim"
-): Promise<BigNumber> => {
+): Promise<ethers.BigNumber> => {
   const adapter = await getAdapter(fromToken);
 
   // Handle not finding an Adapter for `fromToken`.
@@ -35,7 +40,7 @@ const getSwapRate = async (
   const swapRate: ethers.BigNumber = targetToUnderlying
     .mul(underlyingToAsset)
     .div(ethers.BigNumber.from((1e18).toString()));
-  return new BigNumber(swapRate.toString());
+  return swapRate;
 };
 
 const getSeries = async (target: string): Promise<SeriesInitialized[]> => {

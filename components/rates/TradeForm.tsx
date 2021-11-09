@@ -15,10 +15,12 @@ import TokenInput from "../TokenInput";
 import useAccountsStore from "@/stores/accounts";
 import { chainApi } from "@/lib/api";
 import { getContract } from "@/lib/network";
-import { useBalance, useRate, useActiveSeries } from "@/lib/hooks";
+import { useSwapRate, useBalance, useRate, useActiveSeries } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { SeriesInitialized } from "@/types/series";
 import { getAdapter } from "@/lib/chaindata/utils";
+import { FALLBACK_DECIMALS } from "@/lib/constants";
+import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 
 type TradeType = "long" | "short" | "fix";
 
@@ -96,9 +98,8 @@ function TradeRadioItem({
 // Decode a utc number as a unix timestamp to a formatted date.
 const formatDate = (date: number): string => dayjs.unix(date).format("MMM Do");
 
-const getMaturity = (series: SeriesInitialized): number => series?.maturity.toNumber() ?? dayjs().unix();
-
-const TEN_SECONDS_IN_MS = 10 * 1000;
+const getMaturity = (series: SeriesInitialized): ethers.BigNumber =>
+  series?.maturity ?? ethers.BigNumber.from(dayjs().unix());
 
 export default function TradeForm(): JSX.Element {
   const [isPending, toggleIsPending] = React.useReducer((prevPending) => !prevPending, false);
@@ -115,24 +116,26 @@ export default function TradeForm(): JSX.Element {
 
   const userAccount = useAccountsStore((state) => state.currentAccount);
   const { balance: targetBalance, decimals: targetDecimals } = useBalance(target, userAccount?.address);
-  const normalizedDecimals = ethers.BigNumber.from(10).pow(targetDecimals ?? 18);
-  const normalizedTargetAmount = targetAmount.times(new BigNumber(normalizedDecimals.toString()));
+  const precisionMultiplier = new BigNumber(10).pow(targetDecimals ?? FALLBACK_DECIMALS);
+  const rawTargetAmount = targetAmount.times(precisionMultiplier);
 
   const { activeSeries, isPending: isFetchingSeries } = useActiveSeries(target);
   const series = activeSeries[selectedSeries];
-  const formattedDate = isFetchingSeries ? null : formatDate(getMaturity(series));
+  const maturity = getMaturity(series);
+  const formattedDate = isFetchingSeries ? null : formatDate(maturity.toNumber());
 
   const wantsClaims = tradeType === "long";
-  const { data: swapRate } = useSWR<BigNumber>(
-    target === "" || isFetchingSeries
-      ? null
-      : `${target}/to/${wantsClaims ? "claims" : "zeros"}/ending/${getMaturity(series)}`,
-    () => chainApi.getSwapRate(series, target, "zero"),
-    { refreshInterval: TEN_SECONDS_IN_MS }
-  );
+  const { swapRate } = useSwapRate({
+    target,
+    asset: wantsClaims ? "claims" : "zeros",
+    series,
+    utcDate: ethersToBn(maturity) ?? new BigNumber(0),
+    enabled: !isFetchingSeries,
+  });
 
-  const ytAmount =
-    swapRate !== undefined ? ethers.utils.formatEther(swapRate.times(targetAmount).toString()) : "0.0";
+  const yieldTokenAmount = swapRate?.times(targetAmount).div(precisionMultiplier);
+  const formattedYTAmount =
+    yieldTokenAmount && !yieldTokenAmount.isZero() ? yieldTokenAmount.toString() : "0.0";
 
   const handleDateChange = (idx: number) => setSelectedSeries(idx);
   const handleTradeTypeChange = (newType: TradeType) => setTradeType(newType);
@@ -172,7 +175,6 @@ export default function TradeForm(): JSX.Element {
 
   const handleBuyingZeros = async () => {
     const peripheryContract = await getContract("Periphery", true);
-    const date = new BigNumber(getMaturity(series));
 
     const adapter = await getAdapter(target);
 
@@ -183,8 +185,8 @@ export default function TradeForm(): JSX.Element {
       () =>
         peripheryContract.swapTargetForZeros(
           adapter.address,
-          date.toString(),
-          ethers.BigNumber.from(normalizedTargetAmount.toString()),
+          maturity,
+          bnToEthers(rawTargetAmount),
           minAccepted
         ),
       `Swap ${targetAmount} ${target} for Zeros.`,
@@ -198,7 +200,6 @@ export default function TradeForm(): JSX.Element {
 
   const handleBuyingClaims = async () => {
     const peripheryContract = await getContract("Periphery", true);
-    const date = new BigNumber(getMaturity(series));
 
     const adapter = await getAdapter(target);
 
@@ -209,8 +210,8 @@ export default function TradeForm(): JSX.Element {
       () =>
         peripheryContract.swapTargetForClaims(
           adapter.address,
-          date.toString(),
-          ethers.BigNumber.from(normalizedTargetAmount.toString()),
+          maturity,
+          bnToEthers(rawTargetAmount),
           minAccepted
         ),
       `Swap ${targetAmount} ${target} for Claims.`,
@@ -249,7 +250,7 @@ export default function TradeForm(): JSX.Element {
     ? [wantsClaims ? "Buy Claims" : "Buy Zeros", wantsClaims ? handleBuyingClaims : handleBuyingZeros]
     : ["Approve", handleApprove];
 
-  const notEnoughBalance = new BigNumber(targetBalance?.toString() ?? 0).isLessThan(normalizedTargetAmount);
+  const notEnoughBalance = new BigNumber(targetBalance?.toString() ?? 0).isLessThan(rawTargetAmount);
 
   const buttonDisabled = allowance === undefined || isPending || (notEnoughBalance && userAllowsTxs);
 
@@ -411,7 +412,7 @@ export default function TradeForm(): JSX.Element {
       <Box sx={{ mt: 5, position: "relative", width: "100%" }}>
         <Input
           id="token-input"
-          value={ytAmount}
+          value={formattedYTAmount}
           readOnly
           sx={{
             backgroundColor: "transparent",
