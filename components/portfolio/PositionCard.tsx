@@ -104,7 +104,7 @@ export function ZeroCard({ zero }: React.PropsWithChildren<ZeroCardProps>): JSX.
   return (
     <PositionCardLayout title={`${zero.target} Zeroes`} maturity={zero.maturity}>
       <TokenIcon
-        underlying={getTargetUnderlying(zero.target)}
+        underlying={getTargetUnderlying(zero.target) ?? zero.target}
         protocol={getTickerMetadata(zero.target)?.icon}
         assetType="zeros"
       />
