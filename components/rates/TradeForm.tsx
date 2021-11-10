@@ -121,6 +121,7 @@ export default function TradeForm(): JSX.Element {
 
   const userAccount = useAccountsStore((state) => state.currentAccount);
   const { balance: rawTargetBalance, precisionMultiplier } = useBalance(target, userAccount?.address);
+  const targetBalance = rawTargetBalance ? rawTargetBalance.dividedBy(precisionMultiplier).toFixed() : "0.0";
   const rawTargetAmount = targetAmount.times(precisionMultiplier);
 
   const { activeSeries, isPending: isFetchingSeries } = useActiveSeries(target);
@@ -250,7 +251,7 @@ export default function TradeForm(): JSX.Element {
   const formCopy = getFormCopy(tradeType, target, apyElement, date);
 
   const connectedWallet = userAccount?.address !== undefined;
-  const approvedTxs = allowance?.gt(0);
+  const approvedTxs = allowance?.gt(0) || !connectedWallet;
   const enoughBalance =
     rawTargetBalance && !rawTargetAmount.isZero() && rawTargetBalance.isGreaterThanOrEqualTo(rawTargetAmount);
   const canBuy = connectedWallet && approvedTxs && enoughBalance && !isPurchasePending;
@@ -262,8 +263,15 @@ export default function TradeForm(): JSX.Element {
   const buyButtonHandler = wantsClaims ? handleBuyingClaims : handleBuyingZeros;
 
   const defaultBuyButtonText = `Buy ${wantsClaims ? "Claims" : "Zeros"} with ${target}`;
-  const balanceAwareBuyButtonText = enoughBalance ? defaultBuyButtonText : `Not enough ${target} balance`;
-  const buyButtonText = rawTargetAmount.isZero() ? `Select a ${target} amount` : balanceAwareBuyButtonText;
+  const balanceAwareBuyButtonText = !enoughBalance ? `Not enough ${target} balance` : defaultBuyButtonText;
+
+  const zeroAmountButtonText = rawTargetAmount.isZero()
+    ? `Select a ${target} amount`
+    : balanceAwareBuyButtonText;
+
+  const buyButtonText = !connectedWallet
+    ? `Connect your wallet to buy ${wantsClaims ? "Claims" : "Zeros"}`
+    : zeroAmountButtonText;
 
   return (
     <>
@@ -394,7 +402,8 @@ export default function TradeForm(): JSX.Element {
             backgroundColor: "white",
             pl: 4,
             pr: "9rem",
-            py: 3,
+            pt: 3,
+            pb: 5,
             fontFamily: "body",
             color: "#B2B4BF",
             fontSize: 3,
@@ -413,11 +422,31 @@ export default function TradeForm(): JSX.Element {
             top: 0,
             bottom: 0,
             pr: 4,
+            pt: 3,
+            pb: 5,
             fontFamily: "body",
             fontSize: 3,
           }}
         >
           {target || <Skeleton width={30} />}
+        </span>
+        <span
+          sx={{
+            backgroundColor: "transparent",
+            position: "absolute",
+            display: "inline-flex",
+            alignItems: "center",
+            color: "borderGray",
+            left: 0,
+            bottom: 0,
+            pr: 4,
+            pb: 2,
+            pl: 4,
+            fontFamily: "body",
+            fontSize: 1,
+          }}
+        >
+          {rawTargetBalance ? `Balance: ${targetBalance}` : "Connect your wallet."}
         </span>
       </Box>
       <Box sx={{ mt: 5, position: "relative", width: "100%" }}>
@@ -525,7 +554,7 @@ export default function TradeForm(): JSX.Element {
               "&:disabled": {
                 backgroundColor: "transparent",
                 border: (theme) => `2px solid ${theme?.colors?.gray}`,
-                color: "gray",
+                color: "borderGray",
                 cursor: "default",
               },
             }}
