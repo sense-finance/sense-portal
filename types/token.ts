@@ -7,12 +7,6 @@ export type Token = {
   maturity: dayjs.Dayjs;
 };
 
-// export type StrippedToken = Token & {
-//   impliedRate: number;
-//   maturity: dayjs.Dayjs;
-//   profit: number;
-// };
-
 export type Zero = Token & {
   kind: "zero";
   impliedRate: BigNumber;
