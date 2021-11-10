@@ -3,11 +3,11 @@ import { getContract, getNetwork, getProvider } from "../network";
 import { findAbi } from "./contracts";
 
 const getAdapter = async (target: string): Promise<ethers.Contract | null> => {
-  const factoryContract = await getContract("MockFactory", true);
+  const factoryContract = await getContract("MockFactory");
   const eventFilter = factoryContract.filters.AdapterDeployed();
   const addresses = await factoryContract.queryFilter(eventFilter);
   const decodedAddresses = addresses.map((a) => a.decode?.(a.data, a.topics));
-  const adapterAbi = await findAbi("Adapter", "v0.2");
+  const adapterAbi = await findAbi("MockAdapter");
 
   const provider = getProvider(getNetwork());
   const contracts = decodedAddresses.map((da) => new ethers.Contract(da[0], adapterAbi, provider));

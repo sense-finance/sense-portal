@@ -42,7 +42,7 @@ export async function getSwapRate(
 
   const targetToUnderlying = await adapter.callStatic.scale();
   const underlying = await adapter.underlying();
-  const peripheryContract = await getContract("Periphery", true);
+  const peripheryContract = await getContract("Periphery");
   const underlyingToAsset = await peripheryContract.price(underlying, series[toToken]);
   const swapRate: ethers.BigNumber = targetToUnderlying
     .mul(underlyingToAsset)
