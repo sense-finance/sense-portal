@@ -259,9 +259,11 @@ export default function TradeForm(): JSX.Element {
   const approveButtonText = isApprovalPending ? "Pending..." : `Approve Sense to spend your ${target}`;
 
   const buyButtonDisabled = !canBuy;
-  const [buyButtonText, buyButtonHandler] = wantsClaims
-    ? [`Buy Claims with ${target}`, handleBuyingClaims]
-    : [`Buy Zeros with ${target}`, handleBuyingZeros];
+  const buyButtonHandler = wantsClaims ? handleBuyingClaims : handleBuyingZeros;
+
+  const defaultBuyButtonText = `Buy ${wantsClaims ? "Claims" : "Zeros"} with ${target}`;
+  const balanceAwareBuyButtonText = enoughBalance ? defaultBuyButtonText : `Not enough ${target} balance`;
+  const buyButtonText = rawTargetAmount.isZero() ? `Select a ${target} amount` : balanceAwareBuyButtonText;
 
   return (
     <>
@@ -415,7 +417,7 @@ export default function TradeForm(): JSX.Element {
             fontSize: 3,
           }}
         >
-          {target}
+          {target || <Skeleton width={30} />}
         </span>
       </Box>
       <Box sx={{ mt: 5, position: "relative", width: "100%" }}>
@@ -450,7 +452,7 @@ export default function TradeForm(): JSX.Element {
             fontSize: 3,
           }}
         >
-          {`${target} ${wantsClaims ? "Claims" : "Zeros"}`}:
+          {`${target || <Skeleton width={30} />} ${wantsClaims ? "Claims" : "Zeros"}`}:
           {formattedDate === null ? <Skeleton width={60} /> : formattedDate}
         </span>
       </Box>
@@ -492,7 +494,7 @@ export default function TradeForm(): JSX.Element {
             "&:disabled": {
               backgroundColor: "transparent",
               border: (theme) => `2px solid ${theme?.colors?.gray}`,
-              color: "gray",
+              color: "borderGray",
               cursor: "default",
             },
           }}
