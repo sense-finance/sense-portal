@@ -358,7 +358,7 @@ export default function TradeForm(): JSX.Element {
                     }),
               }}
             >
-              {date}
+              {isFetchingSeries ? <Skeleton width={60} /> : date}
             </Button>
           );
         })}
