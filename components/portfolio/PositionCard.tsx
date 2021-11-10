@@ -68,7 +68,7 @@ function PositionCardLayout({
         <Flex sx={{ backgroundColor: "#003F7A", ...maturityIndicatorStyles }}>
           <Image sx={{ mr: 1 }} src="/images/icons/clock.svg" />
           <Text sx={{ fontSize: 0, fontWeight: "bold", textTransform: "uppercase", color: "white" }}>
-            {timeTil(now, maturity)} til maturing
+            {timeTil(now, maturity)} till maturity
           </Text>
         </Flex>
       )}

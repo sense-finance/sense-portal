@@ -11,6 +11,7 @@ import { Position } from "@/types/token";
 import Account from "@/types/account";
 import { SWRResponse, URLParam } from "@/types/utils";
 import { ethersToBn } from "@/lib/bignumber";
+import { SENSE_FIXED_PRECISION } from "@/lib/constants";
 
 const TEN_SECONDS_IN_MS = 10 * 1000;
 const ONE_DAY_IN_MS = 60 * 60 * 24 * 1000;
@@ -60,7 +61,8 @@ export function useSwapRate({ target, asset, series, utcDate, enabled }: SwapRat
   );
 
   return {
-    swapRate: response.data ? ethersToBn(response.data, 18) : undefined,
+    // TODO: double-check that this is always the correct precision to use
+    swapRate: response.data ? ethersToBn(response.data, SENSE_FIXED_PRECISION) : undefined,
     isPending: !response.error && !response.data,
     ...response,
   };

@@ -108,13 +108,13 @@ export async function getClaim(
   }
 
   const claim = await getContractByAddressAndAbi(series.claim, "Claim");
-  const [cDecimals, cBalance, rateRes] = await Promise.all([
+  const [cDecimals, cBalance, rateResponse] = await Promise.all([
     claim.decimals(),
     claim.balanceOf(account.address),
     fetch(`/api/v0.1/rates/${targetName}/latest`),
   ]);
   const balance = ethersToBn(cBalance, cDecimals);
-  const rate = await rateRes.json();
+  const rate = await rateResponse.json();
   const apy = rate.earn;
 
   return { kind: "claim", target: tName, maturity: dayjs.unix(series.maturity.toNumber()), balance, apy };
