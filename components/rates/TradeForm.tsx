@@ -103,7 +103,8 @@ const getMaturity = (series: SeriesInitialized): ethers.BigNumber =>
   series?.maturity ?? ethers.BigNumber.from(dayjs().unix());
 
 export default function TradeForm(): JSX.Element {
-  const [isPending, toggleIsPending] = React.useReducer((prevPending) => !prevPending, false);
+  const [isPurchasePending, toggleIsPurchasePending] = React.useReducer((prevPending) => !prevPending, false);
+  const [isApprovalPending, toggleIsApprovalPending] = React.useReducer((prevPending) => !prevPending, false);
   const [selectedSeries, setSelectedSeries] = React.useState(0);
   const [tradeType, setTradeType] = React.useState<TradeType>("long");
   const [targetAmount, setTargetAmount] = React.useState(new BigNumber(0));
@@ -119,7 +120,7 @@ export default function TradeForm(): JSX.Element {
   // const tolerance = "2.00%";
 
   const userAccount = useAccountsStore((state) => state.currentAccount);
-  const { balance: targetBalance, precisionMultiplier } = useBalance(target, userAccount?.address);
+  const { balance: rawTargetBalance, precisionMultiplier } = useBalance(target, userAccount?.address);
   const rawTargetAmount = targetAmount.times(precisionMultiplier);
 
   const { activeSeries, isPending: isFetchingSeries } = useActiveSeries(target);
@@ -166,10 +167,10 @@ export default function TradeForm(): JSX.Element {
       () => targetContract.approve(peripheryContract.address, ethers.constants.MaxUint256),
       `Authorize Sense to spend ${target}.`,
       {
-        pending: toggleIsPending,
+        pending: toggleIsApprovalPending,
         mined: () => {
           mutate(`${target}/allowance/${userAccount?.address}`);
-          toggleIsPending();
+          toggleIsApprovalPending();
         },
         error: (error) => console.log(error),
       }
@@ -194,8 +195,8 @@ export default function TradeForm(): JSX.Element {
         ),
       `Swap ${targetAmount} ${target} for Zeros.`,
       {
-        pending: toggleIsPending,
-        mined: toggleIsPending,
+        pending: toggleIsPurchasePending,
+        mined: toggleIsPurchasePending,
         error: (error) => console.log(error),
       }
     );
@@ -219,8 +220,8 @@ export default function TradeForm(): JSX.Element {
         ),
       `Swap ${targetAmount} ${target} for Claims.`,
       {
-        pending: toggleIsPending,
-        mined: toggleIsPending,
+        pending: toggleIsPurchasePending,
+        mined: toggleIsPurchasePending,
         error: (error) => console.log(error),
       }
     );
@@ -248,14 +249,19 @@ export default function TradeForm(): JSX.Element {
 
   const formCopy = getFormCopy(tradeType, target, apyElement, date);
 
-  const userAllowsTxs = allowance?.gt(0);
-  const [buttonText, buttonHandler] = userAllowsTxs
-    ? [wantsClaims ? "Buy Claims" : "Buy Zeros", wantsClaims ? handleBuyingClaims : handleBuyingZeros]
-    : ["Approve", handleApprove];
+  const connectedWallet = userAccount?.address !== undefined;
+  const approvedTxs = allowance?.gt(0);
+  const enoughBalance =
+    rawTargetBalance && !rawTargetAmount.isZero() && rawTargetBalance.isGreaterThanOrEqualTo(rawTargetAmount);
+  const canBuy = connectedWallet && approvedTxs && enoughBalance && !isPurchasePending;
 
-  const notEnoughBalance = new BigNumber(targetBalance?.toString() ?? 0).isLessThan(rawTargetAmount);
+  const approveButtonDisabled = approvedTxs;
+  const approveButtonText = isApprovalPending ? "Pending..." : `Approve Sense to spend your ${target}`;
 
-  const buttonDisabled = allowance === undefined || isPending || (notEnoughBalance && userAllowsTxs);
+  const buyButtonDisabled = !canBuy;
+  const [buyButtonText, buyButtonHandler] = wantsClaims
+    ? [`Buy Claims with ${target}`, handleBuyingClaims]
+    : [`Buy Zeros with ${target}`, handleBuyingZeros];
 
   return (
     <>
@@ -463,26 +469,22 @@ export default function TradeForm(): JSX.Element {
             <span>Slipagge Tolerance</span>
             <span>{tolerance}</span>
             </Flex> */}
-      <Flex
-        sx={{
-          justifyContent: "center",
-        }}
-      >
+      <Box>
         <Button
-          onClick={buttonHandler}
-          disabled={buttonDisabled}
+          onClick={buyButtonHandler}
+          disabled={buyButtonDisabled}
           sx={{
             display: "inline-flex",
             alignItems: "center",
-            justifyContent: isPending ? "space-between" : "center",
-            // width: "buttonMed",
+            justifyContent: isPurchasePending ? "space-between" : "center",
+            width: "100%",
             mt: 5,
             backgroundColor: "primary",
-            py: 2,
+            py: 3,
             px: 3,
             fontFamily: "body",
             fontWeight: "body",
-            fontSize: 1,
+            fontSize: 2,
             lineHeight: "2rem",
             borderRadius: "small",
             color: "white",
@@ -495,10 +497,42 @@ export default function TradeForm(): JSX.Element {
             },
           }}
         >
-          {isPending ? "Pending..." : buttonText}
-          {isPending && <Spinner size={16} />}
+          {isPurchasePending ? "Pending..." : buyButtonText}
+          {isPurchasePending && <Spinner size={16} />}
         </Button>
-      </Flex>
+        {!approvedTxs && (
+          <Button
+            onClick={handleApprove}
+            disabled={approveButtonDisabled}
+            sx={{
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: isApprovalPending ? "space-between" : "center",
+              width: "100%",
+              mt: 2,
+              backgroundColor: "primary",
+              py: 3,
+              px: 3,
+              fontFamily: "body",
+              fontWeight: "body",
+              fontSize: 2,
+              lineHeight: "2rem",
+              borderRadius: "small",
+              color: "white",
+              "&:hover": { backgroundColor: "darkerPrimary" },
+              "&:disabled": {
+                backgroundColor: "transparent",
+                border: (theme) => `2px solid ${theme?.colors?.gray}`,
+                color: "gray",
+                cursor: "default",
+              },
+            }}
+          >
+            {approveButtonText}
+            {isApprovalPending && <Spinner size={16} />}
+          </Button>
+        )}
+      </Box>
     </>
   );
 }
