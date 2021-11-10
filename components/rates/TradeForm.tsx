@@ -449,7 +449,32 @@ export default function TradeForm(): JSX.Element {
           {rawTargetBalance ? `Balance: ${targetBalance}` : "Connect your wallet."}
         </span>
       </Box>
-      <Box sx={{ mt: 5, position: "relative", width: "100%" }}>
+      <Flex
+        sx={{
+          justifyContent: "center",
+        }}
+      >
+        <span
+          sx={{
+            backgroundColor: "transparent",
+            display: "inline-flex",
+            alignItems: "center",
+            color: "borderGray",
+            py: 2,
+            fontFamily: "body",
+            fontSize: 1,
+          }}
+        >
+          {swapRate ? (
+            `1 ${target} = ${swapRate?.div(precisionMultiplier).toFixed()} ${target} ${
+              wantsClaims ? "claims" : "zeros"
+            }`
+          ) : (
+            <Skeleton width={60} />
+          )}
+        </span>
+      </Flex>
+      <Box sx={{ position: "relative", width: "100%" }}>
         <Input
           id="token-input"
           value={formattedYTAmount}
