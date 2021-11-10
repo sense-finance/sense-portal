@@ -132,7 +132,7 @@ export function getProvider(
   let provider = providerSingletons[currentNetwork];
   if (provider === null) {
     console.log(network);
-    if (network === SupportedNetworks.ETH_LOCALHOST) {
+    if (network === SupportedNetworks.ETH_LOCALHOST || network === SupportedNetworks.ETH_OBSIDIAN) {
       provider = new ethers.providers.JsonRpcProvider(networkToRpc(network));
     } else {
       provider = new ethers.providers.AlchemyProvider(
