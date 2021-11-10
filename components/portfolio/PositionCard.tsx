@@ -124,7 +124,7 @@ export function ClaimCard({ claim }: React.PropsWithChildren<ClaimCardProps>): J
   return (
     <PositionCardLayout title={`${claim.target} Claims`} maturity={claim.maturity}>
       <TokenIcon
-        underlying={getTargetUnderlying(claim.target)}
+        underlying={getTargetUnderlying(claim.target) ?? claim.target}
         protocol={getTickerMetadata(claim.target)?.icon}
         assetType="claims"
       />
