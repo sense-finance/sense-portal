@@ -27,8 +27,6 @@ function DialogTab({ children, position }: DialogTabProps): JSX.Element {
   const account = useAccountsStore((state) => state.currentAccount);
   const { balance } = useBalance(position.target.name, account?.address);
 
-  // console.log(balance, account, position.target.name);
-
   // TODO: Properly read the TokenInput component and see if it handles all
   // edge cases.
   // Update: It behaves weirdly so we should revisit this component in the near
