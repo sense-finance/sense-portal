@@ -233,7 +233,7 @@ export default function TradeForm(): JSX.Element {
         color: "primary",
       }}
     >
-      {formattedDate === null ? <Skeleton width={60} /> : formattedDate}
+      {formattedDate === null ? <Skeleton width={30} /> : formattedDate}
     </span>
   );
 
@@ -243,7 +243,7 @@ export default function TradeForm(): JSX.Element {
         color: "primary",
       }}
     >
-      {apy}%
+      {apy === undefined ? <Skeleton width={30} /> : apy}%
     </span>
   );
 
