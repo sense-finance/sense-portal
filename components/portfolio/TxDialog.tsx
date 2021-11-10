@@ -2,12 +2,10 @@
 import * as React from "react";
 import { Button, Flex, Text, Link, Heading, Box, Label } from "theme-ui";
 import { DialogOverlay, DialogContent } from "@reach/dialog";
-import { Tabs, TabList, Tab, TabPanels, TabPanel } from "@reach/tabs";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import BigNumber from "bignumber.js";
 
 import { fadeIn, slideUp } from "@/lib/keyframes";
-import TokenIcon from "./TokenIcon";
 import { getEtherscanLink } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
 import Icon from "../Icon";
@@ -16,131 +14,28 @@ import useAccountsStore from "@/stores/accounts";
 import { useBalance } from "@/lib/hooks";
 import { Position } from "@/types/token";
 
-type DialogTabProps = {
-  children: React.ReactChild;
-  position: Position;
-};
-
-function DialogTab({ children, position }: DialogTabProps): JSX.Element {
-  const [amount, setAmount] = React.useState(new BigNumber(0.0));
-
-  const account = useAccountsStore((state) => state.currentAccount);
-  const { balance } = useBalance(position.target, account?.address);
-
-  // TODO: Properly read the TokenInput component and see if it handles all
-  // edge cases.
-  // Update: It behaves weirdly so we should revisit this component in the near
-  // future.
-  const handleAmountChange = (newAmount: BigNumber) => setAmount(newAmount);
-
-  return (
-    <Flex
-      sx={{
-        flexDirection: "column",
-        alignItems: "center",
-        pt: 5,
-        px: 6,
-      }}
-    >
-      <TokenIcon token="dai" protocol="comp" scale={10} />
-      <Heading as="h4" variant="microHeading" sx={{ fontSize: 4, mt: 3 }}>
-        cDAI
-      </Heading>
-      <Text sx={{ textAlign: "center", mt: 1, fontSize: 3 }}>
-        Lorem Ipsum is simply dummy text of the printing and typesetting industry.
-      </Text>
-
-      <Label
-        htmlFor="amount-input"
-        sx={{
-          mt: 4,
-          p: 0,
-          fontFamily: "heading",
-          fontWeight: "body",
-        }}
-      >
-        Wallet Balance: {balance}
-      </Label>
-      <Box sx={{ position: "relative", width: "100%" }}>
-        <TokenInput
-          id="amount-input"
-          value={amount}
-          onChange={handleAmountChange}
-          sx={{
-            variant: "noStyle",
-            pl: "1.4rem",
-            pr: "9rem",
-            py: "1.6rem",
-            lineHeight: "4rem",
-            fontFamily: "body",
-            fontSize: 5,
-            border: "0.2rem solid",
-            borderColor: "border",
-            borderRadius: "medium",
-          }}
-        />
-        <span
-          sx={{
-            position: "absolute",
-            display: "inline-flex",
-            alignItems: "center",
-            right: 0,
-            top: 0,
-            bottom: 0,
-            pr: "1.6rem",
-            fontFamily: "body",
-            fontSize: 5,
-          }}
-        >
-          USD
-        </span>
-      </Box>
-      {children}
-      <Text sx={{ display: "inline-flex", alignItems: "center", fontWeight: 3, mt: 5 }}>
-        Contract:
-        <Link
-          href={getEtherscanLink(getNetwork(), "0xAB10A063F", "address")}
-          target="_blank"
-          sx={{
-            whiteSpace: "nowrap",
-            display: "flex",
-            flexDirection: "row",
-            justifyContent: "center",
-            alignItems: "center",
-            color: "primary",
-            pl: 2,
-            flex: 1,
-            textDecoration: "none",
-            "&:hover": {
-              color: "darkerPrimary",
-              backgroundColor: "backgrwhiteound",
-            },
-          }}
-        >
-          0xAB10A063F
-          <Icon name="arrowTopRight" size="1.4rem" sx={{ ml: 1 }} />
-        </Link>
-      </Text>
-    </Flex>
-  );
-}
-
 type TxDialogProps = {
+  title: string;
   isOpen: boolean;
   onDismiss: () => void;
   position: Position;
+  tokenIcon: React.ReactNode;
 };
 
-function TxDialog({ isOpen, onDismiss, position }: TxDialogProps): JSX.Element | null {
+function TxDialog({ isOpen, onDismiss, position, title, tokenIcon }: TxDialogProps): JSX.Element | null {
   const bpi = useBreakpointIndex();
-  const [tabIndex, setTabIndex] = React.useState(0);
 
-  const handleTabsChange = (index: number) => setTabIndex(index);
+  const [amount, setAmount] = React.useState(new BigNumber(0.0));
+  const handleAmountChange = (newAmount: BigNumber) => setAmount(newAmount);
+
+  const account = useAccountsStore((state) => state.currentAccount);
+  const { balance, decimals } = useBalance(position.target, account?.address);
+  console.log(position);
 
   return (
     <DialogOverlay isOpen={isOpen} onDismiss={onDismiss} sx={{ zIndex: 2 }}>
       <DialogContent
-        aria-label={tabIndex === 0 ? "Deposit form" : "Withdraw form"}
+        aria-label="Management Dialog"
         sx={{
           ...(bpi === 0
             ? { variant: "dialog.mobile", animation: `${slideUp} 350ms ease` }
@@ -152,99 +47,122 @@ function TxDialog({ isOpen, onDismiss, position }: TxDialogProps): JSX.Element |
         }}
       >
         <Flex sx={{ flexDirection: "column", alignItems: "center" }}>
-          <Tabs index={tabIndex} onChange={handleTabsChange}>
-            <TabList sx={{ display: "flex", backgroundColor: "#F5FAFF" }}>
-              <Tab
-                sx={{
-                  flex: 1,
-                  border: "none",
-                  height: "9rem",
-                  fontSize: 3,
-                  ...(tabIndex === 0
-                    ? {
-                        backgroundColor: "background",
-                        color: "primary",
-                      }
-                    : {
-                        backgroundColor: "transparent",
-                        color: "text",
-                        "&:hover": {
-                          color: "primary",
-                        },
-                      }),
-                }}
-              >
-                DEPOSIT
-              </Tab>
-              <Tab
-                sx={{
-                  flex: 1,
-                  border: "none",
-                  height: "9rem",
-                  fontSize: 3,
-                  ...(tabIndex === 1
-                    ? {
-                        backgroundColor: "background",
-                        color: "primary",
-                      }
-                    : {
-                        backgroundColor: "transparent",
-                        color: "text",
-                        "&:hover": {
-                          color: "primary",
-                        },
-                      }),
-                }}
-              >
-                WITHDRAW
-              </Tab>
-            </TabList>
+          <Flex
+            sx={{
+              flex: 1,
+              fontSize: 3,
+              py: 5,
+              backgroundColor: "transparent",
+              color: "primary",
+            }}
+          >
+            {title}
+          </Flex>
 
-            <TabPanels>
-              <TabPanel>
-                <DialogTab position={position}>
-                  <Button
-                    sx={{
-                      width: 7,
-                      mt: 5,
-                      backgroundColor: "primary",
-                      py: 3,
-                      px: 3,
-                      fontFamily: "body",
-                      fontSize: 1,
-                      lineHeight: "2rem",
-                      borderRadius: "round",
-                      color: "white",
-                      "&:hover": { backgroundColor: "darkerPrimary" },
-                    }}
-                  >
-                    Approve
-                  </Button>
-                </DialogTab>
-              </TabPanel>
-              <TabPanel>
-                <DialogTab position={position}>
-                  <Button
-                    sx={{
-                      width: 7,
-                      mt: 5,
-                      backgroundColor: "primary",
-                      py: 3,
-                      px: 3,
-                      fontFamily: "body",
-                      fontSize: 1,
-                      lineHeight: "2rem",
-                      borderRadius: "round",
-                      color: "white",
-                      "&:hover": { backgroundColor: "darkerPrimary" },
-                    }}
-                  >
-                    Approve
-                  </Button>
-                </DialogTab>
-              </TabPanel>
-            </TabPanels>
-          </Tabs>
+          <Flex
+            sx={{
+              flexDirection: "column",
+              alignItems: "center",
+              pt: 5,
+              px: 6,
+            }}
+          >
+            {tokenIcon}
+            <Heading as="h4" variant="microHeading" sx={{ fontSize: 4, mt: 3 }}>
+              cDAI
+            </Heading>
+            <Text sx={{ textAlign: "center", mt: 1, fontSize: 3 }}>
+              Lorem Ipsum is simply dummy text of the printing and typesetting industry.
+            </Text>
+
+            <Label
+              htmlFor="amount-input"
+              sx={{
+                mt: 4,
+                p: 0,
+                fontFamily: "heading",
+                fontWeight: "body",
+              }}
+            >
+              Wallet Balance: {balance?.toFixed()}
+            </Label>
+            <Box sx={{ position: "relative", width: "100%" }}>
+              <TokenInput
+                id="amount-input"
+                value={amount}
+                onChange={handleAmountChange}
+                sx={{
+                  variant: "noStyle",
+                  pl: "1.4rem",
+                  pr: "9rem",
+                  py: "1.6rem",
+                  lineHeight: "4rem",
+                  fontFamily: "body",
+                  fontSize: 5,
+                  border: "0.2rem solid",
+                  borderColor: "border",
+                  borderRadius: "medium",
+                }}
+              />
+              <span
+                sx={{
+                  position: "absolute",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  right: 0,
+                  top: 0,
+                  bottom: 0,
+                  pr: "1.6rem",
+                  fontFamily: "body",
+                  fontSize: 5,
+                }}
+              >
+                USD
+              </span>
+            </Box>
+            <Button
+              sx={{
+                width: 7,
+                mt: 5,
+                backgroundColor: "primary",
+                py: 3,
+                px: 3,
+                fontFamily: "body",
+                fontSize: 1,
+                lineHeight: "2rem",
+                borderRadius: "round",
+                color: "white",
+                "&:hover": { backgroundColor: "darkerPrimary" },
+              }}
+            >
+              Approve
+            </Button>
+            <Text sx={{ display: "inline-flex", alignItems: "center", fontWeight: 3, mt: 5 }}>
+              Contract:
+              <Link
+                href={getEtherscanLink(getNetwork(), "0xAB10A063F", "address")}
+                target="_blank"
+                sx={{
+                  whiteSpace: "nowrap",
+                  display: "flex",
+                  flexDirection: "row",
+                  justifyContent: "center",
+                  alignItems: "center",
+                  color: "primary",
+                  pl: 2,
+                  flex: 1,
+                  textDecoration: "none",
+                  "&:hover": {
+                    color: "darkerPrimary",
+                    backgroundColor: "backgrwhiteound",
+                  },
+                }}
+              >
+                0xAB10A063F
+                <Icon name="arrowTopRight" size="1.4rem" sx={{ ml: 1 }} />
+              </Link>
+            </Text>
+          </Flex>
         </Flex>
       </DialogContent>
     </DialogOverlay>
