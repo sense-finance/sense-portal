@@ -27,6 +27,7 @@ const ABI_FALLBACKS = {
 
 export async function findAbi(name: string, tag?: string): Promise<ethers.ContractInterface> {
   const network = getNetwork();
+  const tagWithDefault = tag ?? (await import("./localhost/cache.json").then((module) => module.default)).tag;
   async function _findAbi(_name: string, _tag?: string): Promise<ethers.ContractInterface> {
     // if there's a tag, first look in the tag's deployment folder
     if (_tag) {
@@ -47,13 +48,13 @@ export async function findAbi(name: string, tag?: string): Promise<ethers.Contra
   }
 
   try {
-    return await _findAbi(name, tag);
+    return await _findAbi(name, tagWithDefault);
   } catch (_) {
     // if we couldn't find the name, see if a fallback has been defined
     const fallbackName = ABI_FALLBACKS[name];
     // if there is one, search for it in the same way
     if (fallbackName) {
-      return await _findAbi(fallbackName, tag);
+      return await _findAbi(fallbackName, tagWithDefault);
     } else {
       // if not, there's nothing else we can do here
       throw new Error(`Failed to find abi for ${name} on network ${network}`);

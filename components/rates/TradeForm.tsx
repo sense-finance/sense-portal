@@ -111,7 +111,7 @@ export default function TradeForm(): JSX.Element {
   const router = useRouter();
   const ticker = router.query.ticker;
   const network = router.query?.network ?? SupportedNetworks.ETH_MAINNET;
-  const { rate } = useRate(ticker, `${network}`);
+  const { rate } = useRate(ticker?.toString(), `${network}`);
 
   const target = rate?.ticker ?? "";
   const apy = round(rate?.earn ?? 0, 2);
@@ -119,8 +119,7 @@ export default function TradeForm(): JSX.Element {
   // const tolerance = "2.00%";
 
   const userAccount = useAccountsStore((state) => state.currentAccount);
-  const { balance: targetBalance, precisionMultiplier } = useBalance(target, userAccount?.address);
-  const rawTargetAmount = targetAmount.times(precisionMultiplier);
+  const { balance: targetBalance, decimals: targetDecimals } = useBalance(target, userAccount?.address);
 
   const { activeSeries, isPending: isFetchingSeries } = useActiveSeries(target);
   const series = activeSeries[selectedSeries];
@@ -136,7 +135,7 @@ export default function TradeForm(): JSX.Element {
     enabled: !isFetchingSeries,
   });
 
-  const yieldTokenAmount = swapRate?.times(targetAmount).div(precisionMultiplier);
+  const yieldTokenAmount = swapRate?.times(targetAmount);
   const formattedYTAmount =
     yieldTokenAmount && !yieldTokenAmount.isZero() ? yieldTokenAmount.toString() : "0.0";
 
@@ -189,7 +188,7 @@ export default function TradeForm(): JSX.Element {
         peripheryContract.swapTargetForZeros(
           adapter.address,
           maturity,
-          bnToEthers(rawTargetAmount),
+          bnToEthers(targetAmount, targetDecimals),
           minAccepted
         ),
       `Swap ${targetAmount} ${target} for Zeros.`,
@@ -214,7 +213,7 @@ export default function TradeForm(): JSX.Element {
         peripheryContract.swapTargetForClaims(
           adapter.address,
           maturity,
-          bnToEthers(rawTargetAmount),
+          bnToEthers(targetAmount, targetDecimals),
           minAccepted
         ),
       `Swap ${targetAmount} ${target} for Claims.`,
@@ -253,7 +252,7 @@ export default function TradeForm(): JSX.Element {
     ? [wantsClaims ? "Buy Claims" : "Buy Zeros", wantsClaims ? handleBuyingClaims : handleBuyingZeros]
     : ["Approve", handleApprove];
 
-  const notEnoughBalance = new BigNumber(targetBalance?.toString() ?? 0).isLessThan(rawTargetAmount);
+  const notEnoughBalance = new BigNumber(targetBalance?.toString() ?? 0).isLessThan(targetAmount);
 
   const buttonDisabled = allowance === undefined || isPending || (notEnoughBalance && userAllowsTxs);
 

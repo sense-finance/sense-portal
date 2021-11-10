@@ -7,14 +7,14 @@ import { useBreakpointIndex } from "@theme-ui/match-media";
 import BigNumber from "bignumber.js";
 
 import { fadeIn, slideUp } from "@/lib/keyframes";
-import Symbol from "./Symbol";
+import TokenIcon from "./TokenIcon";
 import { getEtherscanLink } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
 import Icon from "../Icon";
 import TokenInput from "../TokenInput";
-import { Position } from "@/types/token";
 import useAccountsStore from "@/stores/accounts";
 import { useBalance } from "@/lib/hooks";
+import { Position } from "@/types/token";
 
 type DialogTabProps = {
   children: React.ReactChild;
@@ -25,9 +25,7 @@ function DialogTab({ children, position }: DialogTabProps): JSX.Element {
   const [amount, setAmount] = React.useState(new BigNumber(0.0));
 
   const account = useAccountsStore((state) => state.currentAccount);
-  const { balance } = useBalance(position.target.name, account?.address);
-
-  console.log(balance, account, position.target.name);
+  const { balance } = useBalance(position.target, account?.address);
 
   // TODO: Properly read the TokenInput component and see if it handles all
   // edge cases.
@@ -44,7 +42,7 @@ function DialogTab({ children, position }: DialogTabProps): JSX.Element {
         px: 6,
       }}
     >
-      <Symbol symbol="cDai" underlying="dai" protocol="comp" scale={10} />
+      <TokenIcon token="dai" protocol="comp" scale={10} />
       <Heading as="h4" variant="microHeading" sx={{ fontSize: 4, mt: 3 }}>
         cDAI
       </Heading>
