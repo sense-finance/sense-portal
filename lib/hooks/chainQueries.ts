@@ -9,7 +9,7 @@ import { SeriesInitialized } from "@/types/series";
 import Rate from "@/types/rate";
 import { Position } from "@/types/token";
 import Account from "@/types/account";
-import { SWRResponse, URLParam } from "@/types/utils";
+import { SWRResponse } from "@/types/utils";
 import { ethersToBn } from "@/lib/bignumber";
 import { SENSE_FIXED_PRECISION } from "@/lib/constants";
 
@@ -22,7 +22,6 @@ type BalanceTuple = [ethers.BigNumber, ethers.BigNumber];
 interface BalanceResponse extends SWRResponse<BalanceTuple> {
   balance?: BigNumber;
   decimals?: BigNumber;
-  isPending: boolean;
 }
 
 export function useBalance(token: string, user?: string): BalanceResponse {
@@ -41,7 +40,7 @@ export function useBalance(token: string, user?: string): BalanceResponse {
 }
 
 type SwapRateParams = {
-  target: URLParam;
+  target: string;
   asset: "claims" | "zeros";
   series: SeriesInitialized;
   utcDate: BigNumber;
@@ -50,7 +49,6 @@ type SwapRateParams = {
 
 interface SwapRateResponse extends SWRResponse<ethers.BigNumber> {
   swapRate: BigNumber | undefined;
-  isPending: boolean;
 }
 
 export function useSwapRate({ target, asset, series, utcDate, enabled }: SwapRateParams): SwapRateResponse {
@@ -70,12 +68,11 @@ export function useSwapRate({ target, asset, series, utcDate, enabled }: SwapRat
 
 interface ActiveSeriesResponse extends SWRResponse<SeriesInitialized[]> {
   activeSeries: SeriesInitialized[];
-  isPending: boolean;
 }
 
 export function useActiveSeries(target?: string): ActiveSeriesResponse {
   const key = target ? `${target}/series` : `series`;
-  const response = useSWR<SeriesInitialized[]>(key, () => chainApi.getSeries(target?.toString()), {
+  const response = useSWR<SeriesInitialized[]>(key, () => chainApi.getSeries(target), {
     refreshInterval: ONE_DAY_IN_MS,
   });
 
@@ -88,10 +85,9 @@ export function useActiveSeries(target?: string): ActiveSeriesResponse {
 
 interface RateRequestResponse extends SWRResponse<Rate> {
   rate?: Rate;
-  isPending: boolean;
 }
 
-export function useRate(target: URLParam, network: string): RateRequestResponse {
+export function useRate(target: string | undefined, network: string): RateRequestResponse {
   const response = useSWR<Rate>(
     target
       ? stringifyUrl({
@@ -111,7 +107,6 @@ export function useRate(target: URLParam, network: string): RateRequestResponse 
 
 interface PositionsResponse extends SWRResponse<Position[]> {
   positions: Position[];
-  isPending: boolean;
 }
 
 export function usePositions(account?: Account, target?: string): PositionsResponse {
