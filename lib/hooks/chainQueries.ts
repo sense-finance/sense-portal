@@ -18,13 +18,15 @@ const TICKER_REFRESH_RATE_MS = 1000;
 
 type BalanceTuple = [ethers.BigNumber, ethers.BigNumber];
 
-type BalanceResponse = {
-  balance: BigNumber | undefined;
-} & SWRResponse<BalanceTuple>;
+interface BalanceResponse extends SWRResponse<BalanceTuple> {
+  balance?: BigNumber;
+  decimals?: BigNumber;
+  isPending: boolean;
+}
 
-export function useBalance(token: URLParam, user?: string): BalanceResponse {
+export function useBalance(token: string, user?: string): BalanceResponse {
   const response = useSWR<BalanceTuple>(user ? `${token}/balance/${user}` : null, () =>
-    chainApi.getBalance(token.toString(), user)
+    chainApi.getBalance(token, user)
   );
 
   const [balance, decimals] = response.data ?? [];
@@ -45,9 +47,10 @@ type SwapRateParams = {
   enabled: boolean;
 };
 
-type SwapRateResponse = {
+interface SwapRateResponse extends SWRResponse<ethers.BigNumber> {
   swapRate: BigNumber | undefined;
-} & SWRResponse<ethers.BigNumber>;
+  isPending: boolean;
+}
 
 export function useSwapRate({ target, asset, series, utcDate, enabled }: SwapRateParams): SwapRateResponse {
   const response = useSWR<ethers.BigNumber>(
@@ -63,11 +66,12 @@ export function useSwapRate({ target, asset, series, utcDate, enabled }: SwapRat
   };
 }
 
-type ActiveSeriesResponse = {
+interface ActiveSeriesResponse extends SWRResponse<SeriesInitialized[]> {
   activeSeries: SeriesInitialized[];
-} & SWRResponse<SeriesInitialized[]>;
+  isPending: boolean;
+}
 
-export function useActiveSeries(target?: URLParam): ActiveSeriesResponse {
+export function useActiveSeries(target?: string): ActiveSeriesResponse {
   const key = target ? `${target}/series` : `series`;
   const response = useSWR<SeriesInitialized[]>(key, () => chainApi.getSeries(target?.toString()), {
     refreshInterval: ONE_DAY_IN_MS,
@@ -80,9 +84,10 @@ export function useActiveSeries(target?: URLParam): ActiveSeriesResponse {
   };
 }
 
-type RateRequestResponse = {
+interface RateRequestResponse extends SWRResponse<Rate> {
   rate?: Rate;
-} & SWRResponse<Rate>;
+  isPending: boolean;
+}
 
 export function useRate(target: URLParam, network: string): RateRequestResponse {
   const response = useSWR<Rate>(
@@ -102,9 +107,10 @@ export function useRate(target: URLParam, network: string): RateRequestResponse 
   };
 }
 
-type PositionsResponse = {
-  positions?: Position[];
-} & SWRResponse<Position[]>;
+interface PositionsResponse extends SWRResponse<Position[]> {
+  positions: Position[];
+  isPending: boolean;
+}
 
 export function usePositions(account?: Account, target?: string): PositionsResponse {
   const key = target ? `${target}/series/positions` : `series/positions`;

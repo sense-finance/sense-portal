@@ -4,7 +4,7 @@ import Image from "next/image";
 
 type ZerosOrClaims = "zeros" | "claims";
 interface TokenIconProps {
-  underlying: string;
+  token: string;
   protocol?: string;
   assetType?: ZerosOrClaims;
 
@@ -18,7 +18,7 @@ interface TokenIconProps {
 }
 
 export default function TokenIcon({
-  underlying,
+  token,
   assetType,
   protocol,
   scale = 6.7,
@@ -57,7 +57,7 @@ export default function TokenIcon({
             zIndex: 1,
           }}
         >
-          <Image src={`/images/tokens/${underlying}.svg`} width={10 * scale} height={10 * scale} {...props} />
+          <Image src={`/images/tokens/${token}.svg`} width={10 * scale} height={10 * scale} {...props} />
         </div>
 
         {assetType && (
