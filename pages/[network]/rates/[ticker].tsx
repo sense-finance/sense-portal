@@ -39,7 +39,7 @@ export default function Asset(): JSX.Element | null {
   const network = router.query?.network ?? SupportedNetworks.ETH_MAINNET;
   const { positions } = usePositions(account, ticker?.toString());
 
-  const { rate: latestRate } = useRate(ticker, `${network}`);
+  const { rate: latestRate } = useRate(ticker?.toString(), `${network}`);
 
   const { data: lastMonthDaily } = useSwr<Timeseries | { error: unknown }>(
     ticker
