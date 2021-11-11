@@ -1,8 +1,8 @@
 import invariant from "tiny-invariant";
-import { ethers } from "ethers";
 
-import { SupportedNetworks, ETHERSCAN_PREFIXES } from "./constants";
-import tickerTitles from "./meta/tickerTitles";
+import { SupportedNetworks, ETHERSCAN_PREFIXES } from "@/lib/constants";
+import tickerMeta, { TickerMetadata } from "@/lib/meta/ticker";
+import { dayjs } from "@/lib/dayjs";
 
 export function formatAddress(address: string): string {
   return address.slice(0, 7) + "..." + address.slice(-4);
@@ -118,6 +118,32 @@ export function resolutionToMins(resolution: string): number {
 }
 
 /**
+ * Given two times, returning a formatted string representing the time remaining
+ * until timeFrom reaches timeTo.
+ *
+ * @param timeFrom
+ * @param timeTo
+ * @return A string with the format [month]M [days]D [hours]H
+ */
+export function timeTil(timeFrom: dayjs.Dayjs, timeTo: dayjs.Dayjs): string {
+  let remaining = timeFrom;
+  const mDiff = timeTo.diff(remaining, "M");
+  const mStr = mDiff > 0 ? `${mDiff}M ` : "";
+
+  remaining = remaining.add(mDiff, "month");
+
+  const dDiff = timeTo.diff(remaining, "d");
+  const dStr = dDiff > 0 ? `${dDiff}D ` : "";
+
+  remaining = remaining.add(dDiff, "day");
+
+  const hDiff = timeTo.diff(remaining, "h");
+  const hStr = hDiff > 0 ? `${hDiff}H ` : "";
+
+  return `${mStr}${dStr}${hStr}`;
+}
+
+/**
  * Given lower and upper bounds, return a random number within the interval.
  * @param min - The inclusive lower bound.
  * @param max - The exclusive upper bound.
@@ -150,13 +176,22 @@ export function range(start: number, end?: number, step = 1): number[] {
   return output;
 }
 
-export function getTickerTitle(ticker: string): string {
-  for (const { exp, title } of tickerTitles) {
+export function getTickerMetadata(ticker: string): TickerMetadata | undefined {
+  for (const meta of tickerMeta) {
+    const { exp, ...rest } = meta;
     if (exp.test(ticker)) {
-      return title;
+      return meta;
     }
   }
-  return "";
+}
+
+export function getTargetUnderlying(target: string): string | undefined {
+  for (const { exp } of tickerMeta) {
+    const match = exp.exec(target);
+    if (match && match.length > 0) {
+      return match[1];
+    }
+  }
 }
 
 export function moneyStr(value?: number | bigint, decimals = 2): string {

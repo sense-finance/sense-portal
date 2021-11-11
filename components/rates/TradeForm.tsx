@@ -112,7 +112,7 @@ export default function TradeForm(): JSX.Element {
   const router = useRouter();
   const ticker = router.query.ticker;
   const network = router.query?.network ?? SupportedNetworks.ETH_MAINNET;
-  const { rate } = useRate(ticker, `${network}`);
+  const { rate } = useRate(ticker?.toString(), `${network}`);
 
   const target = rate?.ticker ?? "";
   const apy = round(rate?.earn ?? 0, 2);
@@ -120,9 +120,7 @@ export default function TradeForm(): JSX.Element {
   // const tolerance = "2.00%";
 
   const userAccount = useAccountsStore((state) => state.currentAccount);
-  const { balance: rawTargetBalance, precisionMultiplier } = useBalance(target, userAccount?.address);
-  const targetBalance = rawTargetBalance ? rawTargetBalance.dividedBy(precisionMultiplier).toFixed() : "0.0";
-  const rawTargetAmount = targetAmount.times(precisionMultiplier);
+  const { balance: targetBalance, decimals: targetDecimals } = useBalance(target, userAccount?.address);
 
   const { activeSeries, isPending: isFetchingSeries } = useActiveSeries(target);
   const series = activeSeries[selectedSeries];
@@ -138,7 +136,7 @@ export default function TradeForm(): JSX.Element {
     enabled: !isFetchingSeries,
   });
 
-  const yieldTokenAmount = swapRate?.times(targetAmount).div(precisionMultiplier);
+  const yieldTokenAmount = swapRate?.times(targetAmount);
   const formattedYTAmount =
     yieldTokenAmount && !yieldTokenAmount.isZero() ? yieldTokenAmount.toString() : "0.0";
 
@@ -191,7 +189,7 @@ export default function TradeForm(): JSX.Element {
         peripheryContract.swapTargetForZeros(
           adapter.address,
           maturity,
-          bnToEthers(rawTargetAmount),
+          bnToEthers(targetAmount, targetDecimals),
           minAccepted
         ),
       `Swap ${targetAmount} ${target} for Zeros.`,
@@ -216,7 +214,7 @@ export default function TradeForm(): JSX.Element {
         peripheryContract.swapTargetForClaims(
           adapter.address,
           maturity,
-          bnToEthers(rawTargetAmount),
+          bnToEthers(targetAmount, targetDecimals),
           minAccepted
         ),
       `Swap ${targetAmount} ${target} for Claims.`,
@@ -253,7 +251,7 @@ export default function TradeForm(): JSX.Element {
   const isWalletConnected = !!userAccount;
   const showApprovalButton = allowance?.gt(0) || !isWalletConnected;
   const enoughBalance =
-    rawTargetBalance && !rawTargetAmount.isZero() && rawTargetBalance.isGreaterThanOrEqualTo(rawTargetAmount);
+    targetBalance && !targetAmount.isZero() && targetBalance.isGreaterThanOrEqualTo(targetAmount);
   const canBuy = isWalletConnected && showApprovalButton && enoughBalance && !isPurchasePending;
 
   const approveButtonDisabled = showApprovalButton;
@@ -265,7 +263,7 @@ export default function TradeForm(): JSX.Element {
   const defaultBuyButtonText = `Buy ${wantsClaims ? "Claims" : "Zeros"} with ${target}`;
   const balanceAwareBuyButtonText = !enoughBalance ? `Not enough ${target} balance` : defaultBuyButtonText;
 
-  const zeroAmountButtonText = rawTargetAmount.isZero()
+  const zeroAmountButtonText = targetAmount.isZero()
     ? `Select a ${target} amount`
     : balanceAwareBuyButtonText;
 
@@ -441,7 +439,7 @@ export default function TradeForm(): JSX.Element {
             fontSize: 1,
           }}
         >
-          {rawTargetBalance ? `Balance: ${targetBalance}` : "Connect your wallet."}
+          {targetBalance ? `Balance: ${targetBalance.toFixed()}` : "Connect your wallet."}
         </span>
       </Box>
       <Flex
@@ -460,9 +458,7 @@ export default function TradeForm(): JSX.Element {
           }}
         >
           {swapRate ? (
-            `1 ${target} = ${swapRate?.div(precisionMultiplier).toFixed()} ${target} ${
-              wantsClaims ? "claims" : "zeros"
-            }`
+            `1 ${target} = ${swapRate.toFixed()} ${target} ${wantsClaims ? "claims" : "zeros"}`
           ) : (
             <Skeleton width={60} />
           )}

@@ -45,3 +45,4 @@ export const timeframes: readonly {
 ] as const;
 
 export const FALLBACK_DECIMALS = 18;
+export const SENSE_FIXED_PRECISION = 18;

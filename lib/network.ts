@@ -2,7 +2,7 @@ import { ethers } from "ethers";
 
 import useAccountsStore from "@/stores/accounts";
 import { SupportedNetworks, DEFAULT_NETWORK } from "./constants";
-import { resolveAddressAndAbi } from "./chaindata/contracts";
+import { resolveAddressAndAbi, findAbi } from "./chaindata/contracts";
 import invariant from "tiny-invariant";
 
 export function networkToRpc(
@@ -145,6 +145,29 @@ export function getProvider(
   }
 
   return provider;
+}
+
+/**
+ * Returns an ethers contract instance.
+ * @param address - The address of the contract. An address and abi must exist in `chaindata/` for the current network.
+ * @param tryConnected - Should we try to connect a wallet signer to the contract
+ * (a wallet must be connected, otherwise this will throw). Defaults to false.
+ */
+export async function getContractByAddressAndAbi(
+  address: string,
+  abiName: string,
+  tryConnected = false
+): Promise<ethers.Contract> {
+  const abi = await findAbi(abiName);
+
+  if (tryConnected) {
+    const { signer } = useAccountsStore.getState();
+    invariant(signer, "Failed to get a connected contract, no wallet signer was found");
+    return new ethers.Contract(address, abi, signer);
+  } else {
+    const provider = getProvider(getNetwork());
+    return new ethers.Contract(address, abi, provider);
+  }
 }
 
 /**

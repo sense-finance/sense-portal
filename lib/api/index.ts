@@ -1,1 +1,1 @@
-export { default as chainApi } from "./chain";
+export * as chainApi from "./chain";
