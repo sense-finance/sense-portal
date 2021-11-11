@@ -250,13 +250,13 @@ export default function TradeForm(): JSX.Element {
 
   const formCopy = getFormCopy(tradeType, target, apyElement, date);
 
-  const connectedWallet = userAccount?.address !== undefined;
-  const approvedTxs = allowance?.gt(0) || !connectedWallet;
+  const isWalletConnected = !!userAccount;
+  const showApprovalButton = allowance?.gt(0) || !isWalletConnected;
   const enoughBalance =
     rawTargetBalance && !rawTargetAmount.isZero() && rawTargetBalance.isGreaterThanOrEqualTo(rawTargetAmount);
-  const canBuy = connectedWallet && approvedTxs && enoughBalance && !isPurchasePending;
+  const canBuy = isWalletConnected && showApprovalButton && enoughBalance && !isPurchasePending;
 
-  const approveButtonDisabled = approvedTxs;
+  const approveButtonDisabled = showApprovalButton;
   const approveButtonText = isApprovalPending ? "Pending..." : `Approve Sense to spend your ${target}`;
 
   const buyButtonDisabled = !canBuy;
@@ -269,7 +269,7 @@ export default function TradeForm(): JSX.Element {
     ? `Select a ${target} amount`
     : balanceAwareBuyButtonText;
 
-  const buyButtonText = !connectedWallet
+  const buyButtonText = !isWalletConnected
     ? `Connect your wallet to buy ${wantsClaims ? "Claims" : "Zeros"}`
     : zeroAmountButtonText;
 
@@ -548,7 +548,7 @@ export default function TradeForm(): JSX.Element {
           {isPurchasePending ? "Pending..." : buyButtonText}
           {isPurchasePending && <Spinner size={16} />}
         </Button>
-        {!approvedTxs && (
+        {!showApprovalButton && (
           <Button
             onClick={handleApprove}
             disabled={approveButtonDisabled}
