@@ -506,7 +506,7 @@ export default function TradeForm(): JSX.Element {
             fontSize: 3,
           }}
         >
-          {`${target || <Skeleton width={30} />} ${wantsClaims ? "Claims" : "Zeros"}`}:
+          {target || <Skeleton width={30} />} {`${wantsClaims ? "Claims" : "Zeros"}`}:
           {formattedDate === null ? <Skeleton width={60} /> : formattedDate}
         </span>
       </Box>
