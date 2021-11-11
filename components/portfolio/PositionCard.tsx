@@ -109,8 +109,8 @@ export function ZeroCard({ zero }: React.PropsWithChildren<ZeroCardProps>): JSX.
         assetType="zeros"
       />
 
-      <CardRow title="Implied Rate" value={`${zero.impliedRate.toFixed(2)}%`}></CardRow>
-      <CardRow title="Maturity" value={zero.maturity.format("MMM Do YYYY")}></CardRow>
+      <CardRow title="Implied Rate" value={`${zero.impliedRate.toFixed(2)}%`} />
+      <CardRow title="Maturity" value={zero.maturity.format("MMM Do YYYY")} />
 
       <Flex sx={{ pt: 3, justifyContent: "space-between", alignItems: "center", marginTop: "3.2rem" }}>
         <Text sx={{ fontSize: 1 }}>Balance</Text>
@@ -129,8 +129,8 @@ export function ClaimCard({ claim }: React.PropsWithChildren<ClaimCardProps>): J
         assetType="claims"
       />
 
-      {claim.apy ? <CardRow title="Current APY" value={`${claim.apy.toFixed(2)}%`}></CardRow> : null}
-      <CardRow title="Maturity" value={claim.maturity.format("MMM Do YYYY")}></CardRow>
+      {claim.apy ? <CardRow title="Current APY" value={`${claim.apy.toFixed(2)}%`} /> : null}
+      <CardRow title="Maturity" value={claim.maturity.format("MMM Do YYYY")} />
 
       <Flex sx={{ pt: 3, justifyContent: "space-between", alignItems: "center", marginTop: "3.2rem" }}>
         <Text sx={{ fontSize: 1 }}>Balance</Text>
@@ -140,10 +140,10 @@ export function ClaimCard({ claim }: React.PropsWithChildren<ClaimCardProps>): J
   );
 }
 
-export function PositionCard({ position, ...rest }: PositionCardProps) {
+export function PositionCard({ position, ...props }: PositionCardProps): JSX.Element {
   return position.kind === "zero" ? (
-    <ZeroCard zero={position} {...rest}></ZeroCard>
+    <ZeroCard zero={position} {...props} />
   ) : (
-    <ClaimCard claim={position} {...rest}></ClaimCard>
+    <ClaimCard claim={position} {...props} />
   );
 }
