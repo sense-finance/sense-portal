@@ -103,7 +103,8 @@ const getMaturity = (series: SeriesInitialized): ethers.BigNumber =>
   series?.maturity ?? ethers.BigNumber.from(dayjs().unix());
 
 export default function TradeForm(): JSX.Element {
-  const [isPending, toggleIsPending] = React.useReducer((prevPending) => !prevPending, false);
+  const [isPurchasePending, toggleIsPurchasePending] = React.useReducer((prevPending) => !prevPending, false);
+  const [isApprovalPending, toggleIsApprovalPending] = React.useReducer((prevPending) => !prevPending, false);
   const [selectedSeries, setSelectedSeries] = React.useState(0);
   const [tradeType, setTradeType] = React.useState<TradeType>("long");
   const [targetAmount, setTargetAmount] = React.useState(new BigNumber(0));
@@ -165,10 +166,10 @@ export default function TradeForm(): JSX.Element {
       () => targetContract.approve(peripheryContract.address, ethers.constants.MaxUint256),
       `Authorize Sense to spend ${target}.`,
       {
-        pending: toggleIsPending,
+        pending: toggleIsApprovalPending,
         mined: () => {
           mutate(`${target}/allowance/${userAccount?.address}`);
-          toggleIsPending();
+          toggleIsApprovalPending();
         },
         error: (error) => console.log(error),
       }
@@ -193,8 +194,8 @@ export default function TradeForm(): JSX.Element {
         ),
       `Swap ${targetAmount} ${target} for Zeros.`,
       {
-        pending: toggleIsPending,
-        mined: toggleIsPending,
+        pending: toggleIsPurchasePending,
+        mined: toggleIsPurchasePending,
         error: (error) => console.log(error),
       }
     );
@@ -218,8 +219,8 @@ export default function TradeForm(): JSX.Element {
         ),
       `Swap ${targetAmount} ${target} for Claims.`,
       {
-        pending: toggleIsPending,
-        mined: toggleIsPending,
+        pending: toggleIsPurchasePending,
+        mined: toggleIsPurchasePending,
         error: (error) => console.log(error),
       }
     );
@@ -231,7 +232,7 @@ export default function TradeForm(): JSX.Element {
         color: "primary",
       }}
     >
-      {formattedDate === null ? <Skeleton width={60} /> : formattedDate}
+      {formattedDate === null ? <Skeleton width={30} /> : formattedDate}
     </span>
   );
 
@@ -241,20 +242,34 @@ export default function TradeForm(): JSX.Element {
         color: "primary",
       }}
     >
-      {apy}%
+      {apy === undefined ? <Skeleton width={30} /> : apy}%
     </span>
   );
 
   const formCopy = getFormCopy(tradeType, target, apyElement, date);
 
-  const userAllowsTxs = allowance?.gt(0);
-  const [buttonText, buttonHandler] = userAllowsTxs
-    ? [wantsClaims ? "Buy Claims" : "Buy Zeros", wantsClaims ? handleBuyingClaims : handleBuyingZeros]
-    : ["Approve", handleApprove];
+  const isWalletConnected = !!userAccount;
+  const showApprovalButton = allowance?.gt(0) || !isWalletConnected;
+  const enoughBalance =
+    targetBalance && !targetAmount.isZero() && targetBalance.isGreaterThanOrEqualTo(targetAmount);
+  const canBuy = isWalletConnected && showApprovalButton && enoughBalance && !isPurchasePending;
 
-  const notEnoughBalance = new BigNumber(targetBalance?.toString() ?? 0).isLessThan(targetAmount);
+  const approveButtonDisabled = showApprovalButton;
+  const approveButtonText = isApprovalPending ? "Pending..." : `Approve Sense to spend your ${target}`;
 
-  const buttonDisabled = allowance === undefined || isPending || (notEnoughBalance && userAllowsTxs);
+  const buyButtonDisabled = !canBuy;
+  const buyButtonHandler = wantsClaims ? handleBuyingClaims : handleBuyingZeros;
+
+  const defaultBuyButtonText = `Buy ${wantsClaims ? "Claims" : "Zeros"} with ${target}`;
+  const balanceAwareBuyButtonText = !enoughBalance ? `Not enough ${target} balance` : defaultBuyButtonText;
+
+  const zeroAmountButtonText = targetAmount.isZero()
+    ? `Select a ${target} amount`
+    : balanceAwareBuyButtonText;
+
+  const buyButtonText = !isWalletConnected
+    ? `Connect your wallet to buy ${wantsClaims ? "Claims" : "Zeros"}`
+    : zeroAmountButtonText;
 
   return (
     <>
@@ -290,7 +305,6 @@ export default function TradeForm(): JSX.Element {
           borderColor: "borderGray",
           borderRadius: "small",
           mt: 5,
-          backgroundColor: "transparent",
           justifyContent: "space-between",
         }}
       >
@@ -331,7 +345,6 @@ export default function TradeForm(): JSX.Element {
                 fontSize: 2,
                 "&:disabled": {
                   color: "#B2B4BF",
-                  backgroundColor: "transparent",
                   "&:hover": {},
                 },
                 ...(i === selectedSeries
@@ -351,7 +364,7 @@ export default function TradeForm(): JSX.Element {
                     }),
               }}
             >
-              {date}
+              {isFetchingSeries ? <Skeleton width={60} /> : date}
             </Button>
           );
         })}
@@ -362,7 +375,6 @@ export default function TradeForm(): JSX.Element {
           borderColor: "borderGray",
           borderRadius: "small",
           mt: 5,
-          backgroundColor: "transparent",
           justifyContent: "space-between",
         }}
       >
@@ -385,7 +397,8 @@ export default function TradeForm(): JSX.Element {
             backgroundColor: "white",
             pl: 4,
             pr: "9rem",
-            py: 3,
+            pt: 3,
+            pb: 5,
             fontFamily: "body",
             color: "#B2B4BF",
             fontSize: 3,
@@ -396,7 +409,6 @@ export default function TradeForm(): JSX.Element {
         />
         <span
           sx={{
-            backgroundColor: "transparent",
             position: "absolute",
             display: "inline-flex",
             alignItems: "center",
@@ -404,20 +416,60 @@ export default function TradeForm(): JSX.Element {
             top: 0,
             bottom: 0,
             pr: 4,
+            pt: 3,
+            pb: 5,
             fontFamily: "body",
             fontSize: 3,
           }}
         >
-          {target}
+          {target || <Skeleton width={30} />}
+        </span>
+        <span
+          sx={{
+            position: "absolute",
+            display: "inline-flex",
+            alignItems: "center",
+            color: "borderGray",
+            left: 0,
+            bottom: 0,
+            pr: 4,
+            pb: 2,
+            pl: 4,
+            fontFamily: "body",
+            fontSize: 1,
+          }}
+        >
+          {targetBalance ? `Balance: ${targetBalance.toFixed()}` : "Connect your wallet."}
         </span>
       </Box>
-      <Box sx={{ mt: 5, position: "relative", width: "100%" }}>
+      <Flex
+        sx={{
+          justifyContent: "center",
+        }}
+      >
+        <span
+          sx={{
+            display: "inline-flex",
+            alignItems: "center",
+            color: "borderGray",
+            py: 2,
+            fontFamily: "body",
+            fontSize: 1,
+          }}
+        >
+          {swapRate ? (
+            `1 ${target} = ${swapRate.toFixed()} ${target} ${wantsClaims ? "claims" : "zeros"}`
+          ) : (
+            <Skeleton width={60} />
+          )}
+        </span>
+      </Flex>
+      <Box sx={{ position: "relative", width: "100%" }}>
         <Input
           id="token-input"
           value={formattedYTAmount}
           readOnly
           sx={{
-            backgroundColor: "transparent",
             pl: 4,
             pr: "9rem",
             py: 3,
@@ -431,7 +483,6 @@ export default function TradeForm(): JSX.Element {
         />
         <span
           sx={{
-            backgroundColor: "transparent",
             position: "absolute",
             display: "inline-flex",
             alignItems: "center",
@@ -443,7 +494,7 @@ export default function TradeForm(): JSX.Element {
             fontSize: 3,
           }}
         >
-          {`${target} ${wantsClaims ? "Claims" : "Zeros"}`}:
+          {target || <Skeleton width={30} />} {`${wantsClaims ? "Claims" : "Zeros"}`}:
           {formattedDate === null ? <Skeleton width={60} /> : formattedDate}
         </span>
       </Box>
@@ -462,26 +513,22 @@ export default function TradeForm(): JSX.Element {
             <span>Slipagge Tolerance</span>
             <span>{tolerance}</span>
             </Flex> */}
-      <Flex
-        sx={{
-          justifyContent: "center",
-        }}
-      >
+      <Box>
         <Button
-          onClick={buttonHandler}
-          disabled={buttonDisabled}
+          onClick={buyButtonHandler}
+          disabled={buyButtonDisabled}
           sx={{
             display: "inline-flex",
             alignItems: "center",
-            justifyContent: isPending ? "space-between" : "center",
-            // width: "buttonMed",
+            justifyContent: isPurchasePending ? "space-between" : "center",
+            width: "100%",
             mt: 5,
             backgroundColor: "primary",
-            py: 2,
+            py: 3,
             px: 3,
             fontFamily: "body",
             fontWeight: "body",
-            fontSize: 1,
+            fontSize: 2,
             lineHeight: "2rem",
             borderRadius: "small",
             color: "white",
@@ -489,15 +536,47 @@ export default function TradeForm(): JSX.Element {
             "&:disabled": {
               backgroundColor: "transparent",
               border: (theme) => `2px solid ${theme?.colors?.gray}`,
-              color: "gray",
+              color: "borderGray",
               cursor: "default",
             },
           }}
         >
-          {isPending ? "Pending..." : buttonText}
-          {isPending && <Spinner size={16} />}
+          {isPurchasePending ? "Pending..." : buyButtonText}
+          {isPurchasePending && <Spinner size={16} />}
         </Button>
-      </Flex>
+        {!showApprovalButton && (
+          <Button
+            onClick={handleApprove}
+            disabled={approveButtonDisabled}
+            sx={{
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: isApprovalPending ? "space-between" : "center",
+              width: "100%",
+              mt: 2,
+              backgroundColor: "primary",
+              py: 3,
+              px: 3,
+              fontFamily: "body",
+              fontWeight: "body",
+              fontSize: 2,
+              lineHeight: "2rem",
+              borderRadius: "small",
+              color: "white",
+              "&:hover": { backgroundColor: "darkerPrimary" },
+              "&:disabled": {
+                backgroundColor: "transparent",
+                border: (theme) => `2px solid ${theme?.colors?.gray}`,
+                color: "borderGray",
+                cursor: "default",
+              },
+            }}
+          >
+            {approveButtonText}
+            {isApprovalPending && <Spinner size={16} />}
+          </Button>
+        )}
+      </Box>
     </>
   );
 }
