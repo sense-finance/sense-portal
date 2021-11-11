@@ -14,6 +14,15 @@ async function main() {
     if (msg) console.log(msg);
   }
 
+  // pull the latest
+  {
+    const cmd = "git checkout dev && git pull";
+    const cwd = "./.contracts";
+    console.log(cwd, cmd);
+    const msg = await execShellCommand(cmd, cwd);
+    if (msg) console.log(msg);
+  }
+
   // get possible git tags for contracts repo
   let tags;
   {
@@ -71,13 +80,17 @@ async function main() {
     if (msg) console.log(msg);
   }
 
+  const preMonorepoTags = ["v0.2.1", "v0.2", "v0.1", "v0"];
+  const isPreMonorepo = preMonorepoTags.includes(tagName);
+
   // if this tag hasn't been deployed locally before
   if (!fs.existsSync(`./lib/chaindata/localhost/${tagName}`)) {
     // do a dry deploy of the contracts to get the abis and addresses
     {
-      const cmd =
-        "yarn hardhat --network hardhat deploy --export ../temp-deployment.json --tags scenario:simulated";
-      const cwd = "./.contracts";
+      const cmd = `yarn hardhat --network hardhat deploy --export ${
+        isPreMonorepo ? ".." : "../../.."
+      }/temp-deployment.json --tags scenario:simulated`;
+      const cwd = isPreMonorepo ? "./.contracts" : "./.contracts/pkg/deployments";
       console.log(cwd, cmd);
       console.log("Deploying contracts");
       // hardhat has a bug where the scripts sometimes don't load up the deploy address with enough eth,
@@ -91,7 +104,8 @@ async function main() {
 
     // copy the abi files over to `/chaindata`
     {
-      const cmd = `copyfiles -f "./.contracts/abi/**/*.json" ./lib/chaindata/localhost/${tagName}/abi/`;
+      const cwd = isPreMonorepo ? "./.contracts" : "./.contracts/pkg/deployments";
+      const cmd = `copyfiles -f "${cwd}/abi/**/*.json" ./lib/chaindata/localhost/${tagName}/abi/`;
       console.log(cmd);
       const msg = await execShellCommand(cmd);
       console.log(msg);
@@ -128,7 +142,7 @@ async function main() {
   // start the testchain
   console.log("Starting the testchain");
   const cmd = "yarn hardhat --network hardhat node --tags scenario:simulated";
-  const cwd = "./.contracts";
+  const cwd = isPreMonorepo ? "./.contracts" : "./.contracts/pkg/deployments";
   console.log(cwd, cmd);
   try {
     await execShellCommand(cmd, cwd, true);

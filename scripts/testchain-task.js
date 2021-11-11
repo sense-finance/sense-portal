@@ -8,11 +8,11 @@ async function main() {
     console.log("No task provided");
     return;
   } else if (task === "faucet") {
-    console.log(process.cwd());
     const { tag: tagName } = JSON.parse(fs.readFileSync(`./lib/chaindata/localhost/cache.json`, "utf8"));
-    console.log(tagName);
+    const preMonorepoTags = ["v0.2.1", "v0.2", "v0.1", "v0"];
+    const isPreMonorepo = preMonorepoTags.includes(tagName);
     const cmd = `yarn hardhat --network hardhat localhost-faucet --address ${address} --port 8545 --contracts-path ${process.cwd()}/lib/chaindata/localhost/${tagName}/deployment.json`;
-    const cwd = "./.contracts";
+    const cwd = isPreMonorepo ? "./.contracts" : "./.contracts/pkg/deployments";
     console.log(cwd, cmd);
     const msg = await execShellCommand(cmd, cwd);
     console.log(msg);
