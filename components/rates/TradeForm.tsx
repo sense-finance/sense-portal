@@ -307,7 +307,6 @@ export default function TradeForm(): JSX.Element {
           borderColor: "borderGray",
           borderRadius: "small",
           mt: 5,
-          backgroundColor: "transparent",
           justifyContent: "space-between",
         }}
       >
@@ -348,7 +347,6 @@ export default function TradeForm(): JSX.Element {
                 fontSize: 2,
                 "&:disabled": {
                   color: "#B2B4BF",
-                  backgroundColor: "transparent",
                   "&:hover": {},
                 },
                 ...(i === selectedSeries
@@ -379,7 +377,6 @@ export default function TradeForm(): JSX.Element {
           borderColor: "borderGray",
           borderRadius: "small",
           mt: 5,
-          backgroundColor: "transparent",
           justifyContent: "space-between",
         }}
       >
@@ -414,7 +411,6 @@ export default function TradeForm(): JSX.Element {
         />
         <span
           sx={{
-            backgroundColor: "transparent",
             position: "absolute",
             display: "inline-flex",
             alignItems: "center",
@@ -432,7 +428,6 @@ export default function TradeForm(): JSX.Element {
         </span>
         <span
           sx={{
-            backgroundColor: "transparent",
             position: "absolute",
             display: "inline-flex",
             alignItems: "center",
@@ -456,7 +451,6 @@ export default function TradeForm(): JSX.Element {
       >
         <span
           sx={{
-            backgroundColor: "transparent",
             display: "inline-flex",
             alignItems: "center",
             color: "borderGray",
@@ -480,7 +474,6 @@ export default function TradeForm(): JSX.Element {
           value={formattedYTAmount}
           readOnly
           sx={{
-            backgroundColor: "transparent",
             pl: 4,
             pr: "9rem",
             py: 3,
@@ -494,7 +487,6 @@ export default function TradeForm(): JSX.Element {
         />
         <span
           sx={{
-            backgroundColor: "transparent",
             position: "absolute",
             display: "inline-flex",
             alignItems: "center",
