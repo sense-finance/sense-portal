@@ -6,6 +6,7 @@ import invariant from "tiny-invariant";
 import BigNumber from "bignumber.js";
 import { ethers } from "ethers";
 import { mutate } from "swr";
+import Skeleton from "react-loading-skeleton";
 
 import TokenIcon from "@/components/portfolio/TokenIcon";
 import { Zero, Claim, Position } from "@/types/token";
@@ -19,7 +20,7 @@ import useAccountsStore from "@/stores/accounts";
 import { bnToEthers } from "@/lib/bignumber";
 import { useAssetAllowance, useBalance, useSwapRate } from "@/lib/hooks";
 import TokenInput from "@/components/TokenInput";
-import Skeleton from "react-loading-skeleton";
+import { ClaimActionName, ZeroActionName } from "@/types/utils";
 
 interface PositionCardLayoutProps {
   title: string;
@@ -146,13 +147,6 @@ function ManageDropdown({ children }): JSX.Element {
       </MenuList>
     </Menu>
   );
-}
-
-enum ZeroActionName {
-  Lend = "Lend",
-  Sell = "Sell",
-  Redeem = "Redeem",
-  Migrate = "Migrate",
 }
 
 export function ZeroCard({ zero }: React.PropsWithChildren<ZeroCardProps>): JSX.Element {
@@ -428,11 +422,6 @@ export function ZeroCard({ zero }: React.PropsWithChildren<ZeroCardProps>): JSX.
       </PositionDialog>
     </PositionCardLayout>
   );
-}
-
-enum ClaimActionName {
-  Collect = "Collect",
-  Sell = "Sell",
 }
 
 export function ClaimCard({ claim }: React.PropsWithChildren<ClaimCardProps>): JSX.Element {
