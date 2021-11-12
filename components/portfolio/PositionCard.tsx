@@ -16,8 +16,8 @@ import { getContract, getContractByAddressAndAbi } from "@/lib/network";
 import { getAdapter } from "@/lib/chaindata/utils";
 import useTransactionsStore from "@/stores/transactions";
 import useAccountsStore from "@/stores/accounts";
-import { bnToEthers, ethersToBn } from "@/lib/bignumber";
-import { useAllowance, useAssetAllowance, useBalance, useSwapRate } from "@/lib/hooks";
+import { bnToEthers } from "@/lib/bignumber";
+import { useAssetAllowance, useBalance, useSwapRate } from "@/lib/hooks";
 import TokenInput from "@/components/TokenInput";
 import Skeleton from "react-loading-skeleton";
 
@@ -251,14 +251,14 @@ export function ZeroCard({ zero }: React.PropsWithChildren<ZeroCardProps>): JSX.
   const buttonDisabled = !canBuy;
   const buttonHandler = handleZeroAction;
 
-  const defaultButtonText = `Buy Zeros with ${zero.target}`;
+  const defaultButtonText = `Sell Zeros for ${zero.target}`;
   const balanceAwareButtonText = !enoughBalance ? `Not enough ${zero.target} balance` : defaultButtonText;
 
   const zeroAmountButtonText = targetAmount.isZero()
     ? `Select a ${zero.target} amount`
     : balanceAwareButtonText;
 
-  const buttonText = !isWalletConnected ? `Connect your wallet to buy Zeros"}` : zeroAmountButtonText;
+  const buttonText = !isWalletConnected ? `Connect your wallet to sell Zeros"}` : zeroAmountButtonText;
 
   const tokenIconElement = (
     <TokenIcon
