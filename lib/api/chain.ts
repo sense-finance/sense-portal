@@ -11,6 +11,14 @@ import { ethersToBn } from "@/lib/bignumber";
 import { Zero, Claim, Position } from "@/types/token";
 import Account from "@/types/account";
 
+export async function getSenseSupportedTargets(): Promise<Set<string>> {
+  const series = await getSeries();
+  const names = await Promise.all(
+    series.map((s) => getContractByAddressAndAbi(s.target, "Token").then((t) => t.name()))
+  );
+  return new Set(names);
+}
+
 export async function getBalance(
   token: string,
   user?: string
