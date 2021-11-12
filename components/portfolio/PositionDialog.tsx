@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
-import { Button, Flex, Text, Link, Heading, Box, Label } from "theme-ui";
+import { Flex, Text, Link, Heading } from "theme-ui";
 import { DialogOverlay, DialogContent } from "@reach/dialog";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 
@@ -8,9 +8,6 @@ import { fadeIn, slideUp } from "@/lib/keyframes";
 import { getEtherscanLink } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
 import Icon from "../Icon";
-import TokenInput from "../TokenInput";
-import useAccountsStore from "@/stores/accounts";
-import { useBalance } from "@/lib/hooks";
 import { Position } from "@/types/token";
 
 type PositionDialogProps = {
@@ -24,16 +21,13 @@ type PositionDialogProps = {
 
 function PositionDialog({
   isOpen,
+  children,
   onDismiss,
-  position,
   title,
   description,
   tokenIcon,
 }: React.PropsWithChildren<PositionDialogProps>): JSX.Element | null {
   const bpi = useBreakpointIndex();
-
-  const account = useAccountsStore((state) => state.currentAccount);
-  const { balance, decimals } = useBalance(position.target, account?.address);
 
   return (
     <DialogOverlay isOpen={isOpen} onDismiss={onDismiss} sx={{ zIndex: 2 }}>
@@ -66,7 +60,6 @@ function PositionDialog({
             sx={{
               flexDirection: "column",
               alignItems: "center",
-              pt: 5,
               px: 6,
             }}
           >
@@ -77,68 +70,8 @@ function PositionDialog({
 
             <Text sx={{ textAlign: "center", mt: 1, fontSize: 3 }}>{description}</Text>
 
-            <Label
-              htmlFor="amount-input"
-              sx={{
-                mt: 4,
-                p: 0,
-                fontFamily: "heading",
-                fontWeight: "body",
-              }}
-            >
-              Wallet Balance: {balance?.toFixed()}
-            </Label>
-            <Box sx={{ position: "relative", width: "100%" }}>
-              <TokenInput
-                id="amount-input"
-                value={amount}
-                onChange={handleAmountChange}
-                sx={{
-                  variant: "noStyle",
-                  pl: "1.4rem",
-                  pr: "9rem",
-                  py: "1.6rem",
-                  lineHeight: "4rem",
-                  fontFamily: "body",
-                  fontSize: 5,
-                  border: "0.2rem solid",
-                  borderColor: "border",
-                  borderRadius: "medium",
-                }}
-              />
-              <span
-                sx={{
-                  position: "absolute",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  right: 0,
-                  top: 0,
-                  bottom: 0,
-                  pr: "1.6rem",
-                  fontFamily: "body",
-                  fontSize: 5,
-                }}
-              >
-                USD
-              </span>
-            </Box>
-            <Button
-              sx={{
-                width: 7,
-                mt: 5,
-                backgroundColor: "primary",
-                py: 3,
-                px: 3,
-                fontFamily: "body",
-                fontSize: 1,
-                lineHeight: "2rem",
-                borderRadius: "round",
-                color: "white",
-                "&:hover": { backgroundColor: "darkerPrimary" },
-              }}
-            >
-              Approve
-            </Button>
+            {children}
+
             <Text sx={{ display: "inline-flex", alignItems: "center", fontWeight: 3, mt: 5 }}>
               Contract:
               <Link

@@ -1,21 +1,23 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
-import { Box, Flex, Text, ThemeUIStyleObject, Image, Button } from "theme-ui";
+import { Box, Flex, Text, ThemeUIStyleObject, Image, Button, Spinner } from "theme-ui";
 import { Menu, MenuList, MenuButton, MenuItem } from "@reach/menu-button";
 import invariant from "tiny-invariant";
 import BigNumber from "bignumber.js";
+import { ethers } from "ethers";
+import { mutate } from "swr";
 
 import TokenIcon from "@/components/portfolio/TokenIcon";
 import { Zero, Claim, Position } from "@/types/token";
 import { dayjs } from "@/lib/dayjs";
 import { getTargetUnderlying, getTickerMetadata, timeTil } from "@/lib/utils";
 import PositionDialog from "./PositionDialog";
-import { getContract } from "@/lib/network";
+import { getContract, getContractByAddressAndAbi } from "@/lib/network";
 import { getAdapter } from "@/lib/chaindata/utils";
 import useTransactionsStore from "@/stores/transactions";
 import useAccountsStore from "@/stores/accounts";
-import { bnToEthers } from "@/lib/bignumber";
-import { useAllowance, useBalance } from "@/lib/hooks";
+import { bnToEthers, ethersToBn } from "@/lib/bignumber";
+import { useAllowance, useAssetAllowance, useBalance, useSwapRate } from "@/lib/hooks";
 import TokenInput from "@/components/TokenInput";
 import Skeleton from "react-loading-skeleton";
 
@@ -167,14 +169,6 @@ export function ZeroCard({ zero }: React.PropsWithChildren<ZeroCardProps>): JSX.
     ? [ZeroActionName.Lend, ZeroActionName.Redeem, ZeroActionName.Migrate]
     : [ZeroActionName.Lend, ZeroActionName.Sell];
 
-  const tokenIconElement = (
-    <TokenIcon
-      token={getTargetUnderlying(zero.target) ?? zero.target}
-      protocol={getTickerMetadata(zero.target)?.icon}
-      assetType="zeros"
-    />
-  );
-
   const getAction = (name: ZeroActionName) => {
     switch (name) {
       case ZeroActionName.Sell:
@@ -188,6 +182,23 @@ export function ZeroCard({ zero }: React.PropsWithChildren<ZeroCardProps>): JSX.
   const userAccount = useAccountsStore((state) => state.currentAccount);
   const { balance: targetBalance, decimals } = useBalance(zero.target, userAccount?.address);
   const track = useTransactionsStore((state) => state.track);
+  const handleApprove = async () => {
+    const peripheryContract = await getContract("Periphery", true);
+    const zeroContract = await getContractByAddressAndAbi(zero.address, "Token", true);
+    track(
+      () => zeroContract.approve(peripheryContract.address, ethers.constants.MaxUint256),
+      `Authorize Sense to spend your ${zero} Zeros from this series.`,
+      {
+        pending: toggleIsApprovalPending,
+        mined: () => {
+          mutate(`${zero.address}/allowance/${userAccount?.address}`);
+          toggleIsApprovalPending();
+        },
+        error: (error) => console.log(error),
+      }
+    );
+  };
+
   const handleZeroAction = async () => {
     const peripheryContract = await getContract("Periphery", true);
     const adapter = await getAdapter(zero.target);
@@ -195,24 +206,36 @@ export function ZeroCard({ zero }: React.PropsWithChildren<ZeroCardProps>): JSX.
     // FIXME: Handle not finding an Adapter for `target` properly.
     invariant(adapter !== null, `No adapter found for ${zero.target}.`);
 
+    const action = getAction(selectedAction ?? ZeroActionName.Sell);
+
     track(
       () =>
-        peripheryContract[getAction(selectedAction ?? ZeroActionName.Sell)](
+        peripheryContract[action](
           adapter.address,
-          zero.maturity,
+          zero.maturity.unix(),
           bnToEthers(targetAmount, decimals),
           0
         ),
       `Swap ${targetAmount} ${zero.target} for Zeros.`,
       {
         pending: toggleIsPurchasePending,
-        mined: toggleIsPurchasePending,
+        mined: () => {
+          mutate(`${zero.target}/allowance/${userAccount?.address}`);
+          toggleIsPurchasePending();
+        },
         error: (error) => console.log(error),
       }
     );
   };
 
-  const { allowance } = useAllowance(zero.target, userAccount?.address);
+  const { allowance } = useAssetAllowance(zero, userAccount?.address);
+  const { swapRate } = useSwapRate({
+    target: zero.target,
+    asset: "zeros",
+    series: zero.series,
+    utcDate: new BigNumber(zero.maturity.unix()),
+    enabled: true,
+  });
 
   const isWalletConnected = !!userAccount;
   const showApprovalButton = allowance?.isGreaterThan(0) || !isWalletConnected;
@@ -221,21 +244,30 @@ export function ZeroCard({ zero }: React.PropsWithChildren<ZeroCardProps>): JSX.
   const canBuy = isWalletConnected && showApprovalButton && enoughBalance && !isPurchasePending;
 
   const approveButtonDisabled = showApprovalButton;
-  const approveButtonText = isApprovalPending ? "Pending..." : `Approve Sense to spend your ${target}`;
+  const approveButtonText = isApprovalPending
+    ? "Pending..."
+    : `Approve spending your ${zero.target} Zeros from this series`;
 
-  const buyButtonDisabled = !canBuy;
-  const buyButtonHandler = wantsClaims ? handleBuyingClaims : handleBuyingZeros;
+  const buttonDisabled = !canBuy;
+  const buttonHandler = handleZeroAction;
 
-  const defaultBuyButtonText = `Buy ${wantsClaims ? "Claims" : "Zeros"} with ${target}`;
-  const balanceAwareBuyButtonText = !enoughBalance ? `Not enough ${target} balance` : defaultBuyButtonText;
+  const defaultButtonText = `Buy Zeros with ${zero.target}`;
+  const balanceAwareButtonText = !enoughBalance ? `Not enough ${zero.target} balance` : defaultButtonText;
 
   const zeroAmountButtonText = targetAmount.isZero()
-    ? `Select a ${target} amount`
-    : balanceAwareBuyButtonText;
+    ? `Select a ${zero.target} amount`
+    : balanceAwareButtonText;
 
-  const buyButtonText = !isWalletConnected
-    ? `Connect your wallet to buy ${wantsClaims ? "Claims" : "Zeros"}`
-    : zeroAmountButtonText;
+  const buttonText = !isWalletConnected ? `Connect your wallet to buy Zeros"}` : zeroAmountButtonText;
+
+  const tokenIconElement = (
+    <TokenIcon
+      token={getTargetUnderlying(zero.target) ?? zero.target}
+      protocol={getTickerMetadata(zero.target)?.icon}
+      assetType="zeros"
+    />
+  );
+
   return (
     <PositionCardLayout title={`${zero.target} Zeroes`} maturity={zero.maturity}>
       {tokenIconElement}
@@ -268,7 +300,11 @@ export function ZeroCard({ zero }: React.PropsWithChildren<ZeroCardProps>): JSX.
         onDismiss={() => setSelectedAction(undefined)}
         position={zero}
         title={selectedAction ?? ""}
-        description={`Sell your ${zero.target} Zeros at XYZ price for a XYZ profit / loss. If you choose not to sell ${zero.target} Zero and hold until Dec 1st, you'll earn a fixed rate of XYZ%.`}
+        description={`Sell your ${zero.target} Zeros at ${swapRate} price. If you choose not to sell ${
+          zero.target
+        } Zero and hold until ${zero.maturity.format("MMM Do")}, you'll earn a fixed rate of ${
+          zero.impliedRate
+        }%.`}
         tokenIcon={tokenIconElement}
       >
         <Box sx={{ mt: 5, position: "relative", width: "100%" }}>
@@ -322,13 +358,13 @@ export function ZeroCard({ zero }: React.PropsWithChildren<ZeroCardProps>): JSX.
               fontSize: 1,
             }}
           >
-            {targetBalance ? `Balance: ${targetBalance.toFixed()}` : "Connect your wallet."}
+            {targetBalance ? `Balance: ${zero.balance.toFixed()}` : "Connect your wallet."}
           </span>
         </Box>
         <Box>
           <Button
-            onClick={buyButtonHandler}
-            disabled={buyButtonDisabled}
+            onClick={buttonHandler}
+            disabled={buttonDisabled}
             sx={{
               display: "inline-flex",
               alignItems: "center",
@@ -353,7 +389,7 @@ export function ZeroCard({ zero }: React.PropsWithChildren<ZeroCardProps>): JSX.
               },
             }}
           >
-            {isPurchasePending ? "Pending..." : buyButtonText}
+            {isPurchasePending ? "Pending..." : buttonText}
             {isPurchasePending && <Spinner size={16} />}
           </Button>
           {!showApprovalButton && (

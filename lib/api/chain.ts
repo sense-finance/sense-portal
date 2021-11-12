@@ -41,6 +41,16 @@ export async function getAllowance(token?: string, owner?: string): Promise<ethe
   return allowance;
 }
 
+export async function getAssetAllowance(asset: Position, owner?: string): Promise<ethers.BigNumber> {
+  const [periphery, zero] = await Promise.all([
+    getContract("Periphery", true),
+    getContractByAddressAndAbi(asset.address, "Token"),
+  ]);
+
+  const allowance = await zero.allowance(owner, periphery.address);
+  return allowance;
+}
+
 export async function getSwapRate(
   series: SeriesInitialized,
   fromToken: string,
@@ -104,6 +114,8 @@ export async function getZero(
     maturity: dayjs.unix(series.maturity.toNumber()),
     balance,
     impliedRate,
+    series,
+    address: zero.address,
   };
 }
 
@@ -128,7 +140,15 @@ export async function getClaim(
   const rate = await rateResponse.json();
   const apy = rate.earn;
 
-  return { kind: "claim", target: tName, maturity: dayjs.unix(series.maturity.toNumber()), balance, apy };
+  return {
+    kind: "claim",
+    target: tName,
+    maturity: dayjs.unix(series.maturity.toNumber()),
+    balance,
+    apy,
+    series,
+    address: claim.address,
+  };
 }
 
 // Returns all positions owned by `account` on `series`.

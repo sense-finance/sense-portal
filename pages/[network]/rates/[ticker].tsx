@@ -13,7 +13,7 @@ import PrimaryLayout from "@/components/Layouts/Primary";
 import ChartSubscriptions from "@/components/rates/Chart/Subscriptions";
 // import TickerSearch from "../../../components/rates/TickerSearch";
 import { fadeIn } from "@/lib/keyframes";
-import { SupportedNetworks, SupportedResolutions, timeframes } from "@/lib/constants";
+import { SupportedResolutions, timeframes } from "@/lib/constants";
 import { getTickerMetadata } from "@/lib/utils";
 import Timeseries from "@/types/timeseries";
 import { getNetwork } from "@/lib/network";

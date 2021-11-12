@@ -1,10 +1,13 @@
 import dayjs from "dayjs";
 import BigNumber from "bignumber.js";
+import { SeriesInitialized } from "./series";
 
 export type Token = {
   balance: BigNumber;
   target: string;
   maturity: dayjs.Dayjs;
+  series: SeriesInitialized;
+  address: string;
 };
 
 export type Zero = Token & {

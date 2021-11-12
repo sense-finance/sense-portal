@@ -55,6 +55,18 @@ export function useAllowance(target?: string, address?: string): AllowanceRespon
   };
 }
 
+export function useAssetAllowance(asset: Position, address?: string): AllowanceResponse {
+  const response = useSWR(address ? `${asset.address}/allowance/${address}` : null, () =>
+    chainApi.getAssetAllowance(asset, address)
+  );
+
+  return {
+    allowance: response.data ? ethersToBn(response.data) : undefined,
+    isPending: !response.error && !response.data,
+    ...response,
+  };
+}
+
 type SwapRateParams = {
   target: string;
   asset: "claims" | "zeros";
