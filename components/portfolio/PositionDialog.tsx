@@ -14,7 +14,7 @@ import useAccountsStore from "@/stores/accounts";
 import { useBalance } from "@/lib/hooks";
 import { Position } from "@/types/token";
 
-type TxDialogProps = {
+type PositionDialogProps = {
   title: string;
   isOpen: boolean;
   onDismiss: () => void;
@@ -22,7 +22,13 @@ type TxDialogProps = {
   tokenIcon: React.ReactNode;
 };
 
-function TxDialog({ isOpen, onDismiss, position, title, tokenIcon }: TxDialogProps): JSX.Element | null {
+function PositionDialog({
+  isOpen,
+  onDismiss,
+  position,
+  title,
+  tokenIcon,
+}: PositionDialogProps): JSX.Element | null {
   const bpi = useBreakpointIndex();
 
   const [amount, setAmount] = React.useState(new BigNumber(0.0));
@@ -30,7 +36,6 @@ function TxDialog({ isOpen, onDismiss, position, title, tokenIcon }: TxDialogPro
 
   const account = useAccountsStore((state) => state.currentAccount);
   const { balance, decimals } = useBalance(position.target, account?.address);
-  console.log(position);
 
   return (
     <DialogOverlay isOpen={isOpen} onDismiss={onDismiss} sx={{ zIndex: 2 }}>
@@ -169,4 +174,4 @@ function TxDialog({ isOpen, onDismiss, position, title, tokenIcon }: TxDialogPro
   );
 }
 
-export default TxDialog;
+export default PositionDialog;

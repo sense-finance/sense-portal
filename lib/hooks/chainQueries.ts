@@ -111,6 +111,7 @@ interface PositionsResponse extends SWRResponse<Position[]> {
 export function usePositions(account?: Account, target?: string): PositionsResponse {
   const key = target ? `${target}/series/positions` : `series/positions`;
   const { activeSeries: series, isPending } = useActiveSeries(target);
+
   const response = useSWR<Position[]>(key, async () => {
     if (!account) return [];
     const pos: Position[][] = await Promise.all(
