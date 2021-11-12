@@ -1,13 +1,23 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
-import { Box, Flex, Text, ThemeUIStyleObject, Image } from "theme-ui";
+import { Box, Flex, Text, ThemeUIStyleObject, Image, Button } from "theme-ui";
 import { Menu, MenuList, MenuButton, MenuItem } from "@reach/menu-button";
+import invariant from "tiny-invariant";
+import BigNumber from "bignumber.js";
 
 import TokenIcon from "@/components/portfolio/TokenIcon";
 import { Zero, Claim, Position } from "@/types/token";
 import { dayjs } from "@/lib/dayjs";
 import { getTargetUnderlying, getTickerMetadata, timeTil } from "@/lib/utils";
 import PositionDialog from "./PositionDialog";
+import { getContract } from "@/lib/network";
+import { getAdapter } from "@/lib/chaindata/utils";
+import useTransactionsStore from "@/stores/transactions";
+import useAccountsStore from "@/stores/accounts";
+import { bnToEthers } from "@/lib/bignumber";
+import { useAllowance, useBalance } from "@/lib/hooks";
+import TokenInput from "@/components/TokenInput";
+import Skeleton from "react-loading-skeleton";
 
 interface PositionCardLayoutProps {
   title: string;
@@ -144,14 +154,18 @@ enum ZeroActionName {
 }
 
 export function ZeroCard({ zero }: React.PropsWithChildren<ZeroCardProps>): JSX.Element {
+  const [isPurchasePending, toggleIsPurchasePending] = React.useReducer((prevPending) => !prevPending, false);
+  const [isApprovalPending, toggleIsApprovalPending] = React.useReducer((prevPending) => !prevPending, false);
   const [selectedAction, setSelectedAction] = React.useState<ZeroActionName | undefined>();
+  const [targetAmount, setTargetAmount] = React.useState(new BigNumber(0.0));
+  const handleAmountChange = (newAmount: BigNumber) => setTargetAmount(newAmount);
 
   const now = dayjs();
   const isMatured = now.unix() >= zero.maturity.unix();
 
   const actions = isMatured
-    ? [ZeroActionName.Lend, ZeroActionName.Sell]
-    : [ZeroActionName.Lend, ZeroActionName.Redeem, ZeroActionName.Migrate];
+    ? [ZeroActionName.Lend, ZeroActionName.Redeem, ZeroActionName.Migrate]
+    : [ZeroActionName.Lend, ZeroActionName.Sell];
 
   const tokenIconElement = (
     <TokenIcon
@@ -161,6 +175,67 @@ export function ZeroCard({ zero }: React.PropsWithChildren<ZeroCardProps>): JSX.
     />
   );
 
+  const getAction = (name: ZeroActionName) => {
+    switch (name) {
+      case ZeroActionName.Sell:
+        return "swapZerosForTarget";
+
+      default:
+        return ZeroActionName.Sell;
+    }
+  };
+
+  const userAccount = useAccountsStore((state) => state.currentAccount);
+  const { balance: targetBalance, decimals } = useBalance(zero.target, userAccount?.address);
+  const track = useTransactionsStore((state) => state.track);
+  const handleZeroAction = async () => {
+    const peripheryContract = await getContract("Periphery", true);
+    const adapter = await getAdapter(zero.target);
+
+    // FIXME: Handle not finding an Adapter for `target` properly.
+    invariant(adapter !== null, `No adapter found for ${zero.target}.`);
+
+    track(
+      () =>
+        peripheryContract[getAction(selectedAction ?? ZeroActionName.Sell)](
+          adapter.address,
+          zero.maturity,
+          bnToEthers(targetAmount, decimals),
+          0
+        ),
+      `Swap ${targetAmount} ${zero.target} for Zeros.`,
+      {
+        pending: toggleIsPurchasePending,
+        mined: toggleIsPurchasePending,
+        error: (error) => console.log(error),
+      }
+    );
+  };
+
+  const { allowance } = useAllowance(zero.target, userAccount?.address);
+
+  const isWalletConnected = !!userAccount;
+  const showApprovalButton = allowance?.isGreaterThan(0) || !isWalletConnected;
+  const enoughBalance =
+    targetBalance && !targetAmount.isZero() && targetBalance.isGreaterThanOrEqualTo(targetAmount);
+  const canBuy = isWalletConnected && showApprovalButton && enoughBalance && !isPurchasePending;
+
+  const approveButtonDisabled = showApprovalButton;
+  const approveButtonText = isApprovalPending ? "Pending..." : `Approve Sense to spend your ${target}`;
+
+  const buyButtonDisabled = !canBuy;
+  const buyButtonHandler = wantsClaims ? handleBuyingClaims : handleBuyingZeros;
+
+  const defaultBuyButtonText = `Buy ${wantsClaims ? "Claims" : "Zeros"} with ${target}`;
+  const balanceAwareBuyButtonText = !enoughBalance ? `Not enough ${target} balance` : defaultBuyButtonText;
+
+  const zeroAmountButtonText = targetAmount.isZero()
+    ? `Select a ${target} amount`
+    : balanceAwareBuyButtonText;
+
+  const buyButtonText = !isWalletConnected
+    ? `Connect your wallet to buy ${wantsClaims ? "Claims" : "Zeros"}`
+    : zeroAmountButtonText;
   return (
     <PositionCardLayout title={`${zero.target} Zeroes`} maturity={zero.maturity}>
       {tokenIconElement}
@@ -181,7 +256,7 @@ export function ZeroCard({ zero }: React.PropsWithChildren<ZeroCardProps>): JSX.
       >
         <ManageDropdown>
           {actions.map((action) => (
-            <MenuItem key={action} onSelect={() => setSelectedAction(action)}>
+            <MenuItem key={action} onSelect={() => setSelectedAction(action)} sx={{ cursor: "pointer" }}>
               {action}
             </MenuItem>
           ))}
@@ -193,8 +268,128 @@ export function ZeroCard({ zero }: React.PropsWithChildren<ZeroCardProps>): JSX.
         onDismiss={() => setSelectedAction(undefined)}
         position={zero}
         title={selectedAction ?? ""}
+        description={`Sell your ${zero.target} Zeros at XYZ price for a XYZ profit / loss. If you choose not to sell ${zero.target} Zero and hold until Dec 1st, you'll earn a fixed rate of XYZ%.`}
         tokenIcon={tokenIconElement}
-      />
+      >
+        <Box sx={{ mt: 5, position: "relative", width: "100%" }}>
+          <TokenInput
+            id="target-input"
+            value={targetAmount.isZero() ? undefined : targetAmount}
+            onChange={handleAmountChange}
+            sx={{
+              backgroundColor: "white",
+              pl: 4,
+              pr: "9rem",
+              pt: 3,
+              pb: 5,
+              fontFamily: "body",
+              color: "#B2B4BF",
+              fontSize: 3,
+              border: "0.1rem solid",
+              borderColor: "borderGray",
+              borderRadius: "medium",
+            }}
+          />
+          <span
+            sx={{
+              position: "absolute",
+              display: "inline-flex",
+              alignItems: "center",
+              right: 0,
+              top: 0,
+              bottom: 0,
+              pr: 4,
+              pt: 3,
+              pb: 5,
+              fontFamily: "body",
+              fontSize: 3,
+            }}
+          >
+            {zero.target || <Skeleton width={30} />}
+          </span>
+          <span
+            sx={{
+              position: "absolute",
+              display: "inline-flex",
+              alignItems: "center",
+              color: "borderGray",
+              left: 0,
+              bottom: 0,
+              pr: 4,
+              pb: 2,
+              pl: 4,
+              fontFamily: "body",
+              fontSize: 1,
+            }}
+          >
+            {targetBalance ? `Balance: ${targetBalance.toFixed()}` : "Connect your wallet."}
+          </span>
+        </Box>
+        <Box>
+          <Button
+            onClick={buyButtonHandler}
+            disabled={buyButtonDisabled}
+            sx={{
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: isPurchasePending ? "space-between" : "center",
+              width: "100%",
+              mt: 5,
+              backgroundColor: "primary",
+              py: 3,
+              px: 3,
+              fontFamily: "body",
+              fontWeight: "body",
+              fontSize: 2,
+              lineHeight: "2rem",
+              borderRadius: "small",
+              color: "white",
+              "&:hover": { backgroundColor: "darkerPrimary" },
+              "&:disabled": {
+                backgroundColor: "transparent",
+                border: (theme) => `2px solid ${theme?.colors?.gray}`,
+                color: "borderGray",
+                cursor: "default",
+              },
+            }}
+          >
+            {isPurchasePending ? "Pending..." : buyButtonText}
+            {isPurchasePending && <Spinner size={16} />}
+          </Button>
+          {!showApprovalButton && (
+            <Button
+              onClick={handleApprove}
+              disabled={approveButtonDisabled}
+              sx={{
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: isApprovalPending ? "space-between" : "center",
+                width: "100%",
+                mt: 2,
+                backgroundColor: "primary",
+                py: 3,
+                px: 3,
+                fontFamily: "body",
+                fontWeight: "body",
+                fontSize: 2,
+                lineHeight: "2rem",
+                borderRadius: "small",
+                color: "white",
+                "&:hover": { backgroundColor: "darkerPrimary" },
+                "&:disabled": {
+                  backgroundColor: "transparent",
+                  border: (theme) => `2px solid ${theme?.colors?.gray}`,
+                  color: "borderGray",
+                  cursor: "default",
+                },
+              }}
+            >
+              {approveButtonText}
+              {isApprovalPending && <Spinner size={16} />}
+            </Button>
+          )}
+        </Box>
+      </PositionDialog>
     </PositionCardLayout>
   );
 }
@@ -210,7 +405,7 @@ export function ClaimCard({ claim }: React.PropsWithChildren<ClaimCardProps>): J
   const now = dayjs();
   const isMatured = now.unix() >= claim.maturity.unix();
 
-  const actions = isMatured ? [ClaimActionName.Collect, ClaimActionName.Sell] : [ClaimActionName.Collect];
+  const actions = isMatured ? [ClaimActionName.Collect] : [ClaimActionName.Collect, ClaimActionName.Sell];
 
   const tokenIconElement = (
     <TokenIcon
@@ -240,7 +435,7 @@ export function ClaimCard({ claim }: React.PropsWithChildren<ClaimCardProps>): J
       >
         <ManageDropdown>
           {actions.map((action) => (
-            <MenuItem key={action} onSelect={() => setSelectedAction(action)}>
+            <MenuItem key={action} onSelect={() => setSelectedAction(action)} sx={{ cursor: "pointer" }}>
               {action}
             </MenuItem>
           ))}
@@ -252,6 +447,7 @@ export function ClaimCard({ claim }: React.PropsWithChildren<ClaimCardProps>): J
         onDismiss={() => setSelectedAction(undefined)}
         position={claim}
         title={selectedAction ?? ""}
+        description={`Sell your ${claim.target} Zeros at XYZ price for a XYZ profit / loss. If you choose not to sell ${claim.target} Zero and hold until Dec 1st, you'll earn a fixed rate of XYZ%.`}
         tokenIcon={tokenIconElement}
       />
     </PositionCardLayout>

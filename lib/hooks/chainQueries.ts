@@ -39,6 +39,22 @@ export function useBalance(token: string, user?: string): BalanceResponse {
   };
 }
 
+interface AllowanceResponse extends SWRResponse<ethers.BigNumber> {
+  allowance?: BigNumber;
+}
+
+export function useAllowance(target?: string, address?: string): AllowanceResponse {
+  const response = useSWR(target && address ? `${target}/allowance/${address}` : null, () =>
+    chainApi.getAllowance(target, address)
+  );
+
+  return {
+    allowance: response.data ? ethersToBn(response.data) : undefined,
+    isPending: !response.error && !response.data,
+    ...response,
+  };
+}
+
 type SwapRateParams = {
   target: string;
   asset: "claims" | "zeros";

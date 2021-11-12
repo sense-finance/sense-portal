@@ -32,9 +32,12 @@ export async function getBalance(
   return [balance.div(ethers.BigNumber.from(10).pow(dec)), dec];
 }
 
-export async function getAllowance(token?: string, owner?: string, spender?: string): Promise<BigNumber> {
-  const contract = await getContract(`${token}`, true);
-  const allowance = await contract.allowance(owner, spender);
+export async function getAllowance(token?: string, owner?: string): Promise<ethers.BigNumber> {
+  const [periphery, contract] = await Promise.all([
+    getContract("Periphery", true),
+    getContract(`${token}`, true),
+  ]);
+  const allowance = await contract.allowance(owner, periphery.address);
   return allowance;
 }
 

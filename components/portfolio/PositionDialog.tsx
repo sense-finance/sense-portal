@@ -3,7 +3,6 @@ import * as React from "react";
 import { Button, Flex, Text, Link, Heading, Box, Label } from "theme-ui";
 import { DialogOverlay, DialogContent } from "@reach/dialog";
 import { useBreakpointIndex } from "@theme-ui/match-media";
-import BigNumber from "bignumber.js";
 
 import { fadeIn, slideUp } from "@/lib/keyframes";
 import { getEtherscanLink } from "@/lib/utils";
@@ -16,6 +15,7 @@ import { Position } from "@/types/token";
 
 type PositionDialogProps = {
   title: string;
+  description: string;
   isOpen: boolean;
   onDismiss: () => void;
   position: Position;
@@ -27,12 +27,10 @@ function PositionDialog({
   onDismiss,
   position,
   title,
+  description,
   tokenIcon,
-}: PositionDialogProps): JSX.Element | null {
+}: React.PropsWithChildren<PositionDialogProps>): JSX.Element | null {
   const bpi = useBreakpointIndex();
-
-  const [amount, setAmount] = React.useState(new BigNumber(0.0));
-  const handleAmountChange = (newAmount: BigNumber) => setAmount(newAmount);
 
   const account = useAccountsStore((state) => state.currentAccount);
   const { balance, decimals } = useBalance(position.target, account?.address);
@@ -76,9 +74,8 @@ function PositionDialog({
             <Heading as="h4" variant="microHeading" sx={{ fontSize: 4, mt: 3 }}>
               cDAI
             </Heading>
-            <Text sx={{ textAlign: "center", mt: 1, fontSize: 3 }}>
-              Lorem Ipsum is simply dummy text of the printing and typesetting industry.
-            </Text>
+
+            <Text sx={{ textAlign: "center", mt: 1, fontSize: 3 }}>{description}</Text>
 
             <Label
               htmlFor="amount-input"

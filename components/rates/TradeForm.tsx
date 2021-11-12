@@ -15,7 +15,7 @@ import TokenInput from "../TokenInput";
 import useAccountsStore from "@/stores/accounts";
 import { chainApi } from "@/lib/api";
 import { getContract } from "@/lib/network";
-import { useSwapRate, useBalance, useRate, useActiveSeries } from "@/lib/hooks";
+import { useSwapRate, useBalance, useRate, useActiveSeries, useAllowance } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { SeriesInitialized } from "@/types/series";
 import { getAdapter } from "@/lib/chaindata/utils";
@@ -121,6 +121,7 @@ export default function TradeForm(): JSX.Element {
   const userAccount = useAccountsStore((state) => state.currentAccount);
   const { balance: targetBalance, decimals: targetDecimals } = useBalance(target, userAccount?.address);
 
+  const { allowance } = useAllowance(target, userAccount?.address);
   const { activeSeries, isPending: isFetchingSeries } = useActiveSeries(target);
   const series = activeSeries[selectedSeries];
   const maturity = getMaturity(series);
@@ -142,20 +143,6 @@ export default function TradeForm(): JSX.Element {
   const handleDateChange = (idx: number) => setSelectedSeries(idx);
   const handleTradeTypeChange = (newType: TradeType) => setTradeType(newType);
   const handleTargetAmountChange = (newAmount: BigNumber) => setTargetAmount(newAmount);
-
-  const { data: allowance } = useSWR(
-    target !== "" && userAccount?.address ? `${target}/allowance/${userAccount?.address}` : null,
-    async () => {
-      const peripheryContract = await getContract("Periphery", true);
-      const allowance = await chainApi.getAllowance(
-        target,
-        userAccount?.address ?? "",
-        peripheryContract.address
-      );
-
-      return allowance;
-    }
-  );
 
   const track = useTransactionsStore((state) => state.track);
   const handleApprove = async () => {
@@ -247,7 +234,7 @@ export default function TradeForm(): JSX.Element {
   const formCopy = getFormCopy(tradeType, target, apyElement, date);
 
   const isWalletConnected = !!userAccount;
-  const showApprovalButton = allowance?.gt(0) || !isWalletConnected;
+  const showApprovalButton = allowance?.isGreaterThan(0) || !isWalletConnected;
   const enoughBalance =
     targetBalance && !targetAmount.isZero() && targetBalance.isGreaterThanOrEqualTo(targetAmount);
   const canBuy = isWalletConnected && showApprovalButton && enoughBalance && !isPurchasePending;
