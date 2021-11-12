@@ -214,8 +214,7 @@ export default function TradeForm(): JSX.Element {
         peripheryContract.swapTargetForClaims(
           adapter.address,
           maturity,
-          bnToEthers(targetAmount, targetDecimals),
-          minAccepted
+          bnToEthers(targetAmount, targetDecimals)
         ),
       `Swap ${targetAmount} ${target} for Claims.`,
       {
