@@ -28,17 +28,16 @@ const TVChartContainer = dynamic(() => import("@/components/rates/Chart/TVChart"
   ssr: false,
 });
 
-const monthAgo = dayjs().subtract(1, "months").toISOString();
-const now = dayjs().toISOString();
+const monthAgo = dayjs().subtract(1, "months").startOf("day").toISOString();
+const endOfToday = dayjs().add(1, "day").startOf("day").toISOString();
 
 export default function Asset(): JSX.Element | null {
   const router = useRouter();
   const account = useAccountsStore((state) => state.currentAccount);
   const ticker = router.query.ticker;
-  const network = router.query?.network ?? SupportedNetworks.ETH_MAINNET;
   const { positions } = usePositions(account, ticker?.toString());
 
-  const { rate: latestRate } = useRate(ticker?.toString(), `${network}`);
+  const { rate: latestRate } = useRate(ticker?.toString());
 
   const { data: lastMonthDaily } = useSwr<Timeseries | { error: unknown }>(
     ticker
@@ -46,8 +45,7 @@ export default function Asset(): JSX.Element | null {
           url: `/api/v0.1/rates/${ticker}/series`,
           query: {
             from: monthAgo,
-            to: now,
-            network: SupportedNetworks.ETH_MAINNET,
+            to: endOfToday,
             resolution: SupportedResolutions.DAILY,
           },
         })

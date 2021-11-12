@@ -1,10 +1,10 @@
 import { NextApiRequest, NextApiResponse } from "next";
 import invariant from "tiny-invariant";
+import dayjs from "dayjs";
 
 import { getKnex } from "@/lib/api/knex";
 import withApiHandler from "@/lib/api/withApiHandler";
 
-import Timeseries from "@/types/timeseries";
 import { SupportedResolutions } from "@/lib/constants";
 
 export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) => {
@@ -65,6 +65,12 @@ export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) 
 
     return [date, earn, mktCap];
   });
+
+  const lastItem = timeseries[timeseries.length - 1];
+  if (lastItem) {
+    const now = dayjs();
+    res.setHeader("Cache-Control", `max-age=${now.endOf("hour").diff(now, "seconds")}`);
+  }
 
   res.status(200).json(timeseries);
 });

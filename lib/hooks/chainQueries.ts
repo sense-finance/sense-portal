@@ -15,7 +15,7 @@ import { SENSE_FIXED_PRECISION } from "@/lib/constants";
 
 const TEN_SECONDS_IN_MS = 10 * 1000;
 const ONE_DAY_IN_MS = 60 * 60 * 24 * 1000;
-const TICKER_REFRESH_RATE_MS = 1000;
+const TICKER_REFRESH_RATE_MS = 5000;
 
 type BalanceTuple = [ethers.BigNumber, ethers.BigNumber];
 
@@ -87,12 +87,11 @@ interface RateRequestResponse extends SWRResponse<Rate> {
   rate?: Rate;
 }
 
-export function useRate(target: string | undefined, network: string): RateRequestResponse {
+export function useRate(target: string | undefined): RateRequestResponse {
   const response = useSWR<Rate>(
     target
       ? stringifyUrl({
           url: `/api/v0.1/rates/${target}/latest`,
-          query: { network },
         })
       : null,
     { refreshInterval: TICKER_REFRESH_RATE_MS }
