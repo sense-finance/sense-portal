@@ -92,5 +92,12 @@ export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) 
   }
 
   const timeseries: Timeseries = series.map((d) => [d.date, d.earn, d.mktCap]);
+
+  const lastItem = timeseries[timeseries.length - 1];
+  if (lastItem) {
+    const now = dayjs();
+    const cacheDuration = now.endOf("hour").diff(now, "seconds");
+    res.setHeader("Cache-Control", `max-age=${cacheDuration}`);
+  }
   res.status(200).json(timeseries);
 });
