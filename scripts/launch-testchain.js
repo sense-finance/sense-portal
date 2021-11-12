@@ -16,7 +16,7 @@ async function main() {
 
   // pull the latest
   {
-    const cmd = "git checkout dev && git pull";
+    const cmd = "git checkout dev && git fetch --tags -f && git pull";
     const cwd = "./.contracts";
     console.log(cwd, cmd);
     const msg = await execShellCommand(cmd, cwd);
