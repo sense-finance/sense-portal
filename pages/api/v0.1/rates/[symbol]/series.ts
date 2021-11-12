@@ -96,8 +96,7 @@ export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) 
   const lastItem = timeseries[timeseries.length - 1];
   if (lastItem) {
     const now = dayjs();
-    const cacheDuration = now.endOf("hour").diff(now, "seconds");
-    res.setHeader("Cache-Control", `max-age=${cacheDuration}`);
+    res.setHeader("Cache-Control", `max-age=${now.endOf("hour").diff(now, "seconds")}`);
   }
   res.status(200).json(timeseries);
 });

@@ -35,7 +35,6 @@ export default function Asset(): JSX.Element | null {
   const router = useRouter();
   const account = useAccountsStore((state) => state.currentAccount);
   const ticker = router.query.ticker;
-  const network = router.query?.network ?? SupportedNetworks.ETH_MAINNET;
   const { positions } = usePositions(account, ticker?.toString());
 
   const { rate: latestRate } = useRate(ticker?.toString());
