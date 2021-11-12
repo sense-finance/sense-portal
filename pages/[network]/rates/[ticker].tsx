@@ -163,7 +163,7 @@ export default function Asset(): JSX.Element | null {
                 symbol={ticker as string}
                 timeframe={timeframe}
                 underlying={latestRate?.underlying}
-                noMktCap={latestRate ? latestRate.mktCap !== null : undefined}
+                noMktCap={!latestRate?.mktCap}
               />
             </Box>
           </Flex>
