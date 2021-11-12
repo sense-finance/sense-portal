@@ -83,8 +83,8 @@ type ProtocolStatsSectionProps = {
   rate?: Rate;
 };
 
-const twoMonthsAgo = dayjs().subtract(2, "months").toISOString();
-const now = dayjs().toISOString();
+const twoMonthsAgo = dayjs().subtract(2, "months").startOf("day").toISOString();
+const endOfToday = dayjs().add(1, "day").startOf("day").toISOString();
 
 export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps): JSX.Element | null {
   const hasMeta = rate && protocolMeta[rate.protocol] !== undefined;
@@ -97,7 +97,7 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
 
   const { data: lastTwoMonthsDaily } = useRates(ticker, {
     from: twoMonthsAgo,
-    to: now,
+    to: endOfToday,
     network,
     resolution: SupportedResolutions.DAILY,
   });

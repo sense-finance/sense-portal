@@ -87,12 +87,11 @@ interface RateRequestResponse extends SWRResponse<Rate> {
   rate?: Rate;
 }
 
-export function useRate(target: string | undefined, network: string): RateRequestResponse {
+export function useRate(target: string | undefined): RateRequestResponse {
   const response = useSWR<Rate>(
     target
       ? stringifyUrl({
           url: `/api/v0.1/rates/${target}/latest`,
-          query: { network },
         })
       : null,
     { refreshInterval: TICKER_REFRESH_RATE_MS }

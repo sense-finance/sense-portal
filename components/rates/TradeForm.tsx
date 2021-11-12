@@ -111,8 +111,7 @@ export default function TradeForm(): JSX.Element {
 
   const router = useRouter();
   const ticker = router.query.ticker;
-  const network = router.query?.network ?? SupportedNetworks.ETH_MAINNET;
-  const { rate } = useRate(ticker?.toString(), `${network}`);
+  const { rate } = useRate(ticker?.toString());
 
   const target = rate?.ticker ?? "";
   const apy = round(rate?.earn ?? 0, 2);
