@@ -236,7 +236,7 @@ export default function Asset(): JSX.Element | null {
             )}
           </Box>
 
-          <Grid gap={[8]} columns={[1, 3]} sx={{ pt: ["4rem", "7rem"], px: [0, "2rem", "4rem", "6rem"] }}>
+          {/* <Grid gap={[8]} columns={[1, 3]} sx={{ pt: ["4rem", "7rem"], px: [0, "2rem", "4rem", "6rem"] }}>
             <InfoBox title="Supercharge">
               Did you know that Supercharge can do this and that and also cool thing is that it can do
               something else aswell!
@@ -250,6 +250,7 @@ export default function Asset(): JSX.Element | null {
               aswell!
             </InfoBox>
           </Grid>
+          */}
         </Flex>
       </Box>
     </PrimaryLayout>
