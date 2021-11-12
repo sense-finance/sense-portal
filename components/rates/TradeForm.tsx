@@ -7,19 +7,17 @@ import * as RadioGroup from "@radix-ui/react-radio-group";
 import invariant from "tiny-invariant";
 import Skeleton from "react-loading-skeleton";
 import round from "lodash/round";
-import useSWR, { mutate } from "swr";
+import { mutate } from "swr";
 import { ethers } from "ethers";
 
 import Icon from "../Icon";
 import TokenInput from "../TokenInput";
 import useAccountsStore from "@/stores/accounts";
-import { chainApi } from "@/lib/api";
 import { getContract } from "@/lib/network";
 import { useSwapRate, useBalance, useRate, useActiveSeries, useAllowance } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { SeriesInitialized } from "@/types/series";
 import { getAdapter } from "@/lib/chaindata/utils";
-import { SupportedNetworks } from "@/lib/constants";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { useRouter } from "next/router";
 
@@ -181,7 +179,10 @@ export default function TradeForm(): JSX.Element {
       `Swap ${targetAmount} ${target} for Zeros.`,
       {
         pending: toggleIsPurchasePending,
-        mined: toggleIsPurchasePending,
+        mined: () => {
+          mutate(`${target}/series/positions`);
+          toggleIsPurchasePending();
+        },
         error: (error) => console.log(error),
       }
     );
@@ -205,7 +206,10 @@ export default function TradeForm(): JSX.Element {
       `Swap ${targetAmount} ${target} for Claims.`,
       {
         pending: toggleIsPurchasePending,
-        mined: toggleIsPurchasePending,
+        mined: () => {
+          mutate(`${target}/series/positions`);
+          toggleIsPurchasePending();
+        },
         error: (error) => console.log(error),
       }
     );
