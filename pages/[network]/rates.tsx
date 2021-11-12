@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { Box, Text, Button, Flex, Heading, Card, Grid } from "theme-ui";
+import { Box, Text, Button, Flex, Heading, Card, Grid, Switch, Label } from "theme-ui";
 import { GetStaticPathsResult, GetStaticPropsResult, InferGetStaticPropsType } from "next";
 import Link from "next/link";
 import Head from "next/head";
@@ -16,12 +16,14 @@ import Skeleton from "react-loading-skeleton";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import Image from "next/image";
 import { Stack } from "raam";
+import useSWR from "swr";
 
 import { fadeIn } from "@/lib/keyframes";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import { getNetwork } from "@/lib/network";
 import Icon from "@/components/Icon";
 import { getSymbolOverview } from "@/lib/api/db";
+import { getSenseSupportedTargets } from "@/lib/api/chain";
 import { getTickerMetadata } from "@/lib/utils";
 import useUiStore from "@/stores/ui";
 import Tooltip from "@/components/Tooltip";
@@ -29,12 +31,14 @@ import KeyboardKey from "@/components/KeyboardKey";
 import { SupportedNetworks } from "@/lib/constants";
 
 export default function Rates({ overview }: InferGetStaticPropsType<typeof getStaticProps>): JSX.Element {
-  const [ratesTableFilters, setRatesTableFilter] = useUiStore((state) => [
+  const [ratesTableFilters, setRatesTableFilter, setSenseOnly] = useUiStore((state) => [
     state.ratesTableFilters,
     state.setRatesTableFilter,
+    state.setSenseOnly,
   ]);
 
   const bpi = useBreakpointIndex();
+  const { data: supportedTargets } = useSWR("sense-supported", getSenseSupportedTargets);
 
   const rows = useMemo(() => {
     if (overview === undefined) return [];
@@ -47,23 +51,31 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
     }[] = [];
 
     const data = { ...overview };
-    const filterProtocol = ratesTableFilters.protocol;
-    if (filterProtocol !== "default") {
+    const { protocol, underlying, senseOnly } = ratesTableFilters;
+    if (protocol !== "default") {
       for (const symbol in data) {
-        if (data[symbol].protocol !== filterProtocol) {
+        if (data[symbol].protocol !== protocol) {
           delete data[symbol];
         }
       }
     }
 
-    const filterUnderlying = ratesTableFilters.underlying;
-    if (filterUnderlying !== "default") {
+    if (underlying !== "default") {
       for (const symbol in data) {
-        if (data[symbol].underlying !== filterUnderlying) {
+        if (data[symbol].underlying !== underlying) {
           delete data[symbol];
         }
       }
     }
+
+    if (senseOnly) {
+      for (const symbol in data) {
+        if (!supportedTargets?.has(symbol)) {
+          delete data[symbol];
+        }
+      }
+    }
+
     for (const symbol in data) {
       const daily = data[symbol].daily;
 
@@ -419,6 +431,20 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                     </ListboxList>
                   </ListboxPopover>
                 </ListboxInput>
+              </Flex>
+
+              <Flex sx={{ alignItems: "center", justifyContent: "center", ml: 3 }}>
+                <Label htmlFor="sense-supported" sx={{ fontSize: 2, flex: 1, mr: 2 }}>
+                  Sense-supported
+                </Label>
+                <Box>
+                  <Switch
+                    id="sense-supported"
+                    onChange={(e) => {
+                      setSenseOnly(e.target.checked);
+                    }}
+                  />
+                </Box>
               </Flex>
             </Flex>
           </Box>

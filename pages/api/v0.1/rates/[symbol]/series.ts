@@ -1,6 +1,5 @@
 import { NextApiRequest, NextApiResponse } from "next";
 import invariant from "tiny-invariant";
-import dayjs from "dayjs";
 
 import { getKnex } from "@/lib/api/knex";
 import withApiHandler from "@/lib/api/withApiHandler";
@@ -44,59 +43,34 @@ export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) 
     .orderBy("date", "asc");
 
   const priceSeriesPromise = knex("prices")
-    .select("price", "timestamp as date")
+    .select(
+      knex.raw(`time_bucket_gapfill('${bucket}', timestamp) as date`),
+      knex.raw("locf(MAX(price)) as price")
+    )
     .where("ticker", "=", underlying)
     .andWhere("timestamp", ">=", from)
     .andWhere("timestamp", "<", to)
     .andWhere("timestamp", "<=", "NOW()")
-    .orderBy("timestamp", "asc");
+    .groupBy("date")
+    .orderBy("date", "asc");
 
   const [ratesRows, pricesRows] = await Promise.all([ratesSeriesPromise, priceSeriesPromise]);
 
   // transform TAL (total amount locked) into market cap in $ terms
-  const ONE_DAY = 60 * 60 * 24;
-  const series: { earn: number; date: string; mktCap: number | null }[] = [];
+  const timeseries = ratesRows.map((rate, i) => {
+    const { earn, tal, date } = rate;
+    const { price, date: priceDate } = pricesRows[i];
+    invariant(date.toString() === priceDate.toString(), `dates should align: was ${date} and ${priceDate}`);
+    const mktCap = price ? price * tal : null;
 
-  let pricesIndex = 0;
-  // double iteration to associate rates with the right prices
-  for (let i = 0; i < ratesRows.length; i++) {
-    const { earn, tal, date: _rateDate } = ratesRows[i];
-    // if we don't have any prices for this underlying
-    if (pricesRows.length === 0) {
-      // there's nothing to do here but append w.o. mkt cap
-      series.push({ earn, date: _rateDate, mktCap: null });
-    } else {
-      const rateDate = dayjs(_rateDate);
-      // if the rate for this iteration is more than a day before our price index
-      if (rateDate.diff(dayjs(pricesRows[pricesIndex].date), "seconds") + ONE_DAY < 0) {
-        // then we don't have prices this far back, so again we append w.o. mkt cap
-        series.push({ earn, date: _rateDate, mktCap: null });
-      } else {
-        // otherwise, there is a price we can use! let's find it
-        let diff = Math.abs(rateDate.diff(dayjs(pricesRows[pricesIndex].date), "seconds"));
-        while (pricesIndex + 1 < pricesRows.length) {
-          // determine the incremental difference in time between the rate, and the price for this iteration
-          const incDiff = Math.abs(rateDate.diff(pricesRows[pricesIndex + 1].date, "seconds"));
-          // if inc diff is smaller than current diff, we're getting closer so keep iterating
-          if (incDiff < diff) {
-            pricesIndex++;
-            diff = incDiff;
-          } else {
-            // if it's bigger, then pricesIndex is at the closest price, so break the loop
-            break;
-          }
-        }
-        series.push({ earn, date: _rateDate, mktCap: pricesRows[pricesIndex].price * tal });
-      }
-    }
-  }
-
-  const timeseries: Timeseries = series.map((d) => [d.date, d.earn, d.mktCap]);
+    return [date, earn, mktCap];
+  });
 
   const lastItem = timeseries[timeseries.length - 1];
   if (lastItem) {
     const now = dayjs();
     res.setHeader("Cache-Control", `max-age=${now.endOf("hour").diff(now, "seconds")}`);
   }
+
   res.status(200).json(timeseries);
 });
