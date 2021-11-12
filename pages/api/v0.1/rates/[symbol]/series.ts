@@ -1,10 +1,10 @@
 import { NextApiRequest, NextApiResponse } from "next";
 import invariant from "tiny-invariant";
+import dayjs from "dayjs";
 
 import { getKnex } from "@/lib/api/knex";
 import withApiHandler from "@/lib/api/withApiHandler";
 
-import Timeseries from "@/types/timeseries";
 import { SupportedResolutions } from "@/lib/constants";
 
 export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) => {
