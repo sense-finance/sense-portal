@@ -10,6 +10,7 @@ type Hooks = {
   pending?: (txHash: string) => void;
   mined?: (txId: string, txHash: string) => void;
   error?: (error?: unknown) => void;
+  finished?: (txId: string) => void;
 };
 
 type Store = {
@@ -136,6 +137,7 @@ const useTransactionsStore = create<Store>((set, get) => ({
         get().setError(txId, err);
         if (hooks.error) hooks.error(err);
       }
+      if (hooks.finished) hooks.finished(txId);
     }
 
     manageTx();
