@@ -15,7 +15,7 @@ import { SENSE_FIXED_PRECISION } from "@/lib/constants";
 
 const TEN_SECONDS_IN_MS = 10 * 1000;
 const ONE_DAY_IN_MS = 60 * 60 * 24 * 1000;
-const TICKER_REFRESH_RATE_MS = 1000;
+const TICKER_REFRESH_RATE_MS = 5000;
 
 type BalanceTuple = [ethers.BigNumber, ethers.BigNumber];
 

@@ -29,6 +29,7 @@ export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) 
     }
 
     delete ratesRow.tal;
+    res.setHeader("Cache-Control", "max-age: 5");
     res.status(200).json(ratesRow);
   }
 });
