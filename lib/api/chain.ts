@@ -31,7 +31,7 @@ export async function getBalance(tokenAddress: string, user?: string): Promise<[
 export async function getAllowance(
   accountAddress: string,
   tokenAddress: string
-): Promise<[ethers.BigNumber, ethers.BigNumber]> {
+): Promise<[BigNumber, BigNumber]> {
   const [periphery, contract] = await Promise.all([
     getContract("Periphery"),
     getContractByAddressAndAbi(tokenAddress, "Token"),
@@ -40,7 +40,11 @@ export async function getAllowance(
     contract.allowance(accountAddress, periphery.address),
     contract.decimals(),
   ]);
-  return [allowance.div(ethers.BigNumber.from(10).pow(decimals)), decimals];
+
+  const bnAllowance = ethersToBn(allowance);
+  const bnDec = ethersToBn(decimals ?? FALLBACK_DECIMALS);
+
+  return [bnAllowance.div(new BigNumber(10).pow(bnDec)), bnDec];
 }
 
 export async function approveAllowance(tokenAddress: string): Promise<any> {
@@ -54,7 +58,7 @@ export async function getSwapRate(
   series: SeriesInitialized,
   fromToken: string,
   toToken: "zero" | "claim"
-): Promise<ethers.BigNumber> {
+): Promise<BigNumber> {
   const adapter = await getAdapter(fromToken);
 
   // Handle not finding an Adapter for `fromToken`.
@@ -64,9 +68,11 @@ export async function getSwapRate(
   const underlying = await adapter.underlying();
   const peripheryContract = await getContract("Periphery");
   const underlyingToAsset = await peripheryContract.price(underlying, series[toToken]);
-  const swapRate: ethers.BigNumber = targetToUnderlying
-    .mul(underlyingToAsset)
-    .div(ethers.BigNumber.from((1e18).toString()));
+
+  const bnTTU = ethersToBn(targetToUnderlying);
+  const bnUTA = ethersToBn(underlyingToAsset);
+  // FIXME: That 18 shouldn't be hard-coded. We should get proper decimals.
+  const swapRate = bnTTU.times(bnUTA).div(new BigNumber(10).pow(SENSE_FIXED_PRECISION));
   return swapRate;
 }
 

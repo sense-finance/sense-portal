@@ -143,7 +143,7 @@ export default function TradeForm(): JSX.Element {
       if (!userAccount) return;
       const token = await getContract(target);
       const [allowance] = await getAllowance(userAccount.address, token.address);
-      return ethersToBn(allowance);
+      return allowance;
     }
   );
   const { activeSeries, isPending: isFetchingSeries } = useActiveSeries(target);
@@ -444,7 +444,7 @@ export default function TradeForm(): JSX.Element {
         readOnly
         sx={{
           pr: "24rem",
-          backgroundColor: "gray",
+          backgroundColor: "transparent",
         }}
         labelRight={
           <>

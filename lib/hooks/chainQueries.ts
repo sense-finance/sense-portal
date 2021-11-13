@@ -43,22 +43,24 @@ export function useBalance(tokenAddress: string, user?: string): BalanceResponse
   };
 }
 
-interface AllowanceResponse extends SWRResponse<[ethers.BigNumber, ethers.BigNumber]> {
+interface AllowanceResponse extends SWRResponse<[BigNumber, BigNumber]> {
   allowance?: BigNumber;
+  decimals?: BigNumber;
 }
 
 export function useAllowance(tokenAddress: string, user?: string): AllowanceResponse {
-  const response = useSWR<[ethers.BigNumber, ethers.BigNumber]>(
+  const response = useSWR<[BigNumber, BigNumber]>(
     tokenAddress && user ? `${tokenAddress}/allowance/${user}` : null,
     async () => {
       const tContract = await getContractByAddressAndAbi(tokenAddress, "Token");
       return await chainApi.getAllowance(user || "", tContract.address);
     }
   );
-  const [allowance, _decimals] = response.data || [];
+  const [allowance, decimals] = response.data || [];
 
   return {
-    allowance: allowance ? ethersToBn(allowance) : undefined,
+    allowance,
+    decimals,
     isPending: !response.error && !response.data,
     ...response,
   };
@@ -72,20 +74,22 @@ type SwapRateParams = {
   enabled: boolean;
 };
 
-interface SwapRateResponse extends SWRResponse<ethers.BigNumber> {
+interface SwapRateResponse extends SWRResponse<BigNumber> {
   swapRate: BigNumber | undefined;
 }
 
 export function useSwapRate({ target, asset, series, utcDate, enabled }: SwapRateParams): SwapRateResponse {
-  const response = useSWR<ethers.BigNumber>(
+  const response = useSWR<BigNumber>(
     enabled ? `${target}/to/${asset}/ending/${utcDate}` : null,
     () => chainApi.getSwapRate(series, `${target}`, "zero"),
     { refreshInterval: TEN_SECONDS_IN_MS }
   );
+  const swapRate = response.data;
 
   return {
     // TODO: double-check that this is always the correct precision to use
-    swapRate: response.data ? ethersToBn(response.data, SENSE_FIXED_PRECISION) : undefined,
+    // There is a related comment on the `chainQueries` file.
+    swapRate: swapRate ? swapRate.div(new BigNumber(10).pow(SENSE_FIXED_PRECISION)) : undefined,
     isPending: !response.error && !response.data,
     ...response,
   };

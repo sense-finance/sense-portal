@@ -149,7 +149,7 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
             pr: "9rem",
             pb: 5,
           }}
-          after={zeroBalance ? `Balance: ${zeroBalance}` : "Connect your wallet."}
+          after={zeroBalance ? `Balance: ${zeroBalance.toFixed()}` : "Connect your wallet."}
           labelRight={target ? `z${target}` : <Skeleton width={30} />}
         />
         <Button
