@@ -169,23 +169,24 @@ export default function TradeForm(): JSX.Element {
 
   const track = useTransactionsStore((state) => state.track);
   const handleApprove = async () => {
+    toggleIsApprovalPending();
     const targetContract = await getContract(target, true);
     const peripheryContract = await getContract("Periphery", true);
     track(
       () => targetContract.approve(peripheryContract.address, ethers.constants.MaxUint256),
       `Authorize Sense to spend ${target}.`,
       {
-        pending: toggleIsApprovalPending,
         mined: () => {
           mutate(`${target}/allowance/${userAccount?.address}`);
-          toggleIsApprovalPending();
         },
         error: (error) => console.log(error),
+        finished: toggleIsApprovalPending,
       }
     );
   };
 
   const handleBuyingZeros = async () => {
+    toggleIsPurchasePending();
     const peripheryContract = await getContract("Periphery", true);
 
     const adapter = await getAdapter(target);
@@ -203,17 +204,17 @@ export default function TradeForm(): JSX.Element {
         ),
       `Swap ${targetAmount} ${target} for Zeros.`,
       {
-        pending: toggleIsPurchasePending,
         mined: () => {
           mutate(`${target}/series/positions`);
-          toggleIsPurchasePending();
         },
         error: (error) => console.log(error),
+        finished: toggleIsPurchasePending,
       }
     );
   };
 
   const handleBuyingClaims = async () => {
+    toggleIsPurchasePending();
     const peripheryContract = await getContract("Periphery", true);
 
     const adapter = await getAdapter(target);
@@ -230,12 +231,12 @@ export default function TradeForm(): JSX.Element {
         ),
       `Swap ${targetAmount} ${target} for Claims.`,
       {
-        pending: toggleIsPurchasePending,
         mined: () => {
           mutate(`${target}/series/positions`);
           toggleIsPurchasePending();
         },
         error: (error) => console.log(error),
+        finished: toggleIsPurchasePending,
       }
     );
   };
