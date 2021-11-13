@@ -1,6 +1,7 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
-import { Box, Button, Flex, Spinner } from "theme-ui";
+import useSWR from "swr";
+import { Box, Flex, Spinner } from "theme-ui";
 import { dayjs } from "@/lib/dayjs";
 import BigNumber from "bignumber.js";
 import * as RadioGroup from "@radix-ui/react-radio-group";
@@ -11,10 +12,12 @@ import { mutate } from "swr";
 import { ethers } from "ethers";
 
 import Icon from "@/components/Icon";
+import Button from "@/components/Button";
 import Input from "@/components/Input";
 import useAccountsStore from "@/stores/accounts";
+import { getAllowance, getBalance } from "@/lib/api/chain";
 import { getContract } from "@/lib/network";
-import { useSwapRate, useBalance, useRate, useActiveSeries, useAllowance } from "@/lib/hooks";
+import { useSwapRate, useBalance, useRate, useActiveSeries } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { SeriesInitialized } from "@/types/series";
 import useBigNumberInput from "@/lib/hooks/useBigNumberInput";
@@ -119,9 +122,30 @@ export default function TradeForm(): JSX.Element {
   // const tolerance = "2.00%";
 
   const userAccount = useAccountsStore((state) => state.currentAccount);
-  const { balance: targetBalance, decimals: targetDecimals } = useBalance(target, userAccount?.address);
+  // const { balance: targetBalance, decimals: targetDecimals } = useBalance(target, userAccount?.address);
 
-  const { allowance } = useAllowance(userAccount, target);
+  const { data: targetBalanceData } = useSWR<{
+    balance: BigNumber | undefined;
+    decimals: BigNumber | undefined;
+  }>(userAccount ? `${target}/balance/${userAccount?.address}` : null, async () => {
+    // TODO: generalize this to work for all tokens, such as f6-DAI
+    if (!userAccount) return { balance: undefined, decimals: undefined };
+    const token = await getContract(target);
+    const [balance, decimals] = await getBalance(token.address, userAccount.address);
+    return { balance: ethersToBn(balance), decimals: ethersToBn(decimals) };
+  });
+
+  const { balance: targetBalance, decimals: targetDecimals } = targetBalanceData || {};
+  const { data: allowance } = useSWR<BigNumber | undefined>(
+    userAccount ? `${target}/allowance/${userAccount?.address}` : null,
+    async () => {
+      // TODO: generalize this to work for all tokens
+      if (!userAccount) return;
+      const token = await getContract(target);
+      const [allowance] = await getAllowance(userAccount.address, token.address);
+      return ethersToBn(allowance);
+    }
+  );
   const { activeSeries, isPending: isFetchingSeries } = useActiveSeries(target);
   const series = activeSeries[selectedSeries];
   const maturity = getMaturity(series);
@@ -239,12 +263,12 @@ export default function TradeForm(): JSX.Element {
   const formCopy = getFormCopy(tradeType, target, apyElement, date);
 
   const isWalletConnected = !!userAccount;
-  const showApprovalButton = allowance?.isGreaterThan(0) || !isWalletConnected;
+
+  const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
   const enoughBalance =
     targetBalance && !targetAmount.isZero() && targetBalance.isGreaterThanOrEqualTo(targetAmount);
-  const canBuy = isWalletConnected && showApprovalButton && enoughBalance && !isPurchasePending;
+  const canBuy = isWalletConnected && !showApprovalButton && enoughBalance && !isPurchasePending;
 
-  const approveButtonDisabled = showApprovalButton;
   const approveButtonText = isApprovalPending ? "Pending..." : `Approve Sense to spend your ${target}`;
 
   const buyButtonDisabled = !canBuy;
@@ -459,17 +483,16 @@ export default function TradeForm(): JSX.Element {
             buyButtonText
           )}
         </Button>
-        {!showApprovalButton && (
+        {showApprovalButton && (
           <Button
             variant="primaryLarge"
+            loading={isApprovalPending}
             onClick={handleApprove}
-            disabled={approveButtonDisabled}
             sx={{
               mt: 3,
             }}
           >
             {approveButtonText}
-            {isApprovalPending && <Spinner size={16} />}
           </Button>
         )}
       </Box>

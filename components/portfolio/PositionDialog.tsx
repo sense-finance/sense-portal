@@ -50,7 +50,7 @@ export function PositionDialog({
             }}
           >
             {tokenIcon}
-            <Heading as="h4" variant="microHeading" sx={{ fontSize: 4, mt: 3 }}>
+            <Heading as="h4" variant="microHeading" sx={{ fontSize: 4, mt: 3, textAlign: "center" }}>
               {title}
             </Heading>
 

@@ -20,12 +20,10 @@ export async function getSenseSupportedTargets(): Promise<Set<string>> {
 }
 
 export async function getBalance(
-  token: string,
+  tokenAddress: string,
   user?: string
 ): Promise<[ethers.BigNumber, ethers.BigNumber]> {
-  if (!token) return Promise.reject(`No token was provided to the getBalance function.`);
-
-  const contract = await getContract(`${token}`);
+  const contract = await getContractByAddressAndAbi(tokenAddress, "Token");
   const [balance, decimals] = await Promise.all([contract.balanceOf(user), contract.decimals()]);
   const dec = decimals ?? FALLBACK_DECIMALS;
 

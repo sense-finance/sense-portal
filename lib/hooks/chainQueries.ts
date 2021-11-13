@@ -9,9 +9,10 @@ import { SeriesInitialized } from "@/types/series";
 import Rate from "@/types/rate";
 import { Position } from "@/types/token";
 import Account from "@/types/account";
-import { getContract } from "@/lib/network";
+import { getContractByAddressAndAbi } from "@/lib/network";
 import { SWRResponse } from "@/types/utils";
 import { ethersToBn } from "@/lib/bignumber";
+import { getContract } from "@/lib/network";
 import { SENSE_FIXED_PRECISION } from "@/lib/constants";
 
 const TEN_SECONDS_IN_MS = 10 * 1000;
@@ -25,9 +26,12 @@ interface BalanceResponse extends SWRResponse<BalanceTuple> {
   decimals?: BigNumber;
 }
 
-export function useBalance(token: string, user?: string): BalanceResponse {
-  const response = useSWR<BalanceTuple>(user ? `${token}/balance/${user}` : null, () =>
-    chainApi.getBalance(token, user)
+export function useBalance(tokenAddress: string, user?: string): BalanceResponse {
+  const response = useSWR<BalanceTuple>(
+    user && tokenAddress ? `${tokenAddress}/balance/${user}` : null,
+    async () => {
+      return chainApi.getBalance(tokenAddress, user);
+    }
   );
 
   const [balance, decimals] = response.data ?? [];
@@ -44,15 +48,14 @@ interface AllowanceResponse extends SWRResponse<[ethers.BigNumber, ethers.BigNum
   allowance?: BigNumber;
 }
 
-export function useAllowance(account: Account | undefined, token: string): AllowanceResponse {
+export function useAllowance(tokenAddress: string, user?: string): AllowanceResponse {
   const response = useSWR<[ethers.BigNumber, ethers.BigNumber]>(
-    account ? `${account.address}/allowance/${token}` : null,
+    tokenAddress && user ? `${tokenAddress}/allowance/${user}` : null,
     async () => {
-      const tContract = await getContract(token);
-      return chainApi.getAllowance(account?.address || "", tContract.address);
+      const tContract = await getContractByAddressAndAbi(tokenAddress, "Token");
+      return await chainApi.getAllowance(user || "", tContract.address);
     }
   );
-
   const [allowance, _decimals] = response.data || [];
 
   return {

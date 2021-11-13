@@ -34,8 +34,8 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
     balance: targetBalance,
     decimals,
     revalidate: revalidateTargetBalance,
-  } = useBalance(target, userAccount?.address);
-  const { allowance, revalidate: revalidateAllowance } = useAllowance(userAccount, address);
+  } = useBalance(address, userAccount?.address);
+  const { allowance, revalidate: revalidateAllowance } = useAllowance(address, userAccount?.address);
 
   const track = useTransactionsStore((state) => state.track);
   const handleApprove = async () => {
@@ -71,10 +71,10 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
   };
 
   const isWalletConnected = !!userAccount;
-  const showApprovalButton = !allowance || !allowance.isGreaterThan(0) || !isWalletConnected;
+  const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
   const enoughBalance =
     targetBalance && !targetAmount.isZero() && targetBalance.isGreaterThanOrEqualTo(targetAmount);
-  const canSell = isWalletConnected && showApprovalButton && enoughBalance && !isSwapPending;
+  const canSell = isWalletConnected && !showApprovalButton && enoughBalance && !isSwapPending;
 
   const approveButtonDisabled = showApprovalButton;
   const approveButtonText = isApprovalPending
@@ -117,12 +117,11 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
         >
           {buttonText}
         </Button>
-        {!showApprovalButton && (
+        {showApprovalButton && (
           <Button
             variant="primaryLarge"
             onClick={handleApprove}
             loading={isApprovalPending}
-            disabled={approveButtonDisabled}
             sx={{
               mt: 2,
             }}

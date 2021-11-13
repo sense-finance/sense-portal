@@ -140,6 +140,8 @@ function ManageDropdown({ children }): JSX.Element {
 }
 
 export function ZeroCard({ zero }: PropsWithChildren<ZeroCardProps>): JSX.Element {
+  const now = dayjs();
+  const isMatured = now.unix() >= zero.maturity.unix();
   const tokenIconElement = (
     <TokenIcon
       token={getTargetUnderlying(zero.target) ?? zero.target}
@@ -173,9 +175,14 @@ export function ZeroCard({ zero }: PropsWithChildren<ZeroCardProps>): JSX.Elemen
         }}
       >
         <ManageDropdown>
-          <MenuItem key="sell" onSelect={() => setDialogAction("sell")} sx={{ cursor: "pointer" }}>
+          <MenuItem onSelect={() => setDialogAction("sell")} sx={{ cursor: "pointer" }}>
             Sell
           </MenuItem>
+          {!isMatured && (
+            <MenuItem onSelect={() => setDialogAction("redeem")} sx={{ cursor: "pointer" }}>
+              Redeem
+            </MenuItem>
+          )}
         </ManageDropdown>
       </Flex>
 
@@ -229,10 +236,10 @@ export function ClaimCard({ claim }: PropsWithChildren<ClaimCardProps>): JSX.Ele
         }}
       >
         <ManageDropdown>
-          <MenuItem key="sell" onSelect={() => setDialogAction("sell")} sx={{ cursor: "pointer" }}>
+          <MenuItem onSelect={() => setDialogAction("sell")} sx={{ cursor: "pointer" }}>
             Sell
           </MenuItem>
-          <MenuItem key="collect" onSelect={() => setDialogAction("collect")} sx={{ cursor: "pointer" }}>
+          <MenuItem onSelect={() => setDialogAction("collect")} sx={{ cursor: "pointer" }}>
             Collect
           </MenuItem>
         </ManageDropdown>
