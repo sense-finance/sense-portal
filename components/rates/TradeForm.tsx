@@ -17,7 +17,7 @@ import Input from "@/components/Input";
 import useAccountsStore from "@/stores/accounts";
 import { getAllowance, getBalance } from "@/lib/api/chain";
 import { getContract } from "@/lib/network";
-import { useSwapRate, useBalance, useRate, useActiveSeries } from "@/lib/hooks";
+import { useSwapRate, useRate, useActiveSeries } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { SeriesInitialized } from "@/types/series";
 import useBigNumberInput from "@/lib/hooks/useBigNumberInput";

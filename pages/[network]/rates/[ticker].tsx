@@ -34,9 +34,10 @@ const endOfToday = dayjs().add(1, "day").startOf("day").toISOString();
 
 export default function Asset(): JSX.Element | null {
   const router = useRouter();
-  const account = useAccountsStore((state) => state.currentAccount);
+  const userAccount = useAccountsStore((state) => state.currentAccount);
   const ticker = router.query.ticker;
-  const { positions, isPending: isPositionsPending } = usePositions(account, ticker?.toString());
+  const { positions, isPending: isPositionsPending } = usePositions(userAccount, ticker?.toString());
+  const isWalletConnected = !!userAccount;
 
   const { rate: latestRate } = useRate(ticker?.toString());
 
@@ -223,22 +224,29 @@ export default function Asset(): JSX.Element | null {
                 </InternalLink>
               </Link>
             </Flex>
-            {isPositionsPending && (
-              <Grid gap="5.6rem 6.3rem" columns={[1, 2, 3, 4]}>
-                <Skeleton width="100%" height="44rem" />
-                <Skeleton width="100%" height="44rem" />
-                <Skeleton width="100%" height="44rem" />
-                <Skeleton width="100%" height="44rem" />
-              </Grid>
-            )}
-            {positions.length === 0 && !isPositionsPending ? (
-              <div>You have no positions</div>
+            {/* FIXME: Geez this is ugly */}
+            {isWalletConnected ? (
+              <>
+                {isPositionsPending && (
+                  <Grid gap="5.6rem 6.3rem" columns={[1, 2, 3, 4]}>
+                    <Skeleton width="100%" height="44rem" />
+                    <Skeleton width="100%" height="44rem" />
+                    <Skeleton width="100%" height="44rem" />
+                    <Skeleton width="100%" height="44rem" />
+                  </Grid>
+                )}
+                {positions.length === 0 && !isPositionsPending ? (
+                  <div>You have no positions</div>
+                ) : (
+                  <Grid gap="5.6rem 6.3rem" columns={[1, 2, 3, 4]}>
+                    {positions.map((p) => (
+                      <PositionCard position={p} key={`${p.target}-${p.kind}-${p.maturity}`}></PositionCard>
+                    ))}
+                  </Grid>
+                )}
+              </>
             ) : (
-              <Grid gap="5.6rem 6.3rem" columns={[1, 2, 3, 4]}>
-                {positions.map((p) => (
-                  <PositionCard position={p} key={`${p.target}-${p.kind}-${p.maturity}`}></PositionCard>
-                ))}
-              </Grid>
+              <p>Connect a wallet to see your positions</p>
             )}
           </Box>
         </Flex>
