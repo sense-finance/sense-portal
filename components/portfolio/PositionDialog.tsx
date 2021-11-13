@@ -1,32 +1,17 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
-import Skeleton from "react-loading-skeleton";
-import { Box, Button, Flex, Text, Link, Heading, Spinner } from "theme-ui";
+import { Flex, Text, Heading } from "theme-ui";
 import { DialogOverlay, DialogContent } from "@reach/dialog";
 import { useBreakpointIndex } from "@theme-ui/match-media";
-import BigNumber from "bignumber.js";
-import invariant from "tiny-invariant";
 
 import { fadeIn, slideUp } from "@/lib/keyframes";
-import { Zero } from "@/types/token";
-import Input from "@/components/Input";
-import EtherscanLink from "@/components/EtherscanLink";
-
-import { getContract } from "@/lib/network";
-import { getAdapter } from "@/lib/chaindata/utils";
-import { approveAllowance } from "@/lib/api/chain";
-import useBigNumberInput from "@/lib/hooks/useBigNumberInput";
-import useTransactionsStore from "@/stores/transactions";
-import useAccountsStore from "@/stores/accounts";
-import { bnToEthers } from "@/lib/bignumber";
-import { useAllowance, useBalance, useSwapRate } from "@/lib/hooks";
 
 interface PositionDialogProps extends GeneralPositionDialogProps {
   title: string;
-  description: string;
+  description?: string;
 }
 
-interface GeneralPositionDialogProps {
+export interface GeneralPositionDialogProps {
   isOpen: boolean;
   onDismiss: () => void;
   tokenIcon: React.ReactNode;
@@ -51,24 +36,12 @@ export function PositionDialog({
             ? { variant: "dialog.mobile", animation: `${slideUp} 350ms ease` }
             : { variant: "dialog.desktop", animation: `${fadeIn} 350ms ease`, width: "59.6rem" }),
           p: 0,
-          pb: 5,
+          py: 5,
           overflow: "hidden",
           borderRadius: "medium",
         }}
       >
         <Flex sx={{ flexDirection: "column", alignItems: "center" }}>
-          <Flex
-            sx={{
-              flex: 1,
-              fontSize: 3,
-              py: 5,
-              backgroundColor: "transparent",
-              color: "primary",
-            }}
-          >
-            {title}
-          </Flex>
-
           <Flex
             sx={{
               flexDirection: "column",
@@ -81,139 +54,12 @@ export function PositionDialog({
               {title}
             </Heading>
 
-            <Text sx={{ textAlign: "center", mt: 1, fontSize: 3 }}>{description}</Text>
+            {description && <Text sx={{ textAlign: "center", mt: 1, fontSize: 3 }}>{description}</Text>}
 
             {children}
           </Flex>
         </Flex>
       </DialogContent>
     </DialogOverlay>
-  );
-}
-
-interface SellZeroDialogProps extends GeneralPositionDialogProps {
-  zero: Zero;
-}
-
-export function SellZeroDialog({ zero, ...props }: SellZeroDialogProps) {
-  const [isPurchasePending, toggleIsPurchasePending] = React.useReducer((prevPending) => !prevPending, false);
-  const [isApprovalPending, toggleIsApprovalPending] = React.useReducer((prevPending) => !prevPending, false);
-  const [targetAmount, targetAmountStr, onTargetAmountChange] = useBigNumberInput(new BigNumber(0.0));
-  const userAccount = useAccountsStore((state) => state.currentAccount);
-  const { balance: targetBalance, decimals } = useBalance(zero.target, userAccount?.address);
-
-  const { allowance, revalidate: revalidateAllowance } = useAllowance(userAccount, zero.address);
-  const { swapRate } = useSwapRate({
-    target: zero.target,
-    asset: "zeros",
-    series: zero.series,
-    utcDate: new BigNumber(zero.maturity.unix()),
-    enabled: true,
-  });
-
-  const track = useTransactionsStore((state) => state.track);
-  const handleApprove = async () => {
-    track(
-      () => approveAllowance(zero.address),
-      `Authorize Sense to spend your ${zero} Zeros from this series.`,
-      {
-        pending: toggleIsApprovalPending,
-        mined: () => {
-          revalidateAllowance(), toggleIsApprovalPending();
-        },
-        error: (error) => console.log(error),
-      }
-    );
-  };
-
-  const handleSell = async () => {
-    const periphery = await getContract("Periphery", true);
-    const adapter = await getAdapter(zero.target);
-
-    // FIXME: Handle not finding an Adapter for `target` properly.
-    invariant(adapter !== null, `No adapter found for ${zero.target}.`);
-
-    track(
-      () =>
-        periphery.swapZerosForTarget(
-          adapter.address,
-          zero.maturity.unix(),
-          bnToEthers(targetAmount, decimals),
-          0
-        ),
-      `Swap ${targetAmount} ${zero.target} for Zeros.`,
-      {
-        pending: toggleIsPurchasePending,
-        mined: toggleIsPurchasePending,
-        error: (error) => console.log(error),
-      }
-    );
-  };
-
-  const isWalletConnected = !!userAccount;
-  const showApprovalButton = !allowance?.isGreaterThan(0) || !isWalletConnected;
-  const enoughBalance =
-    targetBalance && !targetAmount.isZero() && targetBalance.isGreaterThanOrEqualTo(targetAmount);
-  const canBuy = isWalletConnected && showApprovalButton && enoughBalance && !isPurchasePending;
-
-  const approveButtonDisabled = showApprovalButton;
-  const approveButtonText = isApprovalPending
-    ? "Pending..."
-    : `Approve spending your ${zero.target} Zeros from this series`;
-
-  const buttonDisabled = !canBuy;
-
-  const defaultButtonText = `Sell Zeros for ${zero.target}`;
-  const balanceAwareButtonText = !enoughBalance ? `Not enough ${zero.target} balance` : defaultButtonText;
-
-  const zeroAmountButtonText = targetAmount.isZero()
-    ? `Select a ${zero.target} amount`
-    : balanceAwareButtonText;
-
-  const buttonText = !isWalletConnected ? `Connect your wallet to sell Zeros` : zeroAmountButtonText;
-
-  return (
-    <PositionDialog
-      {...props}
-      title={`${zero.target} Zeros`}
-      description={`Sell your ${zero.target} Zeros at ${swapRate} price. If you choose not to sell ${
-        zero.target
-      } Zero and hold until ${zero.maturity.format("MMM Do")}, you'll earn a fixed rate of ${
-        zero.impliedRate
-      }%.`}
-    >
-      <Box sx={{ mt: 5 }}>
-        <Input
-          variant="large"
-          id="target-input"
-          value={targetAmountStr}
-          onChange={onTargetAmountChange}
-          sx={{
-            pr: "9rem",
-            pb: 5,
-          }}
-          after={targetBalance ? `Balance: ${zero.balance.toFixed()}` : "Connect your wallet."}
-          labelRight={zero.target || <Skeleton width={30} />}
-        />
-        <Button variant="primaryLarge" onClick={handleSell} disabled={buttonDisabled} sx={{ mt: 4 }}>
-          {isPurchasePending ? "Pending..." : buttonText}
-          {isPurchasePending && <Spinner size={16} />}
-        </Button>
-        {!showApprovalButton && (
-          <Button
-            variant="primaryLarge"
-            onClick={handleApprove}
-            disabled={approveButtonDisabled}
-            sx={{
-              mt: 2,
-            }}
-          >
-            {approveButtonText}
-            {isApprovalPending && <Spinner size={16} />}
-          </Button>
-        )}
-        <EtherscanLink address={""} />
-      </Box>
-    </PositionDialog>
   );
 }

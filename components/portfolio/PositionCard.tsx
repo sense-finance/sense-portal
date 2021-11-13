@@ -4,10 +4,11 @@ import { Box, Flex, Text, ThemeUIStyleObject, Image } from "theme-ui";
 import { Menu, MenuList, MenuButton, MenuItem } from "@reach/menu-button";
 
 import TokenIcon from "@/components/portfolio/TokenIcon";
+import ZeroDialog from "@/components/portfolio/ZeroDialog";
+import SellClaimDialog from "@/components/portfolio/SellClaimDialog";
 import { Zero, Claim, Position } from "@/types/token";
 import { dayjs } from "@/lib/dayjs";
 import { getTargetUnderlying, getTickerMetadata, timeTil } from "@/lib/utils";
-import { PositionDialog, SellZeroDialog } from "./PositionDialog";
 
 interface PositionCardLayoutProps {
   title: string;
@@ -146,14 +147,10 @@ export function ZeroCard({ zero }: PropsWithChildren<ZeroCardProps>): JSX.Elemen
     />
   );
 
-  const [currentDialog, setCurrentDialog] = useState<"sell" | "redeem" | undefined>(undefined);
-
-  function onSell() {
-    setCurrentDialog("sell");
-  }
+  const [dialogAction, setDialogAction] = useState<"sell" | "redeem" | undefined>(undefined);
 
   function dismissDialog() {
-    setCurrentDialog(undefined);
+    setDialogAction(undefined);
   }
 
   return (
@@ -175,23 +172,35 @@ export function ZeroCard({ zero }: PropsWithChildren<ZeroCardProps>): JSX.Elemen
         }}
       >
         <ManageDropdown>
-          <MenuItem key="sell" onSelect={onSell} sx={{ cursor: "pointer" }}>
+          <MenuItem key="sell" onSelect={() => setDialogAction("sell")} sx={{ cursor: "pointer" }}>
             Sell
           </MenuItem>
         </ManageDropdown>
       </Flex>
 
-      <SellZeroDialog
-        zero={zero}
-        isOpen={currentDialog === "sell"}
-        onDismiss={dismissDialog}
-        tokenIcon={tokenIconElement}
-      />
+      {/* TODO: Dialog manager. We must optionally render the dialogs are they
+        are continuously making calls when rendered, but we want them to
+        render nicely on enter and exit. */}
+      {dialogAction && (
+        <ZeroDialog
+          action={dialogAction}
+          zero={zero}
+          isOpen={!!dialogAction}
+          onDismiss={dismissDialog}
+          tokenIcon={tokenIconElement}
+        />
+      )}
     </PositionCardLayout>
   );
 }
 
 export function ClaimCard({ claim }: PropsWithChildren<ClaimCardProps>): JSX.Element {
+  const [dialogAction, setDialogAction] = useState<"sell" | "collect" | undefined>(undefined);
+
+  function dismissDialog() {
+    setDialogAction(undefined);
+  }
+
   const tokenIconElement = (
     <TokenIcon
       token={getTargetUnderlying(claim.target) ?? claim.target}
@@ -211,6 +220,28 @@ export function ClaimCard({ claim }: PropsWithChildren<ClaimCardProps>): JSX.Ele
         <Text sx={{ fontSize: 1 }}>Balance</Text>
         <Text sx={{ fontSize: 3, fontWeight: "bold" }}>{claim.balance.toFixed(3)}</Text>
       </Flex>
+
+      <Flex
+        sx={{
+          pt: 4,
+          justifyContent: "center",
+        }}
+      >
+        <ManageDropdown>
+          <MenuItem key="sell" onSelect={() => setDialogAction("sell")} sx={{ cursor: "pointer" }}>
+            Sell
+          </MenuItem>
+        </ManageDropdown>
+      </Flex>
+
+      {dialogAction === "sell" && (
+        <SellClaimDialog
+          claim={claim}
+          isOpen={dialogAction === "sell"}
+          onDismiss={dismissDialog}
+          tokenIcon={tokenIconElement}
+        />
+      )}
     </PositionCardLayout>
   );
 }
