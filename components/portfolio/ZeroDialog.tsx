@@ -27,7 +27,7 @@ interface SellZeroDialogProps extends GeneralPositionDialogProps {
 
 const UNDERLYING = "TODO!!!!";
 
-export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogProps) {
+export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogProps): JSX.Element {
   const [isSwapPending, toggleIsSwapPending] = React.useReducer((prevPending) => !prevPending, false);
   const [isApprovalPending, toggleIsApprovalPending] = React.useReducer((prevPending) => !prevPending, false);
   const [zeroAmount, zeroAmountStr, onZeroAmountChange] = useBigNumberInput(new BigNumber(0.0));

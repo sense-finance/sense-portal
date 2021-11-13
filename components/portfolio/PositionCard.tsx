@@ -152,7 +152,7 @@ export function ZeroCard({ zero }: PropsWithChildren<ZeroCardProps>): JSX.Elemen
 
   const [dialogAction, setDialogAction] = useState<"sell" | "redeem" | undefined>(undefined);
 
-  function dismissDialog() {
+  function handleDismissDialog() {
     setDialogAction(undefined);
   }
 
@@ -178,7 +178,7 @@ export function ZeroCard({ zero }: PropsWithChildren<ZeroCardProps>): JSX.Elemen
           <MenuItem onSelect={() => setDialogAction("sell")} sx={{ cursor: "pointer" }}>
             Sell
           </MenuItem>
-          {!isMatured && (
+          {isMatured && (
             <MenuItem onSelect={() => setDialogAction("redeem")} sx={{ cursor: "pointer" }}>
               Redeem
             </MenuItem>
@@ -194,7 +194,7 @@ export function ZeroCard({ zero }: PropsWithChildren<ZeroCardProps>): JSX.Elemen
           action={dialogAction}
           zero={zero}
           isOpen={!!dialogAction}
-          onDismiss={dismissDialog}
+          onDismiss={handleDismissDialog}
           tokenIcon={tokenIconElement}
         />
       )}
@@ -205,7 +205,7 @@ export function ZeroCard({ zero }: PropsWithChildren<ZeroCardProps>): JSX.Elemen
 export function ClaimCard({ claim }: PropsWithChildren<ClaimCardProps>): JSX.Element {
   const [dialogAction, setDialogAction] = useState<"sell" | "collect" | undefined>(undefined);
 
-  function dismissDialog() {
+  function handleDismissDialog() {
     setDialogAction(undefined);
   }
 
@@ -249,7 +249,7 @@ export function ClaimCard({ claim }: PropsWithChildren<ClaimCardProps>): JSX.Ele
         <SellClaimDialog
           claim={claim}
           isOpen={dialogAction === "sell"}
-          onDismiss={dismissDialog}
+          onDismiss={handleDismissDialog}
           tokenIcon={tokenIconElement}
         />
       )}
@@ -257,7 +257,7 @@ export function ClaimCard({ claim }: PropsWithChildren<ClaimCardProps>): JSX.Ele
         <CollectClaimDialog
           claim={claim}
           isOpen={dialogAction === "collect"}
-          onDismiss={dismissDialog}
+          onDismiss={handleDismissDialog}
           tokenIcon={tokenIconElement}
         />
       )}

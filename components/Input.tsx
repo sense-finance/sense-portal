@@ -6,7 +6,7 @@ interface InputProps {
   id?: string;
   disabled?: boolean;
   placeholder?: string;
-  onChange?: (value) => void;
+  onChange?: (value: unknown) => void;
   value?: string;
   error?: string;
   variant?: string;
