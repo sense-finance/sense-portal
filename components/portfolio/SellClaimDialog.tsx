@@ -24,14 +24,15 @@ interface SellClaimDialogProps extends GeneralPositionDialogProps {
   claim: Claim;
 }
 
-export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProps) {
+export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProps): JSX.Element {
   const { target, address, maturity, balance } = claim;
+
   const [isSwapPending, toggleIsSwapPending] = React.useReducer((prevPending) => !prevPending, false);
   const [isApprovalPending, toggleIsApprovalPending] = React.useReducer((prevPending) => !prevPending, false);
   const [targetAmount, targetAmountStr, onTargetAmountChange] = useBigNumberInput(new BigNumber(0.0));
   const userAccount = useAccountsStore((state) => state.currentAccount);
   const {
-    balance: targetBalance,
+    balance: claimBalance,
     decimals,
     revalidate: revalidateTargetBalance,
   } = useBalance(address, userAccount?.address);
@@ -70,13 +71,14 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
     );
   };
 
+  const assetName = `c${claim.target}`;
+
   const isWalletConnected = !!userAccount;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
   const enoughBalance =
-    targetBalance && !targetAmount.isZero() && targetBalance.isGreaterThanOrEqualTo(targetAmount);
+    claimBalance && !targetAmount.isZero() && claimBalance.isGreaterThanOrEqualTo(targetAmount);
   const canSell = isWalletConnected && !showApprovalButton && enoughBalance && !isSwapPending;
 
-  const approveButtonDisabled = showApprovalButton;
   const approveButtonText = isApprovalPending
     ? "Pending..."
     : `Approve spending your ${target} Claims from this series`;
@@ -105,7 +107,7 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
             pr: "9rem",
             pb: 5,
           }}
-          after={targetBalance ? `Balance: ${balance.toFixed()}` : "Connect your wallet."}
+          after={claimBalance ? `Balance: ${claimBalance}` : "Connect your wallet."}
           labelRight={target || <Skeleton width={30} />}
         />
         <Button
@@ -113,7 +115,7 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
           loading={isSwapPending}
           onClick={handleSell}
           disabled={buttonDisabled}
-          sx={{ mt: 4, textTransform: "capitalize" }}
+          sx={{ mt: 4 }}
         >
           {buttonText}
         </Button>

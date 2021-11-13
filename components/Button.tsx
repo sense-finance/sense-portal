@@ -4,12 +4,13 @@ import { Button, ButtonProps, Spinner, ThemeUIStyleObject } from "theme-ui";
 
 interface CustomButtonProps extends ButtonProps {
   loading?: boolean;
+  sx?: ThemeUIStyleObject;
 }
 
 export default forwardRef<HTMLButtonElement, PropsWithChildren<CustomButtonProps>>(
-  ({ children, sx, loading, ...props }: PropsWithChildren<CustomButtonProps>, ref): JSX.Element => {
+  ({ children, loading, ...props }: PropsWithChildren<CustomButtonProps>, ref): JSX.Element => {
     return (
-      <Button sx={sx} {...props} ref={ref}>
+      <Button ref={ref} {...props}>
         {loading ? <Spinner size={16} /> : children}
       </Button>
     );

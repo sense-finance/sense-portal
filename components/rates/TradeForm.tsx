@@ -132,7 +132,7 @@ export default function TradeForm(): JSX.Element {
     if (!userAccount) return { balance: undefined, decimals: undefined };
     const token = await getContract(target);
     const [balance, decimals] = await getBalance(token.address, userAccount.address);
-    return { balance: ethersToBn(balance), decimals: ethersToBn(decimals) };
+    return { balance, decimals };
   });
 
   const { balance: targetBalance, decimals: targetDecimals } = targetBalanceData || {};
@@ -444,10 +444,11 @@ export default function TradeForm(): JSX.Element {
         readOnly
         sx={{
           pr: "24rem",
+          backgroundColor: "gray",
         }}
         labelRight={
           <>
-            {target || <Skeleton width={30} />} {`${wantsClaims ? "Claims" : "Zeros"}`}:
+            {target ? `${wantsClaims ? "c" : "z"}${target}` : <Skeleton width={30} />}:
             {formattedDate === null ? <Skeleton width={60} /> : formattedDate}
           </>
         }

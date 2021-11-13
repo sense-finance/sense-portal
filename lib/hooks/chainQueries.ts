@@ -12,14 +12,13 @@ import Account from "@/types/account";
 import { getContractByAddressAndAbi } from "@/lib/network";
 import { SWRResponse } from "@/types/utils";
 import { ethersToBn } from "@/lib/bignumber";
-import { getContract } from "@/lib/network";
 import { SENSE_FIXED_PRECISION } from "@/lib/constants";
 
 const TEN_SECONDS_IN_MS = 10 * 1000;
 const ONE_DAY_IN_MS = 60 * 60 * 24 * 1000;
 const TICKER_REFRESH_RATE_MS = 5000;
 
-type BalanceTuple = [ethers.BigNumber, ethers.BigNumber];
+type BalanceTuple = [BigNumber, BigNumber];
 
 interface BalanceResponse extends SWRResponse<BalanceTuple> {
   balance?: BigNumber;
@@ -37,8 +36,8 @@ export function useBalance(tokenAddress: string, user?: string): BalanceResponse
   const [balance, decimals] = response.data ?? [];
 
   return {
-    balance: balance ? ethersToBn(balance) : undefined,
-    decimals: decimals ? ethersToBn(decimals) : undefined,
+    balance,
+    decimals,
     isPending: !response.error && !response.data,
     ...response,
   };

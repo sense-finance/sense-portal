@@ -157,7 +157,7 @@ export function ZeroCard({ zero }: PropsWithChildren<ZeroCardProps>): JSX.Elemen
   }
 
   return (
-    <PositionCardLayout title={`${zero.target} Zeroes`} maturity={zero.maturity}>
+    <PositionCardLayout title={`${zero.target} Zeros`} maturity={zero.maturity}>
       {tokenIconElement}
 
       <CardRow title="Implied Rate" value={`${zero.impliedRate.toFixed(2)}%`} />

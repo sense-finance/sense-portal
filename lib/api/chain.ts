@@ -19,15 +19,13 @@ export async function getSenseSupportedTargets(): Promise<Set<string>> {
   return new Set(names);
 }
 
-export async function getBalance(
-  tokenAddress: string,
-  user?: string
-): Promise<[ethers.BigNumber, ethers.BigNumber]> {
+export async function getBalance(tokenAddress: string, user?: string): Promise<[BigNumber, BigNumber]> {
   const contract = await getContractByAddressAndAbi(tokenAddress, "Token");
   const [balance, decimals] = await Promise.all([contract.balanceOf(user), contract.decimals()]);
-  const dec = decimals ?? FALLBACK_DECIMALS;
+  const bnBalance = ethersToBn(balance);
+  const bnDec = ethersToBn(decimals ?? FALLBACK_DECIMALS);
 
-  return [balance.div(ethers.BigNumber.from(10).pow(dec)), dec];
+  return [bnBalance.div(new BigNumber(10).pow(bnDec)), bnDec];
 }
 
 export async function getAllowance(
@@ -172,5 +170,6 @@ export async function getPositions(account: Account, series: SeriesInitialized):
   if (zero.balance.gt(0)) {
     positions.push(zero);
   }
+
   return positions;
 }
