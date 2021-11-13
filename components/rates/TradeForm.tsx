@@ -330,14 +330,9 @@ export default function TradeForm(): JSX.Element {
         </Flex>
         {[...Array(3).keys()].map((i) => {
           const series = activeSeries[i];
-          const placeholderMaturity = dayjs
-            .utc()
-            .month(dayjs().month() + i + 2)
-            .startOf("month")
-            .format("MMM Do");
 
           const disabled = isFetchingSeries || series === undefined;
-          const date = disabled ? placeholderMaturity : formatDate(getMaturity(series).toNumber());
+          const date = disabled ? "-" : formatDate(getMaturity(series).toNumber());
 
           return (
             <Button
