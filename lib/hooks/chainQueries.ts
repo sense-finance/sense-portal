@@ -9,6 +9,7 @@ import { SeriesInitialized } from "@/types/series";
 import Rate from "@/types/rate";
 import { Position } from "@/types/token";
 import Account from "@/types/account";
+import { getContract } from "@/lib/network";
 import { SWRResponse } from "@/types/utils";
 import { ethersToBn } from "@/lib/bignumber";
 import { SENSE_FIXED_PRECISION } from "@/lib/constants";
@@ -39,29 +40,23 @@ export function useBalance(token: string, user?: string): BalanceResponse {
   };
 }
 
-interface AllowanceResponse extends SWRResponse<ethers.BigNumber> {
+interface AllowanceResponse extends SWRResponse<[ethers.BigNumber, ethers.BigNumber]> {
   allowance?: BigNumber;
 }
 
-export function useAllowance(target?: string, address?: string): AllowanceResponse {
-  const response = useSWR(target && address ? `${target}/allowance/${address}` : null, () =>
-    chainApi.getAllowance(target, address)
+export function useAllowance(account: Account | undefined, token: string): AllowanceResponse {
+  const response = useSWR<[ethers.BigNumber, ethers.BigNumber]>(
+    account ? `${account.address}/allowance/${token}` : null,
+    async () => {
+      const tContract = await getContract(token);
+      return chainApi.getAllowance(account?.address || "", tContract.address);
+    }
   );
 
-  return {
-    allowance: response.data ? ethersToBn(response.data) : undefined,
-    isPending: !response.error && !response.data,
-    ...response,
-  };
-}
-
-export function useAssetAllowance(asset: Position, address?: string): AllowanceResponse {
-  const response = useSWR(address ? `${asset.address}/allowance/${address}` : null, () =>
-    chainApi.getAssetAllowance(asset, address)
-  );
+  const [allowance, _decimals] = response.data || [];
 
   return {
-    allowance: response.data ? ethersToBn(response.data) : undefined,
+    allowance: allowance ? ethersToBn(allowance) : undefined,
     isPending: !response.error && !response.data,
     ...response,
   };
@@ -137,7 +132,7 @@ interface PositionsResponse extends SWRResponse<Position[]> {
 }
 
 export function usePositions(account?: Account, target?: string): PositionsResponse {
-  const key = target ? `${target}/series/positions` : `series/positions`;
+  const key = account ? (target ? `${target}/series/positions` : `series/positions`) : null;
   const { activeSeries: series, isPending } = useActiveSeries(target);
 
   const response = useSWR<Position[]>(key, async () => {

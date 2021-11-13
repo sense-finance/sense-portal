@@ -32,23 +32,26 @@ export async function getBalance(
   return [balance.div(ethers.BigNumber.from(10).pow(dec)), dec];
 }
 
-export async function getAllowance(token?: string, owner?: string): Promise<ethers.BigNumber> {
+export async function getAllowance(
+  accountAddress: string,
+  tokenAddress: string
+): Promise<[ethers.BigNumber, ethers.BigNumber]> {
   const [periphery, contract] = await Promise.all([
-    getContract("Periphery", true),
-    getContract(`${token}`, true),
+    getContract("Periphery"),
+    getContractByAddressAndAbi(tokenAddress, "Token"),
   ]);
-  const allowance = await contract.allowance(owner, periphery.address);
-  return allowance;
+  const [allowance, decimals] = await Promise.all([
+    contract.allowance(accountAddress, periphery.address),
+    contract.decimals(),
+  ]);
+  return [allowance.div(ethers.BigNumber.from(10).pow(decimals)), decimals];
 }
 
-export async function getAssetAllowance(asset: Position, owner?: string): Promise<ethers.BigNumber> {
-  const [periphery, zero] = await Promise.all([
-    getContract("Periphery", true),
-    getContractByAddressAndAbi(asset.address, "Token"),
-  ]);
+export async function approveAllowance(tokenAddress: string): Promise<any> {
+  const periphery = await getContract("Periphery");
+  const token = await getContractByAddressAndAbi(tokenAddress, "Token", true);
 
-  const allowance = await zero.allowance(owner, periphery.address);
-  return allowance;
+  return token.approve(periphery.address, ethers.constants.MaxUint256);
 }
 
 export async function getSwapRate(

@@ -1,26 +1,13 @@
 /** @jsxImportSource theme-ui */
-import * as React from "react";
-import { Box, Flex, Text, ThemeUIStyleObject, Image, Button, Spinner } from "theme-ui";
+import { PropsWithChildren, useState } from "react";
+import { Box, Flex, Text, ThemeUIStyleObject, Image } from "theme-ui";
 import { Menu, MenuList, MenuButton, MenuItem } from "@reach/menu-button";
-import invariant from "tiny-invariant";
-import BigNumber from "bignumber.js";
-import { ethers } from "ethers";
-import { mutate } from "swr";
-import Skeleton from "react-loading-skeleton";
 
 import TokenIcon from "@/components/portfolio/TokenIcon";
 import { Zero, Claim, Position } from "@/types/token";
 import { dayjs } from "@/lib/dayjs";
 import { getTargetUnderlying, getTickerMetadata, timeTil } from "@/lib/utils";
-import PositionDialog from "./PositionDialog";
-import { getContract, getContractByAddressAndAbi } from "@/lib/network";
-import { getAdapter } from "@/lib/chaindata/utils";
-import useTransactionsStore from "@/stores/transactions";
-import useAccountsStore from "@/stores/accounts";
-import { bnToEthers } from "@/lib/bignumber";
-import { useAssetAllowance, useBalance, useSwapRate } from "@/lib/hooks";
-import TokenInput from "@/components/TokenInput";
-import { ClaimActionName, ZeroActionName } from "@/types/utils";
+import { PositionDialog, SellZeroDialog } from "./PositionDialog";
 
 interface PositionCardLayoutProps {
   title: string;
@@ -66,7 +53,7 @@ function PositionCardLayout({
   title,
   maturity,
   children,
-}: React.PropsWithChildren<PositionCardLayoutProps>): JSX.Element {
+}: PropsWithChildren<PositionCardLayoutProps>): JSX.Element {
   const now = dayjs();
   const isMatured = now.unix() >= maturity.unix();
 
@@ -127,6 +114,7 @@ function ManageDropdown({ children }): JSX.Element {
           py: 2,
           px: 3,
           fontSize: 2,
+          cursor: "pointer",
         }}
       >
         Manage
@@ -149,111 +137,7 @@ function ManageDropdown({ children }): JSX.Element {
   );
 }
 
-export function ZeroCard({ zero }: React.PropsWithChildren<ZeroCardProps>): JSX.Element {
-  const [isPurchasePending, toggleIsPurchasePending] = React.useReducer((prevPending) => !prevPending, false);
-  const [isApprovalPending, toggleIsApprovalPending] = React.useReducer((prevPending) => !prevPending, false);
-  const [selectedAction, setSelectedAction] = React.useState<ZeroActionName | undefined>();
-  const [targetAmount, setTargetAmount] = React.useState(new BigNumber(0.0));
-  const handleAmountChange = (newAmount: BigNumber) => setTargetAmount(newAmount);
-
-  const now = dayjs();
-  const isMatured = now.unix() >= zero.maturity.unix();
-
-  const actions = isMatured
-    ? [ZeroActionName.Lend, ZeroActionName.Redeem, ZeroActionName.Migrate]
-    : [ZeroActionName.Lend, ZeroActionName.Sell];
-
-  const getAction = (name: ZeroActionName) => {
-    switch (name) {
-      case ZeroActionName.Sell:
-        return "swapZerosForTarget";
-
-      default:
-        return ZeroActionName.Sell;
-    }
-  };
-
-  const userAccount = useAccountsStore((state) => state.currentAccount);
-  const { balance: targetBalance, decimals } = useBalance(zero.target, userAccount?.address);
-  const track = useTransactionsStore((state) => state.track);
-  const handleApprove = async () => {
-    const peripheryContract = await getContract("Periphery", true);
-    const zeroContract = await getContractByAddressAndAbi(zero.address, "Token", true);
-    track(
-      () => zeroContract.approve(peripheryContract.address, ethers.constants.MaxUint256),
-      `Authorize Sense to spend your ${zero} Zeros from this series.`,
-      {
-        pending: toggleIsApprovalPending,
-        mined: () => {
-          mutate(`${zero.address}/allowance/${userAccount?.address}`);
-          toggleIsApprovalPending();
-        },
-        error: (error) => console.log(error),
-      }
-    );
-  };
-
-  const handleZeroAction = async () => {
-    const peripheryContract = await getContract("Periphery", true);
-    const adapter = await getAdapter(zero.target);
-
-    // FIXME: Handle not finding an Adapter for `target` properly.
-    invariant(adapter !== null, `No adapter found for ${zero.target}.`);
-
-    const action = getAction(selectedAction ?? ZeroActionName.Sell);
-
-    track(
-      () =>
-        peripheryContract[action](
-          adapter.address,
-          zero.maturity.unix(),
-          bnToEthers(targetAmount, decimals),
-          0
-        ),
-      `Swap ${targetAmount} ${zero.target} for Zeros.`,
-      {
-        pending: toggleIsPurchasePending,
-        mined: () => {
-          mutate(`${zero.target}/allowance/${userAccount?.address}`);
-          toggleIsPurchasePending();
-        },
-        error: (error) => console.log(error),
-      }
-    );
-  };
-
-  const { allowance } = useAssetAllowance(zero, userAccount?.address);
-  const { swapRate } = useSwapRate({
-    target: zero.target,
-    asset: "zeros",
-    series: zero.series,
-    utcDate: new BigNumber(zero.maturity.unix()),
-    enabled: true,
-  });
-
-  const isWalletConnected = !!userAccount;
-  const showApprovalButton = allowance?.isGreaterThan(0) || !isWalletConnected;
-  const enoughBalance =
-    targetBalance && !targetAmount.isZero() && targetBalance.isGreaterThanOrEqualTo(targetAmount);
-  const canBuy = isWalletConnected && showApprovalButton && enoughBalance && !isPurchasePending;
-
-  const approveButtonDisabled = showApprovalButton;
-  const approveButtonText = isApprovalPending
-    ? "Pending..."
-    : `Approve spending your ${zero.target} Zeros from this series`;
-
-  const buttonDisabled = !canBuy;
-  const buttonHandler = handleZeroAction;
-
-  const defaultButtonText = `Sell Zeros for ${zero.target}`;
-  const balanceAwareButtonText = !enoughBalance ? `Not enough ${zero.target} balance` : defaultButtonText;
-
-  const zeroAmountButtonText = targetAmount.isZero()
-    ? `Select a ${zero.target} amount`
-    : balanceAwareButtonText;
-
-  const buttonText = !isWalletConnected ? `Connect your wallet to sell Zeros"}` : zeroAmountButtonText;
-
+export function ZeroCard({ zero }: PropsWithChildren<ZeroCardProps>): JSX.Element {
   const tokenIconElement = (
     <TokenIcon
       token={getTargetUnderlying(zero.target) ?? zero.target}
@@ -261,6 +145,16 @@ export function ZeroCard({ zero }: React.PropsWithChildren<ZeroCardProps>): JSX.
       assetType="zeros"
     />
   );
+
+  const [currentDialog, setCurrentDialog] = useState<"sell" | "redeem" | undefined>(undefined);
+
+  function onSell() {
+    setCurrentDialog("sell");
+  }
+
+  function dismissDialog() {
+    setCurrentDialog(undefined);
+  }
 
   return (
     <PositionCardLayout title={`${zero.target} Zeroes`} maturity={zero.maturity}>
@@ -281,157 +175,23 @@ export function ZeroCard({ zero }: React.PropsWithChildren<ZeroCardProps>): JSX.
         }}
       >
         <ManageDropdown>
-          {actions.map((action) => (
-            <MenuItem key={action} onSelect={() => setSelectedAction(action)} sx={{ cursor: "pointer" }}>
-              {action}
-            </MenuItem>
-          ))}
+          <MenuItem key="sell" onSelect={onSell} sx={{ cursor: "pointer" }}>
+            Sell
+          </MenuItem>
         </ManageDropdown>
       </Flex>
 
-      <PositionDialog
-        isOpen={selectedAction !== undefined}
-        onDismiss={() => setSelectedAction(undefined)}
-        position={zero}
-        title={selectedAction ?? ""}
-        description={`Sell your ${zero.target} Zeros at ${swapRate} price. If you choose not to sell ${
-          zero.target
-        } Zero and hold until ${zero.maturity.format("MMM Do")}, you'll earn a fixed rate of ${
-          zero.impliedRate
-        }%.`}
+      <SellZeroDialog
+        zero={zero}
+        isOpen={currentDialog === "sell"}
+        onDismiss={dismissDialog}
         tokenIcon={tokenIconElement}
-      >
-        <Box sx={{ mt: 5, position: "relative", width: "100%" }}>
-          <TokenInput
-            id="target-input"
-            value={targetAmount.isZero() ? undefined : targetAmount}
-            onChange={handleAmountChange}
-            sx={{
-              backgroundColor: "white",
-              pl: 4,
-              pr: "9rem",
-              pt: 3,
-              pb: 5,
-              fontFamily: "body",
-              color: "#B2B4BF",
-              fontSize: 3,
-              border: "0.1rem solid",
-              borderColor: "borderGray",
-              borderRadius: "medium",
-            }}
-          />
-          <span
-            sx={{
-              position: "absolute",
-              display: "inline-flex",
-              alignItems: "center",
-              right: 0,
-              top: 0,
-              bottom: 0,
-              pr: 4,
-              pt: 3,
-              pb: 5,
-              fontFamily: "body",
-              fontSize: 3,
-            }}
-          >
-            {zero.target || <Skeleton width={30} />}
-          </span>
-          <span
-            sx={{
-              position: "absolute",
-              display: "inline-flex",
-              alignItems: "center",
-              color: "borderGray",
-              left: 0,
-              bottom: 0,
-              pr: 4,
-              pb: 2,
-              pl: 4,
-              fontFamily: "body",
-              fontSize: 1,
-            }}
-          >
-            {targetBalance ? `Balance: ${zero.balance.toFixed()}` : "Connect your wallet."}
-          </span>
-        </Box>
-        <Box>
-          <Button
-            onClick={buttonHandler}
-            disabled={buttonDisabled}
-            sx={{
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: isPurchasePending ? "space-between" : "center",
-              width: "100%",
-              mt: 5,
-              backgroundColor: "primary",
-              py: 3,
-              px: 3,
-              fontFamily: "body",
-              fontWeight: "body",
-              fontSize: 2,
-              lineHeight: "2rem",
-              borderRadius: "small",
-              color: "white",
-              "&:hover": { backgroundColor: "darkerPrimary" },
-              "&:disabled": {
-                backgroundColor: "transparent",
-                border: (theme) => `2px solid ${theme?.colors?.gray}`,
-                color: "borderGray",
-                cursor: "default",
-              },
-            }}
-          >
-            {isPurchasePending ? "Pending..." : buttonText}
-            {isPurchasePending && <Spinner size={16} />}
-          </Button>
-          {!showApprovalButton && (
-            <Button
-              onClick={handleApprove}
-              disabled={approveButtonDisabled}
-              sx={{
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: isApprovalPending ? "space-between" : "center",
-                width: "100%",
-                mt: 2,
-                backgroundColor: "primary",
-                py: 3,
-                px: 3,
-                fontFamily: "body",
-                fontWeight: "body",
-                fontSize: 2,
-                lineHeight: "2rem",
-                borderRadius: "small",
-                color: "white",
-                "&:hover": { backgroundColor: "darkerPrimary" },
-                "&:disabled": {
-                  backgroundColor: "transparent",
-                  border: (theme) => `2px solid ${theme?.colors?.gray}`,
-                  color: "borderGray",
-                  cursor: "default",
-                },
-              }}
-            >
-              {approveButtonText}
-              {isApprovalPending && <Spinner size={16} />}
-            </Button>
-          )}
-        </Box>
-      </PositionDialog>
+      />
     </PositionCardLayout>
   );
 }
 
-export function ClaimCard({ claim }: React.PropsWithChildren<ClaimCardProps>): JSX.Element {
-  const [selectedAction, setSelectedAction] = React.useState<ClaimActionName | undefined>();
-
-  const now = dayjs();
-  const isMatured = now.unix() >= claim.maturity.unix();
-
-  const actions = isMatured ? [ClaimActionName.Collect] : [ClaimActionName.Collect, ClaimActionName.Sell];
-
+export function ClaimCard({ claim }: PropsWithChildren<ClaimCardProps>): JSX.Element {
   const tokenIconElement = (
     <TokenIcon
       token={getTargetUnderlying(claim.target) ?? claim.target}
@@ -451,30 +211,6 @@ export function ClaimCard({ claim }: React.PropsWithChildren<ClaimCardProps>): J
         <Text sx={{ fontSize: 1 }}>Balance</Text>
         <Text sx={{ fontSize: 3, fontWeight: "bold" }}>{claim.balance.toFixed(3)}</Text>
       </Flex>
-
-      <Flex
-        sx={{
-          pt: 4,
-          justifyContent: "center",
-        }}
-      >
-        <ManageDropdown>
-          {actions.map((action) => (
-            <MenuItem key={action} onSelect={() => setSelectedAction(action)} sx={{ cursor: "pointer" }}>
-              {action}
-            </MenuItem>
-          ))}
-        </ManageDropdown>
-      </Flex>
-
-      <PositionDialog
-        isOpen={selectedAction !== undefined}
-        onDismiss={() => setSelectedAction(undefined)}
-        position={claim}
-        title={selectedAction ?? ""}
-        description={`Sell your ${claim.target} Zeros at XYZ price for a XYZ profit / loss. If you choose not to sell ${claim.target} Zero and hold until Dec 1st, you'll earn a fixed rate of XYZ%.`}
-        tokenIcon={tokenIconElement}
-      />
     </PositionCardLayout>
   );
 }

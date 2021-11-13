@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
-import { Box, Button, Flex, Spinner, Input } from "theme-ui";
+import { Box, Button, Flex, Spinner } from "theme-ui";
 import { dayjs } from "@/lib/dayjs";
 import BigNumber from "bignumber.js";
 import * as RadioGroup from "@radix-ui/react-radio-group";
@@ -10,13 +10,14 @@ import round from "lodash/round";
 import { mutate } from "swr";
 import { ethers } from "ethers";
 
-import Icon from "../Icon";
-import TokenInput from "../TokenInput";
+import Icon from "@/components/Icon";
+import Input from "@/components/Input";
 import useAccountsStore from "@/stores/accounts";
 import { getContract } from "@/lib/network";
 import { useSwapRate, useBalance, useRate, useActiveSeries, useAllowance } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { SeriesInitialized } from "@/types/series";
+import useBigNumberInput from "@/lib/hooks/useBigNumberInput";
 import { getAdapter } from "@/lib/chaindata/utils";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { useRouter } from "next/router";
@@ -105,7 +106,8 @@ export default function TradeForm(): JSX.Element {
   const [isApprovalPending, toggleIsApprovalPending] = React.useReducer((prevPending) => !prevPending, false);
   const [selectedSeries, setSelectedSeries] = React.useState(0);
   const [tradeType, setTradeType] = React.useState<TradeType>("long");
-  const [targetAmount, setTargetAmount] = React.useState(new BigNumber(0));
+
+  const [targetAmount, targetAmountStr, onTargetAmountChange] = useBigNumberInput(new BigNumber(0));
 
   const router = useRouter();
   const ticker = router.query.ticker;
@@ -119,7 +121,7 @@ export default function TradeForm(): JSX.Element {
   const userAccount = useAccountsStore((state) => state.currentAccount);
   const { balance: targetBalance, decimals: targetDecimals } = useBalance(target, userAccount?.address);
 
-  const { allowance } = useAllowance(target, userAccount?.address);
+  const { allowance } = useAllowance(userAccount, target);
   const { activeSeries, isPending: isFetchingSeries } = useActiveSeries(target);
   const series = activeSeries[selectedSeries];
   const maturity = getMaturity(series);
@@ -140,7 +142,6 @@ export default function TradeForm(): JSX.Element {
 
   const handleDateChange = (idx: number) => setSelectedSeries(idx);
   const handleTradeTypeChange = (newType: TradeType) => setTradeType(newType);
-  const handleTargetAmountChange = (newAmount: BigNumber) => setTargetAmount(newAmount);
 
   const track = useTransactionsStore((state) => state.track);
   const handleApprove = async () => {
@@ -329,22 +330,25 @@ export default function TradeForm(): JSX.Element {
                 color: "text",
                 py: 2,
                 px: 5,
-                fontFamily: "body",
-                fontWeight: "body",
+                border: "0",
+                borderRadius: 0,
                 fontSize: 2,
-                "&:disabled": {
-                  color: "#B2B4BF",
-                  "&:hover": {},
-                },
                 ...(i === selectedSeries
                   ? {
                       backgroundColor: "#D6EBFF",
+                      "&:hover": {
+                        backgroundColor: "#D6EBFF",
+                      },
                     }
                   : {
                       backgroundColor: "transparent",
+                      "&:disabled": {
+                        border: 0,
+                      },
                       "&:hover":
                         series !== undefined
                           ? {
+                              bg: "unset",
                               color: "primary",
                             }
                           : {
@@ -377,60 +381,15 @@ export default function TradeForm(): JSX.Element {
           {formCopy}
         </p>
       </Flex>
-      <Box sx={{ mt: 5, position: "relative", width: "100%" }}>
-        <TokenInput
-          id="target-input"
-          value={targetAmount.isZero() ? undefined : targetAmount}
-          onChange={handleTargetAmountChange}
-          sx={{
-            backgroundColor: "white",
-            pl: 4,
-            pr: "9rem",
-            pt: 3,
-            pb: 5,
-            fontFamily: "body",
-            color: "#B2B4BF",
-            fontSize: 3,
-            border: "0.1rem solid",
-            borderColor: "borderGray",
-            borderRadius: "medium",
-          }}
-        />
-        <span
-          sx={{
-            position: "absolute",
-            display: "inline-flex",
-            alignItems: "center",
-            right: 0,
-            top: 0,
-            bottom: 0,
-            pr: 4,
-            pt: 3,
-            pb: 5,
-            fontFamily: "body",
-            fontSize: 3,
-          }}
-        >
-          {target || <Skeleton width={30} />}
-        </span>
-        <span
-          sx={{
-            position: "absolute",
-            display: "inline-flex",
-            alignItems: "center",
-            color: "borderGray",
-            left: 0,
-            bottom: 0,
-            pr: 4,
-            pb: 2,
-            pl: 4,
-            fontFamily: "body",
-            fontSize: 1,
-          }}
-        >
-          {targetBalance ? `Balance: ${targetBalance.toFixed()}` : "Connect your wallet."}
-        </span>
-      </Box>
+      <Input
+        sx={{ mt: 5, pr: "9rem", pb: 5 }}
+        variant="large"
+        placeholder="0.0"
+        labelRight={target || <Skeleton width={30} />}
+        after={targetBalance ? `Balance: ${targetBalance.toFixed()}` : "Connect your wallet."}
+        value={targetAmountStr}
+        onChange={onTargetAmountChange}
+      />
       <Flex
         sx={{
           justifyContent: "center",
@@ -453,40 +412,21 @@ export default function TradeForm(): JSX.Element {
           )}
         </span>
       </Flex>
-      <Box sx={{ position: "relative", width: "100%" }}>
-        <Input
-          id="token-input"
-          value={formattedYTAmount}
-          readOnly
-          sx={{
-            pl: 4,
-            pr: "9rem",
-            py: 3,
-            fontFamily: "body",
-            color: "#B2B4BF",
-            fontSize: 3,
-            border: "0.1rem solid",
-            borderColor: "borderGray",
-            borderRadius: "medium",
-          }}
-        />
-        <span
-          sx={{
-            position: "absolute",
-            display: "inline-flex",
-            alignItems: "center",
-            right: 0,
-            top: 0,
-            bottom: 0,
-            pr: 4,
-            fontFamily: "body",
-            fontSize: 3,
-          }}
-        >
-          {target || <Skeleton width={30} />} {`${wantsClaims ? "Claims" : "Zeros"}`}:
-          {formattedDate === null ? <Skeleton width={60} /> : formattedDate}
-        </span>
-      </Box>
+      <Input
+        id="token-input"
+        variant="large"
+        value={formattedYTAmount}
+        readOnly
+        sx={{
+          pr: "24rem",
+        }}
+        labelRight={
+          <>
+            {target || <Skeleton width={30} />} {`${wantsClaims ? "Claims" : "Zeros"}`}:
+            {formattedDate === null ? <Skeleton width={60} /> : formattedDate}
+          </>
+        }
+      />
       {/* <Flex
             sx={{
             py: 2,
@@ -504,61 +444,28 @@ export default function TradeForm(): JSX.Element {
             </Flex> */}
       <Box>
         <Button
+          variant="primaryLarge"
           onClick={buyButtonHandler}
           disabled={buyButtonDisabled}
           sx={{
-            display: "inline-flex",
-            alignItems: "center",
-            justifyContent: isPurchasePending ? "space-between" : "center",
-            width: "100%",
             mt: 5,
-            backgroundColor: "primary",
-            py: 3,
-            px: 3,
-            fontFamily: "body",
-            fontWeight: "body",
-            fontSize: 2,
-            lineHeight: "2rem",
-            borderRadius: "small",
-            color: "white",
-            "&:hover": { backgroundColor: "darkerPrimary" },
-            "&:disabled": {
-              backgroundColor: "transparent",
-              border: (theme) => `2px solid ${theme?.colors?.gray}`,
-              color: "borderGray",
-              cursor: "default",
-            },
           }}
         >
-          {isPurchasePending ? "Pending..." : buyButtonText}
-          {isPurchasePending && <Spinner size={16} />}
+          {isPurchasePending ? (
+            <div>
+              Pending... <Spinner size={16} />
+            </div>
+          ) : (
+            buyButtonText
+          )}
         </Button>
         {!showApprovalButton && (
           <Button
+            variant="primaryLarge"
             onClick={handleApprove}
             disabled={approveButtonDisabled}
             sx={{
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: isApprovalPending ? "space-between" : "center",
-              width: "100%",
-              mt: 2,
-              backgroundColor: "primary",
-              py: 3,
-              px: 3,
-              fontFamily: "body",
-              fontWeight: "body",
-              fontSize: 2,
-              lineHeight: "2rem",
-              borderRadius: "small",
-              color: "white",
-              "&:hover": { backgroundColor: "darkerPrimary" },
-              "&:disabled": {
-                backgroundColor: "transparent",
-                border: (theme) => `2px solid ${theme?.colors?.gray}`,
-                color: "borderGray",
-                cursor: "default",
-              },
+              mt: 3,
             }}
           >
             {approveButtonText}
