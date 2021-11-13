@@ -176,9 +176,7 @@ export default function TradeForm(): JSX.Element {
       () => targetContract.approve(peripheryContract.address, ethers.constants.MaxUint256),
       `Authorize Sense to spend ${target}.`,
       {
-        mined: () => {
-          mutate(`${target}/allowance/${userAccount?.address}`);
-        },
+        mined: () => mutate(`${target}/allowance/${userAccount?.address}`),
         error: (error) => console.log(error),
         finished: toggleIsApprovalPending,
       }
@@ -204,9 +202,7 @@ export default function TradeForm(): JSX.Element {
         ),
       `Swap ${targetAmount} ${target} for Zeros.`,
       {
-        mined: () => {
-          mutate(`${target}/series/positions`);
-        },
+        mined: () => mutate(`${target}/series/positions`),
         error: (error) => console.log(error),
         finished: toggleIsPurchasePending,
       }
@@ -231,10 +227,7 @@ export default function TradeForm(): JSX.Element {
         ),
       `Swap ${targetAmount} ${target} for Claims.`,
       {
-        mined: () => {
-          mutate(`${target}/series/positions`);
-          toggleIsPurchasePending();
-        },
+        mined: () => mutate(`${target}/series/positions`),
         error: (error) => console.log(error),
         finished: toggleIsPurchasePending,
       }

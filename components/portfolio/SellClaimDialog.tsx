@@ -25,11 +25,11 @@ interface SellClaimDialogProps extends GeneralPositionDialogProps {
 }
 
 export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProps): JSX.Element {
-  const { target, address, maturity, balance } = claim;
+  const { target, address, maturity, series } = claim;
 
   const [isSwapPending, toggleIsSwapPending] = React.useReducer((prevPending) => !prevPending, false);
   const [isApprovalPending, toggleIsApprovalPending] = React.useReducer((prevPending) => !prevPending, false);
-  const [targetAmount, targetAmountStr, onTargetAmountChange] = useBigNumberInput(new BigNumber(0.0));
+  const [claimAmount, claimAmountStr, onClaimAmountChange] = useBigNumberInput(new BigNumber(0.0));
   const userAccount = useAccountsStore((state) => state.currentAccount);
   const {
     balance: claimBalance,
@@ -37,6 +37,18 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
     revalidate: revalidateTargetBalance,
   } = useBalance(address, userAccount?.address);
   const { allowance, revalidate: revalidateAllowance } = useAllowance(address, userAccount?.address);
+
+  const { swapRate: invertedSwapRate } = useSwapRate({
+    asset: "claims",
+    target,
+    series,
+    utcDate: new BigNumber(maturity.unix()),
+    enabled: true,
+  });
+  const swapRate = new BigNumber(1).div(invertedSwapRate ?? new BigNumber(1));
+
+  const targetAmount = swapRate?.times(claimAmount);
+  const formattedTokenAmount = targetAmount && !targetAmount.isZero() ? targetAmount.toString() : "0.0";
 
   const track = useTransactionsStore((state) => state.track);
   const handleApprove = async () => {
@@ -58,8 +70,8 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
 
     track(
       () =>
-        periphery.swapClaimsForTarget(adapter.address, maturity.unix(), bnToEthers(targetAmount, decimals)),
-      `Swap Claims for ${targetAmount} ${target}.`,
+        periphery.swapClaimsForTarget(adapter.address, maturity.unix(), bnToEthers(claimAmount, decimals)),
+      `Swap Claims for ${claimAmount} ${target}.`,
       {
         pending: toggleIsSwapPending,
         mined: () => {
@@ -71,12 +83,12 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
     );
   };
 
-  const assetName = `c${claim.target}`;
+  const assetName = `c${target}`;
 
   const isWalletConnected = !!userAccount;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
   const enoughBalance =
-    claimBalance && !targetAmount.isZero() && claimBalance.isGreaterThanOrEqualTo(targetAmount);
+    claimBalance && !claimAmount.isZero() && claimBalance.isGreaterThanOrEqualTo(claimAmount);
   const canSell = isWalletConnected && !showApprovalButton && enoughBalance && !isSwapPending;
 
   const approveButtonText = isApprovalPending
@@ -88,7 +100,7 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
   const defaultButtonText = `Sell Claims for ${target}`;
   const balanceAwareButtonText = !enoughBalance ? `Not enough ${target} balance` : defaultButtonText;
 
-  const mountButtonText = targetAmount.isZero() ? `Select a ${target} amount` : balanceAwareButtonText;
+  const mountButtonText = claimAmount.isZero() ? `Select a ${target} amount` : balanceAwareButtonText;
 
   const buttonText = !isWalletConnected ? `Connect your wallet to sell Claims` : mountButtonText;
   const title = `Sell ${target} Claims for ${target}`;
@@ -97,18 +109,18 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
 
   return (
     <PositionDialog {...props} title={title} description={description}>
-      <Box sx={{ mt: 5 }}>
+      <Box sx={{ mt: 5, width: "100%" }}>
         <Input
           variant="large"
           id="target-input"
-          value={targetAmountStr}
-          onChange={onTargetAmountChange}
+          value={claimAmountStr}
+          onChange={onClaimAmountChange}
           sx={{
             pr: "9rem",
             pb: 5,
           }}
-          after={claimBalance ? `Balance: ${claimBalance}` : "Connect your wallet."}
-          labelRight={target || <Skeleton width={30} />}
+          after={claimBalance ? `Balance: ${claimBalance.toFixed()}` : "Connect your wallet."}
+          labelRight={target ? assetName : <Skeleton width={30} />}
         />
         <Button
           variant="primaryLarge"
@@ -131,6 +143,9 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
             {approveButtonText}
           </Button>
         )}
+        <p sx={{ textAlign: "center" }}>
+          Purchased: <span sx={{ fontSize: 3, color: "primary" }}>{formattedTokenAmount}</span> {target}
+        </p>
         <EtherscanLink address={""} />
       </Box>
     </PositionDialog>

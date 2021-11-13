@@ -49,12 +49,16 @@ export function PositionDialog({
               px: 6,
             }}
           >
-            {tokenIcon}
-            <Heading as="h4" variant="microHeading" sx={{ fontSize: 4, mt: 3, textAlign: "center" }}>
+            <Heading
+              as="h4"
+              variant="microHeading"
+              sx={{ color: "primary", fontSize: 4, mt: 3, textAlign: "center", fontWeight: "body" }}
+            >
               {title}
             </Heading>
+            {tokenIcon}
 
-            {description && <Text sx={{ textAlign: "center", mt: 1, fontSize: 3 }}>{description}</Text>}
+            {description && <Text sx={{ textAlign: "center", mt: 4, fontSize: 3 }}>{description}</Text>}
 
             {children}
           </Flex>

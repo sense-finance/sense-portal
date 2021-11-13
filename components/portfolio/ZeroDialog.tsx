@@ -38,17 +38,22 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
   const {
     balance: zeroBalance,
     decimals,
-    revalidate: revalidateTargetBalance,
+    revalidate: revalidateZeroBalance,
   } = useBalance(address, userAccount?.address);
 
   const { allowance, revalidate: revalidateAllowance } = useAllowance(address, userAccount?.address);
-  const { swapRate } = useSwapRate({
+
+  const { swapRate: invertedSwapRate } = useSwapRate({
     asset: "zeros",
     target,
     series,
     utcDate: new BigNumber(maturity.unix()),
     enabled: true,
   });
+  const swapRate = new BigNumber(1).div(invertedSwapRate ?? new BigNumber(1));
+
+  const targetAmount = swapRate?.times(zeroAmount);
+  const formattedTokenAmount = targetAmount && !targetAmount.isZero() ? targetAmount.toString() : "0.0";
 
   const track = useTransactionsStore((state) => state.track);
   const handleApprove = async () => {
@@ -67,6 +72,7 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
   };
 
   const handleSell = async () => {
+    toggleIsSwapPending();
     const periphery = await getContract("Periphery", true);
     const adapter = await getAdapter(target);
 
@@ -78,17 +84,15 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
         periphery.swapZerosForTarget(adapter.address, maturity.unix(), bnToEthers(zeroAmount, decimals), 0),
       `Swap Zeros for ${zeroAmount} ${target}.`,
       {
-        pending: toggleIsSwapPending,
-        mined: () => {
-          revalidateTargetBalance();
-          toggleIsSwapPending();
-        },
+        mined: revalidateZeroBalance,
         error: (error) => console.log(error),
+        finished: toggleIsSwapPending,
       }
     );
   };
 
   const handleRedeem = async () => {
+    toggleIsSwapPending();
     const divider = await getContract("Divider", true);
     const adapter = await getAdapter(target);
 
@@ -99,12 +103,9 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
       async () => divider.redeemZero(adapter.address, maturity.unix(), bnToEthers(zeroAmount, decimals)),
       `Redeem ${zero} Zeros 1-for-1 with ${UNDERLYING} worth of ${target}`,
       {
-        pending: toggleIsSwapPending,
-        mined: () => {
-          revalidateTargetBalance();
-          toggleIsSwapPending();
-        },
+        mined: revalidateZeroBalance,
         error: (error) => console.log(error),
+        finished: toggleIsSwapPending,
       }
     );
   };
@@ -132,7 +133,9 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
       : `Redeem ${target} Zeros 1-for-1 with ${UNDERLYING} worth of ${target}`;
   const description =
     action === "sell"
-      ? `Sell your ${target} Zeros at ${swapRate}. If you choose not to sell ${target} Zeros and hold until ${maturity.format(
+      ? `Sell your ${target} Zeros at a rate of ~${swapRate.toFixed(
+          3
+        )} per ${assetName}. If you choose not to sell ${target} Zeros and hold until ${maturity.format(
           "MMM Do"
         )}, you'll earn a fixed rate of ${impliedRate}%.`
       : undefined;
@@ -150,7 +153,7 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
             pb: 5,
           }}
           after={zeroBalance ? `Balance: ${zeroBalance.toFixed()}` : "Connect your wallet."}
-          labelRight={target ? `z${target}` : <Skeleton width={30} />}
+          labelRight={target ? assetName : <Skeleton width={30} />}
         />
         <Button
           variant="primaryLarge"
@@ -173,6 +176,9 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
             {approveButtonText}
           </Button>
         )}
+        <p sx={{ textAlign: "center" }}>
+          Purchased: <span sx={{ fontSize: 3, color: "primary" }}>{formattedTokenAmount}</span> {target}
+        </p>
         <EtherscanLink address={""} />
       </Box>
     </PositionDialog>
