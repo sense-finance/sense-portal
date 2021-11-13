@@ -1,6 +1,7 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
 import { Box, Flex, Heading, Button, Grid, Link as InternalLink } from "theme-ui";
+import Skeleton from "react-loading-skeleton";
 import Head from "next/head";
 import dayjs from "dayjs";
 import { useRouter } from "next/router";
@@ -35,7 +36,7 @@ export default function Asset(): JSX.Element | null {
   const router = useRouter();
   const account = useAccountsStore((state) => state.currentAccount);
   const ticker = router.query.ticker;
-  const { positions } = usePositions(account, ticker?.toString());
+  const { positions, isPending: isPositionsPending } = usePositions(account, ticker?.toString());
 
   const { rate: latestRate } = useRate(ticker?.toString());
 
@@ -222,7 +223,15 @@ export default function Asset(): JSX.Element | null {
                 </InternalLink>
               </Link>
             </Flex>
-            {positions.length === 0 ? (
+            {isPositionsPending && (
+              <Grid gap="5.6rem 6.3rem" columns={[1, 2, 3, 4]}>
+                <Skeleton width="100%" height="44rem" />
+                <Skeleton width="100%" height="44rem" />
+                <Skeleton width="100%" height="44rem" />
+                <Skeleton width="100%" height="44rem" />
+              </Grid>
+            )}
+            {positions.length === 0 && !isPositionsPending ? (
               <div>You have no positions</div>
             ) : (
               <Grid gap="5.6rem 6.3rem" columns={[1, 2, 3, 4]}>
