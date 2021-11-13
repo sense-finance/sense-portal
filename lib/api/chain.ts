@@ -58,7 +58,7 @@ export async function getSwapRate(
   series: SeriesInitialized,
   fromToken: string,
   toToken: "zero" | "claim"
-): Promise<BigNumber> {
+): Promise<[BigNumber, BigNumber, BigNumber]> {
   const adapter = await getAdapter(fromToken);
 
   // Handle not finding an Adapter for `fromToken`.
@@ -73,7 +73,7 @@ export async function getSwapRate(
   const bnUTA = ethersToBn(underlyingToAsset);
   // FIXME: That 18 shouldn't be hard-coded. We should get proper decimals.
   const swapRate = bnTTU.times(bnUTA).div(new BigNumber(10).pow(SENSE_FIXED_PRECISION));
-  return swapRate;
+  return [swapRate, bnTTU, bnUTA];
 }
 
 // Function to get the initialized series from the `Divider` contract.

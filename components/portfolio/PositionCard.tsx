@@ -178,7 +178,7 @@ export function ZeroCard({ zero }: PropsWithChildren<ZeroCardProps>): JSX.Elemen
           <MenuItem onSelect={() => setDialogAction("sell")} sx={{ cursor: "pointer" }}>
             Sell
           </MenuItem>
-          {isMatured && (
+          {!isMatured && (
             <MenuItem onSelect={() => setDialogAction("redeem")} sx={{ cursor: "pointer" }}>
               Redeem
             </MenuItem>

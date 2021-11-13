@@ -20,13 +20,12 @@ import useAccountsStore from "@/stores/accounts";
 import { bnToEthers } from "@/lib/bignumber";
 import { useAllowance, useBalance, useSwapRate } from "@/lib/hooks";
 import { capitalizeFirst } from "@/lib/utils";
+import { SENSE_FIXED_PRECISION } from "../../lib/constants";
 
 interface SellZeroDialogProps extends GeneralPositionDialogProps {
   zero: Zero;
   action: "sell" | "redeem";
 }
-
-const UNDERLYING = "TODO!!!!";
 
 export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogProps): JSX.Element {
   const { target, address, maturity, impliedRate, series } = zero;
@@ -43,17 +42,23 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
 
   const { allowance, revalidate: revalidateAllowance } = useAllowance(address, userAccount?.address);
 
-  const { swapRate: invertedSwapRate } = useSwapRate({
-    asset: "zeros",
+  const { swapRate: invertedSwapRate, underlyingToAsset } = useSwapRate({
+    asset: "zero",
     target,
     series,
     utcDate: new BigNumber(maturity.unix()),
     enabled: true,
   });
-  const swapRate = new BigNumber(1).div(invertedSwapRate ?? new BigNumber(1));
+  const underlyingSwapRate = new BigNumber(10)
+    .pow(SENSE_FIXED_PRECISION)
+    .div(underlyingToAsset ?? new BigNumber(1));
+  const underlyingWorth = underlyingSwapRate.times(zeroAmount);
+  const formattedUnderlyingWorth =
+    underlyingWorth && !underlyingWorth.isZero() ? underlyingWorth.toFixed(4) : "0";
 
+  const swapRate = new BigNumber(1).div(invertedSwapRate ?? new BigNumber(1));
   const targetAmount = swapRate?.times(zeroAmount);
-  const formattedTokenAmount = targetAmount && !targetAmount.isZero() ? targetAmount.toString() : "0.0";
+  const formattedTargetAmount = targetAmount && !targetAmount.isZero() ? targetAmount.toString() : "0.0";
 
   const track = useTransactionsStore((state) => state.track);
   const handleApprove = async () => {
@@ -101,7 +106,7 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
 
     track(
       async () => divider.redeemZero(adapter.address, maturity.unix(), bnToEthers(zeroAmount, decimals)),
-      `Redeem ${zero} Zeros 1-for-1 with ${UNDERLYING} worth of ${target}`,
+      `Redeem ${zero} Zeros 1-for-1 with ~${formattedUnderlyingWorth} worth of ${target}`,
       {
         mined: revalidateZeroBalance,
         error: (error) => console.log(error),
@@ -127,10 +132,11 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
   const zeroAmountButtonText = zeroAmount.isZero() ? `Select a ${assetName} amount` : balanceAwareButtonText;
 
   const buttonText = !isWalletConnected ? `Connect your wallet to ${action} Zeros` : zeroAmountButtonText;
+  // FIXME: We should get the underlying token name. Maybe from the adapter for now?
   const title =
     action === "sell"
       ? `Sell ${target} Zeros`
-      : `Redeem ${target} Zeros 1-for-1 with ${UNDERLYING} worth of ${target}`;
+      : `Redeem ${target} Zeros 1-for-1 with ${formattedUnderlyingWorth} underlying worth of ${target}`;
   const description =
     action === "sell"
       ? `Sell your ${target} Zeros at a rate of ~${swapRate.toFixed(
@@ -177,7 +183,7 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
           </Button>
         )}
         <p sx={{ textAlign: "center" }}>
-          Purchased: <span sx={{ fontSize: 3, color: "primary" }}>{formattedTokenAmount}</span> {target}
+          Purchased: <span sx={{ fontSize: 3, color: "primary" }}>{formattedTargetAmount}</span> {target}
         </p>
         <EtherscanLink address={""} />
       </Box>

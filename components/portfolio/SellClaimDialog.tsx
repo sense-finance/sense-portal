@@ -39,7 +39,7 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
   const { allowance, revalidate: revalidateAllowance } = useAllowance(address, userAccount?.address);
 
   const { swapRate: invertedSwapRate } = useSwapRate({
-    asset: "claims",
+    asset: "claim",
     target,
     series,
     utcDate: new BigNumber(maturity.unix()),

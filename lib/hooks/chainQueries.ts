@@ -68,28 +68,32 @@ export function useAllowance(tokenAddress: string, user?: string): AllowanceResp
 
 type SwapRateParams = {
   target: string;
-  asset: "claims" | "zeros";
+  asset: "claim" | "zero";
   series: SeriesInitialized;
   utcDate: BigNumber;
   enabled: boolean;
 };
 
-interface SwapRateResponse extends SWRResponse<BigNumber> {
+interface SwapRateResponse extends SWRResponse<[BigNumber, BigNumber, BigNumber]> {
   swapRate: BigNumber | undefined;
+  targetToUnderlying: BigNumber | undefined;
+  underlyingToAsset: BigNumber | undefined;
 }
 
 export function useSwapRate({ target, asset, series, utcDate, enabled }: SwapRateParams): SwapRateResponse {
-  const response = useSWR<BigNumber>(
+  const response = useSWR<[BigNumber, BigNumber, BigNumber]>(
     enabled ? `${target}/to/${asset}/ending/${utcDate}` : null,
-    () => chainApi.getSwapRate(series, `${target}`, "zero"),
+    () => chainApi.getSwapRate(series, `${target}`, asset),
     { refreshInterval: TEN_SECONDS_IN_MS }
   );
-  const swapRate = response.data;
+  const [swapRate, ttu, uta] = response?.data ?? [];
 
   return {
     // TODO: double-check that this is always the correct precision to use
     // There is a related comment on the `chainQueries` file.
     swapRate: swapRate ? swapRate.div(new BigNumber(10).pow(SENSE_FIXED_PRECISION)) : undefined,
+    targetToUnderlying: ttu,
+    underlyingToAsset: uta,
     isPending: !response.error && !response.data,
     ...response,
   };
@@ -141,7 +145,7 @@ export function usePositions(account?: Account, target?: string): PositionsRespo
   const key = account ? (target ? `${target}/series/positions` : `series/positions`) : null;
   const { activeSeries: series, isPending } = useActiveSeries(target);
 
-  const response = useSWR<Position[]>(key, async () => {
+  const response = useSWR<Position[]>(series.length > 0 ? key : null, async () => {
     if (!account) return [];
     const pos: Position[][] = await Promise.all(
       series.map((series) => chainApi.getPositions(account, series))
@@ -149,14 +153,9 @@ export function usePositions(account?: Account, target?: string): PositionsRespo
     return pos.flat();
   });
 
-  useEffect(() => {
-    if (isPending) return;
-    response.revalidate();
-  }, [account, isPending]);
-
   return {
     positions: response.data ?? [],
-    isPending: !response.error && !response.data,
+    isPending: (!response.error && !response.data) || isPending,
     ...response,
   };
 }

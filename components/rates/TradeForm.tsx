@@ -153,8 +153,8 @@ export default function TradeForm(): JSX.Element {
 
   const wantsClaims = tradeType === "long";
   const { swapRate } = useSwapRate({
+    asset: wantsClaims ? "claim" : "zero",
     target,
-    asset: wantsClaims ? "claims" : "zeros",
     series,
     utcDate: ethersToBn(maturity) ?? new BigNumber(0),
     enabled: !isFetchingSeries,
