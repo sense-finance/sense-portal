@@ -1,23 +1,18 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
+import Skeleton from "react-loading-skeleton";
 import { Box, Button, Flex, Text, Link, Heading, Spinner } from "theme-ui";
 import { DialogOverlay, DialogContent } from "@reach/dialog";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import BigNumber from "bignumber.js";
-import dayjs from "dayjs";
-import Skeleton from "react-loading-skeleton";
 import invariant from "tiny-invariant";
 
 import { fadeIn, slideUp } from "@/lib/keyframes";
-import { getEtherscanLink } from "@/lib/utils";
-import { getNetwork } from "@/lib/network";
-import Icon from "../Icon";
-import { Position, Zero } from "@/types/token";
-import TokenIcon from "@/components/portfolio/TokenIcon";
+import { Zero } from "@/types/token";
 import Input from "@/components/Input";
-import { getTargetUnderlying, getTickerMetadata, timeTil } from "@/lib/utils";
+import EtherscanLink from "@/components/EtherscanLink";
 
-import { getContract, getContractByAddressAndAbi } from "@/lib/network";
+import { getContract } from "@/lib/network";
 import { getAdapter } from "@/lib/chaindata/utils";
 import { approveAllowance } from "@/lib/api/chain";
 import useBigNumberInput from "@/lib/hooks/useBigNumberInput";
@@ -89,32 +84,6 @@ export function PositionDialog({
             <Text sx={{ textAlign: "center", mt: 1, fontSize: 3 }}>{description}</Text>
 
             {children}
-
-            <Text sx={{ display: "inline-flex", alignItems: "center", fontWeight: 3, mt: 5 }}>
-              Contract:
-              <Link
-                href={getEtherscanLink(getNetwork(), "0xAB10A063F", "address")}
-                target="_blank"
-                sx={{
-                  whiteSpace: "nowrap",
-                  display: "flex",
-                  flexDirection: "row",
-                  justifyContent: "center",
-                  alignItems: "center",
-                  color: "primary",
-                  pl: 2,
-                  flex: 1,
-                  textDecoration: "none",
-                  "&:hover": {
-                    color: "darkerPrimary",
-                    backgroundColor: "backgrwhiteound",
-                  },
-                }}
-              >
-                0xAB10A063F
-                <Icon name="arrowTopRight" size="1.4rem" sx={{ ml: 1 }} />
-              </Link>
-            </Text>
           </Flex>
         </Flex>
       </DialogContent>
@@ -243,6 +212,7 @@ export function SellZeroDialog({ zero, ...props }: SellZeroDialogProps) {
             {isApprovalPending && <Spinner size={16} />}
           </Button>
         )}
+        <EtherscanLink address={""} />
       </Box>
     </PositionDialog>
   );
