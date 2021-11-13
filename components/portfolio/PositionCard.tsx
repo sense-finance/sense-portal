@@ -6,6 +6,7 @@ import { Menu, MenuList, MenuButton, MenuItem } from "@reach/menu-button";
 import TokenIcon from "@/components/portfolio/TokenIcon";
 import ZeroDialog from "@/components/portfolio/ZeroDialog";
 import SellClaimDialog from "@/components/portfolio/SellClaimDialog";
+import CollectClaimDialog from "@/components/portfolio/CollectClaimDialog";
 import { Zero, Claim, Position } from "@/types/token";
 import { dayjs } from "@/lib/dayjs";
 import { getTargetUnderlying, getTickerMetadata, timeTil } from "@/lib/utils";
@@ -231,6 +232,9 @@ export function ClaimCard({ claim }: PropsWithChildren<ClaimCardProps>): JSX.Ele
           <MenuItem key="sell" onSelect={() => setDialogAction("sell")} sx={{ cursor: "pointer" }}>
             Sell
           </MenuItem>
+          <MenuItem key="collect" onSelect={() => setDialogAction("collect")} sx={{ cursor: "pointer" }}>
+            Collect
+          </MenuItem>
         </ManageDropdown>
       </Flex>
 
@@ -238,6 +242,14 @@ export function ClaimCard({ claim }: PropsWithChildren<ClaimCardProps>): JSX.Ele
         <SellClaimDialog
           claim={claim}
           isOpen={dialogAction === "sell"}
+          onDismiss={dismissDialog}
+          tokenIcon={tokenIconElement}
+        />
+      )}
+      {dialogAction === "collect" && (
+        <CollectClaimDialog
+          claim={claim}
+          isOpen={dialogAction === "collect"}
           onDismiss={dismissDialog}
           tokenIcon={tokenIconElement}
         />
