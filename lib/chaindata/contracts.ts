@@ -21,7 +21,7 @@ const ADDRESSES = {
 // regex as specific as possible to avoid false positives
 const ABI_FALLBACKS: [RegExp, string][] = [
   [/^c[A-Z]+$/, "cToken"],
-  [/^f[1-9]-[A-Z]+$/, "cToken"],
+  [/^f[1-9]+-[A-Z]+$/, "cToken"],
   [/STABLE/, "Token"],
   [/Adapter/, "BaseAdapter"],
 ];
