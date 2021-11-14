@@ -280,7 +280,11 @@ export default function TradeForm(): JSX.Element {
     : zeroAmountButtonText;
 
   return (
-    <div>
+    <Box
+      sx={{
+        width: ["100%", "100%", "100%", "100rem"],
+      }}
+    >
       <RadioGroup.Root
         value={tradeType}
         onValueChange={handleTradeTypeChange}
@@ -486,6 +490,6 @@ export default function TradeForm(): JSX.Element {
           </Button>
         )}
       </Box>
-    </div>
+    </Box>
   );
 }
