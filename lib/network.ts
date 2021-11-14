@@ -215,7 +215,13 @@ export async function getTestchainVersion(): Promise<string> {
     ["function version() view external returns (string memory)"],
     getProvider(getNetwork())
   );
-  const version = await versioningContract.version();
+
+  let version = undefined;
+  try {
+    version = await versioningContract.version();
+  } catch (_) {
+    console.log("Versioning contract not found.");
+  }
   // If there's not a versioning contract, use the default testchain version
   testchainVersion = version ? `v${version}` : DEFAULT_TESTCHAIN_VERSION;
   return testchainVersion;
