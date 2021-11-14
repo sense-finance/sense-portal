@@ -87,7 +87,6 @@ const NetworkAlertModal = ({
                   const rpcUrl = networkToRpc(getNetwork());
                   const provider = new ethers.providers.JsonRpcProvider(rpcUrl);
                   const { chainId } = await provider.getNetwork();
-                  console.log(chainId, "chainId");
                   try {
                     // @ts-ignore
                     await window.ethereum.request({
@@ -95,7 +94,6 @@ const NetworkAlertModal = ({
                       params: [{ chainId: "0x" + chainId.toString(16) }],
                     });
                   } catch (switchError) {
-                    console.log(switchError, "switchError");
                     // This error code indicates that the chain has not been added to MetaMask
                     if (switchError.code === 4902) {
                       try {
