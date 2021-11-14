@@ -63,7 +63,6 @@ export async function getSwapRate(
 
   // Handle not finding an Adapter for `fromToken`.
   invariant(adapter !== null, `No adapter found for ${fromToken}.`);
-
   const targetToUnderlying = await adapter.callStatic.scale();
   const underlying = await adapter.underlying();
   const peripheryContract = await getContract("Periphery");

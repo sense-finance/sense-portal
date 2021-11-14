@@ -10,9 +10,15 @@ async function main() {
     console.log("No task provided");
     return;
   } else if (task === "faucet") {
-    const { tag: tagName } = JSON.parse(fs.readFileSync(`./lib/chaindata/localhost/cache.json`, "utf8"));
-    const preMonorepoTags = ["v0.2.1", "v0.2", "v0.1", "v0"];
-    const isPreMonorepo = preMonorepoTags.includes(tagName);
+    const versioningContract = new ethers.Contract(
+      "0xB6D6dD95cFcA9FFeA2E7a56b758543343958b49b",
+      ["function version() view external returns (string memory)"],
+      getProvider(getNetwork())
+    );
+
+    const version = await versioningContract.version();
+    // if the versioning contract exists, the testchain was deployed after the monorepo change
+    const isPreMonorepo = version === undefined;
 
     // copy local .env into deployement folder
     {

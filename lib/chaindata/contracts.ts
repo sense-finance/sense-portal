@@ -1,8 +1,8 @@
 import { ethers } from "ethers";
 import invariant from "tiny-invariant";
 
-import { SupportedNetworks } from "@/lib/constants";
-import { getNetwork } from "../network";
+import { DEFAULT_TESTCHAIN_VERSION, SupportedNetworks } from "@/lib/constants";
+import { getNetwork, getTestchainVersion } from "../network";
 
 // mainnet and kovan addresses
 const ADDRESSES = {
@@ -16,25 +16,26 @@ const ADDRESSES = {
 };
 
 // if a contract's abi can not be found by its name (`cDAI`, for ex), then this mapping
-// is used to find an alternative, more general abi, that will work (`cToken`, for ex)
-const ABI_FALLBACKS = {
-  cDAI: "cToken",
-  cETH: "cToken",
-  "cDAI-AdminFeed": "AdminFeed",
-  STABLE: "Token",
-  Adapter: "BaseAdapter",
-};
+// is used to find an alternative, more general abi, that will work (`cToken`, for ex).
+// NOTE: abis will be matched against expressions in array order, so we recommend making the
+// regex as specific as possible to avoid false positives
+const ABI_FALLBACKS: [RegExp, string][] = [
+  [/^c[A-Z]+$/, "cToken"],
+  [/^f[1-9]-[A-Z]+$/, "cToken"],
+  [/STABLE/, "Token"],
+  [/Adapter/, "BaseAdapter"],
+];
 
-export async function findAbi(name: string, tag?: string): Promise<ethers.ContractInterface> {
+export async function findAbi(name: string, version?: string): Promise<ethers.ContractInterface> {
   const network = getNetwork();
-  const tagWithDefault = tag ?? (await import("./localhost/cache.json").then((module) => module.default)).tag;
-  async function _findAbi(_name: string, _tag?: string): Promise<ethers.ContractInterface> {
-    // if there's a tag, first look in the tag's deployment folder
-    if (_tag) {
+  const versionWithDefault = version ?? (await getTestchainVersion());
+  async function _findAbi(_name: string, _version?: string): Promise<ethers.ContractInterface> {
+    // if there's a version tag, first look in the tag's deployment folder
+    if (_version) {
       try {
-        return await import(`./localhost/${_tag}/abi/${_name}.json`).then((module) => module.default);
+        return await import(`./localhost/${_version}/abi/${_name}.json`).then((module) => module.default);
       } catch (_) {
-        console.warn(`Failed to find abi ${_name} in ${_tag} dir`);
+        console.warn(`Failed to find abi ${_name} in ${_version} dir`);
       }
     }
 
@@ -48,13 +49,13 @@ export async function findAbi(name: string, tag?: string): Promise<ethers.Contra
   }
 
   try {
-    return await _findAbi(name, tagWithDefault);
+    return await _findAbi(name, versionWithDefault);
   } catch (_) {
     // if we couldn't find the name, see if a fallback has been defined
-    const fallbackName = ABI_FALLBACKS[name];
+    const fallbackName = ABI_FALLBACKS.find(([exp]) => exp.test(name))?.[1];
     // if there is one, search for it in the same way
     if (fallbackName) {
-      return await _findAbi(fallbackName, tagWithDefault);
+      return await _findAbi(fallbackName, versionWithDefault);
     } else {
       // if not, there's nothing else we can do here
       throw new Error(`Failed to find abi for ${name} on network ${network}`);
@@ -66,14 +67,17 @@ export async function resolveAddressAndAbi(
   name: string
 ): Promise<{ address: string; abi: ethers.ContractInterface }> {
   const network = getNetwork();
-  if ([SupportedNetworks.ETH_LOCALHOST, SupportedNetworks.ETH_OBSIDIAN].includes(network)) {
-    // get the tag from the most recently spun up testchain
-    const { tag } = await import("./localhost/cache.json").then((module) => module.default);
-    invariant(tag !== null, `Metadata for local testchain not found, is there one running?`);
+  const version = await getTestchainVersion();
 
-    const abi = await findAbi(name, tag);
+  if (
+    [SupportedNetworks.ETH_LOCALHOST, SupportedNetworks.ETH_OBSIDIAN, SupportedNetworks.ETH_OPAL].includes(
+      network
+    )
+  ) {
+    const abi = await findAbi(name, version);
 
-    const addresses = await import(`./localhost/${tag}/addresses.json`).then((module) => module.default);
+    const addresses = await import(`./localhost/${version}/addresses.json`).then((module) => module.default);
+
     const address = addresses?.[name]?.address;
     invariant(address !== undefined, `Failed to find address for ${name} on network ${network}`);
 

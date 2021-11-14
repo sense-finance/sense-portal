@@ -127,18 +127,6 @@ async function main() {
     }
   }
 
-  // cache the latest localhost testchain tag
-  {
-    try {
-      const cmd = `rm ./lib/chaindata/localhost/cache.json`;
-      console.log(cmd);
-      await execShellCommand(cmd);
-    } catch (_) {}
-
-    const cache = { tag: tagName };
-    fs.writeFileSync(`./lib/chaindata/localhost/cache.json`, JSON.stringify(cache));
-  }
-
   // start the testchain
   console.log("Starting the testchain");
   const cmd = "yarn hardhat --network hardhat node --tags scenario:simulated";

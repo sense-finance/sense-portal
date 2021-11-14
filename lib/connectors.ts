@@ -10,7 +10,7 @@ import { AbstractConnector } from "@web3-react/abstract-connector";
 export type ConnectorName = "metaMask" | "walletConnect" | "walletLink";
 
 export const injectedConnector = new InjectedConnector({
-  supportedChainIds: [1, 42, 111, 999],
+  supportedChainIds: [1, 42, 111, 999, 500022],
 });
 
 export const connectors: Array<[ConnectorName, AbstractConnector]> = [
