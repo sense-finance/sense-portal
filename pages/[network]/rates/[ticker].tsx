@@ -19,11 +19,11 @@ import { getTickerMetadata } from "@/lib/utils";
 import Timeseries from "@/types/timeseries";
 import { getNetwork } from "@/lib/network";
 import { usePositions } from "@/lib/hooks/chainQueries";
-import TradeSection from "@/components/rates/TradeSection";
 import ProtocolStatsSection from "@/components/rates/ProtocolStatsSection";
 import { PositionCard } from "@/components/portfolio/PositionCard";
 import { useRate } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
+import TradeForm from "@/components/rates/TradeForm";
 
 const TVChartContainer = dynamic(() => import("@/components/rates/Chart/TVChart"), {
   ssr: false,
@@ -174,7 +174,7 @@ export default function Asset(): JSX.Element | null {
               flexDirection: ["column", "row", "row", "column"],
             }}
           >
-            <TradeSection />
+            <TradeForm />
           </Flex>
         </Flex>
 
