@@ -51,7 +51,7 @@ export default function CollectClaimDialog({ claim, ...props }: CollectClaimDial
         >
           {buttonText}
         </Button>
-        <EtherscanLink address={""} />
+        <EtherscanLink address={address} />
       </Box>
     </PositionDialog>
   );
