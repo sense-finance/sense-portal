@@ -1,5 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { Box, Flex, Grid, Heading } from "theme-ui";
+import Skeleton from "react-loading-skeleton";
 import Head from "next/head";
 
 import PrimaryLayout from "@/components/Layouts/Primary";
@@ -9,7 +10,7 @@ import useAccountsStore from "@/stores/accounts";
 
 export default function Portfolio(): JSX.Element {
   const account = useAccountsStore((state) => state.currentAccount);
-  const { positions } = usePositions(account);
+  const { positions, isPending } = usePositions(account);
 
   return (
     <PrimaryLayout
@@ -42,7 +43,15 @@ export default function Portfolio(): JSX.Element {
             </Heading>
 
             <Box sx={{ mt: 6 }}>
-              {positions.length === 0 ? (
+              {isPending && (
+                <Grid gap="5.6rem 6.3rem" columns={[1, 2, 3, 4]}>
+                  <Skeleton width="100%" height="44rem" />
+                  <Skeleton width="100%" height="44rem" />
+                  <Skeleton width="100%" height="44rem" />
+                  <Skeleton width="100%" height="44rem" />
+                </Grid>
+              )}
+              {positions.length === 0 && !isPending ? (
                 <div>You have no positions</div>
               ) : (
                 <Grid gap="5.6rem 6.3rem" columns={[1, 2, 3, 4]}>

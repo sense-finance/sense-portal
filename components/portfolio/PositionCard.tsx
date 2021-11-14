@@ -1,8 +1,12 @@
 /** @jsxImportSource theme-ui */
-import * as React from "react";
+import { PropsWithChildren, useState } from "react";
 import { Box, Flex, Text, ThemeUIStyleObject, Image } from "theme-ui";
+import { Menu, MenuList, MenuButton, MenuItem } from "@reach/menu-button";
 
 import TokenIcon from "@/components/portfolio/TokenIcon";
+import ZeroDialog from "@/components/portfolio/ZeroDialog";
+import SellClaimDialog from "@/components/portfolio/SellClaimDialog";
+import CollectClaimDialog from "@/components/portfolio/CollectClaimDialog";
 import { Zero, Claim, Position } from "@/types/token";
 import { dayjs } from "@/lib/dayjs";
 import { getTargetUnderlying, getTickerMetadata, timeTil } from "@/lib/utils";
@@ -51,7 +55,7 @@ function PositionCardLayout({
   title,
   maturity,
   children,
-}: React.PropsWithChildren<PositionCardLayoutProps>): JSX.Element {
+}: PropsWithChildren<PositionCardLayoutProps>): JSX.Element {
   const now = dayjs();
   const isMatured = now.unix() >= maturity.unix();
 
@@ -100,50 +104,171 @@ function PositionCardLayout({
   );
 }
 
-export function ZeroCard({ zero }: React.PropsWithChildren<ZeroCardProps>): JSX.Element {
+function ManageDropdown({ children }): JSX.Element {
   return (
-    <PositionCardLayout title={`${zero.target} Zeroes`} maturity={zero.maturity}>
-      <TokenIcon
-        token={getTargetUnderlying(zero.target) ?? zero.target}
-        protocol={getTickerMetadata(zero.target)?.icon}
-        assetType="zeros"
-      />
+    <Menu>
+      <MenuButton
+        sx={{
+          borderRadius: "small",
+          border: (theme) => `1px solid ${theme?.colors?.primary}`,
+          backgroundColor: "white",
+          color: "primary",
+          py: 2,
+          px: 3,
+          fontSize: 2,
+          cursor: "pointer",
+        }}
+      >
+        Manage
+      </MenuButton>
+      <MenuList
+        sx={{
+          borderRadius: "small",
+          border: (theme) => `1px solid ${theme?.colors?.primary}`,
+          backgroundColor: "white",
+          color: "primary",
+          boxShadow: "lightPrimary",
+          mt: 1,
+          py: 2,
+          px: 3,
+        }}
+      >
+        {children}
+      </MenuList>
+    </Menu>
+  );
+}
 
-      <CardRow title="Implied Rate" value={`${zero.impliedRate.toFixed(2)}%`}></CardRow>
-      <CardRow title="Maturity" value={zero.maturity.format("MMM Do YYYY")}></CardRow>
+export function ZeroCard({ zero }: PropsWithChildren<ZeroCardProps>): JSX.Element {
+  const now = dayjs();
+  const isMatured = now.unix() >= zero.maturity.unix();
+  const tokenIconElement = (
+    <TokenIcon
+      token={getTargetUnderlying(zero.target) ?? zero.target}
+      protocol={getTickerMetadata(zero.target)?.icon}
+      assetType="zeros"
+    />
+  );
+
+  const [dialogAction, setDialogAction] = useState<"sell" | "redeem" | undefined>(undefined);
+
+  function handleDismissDialog() {
+    setDialogAction(undefined);
+  }
+
+  return (
+    <PositionCardLayout title={`${zero.target} Zeros`} maturity={zero.maturity}>
+      {tokenIconElement}
+
+      <CardRow title="Implied Rate" value={`${zero.impliedRate.toFixed(2)}%`} />
+      <CardRow title="Maturity" value={zero.maturity.format("MMM Do YYYY")} />
 
       <Flex sx={{ pt: 3, justifyContent: "space-between", alignItems: "center", marginTop: "3.2rem" }}>
         <Text sx={{ fontSize: 1 }}>Balance</Text>
         <Text sx={{ fontSize: 3, fontWeight: "bold" }}>{zero.balance.toFixed(3)}</Text>
       </Flex>
+
+      <Flex
+        sx={{
+          pt: 4,
+          justifyContent: "center",
+        }}
+      >
+        <ManageDropdown>
+          <MenuItem onSelect={() => setDialogAction("sell")} sx={{ cursor: "pointer" }}>
+            Sell
+          </MenuItem>
+          {isMatured && (
+            <MenuItem onSelect={() => setDialogAction("redeem")} sx={{ cursor: "pointer" }}>
+              Redeem
+            </MenuItem>
+          )}
+        </ManageDropdown>
+      </Flex>
+
+      {/* TODO: Dialog manager. We must optionally render the dialogs are they
+        are continuously making calls when rendered, but we want them to
+        render nicely on enter and exit. */}
+      {dialogAction && (
+        <ZeroDialog
+          action={dialogAction}
+          zero={zero}
+          isOpen={!!dialogAction}
+          onDismiss={handleDismissDialog}
+          tokenIcon={tokenIconElement}
+        />
+      )}
     </PositionCardLayout>
   );
 }
 
-export function ClaimCard({ claim }: React.PropsWithChildren<ClaimCardProps>): JSX.Element {
+export function ClaimCard({ claim }: PropsWithChildren<ClaimCardProps>): JSX.Element {
+  const [dialogAction, setDialogAction] = useState<"sell" | "collect" | undefined>(undefined);
+
+  function handleDismissDialog() {
+    setDialogAction(undefined);
+  }
+
+  const tokenIconElement = (
+    <TokenIcon
+      token={getTargetUnderlying(claim.target) ?? claim.target}
+      protocol={getTickerMetadata(claim.target)?.icon}
+      assetType="claims"
+    />
+  );
+
   return (
     <PositionCardLayout title={`${claim.target} Claims`} maturity={claim.maturity}>
-      <TokenIcon
-        token={getTargetUnderlying(claim.target) ?? claim.target}
-        protocol={getTickerMetadata(claim.target)?.icon}
-        assetType="claims"
-      />
+      {tokenIconElement}
 
-      {claim.apy ? <CardRow title="Current APY" value={`${claim.apy.toFixed(2)}%`}></CardRow> : null}
-      <CardRow title="Maturity" value={claim.maturity.format("MMM Do YYYY")}></CardRow>
+      {claim.apy ? <CardRow title="Current APY" value={`${claim.apy.toFixed(2)}%`} /> : null}
+      <CardRow title="Maturity" value={claim.maturity.format("MMM Do YYYY")} />
 
       <Flex sx={{ pt: 3, justifyContent: "space-between", alignItems: "center", marginTop: "3.2rem" }}>
         <Text sx={{ fontSize: 1 }}>Balance</Text>
         <Text sx={{ fontSize: 3, fontWeight: "bold" }}>{claim.balance.toFixed(3)}</Text>
       </Flex>
+
+      <Flex
+        sx={{
+          pt: 4,
+          justifyContent: "center",
+        }}
+      >
+        <ManageDropdown>
+          <MenuItem onSelect={() => setDialogAction("sell")} sx={{ cursor: "pointer" }}>
+            Sell
+          </MenuItem>
+          <MenuItem onSelect={() => setDialogAction("collect")} sx={{ cursor: "pointer" }}>
+            Collect
+          </MenuItem>
+        </ManageDropdown>
+      </Flex>
+
+      {dialogAction === "sell" && (
+        <SellClaimDialog
+          claim={claim}
+          isOpen={dialogAction === "sell"}
+          onDismiss={handleDismissDialog}
+          tokenIcon={tokenIconElement}
+        />
+      )}
+      {dialogAction === "collect" && (
+        <CollectClaimDialog
+          claim={claim}
+          isOpen={dialogAction === "collect"}
+          onDismiss={handleDismissDialog}
+          tokenIcon={tokenIconElement}
+        />
+      )}
     </PositionCardLayout>
   );
 }
 
-export function PositionCard({ position, ...rest }: PositionCardProps) {
+export function PositionCard({ position, ...props }: PositionCardProps): JSX.Element {
   return position.kind === "zero" ? (
-    <ZeroCard zero={position} {...rest}></ZeroCard>
+    <ZeroCard zero={position} {...props} />
   ) : (
-    <ClaimCard claim={position} {...rest}></ClaimCard>
+    <ClaimCard claim={position} {...props} />
   );
 }

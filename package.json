@@ -23,6 +23,7 @@
     "@reach/combobox": "^0.16.1",
     "@reach/dialog": "^0.16.0",
     "@reach/listbox": "^0.16.1",
+    "@reach/menu-button": "^0.16.2",
     "@reach/tabs": "^0.16.1",
     "@theme-ui/color": "^0.10.0",
     "@theme-ui/match-media": "^0.10.1",

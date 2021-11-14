@@ -1,39 +1,63 @@
 import useSWR from "swr";
-import { useEffect } from "react";
 import { stringifyUrl } from "query-string";
 import BigNumber from "bignumber.js";
-import { ethers } from "ethers";
 
 import { chainApi } from "@/lib/api";
 import { SeriesInitialized } from "@/types/series";
 import Rate from "@/types/rate";
 import { Position } from "@/types/token";
 import Account from "@/types/account";
+import { getContractByAddressAndAbi } from "@/lib/network";
 import { SWRResponse } from "@/types/utils";
-import { ethersToBn } from "@/lib/bignumber";
 import { SENSE_FIXED_PRECISION } from "@/lib/constants";
 
 const TEN_SECONDS_IN_MS = 10 * 1000;
 const ONE_DAY_IN_MS = 60 * 60 * 24 * 1000;
 const TICKER_REFRESH_RATE_MS = 5000;
 
-type BalanceTuple = [ethers.BigNumber, ethers.BigNumber];
+type BalanceTuple = [BigNumber, BigNumber];
 
 interface BalanceResponse extends SWRResponse<BalanceTuple> {
   balance?: BigNumber;
   decimals?: BigNumber;
 }
 
-export function useBalance(token: string, user?: string): BalanceResponse {
-  const response = useSWR<BalanceTuple>(user ? `${token}/balance/${user}` : null, () =>
-    chainApi.getBalance(token, user)
+export function useBalance(tokenAddress: string, user?: string): BalanceResponse {
+  const response = useSWR<BalanceTuple>(
+    user && tokenAddress ? `${tokenAddress}/balance/${user}` : null,
+    async () => {
+      return chainApi.getBalance(tokenAddress, user);
+    }
   );
 
   const [balance, decimals] = response.data ?? [];
 
   return {
-    balance: balance ? ethersToBn(balance) : undefined,
-    decimals: decimals ? ethersToBn(decimals) : undefined,
+    balance,
+    decimals,
+    isPending: !response.error && !response.data,
+    ...response,
+  };
+}
+
+interface AllowanceResponse extends SWRResponse<[BigNumber, BigNumber]> {
+  allowance?: BigNumber;
+  decimals?: BigNumber;
+}
+
+export function useAllowance(tokenAddress: string, user?: string): AllowanceResponse {
+  const response = useSWR<[BigNumber, BigNumber]>(
+    tokenAddress && user ? `${tokenAddress}/allowance/${user}` : null,
+    async () => {
+      const tContract = await getContractByAddressAndAbi(tokenAddress, "Token");
+      return await chainApi.getAllowance(user || "", tContract.address);
+    }
+  );
+  const [allowance, decimals] = response.data || [];
+
+  return {
+    allowance,
+    decimals,
     isPending: !response.error && !response.data,
     ...response,
   };
@@ -41,26 +65,28 @@ export function useBalance(token: string, user?: string): BalanceResponse {
 
 type SwapRateParams = {
   target: string;
-  asset: "claims" | "zeros";
+  asset: "claim" | "zero";
   series: SeriesInitialized;
   utcDate: BigNumber;
   enabled: boolean;
 };
 
-interface SwapRateResponse extends SWRResponse<ethers.BigNumber> {
+interface SwapRateResponse extends SWRResponse<BigNumber> {
   swapRate: BigNumber | undefined;
 }
 
 export function useSwapRate({ target, asset, series, utcDate, enabled }: SwapRateParams): SwapRateResponse {
-  const response = useSWR<ethers.BigNumber>(
+  const response = useSWR<BigNumber>(
     enabled ? `${target}/to/${asset}/ending/${utcDate}` : null,
-    () => chainApi.getSwapRate(series, `${target}`, "zero"),
+    () => chainApi.getSwapRate(series, `${target}`, asset),
     { refreshInterval: TEN_SECONDS_IN_MS }
   );
+  const swapRate = response.data;
 
   return {
     // TODO: double-check that this is always the correct precision to use
-    swapRate: response.data ? ethersToBn(response.data, SENSE_FIXED_PRECISION) : undefined,
+    // There is a related comment on the `chainQueries` file.
+    swapRate: swapRate ? swapRate.div(new BigNumber(10).pow(SENSE_FIXED_PRECISION)) : undefined,
     isPending: !response.error && !response.data,
     ...response,
   };
@@ -109,9 +135,10 @@ interface PositionsResponse extends SWRResponse<Position[]> {
 }
 
 export function usePositions(account?: Account, target?: string): PositionsResponse {
-  const key = target ? `${target}/series/positions` : `series/positions`;
+  const key = account ? (target ? `${target}/series/positions` : `series/positions`) : null;
   const { activeSeries: series, isPending } = useActiveSeries(target);
-  const response = useSWR<Position[]>(key, async () => {
+
+  const response = useSWR<Position[]>(series.length > 0 ? key : null, async () => {
     if (!account) return [];
     const pos: Position[][] = await Promise.all(
       series.map((series) => chainApi.getPositions(account, series))
@@ -119,14 +146,9 @@ export function usePositions(account?: Account, target?: string): PositionsRespo
     return pos.flat();
   });
 
-  useEffect(() => {
-    if (isPending) return;
-    response.revalidate();
-  }, [account, isPending]);
-
   return {
     positions: response.data ?? [],
-    isPending: !response.error && !response.data,
+    isPending: (!response.error && !response.data) || isPending,
     ...response,
   };
 }

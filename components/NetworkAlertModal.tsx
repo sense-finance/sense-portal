@@ -100,7 +100,13 @@ const NetworkAlertModal = ({
                         // @ts-ignore
                         await window.ethereum.request({
                           method: "wallet_addEthereumChain",
-                          params: [{ chainId: "0x" + chainId.toString(16), rpcUrls: [rpcUrl] }],
+                          params: [
+                            {
+                              chainId: "0x" + chainId.toString(16),
+                              rpcUrls: [rpcUrl],
+                              chainName: formatNetworkName(getNetwork()),
+                            },
+                          ],
                         });
                       } catch (addError) {
                         console.error(`Failed to add network to ${account.name}`);

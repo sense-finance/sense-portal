@@ -1,6 +1,7 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
 import { Box, Flex, Heading, Button, Grid, Link as InternalLink } from "theme-ui";
+import Skeleton from "react-loading-skeleton";
 import Head from "next/head";
 import dayjs from "dayjs";
 import { useRouter } from "next/router";
@@ -13,7 +14,7 @@ import PrimaryLayout from "@/components/Layouts/Primary";
 import ChartSubscriptions from "@/components/rates/Chart/Subscriptions";
 // import TickerSearch from "../../../components/rates/TickerSearch";
 import { fadeIn } from "@/lib/keyframes";
-import { SupportedNetworks, SupportedResolutions, timeframes } from "@/lib/constants";
+import { SupportedResolutions, timeframes } from "@/lib/constants";
 import { getTickerMetadata } from "@/lib/utils";
 import Timeseries from "@/types/timeseries";
 import { getNetwork } from "@/lib/network";
@@ -33,9 +34,10 @@ const endOfToday = dayjs().add(1, "day").startOf("day").toISOString();
 
 export default function Asset(): JSX.Element | null {
   const router = useRouter();
-  const account = useAccountsStore((state) => state.currentAccount);
+  const userAccount = useAccountsStore((state) => state.currentAccount);
   const ticker = router.query.ticker;
-  const { positions } = usePositions(account, ticker?.toString());
+  const { positions, isPending: isPositionsPending } = usePositions(userAccount, ticker?.toString());
+  const isWalletConnected = !!userAccount;
 
   const { rate: latestRate } = useRate(ticker?.toString());
 
@@ -222,14 +224,29 @@ export default function Asset(): JSX.Element | null {
                 </InternalLink>
               </Link>
             </Flex>
-            {positions.length === 0 ? (
-              <div>You have no positions</div>
+            {/* FIXME: Geez this is ugly */}
+            {isWalletConnected ? (
+              <>
+                {isPositionsPending && (
+                  <Grid gap="5.6rem 6.3rem" columns={[1, 2, 3, 4]}>
+                    <Skeleton width="100%" height="44rem" />
+                    <Skeleton width="100%" height="44rem" />
+                    <Skeleton width="100%" height="44rem" />
+                    <Skeleton width="100%" height="44rem" />
+                  </Grid>
+                )}
+                {positions.length === 0 && !isPositionsPending ? (
+                  <div>You have no positions</div>
+                ) : (
+                  <Grid gap="5.6rem 6.3rem" columns={[1, 2, 3, 4]}>
+                    {positions.map((p) => (
+                      <PositionCard position={p} key={`${p.target}-${p.kind}-${p.maturity}`}></PositionCard>
+                    ))}
+                  </Grid>
+                )}
+              </>
             ) : (
-              <Grid gap="5.6rem 6.3rem" columns={[1, 2, 3, 4]}>
-                {positions.map((p) => (
-                  <PositionCard position={p} key={`${p.target}-${p.kind}-${p.maturity}`}></PositionCard>
-                ))}
-              </Grid>
+              <p>Connect a wallet to see your positions</p>
             )}
           </Box>
         </Flex>

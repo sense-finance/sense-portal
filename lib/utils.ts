@@ -201,3 +201,7 @@ export function moneyStr(value?: number | bigint, decimals = 2): string {
     minimumFractionDigits: decimals,
   }).format(value ?? 0);
 }
+
+export function capitalizeFirst(str: string): string {
+  return str.charAt(0).toUpperCase() + str.slice(1);
+}

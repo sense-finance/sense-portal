@@ -19,42 +19,59 @@ export async function getSenseSupportedTargets(): Promise<Set<string>> {
   return new Set(names);
 }
 
-export async function getBalance(
-  token: string,
-  user?: string
-): Promise<[ethers.BigNumber, ethers.BigNumber]> {
-  if (!token) return Promise.reject(`No token was provided to the getBalance function.`);
-
-  const contract = await getContract(`${token}`);
+export async function getBalance(tokenAddress: string, user?: string): Promise<[BigNumber, BigNumber]> {
+  const contract = await getContractByAddressAndAbi(tokenAddress, "Token");
   const [balance, decimals] = await Promise.all([contract.balanceOf(user), contract.decimals()]);
-  const dec = decimals ?? FALLBACK_DECIMALS;
+  const bnBalance = ethersToBn(balance);
+  const bnDec = ethersToBn(decimals ?? FALLBACK_DECIMALS);
 
-  return [balance.div(ethers.BigNumber.from(10).pow(dec)), dec];
+  return [bnBalance.div(new BigNumber(10).pow(bnDec)), bnDec];
 }
 
-export async function getAllowance(token?: string, owner?: string, spender?: string): Promise<BigNumber> {
-  const contract = await getContract(`${token}`, true);
-  const allowance = await contract.allowance(owner, spender);
-  return allowance;
+export async function getAllowance(
+  accountAddress: string,
+  tokenAddress: string
+): Promise<[BigNumber, BigNumber]> {
+  const [periphery, contract] = await Promise.all([
+    getContract("Periphery"),
+    getContractByAddressAndAbi(tokenAddress, "Token"),
+  ]);
+  const [allowance, decimals] = await Promise.all([
+    contract.allowance(accountAddress, periphery.address),
+    contract.decimals(),
+  ]);
+
+  const bnAllowance = ethersToBn(allowance);
+  const bnDec = ethersToBn(decimals ?? FALLBACK_DECIMALS);
+
+  return [bnAllowance.div(new BigNumber(10).pow(bnDec)), bnDec];
+}
+
+export async function approveAllowance(tokenAddress: string): Promise<any> {
+  const periphery = await getContract("Periphery");
+  const token = await getContractByAddressAndAbi(tokenAddress, "Token", true);
+
+  return token.approve(periphery.address, ethers.constants.MaxUint256);
 }
 
 export async function getSwapRate(
   series: SeriesInitialized,
   fromToken: string,
   toToken: "zero" | "claim"
-): Promise<ethers.BigNumber> {
+): Promise<BigNumber> {
   const adapter = await getAdapter(fromToken);
 
   // Handle not finding an Adapter for `fromToken`.
   invariant(adapter !== null, `No adapter found for ${fromToken}.`);
-
   const targetToUnderlying = await adapter.callStatic.scale();
   const underlying = await adapter.underlying();
   const peripheryContract = await getContract("Periphery");
   const underlyingToAsset = await peripheryContract.price(underlying, series[toToken]);
-  const swapRate: ethers.BigNumber = targetToUnderlying
-    .mul(underlyingToAsset)
-    .div(ethers.BigNumber.from((1e18).toString()));
+
+  const bnTTU = ethersToBn(targetToUnderlying);
+  const bnUTA = ethersToBn(underlyingToAsset);
+  // FIXME: That 18 shouldn't be hard-coded. We should get proper decimals.
+  const swapRate = bnTTU.times(bnUTA).div(new BigNumber(10).pow(SENSE_FIXED_PRECISION));
   return swapRate;
 }
 
@@ -91,6 +108,9 @@ export async function getZero(
     zero.balanceOf(account.address),
     adapter.underlying(),
   ]);
+
+  const underlyingContract = await getContractByAddressAndAbi(underlying, "Token");
+  const underlyingName = await underlyingContract.name();
   const price = await periphery.price(underlying, series.zero);
   const balance = ethersToBn(zBalance, zDecimals);
   const impliedRate = new BigNumber(1).minus(ethersToBn(price, SENSE_FIXED_PRECISION)).times(100);
@@ -101,6 +121,9 @@ export async function getZero(
     maturity: dayjs.unix(series.maturity.toNumber()),
     balance,
     impliedRate,
+    series,
+    address: zero.address,
+    underlying: underlyingName,
   };
 }
 
@@ -115,17 +138,33 @@ export async function getClaim(
     tName = await target.name();
   }
 
-  const claim = await getContractByAddressAndAbi(series.claim, "Claim");
-  const [cDecimals, cBalance, rateResponse] = await Promise.all([
+  const [claim, adapter] = await Promise.all([
+    getContractByAddressAndAbi(series.claim, "Claim"),
+    getContractByAddressAndAbi(series.adapter, "Adapter"),
+  ]);
+  const [cDecimals, cBalance, underlying, rateResponse] = await Promise.all([
     claim.decimals(),
     claim.balanceOf(account.address),
+    adapter.underlying(),
     fetch(`/api/v0.1/rates/${targetName}/latest`),
   ]);
+
+  const underlyingContract = await getContractByAddressAndAbi(underlying, "Token");
+  const underlyingName = await underlyingContract.name();
   const balance = ethersToBn(cBalance, cDecimals);
   const rate = await rateResponse.json();
   const apy = rate.earn;
 
-  return { kind: "claim", target: tName, maturity: dayjs.unix(series.maturity.toNumber()), balance, apy };
+  return {
+    kind: "claim",
+    target: tName,
+    maturity: dayjs.unix(series.maturity.toNumber()),
+    balance,
+    apy,
+    series,
+    address: claim.address,
+    underlying: underlyingName,
+  };
 }
 
 // Returns all positions owned by `account` on `series`.
@@ -148,5 +187,6 @@ export async function getPositions(account: Account, series: SeriesInitialized):
   if (zero.balance.gt(0)) {
     positions.push(zero);
   }
+
   return positions;
 }
