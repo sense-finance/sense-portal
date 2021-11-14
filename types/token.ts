@@ -8,6 +8,7 @@ export type Token = {
   maturity: dayjs.Dayjs;
   series: SeriesInitialized;
   address: string;
+  underlying: string;
 };
 
 export type Zero = Token & {

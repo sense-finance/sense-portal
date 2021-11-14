@@ -58,7 +58,7 @@ export async function getSwapRate(
   series: SeriesInitialized,
   fromToken: string,
   toToken: "zero" | "claim"
-): Promise<[BigNumber, BigNumber, BigNumber]> {
+): Promise<BigNumber> {
   const adapter = await getAdapter(fromToken);
 
   // Handle not finding an Adapter for `fromToken`.
@@ -73,7 +73,7 @@ export async function getSwapRate(
   const bnUTA = ethersToBn(underlyingToAsset);
   // FIXME: That 18 shouldn't be hard-coded. We should get proper decimals.
   const swapRate = bnTTU.times(bnUTA).div(new BigNumber(10).pow(SENSE_FIXED_PRECISION));
-  return [swapRate, bnTTU, bnUTA];
+  return swapRate;
 }
 
 // Function to get the initialized series from the `Divider` contract.
@@ -109,6 +109,9 @@ export async function getZero(
     zero.balanceOf(account.address),
     adapter.underlying(),
   ]);
+
+  const underlyingContract = await getContractByAddressAndAbi(underlying, "Token");
+  const underlyingName = await underlyingContract.name();
   const price = await periphery.price(underlying, series.zero);
   const balance = ethersToBn(zBalance, zDecimals);
   const impliedRate = new BigNumber(1).minus(ethersToBn(price, SENSE_FIXED_PRECISION)).times(100);
@@ -121,6 +124,7 @@ export async function getZero(
     impliedRate,
     series,
     address: zero.address,
+    underlying: underlyingName,
   };
 }
 
@@ -135,12 +139,19 @@ export async function getClaim(
     tName = await target.name();
   }
 
-  const claim = await getContractByAddressAndAbi(series.claim, "Claim");
-  const [cDecimals, cBalance, rateResponse] = await Promise.all([
+  const [claim, adapter] = await Promise.all([
+    getContractByAddressAndAbi(series.claim, "Claim"),
+    getContractByAddressAndAbi(series.adapter, "Adapter"),
+  ]);
+  const [cDecimals, cBalance, underlying, rateResponse] = await Promise.all([
     claim.decimals(),
     claim.balanceOf(account.address),
+    adapter.underlying(),
     fetch(`/api/v0.1/rates/${targetName}/latest`),
   ]);
+
+  const underlyingContract = await getContractByAddressAndAbi(underlying, "Token");
+  const underlyingName = await underlyingContract.name();
   const balance = ethersToBn(cBalance, cDecimals);
   const rate = await rateResponse.json();
   const apy = rate.earn;
@@ -153,6 +164,7 @@ export async function getClaim(
     apy,
     series,
     address: claim.address,
+    underlying: underlyingName,
   };
 }
 

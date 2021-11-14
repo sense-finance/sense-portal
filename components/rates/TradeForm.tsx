@@ -338,7 +338,7 @@ export default function TradeForm(): JSX.Element {
             <Button
               onClick={() => handleDateChange(i)}
               disabled={disabled}
-              key={date}
+              key={i}
               sx={{
                 color: "text",
                 py: 2,

@@ -1,8 +1,6 @@
 import useSWR from "swr";
-import { useEffect } from "react";
 import { stringifyUrl } from "query-string";
 import BigNumber from "bignumber.js";
-import { ethers } from "ethers";
 
 import { chainApi } from "@/lib/api";
 import { SeriesInitialized } from "@/types/series";
@@ -11,7 +9,6 @@ import { Position } from "@/types/token";
 import Account from "@/types/account";
 import { getContractByAddressAndAbi } from "@/lib/network";
 import { SWRResponse } from "@/types/utils";
-import { ethersToBn } from "@/lib/bignumber";
 import { SENSE_FIXED_PRECISION } from "@/lib/constants";
 
 const TEN_SECONDS_IN_MS = 10 * 1000;
@@ -74,26 +71,22 @@ type SwapRateParams = {
   enabled: boolean;
 };
 
-interface SwapRateResponse extends SWRResponse<[BigNumber, BigNumber, BigNumber]> {
+interface SwapRateResponse extends SWRResponse<BigNumber> {
   swapRate: BigNumber | undefined;
-  targetToUnderlying: BigNumber | undefined;
-  underlyingToAsset: BigNumber | undefined;
 }
 
 export function useSwapRate({ target, asset, series, utcDate, enabled }: SwapRateParams): SwapRateResponse {
-  const response = useSWR<[BigNumber, BigNumber, BigNumber]>(
+  const response = useSWR<BigNumber>(
     enabled ? `${target}/to/${asset}/ending/${utcDate}` : null,
     () => chainApi.getSwapRate(series, `${target}`, asset),
     { refreshInterval: TEN_SECONDS_IN_MS }
   );
-  const [swapRate, ttu, uta] = response?.data ?? [];
+  const swapRate = response.data;
 
   return {
     // TODO: double-check that this is always the correct precision to use
     // There is a related comment on the `chainQueries` file.
     swapRate: swapRate ? swapRate.div(new BigNumber(10).pow(SENSE_FIXED_PRECISION)) : undefined,
-    targetToUnderlying: ttu,
-    underlyingToAsset: uta,
     isPending: !response.error && !response.data,
     ...response,
   };
