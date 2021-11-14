@@ -46,3 +46,7 @@ export const timeframes: readonly {
 
 export const FALLBACK_DECIMALS = 18;
 export const SENSE_FIXED_PRECISION = 18;
+
+export const VERSIONING_CONTRACT = "0xB6D6dD95cFcA9FFeA2E7a56b758543343958b49b";
+// v0.2.1 is the last version that doesn't have the Versioning contract, so default to that
+export const DEFAULT_TESTCHAIN_VERSION = "v0.2.1";
