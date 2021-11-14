@@ -14,7 +14,7 @@ interface CollectClaimDialogProps extends GeneralPositionDialogProps {
   claim: Claim;
 }
 
-export default function CollectClaimDialog({ claim, ...props }: CollectClaimDialogProps) {
+export default function CollectClaimDialog({ claim, ...props }: CollectClaimDialogProps): JSX.Element {
   const { target, address, maturity } = claim;
   const [isCollectPending, toggleIsCollectPending] = React.useReducer((prevPending) => !prevPending, false);
   const userAccount = useAccountsStore((state) => state.currentAccount);
