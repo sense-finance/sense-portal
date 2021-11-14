@@ -177,7 +177,7 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
         <p sx={{ textAlign: "center" }}>
           Purchased: <span sx={{ fontSize: 3, color: "primary" }}>{formattedTokenAmount}</span> {target}
         </p>
-        <EtherscanLink address={""} />
+        <EtherscanLink address={zero.address} />
       </Box>
     </PositionDialog>
   );

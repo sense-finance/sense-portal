@@ -146,7 +146,7 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
         <p sx={{ textAlign: "center" }}>
           Purchased: <span sx={{ fontSize: 3, color: "primary" }}>{formattedTokenAmount}</span> {target}
         </p>
-        <EtherscanLink address={""} />
+        <EtherscanLink address={claim.address} />
       </Box>
     </PositionDialog>
   );
