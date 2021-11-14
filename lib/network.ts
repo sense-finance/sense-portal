@@ -26,8 +26,9 @@ export function networkToRpc(
       }
       return `https://kovan.infura.io/v3/${process.env.NEXT_PUBLIC_INFURA_KEY}`;
     case SupportedNetworks.ETH_OBSIDIAN:
-      // TODO: Devise a mechanism to get the correct testchain URL.
       return `https://testchains.sense.finance/XAZl9_pZUF`;
+    case SupportedNetworks.ETH_OPAL:
+      return `https://testchains.sense.finance/dUnfPL1wXZ`;
     case SupportedNetworks.ETH_LOCALHOST:
       // TODO: try to parse it out of the url?
       return "http://localhost:8545/";
@@ -47,6 +48,8 @@ export function formatNetworkName(network: SupportedNetworks): string {
       return `Kovan`;
     case SupportedNetworks.ETH_OBSIDIAN:
       return `Obsidian`;
+    case SupportedNetworks.ETH_OPAL:
+      return `Opal`;
     case SupportedNetworks.ETH_LOCALHOST:
       return "Localhost";
     default:
@@ -66,7 +69,9 @@ export function chainIdToNetworkName(chainId: number): SupportedNetworks {
       return SupportedNetworks.ETH_LOCALHOST;
     case 1337:
       return SupportedNetworks.ETH_LOCALHOST;
-
+    // orc testchain v0.2.2
+    case 500022:
+      return SupportedNetworks.ETH_OPAL;
     default:
       throw new Error(`Unsupported chain id ${chainId}`);
   }
@@ -92,6 +97,8 @@ function determineNetwork(): SupportedNetworks {
       return SupportedNetworks.ETH_LOCALHOST;
     } else if (window.location.pathname.includes("eth-obsidian")) {
       return SupportedNetworks.ETH_OBSIDIAN;
+    } else if (window.location.pathname.includes("eth-opal")) {
+      return SupportedNetworks.ETH_OPAL;
     }
     // 2) check the browser provider if there is one
     if (typeof (window as any).ethereum !== "undefined") {
@@ -118,6 +125,7 @@ type ProviderSingletons = {
   [SupportedNetworks.ETH_MAINNET]: null | ethers.providers.AlchemyProvider | ethers.providers.JsonRpcProvider;
   [SupportedNetworks.ETH_KOVAN]: null | ethers.providers.AlchemyProvider | ethers.providers.JsonRpcProvider;
   [SupportedNetworks.ETH_OBSIDIAN]: null | ethers.providers.JsonRpcProvider;
+  [SupportedNetworks.ETH_OPAL]: null | ethers.providers.JsonRpcProvider;
   [SupportedNetworks.ETH_LOCALHOST]: null | ethers.providers.JsonRpcProvider;
 };
 
@@ -125,19 +133,24 @@ const providerSingletons: ProviderSingletons = {
   [SupportedNetworks.ETH_MAINNET]: null,
   [SupportedNetworks.ETH_KOVAN]: null,
   [SupportedNetworks.ETH_OBSIDIAN]: null,
+  [SupportedNetworks.ETH_OPAL]: null,
   [SupportedNetworks.ETH_LOCALHOST]: null,
 };
 
 export function getProvider(
-  network?: SupportedNetworks
+  network: SupportedNetworks
 ): ethers.providers.AlchemyProvider | ethers.providers.JsonRpcProvider {
   // Chose the network we are referring to or default to the one set by the system.
   const currentNetwork = network ? network : getNetwork();
 
   let provider = providerSingletons[currentNetwork];
   if (provider === null) {
-    console.log(network);
-    if (network === SupportedNetworks.ETH_LOCALHOST || network === SupportedNetworks.ETH_OBSIDIAN) {
+    console.log(network, "network");
+    if (
+      [SupportedNetworks.ETH_LOCALHOST, SupportedNetworks.ETH_OBSIDIAN, SupportedNetworks.ETH_OPAL].includes(
+        network
+      )
+    ) {
       provider = new ethers.providers.JsonRpcProvider(networkToRpc(network));
     } else {
       provider = new ethers.providers.AlchemyProvider(
