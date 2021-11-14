@@ -1,7 +1,12 @@
 import { ethers } from "ethers";
 
 import useAccountsStore from "@/stores/accounts";
-import { SupportedNetworks, DEFAULT_NETWORK } from "./constants";
+import {
+  SupportedNetworks,
+  DEFAULT_NETWORK,
+  VERSIONING_CONTRACT,
+  DEFAULT_TESTCHAIN_VERSION,
+} from "./constants";
 import { resolveAddressAndAbi, findAbi } from "./chaindata/contracts";
 import invariant from "tiny-invariant";
 
@@ -187,4 +192,18 @@ export async function getContract(name: string, tryConnected = false): Promise<e
     const provider = getProvider(getNetwork());
     return new ethers.Contract(address, abi, provider);
   }
+}
+
+let testchainVersion: string;
+export async function getTestchainVersion(): Promise<string> {
+  if (testchainVersion) return testchainVersion;
+  const versioningContract = new ethers.Contract(
+    VERSIONING_CONTRACT,
+    ["function version() view external returns (string memory)"],
+    getProvider(getNetwork())
+  );
+  const version = await versioningContract.version();
+  // If there's not a versioning contract, use the default testchain version
+  testchainVersion = version ? `v${version}` : DEFAULT_TESTCHAIN_VERSION;
+  return testchainVersion;
 }

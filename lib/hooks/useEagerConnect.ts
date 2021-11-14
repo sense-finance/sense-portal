@@ -7,33 +7,36 @@ import { injectedConnector } from "../connectors";
 // https://github.com/NoahZinsmeister/web3-react/tree/v6/example
 export default function useEagerConnect() {
   const { activate, active } = useWeb3React();
-
   const [tried, setTried] = useState(false);
 
   useEffect(() => {
-    injectedConnector.isAuthorized().then((isAuthorized: boolean) => {
-      if (isAuthorized) {
-        activate(injectedConnector, undefined, true).catch(() => {
-          setTried(true);
-        });
-      } else {
-        if (isMobile && (window as any).ethereum) {
-          activate(injectedConnector, undefined, true).catch(() => {
-            setTried(true);
-          });
+    if (!active) {
+      injectedConnector.isAuthorized().then((isAuthorized: boolean) => {
+        if (isAuthorized) {
+          setTimeout(() =>
+            activate(injectedConnector, undefined, true).catch((err) => {
+              setTried(true);
+            })
+          );
         } else {
-          setTried(true);
+          if (isMobile && window.ethereum) {
+            activate(injectedConnector, undefined, true).catch(() => {
+              setTried(true);
+            });
+          } else {
+            setTried(true);
+          }
         }
-      }
-    });
-  }, [activate]); // intentionally only running on mount (make sure it's only mounted once :)
+      });
+    }
+  }, [activate, active]); // intentionally only running on mount (make sure it's only mounted once :)
 
   // if the connection worked, wait until we get confirmation of that to flip the flag
   useEffect(() => {
-    if (!tried && active) {
+    if (active) {
       setTried(true);
     }
-  }, [tried, active]);
+  }, [active]);
 
   return tried;
 }

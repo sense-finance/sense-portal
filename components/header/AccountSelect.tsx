@@ -52,7 +52,6 @@ function WrappedAccountSelect(props): JSX.Element {
 
 function AccountSelect(props): JSX.Element {
   const { library, account: address, activate, connector, error, chainId } = useWeb3React();
-  const account = useAccountsStore((state) => state.currentAccount);
 
   const triedEager = useEagerConnect();
   const [networkError, setNetworkError] = useState<NetworkError>(null);
