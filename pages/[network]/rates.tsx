@@ -23,7 +23,7 @@ import PrimaryLayout from "@/components/Layouts/Primary";
 import { getNetwork } from "@/lib/network";
 import Icon from "@/components/Icon";
 import { getSymbolOverview } from "@/lib/api/db";
-import { getSenseSupportedTargets } from "@/lib/api/chain";
+import { chainApi } from "@/lib/api";
 import { getTickerMetadata } from "@/lib/utils";
 import useUiStore from "@/stores/ui";
 import Tooltip from "@/components/Tooltip";
@@ -38,7 +38,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
   ]);
 
   const bpi = useBreakpointIndex();
-  const { data: supportedTargets } = useSWR("sense-supported", getSenseSupportedTargets);
+  const { data: supportedTargets } = useSWR("sense-supported", chainApi.getSenseSupportedTargets);
 
   const rows = useMemo(() => {
     if (overview === undefined) return [];

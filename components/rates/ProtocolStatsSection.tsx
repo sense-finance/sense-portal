@@ -165,7 +165,7 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
         </Heading>
       ) : null}
 
-      <Grid gap={[2, 2, 7, 7]} columns={hasMeta ? [1, 1, 2, 2] : 1} sx={{ mt: 6 }}>
+      <Grid gap={[2, 2, 7, 7]} columns={hasMeta ? [1, 1, 1, 2] : 1} sx={{ mt: 6 }}>
         {hasMeta ? (
           <Box sx={{ pl: 4 }}>
             {protocolMeta[rate.protocol].description.map((text: string) => (
@@ -186,7 +186,7 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
           </Box>
         ) : null}
         <Grid
-          gap={[3, 3, 6, 8]}
+          gap={[6, 6, 6, 8]}
           columns={hasMeta ? [1, 2] : [1, 2, 2, 4]}
           sx={{ pt: [4, 4, 0, 0], px: [4, 0], alignItems: "center" }}
         >

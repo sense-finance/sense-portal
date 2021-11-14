@@ -5,7 +5,7 @@ import Skeleton from "react-loading-skeleton";
 import Head from "next/head";
 import dayjs from "dayjs";
 import { useRouter } from "next/router";
-import useSwr from "swr";
+import useSWR from "swr";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { stringifyUrl } from "query-string";
@@ -23,6 +23,7 @@ import TradeSection from "@/components/rates/TradeSection";
 import ProtocolStatsSection from "@/components/rates/ProtocolStatsSection";
 import { PositionCard } from "@/components/portfolio/PositionCard";
 import { useRate } from "@/lib/hooks";
+import { chainApi } from "@/lib/api";
 import useAccountsStore from "@/stores/accounts";
 
 const TVChartContainer = dynamic(() => import("@/components/rates/Chart/TVChart"), {
@@ -40,8 +41,10 @@ export default function Asset(): JSX.Element | null {
   const isWalletConnected = !!userAccount;
 
   const { rate: latestRate } = useRate(ticker?.toString());
+  const { data: supportedTargets } = useSWR("sense-supported", chainApi.getSenseSupportedTargets);
+  const isSupported = supportedTargets?.has(ticker?.toString() ?? "");
 
-  const { data: lastMonthDaily } = useSwr<Timeseries | { error: unknown }>(
+  const { data: lastMonthDaily } = useSWR<Timeseries | { error: unknown }>(
     ticker
       ? stringifyUrl({
           url: `/api/v0.1/rates/${ticker}/series`,
@@ -82,7 +85,7 @@ export default function Asset(): JSX.Element | null {
   const [timeframe, setTimeframe] = React.useState<typeof timeframes[number]["text"]>("7d");
 
   // const [compareList, setCompareList] = React.useState<string[]>([]);
-  // const { data, error } = useSwr(`/api/hourly/${asset}?network=${getNetwork()}`);
+  // const { data, error } = useSWR(`/api/hourly/${asset}?network=${getNetwork()}`);
   // const { data: d } = useSWRList(
   //   compareList.map((ticker) => `/api/hourly/${ticker}?network=${getNetwork()}`),
   //   (key) => fetch(key).then((resp) => resp.json())
@@ -168,88 +171,92 @@ export default function Asset(): JSX.Element | null {
             </Box>
           </Flex>
 
-          <Flex
-            sx={{
-              width: ["100%", "100%", "100%", "100rem"],
-              flexDirection: ["column", "row", "row", "column"],
-            }}
-          >
-            <TradeSection />
-          </Flex>
+          {isSupported && (
+            <Flex
+              sx={{
+                width: ["100%", "100%", "100%", "100rem"],
+                flexDirection: ["column", "row", "row", "column"],
+              }}
+            >
+              <TradeSection />
+            </Flex>
+          )}
         </Flex>
 
         <ProtocolStatsSection rate={latestRate} />
 
-        <Flex sx={{ flexDirection: "column" }}>
-          <Box>
-            <Flex
-              sx={{
-                margin: "auto",
-                my: 5,
-                width: "100%",
-                alignItems: "center",
-                justifyContent: "space-between",
-              }}
-            >
-              <Heading>Your Positions</Heading>
-              <Link passHref href={`/${getNetwork()}/portfolio`}>
-                <InternalLink
-                  sx={{ display: "inline-flex", width: "fit-content", cursor: "pointer" }}
-                  variant="nostyle"
-                >
-                  View all
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 20 20"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                    sx={{ ml: 2 }}
+        {isSupported && (
+          <Flex sx={{ flexDirection: "column" }}>
+            <Box>
+              <Flex
+                sx={{
+                  margin: "auto",
+                  my: 5,
+                  width: "100%",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                }}
+              >
+                <Heading>Your Positions</Heading>
+                <Link passHref href={`/${getNetwork()}/portfolio`}>
+                  <InternalLink
+                    sx={{ display: "inline-flex", width: "fit-content", cursor: "pointer" }}
+                    variant="nostyle"
                   >
-                    <path
-                      d="M3.6665 11H18.3332"
-                      stroke="black"
-                      strokeWidth="1.83333"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      d="M11.9165 4.5835L18.3332 11.0002L11.9165 17.4168"
-                      stroke="black"
-                      strokeWidth="1.83333"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </InternalLink>
-              </Link>
-            </Flex>
-            {/* FIXME: Geez this is ugly */}
-            {isWalletConnected ? (
-              <>
-                {isPositionsPending && (
-                  <Grid gap="5.6rem 6.3rem" columns={[1, 2, 3, 4]}>
-                    <Skeleton width="100%" height="44rem" />
-                    <Skeleton width="100%" height="44rem" />
-                    <Skeleton width="100%" height="44rem" />
-                    <Skeleton width="100%" height="44rem" />
-                  </Grid>
-                )}
-                {positions.length === 0 && !isPositionsPending ? (
-                  <div>You have no positions</div>
-                ) : (
-                  <Grid gap="5.6rem 6.3rem" columns={[1, 2, 3, 4]}>
-                    {positions.map((p) => (
-                      <PositionCard position={p} key={`${p.target}-${p.kind}-${p.maturity}`}></PositionCard>
-                    ))}
-                  </Grid>
-                )}
-              </>
-            ) : (
-              <p>Connect a wallet to see your positions</p>
-            )}
-          </Box>
-        </Flex>
+                    View all
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 20 20"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                      sx={{ ml: 2 }}
+                    >
+                      <path
+                        d="M3.6665 11H18.3332"
+                        stroke="black"
+                        strokeWidth="1.83333"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      <path
+                        d="M11.9165 4.5835L18.3332 11.0002L11.9165 17.4168"
+                        stroke="black"
+                        strokeWidth="1.83333"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </InternalLink>
+                </Link>
+              </Flex>
+              {/* FIXME: Geez this is ugly */}
+              {isWalletConnected ? (
+                <>
+                  {isPositionsPending && (
+                    <Grid gap="5.6rem 6.3rem" columns={[1, 2, 3, 4]}>
+                      <Skeleton width="100%" height="44rem" />
+                      <Skeleton width="100%" height="44rem" />
+                      <Skeleton width="100%" height="44rem" />
+                      <Skeleton width="100%" height="44rem" />
+                    </Grid>
+                  )}
+                  {positions.length === 0 && !isPositionsPending ? (
+                    <div>You have no positions</div>
+                  ) : (
+                    <Grid gap="5.6rem 6.3rem" columns={[1, 2, 3, 4]}>
+                      {positions.map((p) => (
+                        <PositionCard position={p} key={`${p.target}-${p.kind}-${p.maturity}`}></PositionCard>
+                      ))}
+                    </Grid>
+                  )}
+                </>
+              ) : (
+                <p>Connect a wallet to see your positions</p>
+              )}
+            </Box>
+          </Flex>
+        )}
       </Box>
     </PrimaryLayout>
   );
