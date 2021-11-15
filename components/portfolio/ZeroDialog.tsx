@@ -57,16 +57,15 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
 
   const track = useTransactionsStore((state) => state.track);
   const handleApprove = async () => {
+    toggleIsApprovalPending();
+
     track(
       () => approveAllowance(address),
       `Authorize Sense to spend your ${target} Zeros from this series.`,
       {
-        pending: toggleIsApprovalPending,
-        mined: () => {
-          revalidateAllowance();
-          toggleIsApprovalPending();
-        },
+        mined: revalidateAllowance,
         error: (error) => console.log(error),
+        finally: toggleIsApprovalPending,
       }
     );
   };
@@ -86,7 +85,7 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
       {
         mined: revalidateZeroBalance,
         error: (error) => console.log(error),
-        finished: toggleIsSwapPending,
+        finally: toggleIsSwapPending,
       }
     );
   };
@@ -105,7 +104,7 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
       {
         mined: revalidateZeroBalance,
         error: (error) => console.log(error),
-        finished: toggleIsSwapPending,
+        finally: toggleIsSwapPending,
       }
     );
   };

@@ -9,6 +9,7 @@ import { PositionDialog, GeneralPositionDialogProps } from "@/components/portfol
 import useTransactionsStore from "@/stores/transactions";
 import useAccountsStore from "@/stores/accounts";
 import { getContractByAddressAndAbi } from "@/lib/network";
+import { mutate } from "swr";
 
 interface CollectClaimDialogProps extends GeneralPositionDialogProps {
   claim: Claim;
@@ -20,6 +21,8 @@ export default function CollectClaimDialog({ claim, ...props }: CollectClaimDial
   const userAccount = useAccountsStore((state) => state.currentAccount);
   const track = useTransactionsStore((state) => state.track);
   const handleCollect = async () => {
+    toggleIsCollectPending();
+
     track(
       async () => {
         const claim = await getContractByAddressAndAbi(address, "Claim", true);
@@ -27,9 +30,9 @@ export default function CollectClaimDialog({ claim, ...props }: CollectClaimDial
       },
       `Collect yield from ${target} Claims`,
       {
-        pending: toggleIsCollectPending,
-        mined: toggleIsCollectPending,
+        mined: () => mutate(`${target}/series/positions`),
         error: (error) => console.log(error),
+        finally: toggleIsCollectPending,
       }
     );
   };

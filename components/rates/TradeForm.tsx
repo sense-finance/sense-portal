@@ -178,7 +178,7 @@ export default function TradeForm(): JSX.Element {
       {
         mined: () => mutate(`${target}/allowance/${userAccount?.address}`),
         error: (error) => console.log(error),
-        finished: toggleIsApprovalPending,
+        finally: toggleIsApprovalPending,
       }
     );
   };
@@ -204,7 +204,7 @@ export default function TradeForm(): JSX.Element {
       {
         mined: () => mutate(`${target}/series/positions`),
         error: (error) => console.log(error),
-        finished: toggleIsPurchasePending,
+        finally: toggleIsPurchasePending,
       }
     );
   };
@@ -229,7 +229,7 @@ export default function TradeForm(): JSX.Element {
       {
         mined: () => mutate(`${target}/series/positions`),
         error: (error) => console.log(error),
-        finished: toggleIsPurchasePending,
+        finally: toggleIsPurchasePending,
       }
     );
   };
