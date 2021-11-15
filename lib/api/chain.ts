@@ -3,16 +3,21 @@ import invariant from "tiny-invariant";
 import { ethers } from "ethers";
 
 import { dayjs } from "@/lib/dayjs";
-import { getContract, getContractByAddressAndAbi, getNetwork, isTestnet } from "@/lib/network";
+import { getContract, getContractByAddressAndAbi, getNetwork, isTestchain } from "@/lib/network";
 import { SeriesInitialized } from "@/types/series";
 import { getAdapter } from "@/lib/chaindata/utils";
-import { FALLBACK_DECIMALS, SENSE_FIXED_PRECISION } from "@/lib/constants";
+import { FALLBACK_DECIMALS, SENSE_FIXED_PRECISION, SupportedNetworks } from "@/lib/constants";
 import { ethersToBn } from "@/lib/bignumber";
 import { Zero, Claim, Position } from "@/types/token";
 import Account from "@/types/account";
-import tokenAddresses from "@/lib/meta/tokenAddresses";
+import { resolveAddress } from "@/lib/chaindata/contracts";
 
-export async function getSenseSupportedTargets(): Promise<{ [token: string]: string }> {
+export async function getSenseSupportedTargets(): Promise<Set<string>> {
+  const targets = await getSenseSupportedTargetAddresses();
+  return new Set(Object.keys(targets));
+}
+
+export async function getSenseSupportedTargetAddresses(): Promise<{ [token: string]: string }> {
   const series = await getSeries();
   const names = await Promise.all(
     series.map((s) => getContractByAddressAndAbi(s.target, "Token").then((t) => t.name()))
@@ -23,16 +28,19 @@ export async function getSenseSupportedTargets(): Promise<{ [token: string]: str
   }, {});
 }
 
-export async function getWalletBalance(user?: string): Promise<{ [token: string]: BigNumber }> {
+export async function getWalletBalance(
+  tokens: string[],
+  user?: string
+): Promise<{ [token: string]: BigNumber }> {
   if (!user) return {};
 
-  const tokens = Object.keys(tokenAddresses);
-  const mockTokens = isTestnet(getNetwork()) ? await getSenseSupportedTargets() : {};
+  const mockTokens = isTestchain(getNetwork()) ? await getSenseSupportedTargetAddresses() : {};
   const balances = await Promise.all(
-    tokens.map((t) => {
-      const address = mockTokens[t] ? mockTokens[t] : tokenAddresses[t];
-      return getBalance(address, user);
-    })
+    tokens.map((t) =>
+      mockTokens[t]
+        ? getBalance(mockTokens[t], user)
+        : resolveAddress(t, SupportedNetworks.ETH_MAINNET).then((a) => getBalance(a, user))
+    )
   );
   return balances.reduce((acc, [balance, _decimals], i) => {
     const symbol = tokens[i];

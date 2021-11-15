@@ -43,7 +43,9 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
   const bpi = useBreakpointIndex();
   const { data: supportedTargets } = useSWR("sense-supported", chainApi.getSenseSupportedTargets);
   const account = useAccountsStore((state) => state.currentAccount);
-  const { balances } = useWalletBalances(account?.address);
+
+  const tokens = useMemo(() => Object.keys(overview), [overview]);
+  const { balances } = useWalletBalances(tokens, account?.address);
 
   const rows = useMemo(() => {
     if (overview === undefined) return [];
@@ -76,7 +78,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
 
     if (senseOnly) {
       for (const symbol in data) {
-        if (supportedTargets && !supportedTargets[symbol]) {
+        if (supportedTargets?.has(symbol)) {
           delete data[symbol];
         }
       }
@@ -667,7 +669,7 @@ export async function getStaticProps(): Promise<GetStaticPropsResult<any>> {
     props: {
       overview,
     },
-    revalidate: 10,
+    revalidate: 60,
   };
 }
 

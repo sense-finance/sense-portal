@@ -19,9 +19,9 @@ interface WalletBalanceResponse extends SWRResponse<{ [token: string]: BigNumber
   balances: { [token: string]: BigNumber } | undefined;
 }
 
-export function useWalletBalances(user?: string): WalletBalanceResponse {
-  const response = useSWR(user ? `${user}/balance` : null, async () => {
-    return chainApi.getWalletBalance(user);
+export function useWalletBalances(tokens: string[], user?: string): WalletBalanceResponse {
+  const response = useSWR(user ? `${user}/balance/${tokens.join(",")}` : null, async () => {
+    return chainApi.getWalletBalance(tokens, user);
   });
 
   return {
