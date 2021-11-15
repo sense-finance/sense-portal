@@ -104,11 +104,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
         2
       );
 
-      const balance = !balances
-        ? undefined
-        : balances[symbol]
-        ? `${balances[symbol].toFixed(2)} ${symbol}`
-        : "0.00";
+      const balance = !balances ? undefined : balances[symbol] ? balances[symbol].toFixed(2) : "0.00";
 
       _rows.push({
         symbol,
