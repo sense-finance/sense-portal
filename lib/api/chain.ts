@@ -3,20 +3,50 @@ import invariant from "tiny-invariant";
 import { ethers } from "ethers";
 
 import { dayjs } from "@/lib/dayjs";
-import { getContract, getContractByAddressAndAbi } from "@/lib/network";
+import { getContract, getContractByAddressAndAbi, getNetwork, isTestchain } from "@/lib/network";
 import { SeriesInitialized } from "@/types/series";
 import { getAdapter } from "@/lib/chaindata/utils";
-import { FALLBACK_DECIMALS, SENSE_FIXED_PRECISION } from "@/lib/constants";
+import { FALLBACK_DECIMALS, SENSE_FIXED_PRECISION, SupportedNetworks } from "@/lib/constants";
 import { ethersToBn } from "@/lib/bignumber";
 import { Zero, Claim, Position } from "@/types/token";
 import Account from "@/types/account";
+import { resolveAddress } from "@/lib/chaindata/contracts";
 
 export async function getSenseSupportedTargets(): Promise<Set<string>> {
+  const targets = await getSenseSupportedTargetAddresses();
+  return new Set(Object.keys(targets));
+}
+
+export async function getSenseSupportedTargetAddresses(): Promise<{ [token: string]: string }> {
   const series = await getSeries();
   const names = await Promise.all(
     series.map((s) => getContractByAddressAndAbi(s.target, "Token").then((t) => t.name()))
   );
-  return new Set(names);
+  return series.reduce((acc, series, i) => {
+    acc[names[i]] = series.target;
+    return acc;
+  }, {});
+}
+
+export async function getWalletBalance(
+  tokens: string[],
+  user?: string
+): Promise<{ [token: string]: BigNumber }> {
+  if (!user) return {};
+
+  const mockTokens = isTestchain(getNetwork()) ? await getSenseSupportedTargetAddresses() : {};
+  const balances = await Promise.all(
+    tokens.map((t) =>
+      mockTokens[t]
+        ? getBalance(mockTokens[t], user)
+        : resolveAddress(t, SupportedNetworks.ETH_MAINNET).then((a) => getBalance(a, user))
+    )
+  );
+  return balances.reduce((acc, [balance, _decimals], i) => {
+    const symbol = tokens[i];
+    acc[symbol] = balance;
+    return acc;
+  }, {});
 }
 
 export async function getBalance(tokenAddress: string, user?: string): Promise<[BigNumber, BigNumber]> {
