@@ -3,13 +3,7 @@ import invariant from "tiny-invariant";
 import { ethers } from "ethers";
 
 import { dayjs } from "@/lib/dayjs";
-import {
-  getContract,
-  getContractByAddressAndAbi,
-  getProvider,
-  getNetwork,
-  networkToRpc,
-} from "@/lib/network";
+import { getContract, getContractByAddressAndAbi } from "@/lib/network";
 import { SeriesInitialized } from "@/types/series";
 import { getAdapter } from "@/lib/chaindata/utils";
 import { FALLBACK_DECIMALS, SENSE_FIXED_PRECISION } from "@/lib/constants";
@@ -31,41 +25,20 @@ export async function getSenseSupportedTargets(): Promise<{ [token: string]: str
 
 export async function getWalletBalance(user?: string): Promise<{ [token: string]: BigNumber }> {
   if (!user) return {};
-  const id = Math.random() * 1000;
-  const network = getNetwork();
-  const res = await fetch(networkToRpc(network), {
-    method: "POST",
-    body: JSON.stringify({
-      id,
-      jsonrpc: "2.0",
-      method: "alchemy_getTokenBalances",
-      params: [user, Object.values(tokenAddresses)],
-    }),
-  });
-  const json = await res.json();
 
-  // Fallback to calling each token individually if asking alchemy fails
   const tokens = Object.keys(tokenAddresses);
-  if (json.id !== id || json.error) {
-    const targets = await getSenseSupportedTargets();
-    const balances = await Promise.all(
-      tokens.map((t) => {
-        const address = targets[t] ? targets[t] : tokenAddresses[t];
-        return getBalance(address, user);
-      })
-    );
-    return balances.reduce((acc, [balance, _decimals], i) => {
-      const symbol = tokens[i];
-      acc[symbol] = balance;
-      return acc;
-    }, {});
-  } else {
-    return json.result.tokenBalances.reduce((acc, { tokenBalance }, i) => {
-      const symbol = tokens[i];
-      acc[symbol] = new BigNumber(tokenBalance, 16);
-      return acc;
-    }, {});
-  }
+  const targets = await getSenseSupportedTargets();
+  const balances = await Promise.all(
+    tokens.map((t) => {
+      const address = targets[t] ? targets[t] : tokenAddresses[t];
+      return getBalance(address, user);
+    })
+  );
+  return balances.reduce((acc, [balance, _decimals], i) => {
+    const symbol = tokens[i];
+    acc[symbol] = balance;
+    return acc;
+  }, {});
 }
 
 export async function getBalance(tokenAddress: string, user?: string): Promise<[BigNumber, BigNumber]> {
