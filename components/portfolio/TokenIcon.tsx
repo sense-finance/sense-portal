@@ -47,7 +47,11 @@ export default function TokenIcon({
               left: -2,
             }}
           >
-            <Image src={`/images/tokens/${protocol}.svg`} width={5.3 * scale} height={5.3 * scale} />
+            <Image
+              src={`/images/tokens/${protocol.toLowerCase()}.svg`}
+              width={5.3 * scale}
+              height={5.3 * scale}
+            />
           </div>
         )}
 
@@ -57,7 +61,12 @@ export default function TokenIcon({
             zIndex: 1,
           }}
         >
-          <Image src={`/images/tokens/${token}.svg`} width={10 * scale} height={10 * scale} {...props} />
+          <Image
+            src={`/images/tokens/${token.toLowerCase()}.svg`}
+            width={10 * scale}
+            height={10 * scale}
+            {...props}
+          />
         </div>
 
         {assetType && (
