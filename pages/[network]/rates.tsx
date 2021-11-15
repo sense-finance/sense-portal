@@ -474,19 +474,21 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                 </Box>
               </Flex>
 
-              <Flex sx={{ alignItems: "center", justifyContent: "center", ml: 3 }}>
-                <Label htmlFor="in-wallet" sx={{ fontSize: 2, flex: 1, mr: 2 }}>
-                  In-wallet
-                </Label>
-                <Box>
-                  <Switch
-                    id="in-wallet"
-                    onChange={(e) => {
-                      setInWalletOnly(e.target.checked);
-                    }}
-                  />
-                </Box>
-              </Flex>
+              {account && (
+                <Flex sx={{ alignItems: "center", justifyContent: "center", ml: 3 }}>
+                  <Label htmlFor="in-wallet" sx={{ fontSize: 2, flex: 1, mr: 2 }}>
+                    In-wallet
+                  </Label>
+                  <Box>
+                    <Switch
+                      id="in-wallet"
+                      onChange={(e) => {
+                        setInWalletOnly(e.target.checked);
+                      }}
+                    />
+                  </Box>
+                </Flex>
+              )}
             </Flex>
           </Box>
           <table {...getTableProps()} sx={{ width: "100%", borderSpacing: 0 }}>
