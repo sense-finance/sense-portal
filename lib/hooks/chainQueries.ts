@@ -15,6 +15,22 @@ const TEN_SECONDS_IN_MS = 10 * 1000;
 const ONE_DAY_IN_MS = 60 * 60 * 24 * 1000;
 const TICKER_REFRESH_RATE_MS = 5000;
 
+interface WalletBalanceResponse extends SWRResponse<{ [token: string]: BigNumber }> {
+  balances: { [token: string]: BigNumber } | undefined;
+}
+
+export function useWalletBalances(user?: string): WalletBalanceResponse {
+  const response = useSWR(user ? `${user}/balance` : null, async () => {
+    return chainApi.getWalletBalance(user);
+  });
+
+  return {
+    balances: response.data,
+    isPending: !response.error && !response.data,
+    ...response,
+  };
+}
+
 type BalanceTuple = [BigNumber, BigNumber];
 
 interface BalanceResponse extends SWRResponse<BalanceTuple> {
@@ -24,7 +40,7 @@ interface BalanceResponse extends SWRResponse<BalanceTuple> {
 
 export function useBalance(tokenAddress: string, user?: string): BalanceResponse {
   const response = useSWR<BalanceTuple>(
-    user && tokenAddress ? `${tokenAddress}/balance/${user}` : null,
+    user && tokenAddress ? `${user}/balance/${tokenAddress}` : null,
     async () => {
       return chainApi.getBalance(tokenAddress, user);
     }

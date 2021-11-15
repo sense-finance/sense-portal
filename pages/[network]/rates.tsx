@@ -29,21 +29,27 @@ import useUiStore from "@/stores/ui";
 import Tooltip from "@/components/Tooltip";
 import KeyboardKey from "@/components/KeyboardKey";
 import { SupportedNetworks } from "@/lib/constants";
+import { useWalletBalances } from "@/lib/hooks/chainQueries";
+import useAccountsStore from "@/stores/accounts";
 
 export default function Rates({ overview }: InferGetStaticPropsType<typeof getStaticProps>): JSX.Element {
-  const [ratesTableFilters, setRatesTableFilter, setSenseOnly] = useUiStore((state) => [
+  const [ratesTableFilters, setRatesTableFilter, setSenseOnly, setInWalletOnly] = useUiStore((state) => [
     state.ratesTableFilters,
     state.setRatesTableFilter,
     state.setSenseOnly,
+    state.setInWalletOnly,
   ]);
 
   const bpi = useBreakpointIndex();
   const { data: supportedTargets } = useSWR("sense-supported", chainApi.getSenseSupportedTargets);
+  const account = useAccountsStore((state) => state.currentAccount);
+  const { balances } = useWalletBalances(account?.address);
 
   const rows = useMemo(() => {
     if (overview === undefined) return [];
     const _rows: {
       symbol: string;
+      balance: string | undefined;
       current: number;
       avg7D: number;
       avg30D: number;
@@ -51,7 +57,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
     }[] = [];
 
     const data = { ...overview };
-    const { protocol, underlying, senseOnly } = ratesTableFilters;
+    const { protocol, underlying, senseOnly, inWalletOnly } = ratesTableFilters;
     if (protocol !== "default") {
       for (const symbol in data) {
         if (data[symbol].protocol !== protocol) {
@@ -70,7 +76,15 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
 
     if (senseOnly) {
       for (const symbol in data) {
-        if (!supportedTargets?.has(symbol)) {
+        if (supportedTargets && !supportedTargets[symbol]) {
+          delete data[symbol];
+        }
+      }
+    }
+
+    if (inWalletOnly) {
+      for (const symbol in data) {
+        if (balances && balances[symbol].eq(0)) {
           delete data[symbol];
         }
       }
@@ -88,8 +102,15 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
         2
       );
 
+      const balance = !balances
+        ? undefined
+        : balances[symbol]
+        ? `${balances[symbol].toFixed(2)} ${symbol}`
+        : "0.00";
+
       _rows.push({
         symbol,
+        balance,
         current: round(data[symbol].latest, 2),
         avg7D,
         avg30D,
@@ -97,7 +118,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
       });
     }
     return _rows;
-  }, [overview, ratesTableFilters]);
+  }, [overview, balances, ratesTableFilters]);
 
   const columns = useMemo(() => {
     const medScreen = bpi == 2;
@@ -121,6 +142,11 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
             );
           }
         },
+      },
+      {
+        Header: "Balance",
+        accessor: "balance",
+        Cell: ({ value }) => (value ? <Text>{value}</Text> : <Skeleton />),
       },
       {
         Header: "APY",
@@ -185,8 +211,11 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
     if (medScreen || smallScreen) {
       _columns = _columns.filter((column) => column.Header !== "30d APY");
     }
+    if (!account) {
+      _columns = _columns.filter((column) => column.Header !== "Balances");
+    }
     return _columns;
-  }, [rows, bpi]);
+  }, [rows, account, bpi]);
 
   const {
     getTableProps,
@@ -442,6 +471,20 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                     id="sense-supported"
                     onChange={(e) => {
                       setSenseOnly(e.target.checked);
+                    }}
+                  />
+                </Box>
+              </Flex>
+
+              <Flex sx={{ alignItems: "center", justifyContent: "center", ml: 3 }}>
+                <Label htmlFor="in-wallet" sx={{ fontSize: 2, flex: 1, mr: 2 }}>
+                  In-wallet
+                </Label>
+                <Box>
+                  <Switch
+                    id="in-wallet"
+                    onChange={(e) => {
+                      setInWalletOnly(e.target.checked);
                     }}
                   />
                 </Box>

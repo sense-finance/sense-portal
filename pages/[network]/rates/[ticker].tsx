@@ -42,7 +42,7 @@ export default function Asset(): JSX.Element | null {
 
   const { rate: latestRate } = useRate(ticker?.toString());
   const { data: supportedTargets } = useSWR("sense-supported", chainApi.getSenseSupportedTargets);
-  const isSupported = supportedTargets?.has(ticker?.toString() ?? "");
+  const isSupported = !!(supportedTargets && supportedTargets[ticker?.toString() ?? ""]);
 
   const { data: lastMonthDaily } = useSWR<Timeseries | { error: unknown }>(
     ticker
