@@ -584,9 +584,16 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                   px: 3,
                   py: 1,
                   borderRadius: "roundish",
+                  "&:hover": {
+                    backgroundColor: "muted",
+                  },
                   "&:disabled": {
                     opacity: 0.5,
                     cursor: "default",
+                    border: "none",
+                    "&:hover": {
+                      backgroundColor: "transparent",
+                    },
                   },
                 }}
                 onClick={() => previousPage()}
@@ -602,9 +609,16 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                   px: 3,
                   py: 1,
                   borderRadius: "roundish",
+                  "&:hover": {
+                    backgroundColor: "muted",
+                  },
                   "&:disabled": {
                     opacity: 0.5,
                     cursor: "default",
+                    border: "none",
+                    "&:hover": {
+                      backgroundColor: "transparent",
+                    },
                   },
                 }}
                 onClick={() => nextPage()}
@@ -615,8 +629,8 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
               <Flex
                 sx={{ display: "inline-flex", alignItems: "center", color: "text", fontSize: ["1.8rem", 2] }}
               >
-                <span>
-                  Page <strong>{pageIndex + 1} </strong>of <strong>{pageCount}</strong>{" "}
+                <span sx={{ pl: 2 }}>
+                  Page <strong>{pageIndex + 1} </strong>of <strong>{Math.max(pageCount, 1)}</strong>{" "}
                 </span>
                 {bpi > 0 ? (
                   <Flex sx={{ ml: 2 }}>
