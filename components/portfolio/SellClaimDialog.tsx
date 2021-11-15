@@ -50,7 +50,7 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
   const swapRate = new BigNumber(1).div(invertedSwapRate ?? new BigNumber(1));
 
   const targetAmount = swapRate?.times(claimAmount);
-  const formattedTokenAmount = targetAmount && !targetAmount.isZero() ? targetAmount.toString() : "0.0";
+  const formattedTokenAmount = targetAmount && !targetAmount.isZero() ? targetAmount.toFixed(5) : "0.0";
   const handleMaxClick = () => setClaimAmount(claimBalance);
 
   const track = useTransactionsStore((state) => state.track);
@@ -155,8 +155,8 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
             {approveButtonText}
           </Button>
         )}
-        <p sx={{ textAlign: "center" }}>
-          Purchased: <span sx={{ fontSize: 3, color: "primary" }}>{formattedTokenAmount}</span> {target}
+        <p sx={{ textAlign: "center", fontSize: 3 }}>
+          Purchased: ~<span sx={{ color: "primary" }}>{formattedTokenAmount}</span> {target}
         </p>
         <EtherscanLink address={address} />
       </Box>
