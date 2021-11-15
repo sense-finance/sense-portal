@@ -11,7 +11,7 @@ import { resolveAddressAndAbi, findAbi } from "./chaindata/contracts";
 import invariant from "tiny-invariant";
 
 export function isTestchain(network: SupportedNetworks) {
-  return network !== SupportedNetworks.ETH_MAINNET && network !== SupportedNetworks.ETH_KOVAN;
+  return [SupportedNetworks.ETH_MAINNET, SupportedNetworks.ETH_KOVAN].includes(network);
 }
 
 export function networkToRpc(
