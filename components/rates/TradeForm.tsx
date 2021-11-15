@@ -168,7 +168,7 @@ export default function TradeForm(props): JSX.Element {
 
   const handleDateChange = (idx: number) => setSelectedSeries(idx);
   const handleTradeTypeChange = (newType: TradeType) => setTradeType(newType);
-  const handleMaxClick = () => setTargetAmount(targetAmount);
+  const handleMaxClick = () => setTargetAmount(targetBalance);
 
   const track = useTransactionsStore((state) => state.track);
   const handleApprove = async () => {

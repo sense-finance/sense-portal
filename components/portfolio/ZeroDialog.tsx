@@ -109,7 +109,7 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
     );
   };
 
-  const handleMaxClick = () => setZeroAmount(zeroAmount);
+  const handleMaxClick = () => setZeroAmount(zeroBalance);
 
   const assetName = `z${target}`;
 
