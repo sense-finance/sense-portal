@@ -53,7 +53,7 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
   const swapRate = new BigNumber(1).div(invertedSwapRate ?? new BigNumber(1));
 
   const targetAmount = swapRate?.times(zeroAmount);
-  const formattedTokenAmount = targetAmount && !targetAmount.isZero() ? targetAmount.toString() : "0.0";
+  const formattedTokenAmount = targetAmount && !targetAmount.isZero() ? targetAmount.toFixed(5) : "0.0";
 
   const track = useTransactionsStore((state) => state.track);
   const handleApprove = async () => {
@@ -109,9 +109,7 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
     );
   };
 
-  const setBalanceMax = async () => {
-    setZeroAmount(zeroBalance);
-  };
+  const handleMaxClick = () => setZeroAmount(zeroBalance);
 
   const assetName = `z${target}`;
 
@@ -159,7 +157,7 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
             zeroBalance ? (
               <div>
                 Balance: {zeroBalance.toFixed()}{" "}
-                <Button variant="link" onClick={setBalanceMax}>
+                <Button variant="link" onClick={handleMaxClick}>
                   MAX
                 </Button>
               </div>
@@ -190,8 +188,8 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
             {approveButtonText}
           </Button>
         )}
-        <p sx={{ textAlign: "center" }}>
-          Purchased: <span sx={{ fontSize: 3, color: "primary" }}>{formattedTokenAmount}</span> {target}
+        <p sx={{ textAlign: "center", fontSize: 3 }}>
+          Purchased: ~<span sx={{ color: "primary" }}>{formattedTokenAmount}</span> {target}
         </p>
         <EtherscanLink address={address} />
       </Box>

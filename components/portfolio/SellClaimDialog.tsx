@@ -30,7 +30,7 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
   const [isSwapPending, toggleIsSwapPending] = React.useReducer((prevPending) => !prevPending, false);
   const [isApprovalPending, toggleIsApprovalPending] = React.useReducer((prevPending) => !prevPending, false);
   const [claimAmount, claimAmountStr, onClaimAmountChange, setClaimAmount] = useBigNumberInput(
-    new BigNumber(0.0)
+    new BigNumber(0)
   );
   const userAccount = useAccountsStore((state) => state.currentAccount);
   const {
@@ -50,7 +50,8 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
   const swapRate = new BigNumber(1).div(invertedSwapRate ?? new BigNumber(1));
 
   const targetAmount = swapRate?.times(claimAmount);
-  const formattedTokenAmount = targetAmount && !targetAmount.isZero() ? targetAmount.toString() : "0.0";
+  const formattedTokenAmount = targetAmount && !targetAmount.isZero() ? targetAmount.toFixed(5) : "0.0";
+  const handleMaxClick = () => setClaimAmount(claimBalance);
 
   const track = useTransactionsStore((state) => state.track);
   const handleApprove = async () => {
@@ -81,10 +82,6 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
         finally: toggleIsSwapPending,
       }
     );
-  };
-
-  const setBalanceMax = async () => {
-    setClaimAmount(claimBalance);
   };
 
   const assetName = `c${target}`;
@@ -127,7 +124,7 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
             claimBalance ? (
               <div>
                 Balance: {claimBalance.toFixed()}{" "}
-                <Button variant="link" onClick={setBalanceMax}>
+                <Button variant="link" onClick={handleMaxClick}>
                   MAX
                 </Button>
               </div>
@@ -158,8 +155,8 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
             {approveButtonText}
           </Button>
         )}
-        <p sx={{ textAlign: "center" }}>
-          Purchased: <span sx={{ fontSize: 3, color: "primary" }}>{formattedTokenAmount}</span> {target}
+        <p sx={{ textAlign: "center", fontSize: 3 }}>
+          Purchased: ~<span sx={{ color: "primary" }}>{formattedTokenAmount}</span> {target}
         </p>
         <EtherscanLink address={address} />
       </Box>

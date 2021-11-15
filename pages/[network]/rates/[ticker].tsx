@@ -1,10 +1,11 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
-import { Box, Flex, Heading, Button, Grid, Link as InternalLink } from "theme-ui";
+import { Box, Flex, Heading, Text, Button, Grid, Link as InternalLink } from "theme-ui";
 import Skeleton from "react-loading-skeleton";
 import Head from "next/head";
 import dayjs from "dayjs";
 import { useRouter } from "next/router";
+import { useBreakpointIndex } from "@theme-ui/match-media";
 import useSWR from "swr";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -14,8 +15,8 @@ import PrimaryLayout from "@/components/Layouts/Primary";
 import ChartSubscriptions from "@/components/rates/Chart/Subscriptions";
 // import TickerSearch from "../../../components/rates/TickerSearch";
 import { fadeIn } from "@/lib/keyframes";
-import { SupportedResolutions, timeframes } from "@/lib/constants";
-import { getTickerMetadata } from "@/lib/utils";
+import { SupportedNetworks, SupportedResolutions, timeframes } from "@/lib/constants";
+import { getTickerMetadata, fetchJson, exportAsCsv, exportAsJson } from "@/lib/utils";
 import Timeseries from "@/types/timeseries";
 import { getNetwork } from "@/lib/network";
 import { usePositions } from "@/lib/hooks/chainQueries";
@@ -25,6 +26,7 @@ import { useRate } from "@/lib/hooks";
 import { chainApi } from "@/lib/api";
 import useAccountsStore from "@/stores/accounts";
 import TradeForm from "@/components/rates/TradeForm";
+import { URLParam } from "@/types/utils";
 
 const TVChartContainer = dynamic(() => import("@/components/rates/Chart/TVChart"), {
   ssr: false,
@@ -33,8 +35,42 @@ const TVChartContainer = dynamic(() => import("@/components/rates/Chart/TVChart"
 const monthAgo = dayjs().subtract(1, "months").startOf("day").toISOString();
 const endOfToday = dayjs().add(1, "day").startOf("day").toISOString();
 
+const useRatesExporter = (ticker: URLParam, network: string) =>
+  React.useCallback(
+    (type: "JSON" | "CSV") => {
+      fetchJson(
+        stringifyUrl({
+          url: `/api/v0.1/rates/${ticker}/series`,
+          query: {
+            from: dayjs().subtract(1, "year").toISOString(),
+            to: dayjs().toISOString(),
+            network,
+            resolution: SupportedResolutions.DAILY,
+          },
+        })
+      ).then((rates: Timeseries) => {
+        const data = rates
+          .map(([date, rate]) => ({
+            date,
+            rate,
+          }))
+          .filter((d) => d.rate !== null);
+
+        const name = `${ticker}-daily-rates-${new Date().toISOString()}`;
+        if (type === "JSON") {
+          exportAsJson(data, name);
+        } else {
+          exportAsCsv(data, name);
+        }
+      });
+    },
+    [ticker]
+  );
+
 export default function Asset(): JSX.Element | null {
   const router = useRouter();
+  const network = router.query?.network ?? SupportedNetworks.ETH_MAINNET;
+
   const userAccount = useAccountsStore((state) => state.currentAccount);
   const ticker = router.query.ticker;
   const { positions, isPending: isPositionsPending } = usePositions(userAccount, ticker?.toString());
@@ -90,6 +126,9 @@ export default function Asset(): JSX.Element | null {
   //   compareList.map((ticker) => `/api/hourly/${ticker}?network=${getNetwork()}`),
   //   (key) => fetch(key).then((resp) => resp.json())
   // );
+
+  const bpi = useBreakpointIndex();
+  const exportRates = useRatesExporter(ticker, Array.isArray(network) ? network[0] : network);
 
   if (ticker === undefined) return null;
 
@@ -161,6 +200,34 @@ export default function Asset(): JSX.Element | null {
                 mx: (theme) => (theme.space ? [`-${theme.space[3]}`, 0] : "0.0rem"),
               }}
             >
+              {bpi > 2 ? (
+                <Flex sx={{ fontSize: 2, fontWeight: "normal" }}>
+                  <Text
+                    sx={{
+                      textDecoration: "underline",
+                      cursor: "pointer",
+                      textDecorationStyle: "dotted",
+                      "&:hover": { textDecoration: "none" },
+                    }}
+                    onClick={() => exportRates("CSV")}
+                  >
+                    CSV
+                  </Text>
+                  {","}&nbsp;
+                  <Text
+                    sx={{
+                      textDecoration: "underline",
+                      cursor: "pointer",
+                      textDecorationStyle: "dotted",
+                      "&:hover": { textDecoration: "none" },
+                    }}
+                    onClick={() => exportRates("JSON")}
+                  >
+                    JSON
+                  </Text>
+                </Flex>
+              ) : null}
+
               <TVChartContainer
                 subNotifier={chartSubRef}
                 symbol={ticker as string}

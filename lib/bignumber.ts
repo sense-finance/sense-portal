@@ -1,6 +1,10 @@
 import { ethers } from "ethers";
 import BigNumber from "bignumber.js";
 
+// This is needed to make BigNumber's toString method not return
+// exponential notation, which ethers.BigNumber can't parse.
+BigNumber.config({ EXPONENTIAL_AT: 1_000_000 });
+
 // Converts `value` ethers.BigNumber to a BigNumber, optionally dividing by
 // 10 ^ `decimals` to produce a floating point representation of a fixed-point
 // integer `value`.
