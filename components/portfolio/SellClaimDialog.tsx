@@ -52,16 +52,17 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
 
   const track = useTransactionsStore((state) => state.track);
   const handleApprove = async () => {
+    toggleIsApprovalPending();
+
     track(() => approveAllowance(address), `Authorize Sense to spend your Claims from this series.`, {
-      pending: toggleIsApprovalPending,
-      mined: () => {
-        revalidateAllowance(), toggleIsApprovalPending();
-      },
+      mined: revalidateAllowance,
       error: (error) => console.log(error),
+      finally: toggleIsApprovalPending,
     });
   };
 
   const handleSell = async () => {
+    toggleIsSwapPending();
     const periphery = await getContract("Periphery", true);
     const adapter = await getAdapter(target);
 
@@ -73,12 +74,9 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
         periphery.swapClaimsForTarget(adapter.address, maturity.unix(), bnToEthers(claimAmount, decimals)),
       `Swap Claims for ${claimAmount} ${target}.`,
       {
-        pending: toggleIsSwapPending,
-        mined: () => {
-          toggleIsSwapPending();
-          revalidateTargetBalance();
-        },
+        mined: revalidateTargetBalance,
         error: (error) => console.log(error),
+        finally: toggleIsSwapPending,
       }
     );
   };
