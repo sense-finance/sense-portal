@@ -3,7 +3,7 @@ import invariant from "tiny-invariant";
 import { ethers } from "ethers";
 
 import { dayjs } from "@/lib/dayjs";
-import { getContract, getContractByAddressAndAbi } from "@/lib/network";
+import { getContract, getContractByAddressAndAbi, getNetwork, isTestnet } from "@/lib/network";
 import { SeriesInitialized } from "@/types/series";
 import { getAdapter } from "@/lib/chaindata/utils";
 import { FALLBACK_DECIMALS, SENSE_FIXED_PRECISION } from "@/lib/constants";
@@ -27,10 +27,10 @@ export async function getWalletBalance(user?: string): Promise<{ [token: string]
   if (!user) return {};
 
   const tokens = Object.keys(tokenAddresses);
-  const targets = await getSenseSupportedTargets();
+  const mockTokens = isTestnet(getNetwork()) ? await getSenseSupportedTargets() : {};
   const balances = await Promise.all(
     tokens.map((t) => {
-      const address = targets[t] ? targets[t] : tokenAddresses[t];
+      const address = mockTokens[t] ? mockTokens[t] : tokenAddresses[t];
       return getBalance(address, user);
     })
   );

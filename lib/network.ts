@@ -10,6 +10,10 @@ import {
 import { resolveAddressAndAbi, findAbi } from "./chaindata/contracts";
 import invariant from "tiny-invariant";
 
+export function isTestnet(network: SupportedNetworks) {
+  return network !== SupportedNetworks.ETH_MAINNET && network !== SupportedNetworks.ETH_KOVAN;
+}
+
 export function networkToRpc(
   network: SupportedNetworks,
   nodeProvider: "infura" | "alchemy" = "alchemy"
