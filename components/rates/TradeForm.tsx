@@ -104,7 +104,7 @@ const formatDate = (date: number): string => dayjs.unix(date).format("MMM Do");
 const getMaturity = (series: SeriesInitialized): ethers.BigNumber =>
   series?.maturity ?? ethers.BigNumber.from(dayjs().unix());
 
-export default function TradeForm({ sx }: { sx?: ThemeUIStyleObject }): JSX.Element {
+export default function TradeForm(props): JSX.Element {
   const [isPurchasePending, toggleIsPurchasePending] = React.useReducer((prevPending) => !prevPending, false);
   const [isApprovalPending, toggleIsApprovalPending] = React.useReducer((prevPending) => !prevPending, false);
   const [selectedSeries, setSelectedSeries] = React.useState(0);
@@ -280,7 +280,7 @@ export default function TradeForm({ sx }: { sx?: ThemeUIStyleObject }): JSX.Elem
     : zeroAmountButtonText;
 
   return (
-    <Box sx={{ width: "100%", maxWidth: "40rem", ...sx }}>
+    <Box sx={{ width: "100%" }} {...props}>
       <RadioGroup.Root
         value={tradeType}
         onValueChange={handleTradeTypeChange}
@@ -415,7 +415,7 @@ export default function TradeForm({ sx }: { sx?: ThemeUIStyleObject }): JSX.Elem
           sx={{
             display: "inline-flex",
             alignItems: "center",
-            color: "#B2B4BF",
+            color: "gray",
             py: 2,
             fontFamily: "body",
             fontSize: 1,
