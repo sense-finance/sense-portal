@@ -13,7 +13,7 @@ import { stringifyUrl } from "query-string";
 
 import PrimaryLayout from "@/components/Layouts/Primary";
 import ChartSubscriptions from "@/components/rates/Chart/Subscriptions";
-// import TickerSearch from "../../../components/rates/TickerSearch";
+// import TickerSearch from "@/components/rates/TickerSearch";
 import { fadeIn } from "@/lib/keyframes";
 import { SupportedNetworks, SupportedResolutions, timeframes } from "@/lib/constants";
 import { getTickerMetadata, fetchJson, exportAsCsv, exportAsJson } from "@/lib/utils";
@@ -22,7 +22,7 @@ import { getNetwork } from "@/lib/network";
 import { usePositions } from "@/lib/hooks/chainQueries";
 import ProtocolStatsSection from "@/components/rates/ProtocolStatsSection";
 import { PositionCard } from "@/components/portfolio/PositionCard";
-import { useRate } from "@/lib/hooks";
+import { useRate, useAuth } from "@/lib/hooks";
 import { chainApi } from "@/lib/api";
 import useAccountsStore from "@/stores/accounts";
 import TradeForm from "@/components/rates/TradeForm";
@@ -79,6 +79,8 @@ export default function Asset(): JSX.Element | null {
   const { rate: latestRate } = useRate(ticker?.toString());
   const { data: supportedTargets } = useSWR("sense-supported", chainApi.getSenseSupportedTargets);
   const isSupported = supportedTargets?.has(ticker?.toString() ?? "");
+  const { isBetaUser } = useAuth(userAccount?.address);
+  const shouldRenderNewFeatures = isSupported && isBetaUser;
 
   const { data: lastMonthDaily } = useSWR<Timeseries | { error: unknown }>(
     ticker
@@ -238,12 +240,12 @@ export default function Asset(): JSX.Element | null {
             </Box>
           </Flex>
 
-          {isSupported && <TradeForm sx={{ maxWidth: "40rem" }} />}
+          {shouldRenderNewFeatures && <TradeForm sx={{ maxWidth: "40rem" }} />}
         </Flex>
 
         <ProtocolStatsSection rate={latestRate} />
 
-        {isSupported && (
+        {shouldRenderNewFeatures && (
           <Flex sx={{ flexDirection: "column" }}>
             <Box>
               <Flex

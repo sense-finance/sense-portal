@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
 import useSWR from "swr";
-import { Box, Flex, Spinner, Text, ThemeUIStyleObject } from "theme-ui";
+import { Box, Flex, Spinner, ThemeUIStyleObject } from "theme-ui";
 import { dayjs } from "@/lib/dayjs";
 import BigNumber from "bignumber.js";
 import * as RadioGroup from "@radix-ui/react-radio-group";
@@ -104,7 +104,11 @@ const formatDate = (date: number): string => dayjs.unix(date).format("MMM Do");
 const getMaturity = (series: SeriesInitialized): ethers.BigNumber =>
   series?.maturity ?? ethers.BigNumber.from(dayjs().unix());
 
-export default function TradeForm(props): JSX.Element {
+type TradeFormProps = {
+  sx?: ThemeUIStyleObject;
+};
+
+export default function TradeForm(props: TradeFormProps): JSX.Element {
   const [isPurchasePending, toggleIsPurchasePending] = React.useReducer((prevPending) => !prevPending, false);
   const [isApprovalPending, toggleIsApprovalPending] = React.useReducer((prevPending) => !prevPending, false);
   const [selectedSeries, setSelectedSeries] = React.useState(0);
