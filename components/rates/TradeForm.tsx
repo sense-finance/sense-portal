@@ -408,7 +408,7 @@ export default function TradeForm(props): JSX.Element {
         after={
           targetBalance ? (
             <div>
-              Balance: ${targetBalance.toFixed()}{" "}
+              Balance: {targetBalance.toFixed()}{" "}
               <Button variant="link" onClick={handleMaxClick}>
                 MAX
               </Button>
