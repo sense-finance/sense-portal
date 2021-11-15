@@ -110,7 +110,9 @@ export default function TradeForm(props): JSX.Element {
   const [selectedSeries, setSelectedSeries] = React.useState(0);
   const [tradeType, setTradeType] = React.useState<TradeType>("long");
 
-  const [targetAmount, targetAmountStr, onTargetAmountChange] = useBigNumberInput(new BigNumber(0));
+  const [targetAmount, targetAmountStr, onTargetAmountChange, setTargetAmount] = useBigNumberInput(
+    new BigNumber(0)
+  );
 
   const router = useRouter();
   const ticker = router.query.ticker;
@@ -166,6 +168,7 @@ export default function TradeForm(props): JSX.Element {
 
   const handleDateChange = (idx: number) => setSelectedSeries(idx);
   const handleTradeTypeChange = (newType: TradeType) => setTradeType(newType);
+  const handleMaxClick = () => setTargetAmount(targetAmount);
 
   const track = useTransactionsStore((state) => state.track);
   const handleApprove = async () => {
@@ -402,7 +405,18 @@ export default function TradeForm(props): JSX.Element {
         variant="large"
         placeholder="0.0"
         labelRight={target || <Skeleton width={30} />}
-        after={targetBalance ? `Balance: ${targetBalance.toFixed()}` : "Connect your wallet."}
+        after={
+          targetBalance ? (
+            <div>
+              Balance: ${targetBalance.toFixed()}{" "}
+              <Button variant="link" onClick={handleMaxClick}>
+                MAX
+              </Button>
+            </div>
+          ) : (
+            "Connect your wallet."
+          )
+        }
         value={targetAmountStr}
         onChange={onTargetAmountChange}
       />

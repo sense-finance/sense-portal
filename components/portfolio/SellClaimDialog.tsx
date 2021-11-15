@@ -30,7 +30,7 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
   const [isSwapPending, toggleIsSwapPending] = React.useReducer((prevPending) => !prevPending, false);
   const [isApprovalPending, toggleIsApprovalPending] = React.useReducer((prevPending) => !prevPending, false);
   const [claimAmount, claimAmountStr, onClaimAmountChange, setClaimAmount] = useBigNumberInput(
-    new BigNumber(0.0)
+    new BigNumber(0)
   );
   const userAccount = useAccountsStore((state) => state.currentAccount);
   const {
@@ -51,6 +51,7 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
 
   const targetAmount = swapRate?.times(claimAmount);
   const formattedTokenAmount = targetAmount && !targetAmount.isZero() ? targetAmount.toString() : "0.0";
+  const handleMaxClick = () => setClaimAmount(claimBalance);
 
   const track = useTransactionsStore((state) => state.track);
   const handleApprove = async () => {
@@ -81,10 +82,6 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
         finally: toggleIsSwapPending,
       }
     );
-  };
-
-  const setBalanceMax = async () => {
-    setClaimAmount(claimBalance);
   };
 
   const assetName = `c${target}`;
@@ -127,7 +124,7 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
             claimBalance ? (
               <div>
                 Balance: {claimBalance.toFixed()}{" "}
-                <Button variant="link" onClick={setBalanceMax}>
+                <Button variant="link" onClick={handleMaxClick}>
                   MAX
                 </Button>
               </div>

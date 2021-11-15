@@ -109,9 +109,7 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
     );
   };
 
-  const setBalanceMax = async () => {
-    setZeroAmount(zeroBalance);
-  };
+  const handleMaxClick = () => setZeroAmount(zeroAmount);
 
   const assetName = `z${target}`;
 
@@ -159,7 +157,7 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
             zeroBalance ? (
               <div>
                 Balance: {zeroBalance.toFixed()}{" "}
-                <Button variant="link" onClick={setBalanceMax}>
+                <Button variant="link" onClick={handleMaxClick}>
                   MAX
                 </Button>
               </div>
