@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
 import Skeleton from "react-loading-skeleton";
-import { Box } from "theme-ui";
+import { Box, Link } from "theme-ui";
 import BigNumber from "bignumber.js";
 import invariant from "tiny-invariant";
 
@@ -29,7 +29,9 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
 
   const [isSwapPending, toggleIsSwapPending] = React.useReducer((prevPending) => !prevPending, false);
   const [isApprovalPending, toggleIsApprovalPending] = React.useReducer((prevPending) => !prevPending, false);
-  const [claimAmount, claimAmountStr, onClaimAmountChange] = useBigNumberInput(new BigNumber(0.0));
+  const [claimAmount, claimAmountStr, onClaimAmountChange, setClaimAmount] = useBigNumberInput(
+    new BigNumber(0.0)
+  );
   const userAccount = useAccountsStore((state) => state.currentAccount);
   const {
     balance: claimBalance,
@@ -83,6 +85,10 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
     );
   };
 
+  const setBalanceMax = async () => {
+    setClaimAmount(claimBalance);
+  };
+
   const assetName = `c${target}`;
 
   const isWalletConnected = !!userAccount;
@@ -119,7 +125,18 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
             pr: "9rem",
             pb: 5,
           }}
-          after={claimBalance ? `Balance: ${claimBalance.toFixed()}` : "Connect your wallet."}
+          after={
+            claimBalance ? (
+              <div>
+                Balance: {claimBalance.toFixed()}{" "}
+                <Link onClick={setBalanceMax} sx={{ cursor: "pointer" }}>
+                  MAX
+                </Link>
+              </div>
+            ) : (
+              "Connect your wallet."
+            )
+          }
           labelRight={target ? assetName : <Skeleton width={30} />}
         />
         <Button
