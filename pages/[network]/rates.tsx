@@ -78,7 +78,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
 
     if (senseOnly) {
       for (const symbol in data) {
-        if (supportedTargets?.has(symbol)) {
+        if (!supportedTargets?.has(symbol)) {
           delete data[symbol];
         }
       }

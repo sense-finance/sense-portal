@@ -261,7 +261,7 @@ function useChartingLib(
   }, [props.timeframe, loaded]);
 }
 
-export default function TVChart(props: ChartContainerProps) {
+export default function TVChart(props: ChartContainerProps): JSX.Element {
   const containerEl = useRef<HTMLDivElement | null>(null);
 
   useChartingLib(props, containerEl);

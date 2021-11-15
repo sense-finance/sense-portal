@@ -1,7 +1,6 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
 import { Box, Flex, Grid, Heading, Text } from "theme-ui";
-import { useBreakpointIndex } from "@theme-ui/match-media";
 import Skeleton from "react-loading-skeleton";
 import BigNumber from "bignumber.js";
 import round from "lodash/round";
@@ -14,7 +13,6 @@ import protocolMeta from "@/lib/meta/protocolMeta";
 import Rate from "@/types/rate";
 import Timeseries from "@/types/timeseries";
 import { SupportedNetworks, SupportedResolutions } from "@/lib/constants";
-import { fetchJson, exportAsCsv, exportAsJson } from "@/lib/utils";
 import InfoBox from "@/components/rates/InfoBox";
 import { URLParam } from "@/types/utils";
 
@@ -47,38 +45,6 @@ const useTimeframeDiff = (timeframe?: Timeseries | { error: unknown }, daysBack 
     }
   }, [timeframe]);
 
-const useRatesExporter = (ticker: URLParam, network: string) =>
-  React.useCallback(
-    (type: "JSON" | "CSV") => {
-      fetchJson(
-        stringifyUrl({
-          url: `/api/v0.1/rates/${ticker}/series`,
-          query: {
-            from: dayjs().subtract(1, "year").toISOString(),
-            to: dayjs().toISOString(),
-            network,
-            resolution: SupportedResolutions.DAILY,
-          },
-        })
-      ).then((rates: Timeseries) => {
-        const data = rates
-          .map(([date, rate]) => ({
-            date,
-            rate,
-          }))
-          .filter((d) => d.rate !== null);
-
-        const name = `${ticker}-daily-rates-${new Date().toISOString()}`;
-        if (type === "JSON") {
-          exportAsJson(data, name);
-        } else {
-          exportAsCsv(data, name);
-        }
-      });
-    },
-    [ticker]
-  );
-
 type ProtocolStatsSectionProps = {
   rate?: Rate;
 };
@@ -88,8 +54,6 @@ const endOfToday = dayjs().add(1, "day").startOf("day").toISOString();
 
 export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps): JSX.Element | null {
   const hasMeta = rate && protocolMeta[rate.protocol] !== undefined;
-
-  const bpi = useBreakpointIndex();
 
   const router = useRouter();
   const ticker = router.query.ticker;
@@ -114,8 +78,6 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
   const marketCapDiff =
     yesterday && today ? (today === 0 ? 0.0 : round((today - yesterday) / yesterday, 2)) : undefined;
 
-  const exportRates = useRatesExporter(ticker, Array.isArray(network) ? network[0] : network);
-
   return (
     <Flex
       sx={{
@@ -124,47 +86,9 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
         flexDirection: "column",
       }}
     >
-      {hasMeta ? (
-        <Heading
-          sx={{
-            minWidth: 7,
-            display: "inline-flex",
-            justifyContent: "space-between",
-            alignItems: "baseline",
-          }}
-        >
-          About {rate.protocol}
-          {bpi > 2 ? (
-            <Flex sx={{ fontSize: 2, fontWeight: "normal" }}>
-              <Text
-                sx={{
-                  textDecoration: "underline",
-                  cursor: "pointer",
-                  textDecorationStyle: "dotted",
-                  "&:hover": { textDecoration: "none" },
-                }}
-                onClick={() => exportRates("CSV")}
-              >
-                CSV
-              </Text>
-              {","}&nbsp;
-              <Text
-                sx={{
-                  textDecoration: "underline",
-                  cursor: "pointer",
-                  textDecorationStyle: "dotted",
-                  "&:hover": { textDecoration: "none" },
-                }}
-                onClick={() => exportRates("JSON")}
-              >
-                JSON
-              </Text>
-            </Flex>
-          ) : null}
-        </Heading>
-      ) : null}
+      {hasMeta ? <Heading>About {rate.protocol}</Heading> : null}
 
-      <Grid gap={6} columns={hasMeta ? [1, 1, 1, "1fr 40rem"] : 1} sx={{ mt: 6 }}>
+      <Grid gap={9} columns={hasMeta ? [1, 1, 1, "1fr 40rem"] : 1} sx={{ mt: 6 }}>
         {hasMeta ? (
           <Box>
             {protocolMeta[rate.protocol].description.map((text: string) => (
