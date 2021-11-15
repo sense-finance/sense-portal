@@ -31,7 +31,9 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
 
   const [isSwapPending, toggleIsSwapPending] = React.useReducer((prevPending) => !prevPending, false);
   const [isApprovalPending, toggleIsApprovalPending] = React.useReducer((prevPending) => !prevPending, false);
-  const [zeroAmount, zeroAmountStr, onZeroAmountChange] = useBigNumberInput(new BigNumber(0.0));
+  const [zeroAmount, zeroAmountStr, onZeroAmountChange, setZeroAmount] = useBigNumberInput(
+    new BigNumber(0.0)
+  );
   const userAccount = useAccountsStore((state) => state.currentAccount);
   const {
     balance: zeroBalance,
@@ -108,6 +110,10 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
     );
   };
 
+  const setBalanceMax = async () => {
+    setZeroAmount(zeroBalance);
+  };
+
   const assetName = `z${target}`;
 
   const isWalletConnected = !!userAccount;
@@ -150,7 +156,18 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
             pr: "9rem",
             pb: 5,
           }}
-          after={zeroBalance ? `Balance: ${zeroBalance.toFixed()}` : "Connect your wallet."}
+          after={
+            zeroBalance ? (
+              <div>
+                Balance: {zeroBalance.toFixed()}{" "}
+                <Button variant="link" onClick={setBalanceMax}>
+                  MAX
+                </Button>
+              </div>
+            ) : (
+              "Connect your wallet."
+            )
+          }
           labelRight={target ? assetName : <Skeleton width={30} />}
         />
         <Button

@@ -5,10 +5,15 @@ function useBigNumberInput(
   defaultValue: BigNumber,
   min?: BigNumber,
   max?: BigNumber
-): [BigNumber, string, any, string] {
+): [BigNumber, string, any, any, string] {
   const [value, setValue] = useState(defaultValue);
   const [valueStr, setValueStr] = useState("");
   const [error, setError] = useState(value.toString());
+
+  const setAmount = (value: BigNumber) => {
+    setValueStr(value.toString());
+    setValue(value);
+  };
 
   const onChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const newValueStr = e.currentTarget.value;
@@ -25,7 +30,7 @@ function useBigNumberInput(
     setValue(newValue);
   }, []);
 
-  return [value, valueStr, onChange, error];
+  return [value, valueStr, onChange, setAmount, error];
 }
 
 export default useBigNumberInput;

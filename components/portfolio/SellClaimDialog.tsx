@@ -29,7 +29,9 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
 
   const [isSwapPending, toggleIsSwapPending] = React.useReducer((prevPending) => !prevPending, false);
   const [isApprovalPending, toggleIsApprovalPending] = React.useReducer((prevPending) => !prevPending, false);
-  const [claimAmount, claimAmountStr, onClaimAmountChange] = useBigNumberInput(new BigNumber(0.0));
+  const [claimAmount, claimAmountStr, onClaimAmountChange, setClaimAmount] = useBigNumberInput(
+    new BigNumber(0.0)
+  );
   const userAccount = useAccountsStore((state) => state.currentAccount);
   const {
     balance: claimBalance,
@@ -83,6 +85,10 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
     );
   };
 
+  const setBalanceMax = async () => {
+    setClaimAmount(claimBalance);
+  };
+
   const assetName = `c${target}`;
 
   const isWalletConnected = !!userAccount;
@@ -119,7 +125,18 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
             pr: "9rem",
             pb: 5,
           }}
-          after={claimBalance ? `Balance: ${claimBalance.toFixed()}` : "Connect your wallet."}
+          after={
+            claimBalance ? (
+              <div>
+                Balance: {claimBalance.toFixed()}{" "}
+                <Button variant="link" onClick={setBalanceMax}>
+                  MAX
+                </Button>
+              </div>
+            ) : (
+              "Connect your wallet."
+            )
+          }
           labelRight={target ? assetName : <Skeleton width={30} />}
         />
         <Button
