@@ -122,7 +122,6 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
         mt: hasMeta ? [8, 8, 8, 9] : 5,
         pb: [3, 6],
         flexDirection: "column",
-        width: "100%",
       }}
     >
       {hasMeta ? (
@@ -165,9 +164,9 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
         </Heading>
       ) : null}
 
-      <Grid gap={[2, 2, 7, 7]} columns={hasMeta ? [1, 1, 1, 2] : 1} sx={{ mt: 6 }}>
+      <Grid gap={6} columns={hasMeta ? [1, 1, 1, "1fr 40rem"] : 1} sx={{ mt: 6 }}>
         {hasMeta ? (
-          <Box sx={{ pl: 4 }}>
+          <Box>
             {protocolMeta[rate.protocol].description.map((text: string) => (
               <p key={text.slice(0, 10)} sx={{ mt: 0 }}>
                 <Text sx={{ fontSize: "1.8rem" }}>{text}</Text>
@@ -188,7 +187,7 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
         <Grid
           gap={[6, 6, 6, 8]}
           columns={hasMeta ? [1, 2] : [1, 2, 2, 4]}
-          sx={{ pt: [4, 4, 0, 0], px: [4, 0], alignItems: "center" }}
+          sx={{ pt: [4, 4, 0, 0], px: [4, 0], alignItems: "start", alignContent: "start" }}
         >
           <InfoBox flex title="CURRENT APY % (24h)">
             <Text sx={{ fontSize: 2 }}>{avg1D !== undefined ? `${avg1D}%` : <Skeleton width={60} />}</Text>
@@ -200,7 +199,7 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
               )}
             </Text>
           </InfoBox>
-          <InfoBox flex title="Market Cap">
+          <InfoBox flex title="MARKET CAP">
             <>
               <Text sx={{ fontSize: 2 }}>
                 {rate ? (

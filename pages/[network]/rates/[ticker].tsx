@@ -94,12 +94,12 @@ export default function Asset(): JSX.Element | null {
   if (ticker === undefined) return null;
 
   return (
-    <PrimaryLayout sx={{ backgroundColor: "#f7f8f9", px: 6 }}>
+    <PrimaryLayout sx={{ px: [0, 2, 4, 7] }}>
       <Head>
         <title>Rates · {ticker}</title>
       </Head>
 
-      <Box sx={{ animation: `${fadeIn} 350ms ease` }}>
+      <Box sx={{ animation: `${fadeIn} 350ms ease`, width: "100%", maxWidth: "85%", mx: "auto" }}>
         <Flex
           sx={{
             height: ["60.0rem", "80.0rem", "100.0rem", "60.0rem"],
@@ -171,7 +171,7 @@ export default function Asset(): JSX.Element | null {
             </Box>
           </Flex>
 
-          {isSupported && <TradeForm />}
+          {isSupported && <TradeForm sx={{ maxWidth: "40rem" }} />}
         </Flex>
 
         <ProtocolStatsSection rate={latestRate} />
