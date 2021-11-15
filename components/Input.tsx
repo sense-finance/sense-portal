@@ -34,14 +34,14 @@ export default forwardRef<HTMLInputElement, InputProps>(
             sx={{
               position: "absolute",
               display: "inline-flex",
-              alignItems: "flex-start",
+              alignItems: "center",
               py: 3,
               right: 0,
               top: 0,
               bottom: 0,
-              pr: 4,
+              pr: 3,
               fontFamily: "body",
-              fontSize: 3,
+              fontSize: 1,
             }}
           >
             {labelRight}
@@ -54,12 +54,11 @@ export default forwardRef<HTMLInputElement, InputProps>(
               position: "absolute",
               display: "inline-flex",
               alignItems: "center",
-              color: "borderGray",
+              color: "#B2B4BF",
               left: 0,
               bottom: 0,
-              pr: 4,
+              px: 3,
               pb: 2,
-              pl: 4,
               fontSize: 1,
             }}
           >

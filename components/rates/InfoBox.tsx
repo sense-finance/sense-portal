@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { Box, Flex } from "theme-ui";
+import { Box } from "theme-ui";
 
 type InfoBoxProps = {
   title: string;
@@ -13,22 +13,15 @@ export default function InfoBox({
 }: React.PropsWithChildren<InfoBoxProps>): JSX.Element {
   return (
     <Box>
-      <Flex
+      <Box
         sx={{
-          width: "fit-content",
-          justifyContent: "center",
-          alignItems: "center",
-          backgroundColor: "#EAEBEE",
-          borderRadius: "round",
-          py: "0.4rem",
-          px: "1rem",
-          textTransform: "uppercase",
-          fontWeight: "bold",
-          color: "text",
+          fontWeight: "heavy",
+          color: "#565A69",
+          fontSize: 1,
         }}
       >
         {title}
-      </Flex>
+      </Box>
       <p
         sx={
           flex ? { mt: 2, mb: 0, width: "100%", display: "inline-flex", justifyContent: "space-between" } : {}

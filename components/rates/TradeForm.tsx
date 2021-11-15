@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
 import useSWR from "swr";
-import { Box, Flex, Spinner } from "theme-ui";
+import { Box, Flex, Spinner, Text, ThemeUIStyleObject } from "theme-ui";
 import { dayjs } from "@/lib/dayjs";
 import BigNumber from "bignumber.js";
 import * as RadioGroup from "@radix-ui/react-radio-group";
@@ -78,7 +78,7 @@ function TradeRadioItem({
         py: 2,
         px: 4,
         fontFamily: "body",
-        fontSize: 2,
+        fontSize: 1,
         "&:first-letter": {
           textTransform: "capitalize",
         },
@@ -104,7 +104,7 @@ const formatDate = (date: number): string => dayjs.unix(date).format("MMM Do");
 const getMaturity = (series: SeriesInitialized): ethers.BigNumber =>
   series?.maturity ?? ethers.BigNumber.from(dayjs().unix());
 
-export default function TradeForm(): JSX.Element {
+export default function TradeForm(props): JSX.Element {
   const [isPurchasePending, toggleIsPurchasePending] = React.useReducer((prevPending) => !prevPending, false);
   const [isApprovalPending, toggleIsApprovalPending] = React.useReducer((prevPending) => !prevPending, false);
   const [selectedSeries, setSelectedSeries] = React.useState(0);
@@ -280,11 +280,7 @@ export default function TradeForm(): JSX.Element {
     : zeroAmountButtonText;
 
   return (
-    <Box
-      sx={{
-        width: ["100%", "100%", "100%", "100rem"],
-      }}
-    >
+    <Box sx={{ width: "100%" }} {...props}>
       <RadioGroup.Root
         value={tradeType}
         onValueChange={handleTradeTypeChange}
@@ -324,9 +320,10 @@ export default function TradeForm(): JSX.Element {
           sx={{
             alignItems: "center",
             fontFamily: "body",
-            fontSize: 2,
+            flex: "none",
+            fontSize: 1,
             py: 2,
-            px: 4,
+            px: 3,
           }}
         >
           <Icon name="calendar" sx={{ width: "coinSmall", height: "coinSmall" }} />
@@ -345,11 +342,12 @@ export default function TradeForm(): JSX.Element {
               key={i}
               sx={{
                 color: "text",
+                flex: "1",
                 py: 2,
-                px: 5,
+                px: 3,
                 border: "0",
                 borderRadius: 0,
-                fontSize: 2,
+                fontSize: 1,
                 ...(i === selectedSeries
                   ? {
                       backgroundColor: "#D6EBFF",
@@ -385,6 +383,7 @@ export default function TradeForm(): JSX.Element {
           borderColor: "borderGray",
           borderRadius: "small",
           mt: 5,
+          fontSize: 1,
           justifyContent: "space-between",
         }}
       >
@@ -416,7 +415,7 @@ export default function TradeForm(): JSX.Element {
           sx={{
             display: "inline-flex",
             alignItems: "center",
-            color: "borderGray",
+            color: "gray",
             py: 2,
             fontFamily: "body",
             fontSize: 1,
