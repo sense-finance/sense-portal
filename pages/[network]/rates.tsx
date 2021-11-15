@@ -210,7 +210,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
       _columns = _columns.filter((column) => column.Header !== "30d APY");
     }
     if (!account) {
-      _columns = _columns.filter((column) => column.Header !== "Balances");
+      _columns = _columns.filter((column) => column.Header !== "Balance");
     }
     return _columns;
   }, [rows, account, bpi]);
