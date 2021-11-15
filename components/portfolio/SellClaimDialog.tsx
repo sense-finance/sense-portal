@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
 import Skeleton from "react-loading-skeleton";
-import { Box, Link } from "theme-ui";
+import { Box } from "theme-ui";
 import BigNumber from "bignumber.js";
 import invariant from "tiny-invariant";
 
@@ -129,9 +129,9 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
             claimBalance ? (
               <div>
                 Balance: {claimBalance.toFixed()}{" "}
-                <Link onClick={setBalanceMax} sx={{ cursor: "pointer" }}>
+                <Button variant="link" onClick={setBalanceMax}>
                   MAX
-                </Link>
+                </Button>
               </div>
             ) : (
               "Connect your wallet."
