@@ -163,21 +163,23 @@ export default function Asset(): JSX.Element | null {
               }}
             >
               <Flex sx={{ alignItems: "center" }}>
-                <InternalLink href={`/${getNetwork()}/rates`}>
-                  <Button
-                    variant="outline"
-                    sx={{
-                      display: "flex",
-                      alignItems: "center",
-                      mr: 3,
-                      color: "gray",
-                      transition: "0.2s",
-                      "&:hover": { color: "text" },
-                    }}
-                  >
-                    <Icon name="chevronLeft" />
-                  </Button>
-                </InternalLink>
+                <Link passHref href={`/${getNetwork()}/rates`}>
+                  <InternalLink>
+                    <Button
+                      variant="outline"
+                      sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        mr: 3,
+                        color: "gray",
+                        transition: "0.2s",
+                        "&:hover": { color: "text" },
+                      }}
+                    >
+                      <Icon name="chevronLeft" />
+                    </Button>
+                  </InternalLink>
+                </Link>
                 <Heading as="h4" sx={{ fontWeight: 300, fontSize: [4, 4, 5] }}>
                   {`${getTickerMetadata(ticker as string)?.title} ${
                     latestRate?.underlying ? "– " + latestRate?.underlying : ""
