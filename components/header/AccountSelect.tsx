@@ -51,9 +51,17 @@ function WrappedAccountSelect(props): JSX.Element {
 }
 
 function AccountSelect(props): JSX.Element {
-  const { library, account: address, activate, connector, error, chainId } = useWeb3React();
+  const { library, account: web3AccountAddress, activate, connector, error, chainId } = useWeb3React();
+  const account = useAccountsStore((state) => state.currentAccount);
+  const address = account?.address;
 
-  const triedEager = useEagerConnect();
+  const [showDialog, setShowDialog] = React.useState(false);
+  const [accountName, setAccountName] = React.useState<ConnectorName>();
+  const [changeWallet, setChangeWallet] = React.useState(false);
+
+  const triedEager = useEagerConnect(() => {
+    setAccountName("metaMask");
+  });
   const [networkError, setNetworkError] = useState<NetworkError>(null);
   const [setAccount, disconnectAccount] = useAccountsStore((state) => [
     state.setAccount,
@@ -81,24 +89,17 @@ function AccountSelect(props): JSX.Element {
     state.transactions,
   ]);
 
-  const [showDialog, setShowDialog] = React.useState(false);
-  const [accountName, setAccountName] = React.useState<ConnectorName>();
-  const [changeWallet, setChangeWallet] = React.useState(false);
-  const [addresses, setAddresses] = React.useState<string[]>([]);
-
-  const [showHwAddressSelector, setShowHwAddressSelector] = React.useState(false);
-
   const close = () => setShowDialog(false);
   const bpi = useBreakpointIndex();
 
   useEffect(() => {
-    if (address && library) {
+    if (web3AccountAddress && library) {
       const name = connectors.find(([, _connector]) => _connector === connector)?.[0];
       if (name) {
-        setAccount({ address, name, type: "browser" }, library.getSigner());
+        setAccount({ address: web3AccountAddress, name, type: "browser" }, library.getSigner());
       }
     }
-  }, [address, connector]);
+  }, [web3AccountAddress, connector]);
 
   const walletOptions = connectors.map(([name, connector]) => (
     <Flex
@@ -205,7 +206,7 @@ function AccountSelect(props): JSX.Element {
                 </Heading>
                 <Close aria-label="close" sx={closeButtonStyle} onClick={close} />
               </Flex>
-              {address && accountName ? (
+              {address ? (
                 <>
                   <AccountBox
                     {...{ address, accountName }}
@@ -213,9 +214,6 @@ function AccountSelect(props): JSX.Element {
                     change={() => setChangeWallet(true)}
                     sx={{ mb: 3 }}
                   />
-                  {/* <VotingWeight
-                    sx={{ borderBottom: "0.1rem solid secondaryMuted", py: 1 }}
-                  /> */}
                   {/* {txs?.length > 0 && <TransactionBox txs={txs} />} */}
                   <Button
                     onClick={close}

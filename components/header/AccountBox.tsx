@@ -11,7 +11,7 @@ import Jazzicon from "../Jazzicon";
 
 type Props = {
   address: string;
-  accountName: ConnectorName;
+  accountName?: ConnectorName;
   change: () => void;
   sx?: ThemeUIStyleObject;
 };
