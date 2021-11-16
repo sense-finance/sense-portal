@@ -128,10 +128,11 @@ export async function getZero(
     tName = await target.name();
   }
 
-  const [zero, adapter, periphery] = await Promise.all([
+  const [zero, adapter, periphery, rateResponse] = await Promise.all([
     getContractByAddressAndAbi(series.zero, "Token"),
     getContractByAddressAndAbi(series.adapter, "Adapter"),
     getContract("Periphery"),
+    fetch(`/api/v0.1/rates/${targetName}/latest`),
   ]);
   const [zDecimals, zBalance, underlying] = await Promise.all([
     zero.decimals(),
@@ -142,14 +143,17 @@ export async function getZero(
   const underlyingContract = await getContractByAddressAndAbi(underlying, "Token");
   const underlyingName = await underlyingContract.name();
   const price = await periphery.price(underlying, series.zero);
-  const balance = ethersToBn(zBalance, zDecimals);
   const impliedRate = new BigNumber(1).minus(ethersToBn(price, SENSE_FIXED_PRECISION)).times(100);
+  const balance = ethersToBn(zBalance, zDecimals);
+  const rate = await rateResponse.json();
+  const apy = rate.earn;
 
   return {
     kind: "zero",
     target: tName,
     maturity: dayjs.unix(series.maturity.toNumber()),
     balance,
+    apy,
     impliedRate,
     series,
     address: zero.address,
@@ -168,9 +172,10 @@ export async function getClaim(
     tName = await target.name();
   }
 
-  const [claim, adapter] = await Promise.all([
+  const [claim, adapter, periphery] = await Promise.all([
     getContractByAddressAndAbi(series.claim, "Claim"),
     getContractByAddressAndAbi(series.adapter, "Adapter"),
+    getContract("Periphery"),
   ]);
   const [cDecimals, cBalance, underlying, rateResponse] = await Promise.all([
     claim.decimals(),
@@ -182,6 +187,9 @@ export async function getClaim(
   const underlyingContract = await getContractByAddressAndAbi(underlying, "Token");
   const underlyingName = await underlyingContract.name();
   const balance = ethersToBn(cBalance, cDecimals);
+
+  const price = await periphery.price(underlying, series.zero);
+  const impliedRate = new BigNumber(1).minus(ethersToBn(price, SENSE_FIXED_PRECISION)).times(100);
   const rate = await rateResponse.json();
   const apy = rate.earn;
 
@@ -191,6 +199,7 @@ export async function getClaim(
     maturity: dayjs.unix(series.maturity.toNumber()),
     balance,
     apy,
+    impliedRate,
     series,
     address: claim.address,
     underlying: underlyingName,
