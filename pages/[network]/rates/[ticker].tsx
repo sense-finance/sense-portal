@@ -22,7 +22,7 @@ import { getNetwork } from "@/lib/network";
 import { usePositions } from "@/lib/hooks/chainQueries";
 import ProtocolStatsSection from "@/components/rates/ProtocolStatsSection";
 import { PositionCard } from "@/components/portfolio/PositionCard";
-import { useRate, useAuth } from "@/lib/hooks";
+import { useRate } from "@/lib/hooks";
 import { chainApi } from "@/lib/api";
 import useAccountsStore from "@/stores/accounts";
 import TradeForm from "@/components/rates/TradeForm";
@@ -79,8 +79,6 @@ export default function Asset(): JSX.Element | null {
   const { rate: latestRate } = useRate(ticker?.toString());
   const { data: supportedTargets } = useSWR("sense-supported", chainApi.getSenseSupportedTargets);
   const isSupported = supportedTargets?.has(ticker?.toString() ?? "");
-  const { isBetaUser } = useAuth(userAccount?.address);
-  const shouldRenderNewFeatures = isSupported && isBetaUser;
 
   const { data: lastMonthDaily } = useSWR<Timeseries | { error: unknown }>(
     ticker
@@ -240,12 +238,12 @@ export default function Asset(): JSX.Element | null {
             </Box>
           </Flex>
 
-          {shouldRenderNewFeatures && <TradeForm sx={{ maxWidth: "40rem" }} />}
+          {isSupported && <TradeForm sx={{ maxWidth: "40rem" }} />}
         </Flex>
 
         <ProtocolStatsSection rate={latestRate} />
 
-        {shouldRenderNewFeatures && (
+        {isSupported && (
           <Flex sx={{ flexDirection: "column" }}>
             <Box>
               <Flex

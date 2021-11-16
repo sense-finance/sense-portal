@@ -103,7 +103,7 @@ export default function PrimaryLayout({
               // mx: 8,
             }}
           >
-            <Header />
+            <Header sx={{ pb: [4, 5] }} />
 
             <Flex sx={{ minHeight: "87vh", flexDirection: "column" }}>
               <Box sx={{ width: "100%", flex: "1 1 auto", variant: "layout.main" }} {...props}>
