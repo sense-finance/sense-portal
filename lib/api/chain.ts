@@ -120,14 +120,8 @@ export async function getSeries(target?: string): Promise<SeriesInitialized[]> {
   return series.map((s) => s.decode?.(s.data, s.topics));
 }
 
-function getAnnualDiscountRate(fv: BigNumber, pv: BigNumber, t: BigNumber): BigNumber {
-  const a = fv.div(pv);
-  console.log("a", a.toString());
-  const b = new BigNumber(1).div(t);
-  console.log("b", b.toString());
-  const c = a.pow(b);
-  console.log("c", c);
-  return c.minus(1);
+function getAnnualDiscountRate(fv: number, pv: number, t: number): number {
+  return (fv / pv) ** 1 / t - 1;
 }
 
 export async function getZero(
@@ -157,13 +151,13 @@ export async function getZero(
   const underlyingName = await underlyingContract.name();
   const price = await periphery.price(underlying, series.zero);
 
-  console.log("aaa", ethersToBn(price, SENSE_FIXED_PRECISION));
-  const impliedRate = getAnnualDiscountRate(
-    new BigNumber(1),
-    ethersToBn(price, SENSE_FIXED_PRECISION),
-    ethersToBn(series.maturity).div(ONE_YEAR_MS)
+  const impliedRate = new BigNumber(
+    getAnnualDiscountRate(
+      1,
+      ethersToBn(price, SENSE_FIXED_PRECISION).toNumber(),
+      ethersToBn(series.maturity).div(ONE_YEAR_MS).toNumber()
+    )
   );
-  console.log("impliedRate", impliedRate);
 
   const balance = ethersToBn(zBalance, zDecimals);
   const rate = await rateResponse.json();
@@ -210,7 +204,13 @@ export async function getClaim(
   const balance = ethersToBn(cBalance, cDecimals);
 
   const price = await periphery.price(underlying, series.zero);
-  const impliedRate = new BigNumber(1).minus(ethersToBn(price, SENSE_FIXED_PRECISION)).times(100);
+  const impliedRate = new BigNumber(
+    getAnnualDiscountRate(
+      1,
+      ethersToBn(price, SENSE_FIXED_PRECISION).toNumber(),
+      ethersToBn(series.maturity).div(ONE_YEAR_MS).toNumber()
+    )
+  );
   const rate = await rateResponse.json();
   const apy = rate.earn;
 
