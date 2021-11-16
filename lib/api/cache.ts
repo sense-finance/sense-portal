@@ -9,7 +9,6 @@ async function cache(key: string, call: () => Promise<string>, expiry_secs?: num
     cached = await client.get(key);
     if (!cached) {
       console.log(`${key} not found in cache, fetching...`);
-      // TODO: parameterized page size and sort
       const newOverview = await call();
       client.set(key, JSON.stringify(newOverview));
       if (expiry_secs) client.expire(key, expiry_secs);
