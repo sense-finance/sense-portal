@@ -3,9 +3,9 @@ import Redis from "ioredis";
 // Tries to get values from the Redis cache. Falls back to `call` if the cache
 // is empty, or getting from the cache fails.
 async function cache(key: string, call: () => Promise<string>, expiry_secs?: number) {
-  const client = new Redis(process.env.REDIS_URL);
   let cached;
   try {
+    const client = new Redis(process.env.REDIS_URL);
     cached = await client.get(key);
     if (!cached) {
       console.log(`${key} not found in cache, fetching...`);
