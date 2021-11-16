@@ -13,7 +13,7 @@ import Account from "@/types/account";
 import { resolveAddress } from "@/lib/chaindata/contracts";
 
 // FIXME: This is correct if every year were 365 days.
-const ONE_YEAR_MS = 31_536_000_000;
+const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 
 export async function getSenseSupportedTargets(): Promise<Set<string>> {
   const targets = await getSenseSupportedTargetAddresses();
@@ -121,7 +121,7 @@ export async function getSeries(target?: string): Promise<SeriesInitialized[]> {
 }
 
 function getAnnualDiscountRate(fv: number, pv: number, t: number): number {
-  return (fv / pv) ** 1 / t - 1;
+  return (fv / pv) ** (1 / t) - 1;
 }
 
 export async function getZero(
@@ -151,13 +151,13 @@ export async function getZero(
   const underlyingName = await underlyingContract.name();
   const price = await periphery.price(underlying, series.zero);
 
-  const impliedRate = new BigNumber(
+  const impreciseImpliedRate = new BigNumber(
     getAnnualDiscountRate(
       1,
       ethersToBn(price, SENSE_FIXED_PRECISION).toNumber(),
-      ethersToBn(series.maturity).div(ONE_YEAR_MS).toNumber()
+      ethersToBn(series.maturity).minus(dayjs().unix()).div(ONE_YEAR_SECONDS).toNumber()
     )
-  );
+  ).times(100);
 
   const balance = ethersToBn(zBalance, zDecimals);
   const rate = await rateResponse.json();
@@ -169,7 +169,7 @@ export async function getZero(
     maturity: dayjs.unix(series.maturity.toNumber()),
     balance,
     apy,
-    impliedRate,
+    impreciseImpliedRate,
     series,
     address: zero.address,
     underlying: underlyingName,
@@ -204,13 +204,13 @@ export async function getClaim(
   const balance = ethersToBn(cBalance, cDecimals);
 
   const price = await periphery.price(underlying, series.zero);
-  const impliedRate = new BigNumber(
+  const impreciseImpliedRate = new BigNumber(
     getAnnualDiscountRate(
       1,
       ethersToBn(price, SENSE_FIXED_PRECISION).toNumber(),
-      ethersToBn(series.maturity).div(ONE_YEAR_MS).toNumber()
+      ethersToBn(series.maturity).minus(dayjs().unix()).div(ONE_YEAR_SECONDS).toNumber()
     )
-  );
+  ).times(100);
   const rate = await rateResponse.json();
   const apy = rate.earn;
 
@@ -220,7 +220,7 @@ export async function getClaim(
     maturity: dayjs.unix(series.maturity.toNumber()),
     balance,
     apy,
-    impliedRate,
+    impreciseImpliedRate,
     series,
     address: claim.address,
     underlying: underlyingName,
