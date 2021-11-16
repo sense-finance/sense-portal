@@ -27,7 +27,7 @@ interface SellZeroDialogProps extends GeneralPositionDialogProps {
 }
 
 export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogProps): JSX.Element {
-  const { target, address, maturity, impliedRate, series } = zero;
+  const { target, address, maturity, impreciseImpliedRate, series } = zero;
 
   const [isSwapPending, toggleIsSwapPending] = React.useReducer((prevPending) => !prevPending, false);
   const [isApprovalPending, toggleIsApprovalPending] = React.useReducer((prevPending) => !prevPending, false);
@@ -138,7 +138,7 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
           3
         )} per ${assetName}. If you choose not to sell ${target} Zeros and hold until ${maturity.format(
           "MMM Do"
-        )}, you'll earn a fixed rate of ${impliedRate}%.`
+        )}, you'll earn a fixed rate of ${impreciseImpliedRate}%.`
       : undefined;
 
   return (
