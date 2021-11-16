@@ -62,7 +62,10 @@ const NetworkAlertModal = ({
                   alignItems: "center",
                 }}
                 onClick={() => {
-                  router.push({ pathname: router.pathname, query: { network: walletNetworkName } });
+                  router.push({
+                    pathname: router.pathname,
+                    query: { ...router.query, network: walletNetworkName },
+                  });
                   // all of our state could be wrong, easist thing is to just reload the page
                   router.events.on("routeChangeComplete", () => router.reload());
                 }}
