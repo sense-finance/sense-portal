@@ -170,7 +170,6 @@ export default function Asset(): JSX.Element | null {
                       sx={{
                         display: "flex",
                         alignItems: "center",
-                        mr: 3,
                         color: "gray",
                         transition: "0.2s",
                         "&:hover": { color: "text" },
@@ -180,7 +179,7 @@ export default function Asset(): JSX.Element | null {
                     </Button>
                   </InternalLink>
                 </Link>
-                <Heading as="h4" sx={{ fontWeight: 300, fontSize: [4, 4, 5] }}>
+                <Heading as="h4" sx={{ ml: 4, fontWeight: 300, fontSize: [4, 4, 5] }}>
                   {`${getTickerMetadata(ticker as string)?.title} ${
                     latestRate?.underlying ? "– " + latestRate?.underlying : ""
                   }` || ticker}

@@ -88,6 +88,25 @@ export default function Header(props): JSX.Element {
             </IconButton>
           ) : (
             <Flex sx={{ justifyContent: "flex-end" }}>
+              <Link href={`/${network}/portfolio`}>
+                <Text
+                  sx={{
+                    mt: "0.1rem",
+                    mr: 2,
+                    cursor: "pointer",
+                    px: 3,
+                    py: 2,
+                    borderRadius: "medium",
+                    transition: "background-color 0.2s ease",
+                    fontFamily: "TT Hoves",
+                    "&:hover": {
+                      backgroundColor: "muted",
+                    },
+                  }}
+                >
+                  Portfolio
+                </Text>
+              </Link>
               <ExternalLink
                 href="https://sensefinance.notion.site/Sense-is-Hiring-46803aea92234788b8a4621fa3b46ac2"
                 target="_blank"
@@ -146,6 +165,7 @@ export default function Header(props): JSX.Element {
               <Link href="/faq">
                 <Text
                   sx={{
+                    mt: "0.1rem",
                     mr: 2,
                     cursor: "pointer",
                     px: 3,
@@ -177,6 +197,7 @@ export default function Header(props): JSX.Element {
 }
 
 const MobileMenu = ({ hide, router }) => {
+  const network = router?.query?.network ?? SupportedNetworks.ETH_MAINNET;
   useEffect(() => {
     router.events.on("routeChangeComplete", hide);
   }, []);
@@ -202,6 +223,9 @@ const MobileMenu = ({ hide, router }) => {
         <Divider sx={{ width: "100%" }} />
         <Link href={{ pathname: "/faq" }}>
           <NavLink>FAQ</NavLink>
+        </Link>
+        <Link href={{ pathname: `/${network}/portfolio` }}>
+          <NavLink>Portfolio</NavLink>
         </Link>
         <Divider sx={{ width: "100%" }} />
         <NavLink

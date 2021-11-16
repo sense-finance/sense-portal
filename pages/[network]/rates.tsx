@@ -536,10 +536,12 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                   <Link href={`/${getNetwork()}/rates/${row.values.symbol}`} key={row.values.symbol}>
                     <tr
                       {...row.getRowProps()}
+                      title={`${row.values.symbol} details page`}
                       sx={{
                         transition: "background 0.15s ease",
                         "&:hover": {
                           bg: "muted",
+                          cursor: "pointer",
                         },
                         "td:first-of-type": {
                           borderTopLeftRadius: "medium",
