@@ -16,6 +16,12 @@ import { SupportedNetworks, SupportedResolutions } from "@/lib/constants";
 import InfoBox from "@/components/rates/InfoBox";
 import { URLParam } from "@/types/utils";
 
+const statColor = (stat?: number) => (!stat || stat === 0 ? "text" : stat > 0 ? "green" : "red");
+const formatStat = (stat: number) => {
+  const absStat = Math.abs(stat);
+  return stat === 0 ? `${absStat}%` : stat > 0 ? `+${absStat}%` : `-${absStat}%`;
+};
+
 const useRates = (ticker: URLParam, query: StringifiableRecord) =>
   useSWR<Timeseries>(
     ticker
@@ -115,12 +121,8 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
         >
           <InfoBox flex title="CURRENT APY % (24h)">
             <Text sx={{ fontSize: 2 }}>{avg1D !== undefined ? `${avg1D}%` : <Skeleton width={60} />}</Text>
-            <Text sx={{ fontSize: 2, color: diff1D > 0 ? "green" : "red" }}>
-              {avg1D !== undefined ? (
-                `${diff1D > 0 ? "+" : "-"}${Math.abs(diff1D)}%`
-              ) : (
-                <Skeleton width={60} />
-              )}
+            <Text sx={{ fontSize: 2, color: statColor(diff1D) }}>
+              {avg1D !== undefined ? formatStat(diff1D) : <Skeleton width={60} />}
             </Text>
           </InfoBox>
           <InfoBox flex title="MARKET CAP">
@@ -132,24 +134,16 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
                   <Skeleton width={60} />
                 )}
               </Text>
-              <Text sx={{ fontSize: 2, color: (marketCapDiff ?? 0) > 0 ? "green" : "red" }}>
-                {marketCapDiff !== undefined ? (
-                  `${marketCapDiff > 0 ? "+" : "-"}${Math.abs(marketCapDiff)}%`
-                ) : (
-                  <Skeleton width={60} />
-                )}
+              <Text sx={{ fontSize: 2, color: statColor(marketCapDiff) }}>
+                {marketCapDiff !== undefined ? formatStat(marketCapDiff) : <Skeleton width={60} />}
               </Text>
             </>
           </InfoBox>
           <InfoBox flex title="7D AVG APY %">
             <>
               <Text sx={{ fontSize: 2 }}>{avg7D !== undefined ? `${avg7D}%` : <Skeleton width={60} />}</Text>
-              <Text sx={{ fontSize: 2, color: diff7D > 0 ? "green" : "red" }}>
-                {avg7D !== undefined ? (
-                  `${diff7D > 0 ? "+" : "-"}${Math.abs(diff7D)}%`
-                ) : (
-                  <Skeleton width={60} />
-                )}
+              <Text sx={{ fontSize: 2, color: statColor(diff7D) }}>
+                {avg7D !== undefined ? formatStat(diff7D) : <Skeleton width={60} />}
               </Text>
             </>
           </InfoBox>
@@ -158,12 +152,8 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
               <Text sx={{ fontSize: 2 }}>
                 {avg30D !== undefined ? `${avg30D}%` : <Skeleton width={60} />}
               </Text>
-              <Text sx={{ fontSize: 2, color: diff30D > 0 ? "green" : "red" }}>
-                {avg30D !== undefined ? (
-                  `${diff30D > 0 ? "+" : "-"}${Math.abs(diff30D)}%`
-                ) : (
-                  <Skeleton width={60} />
-                )}
+              <Text sx={{ fontSize: 2, color: statColor(diff30D) }}>
+                {avg30D !== undefined ? formatStat(diff30D) : <Skeleton width={60} />}
               </Text>
             </>
           </InfoBox>
