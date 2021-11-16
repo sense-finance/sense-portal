@@ -467,6 +467,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                 <Box>
                   <Switch
                     id="sense-supported"
+                    disabled={!supportedTargets}
                     onChange={(e) => {
                       setSenseOnly(e.target.checked);
                     }}
