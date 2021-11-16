@@ -3,6 +3,7 @@ import { Box, Text, Button, Flex, Heading, Card, Grid, Switch, Label } from "the
 import { GetStaticPathsResult, GetStaticPropsResult, InferGetStaticPropsType } from "next";
 import Link from "next/link";
 import Head from "next/head";
+import dayjs from "dayjs";
 import { useEffect, useMemo } from "react";
 import { useTable, useSortBy, usePagination } from "react-table";
 import round from "lodash/round";
@@ -18,6 +19,7 @@ import Image from "next/image";
 import { Stack } from "raam";
 import useSWR from "swr";
 
+import cache from "@/lib/api/cache";
 import { fadeIn } from "@/lib/keyframes";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import { getNetwork } from "@/lib/network";
@@ -669,8 +671,8 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
   );
 }
 export async function getStaticProps(): Promise<GetStaticPropsResult<any>> {
-  // TODO: parameterized page size and sort
-  const overview = await getSymbolOverview();
+  const now = dayjs();
+  const overview = await cache("overview", getSymbolOverview, now.endOf("hour").diff(now, "seconds"));
 
   if (!overview) {
     return {
