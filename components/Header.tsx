@@ -42,7 +42,6 @@ export default function Header(props): JSX.Element {
   return (
     <Box
       as="header"
-      pb={[4, 5]}
       sx={{
         display: "flex",
         justifyContent: "space-between",
