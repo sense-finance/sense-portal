@@ -12,6 +12,9 @@ import { Zero, Claim, Position } from "@/types/token";
 import Account from "@/types/account";
 import { resolveAddress } from "@/lib/chaindata/contracts";
 
+// FIXME: This is correct if every year were 365 days.
+const ONE_YEAR_MS = 31_536_000_000;
+
 export async function getSenseSupportedTargets(): Promise<Set<string>> {
   const targets = await getSenseSupportedTargetAddresses();
   return new Set(Object.keys(targets));
@@ -117,6 +120,16 @@ export async function getSeries(target?: string): Promise<SeriesInitialized[]> {
   return series.map((s) => s.decode?.(s.data, s.topics));
 }
 
+function getAnnualDiscountRate(fv: BigNumber, pv: BigNumber, t: BigNumber): BigNumber {
+  const a = fv.div(pv);
+  console.log("a", a.toString());
+  const b = new BigNumber(1).div(t);
+  console.log("b", b.toString());
+  const c = a.pow(b);
+  console.log("c", c);
+  return c.minus(1);
+}
+
 export async function getZero(
   account: Account,
   series: SeriesInitialized,
@@ -143,7 +156,15 @@ export async function getZero(
   const underlyingContract = await getContractByAddressAndAbi(underlying, "Token");
   const underlyingName = await underlyingContract.name();
   const price = await periphery.price(underlying, series.zero);
-  const impliedRate = new BigNumber(1).minus(ethersToBn(price, SENSE_FIXED_PRECISION)).times(100);
+
+  console.log("aaa", ethersToBn(price, SENSE_FIXED_PRECISION));
+  const impliedRate = getAnnualDiscountRate(
+    new BigNumber(1),
+    ethersToBn(price, SENSE_FIXED_PRECISION),
+    ethersToBn(series.maturity).div(ONE_YEAR_MS)
+  );
+  console.log("impliedRate", impliedRate);
+
   const balance = ethersToBn(zBalance, zDecimals);
   const rate = await rateResponse.json();
   const apy = rate.earn;

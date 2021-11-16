@@ -75,6 +75,7 @@ export default function Asset(): JSX.Element | null {
   const userAccount = useAccountsStore((state) => state.currentAccount);
   const ticker = router.query.ticker;
   const { positions, isPending: isPositionsPending } = usePositions(userAccount, ticker?.toString());
+  console.log(positions);
   const isWalletConnected = !!userAccount;
 
   const { rate: latestRate } = useRate(ticker?.toString());
