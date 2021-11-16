@@ -5,7 +5,7 @@ import Redis from "ioredis";
 async function cache(key: string, call: () => Promise<string>, expiry_secs?: number) {
   let cached;
   try {
-    const client = new Redis(process.env.REDIS_URL);
+    const client = new Redis(process.env.REDIS_URL, { maxRetriesPerRequest: 5 });
     cached = await client.get(key);
     if (!cached) {
       console.log(`${key} not found in cache, fetching...`);
