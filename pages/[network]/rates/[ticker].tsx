@@ -151,7 +151,6 @@ export default function Asset(): JSX.Element | null {
               flexDirection: "column",
               height: "100%",
               width: "100%",
-              mr: [0, 0, 0, 8],
             }}
           >
             <Flex
@@ -238,7 +237,7 @@ export default function Asset(): JSX.Element | null {
             </Box>
           </Flex>
 
-          {isSupported && <TradeForm sx={{ maxWidth: "40rem" }} />}
+          {isSupported && <TradeForm sx={{ maxWidth: "40rem", ml: "8rem" }} />}
         </Flex>
 
         <ProtocolStatsSection rate={latestRate} />
