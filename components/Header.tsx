@@ -88,6 +88,25 @@ export default function Header(props): JSX.Element {
             </IconButton>
           ) : (
             <Flex sx={{ justifyContent: "flex-end" }}>
+              <Link href={`/${network}/rates`}>
+                <Text
+                  sx={{
+                    mt: "0.1rem",
+                    mr: 2,
+                    cursor: "pointer",
+                    px: 3,
+                    py: 2,
+                    borderRadius: "medium",
+                    transition: "background-color 0.2s ease",
+                    fontFamily: "TT Hoves",
+                    "&:hover": {
+                      backgroundColor: "muted",
+                    },
+                  }}
+                >
+                  Rates
+                </Text>
+              </Link>
               <Link href={`/${network}/portfolio`}>
                 <Text
                   sx={{
@@ -107,6 +126,25 @@ export default function Header(props): JSX.Element {
                   Portfolio
                 </Text>
               </Link>
+              <Link href="/faq">
+                <Text
+                  sx={{
+                    mt: "0.1rem",
+                    mr: 2,
+                    cursor: "pointer",
+                    px: 3,
+                    py: 2,
+                    borderRadius: "medium",
+                    transition: "background-color 0.2s ease",
+                    fontFamily: "TT Hoves",
+                    "&:hover": {
+                      backgroundColor: "muted",
+                    },
+                  }}
+                >
+                  FAQ
+                </Text>
+              </Link>
               <ExternalLink
                 href="https://sensefinance.notion.site/Sense-is-Hiring-46803aea92234788b8a4621fa3b46ac2"
                 target="_blank"
@@ -119,17 +157,22 @@ export default function Header(props): JSX.Element {
               >
                 <Text
                   sx={{
-                    fontWeight: 500,
-                    fontFamily: "heading",
+                    ml: 2,
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
                     px: 3,
                     py: 2,
                     borderRadius: "medium",
+                    transition: "background-color 0.2s ease",
+                    fontFamily: "heading",
                     "&:hover": {
                       backgroundColor: "muted",
                     },
                   }}
                 >
                   We&apos;re hiring
+                  <Icon name="arrowTopRight" size={"0.8rem"} sx={{ opacity: 0.8, mb: 2, ml: 1, mr: 2 }} />
                 </Text>
               </ExternalLink>
               <ExternalLink
@@ -162,25 +205,6 @@ export default function Header(props): JSX.Element {
                   <Icon name="arrowTopRight" size={"0.8rem"} sx={{ opacity: 0.8, mb: 2, ml: 1, mr: 2 }} />
                 </Text>
               </ExternalLink>
-              <Link href="/faq">
-                <Text
-                  sx={{
-                    mt: "0.1rem",
-                    mr: 2,
-                    cursor: "pointer",
-                    px: 3,
-                    py: 2,
-                    borderRadius: "medium",
-                    transition: "background-color 0.2s ease",
-                    fontFamily: "TT Hoves",
-                    "&:hover": {
-                      backgroundColor: "muted",
-                    },
-                  }}
-                >
-                  FAQ
-                </Text>
-              </Link>
               <AccountSelect />
             </Flex>
           )}
@@ -226,6 +250,9 @@ const MobileMenu = ({ hide, router }) => {
         </Link>
         <Link href={{ pathname: `/${network}/portfolio` }}>
           <NavLink>Portfolio</NavLink>
+        </Link>
+        <Link href={{ pathname: `/${network}/rates` }}>
+          <NavLink>Rates</NavLink>
         </Link>
         <Divider sx={{ width: "100%" }} />
         <NavLink
