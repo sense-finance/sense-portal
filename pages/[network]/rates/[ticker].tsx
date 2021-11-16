@@ -22,6 +22,7 @@ import { getNetwork } from "@/lib/network";
 import { usePositions } from "@/lib/hooks/chainQueries";
 import ProtocolStatsSection from "@/components/rates/ProtocolStatsSection";
 import { PositionCard } from "@/components/portfolio/PositionCard";
+import Icon from "@/components/Icon";
 import { useRate } from "@/lib/hooks";
 import { chainApi } from "@/lib/api";
 import useAccountsStore from "@/stores/accounts";
@@ -161,11 +162,28 @@ export default function Asset(): JSX.Element | null {
                 mb: [3, 3, 3, 0],
               }}
             >
-              <Heading as="h4" sx={{ fontWeight: 300, fontSize: [4, 4, 5] }}>
-                {`${getTickerMetadata(ticker as string)?.title} ${
-                  latestRate?.underlying ? "– " + latestRate?.underlying : ""
-                }` || ticker}
-              </Heading>
+              <Flex sx={{ alignItems: "center" }}>
+                <InternalLink href={`/${getNetwork()}/rates`}>
+                  <Button
+                    variant="outline"
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      mr: 3,
+                      color: "gray",
+                      transition: "0.2s",
+                      "&:hover": { color: "text" },
+                    }}
+                  >
+                    <Icon name="chevronLeft" />
+                  </Button>
+                </InternalLink>
+                <Heading as="h4" sx={{ fontWeight: 300, fontSize: [4, 4, 5] }}>
+                  {`${getTickerMetadata(ticker as string)?.title} ${
+                    latestRate?.underlying ? "– " + latestRate?.underlying : ""
+                  }` || ticker}
+                </Heading>
+              </Flex>
               <Flex sx={{ mb: [3, 3], mt: [3, 3] }}>
                 {timeframes.map((_timeframe, i) => (
                   <Button

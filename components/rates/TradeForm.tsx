@@ -296,7 +296,7 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
         sx={{
           width: "fit-content",
           border: "0.1rem solid",
-          borderColor: "borderGray",
+          borderColor: "border",
           borderRadius: "small",
           mt: 3,
           display: "flex",
@@ -317,7 +317,7 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
       <Flex
         sx={{
           border: "0.1rem solid",
-          borderColor: "borderGray",
+          borderColor: "border",
           borderRadius: "small",
           mt: 5,
           justifyContent: "space-between",
@@ -387,7 +387,7 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
       <Flex
         sx={{
           border: "0.1rem solid",
-          borderColor: "borderGray",
+          borderColor: "border",
           borderRadius: "small",
           mt: 5,
           fontSize: 1,
@@ -467,7 +467,7 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
             py: 2,
             px: 4,
             border: "0.1rem solid",
-            borderColor: "borderGray",
+            borderColor: "border",
             borderRadius: "small",
             mt: 5,
             backgroundColor: "transparent",
