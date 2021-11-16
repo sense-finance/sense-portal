@@ -1,12 +1,15 @@
 /** @jsxImportSource theme-ui */
-import { Box, Flex, Grid, Heading } from "theme-ui";
+import { Box, Button, Flex, Grid, Heading, Link as ThemeUILink } from "theme-ui";
 import Skeleton from "react-loading-skeleton";
 import Head from "next/head";
+import Link from "next/link";
 
 import PrimaryLayout from "@/components/Layouts/Primary";
 import { PositionCard } from "@/components/portfolio/PositionCard";
 import { usePositions } from "@/lib/hooks/chainQueries";
 import useAccountsStore from "@/stores/accounts";
+import { getNetwork } from "@/lib/network";
+import Icon from "@/components/Icon";
 
 export default function Portfolio(): JSX.Element {
   const account = useAccountsStore((state) => state.currentAccount);
@@ -32,15 +35,34 @@ export default function Portfolio(): JSX.Element {
               margin: "0 auto",
             }}
           >
-            <Heading
-              sx={{
-                textAlign: ["center", "center", "left"],
-                fontSize: [5, 6],
-                color: "text",
-              }}
-            >
-              Your Positions
-            </Heading>
+            <Flex sx={{ alignItems: "center" }}>
+              <Link passHref href={`/${getNetwork()}/rates`}>
+                <ThemeUILink>
+                  <Button
+                    variant="outline"
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      color: "gray",
+                      transition: "0.2s",
+                      "&:hover": { color: "text" },
+                    }}
+                  >
+                    <Icon name="chevronLeft" />
+                  </Button>
+                </ThemeUILink>
+              </Link>
+              <Heading
+                sx={{
+                  ml: 4,
+                  textAlign: ["center", "center", "left"],
+                  fontSize: [5, 6],
+                  color: "text",
+                }}
+              >
+                Your Positions
+              </Heading>
+            </Flex>
 
             <Box sx={{ mt: 6 }}>
               {isPending && (
