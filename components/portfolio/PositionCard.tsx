@@ -161,6 +161,7 @@ export function ZeroCard({ zero }: PropsWithChildren<ZeroCardProps>): JSX.Elemen
       {tokenIconElement}
 
       <CardRow title="Implied Rate" value={`${zero.impliedRate.toFixed(2)}%`} />
+      {zero.apy ? <CardRow title={`${zero.target} Current APY`} value={`${zero.apy.toFixed(2)}%`} /> : null}
       <CardRow title="Maturity" value={zero.maturity.format("MMM Do YYYY")} />
 
       <Flex sx={{ pt: 3, justifyContent: "space-between", alignItems: "center", marginTop: "3.2rem" }}>
@@ -221,7 +222,10 @@ export function ClaimCard({ claim }: PropsWithChildren<ClaimCardProps>): JSX.Ele
     <PositionCardLayout title={`${claim.target} Claims`} maturity={claim.maturity}>
       {tokenIconElement}
 
-      {claim.apy ? <CardRow title="Current APY" value={`${claim.apy.toFixed(2)}%`} /> : null}
+      <CardRow title="Implied Rate" value={`${claim.impliedRate.toFixed(2)}%`} />
+      {claim.apy ? (
+        <CardRow title={`${claim.target} Current APY`} value={`${claim.apy.toFixed(2)}%`} />
+      ) : null}
       <CardRow title="Maturity" value={claim.maturity.format("MMM Do YYYY")} />
 
       <Flex sx={{ pt: 3, justifyContent: "space-between", alignItems: "center", marginTop: "3.2rem" }}>

@@ -14,10 +14,12 @@ export type Token = {
 export type Zero = Token & {
   kind: "zero";
   impliedRate: BigNumber;
+  apy?: number;
 };
 
 export type Claim = Token & {
   kind: "claim";
+  impliedRate: BigNumber;
   apy?: number;
 };
 
