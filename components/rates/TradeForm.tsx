@@ -101,9 +101,6 @@ function TradeRadioItem({
 // Decode a utc number as a unix timestamp to a formatted date.
 const formatDate = (date: number): string => dayjs.unix(date).format("MMM Do");
 
-const getMaturity = (series: SeriesInitialized): ethers.BigNumber =>
-  series?.maturity ?? ethers.BigNumber.from(dayjs().unix());
-
 type TradeFormProps = {
   sx?: ThemeUIStyleObject;
 };
@@ -151,16 +148,14 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
   );
   const { activeSeries, isPending: isFetchingSeries } = useActiveSeries(target);
   const series = activeSeries[selectedSeries];
-  const maturity = ethersToBn(getMaturity(series));
-  const formattedDate = isFetchingSeries ? null : formatDate(maturity.toNumber());
+  const maturity = series && ethersToBn(series.maturity);
+  const formattedMaturity = maturity && formatDate(maturity.toNumber());
 
   const wantsClaims = tradeType === "long";
   const { swapRate } = useSwapRate({
     asset: wantsClaims ? "claim" : "zero",
     target,
     series,
-    utcDate: maturity ?? new BigNumber(0),
-    enabled: !isFetchingSeries,
   });
   const { data: zeroPrice } = useSWR<BigNumber>(`${target}/price/zero`, async () => {
     const periphery = await getContract("Periphery");
@@ -253,11 +248,11 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
         color: "primary",
       }}
     >
-      {formattedDate === null ? <Skeleton width={30} /> : formattedDate}
+      {formattedMaturity ? formattedMaturity : <Skeleton width={30} />}
     </span>
   );
 
-  const impliedRate = zeroPrice && getImpreciseImpliedRate(zeroPrice, maturity);
+  const impliedRate = zeroPrice && maturity && getImpreciseImpliedRate(zeroPrice, maturity);
   const impliedRateElement = (
     <span
       sx={{
@@ -347,7 +342,7 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
           const series = activeSeries[i];
 
           const disabled = isFetchingSeries || series === undefined;
-          const date = disabled ? "-" : formatDate(getMaturity(series).toNumber());
+          const date = disabled ? "-" : formatDate(series.maturity.toNumber());
 
           return (
             <Button
@@ -465,7 +460,7 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
         labelRight={
           <>
             {target ? `${wantsClaims ? "c" : "z"}${target}` : <Skeleton width={30} />}:
-            {formattedDate === null ? <Skeleton width={60} /> : formattedDate}
+            {formattedMaturity ? formattedMaturity : <Skeleton width={60} />}
           </>
         }
       />

@@ -82,19 +82,20 @@ export function useAllowance(tokenAddress: string, user?: string): AllowanceResp
 type SwapRateParams = {
   target: string;
   asset: "claim" | "zero";
-  series: SeriesInitialized;
-  utcDate: BigNumber;
-  enabled: boolean;
+  series: SeriesInitialized | undefined;
 };
 
 interface SwapRateResponse extends SWRResponse<BigNumber> {
   swapRate: BigNumber | undefined;
 }
 
-export function useSwapRate({ target, asset, series, utcDate, enabled }: SwapRateParams): SwapRateResponse {
+export function useSwapRate({ target, asset, series }: SwapRateParams): SwapRateResponse {
   const response = useSWR<BigNumber>(
-    enabled ? `${target}/to/${asset}/ending/${utcDate}` : null,
-    () => chainApi.getSwapRate(series, `${target}`, asset),
+    series ? `${target}/to/${asset}/ending/${series.maturity.toNumber()}` : null,
+    () => {
+      if (!series) return new BigNumber(0);
+      return chainApi.getSwapRate(series, target, asset);
+    },
     { refreshInterval: TEN_SECONDS_IN_MS }
   );
   const swapRate = response.data;

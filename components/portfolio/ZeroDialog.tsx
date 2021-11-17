@@ -47,8 +47,6 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
     asset: "zero",
     target,
     series,
-    utcDate: new BigNumber(maturity.unix()),
-    enabled: true,
   });
   const swapRate = new BigNumber(1).div(invertedSwapRate ?? new BigNumber(1));
 
