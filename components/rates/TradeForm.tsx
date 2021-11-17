@@ -7,7 +7,6 @@ import BigNumber from "bignumber.js";
 import * as RadioGroup from "@radix-ui/react-radio-group";
 import invariant from "tiny-invariant";
 import Skeleton from "react-loading-skeleton";
-import round from "lodash/round";
 import { mutate } from "swr";
 import { ethers } from "ethers";
 
@@ -15,8 +14,9 @@ import Icon from "@/components/Icon";
 import Button from "@/components/Button";
 import Input from "@/components/Input";
 import useAccountsStore from "@/stores/accounts";
-import { getAllowance, getBalance } from "@/lib/api/chain";
+import { getAllowance, getBalance, getImpreciseImpliedRate } from "@/lib/api/chain";
 import { getContract } from "@/lib/network";
+import { SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { useSwapRate, useRate, useActiveSeries } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { SeriesInitialized } from "@/types/series";
@@ -32,7 +32,7 @@ const minAccepted = 0;
 const getFormCopy = (
   type: TradeType,
   target: string,
-  apyElement: React.ReactElement,
+  impliedRate: React.ReactElement,
   date: React.ReactElement
 ): React.ReactElement => {
   switch (type) {
@@ -40,20 +40,20 @@ const getFormCopy = (
       return (
         <>
           Purchase {target} Claims to go long the future implied interest rate. You will profit if {target}{" "}
-          delivers at least an avg of {apyElement} APY until {date}.
+          delivers at least an avg of {impliedRate} until {date}.
         </>
       );
     case "short":
       return (
         <>
           Purchase {target} Zeros to go short the future implied interest rate. You will be able to profit
-          when the implied interest rate drops below {apyElement} APY before {date}.
+          when the implied interest rate drops below {impliedRate} before {date}.
         </>
       );
     case "fix":
       return (
         <>
-          Purchase and hold {target} Zeros until {date} to earn a fixed rate of {apyElement} APY in DAI.
+          Purchase and hold {target} Zeros until {date} to earn a fixed rate of {impliedRate} in DAI.
         </>
       );
   }
@@ -120,10 +120,7 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
 
   const router = useRouter();
   const ticker = router.query.ticker;
-  const { rate } = useRate(ticker?.toString());
-
-  const target = rate?.ticker ?? "";
-  const apy = round(rate?.earn ?? 0, 2);
+  const target = typeof ticker === "string" ? ticker : "";
   // FIXME: https://linear.app/sense-finance/issue/ENG-84#comment-6536d384
   // const tolerance = "2.00%";
 
@@ -154,7 +151,7 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
   );
   const { activeSeries, isPending: isFetchingSeries } = useActiveSeries(target);
   const series = activeSeries[selectedSeries];
-  const maturity = getMaturity(series);
+  const maturity = ethersToBn(getMaturity(series));
   const formattedDate = isFetchingSeries ? null : formatDate(maturity.toNumber());
 
   const wantsClaims = tradeType === "long";
@@ -162,8 +159,17 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
     asset: wantsClaims ? "claim" : "zero",
     target,
     series,
-    utcDate: ethersToBn(maturity) ?? new BigNumber(0),
+    utcDate: maturity ?? new BigNumber(0),
     enabled: !isFetchingSeries,
+  });
+  const { data: zeroPrice } = useSWR<BigNumber>(`${target}/price/zero`, async () => {
+    const periphery = await getContract("Periphery");
+    const adapter = await getAdapter(target);
+    invariant(adapter !== null, `No adapter found for ${target}.`);
+    const underlying = await adapter.underlying();
+    const price = await periphery.price(underlying, series.zero);
+
+    return ethersToBn(price, SENSE_FIXED_PRECISION);
   });
 
   const yieldTokenAmount = swapRate?.times(targetAmount);
@@ -251,17 +257,18 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
     </span>
   );
 
-  const apyElement = (
+  const impliedRate = zeroPrice && getImpreciseImpliedRate(zeroPrice, maturity);
+  const impliedRateElement = (
     <span
       sx={{
         color: "primary",
       }}
     >
-      {apy === undefined ? <Skeleton width={30} /> : apy}%
+      {impliedRate === undefined ? <Skeleton width={30} /> : impliedRate.toFormat(2)}%
     </span>
   );
 
-  const formCopy = getFormCopy(tradeType, target, apyElement, date);
+  const formCopy = getFormCopy(tradeType, target, impliedRateElement, date);
 
   const isWalletConnected = !!userAccount;
 
