@@ -1,0 +1,23 @@
+import { render, screen } from "@/test/test-utils";
+import Rates from "@/pages/[network]/rates";
+
+jest.mock("next/router", () => ({
+  useRouter() {
+    return {
+      route: "/[network]/rates",
+      pathname: "/eth-mainnet/rates",
+      query: { network: "eth-mainnet" },
+      asPath: "",
+    };
+  },
+}));
+
+describe("Rates Page", () => {
+  it("should render", async () => {
+    render(<Rates overview={{}} />);
+
+    const heading = await screen.findByRole("heading", { name: /explore defi yields/i });
+
+    expect(heading).toBeInTheDocument();
+  });
+});
