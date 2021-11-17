@@ -6,7 +6,7 @@ import { injectedConnector } from "../connectors";
 
 // https://github.com/NoahZinsmeister/web3-react/tree/v6/example
 export default function useEagerConnect(onConnect: () => void) {
-  const { activate, active } = useWeb3React();
+  const { activate } = useWeb3React();
   const [tried, setTried] = useState(false);
 
   useEffect(() => {
