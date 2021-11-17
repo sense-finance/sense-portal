@@ -1,13 +1,15 @@
 import { NextApiRequest, NextApiResponse } from "next";
 import dayjs from "dayjs";
+import cache from "@/lib/api/cache";
 
 import withApiHandler from "@/lib/api/withApiHandler";
 import { getSymbolOverview } from "@/lib/api/db";
 
 export default withApiHandler(async (_: NextApiRequest, res: NextApiResponse) => {
-  const overview = await getSymbolOverview();
-
   const now = dayjs();
-  res.setHeader("Cache-Control", `max-age=${now.endOf("hour").diff(now, "seconds")}`);
+  const overviewExpiry = now.endOf("hour").diff(now, "seconds");
+  const overview = await cache("overview", getSymbolOverview, overviewExpiry);
+
+  res.setHeader("Cache-Control", `max-age=${overviewExpiry}`);
   res.status(200).json(overview);
 });
