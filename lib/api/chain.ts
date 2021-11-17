@@ -124,6 +124,16 @@ function getAnnualDiscountRate(fv: number, pv: number, t: number): number {
   return (fv / pv) ** (1 / t) - 1;
 }
 
+export function getImpreciseImpliedRate(price: BigNumber, maturity: BigNumber): BigNumber {
+  return new BigNumber(
+    getAnnualDiscountRate(
+      1,
+      price.toNumber(),
+      maturity.minus(dayjs().unix()).div(ONE_YEAR_SECONDS).toNumber()
+    )
+  ).times(100);
+}
+
 export async function getZero(
   account: Account,
   series: SeriesInitialized,
@@ -151,13 +161,10 @@ export async function getZero(
   const underlyingName = await underlyingContract.name();
   const price = await periphery.price(underlying, series.zero);
 
-  const impreciseImpliedRate = new BigNumber(
-    getAnnualDiscountRate(
-      1,
-      ethersToBn(price, SENSE_FIXED_PRECISION).toNumber(),
-      ethersToBn(series.maturity).minus(dayjs().unix()).div(ONE_YEAR_SECONDS).toNumber()
-    )
-  ).times(100);
+  const impreciseImpliedRate = getImpreciseImpliedRate(
+    ethersToBn(price, SENSE_FIXED_PRECISION),
+    ethersToBn(series.maturity)
+  );
 
   const balance = ethersToBn(zBalance, zDecimals);
   const rate = await rateResponse.json();
@@ -204,13 +211,10 @@ export async function getClaim(
   const balance = ethersToBn(cBalance, cDecimals);
 
   const price = await periphery.price(underlying, series.zero);
-  const impreciseImpliedRate = new BigNumber(
-    getAnnualDiscountRate(
-      1,
-      ethersToBn(price, SENSE_FIXED_PRECISION).toNumber(),
-      ethersToBn(series.maturity).minus(dayjs().unix()).div(ONE_YEAR_SECONDS).toNumber()
-    )
-  ).times(100);
+  const impreciseImpliedRate = getImpreciseImpliedRate(
+    ethersToBn(price, SENSE_FIXED_PRECISION),
+    ethersToBn(series.maturity)
+  );
   const rate = await rateResponse.json();
   const apy = rate.earn;
 
