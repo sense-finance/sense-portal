@@ -44,8 +44,6 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
     asset: "claim",
     target,
     series,
-    utcDate: new BigNumber(maturity.unix()),
-    enabled: true,
   });
   const swapRate = new BigNumber(1).div(invertedSwapRate ?? new BigNumber(1));
 
