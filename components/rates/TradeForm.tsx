@@ -342,7 +342,7 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
           const series = activeSeries[i];
 
           const disabled = isFetchingSeries || series === undefined;
-          const date = disabled ? "-" : formatDate(ethersToBn(series.maturity).toNumber());
+          const date = disabled ? "-" : formatDate(series.maturity.toNumber());
 
           return (
             <Button
