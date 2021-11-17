@@ -4,10 +4,9 @@ import { useBreakpointIndex } from "@theme-ui/match-media";
 import { Stack } from "raam";
 import { Heading, Box, Flex, Text, Spinner, Button, Close, ThemeUICSSObject } from "theme-ui";
 import { DialogOverlay, DialogContent } from "@reach/dialog";
-import { ethers } from "ethers";
 
 import { WalletConnectConnector } from "@web3-react/walletconnect-connector";
-import { useWeb3React, Web3ReactProvider, UnsupportedChainIdError } from "@web3-react/core";
+import { useWeb3React, UnsupportedChainIdError } from "@web3-react/core";
 
 import Icon from "../Icon";
 import { connectors, ConnectorName } from "@/lib/connectors";
@@ -42,15 +41,7 @@ const closeButtonStyle: ThemeUICSSObject = {
   left: "0.8rem",
 };
 
-function WrappedAccountSelect(props): JSX.Element {
-  return (
-    <Web3ReactProvider getLibrary={(provider) => new ethers.providers.Web3Provider(provider)}>
-      <AccountSelect {...props} />
-    </Web3ReactProvider>
-  );
-}
-
-function AccountSelect(props): JSX.Element {
+export default function AccountSelect(props): JSX.Element {
   const { library, account: address, activate, connector, error, chainId } = useWeb3React();
 
   const triedEager = useEagerConnect();
@@ -240,8 +231,6 @@ function AccountSelect(props): JSX.Element {
     </Box>
   );
 }
-
-export default WrappedAccountSelect;
 
 const ConnectWalletButton = ({ openModal, address, pending, ...props }) => (
   <Button
