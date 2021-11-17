@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 import { useWeb3React } from "@web3-react/core";
 import { isMobile } from "react-device-detect";
 
-import { injectedConnector } from "../connectors";
+import { injectedConnector } from "@/lib/connectors";
 
 // https://github.com/NoahZinsmeister/web3-react/tree/v6/example
 export default function useEagerConnect(onConnect: () => void) {
-  const { activate } = useWeb3React();
+  const { active, activate } = useWeb3React();
   const [tried, setTried] = useState(false);
 
   useEffect(() => {
