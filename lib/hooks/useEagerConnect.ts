@@ -13,7 +13,7 @@ export default function useEagerConnect(onConnect: () => void) {
     injectedConnector.isAuthorized().then((isAuthorized: boolean) => {
       if (isAuthorized) {
         activate(injectedConnector, undefined, true)
-          .then(() => onConnect())
+          .then(onConnect)
           .catch(() => setTried(true));
       } else {
         if (isMobile && window.ethereum) {
