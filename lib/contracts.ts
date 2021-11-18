@@ -161,31 +161,36 @@ export async function getContract(name: string, tryConnected = false): Promise<e
   }
 }
 
-export async function getAdapter(target: string): Promise<ethers.Contract | null> {
-  const version = await getVersion(getNetwork());
-  const factoryContract = await getContract("MockFactory");
-  const eventFilter = factoryContract.filters.AdapterDeployed();
+/**
+ * Returns an ethers contract instance with the Adapter abi
+ * @param symbol - The symbol of the token
+ */
+export async function getAdapter(symbol: string): Promise<ethers.Contract | null> {
+  const [tokenAddress, version, factoryContract] = await Promise.all([
+    getTokenAddress(symbol),
+    getVersion(getNetwork()),
+    getContract("MockFactory"),
+  ]);
+  const eventFilter = factoryContract.filters.AdapterDeployed(null, tokenAddress);
   const addresses = await factoryContract.queryFilter(eventFilter);
   const decodedAddresses = addresses.map((a) => a.decode?.(a.data, a.topics));
   const adapterAbi = await findAbi("BaseAdapter", version);
 
-  const provider = getProvider(getNetwork());
-  const contracts = decodedAddresses.map((da) => new ethers.Contract(da[0], adapterAbi, provider));
-
-  let adapter: ethers.Contract | null = null;
-  for (let i = 0; i < contracts.length; i++) {
-    const symbol = (await contracts[i].symbol()).replace(/-adapter$/, "");
-    if (symbol === target) {
-      adapter = contracts[i];
-    }
+  // TODO: fetch the correct adapter address from multiple adapters
+  const firstAdapterAddress = decodedAddresses[0] && decodedAddresses[0][0];
+  if (firstAdapterAddress) {
+    return new ethers.Contract(firstAdapterAddress, adapterAbi, getProvider(getNetwork()));
+  } else {
+    return null;
   }
-
-  return adapter;
 }
 
-// Fetches the address for token with symbol `symbol`
 // We handle tokens seperately from other contracts as they uniquely
 // fallback to Mainnet addresses if we cannot find a mocked version.
+/**
+ * Returns the address for a token.
+ * @param symbol - The symbol of the token
+ */
 export async function getTokenAddress(symbol: string): Promise<string> {
   try {
     return await findAddress(symbol, getNetwork());

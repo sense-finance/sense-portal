@@ -9,17 +9,16 @@ export type Token = {
   series: SeriesInitialized;
   address: string;
   underlying: string;
+  apy?: number;
   impreciseImpliedRate: BigNumber;
 };
 
 export type Zero = Token & {
   kind: "zero";
-  apy?: number;
 };
 
 export type Claim = Token & {
   kind: "claim";
-  apy?: number;
 };
 
 export type Position = Zero | Claim;
