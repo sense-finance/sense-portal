@@ -15,13 +15,12 @@ import Button from "@/components/Button";
 import Input from "@/components/Input";
 import useAccountsStore from "@/stores/accounts";
 import { getAllowance, getBalance, getImpreciseImpliedRate } from "@/lib/api/chain";
-import { getContract } from "@/lib/network";
 import { SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { useSwapRate, useRate, useActiveSeries } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { SeriesInitialized } from "@/types/series";
 import useBigNumberInput from "@/lib/hooks/useBigNumberInput";
-import { getAdapter } from "@/lib/chaindata/utils";
+import { getAdapter, getContract } from "@/lib/contracts";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { useRouter } from "next/router";
 

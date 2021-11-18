@@ -3,14 +3,13 @@ import invariant from "tiny-invariant";
 import { ethers } from "ethers";
 
 import { dayjs } from "@/lib/dayjs";
-import { getContract, getContractByAddressAndAbi, getNetwork, isTestchain } from "@/lib/network";
+import { getNetwork, isTestchain } from "@/lib/network";
 import { SeriesInitialized } from "@/types/series";
-import { getAdapter } from "@/lib/chaindata/utils";
+import { getAdapter, getContract, getContractByAddressAndAbi, findAddress } from "@/lib/contracts";
 import { FALLBACK_DECIMALS, SENSE_FIXED_PRECISION, SupportedNetworks } from "@/lib/constants";
 import { ethersToBn } from "@/lib/bignumber";
 import { Zero, Claim, Position } from "@/types/token";
 import Account from "@/types/account";
-import { resolveAddress } from "@/lib/chaindata/contracts";
 
 // FIXME: This is correct if every year were 365 days.
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
@@ -42,7 +41,7 @@ export async function getWalletBalance(
     tokens.map((t) =>
       mockTokens[t]
         ? getBalance(mockTokens[t], user)
-        : resolveAddress(t, SupportedNetworks.ETH_MAINNET).then((a) => getBalance(a, user))
+        : findAddress(t, SupportedNetworks.ETH_MAINNET).then((a) => getBalance(a, user))
     )
   );
   return balances.reduce((acc, [balance, _decimals], i) => {

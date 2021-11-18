@@ -11,8 +11,7 @@ import Button from "@/components/Button";
 import EtherscanLink from "@/components/EtherscanLink";
 import { PositionDialog, GeneralPositionDialogProps } from "@/components/portfolio/PositionDialog";
 
-import { getContract } from "@/lib/network";
-import { getAdapter } from "@/lib/chaindata/utils";
+import { getAdapter, getContract } from "@/lib/contracts";
 import { approveAllowance } from "@/lib/api/chain";
 import useBigNumberInput from "@/lib/hooks/useBigNumberInput";
 import useTransactionsStore from "@/stores/transactions";

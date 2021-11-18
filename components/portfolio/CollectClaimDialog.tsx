@@ -8,7 +8,7 @@ import { PositionDialog, GeneralPositionDialogProps } from "@/components/portfol
 
 import useTransactionsStore from "@/stores/transactions";
 import useAccountsStore from "@/stores/accounts";
-import { getContractByAddressAndAbi } from "@/lib/network";
+import { getContractByAddressAndAbi } from "@/lib/contracts";
 import { mutate } from "swr";
 
 interface CollectClaimDialogProps extends GeneralPositionDialogProps {

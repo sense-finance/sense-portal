@@ -1,14 +1,12 @@
 import { ethers } from "ethers";
 
-import useAccountsStore from "@/stores/accounts";
 import {
   SupportedNetworks,
   DEFAULT_NETWORK,
+  MAINNET_VERSION,
   VERSIONING_CONTRACT,
   DEFAULT_TESTCHAIN_VERSION,
 } from "./constants";
-import { resolveAddressAndAbi, findAbi } from "./chaindata/contracts";
-import invariant from "tiny-invariant";
 
 export function isTestchain(network: SupportedNetworks): boolean {
   return ![SupportedNetworks.ETH_MAINNET, SupportedNetworks.ETH_KOVAN].includes(network);
@@ -149,7 +147,6 @@ export function getProvider(
 
   let provider = providerSingletons[currentNetwork];
   if (provider === null) {
-    console.log(network, "network");
     if (
       [SupportedNetworks.ETH_LOCALHOST, SupportedNetworks.ETH_OBSIDIAN, SupportedNetworks.ETH_OPAL].includes(
         network
@@ -169,50 +166,16 @@ export function getProvider(
   return provider;
 }
 
-/**
- * Returns an ethers contract instance.
- * @param address - The address of the contract. An address and abi must exist in `chaindata/` for the current network.
- * @param tryConnected - Should we try to connect a wallet signer to the contract
- * (a wallet must be connected, otherwise this will throw). Defaults to false.
- */
-export async function getContractByAddressAndAbi(
-  address: string,
-  abiName: string,
-  tryConnected = false
-): Promise<ethers.Contract> {
-  const abi = await findAbi(abiName);
-
-  if (tryConnected) {
-    const { signer } = useAccountsStore.getState();
-    invariant(signer, "Failed to get a connected contract, no wallet signer was found");
-    return new ethers.Contract(address, abi, signer);
+export async function getVersion(network: SupportedNetworks) {
+  if (isTestchain(network)) {
+    return await getTestchainVersion();
   } else {
-    const provider = getProvider(getNetwork());
-    return new ethers.Contract(address, abi, provider);
-  }
-}
-
-/**
- * Returns an ethers contract instance.
- * @param name - The name of the contract. An address and abi must exist in `chaindata/` for the current network.
- * @param tryConnected - Should we try to connect a wallet signer to the contract
- * (a wallet must be connected, otherwise this will throw). Defaults to false.
- */
-export async function getContract(name: string, tryConnected = false): Promise<ethers.Contract> {
-  const { address, abi } = await resolveAddressAndAbi(name);
-
-  if (tryConnected) {
-    const { signer } = useAccountsStore.getState();
-    invariant(signer, "Failed to get a connected contract, no wallet signer was found");
-    return new ethers.Contract(address, abi, signer);
-  } else {
-    const provider = getProvider(getNetwork());
-    return new ethers.Contract(address, abi, provider);
+    return MAINNET_VERSION;
   }
 }
 
 let testchainVersion: string;
-export async function getTestchainVersion(): Promise<string> {
+async function getTestchainVersion(): Promise<string> {
   if (testchainVersion) return testchainVersion;
   const versioningContract = new ethers.Contract(
     VERSIONING_CONTRACT,

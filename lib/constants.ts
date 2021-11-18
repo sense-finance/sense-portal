@@ -1,6 +1,8 @@
 import { OpUnitType } from "dayjs";
 import { daysIntoYear } from "./utils";
 
+export const MAINNET_VERSION = "0.2.2";
+
 export enum SupportedNetworks {
   ETH_MAINNET = "eth-mainnet",
   ETH_KOVAN = "eth-kovan",
