@@ -3,7 +3,6 @@ import * as React from "react";
 import Skeleton from "react-loading-skeleton";
 import { Box } from "theme-ui";
 import BigNumber from "bignumber.js";
-import invariant from "tiny-invariant";
 
 import { Claim } from "@/types/token";
 import Input from "@/components/Input";

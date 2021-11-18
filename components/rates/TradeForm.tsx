@@ -5,7 +5,6 @@ import { Box, Flex, Spinner, ThemeUIStyleObject } from "theme-ui";
 import { dayjs } from "@/lib/dayjs";
 import BigNumber from "bignumber.js";
 import * as RadioGroup from "@radix-ui/react-radio-group";
-import invariant from "tiny-invariant";
 import Skeleton from "react-loading-skeleton";
 import { mutate } from "swr";
 import { ethers } from "ethers";
