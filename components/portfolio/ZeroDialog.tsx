@@ -71,10 +71,6 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
     toggleIsSwapPending();
     const periphery = await getContract("Periphery", true);
     const adapter = await getAdapter(target);
-
-    // FIXME: Handle not finding an Adapter for `target` properly.
-    invariant(adapter !== null, `No adapter found for ${target}.`);
-
     track(
       () =>
         periphery.swapZerosForTarget(adapter.address, maturity.unix(), bnToEthers(zeroAmount, decimals), 0),
@@ -91,10 +87,6 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
     toggleIsSwapPending();
     const divider = await getContract("Divider", true);
     const adapter = await getAdapter(target);
-
-    // FIXME: Handle not finding an Adapter for `target` properly.
-    invariant(adapter !== null, `No adapter found for ${target}.`);
-
     track(
       async () => divider.redeemZero(adapter.address, maturity.unix(), bnToEthers(zeroAmount, decimals)),
       `Redeem ${zero} Zeros 1-for-1 with ${zero.underlying} worth of ${target}`,

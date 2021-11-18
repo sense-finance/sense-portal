@@ -165,7 +165,7 @@ export async function getContract(name: string, tryConnected = false): Promise<e
  * Returns an ethers contract instance with the Adapter abi
  * @param symbol - The symbol of the token
  */
-export async function getAdapter(symbol: string): Promise<ethers.Contract | null> {
+export async function getAdapter(symbol: string): Promise<ethers.Contract> {
   const [tokenAddress, version, factoryContract] = await Promise.all([
     getTokenAddress(symbol),
     getVersion(getNetwork()),
@@ -178,11 +178,8 @@ export async function getAdapter(symbol: string): Promise<ethers.Contract | null
 
   // TODO: fetch the correct adapter address from multiple adapters
   const firstAdapterAddress = decodedAddresses[0] && decodedAddresses[0][0];
-  if (firstAdapterAddress) {
-    return new ethers.Contract(firstAdapterAddress, adapterAbi, getProvider(getNetwork()));
-  } else {
-    return null;
-  }
+  invariant(!!firstAdapterAddress, `Could not find adapter address for ${symbol}`);
+  return new ethers.Contract(firstAdapterAddress, adapterAbi, getProvider(getNetwork()));
 }
 
 // We handle tokens seperately from other contracts as they uniquely

@@ -1,5 +1,4 @@
 import BigNumber from "bignumber.js";
-import invariant from "tiny-invariant";
 import { ethers } from "ethers";
 
 import { dayjs } from "@/lib/dayjs";
@@ -76,9 +75,6 @@ export async function getSwapRate(
   toToken: "zero" | "claim"
 ): Promise<BigNumber> {
   const adapter = await getAdapter(fromToken);
-
-  // Handle not finding an Adapter for `fromToken`.
-  invariant(adapter !== null, `No adapter found for ${fromToken}.`);
   const [underlying, targetToUnderlying, peripheryContract] = await Promise.all([
     adapter.underlying(),
     adapter.callStatic.scale(),

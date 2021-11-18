@@ -65,10 +65,6 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
     toggleIsSwapPending();
     const periphery = await getContract("Periphery", true);
     const adapter = await getAdapter(target);
-
-    // FIXME: Handle not finding an Adapter for `target` properly.
-    invariant(adapter !== null, `No adapter found for ${target}.`);
-
     track(
       () =>
         periphery.swapClaimsForTarget(adapter.address, maturity.unix(), bnToEthers(claimAmount, decimals)),

@@ -158,7 +158,6 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
   const { data: zeroPrice } = useSWR<BigNumber>(`${target}/price/zero`, async () => {
     const periphery = await getContract("Periphery");
     const adapter = await getAdapter(target);
-    invariant(adapter !== null, `No adapter found for ${target}.`);
     const underlying = await adapter.underlying();
     const price = await periphery.price(underlying, series.zero);
 
@@ -193,11 +192,7 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
   const handleBuyingZeros = async () => {
     toggleIsPurchasePending();
     const peripheryContract = await getContract("Periphery", true);
-
     const adapter = await getAdapter(target);
-
-    // FIXME: Handle not finding an Adapter for `target` properly.
-    invariant(adapter !== null, `No adapter found for ${target}.`);
 
     track(
       () =>
@@ -219,12 +214,7 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
   const handleBuyingClaims = async () => {
     toggleIsPurchasePending();
     const peripheryContract = await getContract("Periphery", true);
-
     const adapter = await getAdapter(target);
-
-    // FIXME: Handle not finding an Adapter for `target` properly.
-    invariant(adapter !== null, `No adapter found for ${target}.`);
-
     track(
       () =>
         peripheryContract.swapTargetForClaims(
