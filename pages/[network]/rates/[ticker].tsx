@@ -133,88 +133,49 @@ export default function Asset(): JSX.Element | null {
   if (ticker === undefined) return null;
 
   return (
-    <PrimaryLayout sx={{ px: [0, 2, 4, 7] }}>
+    <PrimaryLayout sx={{ width: "100%", maxWidth: "80%", mx: "auto" }}>
       <Head>
         <title>Rates · {ticker}</title>
       </Head>
 
-      <Box sx={{ animation: `${fadeIn} 350ms ease`, width: "100%", maxWidth: "85%", mx: "auto" }}>
-        <Flex
-          sx={{
-            height: ["60.0rem", "80.0rem", "100.0rem", "60.0rem"],
-            width: "100%",
-            flexDirection: ["column", "column", "column", "row"],
-          }}
-        >
-          <Flex
-            sx={{
-              flexDirection: "column",
-              height: "100%",
-              width: "100%",
-            }}
-          >
-            <Flex
+      <Flex sx={{ alignItems: "center" }}>
+        <Link passHref href={`/${getNetwork()}/rates`}>
+          <InternalLink>
+            <Button
+              variant="outline"
               sx={{
-                flexDirection: ["column", "row"],
-                justifyContent: "space-between",
-                alignItems: ["flex-start", "center"],
-                mb: [3, 3, 3, 0],
+                display: "flex",
+                alignItems: "center",
+                color: "gray",
+                transition: "0.2s",
+                "&:hover": { color: "text" },
               }}
             >
-              <Flex sx={{ alignItems: "center" }}>
-                <Link passHref href={`/${getNetwork()}/rates`}>
-                  <InternalLink>
-                    <Button
-                      variant="outline"
-                      sx={{
-                        display: "flex",
-                        alignItems: "center",
-                        color: "gray",
-                        transition: "0.2s",
-                        "&:hover": { color: "text" },
-                      }}
-                    >
-                      <Icon name="chevronLeft" />
-                    </Button>
-                  </InternalLink>
-                </Link>
-                <Heading as="h4" sx={{ ml: 4, fontWeight: 300, fontSize: [4, 4, 5] }}>
-                  {`${getTickerMetadata(ticker as string)?.title} ${
-                    latestRate?.underlying ? "– " + latestRate?.underlying : ""
-                  }` || ticker}
-                </Heading>
-              </Flex>
-              <Flex sx={{ mb: [3, 3], mt: [3, 3] }}>
-                {timeframes.map((_timeframe, i) => (
-                  <Button
-                    key={i}
-                    variant="smallPrimary"
-                    sx={{
-                      fontSize: 1,
-                      borderRadius: "medium",
-                      bg: "inherit",
-                      color: "text",
-                      ...(_timeframe.text === timeframe && {
-                        backgroundColor: "#313A47",
-                        color: "white",
-                      }),
-                      "&:hover": {
-                        backgroundColor: _timeframe.text === timeframe ? undefined : "#e9ecf0",
-                      },
-                    }}
-                    onClick={() => setTimeframe(_timeframe.text)}
-                  >
-                    {_timeframe.text.toUpperCase()}
-                  </Button>
-                ))}
-              </Flex>
-            </Flex>
+              <Icon name="chevronLeft" />
+            </Button>
+          </InternalLink>
+        </Link>
+        <Heading as="h4" sx={{ ml: 4, fontWeight: "body", fontSize: [4, 4, 5] }}>
+          {`${getTickerMetadata(ticker as string)?.title} ${
+            latestRate?.underlying ? "– " + latestRate?.underlying : ""
+          }` || ticker}
+        </Heading>
+      </Flex>
 
-            <Box
+      <Box sx={{ animation: `${fadeIn} 350ms ease` }}>
+        <Flex
+          sx={{
+            flexDirection: ["column", "column", "column", "row"],
+            width: "100%",
+            mt: ["2rem", "4rem"],
+          }}
+        >
+          <Box sx={{ flexGrow: 1 }}>
+            <Flex
               sx={{
-                flex: "1 1 auto",
-                height: "100%",
-                mx: (theme) => (theme.space ? [`-${theme.space[3]}`, 0] : "0.0rem"),
+                flexDirection: "row",
+                justifyContent: "space-between",
+                alignItems: ["flex-start", "center"],
               }}
             >
               {bpi > 2 ? (
@@ -245,6 +206,38 @@ export default function Asset(): JSX.Element | null {
                 </Flex>
               ) : null}
 
+              <Flex>
+                {timeframes.map((_timeframe, i) => (
+                  <Button
+                    key={i}
+                    variant="smallPrimary"
+                    sx={{
+                      fontSize: 1,
+                      borderRadius: "medium",
+                      bg: "inherit",
+                      color: "text",
+                      ...(_timeframe.text === timeframe && {
+                        backgroundColor: "#313A47",
+                        color: "white",
+                      }),
+                      "&:hover": {
+                        backgroundColor: _timeframe.text === timeframe ? undefined : "#e9ecf0",
+                      },
+                    }}
+                    onClick={() => setTimeframe(_timeframe.text)}
+                  >
+                    {_timeframe.text.toUpperCase()}
+                  </Button>
+                ))}
+              </Flex>
+            </Flex>
+            <Box
+              sx={{
+                flex: "1 1 auto",
+                height: "50rem",
+                mx: (theme) => (theme.space ? [`-${theme.space[3]}`, 0] : "0.0rem"),
+              }}
+            >
               <TVChartContainer
                 subNotifier={chartSubRef}
                 symbol={ticker as string}
@@ -253,9 +246,13 @@ export default function Asset(): JSX.Element | null {
                 noMktCap={!latestRate?.mktCap}
               />
             </Box>
-          </Flex>
+          </Box>
 
-          {isSupported && <TradeForm sx={{ maxWidth: "40rem", ml: "8rem" }} />}
+          {isSupported && (
+            <TradeForm
+              sx={{ maxWidth: ["unset", "unset", "unset", "40rem"], ml: [0, 0, 0, "8rem"], mt: [6, 6, 6, 0] }}
+            />
+          )}
         </Flex>
 
         <ProtocolStatsSection rate={latestRate} />
@@ -309,21 +306,24 @@ export default function Asset(): JSX.Element | null {
               {isWalletConnected ? (
                 <>
                   {isPositionsPending && (
-                    <Grid gap="5.6rem 6.3rem" columns={[1, 2, 3, 4]}>
-                      <Skeleton width="100%" height="44rem" />
-                      <Skeleton width="100%" height="44rem" />
-                      <Skeleton width="100%" height="44rem" />
-                      <Skeleton width="100%" height="44rem" />
+                    <Grid columns={[1, 2, 2, 4]} sx={{ gap: "5rem" }}>
+                      {[...new Array(4)].map((_, i) => (
+                        <Skeleton key={i} width="100%" height="44rem" />
+                      ))}
                     </Grid>
                   )}
                   {positions.length === 0 && !isPositionsPending ? (
                     <div>You have no positions</div>
                   ) : (
-                    <Grid gap="5.6rem 6.3rem" columns={[1, 2, 3, 4]}>
+                    <Flex sx={{ flexWrap: "wrap", gap: "5rem" }}>
                       {positions.map((p) => (
-                        <PositionCard position={p} key={`${p.target}-${p.kind}-${p.maturity}`}></PositionCard>
+                        <PositionCard
+                          position={p}
+                          key={`${p.target}-${p.kind}-${p.maturity}`}
+                          sx={{ flexGrow: 1, maxWidth: "35rem" }}
+                        ></PositionCard>
                       ))}
-                    </Grid>
+                    </Flex>
                   )}
                 </>
               ) : (

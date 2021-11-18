@@ -17,7 +17,7 @@ import useAccountsStore from "@/stores/accounts";
 import { getAllowance, getBalance, getImpreciseImpliedRate } from "@/lib/api/chain";
 import { getContract } from "@/lib/network";
 import { SENSE_FIXED_PRECISION } from "@/lib/constants";
-import { useSwapRate, useRate, useActiveSeries } from "@/lib/hooks";
+import { useSwapRate, useActiveSeries } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { useBigNumberInput } from "@/lib/hooks";
 import { getAdapter } from "@/lib/chaindata/utils";
@@ -299,7 +299,6 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
           border: "0.1rem solid",
           borderColor: "border",
           borderRadius: "small",
-          mt: 3,
           display: "flex",
           backgroundColor: "transparent",
           overflow: "hidden",
