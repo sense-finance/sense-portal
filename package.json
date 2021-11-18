@@ -53,6 +53,7 @@
     "knex": "^0.21.20",
     "lightweight-charts": "^3.5.0",
     "lodash": "^4.17.20",
+    "loglevel": "^1.8.0",
     "lottie-web": "^5.7.6",
     "match-sorter": "^6.3.0",
     "moment": "^2.29.1",

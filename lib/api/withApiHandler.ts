@@ -1,3 +1,5 @@
+import log from "@/lib/logger";
+
 export default function withApiHandler(handler, { allowPost = false } = {}) {
   return async (req, res) => {
     res.setHeader("Access-Control-Allow-Origin", "*");
@@ -21,7 +23,7 @@ export default function withApiHandler(handler, { allowPost = false } = {}) {
       const result = await handler(req, res);
       return result;
     } catch (error) {
-      console.log("server error", error);
+      log.error("[withApiHandler]: Server Error:", error);
       return res.status(500).json({
         error: {
           code: "unexpected_error",
