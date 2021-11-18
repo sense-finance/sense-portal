@@ -5,32 +5,29 @@ import { Stack } from "raam";
 import { Heading, Box, Flex, Text, Spinner, Button, Close, ThemeUICSSObject } from "theme-ui";
 import { DialogOverlay, DialogContent } from "@reach/dialog";
 
-import { WalletConnectConnector } from "@web3-react/walletconnect-connector";
 import { useWeb3React, UnsupportedChainIdError } from "@web3-react/core";
 
-import Icon from "../Icon";
-import { connectors, ConnectorName } from "@/lib/connectors";
-import { useEagerConnect } from "@/lib/hooks";
-import { useInactiveListener } from "@/lib/hooks";
+import { connectors } from "@/lib/connectors";
+import { useEagerConnect, useInactiveListener } from "@/lib/hooks";
 import { formatAddress } from "@/lib/utils";
 import { chainIdToNetworkName, getNetwork } from "@/lib/network";
 import useTransactionStore from "@/stores/transactions";
 import { fadeIn, slideUp } from "@/lib/keyframes";
-import AccountBox from "./AccountBox";
-// import TransactionBox from "./TransactionBox";
-import Jazzicon from "../Jazzicon";
-import NetworkAlertModal, { NetworkError } from "../NetworkAlertModal";
+import Icon from "@/components/Icon";
+import Jazzicon from "@/components/Jazzicon";
+import NetworkAlertModal, { NetworkError } from "@/components/NetworkAlertModal";
+import AccountBox from "@/components/header/AccountBox";
 import useAccountsStore from "@/stores/accounts";
 
-const walletButtonStyle: ThemeUICSSObject = {
-  cursor: "pointer",
-  p: 3,
-  border: "0.1rem solid",
-  borderColor: "border",
-  borderRadius: "medium",
-  flexDirection: "row",
-  alignItems: "center",
-};
+// const walletButtonStyle: ThemeUICSSObject = {
+//   cursor: "pointer",
+//   p: 3,
+//   border: "0.1rem solid",
+//   borderColor: "border",
+//   borderRadius: "medium",
+//   flexDirection: "row",
+//   alignItems: "center",
+// };
 
 const closeButtonStyle: ThemeUICSSObject = {
   height: 4,
