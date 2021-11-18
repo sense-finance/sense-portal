@@ -31,7 +31,7 @@ import useUiStore from "@/stores/ui";
 import Tooltip from "@/components/Tooltip";
 import KeyboardKey from "@/components/KeyboardKey";
 import { SupportedNetworks } from "@/lib/constants";
-import { useWalletBalances } from "@/lib/hooks/chainQueries";
+import { useWalletBalances } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 
 export default function Rates({ overview }: InferGetStaticPropsType<typeof getStaticProps>): JSX.Element {

@@ -2,7 +2,7 @@ import { Flex, Text, Box } from "theme-ui";
 import useAccountsStore from "@/stores/accounts";
 import AccountSelect from "@/components/header/AccountSelect";
 import PrimaryLayout from "@/components/Layouts/Primary";
-import useAuth from "@/lib/hooks/useAuth";
+import { useAuth } from "@/lib/hooks";
 
 const Wrapper = ({ children }) => (
   <Flex

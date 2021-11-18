@@ -19,11 +19,10 @@ import { SupportedNetworks, SupportedResolutions, timeframes } from "@/lib/const
 import { getTickerMetadata, fetchJson, exportAsCsv, exportAsJson } from "@/lib/utils";
 import Timeseries from "@/types/timeseries";
 import { getNetwork } from "@/lib/network";
-import { usePositions } from "@/lib/hooks/chainQueries";
+import { usePositions, useRate } from "@/lib/hooks";
 import ProtocolStatsSection from "@/components/rates/ProtocolStatsSection";
 import { PositionCard } from "@/components/portfolio/PositionCard";
 import Icon from "@/components/Icon";
-import { useRate } from "@/lib/hooks";
 import { chainApi } from "@/lib/api";
 import useAccountsStore from "@/stores/accounts";
 import TradeForm from "@/components/rates/TradeForm";

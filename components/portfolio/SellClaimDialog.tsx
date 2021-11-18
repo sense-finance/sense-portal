@@ -14,7 +14,7 @@ import { PositionDialog, GeneralPositionDialogProps } from "@/components/portfol
 import { getContract } from "@/lib/network";
 import { getAdapter } from "@/lib/chaindata/utils";
 import { approveAllowance } from "@/lib/api/chain";
-import useBigNumberInput from "@/lib/hooks/useBigNumberInput";
+import { useBigNumberInput } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import useAccountsStore from "@/stores/accounts";
 import { bnToEthers } from "@/lib/bignumber";
