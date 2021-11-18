@@ -12,11 +12,11 @@ import { useEagerConnect, useInactiveListener } from "@/lib/hooks";
 import { formatAddress } from "@/lib/utils";
 import { chainIdToNetworkName, getNetwork } from "@/lib/network";
 import useTransactionStore from "@/stores/transactions";
-import { fadeIn, slideUp } from "@/lib/keyframes";
-import Icon from "@/components/Icon";
-import Jazzicon from "@/components/Jazzicon";
-import NetworkAlertModal, { NetworkError } from "@/components/NetworkAlertModal";
+import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 import AccountBox from "@/components/header/AccountBox";
+import Jazzicon from "@/components/Jazzicon";
+import Icon from "@/components/Icon";
+import NetworkAlertModal, { NetworkError } from "@/components/NetworkAlertModal";
 import useAccountsStore from "@/stores/accounts";
 
 // const walletButtonStyle: ThemeUICSSObject = {

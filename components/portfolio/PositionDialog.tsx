@@ -4,7 +4,7 @@ import { Flex, Text, Heading } from "theme-ui";
 import { DialogOverlay, DialogContent } from "@reach/dialog";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 
-import { fadeIn, slideUp } from "@/lib/keyframes";
+import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 
 interface PositionDialogProps extends GeneralPositionDialogProps {
   title: string;

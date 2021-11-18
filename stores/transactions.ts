@@ -3,8 +3,17 @@ import invariant from "tiny-invariant";
 import { v4 as uuidv4 } from "uuid";
 
 import useAccountsStore from "./accounts";
-import { parseTxError } from "../lib/errors";
-import TX, { TXMined, TXPending, TXInitialized, TXError } from "../types/transaction";
+import TX, { TXMined, TXPending, TXInitialized, TXError } from "@/types/transaction";
+
+export const TX_NOT_ENOUGH_FUNDS = "Sender doesn't have enough funds to send tx";
+
+export function parseTxError(_error): string {
+  const error = _error.message ? _error.message : _error;
+  if (error.includes("sender doesn't have enough funds")) {
+    return TX_NOT_ENOUGH_FUNDS;
+  }
+  return error;
+}
 
 type Hooks = {
   pending?: (txHash: string) => void;

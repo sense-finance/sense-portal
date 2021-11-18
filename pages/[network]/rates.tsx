@@ -20,7 +20,7 @@ import { Stack } from "raam";
 import useSWR from "swr";
 
 import cache from "@/lib/api/cache";
-import { fadeIn } from "@/lib/keyframes";
+import { fadeIn } from "@/lib/animation/keyframes";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import { getNetwork } from "@/lib/network";
 import Icon from "@/components/Icon";
