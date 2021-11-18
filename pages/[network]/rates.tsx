@@ -674,7 +674,11 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
 }
 export async function getStaticProps(): Promise<GetStaticPropsResult<any>> {
   const now = dayjs();
-  const overview = await cache("overview", getSymbolOverview, now.endOf("hour").diff(now, "seconds"));
+  const overview = await cache(
+    "overview",
+    () => getSymbolOverview().then((r) => JSON.stringify(r)),
+    now.endOf("hour").diff(now, "seconds")
+  );
 
   if (!overview) {
     return {
