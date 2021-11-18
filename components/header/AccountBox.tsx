@@ -6,7 +6,7 @@ import { useBreakpointIndex } from "@theme-ui/match-media";
 
 import { ConnectorName } from "@/lib/connectors";
 import { formatAddress, getEtherscanLink } from "@/lib/utils";
-import { formatNetworkName, getNetwork } from "@/lib/network";
+import { getNetwork } from "@/lib/network";
 import Jazzicon from "../Jazzicon";
 
 type Props = {

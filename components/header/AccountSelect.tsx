@@ -41,15 +41,25 @@ const closeButtonStyle: ThemeUICSSObject = {
   left: "0.8rem",
 };
 
+const BackButton = ({ onClick }) => (
+  <Button onClick={onClick}>
+    <Icon name="chevronLeft" color="background" size="1.0rem" sx={{ mr: 2 }} />
+    Back
+  </Button>
+);
+
 export default function AccountSelect(props): JSX.Element {
   const { library, account: address, activate, connector, error, chainId } = useWeb3React();
 
   const triedEager = useEagerConnect();
   const [networkError, setNetworkError] = useState<NetworkError>(null);
-  const [setAccount, disconnectAccount] = useAccountsStore((state) => [
-    state.setAccount,
+  const [account, connectAccount, disconnectAccount] = useAccountsStore((state) => [
+    state.currentAccount,
+    state.connectAccount,
     state.disconnectAccount,
   ]);
+  const [showDialog, setShowDialog] = React.useState(false);
+  const [changeWallet, setChangeWallet] = React.useState(false);
 
   // when there's no account connected, react to logins (broadly speaking) on the injected provider, if it exists
   useInactiveListener(!triedEager);
@@ -67,17 +77,10 @@ export default function AccountSelect(props): JSX.Element {
     }
   }, [chainId, error]);
 
-  const [pending, txs] = useTransactionStore((state) => [
+  const [pending] = useTransactionStore((state) => [
     state.transactions.findIndex((tx) => tx.status === "pending") > -1,
     state.transactions,
   ]);
-
-  const [showDialog, setShowDialog] = React.useState(false);
-  const [accountName, setAccountName] = React.useState<ConnectorName>();
-  const [changeWallet, setChangeWallet] = React.useState(false);
-  const [addresses, setAddresses] = React.useState<string[]>([]);
-
-  const [showHwAddressSelector, setShowHwAddressSelector] = React.useState(false);
 
   const close = () => setShowDialog(false);
   const bpi = useBreakpointIndex();
@@ -86,10 +89,12 @@ export default function AccountSelect(props): JSX.Element {
     if (address && library) {
       const name = connectors.find(([, _connector]) => _connector === connector)?.[0];
       if (name) {
-        setAccount({ address, name, type: "browser" }, library.getSigner());
+        connectAccount({ address, name, type: "browser" }, library.getSigner());
       }
+    } else {
+      disconnectAccount();
     }
-  }, [address, connector]);
+  }, [address, library, connector]);
 
   const walletOptions = connectors.map(([name, connector]) => (
     <Flex
@@ -104,8 +109,11 @@ export default function AccountSelect(props): JSX.Element {
       }}
       key={name}
       onClick={() => {
+        if (account && account.name === name) {
+          setChangeWallet(false);
+          return;
+        }
         activate(connector).then(() => {
-          setAccountName(name);
           setChangeWallet(false);
         });
       }}
@@ -114,23 +122,6 @@ export default function AccountSelect(props): JSX.Element {
       <Text sx={{ ml: 3 }}>{name[0].toUpperCase() + name.slice(1)}</Text>
     </Flex>
   ));
-
-  const BackButton = ({ onClick }) => (
-    <Flex
-      sx={{
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        mb: 3,
-      }}
-    >
-      <Button onClick={onClick}>
-        <Icon name="chevronLeft" color="background" size="1.0rem" sx={{ mr: 2 }} />
-        Back
-      </Button>
-      <Close sx={closeButtonStyle} aria-label="close" onClick={close} />
-    </Flex>
-  );
 
   return (
     <Box>
@@ -157,73 +148,70 @@ export default function AccountSelect(props): JSX.Element {
                 }
           }
         >
-          {changeWallet ? (
-            <>
+          <Flex
+            sx={{
+              flexDirection: "row",
+              justifyContent: "space-between",
+              mb: 3,
+            }}
+          >
+            {changeWallet && account ? (
               <BackButton onClick={() => setChangeWallet(false)} />
+            ) : (
+              <Heading
+                sx={{
+                  textAlign: ["center", "center", "left"],
+                  fontSize: [4, 5],
+                  fontWeight: "light",
+                  color: "text",
+                }}
+              >
+                {changeWallet ? "Choose a wallet" : "Account"}
+              </Heading>
+            )}
+            <Close aria-label="close" sx={closeButtonStyle} onClick={close} />
+          </Flex>
+          {changeWallet || !account ? (
+            <>
               <Stack gap={3}>{walletOptions}</Stack>
-              {accountName === "walletConnect" && (
+              {/*accountName === "walletConnect" && (
                 <Flex
                   onClick={() => {
                     (connector as WalletConnectConnector).walletConnectProvider.disconnect();
                     disconnectAccount();
-                    setAccountName(undefined);
                     close();
                   }}
                   sx={walletButtonStyle}
                 >
                   Disconnect
                 </Flex>
-              )}
+              )*/}
             </>
           ) : (
             <>
-              <Flex
+              <AccountBox
+                address={account.address}
+                accountName={account.name}
+                // This needs to be the change function for the wallet select dropdown
+                change={() => setChangeWallet(true)}
+                sx={{ mb: 3 }}
+              />
+              {/* <VotingWeight
+                sx={{ borderBottom: "0.1rem solid secondaryMuted", py: 1 }}
+              /> */}
+              {/* {txs?.length > 0 && <TransactionBox txs={txs} />} */}
+              <Button
+                onClick={close}
                 sx={{
-                  flexDirection: "row",
-                  justifyContent: "space-between",
-                  mb: 3,
+                  display: ["block", "none"],
+                  width: "100%",
+                  mt: 4,
+                  mb: 2,
+                  py: 3,
                 }}
               >
-                <Heading
-                  sx={{
-                    textAlign: ["center", "center", "left"],
-                    fontSize: [4, 5],
-                    fontWeight: "light",
-                    color: "text",
-                  }}
-                >
-                  {address ? "Account" : "Select a Wallet"}
-                </Heading>
-                <Close aria-label="close" sx={closeButtonStyle} onClick={close} />
-              </Flex>
-              {address && accountName ? (
-                <>
-                  <AccountBox
-                    {...{ address, accountName }}
-                    // This needs to be the change function for the wallet select dropdown
-                    change={() => setChangeWallet(true)}
-                    sx={{ mb: 3 }}
-                  />
-                  {/* <VotingWeight
-                    sx={{ borderBottom: "0.1rem solid secondaryMuted", py: 1 }}
-                  /> */}
-                  {/* {txs?.length > 0 && <TransactionBox txs={txs} />} */}
-                  <Button
-                    onClick={close}
-                    sx={{
-                      display: ["block", "none"],
-                      width: "100%",
-                      mt: 4,
-                      mb: 2,
-                      py: 3,
-                    }}
-                  >
-                    Close
-                  </Button>
-                </>
-              ) : (
-                <Stack gap={3}>{walletOptions}</Stack>
-              )}
+                Close
+              </Button>
             </>
           )}
         </DialogContent>

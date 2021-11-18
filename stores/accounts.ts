@@ -1,14 +1,14 @@
 import create from "zustand";
 import { ethers } from "ethers";
 
-import Account from "../types/account";
+import Account from "@/types/account";
 
 // TODO do we need the address type (eg metamask) in here?
 // TODO are we listening to account changes correctly?
 type Store = {
   currentAccount?: Account;
   signer?: ethers.Signer;
-  setAccount: (account: Account, signer: ethers.Signer) => void;
+  connectAccount: (account: Account, signer: ethers.Signer) => void;
   disconnectAccount: () => void;
 };
 
@@ -16,7 +16,7 @@ const useAccountsStore = create<Store>((set) => ({
   currentAccount: undefined,
   signer: undefined,
 
-  setAccount: (account, signer) => {
+  connectAccount: (account, signer) => {
     set({ currentAccount: account, signer });
   },
 
