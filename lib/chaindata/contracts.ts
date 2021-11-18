@@ -71,7 +71,7 @@ export async function findAbi(name: string, version?: string): Promise<ethers.Co
       try {
         return await import(`./localhost/${_version}/abi/${_name}.json`).then((module) => module.default);
       } catch (_) {
-        log.warn(`[contracts.ts]: Failed to find abi ${_name} in ${_version} dir`);
+        log.error(`[contracts.ts]: Failed to find abi ${_name} in ${_version} dir`);
       }
     }
 
@@ -79,7 +79,7 @@ export async function findAbi(name: string, version?: string): Promise<ethers.Co
     try {
       return await import(`./abi/${_name}.json`).then((module) => module.default);
     } catch (_) {
-      log.warn(`[contracts.ts]: Failed to find address for ${_name} on network ${network}`);
+      log.error(`[contracts.ts]: Failed to find address for ${_name} on network ${network}`);
       throw new Error();
     }
   }
