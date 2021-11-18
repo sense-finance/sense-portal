@@ -15,19 +15,11 @@ import Account from "@/types/account";
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 
 export async function getSenseSupportedTargets(): Promise<Set<string>> {
-  const targets = await getSenseSupportedTargetAddresses();
-  return new Set(Object.keys(targets));
-}
-
-export async function getSenseSupportedTargetAddresses(): Promise<{ [token: string]: string }> {
   const series = await getSeries();
   const names = await Promise.all(
     series.map((s) => getContractByAddressAndAbi(s.target, "Token").then((t) => t.name()))
   );
-  return series.reduce((acc, series, i) => {
-    acc[names[i]] = series.target;
-    return acc;
-  }, {});
+  return new Set(names);
 }
 
 export async function getWalletBalance(
@@ -36,12 +28,7 @@ export async function getWalletBalance(
 ): Promise<{ [token: string]: BigNumber }> {
   if (!user) return {};
 
-  const mockTokens = isTestchain(getNetwork()) ? await getSenseSupportedTargetAddresses() : {};
-  const balances = await Promise.all(
-    tokens.map((t) =>
-      mockTokens[t] ? getBalance(mockTokens[t], user) : getTokenAddress(t).then((a) => getBalance(a, user))
-    )
-  );
+  const balances = await Promise.all(tokens.map((t) => getTokenAddress(t).then((a) => getBalance(a, user))));
   return balances.reduce((acc, [balance, _decimals], i) => {
     const symbol = tokens[i];
     acc[symbol] = balance;
