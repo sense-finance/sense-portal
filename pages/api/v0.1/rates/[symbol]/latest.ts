@@ -11,25 +11,21 @@ export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) 
 
   const knex = getKnex();
 
-  const ratesRow = await knex("rates").where("ticker", symbol).orderBy("timestamp", "desc").first();
-  if (!ratesRow) {
+  const row = await knex("rates")
+    .join("prices", "prices.ticker", "=", "rates.underlying")
+    .select("rates.*", "prices.price")
+    .where("rates.ticker", symbol)
+    .orderBy("rates.timestamp", "desc")
+    .first();
+  if (!row) {
     res.status(404).json({ error: `Unable to select a rate for ticker ${symbol}` });
   } else {
-    const { underlying } = ratesRow;
-    const pricesRow = await knex("prices")
-      .where("ticker", underlying)
-      .orderBy("timestamp", "desc")
-      .first("price");
-
-    if (pricesRow === undefined) {
-      // No price data for this underlying
-      ratesRow.mktCap = null;
-    } else {
-      ratesRow.mktCap = ratesRow.tal * pricesRow.price;
+    row.mktCap = null;
+    if (row.price) {
+      row.mktCap = row.tal * row.price;
     }
-
-    delete ratesRow.tal;
+    delete row.tal;
     res.setHeader("Cache-Control", "max-age: 5");
-    res.status(200).json(ratesRow);
+    res.status(200).json(row);
   }
 });
