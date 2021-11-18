@@ -16,11 +16,10 @@ import Input from "@/components/Input";
 import useAccountsStore from "@/stores/accounts";
 import { getAllowance, getBalance, getImpreciseImpliedRate } from "@/lib/api/chain";
 import { SENSE_FIXED_PRECISION } from "@/lib/constants";
-import { useSwapRate, useRate, useActiveSeries } from "@/lib/hooks";
+import { useSwapRate, useActiveSeries } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
-import { SeriesInitialized } from "@/types/series";
 import useBigNumberInput from "@/lib/hooks/useBigNumberInput";
-import { getAdapter, getContract } from "@/lib/contracts";
+import { getAdapter, getContract, getTokenAddress, getContractByAddressAndAbi } from "@/lib/contracts";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { useRouter } from "next/router";
 
@@ -129,8 +128,8 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
   }>(userAccount ? `${target}/balance/${userAccount?.address}` : null, async () => {
     // TODO: generalize this to work for all tokens, such as f6-DAI
     if (!userAccount) return { balance: undefined, decimals: undefined };
-    const token = await getContract(target);
-    const [balance, decimals] = await getBalance(token.address, userAccount.address);
+    const tokenAddress = await getTokenAddress(target);
+    const [balance, decimals] = await getBalance(tokenAddress, userAccount.address);
     return { balance, decimals };
   });
 
@@ -140,8 +139,8 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
     async () => {
       // TODO: generalize this to work for all tokens
       if (!userAccount) return;
-      const token = await getContract(target);
-      const [allowance] = await getAllowance(userAccount.address, token.address);
+      const tokenAddress = await getTokenAddress(target);
+      const [allowance] = await getAllowance(userAccount.address, tokenAddress);
       return allowance;
     }
   );
@@ -177,7 +176,8 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
   const track = useTransactionsStore((state) => state.track);
   const handleApprove = async () => {
     toggleIsApprovalPending();
-    const targetContract = await getContract(target, true);
+    const targetAddress = await getTokenAddress(target);
+    const targetContract = await getContractByAddressAndAbi(targetAddress, "Token", true);
     const peripheryContract = await getContract("Periphery", true);
     track(
       () => targetContract.approve(peripheryContract.address, ethers.constants.MaxUint256),

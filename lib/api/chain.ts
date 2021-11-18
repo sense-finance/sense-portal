@@ -5,7 +5,7 @@ import { ethers } from "ethers";
 import { dayjs } from "@/lib/dayjs";
 import { getNetwork, isTestchain } from "@/lib/network";
 import { SeriesInitialized } from "@/types/series";
-import { getAdapter, getContract, getContractByAddressAndAbi, findAddress } from "@/lib/contracts";
+import { getAdapter, getContract, getContractByAddressAndAbi, getTokenAddress } from "@/lib/contracts";
 import { FALLBACK_DECIMALS, SENSE_FIXED_PRECISION, SupportedNetworks } from "@/lib/constants";
 import { ethersToBn } from "@/lib/bignumber";
 import { Zero, Claim, Position } from "@/types/token";
@@ -39,9 +39,7 @@ export async function getWalletBalance(
   const mockTokens = isTestchain(getNetwork()) ? await getSenseSupportedTargetAddresses() : {};
   const balances = await Promise.all(
     tokens.map((t) =>
-      mockTokens[t]
-        ? getBalance(mockTokens[t], user)
-        : findAddress(t, SupportedNetworks.ETH_MAINNET).then((a) => getBalance(a, user))
+      mockTokens[t] ? getBalance(mockTokens[t], user) : getTokenAddress(t).then((a) => getBalance(a, user))
     )
   );
   return balances.reduce((acc, [balance, _decimals], i) => {
@@ -113,7 +111,7 @@ export async function getSwapRate(
 // @returns Promise<SeriesInitialized[]> - the initialized series
 export async function getSeries(target?: string): Promise<SeriesInitialized[]> {
   const divider = await getContract("Divider");
-  const address = target ? (await getContract(target)).address : null;
+  const address = target ? await getTokenAddress(target) : null;
   const eventFilter = divider.filters.SeriesInitialized(null, null, null, null, null, address);
   const series = await divider.queryFilter(eventFilter);
   return series.map((s) => s.decode?.(s.data, s.topics));
@@ -146,7 +144,7 @@ export async function getZero(
 
   const [zero, adapter, periphery, rateResponse] = await Promise.all([
     getContractByAddressAndAbi(series.zero, "Token"),
-    getContractByAddressAndAbi(series.adapter, "Adapter"),
+    getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
     getContract("Periphery"),
     fetch(`/api/v0.1/rates/${targetName}/latest`),
   ]);
@@ -195,7 +193,7 @@ export async function getClaim(
 
   const [claim, adapter, periphery] = await Promise.all([
     getContractByAddressAndAbi(series.claim, "Claim"),
-    getContractByAddressAndAbi(series.adapter, "Adapter"),
+    getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
     getContract("Periphery"),
   ]);
   const [cDecimals, cBalance, underlying, rateResponse] = await Promise.all([

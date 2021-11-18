@@ -51,17 +51,6 @@ const ADDRESSES = {
   },
 };
 
-// if a contract's abi can not be found by its name (`cDAI`, for ex), then this mapping
-// is used to find an alternative, more general abi, that will work (`cToken`, for ex).
-// NOTE: abis will be matched against expressions in array order, so we recommend making the
-// regex as specific as possible to avoid false positives
-const ABI_FALLBACKS: [RegExp, string][] = [
-  [/^c[A-Z]+$/, "cToken"],
-  [/^f[1-9]+-[A-Z]+$/, "cToken"],
-  [/STABLE/, "Token"],
-  [/Adapter/, "BaseAdapter"],
-];
-
 interface AbiCache {
   [version: string]: { [abiName: string]: ethers.ContractInterface };
 }
@@ -94,17 +83,7 @@ async function findAbi(name: string, version: string): Promise<ethers.ContractIn
     abiCache[version] = { [name]: abi };
     return abi;
   } catch (_) {
-    // if we couldn't find the name, see if a fallback has been defined
-    const fallbackName = ABI_FALLBACKS.find(([exp]) => exp.test(name))?.[1];
-    // if there is one, search for it in the same way
-    if (fallbackName) {
-      const abi = await _findAbi(fallbackName, version);
-      abiCache[version] = { [name]: abi };
-      return abi;
-    } else {
-      // if not, there's nothing else we can do here
-      throw new Error(`Failed to find abi for ${name} for version ${version}`);
-    }
+    throw new Error(`Failed to find abi for ${name} for version ${version}`);
   }
 }
 
@@ -115,7 +94,7 @@ interface AddressesCache {
 }
 const addressesCache: AddressesCache = {};
 
-export async function findAddress(name: string, network: SupportedNetworks): Promise<string> {
+async function findAddress(name: string, network: SupportedNetworks): Promise<string> {
   if (isTestchain(network)) {
     if (!addressesCache[network]) addressesCache[network] = {};
     const addressesByVersion = addressesCache[network];
@@ -136,14 +115,6 @@ export async function findAddress(name: string, network: SupportedNetworks): Pro
     invariant(address !== undefined, `Failed to find address for ${name} on network ${network}`);
     return address;
   }
-}
-
-async function findAddressAndAbi(
-  name: string,
-  version: string
-): Promise<{ address: string; abi: ethers.ContractInterface }> {
-  const [abi, address] = await Promise.all([findAbi(name, version), findAddress(name, getNetwork())]);
-  return { abi, address };
 }
 
 /**
@@ -178,7 +149,7 @@ export async function getContractByAddressAndAbi(
  */
 export async function getContract(name: string, tryConnected = false): Promise<ethers.Contract> {
   const version = await getVersion(getNetwork());
-  const { address, abi } = await findAddressAndAbi(name, version);
+  const [abi, address] = await Promise.all([findAbi(name, version), findAddress(name, getNetwork())]);
 
   if (tryConnected) {
     const { signer } = useAccountsStore.getState();
@@ -190,7 +161,7 @@ export async function getContract(name: string, tryConnected = false): Promise<e
   }
 }
 
-export const getAdapter = async (target: string): Promise<ethers.Contract | null> => {
+export async function getAdapter(target: string): Promise<ethers.Contract | null> {
   const version = await getVersion(getNetwork());
   const factoryContract = await getContract("MockFactory");
   const eventFilter = factoryContract.filters.AdapterDeployed();
@@ -210,4 +181,15 @@ export const getAdapter = async (target: string): Promise<ethers.Contract | null
   }
 
   return adapter;
-};
+}
+
+// Fetches the address for token with symbol `symbol`
+// We handle tokens seperately from other contracts as they uniquely
+// fallback to Mainnet addresses if we cannot find a mocked version.
+export async function getTokenAddress(symbol: string): Promise<string> {
+  try {
+    return await findAddress(symbol, getNetwork());
+  } catch (e) {
+    return await findAddress(symbol, SupportedNetworks.ETH_MAINNET);
+  }
+}
