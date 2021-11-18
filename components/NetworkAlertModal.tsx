@@ -9,7 +9,7 @@ import { ethers } from "ethers";
 import Icon from "./Icon";
 import { getNetwork, networkToRpc, formatNetworkName } from "@/lib/network";
 import { SupportedNetworks, DEFAULT_NETWORK } from "@/lib/constants";
-import { fadeIn, slideUp } from "@/lib/keyframes";
+import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 import useAccountsStore from "@/stores/accounts";
 
 export type NetworkError = null | "NETWORK_MISMATCH" | "UNSUPPORTED_NETWORK" | "CANT_CONNECT";
