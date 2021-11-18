@@ -163,7 +163,7 @@ export default function AccountSelect(props): JSX.Element {
                   color: "text",
                 }}
               >
-                {changeWallet ? "Choose a wallet" : "Account"}
+                {account ? "Account" : "Select a Wallet"}
               </Heading>
             )}
             <Close aria-label="close" sx={closeButtonStyle} onClick={close} />
