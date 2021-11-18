@@ -204,7 +204,7 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
       () =>
         peripheryContract.swapTargetForZeros(
           adapter.address,
-          maturity,
+          bnToEthers(maturity),
           bnToEthers(targetAmount, targetDecimals),
           minAccepted
         ),
@@ -230,7 +230,7 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
       () =>
         peripheryContract.swapTargetForClaims(
           adapter.address,
-          maturity,
+          bnToEthers(maturity),
           bnToEthers(targetAmount, targetDecimals)
         ),
       `Swap ${targetAmount} ${target} for Claims.`,
