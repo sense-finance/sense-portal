@@ -115,6 +115,12 @@ export function getImpreciseImpliedRate(price: BigNumber, maturity: BigNumber): 
   ).times(100);
 }
 
+export async function getAccruedYield(claimAddress: string): Promise<BigNumber> {
+  const claim = await getContractByAddressAndAbi(claimAddress, "Claim", true);
+  const accruedYield = await claim.callStatic.collect();
+  return ethersToBn(accruedYield);
+}
+
 async function getPosition(
   kind: "zero" | "claim",
   account: Account,

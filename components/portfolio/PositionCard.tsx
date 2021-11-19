@@ -2,6 +2,8 @@
 import { PropsWithChildren, useState } from "react";
 import { Box, Flex, Text, ThemeUIStyleObject, Image } from "theme-ui";
 import { Menu, MenuList, MenuButton, MenuItem } from "@reach/menu-button";
+import useSWR from "swr";
+import { lighten } from "@theme-ui/color";
 
 import TokenIcon from "@/components/portfolio/TokenIcon";
 import ZeroDialog from "@/components/portfolio/ZeroDialog";
@@ -10,6 +12,9 @@ import CollectClaimDialog from "@/components/portfolio/CollectClaimDialog";
 import { Zero, Claim, Position } from "@/types/token";
 import { dayjs } from "@/lib/dayjs";
 import { getTargetUnderlying, getTickerMetadata, timeTil } from "@/lib/utils";
+import { chainApi } from "@/lib/api";
+
+const ONE_MINUTE_MS = 60 * 1000;
 
 interface PositionCardLayoutProps {
   title: string;
@@ -45,8 +50,8 @@ function CardRow({ title, value, ...props }: CardRowProps): JSX.Element {
 }
 
 const maturityIndicatorStyles = {
-  borderTopLeftRadius: 4,
-  borderTopRightRadius: 4,
+  borderTopLeftRadius: "medium",
+  borderTopRightRadius: "medium",
   height: "3.8rem",
   alignItems: "center",
   justifyContent: "center",
@@ -84,7 +89,8 @@ function PositionCardLayout({
           py: 4,
           px: 3,
           fontFamily: "body",
-          borderRadius: "medium",
+          borderBottomLeftRadius: "medium",
+          borderBottomRightRadius: "medium",
           backgroundColor: "white",
         }}
       >
@@ -208,6 +214,14 @@ export function ZeroCard({ zero, ...props }: PropsWithChildren<ZeroCardProps>): 
 export function ClaimCard({ claim, ...props }: PropsWithChildren<ClaimCardProps>): JSX.Element {
   const [dialogAction, setDialogAction] = useState<"sell" | "collect" | undefined>(undefined);
 
+  const { data: accruedYield } = useSWR(
+    `${claim.address}/accruedYield`,
+    () => chainApi.getAccruedYield(claim.address),
+    {
+      refreshInterval: ONE_MINUTE_MS,
+    }
+  );
+
   function handleDismissDialog() {
     setDialogAction(undefined);
   }
@@ -235,6 +249,18 @@ export function ClaimCard({ claim, ...props }: PropsWithChildren<ClaimCardProps>
         <Text sx={{ fontSize: 3, fontWeight: "bold" }}>{claim.balance.toFixed(3)}</Text>
       </Flex>
 
+      <Flex
+        sx={{
+          p: 2,
+          justifyContent: "space-between",
+          alignItems: "center",
+          backgroundColor: lighten("green", 0.4),
+          borderRadius: "small",
+        }}
+      >
+        <Text sx={{ fontWeight: "body" }}>Accrued Yield</Text>
+        <Text sx={{ fontSize: 3, fontWeight: "bold" }}>{accruedYield?.toFixed(3)}</Text>
+      </Flex>
       <Flex
         sx={{
           pt: 4,
