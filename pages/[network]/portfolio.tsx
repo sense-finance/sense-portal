@@ -64,25 +64,28 @@ export default function Portfolio(): JSX.Element {
               </Heading>
             </Flex>
 
-            <Box sx={{ mt: 6 }}>
+            <Flex sx={{ mt: 6 }}>
               {isPending && (
-                <Grid gap="5.6rem 6.3rem" columns={[1, 2, 3, 4]}>
-                  <Skeleton width="100%" height="44rem" />
-                  <Skeleton width="100%" height="44rem" />
-                  <Skeleton width="100%" height="44rem" />
-                  <Skeleton width="100%" height="44rem" />
-                </Grid>
+                <Flex sx={{ flexWrap: "wrap", gap: "5rem" }}>
+                  {[...new Array(4)].map((_, i) => (
+                    <Skeleton key={i} width="100%" height="44rem" sx={{ minWidth: "25rem" }} />
+                  ))}
+                </Flex>
               )}
               {positions.length === 0 && !isPending ? (
                 <div>You have no positions</div>
               ) : (
-                <Grid gap="5.6rem 6.3rem" columns={[1, 2, 3, 4]}>
+                <Flex sx={{ flexWrap: "wrap", gap: "5rem" }}>
                   {positions.map((p) => (
-                    <PositionCard position={p} key={`${p.target}-${p.kind}-${p.maturity}`}></PositionCard>
+                    <PositionCard
+                      position={p}
+                      key={`${p.target}-${p.kind}-${p.maturity}`}
+                      sx={{ flex: "0 0 auto" }}
+                    />
                   ))}
-                </Grid>
+                </Flex>
               )}
-            </Box>
+            </Flex>
           </Box>
         </Flex>
       ) : (
