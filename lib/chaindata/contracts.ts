@@ -3,6 +3,9 @@ import invariant from "tiny-invariant";
 
 import { SupportedNetworks } from "@/lib/constants";
 import { getNetwork, getTestchainVersion, isTestchain } from "@/lib/network";
+import globalLog from "@/lib/logger";
+
+const log = globalLog.getLogger("contracts.ts");
 
 // mainnet and kovan addresses
 const ADDRESSES = {
@@ -70,7 +73,7 @@ export async function findAbi(name: string, version?: string): Promise<ethers.Co
       try {
         return await import(`./localhost/${_version}/abi/${_name}.json`).then((module) => module.default);
       } catch (_) {
-        console.warn(`Failed to find abi ${_name} in ${_version} dir`);
+        log.warn(`Failed to find abi ${_name} in ${_version} dir`);
       }
     }
 
@@ -78,7 +81,7 @@ export async function findAbi(name: string, version?: string): Promise<ethers.Co
     try {
       return await import(`./abi/${_name}.json`).then((module) => module.default);
     } catch (_) {
-      console.warn(`Failed to find address for ${_name} on network ${network}`);
+      log.warn(`Failed to find address for ${_name} on network ${network}`);
       throw new Error();
     }
   }

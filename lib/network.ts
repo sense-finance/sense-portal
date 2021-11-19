@@ -9,6 +9,9 @@ import {
 } from "./constants";
 import { resolveAddressAndAbi, findAbi } from "./chaindata/contracts";
 import invariant from "tiny-invariant";
+import globalLog from "@/lib/logger";
+
+const log = globalLog.getLogger("network.ts");
 
 export function isTestchain(network: SupportedNetworks): boolean {
   return ![SupportedNetworks.ETH_MAINNET, SupportedNetworks.ETH_KOVAN].includes(network);
@@ -111,7 +114,7 @@ function determineNetwork(): SupportedNetworks {
         const providerNetwork = chainIdToNetworkName(chainId);
         return providerNetwork;
       } catch (err) {
-        console.log(`Browser provider connected to unsupported network with id ${chainId}`);
+        log.error(`Browser provider connected to unsupported network with id ${chainId}`);
       }
     }
     // if it's not clear what network to connect to, use the default
@@ -149,7 +152,7 @@ export function getProvider(
 
   let provider = providerSingletons[currentNetwork];
   if (provider === null) {
-    console.log(network, "network");
+    log.debug(`Found network ${network} in \`getProvider\`.`);
     if (
       [SupportedNetworks.ETH_LOCALHOST, SupportedNetworks.ETH_OBSIDIAN, SupportedNetworks.ETH_OPAL].includes(
         network
@@ -224,7 +227,7 @@ export async function getTestchainVersion(): Promise<string> {
   try {
     version = await versioningContract.version();
   } catch (_) {
-    console.log("Versioning contract not found.");
+    log.error("Versioning contract not found.");
   }
   // If there's not a versioning contract, use the default testchain version
   testchainVersion = version ? `v${version}` : DEFAULT_TESTCHAIN_VERSION;
