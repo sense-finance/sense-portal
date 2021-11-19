@@ -1,5 +1,7 @@
+import { ConnectorName } from "@/lib/connectors";
+
 type Account = {
-  name: string;
+  name: ConnectorName;
   address: string;
   type: string;
 };

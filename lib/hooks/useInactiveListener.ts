@@ -17,7 +17,6 @@ export default function useInactiveListener(suppress = false): void {
 
     if (ethereum && ethereum.on && !active && !error && !suppress) {
       const handleChainChanged = () => {
-        console.log("handleChainChanged");
         // eat errors
         activate(injectedConnector, undefined, true).catch((error) => {
           console.error("Failed to activate after chain changed", error);
@@ -25,7 +24,6 @@ export default function useInactiveListener(suppress = false): void {
       };
 
       const handleAccountsChanged = (accounts: string[]) => {
-        console.log("handleAccountsChanged");
         if (accounts.length > 0) {
           // eat errors
           activate(injectedConnector, undefined, true).catch((error) => {
