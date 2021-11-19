@@ -96,7 +96,7 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
 
       <Grid gap={9} columns={hasMeta ? [1, 1, 1, "1fr 40rem"] : 1} sx={{ mt: 6 }}>
         {hasMeta ? (
-          <Box sx={{ pl: 5 }}>
+          <Box sx={{ pl: [0, 5] }}>
             {protocolMeta[rate.protocol].description.map((text: string) => (
               <p key={text.slice(0, 10)} sx={{ mt: 0 }}>
                 <Text sx={{ fontSize: "1.8rem" }}>{text}</Text>
