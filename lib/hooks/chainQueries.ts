@@ -10,6 +10,9 @@ import Account from "@/types/account";
 import { getContractByAddressAndAbi } from "@/lib/contracts";
 import { SWRResponse } from "@/types/utils";
 import { SENSE_FIXED_PRECISION } from "@/lib/constants";
+import globalLog from "@/lib/logger";
+
+const log = globalLog.getLogger("chainQueries.ts");
 
 const TEN_SECONDS_IN_MS = 10 * 1000;
 const ONE_DAY_IN_MS = 60 * 60 * 24 * 1000;
@@ -23,6 +26,8 @@ export function useWalletBalances(tokens: string[], user?: string): WalletBalanc
   const response = useSWR(user ? `${user}/balance/${tokens.join(",")}` : null, () =>
     chainApi.getWalletBalance(tokens, user)
   );
+
+  if (response.error) log.error(response.error);
 
   return {
     balances: response.data,
@@ -45,6 +50,8 @@ export function useBalance(tokenAddress: string, user?: string): BalanceResponse
       return chainApi.getBalance(tokenAddress, user);
     }
   );
+
+  if (response.error) log.error(response.error);
 
   const [balance, decimals] = response.data ?? [];
 
@@ -69,6 +76,9 @@ export function useAllowance(tokenAddress: string, user?: string): AllowanceResp
       return await chainApi.getAllowance(user || "", tContract.address);
     }
   );
+
+  if (response.error) log.error(response.error);
+
   const [allowance, decimals] = response.data || [];
 
   return {
@@ -100,6 +110,8 @@ export function useSwapRate({ target, asset, series }: SwapRateParams): SwapRate
   );
   const swapRate = response.data;
 
+  if (response.error) log.error(response.error);
+
   return {
     // TODO: double-check that this is always the correct precision to use
     // There is a related comment on the `chainQueries` file.
@@ -118,6 +130,8 @@ export function useActiveSeries(target?: string): ActiveSeriesResponse {
   const response = useSWR<SeriesInitialized[]>(key, () => chainApi.getSeries(target), {
     refreshInterval: ONE_DAY_IN_MS,
   });
+
+  if (response.error) log.error(response.error);
 
   return {
     activeSeries: response.data ?? [],
@@ -139,6 +153,8 @@ export function useRate(target: string | undefined): RateRequestResponse {
       : null,
     { refreshInterval: TICKER_REFRESH_RATE_MS }
   );
+
+  if (response.error) log.error(response.error);
 
   return {
     rate: response.data,
@@ -162,6 +178,8 @@ export function usePositions(account?: Account, target?: string): PositionsRespo
     );
     return pos.flat();
   });
+
+  if (response.error) log.error(response.error);
 
   return {
     positions: response.data ?? [],

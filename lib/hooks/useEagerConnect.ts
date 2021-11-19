@@ -5,7 +5,7 @@ import { isMobile } from "react-device-detect";
 import { injectedConnector } from "../connectors";
 
 // https://github.com/NoahZinsmeister/web3-react/tree/v6/example
-export default function useEagerConnect() {
+export default function useEagerConnect(): boolean {
   const { activate, active } = useWeb3React();
   const [tried, setTried] = useState(false);
 

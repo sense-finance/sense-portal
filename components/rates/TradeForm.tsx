@@ -288,7 +288,6 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
           border: "0.1rem solid",
           borderColor: "border",
           borderRadius: "small",
-          mt: 3,
           display: "flex",
           backgroundColor: "transparent",
           overflow: "hidden",

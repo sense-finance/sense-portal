@@ -18,6 +18,7 @@ interface PositionCardLayoutProps {
 
 interface PositionCardProps {
   position: Position;
+  sx?: ThemeUIStyleObject;
 }
 
 interface ZeroCardProps {
@@ -55,12 +56,13 @@ function PositionCardLayout({
   title,
   maturity,
   children,
+  ...props
 }: PropsWithChildren<PositionCardLayoutProps>): JSX.Element {
   const now = dayjs();
   const isMatured = now.unix() >= maturity.unix();
 
   return (
-    <Box sx={{ minWidth: "26.8rem" }}>
+    <Box sx={{ minWidth: "26.8rem" }} {...props}>
       {isMatured ? (
         <Flex sx={{ backgroundColor: "green", ...maturityIndicatorStyles }}>
           <Image sx={{ mr: 1 }} src="/images/icons/tada.svg" />
@@ -139,7 +141,7 @@ function ManageDropdown({ children }): JSX.Element {
   );
 }
 
-export function ZeroCard({ zero }: PropsWithChildren<ZeroCardProps>): JSX.Element {
+export function ZeroCard({ zero, ...props }: PropsWithChildren<ZeroCardProps>): JSX.Element {
   const now = dayjs();
   const isMatured = now.unix() >= zero.maturity.unix();
   const tokenIconElement = (
@@ -157,7 +159,7 @@ export function ZeroCard({ zero }: PropsWithChildren<ZeroCardProps>): JSX.Elemen
   }
 
   return (
-    <PositionCardLayout title={`${zero.target} Zeros`} maturity={zero.maturity}>
+    <PositionCardLayout title={`${zero.target} Zeros`} maturity={zero.maturity} {...props}>
       {tokenIconElement}
 
       <CardRow title="Implied Rate" value={`${zero.impreciseImpliedRate.toFixed(2)}%`} />
@@ -203,7 +205,7 @@ export function ZeroCard({ zero }: PropsWithChildren<ZeroCardProps>): JSX.Elemen
   );
 }
 
-export function ClaimCard({ claim }: PropsWithChildren<ClaimCardProps>): JSX.Element {
+export function ClaimCard({ claim, ...props }: PropsWithChildren<ClaimCardProps>): JSX.Element {
   const [dialogAction, setDialogAction] = useState<"sell" | "collect" | undefined>(undefined);
 
   function handleDismissDialog() {
@@ -219,7 +221,7 @@ export function ClaimCard({ claim }: PropsWithChildren<ClaimCardProps>): JSX.Ele
   );
 
   return (
-    <PositionCardLayout title={`${claim.target} Claims`} maturity={claim.maturity}>
+    <PositionCardLayout title={`${claim.target} Claims`} maturity={claim.maturity} {...props}>
       {tokenIconElement}
 
       <CardRow title="Implied Rate" value={`${claim.impreciseImpliedRate.toFixed(2)}%`} />

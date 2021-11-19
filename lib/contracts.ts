@@ -4,6 +4,9 @@ import useAccountsStore from "@/stores/accounts";
 
 import { SupportedNetworks } from "@/lib/constants";
 import { getNetwork, getVersion, isTestchain, getProvider } from "@/lib/network";
+import globalLog from "@/lib/logger";
+
+const log = globalLog.getLogger("contracts.ts");
 
 // mainnet and kovan addresses
 const ADDRESSES = {
@@ -69,7 +72,7 @@ async function _findAbi(name: string, version: string): Promise<any> {
   try {
     return await import(`./chaindata/abi/${name}.json`).then((module) => module.default);
   } catch (_) {
-    throw new Error();
+    throw new Error(`Failed to find abi for ${name} in ${version} dir`);
   }
 }
 
@@ -82,8 +85,9 @@ async function findAbi(name: string, version: string): Promise<ethers.ContractIn
     const abi = await _findAbi(name, version);
     abiCache[version] = { [name]: abi };
     return abi;
-  } catch (_) {
-    throw new Error(`Failed to find abi for ${name} for version ${version}`);
+  } catch (e) {
+    log.warn(`Failed to find abi for ${name} in ${version} dir`);
+    throw e;
   }
 }
 
