@@ -152,17 +152,8 @@ export async function getContractByAddressAndAbi(
  * (a wallet must be connected, otherwise this will throw). Defaults to false.
  */
 export async function getContract(name: string, tryConnected = false): Promise<ethers.Contract> {
-  const version = await getVersion(getNetwork());
-  const [abi, address] = await Promise.all([findAbi(name, version), findAddress(name, getNetwork())]);
-
-  if (tryConnected) {
-    const { signer } = useAccountsStore.getState();
-    invariant(signer, "Failed to get a connected contract, no wallet signer was found");
-    return new ethers.Contract(address, abi, signer);
-  } else {
-    const provider = getProvider(getNetwork());
-    return new ethers.Contract(address, abi, provider);
-  }
+  const address = await findAddress(name, getNetwork());
+  return getContractByAddressAndAbi(address, name, tryConnected);
 }
 
 /**
@@ -193,9 +184,16 @@ export async function getAdapter(symbol: string): Promise<ethers.Contract> {
  * @param symbol - The symbol of the token
  */
 export async function getTokenAddress(symbol: string): Promise<string> {
+  const network = getNetwork();
   try {
-    return await findAddress(symbol, getNetwork());
+    return await findAddress(symbol, network);
   } catch (e) {
-    return await findAddress(symbol, SupportedNetworks.ETH_MAINNET);
+    if (isTestchain(network)) {
+      log.debug(`Falling back to Mainnet addresses for token ${symbol}`);
+      return await findAddress(symbol, SupportedNetworks.ETH_MAINNET);
+    } else {
+      log.error(`Failed to find address for token ${symbol}`);
+      throw e;
+    }
   }
 }
