@@ -1,37 +1,57 @@
 import { getKnex } from "./knex";
 
-export async function getSymbolOverview() {
+interface Rate {
+  daily: [string, number][];
+  protocol: string;
+  underlying: string;
+  latest: number;
+}
+
+interface RatesResult {
+  [ticker: string]: Rate;
+}
+
+export async function getSymbolOverview(): Promise<RatesResult> {
   const knex = getKnex();
   // get a months worth of daily rates data, aggregating the earn values for each day using (hi+lo)/2
-  const summaryRows = await knex("rates")
+  const summaryPromise = knex("rates")
     .select(
       knex.raw(`time_bucket_gapfill('1 days', timestamp) as date`),
       knex.raw(`locf((MIN(earn) + MAX(earn)) / 2) as earn`),
-      "ticker",
-      "protocol",
-      "underlying"
+      "ticker"
     )
     .where("timestamp", ">", knex.raw(`NOW() - INTERVAL '1 months'`))
     .andWhere("timestamp", "<=", "NOW()")
-    .groupBy("date", "ticker", "protocol", "underlying")
+    .groupBy("date", "ticker")
     .orderBy("date", "asc");
 
-  // list of the most recent rows for every distinct ticker
-  const latestRates = await knex("rates").distinctOn("ticker").orderBy("ticker").orderBy("timestamp", "desc");
+  const latestRatesPromise = knex
+    .with(
+      "max_t",
+      knex("rates").select("ticker", knex.raw("MAX(timestamp) as max_timestamp")).groupBy("ticker")
+    )
+    .select("rates.ticker", "protocol", "underlying", knex.raw("MAX(earn) as earn"))
+    .from("rates")
+    .innerJoin("max_t", function () {
+      this.on("timestamp", "=", "max_timestamp").andOn("max_t.ticker", "=", "rates.ticker");
+    })
+    .groupBy("rates.ticker", "protocol", "underlying");
 
-  return summaryRows.reduce((acc, row) => {
-    if (acc[row.ticker] !== undefined) {
-      acc[row.ticker].daily.push([row.date.toString(), row.earn]);
-    } else {
-      const latestRate = latestRates.find((_row) => _row.ticker === row.ticker);
-      acc[row.ticker] = {
-        daily: [[row.date.toString(), row.earn]],
-        protocol: row.protocol,
-        underlying: row.underlying,
-        latest: latestRate.earn,
-      };
-    }
+  const [summaryRows, latestRates] = await Promise.all([summaryPromise, latestRatesPromise]);
 
-    return acc;
-  }, {});
+  const ratesResult: RatesResult = {};
+  for (const row of latestRates) {
+    ratesResult[row.ticker] = {
+      daily: [],
+      protocol: row.protocol,
+      underlying: row.underlying,
+      latest: row.earn,
+    };
+  }
+
+  for (const row of summaryRows) {
+    ratesResult[row.ticker].daily.push([row.date.toString(), row.earn]);
+  }
+
+  return ratesResult;
 }

@@ -25,44 +25,52 @@ export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) 
   );
 
   const knex = getKnex();
-
-  const { underlying } = await knex("rates").select("underlying").where("ticker", symbol).first();
-
   const bucket = resolution === SupportedResolutions.HOURLY ? "1 hours" : "1 days";
-  const ratesSeriesPromise = knex("rates")
+  const subqueryPrices = knex("prices")
+    .select(
+      knex.raw(`time_bucket_gapfill('${bucket}', timestamp) as date`),
+      knex.raw("locf(MAX(price)) as price"),
+      "ticker"
+    )
+    .andWhere("prices.timestamp", ">=", from)
+    .andWhere("prices.timestamp", "<", to)
+    .andWhere("prices.timestamp", "<=", "NOW()")
+    .groupBy("date", "ticker");
+
+  const subqueryRates = knex("rates")
     .select(
       knex.raw(`time_bucket_gapfill('${bucket}', timestamp) as date`),
       knex.raw(`locf((MIN(earn) + MAX(earn)) / 2) as earn`),
-      knex.raw(`locf((MIN(tal) + MAX(tal)) / 2) as tal`)
+      knex.raw(`locf((MIN(tal) + MAX(tal)) / 2) as tal`),
+      "underlying"
     )
     .where("ticker", "=", symbol)
     .andWhere("timestamp", ">=", from)
     .andWhere("timestamp", "<", to)
     .andWhere("timestamp", "<=", "NOW()")
-    .groupBy("date", "ticker")
-    .orderBy("date", "asc");
+    .groupBy("date", "underlying");
 
-  const priceSeriesPromise = knex("prices")
+  const ratesSeriesPromise = knex
+    .with("p", subqueryPrices)
+    .with("r", subqueryRates)
     .select(
-      knex.raw(`time_bucket_gapfill('${bucket}', timestamp) as date`),
-      knex.raw("locf(MAX(price)) as price")
+      knex.raw("r.date as date"),
+      knex.raw("r.earn as earn"),
+      knex.raw("r.tal as tal"),
+      knex.raw("p.price as price")
     )
-    .where("ticker", "=", underlying)
-    .andWhere("timestamp", ">=", from)
-    .andWhere("timestamp", "<", to)
-    .andWhere("timestamp", "<=", "NOW()")
-    .groupBy("date")
+    .from("r")
+    .innerJoin("p", function () {
+      this.on("p.date", "=", "r.date").andOn("p.ticker", "=", "r.underlying");
+    })
     .orderBy("date", "asc");
 
-  const [ratesRows, pricesRows] = await Promise.all([ratesSeriesPromise, priceSeriesPromise]);
+  const ratesRows = await ratesSeriesPromise;
 
   // transform TAL (total amount locked) into market cap in $ terms
   const timeseries = ratesRows.map((rate, i) => {
-    const { earn, tal, date } = rate;
-    const { price, date: priceDate } = pricesRows[i];
-    invariant(date.toString() === priceDate.toString(), `dates should align: was ${date} and ${priceDate}`);
+    const { earn, tal, date, price } = rate;
     const mktCap = price ? price * tal : null;
-
     return [date, earn, mktCap];
   });
 
