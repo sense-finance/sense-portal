@@ -95,7 +95,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
     }
 
     for (const symbol in data) {
-      const daily = data[symbol].daily;
+      const daily = data[symbol].daily || [];
 
       const last7 = daily.slice(-7);
       const avg7D = round(last7.reduce((acc, [_, value]) => value + acc, 0) / 7, 2);
@@ -674,11 +674,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
 }
 export async function getStaticProps(): Promise<GetStaticPropsResult<any>> {
   const now = dayjs();
-  const overview = await cache(
-    "overview",
-    () => getSymbolOverview().then((r) => JSON.stringify(r)),
-    now.endOf("hour").diff(now, "seconds")
-  );
+  const overview = await cache("overview", getSymbolOverview, now.endOf("hour").diff(now, "seconds"));
 
   if (!overview) {
     return {
