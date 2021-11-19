@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { Grid, Text, Flex, jsx } from "theme-ui";
+import { Grid, Text, Flex } from "theme-ui";
 import Head from "next/head";
 
 import PrimaryLayout from "../components/Layouts/Primary";
@@ -106,7 +106,7 @@ const qas = [
   },
 ];
 
-export default function FAQ() {
+export default function FAQ(): JSX.Element {
   return (
     <PrimaryLayout>
       <Head>
