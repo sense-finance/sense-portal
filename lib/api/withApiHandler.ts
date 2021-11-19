@@ -1,4 +1,6 @@
-import log from "@/lib/logger";
+import globalLog from "@/lib/logger";
+
+const log = globalLog.getLogger("withApiHandler.ts");
 
 export default function withApiHandler(handler, { allowPost = false } = {}) {
   return async (req, res) => {
@@ -23,7 +25,7 @@ export default function withApiHandler(handler, { allowPost = false } = {}) {
       const result = await handler(req, res);
       return result;
     } catch (error) {
-      log.error("[withApiHandler]: Server Error:", error);
+      log.error("Server Error:", error);
       return res.status(500).json({
         error: {
           code: "unexpected_error",
