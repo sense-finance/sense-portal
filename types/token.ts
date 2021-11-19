@@ -16,11 +16,11 @@ export interface FixedTermToken extends Token {
   impreciseImpliedRate: BigNumber;
 }
 
-export type Zero = Token & {
+export type Zero = FixedTermToken & {
   kind: "zero";
 };
 
-export type Claim = Token & {
+export type Claim = FixedTermToken & {
   kind: "claim";
 };
 
