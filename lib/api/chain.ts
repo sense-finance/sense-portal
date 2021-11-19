@@ -1,34 +1,23 @@
 import BigNumber from "bignumber.js";
-import invariant from "tiny-invariant";
 import { ethers } from "ethers";
 
 import { dayjs } from "@/lib/dayjs";
-import { getContract, getContractByAddressAndAbi, getNetwork, isTestchain } from "@/lib/network";
 import { SeriesInitialized } from "@/types/series";
-import { getAdapter } from "@/lib/chaindata/utils";
-import { FALLBACK_DECIMALS, SENSE_FIXED_PRECISION, SupportedNetworks } from "@/lib/constants";
+import { getAdapter, getContract, getContractByAddressAndAbi, getTokenAddress } from "@/lib/contracts";
+import { FALLBACK_DECIMALS, SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { ethersToBn } from "@/lib/bignumber";
-import { Zero, Claim, Position } from "@/types/token";
+import { Position } from "@/types/token";
 import Account from "@/types/account";
-import { resolveAddress } from "@/lib/chaindata/contracts";
 
 // FIXME: This is correct if every year were 365 days.
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 
 export async function getSenseSupportedTargets(): Promise<Set<string>> {
-  const targets = await getSenseSupportedTargetAddresses();
-  return new Set(Object.keys(targets));
-}
-
-export async function getSenseSupportedTargetAddresses(): Promise<{ [token: string]: string }> {
   const series = await getSeries();
   const names = await Promise.all(
     series.map((s) => getContractByAddressAndAbi(s.target, "Token").then((t) => t.name()))
   );
-  return series.reduce((acc, series, i) => {
-    acc[names[i]] = series.target;
-    return acc;
-  }, {});
+  return new Set(names);
 }
 
 export async function getWalletBalance(
@@ -37,14 +26,7 @@ export async function getWalletBalance(
 ): Promise<{ [token: string]: BigNumber }> {
   if (!user) return {};
 
-  const mockTokens = isTestchain(getNetwork()) ? await getSenseSupportedTargetAddresses() : {};
-  const balances = await Promise.all(
-    tokens.map((t) =>
-      mockTokens[t]
-        ? getBalance(mockTokens[t], user)
-        : resolveAddress(t, SupportedNetworks.ETH_MAINNET).then((a) => getBalance(a, user))
-    )
-  );
+  const balances = await Promise.all(tokens.map((t) => getTokenAddress(t).then((a) => getBalance(a, user))));
   return balances.reduce((acc, [balance, _decimals], i) => {
     const symbol = tokens[i];
     acc[symbol] = balance;
@@ -93,12 +75,11 @@ export async function getSwapRate(
   toToken: "zero" | "claim"
 ): Promise<BigNumber> {
   const adapter = await getAdapter(fromToken);
-
-  // Handle not finding an Adapter for `fromToken`.
-  invariant(adapter !== null, `No adapter found for ${fromToken}.`);
-  const targetToUnderlying = await adapter.callStatic.scale();
-  const underlying = await adapter.underlying();
-  const peripheryContract = await getContract("Periphery");
+  const [underlying, targetToUnderlying, peripheryContract] = await Promise.all([
+    adapter.underlying(),
+    adapter.callStatic.scale(),
+    getContract("Periphery"),
+  ]);
   const underlyingToAsset = await peripheryContract.price(underlying, series[toToken]);
 
   const bnTTU = ethersToBn(targetToUnderlying);
@@ -114,7 +95,7 @@ export async function getSwapRate(
 // @returns Promise<SeriesInitialized[]> - the initialized series
 export async function getSeries(target?: string): Promise<SeriesInitialized[]> {
   const divider = await getContract("Divider");
-  const address = target ? (await getContract(target)).address : null;
+  const address = target ? await getTokenAddress(target) : null;
   const eventFilter = divider.filters.SeriesInitialized(null, null, null, null, null, address);
   const series = await divider.queryFilter(eventFilter);
   return series.map((s) => s.decode?.(s.data, s.topics));
@@ -134,99 +115,46 @@ export function getImpreciseImpliedRate(price: BigNumber, maturity: BigNumber): 
   ).times(100);
 }
 
-export async function getZero(
+async function getPosition(
+  kind: "zero" | "claim",
   account: Account,
   series: SeriesInitialized,
-  targetName?: string
-): Promise<Zero> {
-  let tName = targetName ?? "";
-  if (!targetName) {
-    const target = await getContractByAddressAndAbi(series.target, "Token");
-    tName = await target.name();
-  }
-
-  const [zero, adapter, periphery, rateResponse] = await Promise.all([
-    getContractByAddressAndAbi(series.zero, "Token"),
-    getContractByAddressAndAbi(series.adapter, "Adapter"),
-    getContract("Periphery"),
-    fetch(`/api/v0.1/rates/${targetName}/latest`),
-  ]);
-  const [zDecimals, zBalance, underlying] = await Promise.all([
-    zero.decimals(),
-    zero.balanceOf(account.address),
-    adapter.underlying(),
-  ]);
-
-  const underlyingContract = await getContractByAddressAndAbi(underlying, "Token");
-  const underlyingName = await underlyingContract.name();
-  const price = await periphery.price(underlying, series.zero);
-
-  const impreciseImpliedRate = getImpreciseImpliedRate(
-    ethersToBn(price, SENSE_FIXED_PRECISION),
-    ethersToBn(series.maturity)
-  );
-
-  const balance = ethersToBn(zBalance, zDecimals);
-  const rate = await rateResponse.json();
-  const apy = rate.earn;
-
-  return {
-    kind: "zero",
-    target: tName,
-    maturity: dayjs.unix(series.maturity.toNumber()),
-    balance,
-    apy,
-    impreciseImpliedRate,
-    series,
-    address: zero.address,
-    underlying: underlyingName,
-  };
-}
-
-export async function getClaim(
-  account: Account,
-  series: SeriesInitialized,
-  targetName?: string
-): Promise<Claim> {
-  let tName = targetName ?? "";
-  if (!targetName) {
-    const target = await getContractByAddressAndAbi(series.target, "Token");
-    tName = await target.name();
-  }
-
-  const [claim, adapter, periphery] = await Promise.all([
-    getContractByAddressAndAbi(series.claim, "Claim"),
-    getContractByAddressAndAbi(series.adapter, "Adapter"),
+  targetName: string
+): Promise<Position> {
+  const [position, adapter, periphery] = await Promise.all([
+    getContractByAddressAndAbi(series[kind], "Token"),
+    getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
     getContract("Periphery"),
   ]);
   const [cDecimals, cBalance, underlying, rateResponse] = await Promise.all([
-    claim.decimals(),
-    claim.balanceOf(account.address),
+    position.decimals(),
+    position.balanceOf(account.address),
     adapter.underlying(),
     fetch(`/api/v0.1/rates/${targetName}/latest`),
   ]);
 
   const underlyingContract = await getContractByAddressAndAbi(underlying, "Token");
-  const underlyingName = await underlyingContract.name();
+  const [underlyingName, price, rate] = await Promise.all([
+    underlyingContract.name(),
+    periphery.price(underlying, series.zero),
+    rateResponse.json(),
+  ]);
   const balance = ethersToBn(cBalance, cDecimals);
-
-  const price = await periphery.price(underlying, series.zero);
+  const apy = rate.earn;
   const impreciseImpliedRate = getImpreciseImpliedRate(
     ethersToBn(price, SENSE_FIXED_PRECISION),
     ethersToBn(series.maturity)
   );
-  const rate = await rateResponse.json();
-  const apy = rate.earn;
 
   return {
-    kind: "claim",
-    target: tName,
+    kind,
+    target: targetName,
     maturity: dayjs.unix(series.maturity.toNumber()),
     balance,
     apy,
     impreciseImpliedRate,
     series,
-    address: claim.address,
+    address: position.address,
     underlying: underlyingName,
   };
 }
@@ -241,8 +169,8 @@ export async function getPositions(account: Account, series: SeriesInitialized):
   const targetName = await target.name();
 
   const [claim, zero] = await Promise.all([
-    getClaim(account, series, targetName),
-    getZero(account, series, targetName),
+    getPosition("claim", account, series, targetName),
+    getPosition("zero", account, series, targetName),
   ]);
   const positions: Position[] = [];
   if (claim.balance.gt(0)) {

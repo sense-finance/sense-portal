@@ -3,7 +3,6 @@ import * as React from "react";
 import Skeleton from "react-loading-skeleton";
 import { Box } from "theme-ui";
 import BigNumber from "bignumber.js";
-import invariant from "tiny-invariant";
 
 import { Zero } from "@/types/token";
 import Input from "@/components/Input";
@@ -11,8 +10,7 @@ import Button from "@/components/Button";
 import EtherscanLink from "@/components/EtherscanLink";
 import { PositionDialog, GeneralPositionDialogProps } from "@/components/portfolio/PositionDialog";
 
-import { getContract } from "@/lib/network";
-import { getAdapter } from "@/lib/chaindata/utils";
+import { getAdapter, getContract } from "@/lib/contracts";
 import { approveAllowance } from "@/lib/api/chain";
 import useBigNumberInput from "@/lib/hooks/useBigNumberInput";
 import useTransactionsStore from "@/stores/transactions";
@@ -72,10 +70,6 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
     toggleIsSwapPending();
     const periphery = await getContract("Periphery", true);
     const adapter = await getAdapter(target);
-
-    // FIXME: Handle not finding an Adapter for `target` properly.
-    invariant(adapter !== null, `No adapter found for ${target}.`);
-
     track(
       () =>
         periphery.swapZerosForTarget(adapter.address, maturity.unix(), bnToEthers(zeroAmount, decimals), 0),
@@ -92,10 +86,6 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
     toggleIsSwapPending();
     const divider = await getContract("Divider", true);
     const adapter = await getAdapter(target);
-
-    // FIXME: Handle not finding an Adapter for `target` properly.
-    invariant(adapter !== null, `No adapter found for ${target}.`);
-
     track(
       async () => divider.redeemZero(adapter.address, maturity.unix(), bnToEthers(zeroAmount, decimals)),
       `Redeem ${zero} Zeros 1-for-1 with ${zero.underlying} worth of ${target}`,

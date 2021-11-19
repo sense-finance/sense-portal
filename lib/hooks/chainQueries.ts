@@ -7,7 +7,7 @@ import { SeriesInitialized } from "@/types/series";
 import Rate from "@/types/rate";
 import { Position } from "@/types/token";
 import Account from "@/types/account";
-import { getContractByAddressAndAbi } from "@/lib/network";
+import { getContractByAddressAndAbi } from "@/lib/contracts";
 import { SWRResponse } from "@/types/utils";
 import { SENSE_FIXED_PRECISION } from "@/lib/constants";
 import globalLog from "@/lib/logger";

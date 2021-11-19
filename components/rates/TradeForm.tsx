@@ -5,7 +5,6 @@ import { Box, Flex, Spinner, ThemeUIStyleObject } from "theme-ui";
 import { dayjs } from "@/lib/dayjs";
 import BigNumber from "bignumber.js";
 import * as RadioGroup from "@radix-ui/react-radio-group";
-import invariant from "tiny-invariant";
 import Skeleton from "react-loading-skeleton";
 import { mutate } from "swr";
 import { ethers } from "ethers";
@@ -15,12 +14,11 @@ import Button from "@/components/Button";
 import Input from "@/components/Input";
 import useAccountsStore from "@/stores/accounts";
 import { getAllowance, getBalance, getImpreciseImpliedRate } from "@/lib/api/chain";
-import { getContract } from "@/lib/network";
 import { SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { useSwapRate, useActiveSeries } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { useBigNumberInput } from "@/lib/hooks";
-import { getAdapter } from "@/lib/chaindata/utils";
+import { getAdapter, getContract, getTokenAddress, getContractByAddressAndAbi } from "@/lib/contracts";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { useRouter } from "next/router";
 
@@ -129,8 +127,8 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
   }>(userAccount ? `${target}/balance/${userAccount?.address}` : null, async () => {
     // TODO: generalize this to work for all tokens, such as f6-DAI
     if (!userAccount) return { balance: undefined, decimals: undefined };
-    const token = await getContract(target);
-    const [balance, decimals] = await getBalance(token.address, userAccount.address);
+    const tokenAddress = await getTokenAddress(target);
+    const [balance, decimals] = await getBalance(tokenAddress, userAccount.address);
     return { balance, decimals };
   });
 
@@ -140,8 +138,8 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
     async () => {
       // TODO: generalize this to work for all tokens
       if (!userAccount) return;
-      const token = await getContract(target);
-      const [allowance] = await getAllowance(userAccount.address, token.address);
+      const tokenAddress = await getTokenAddress(target);
+      const [allowance] = await getAllowance(userAccount.address, tokenAddress);
       return allowance;
     }
   );
@@ -159,7 +157,6 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
   const { data: zeroPrice } = useSWR<BigNumber>(`${target}/price/zero`, async () => {
     const periphery = await getContract("Periphery");
     const adapter = await getAdapter(target);
-    invariant(adapter !== null, `No adapter found for ${target}.`);
     const underlying = await adapter.underlying();
     const price = await periphery.price(underlying, series.zero);
 
@@ -177,7 +174,8 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
   const track = useTransactionsStore((state) => state.track);
   const handleApprove = async () => {
     toggleIsApprovalPending();
-    const targetContract = await getContract(target, true);
+    const targetAddress = await getTokenAddress(target);
+    const targetContract = await getContractByAddressAndAbi(targetAddress, "Token", true);
     const peripheryContract = await getContract("Periphery", true);
     track(
       () => targetContract.approve(peripheryContract.address, ethers.constants.MaxUint256),
@@ -193,11 +191,7 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
   const handleBuyingZeros = async () => {
     toggleIsPurchasePending();
     const peripheryContract = await getContract("Periphery", true);
-
     const adapter = await getAdapter(target);
-
-    // FIXME: Handle not finding an Adapter for `target` properly.
-    invariant(adapter !== null, `No adapter found for ${target}.`);
 
     track(
       () =>
@@ -219,12 +213,7 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
   const handleBuyingClaims = async () => {
     toggleIsPurchasePending();
     const peripheryContract = await getContract("Periphery", true);
-
     const adapter = await getAdapter(target);
-
-    // FIXME: Handle not finding an Adapter for `target` properly.
-    invariant(adapter !== null, `No adapter found for ${target}.`);
-
     track(
       () =>
         peripheryContract.swapTargetForClaims(
