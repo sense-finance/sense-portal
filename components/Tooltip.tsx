@@ -1,7 +1,12 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
 import * as RadixTooltip from "@radix-ui/react-tooltip";
-import { slideDownAndFade, slideLeftAndFade, slideRightAndFade, slideUpAndFade } from "../lib/keyframes";
+import {
+  slideDownAndFade,
+  slideLeftAndFade,
+  slideRightAndFade,
+  slideUpAndFade,
+} from "@/lib/animation/keyframes";
 
 type RootAndContentProps = RadixTooltip.TooltipProps & RadixTooltip.TooltipContentProps;
 

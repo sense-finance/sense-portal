@@ -15,7 +15,7 @@ import { useInactiveListener } from "@/lib/hooks";
 import { formatAddress } from "@/lib/utils";
 import { chainIdToNetworkName, getNetwork } from "@/lib/network";
 import useTransactionStore from "@/stores/transactions";
-import { fadeIn, slideUp } from "@/lib/keyframes";
+import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 import AccountBox from "./AccountBox";
 // import TransactionBox from "./TransactionBox";
 import Jazzicon from "../Jazzicon";

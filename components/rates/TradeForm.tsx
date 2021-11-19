@@ -17,7 +17,7 @@ import { getAllowance, getBalance, getImpreciseImpliedRate } from "@/lib/api/cha
 import { SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { useSwapRate, useActiveSeries } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
-import useBigNumberInput from "@/lib/hooks/useBigNumberInput";
+import { useBigNumberInput } from "@/lib/hooks";
 import { getAdapter, getContract, getTokenAddress, getContractByAddressAndAbi } from "@/lib/contracts";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { useRouter } from "next/router";

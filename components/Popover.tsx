@@ -2,7 +2,12 @@
 import * as React from "react";
 import * as RadixPopover from "@radix-ui/react-popover";
 import { Close } from "theme-ui";
-import { slideDownAndFade, slideLeftAndFade, slideRightAndFade, slideUpAndFade } from "../lib/keyframes";
+import {
+  slideDownAndFade,
+  slideLeftAndFade,
+  slideRightAndFade,
+  slideUpAndFade,
+} from "@/lib/animation/keyframes";
 
 interface PopoverProps extends RadixPopover.PopoverProps {
   content: React.ReactNode;

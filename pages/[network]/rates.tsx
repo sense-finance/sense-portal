@@ -20,7 +20,7 @@ import { Stack } from "raam";
 import useSWR from "swr";
 
 import cache from "@/lib/api/cache";
-import { fadeIn } from "@/lib/keyframes";
+import { fadeIn } from "@/lib/animation/keyframes";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import { getNetwork } from "@/lib/network";
 import Icon from "@/components/Icon";
@@ -31,7 +31,7 @@ import useUiStore from "@/stores/ui";
 import Tooltip from "@/components/Tooltip";
 import KeyboardKey from "@/components/KeyboardKey";
 import { SupportedNetworks } from "@/lib/constants";
-import { useWalletBalances } from "@/lib/hooks/chainQueries";
+import { useWalletBalances } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 
 export default function Rates({ overview }: InferGetStaticPropsType<typeof getStaticProps>): JSX.Element {

@@ -6,7 +6,7 @@ import Link from "next/link";
 
 import PrimaryLayout from "@/components/Layouts/Primary";
 import { PositionCard } from "@/components/portfolio/PositionCard";
-import { usePositions } from "@/lib/hooks/chainQueries";
+import { usePositions } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { getNetwork } from "@/lib/network";
 import Icon from "@/components/Icon";
