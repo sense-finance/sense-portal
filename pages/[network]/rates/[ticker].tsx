@@ -306,11 +306,11 @@ export default function Asset(): JSX.Element | null {
               {isWalletConnected ? (
                 <>
                   {isPositionsPending && (
-                    <Grid columns={[1, 2, 2, 4]} sx={{ gap: "5rem" }}>
+                    <Flex sx={{ flexWrap: "wrap", gap: "5rem" }}>
                       {[...new Array(4)].map((_, i) => (
-                        <Skeleton key={i} width="100%" height="44rem" />
+                        <Skeleton key={i} width="100%" height="44rem" sx={{ minWidth: "25rem" }} />
                       ))}
-                    </Grid>
+                    </Flex>
                   )}
                   {positions.length === 0 && !isPositionsPending ? (
                     <div>You have no positions</div>
@@ -320,8 +320,8 @@ export default function Asset(): JSX.Element | null {
                         <PositionCard
                           position={p}
                           key={`${p.target}-${p.kind}-${p.maturity}`}
-                          sx={{ flexGrow: 1, maxWidth: "35rem" }}
-                        ></PositionCard>
+                          sx={{ flex: "0 0 auto" }}
+                        />
                       ))}
                     </Flex>
                   )}
