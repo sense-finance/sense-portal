@@ -108,11 +108,11 @@ export default function AccountSelect(props): JSX.Element {
       onClick={() => {
         if (account && account.name === name) {
           setChangeWallet(false);
-          return;
+        } else {
+          activate(connector).then(() => {
+            setChangeWallet(false);
+          });
         }
-        activate(connector).then(() => {
-          setChangeWallet(false);
-        });
       }}
     >
       <Icon name={name} size={4} />
@@ -193,10 +193,6 @@ export default function AccountSelect(props): JSX.Element {
                 change={() => setChangeWallet(true)}
                 sx={{ mb: 3 }}
               />
-              {/* <VotingWeight
-                sx={{ borderBottom: "0.1rem solid secondaryMuted", py: 1 }}
-              /> */}
-              {/* {txs?.length > 0 && <TransactionBox txs={txs} />} */}
               <Button
                 onClick={close}
                 sx={{
