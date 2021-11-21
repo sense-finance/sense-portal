@@ -67,7 +67,7 @@ function PositionCardLayout({
   const isMatured = now.unix() >= maturity.unix();
 
   return (
-    <Box sx={{ minWidth: "26.8rem" }} {...props}>
+    <Flex sx={{ flexDirection: "column", minWidth: "26.8rem" }} {...props}>
       {isMatured ? (
         <Flex sx={{ backgroundColor: "green", ...maturityIndicatorStyles }}>
           <Image sx={{ mr: 1 }} src="/images/icons/tada.svg" />
@@ -85,6 +85,7 @@ function PositionCardLayout({
       )}
       <Flex
         sx={{
+          flex: 1,
           flexDirection: "column",
           py: 4,
           px: 3,
@@ -108,7 +109,7 @@ function PositionCardLayout({
 
         {children}
       </Flex>
-    </Box>
+    </Flex>
   );
 }
 
@@ -179,7 +180,9 @@ export function ZeroCard({ zero, ...props }: PropsWithChildren<ZeroCardProps>): 
 
       <Flex
         sx={{
-          pt: 4,
+          flex: 1,
+          alignItems: "flex-end",
+          pt: 5,
           justifyContent: "center",
         }}
       >
@@ -251,6 +254,7 @@ export function ClaimCard({ claim, ...props }: PropsWithChildren<ClaimCardProps>
 
       <Flex
         sx={{
+          mt: 5,
           p: 2,
           justifyContent: "space-between",
           alignItems: "center",
@@ -259,11 +263,11 @@ export function ClaimCard({ claim, ...props }: PropsWithChildren<ClaimCardProps>
         }}
       >
         <Text sx={{ fontWeight: "body" }}>Accrued Yield</Text>
-        <Text sx={{ fontSize: 3, fontWeight: "bold" }}>{accruedYield?.toFixed(3)}</Text>
+        <Text sx={{ fontSize: 2, fontWeight: "bold" }}>${accruedYield?.toFormat(2)}</Text>
       </Flex>
       <Flex
         sx={{
-          pt: 4,
+          pt: 5,
           justifyContent: "center",
         }}
       >
