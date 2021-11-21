@@ -154,7 +154,7 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
     target,
     series,
   });
-  const { data: zeroPrice } = useSWR<BigNumber>(`${target}/price/zero`, async () => {
+  const { data: zeroPrice } = useSWR<BigNumber>(series ? `${target}/zero-price` : null, async () => {
     const periphery = await getContract("Periphery");
     const adapter = await getAdapter(target);
     const underlying = await adapter.underlying();
