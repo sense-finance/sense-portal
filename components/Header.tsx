@@ -105,9 +105,11 @@ export default function Header(props): JSX.Element {
               <Link href={`/${network}/rates`}>
                 <Text sx={linkStyles}>Rates</Text>
               </Link>
-              <Link href={`/${network}/pool`}>
-                <Text sx={linkStyles}>Pool</Text>
-              </Link>
+              {process.env.NEXT_PUBLIC_FEAT_POOL && (
+                <Link href={`/${network}/pool`}>
+                  <Text sx={linkStyles}>Pool</Text>
+                </Link>
+              )}
               <Link href={`/${network}/portfolio`}>
                 <Text sx={linkStyles}>Portfolio</Text>
               </Link>
@@ -202,9 +204,11 @@ const MobileMenu = ({ hide, router }) => {
         <Link href={{ pathname: `/${network}/rates` }}>
           <NavLink>Rates</NavLink>
         </Link>
-        <Link href={{ pathname: `/${network}/pool` }}>
-          <NavLink>Pool</NavLink>
-        </Link>
+        {process.env.FEAT_POOL === "true" && (
+          <Link href={{ pathname: `/${network}/pool` }}>
+            <NavLink>Pool</NavLink>
+          </Link>
+        )}
         <Link href={{ pathname: `/${network}/portfolio` }}>
           <NavLink>Portfolio</NavLink>
         </Link>
