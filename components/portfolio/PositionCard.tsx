@@ -218,7 +218,7 @@ export function ClaimCard({ claim, ...props }: PropsWithChildren<ClaimCardProps>
 
   const { data: accruedYield } = useSWR(
     `${claim.address}/accruedYield`,
-    () => chainApi.getAccruedYield(claim.address),
+    () => chainApi.getAccruedYield(claim),
     {
       refreshInterval: ONE_MINUTE_MS,
     }
@@ -253,16 +253,18 @@ export function ClaimCard({ claim, ...props }: PropsWithChildren<ClaimCardProps>
 
       <Flex
         sx={{
+          mx: "-0.8rem",
           mt: 5,
           p: 2,
           justifyContent: "space-between",
           alignItems: "center",
           backgroundColor: lighten("green", 0.4),
           borderRadius: "small",
+          fontSize: "1",
         }}
       >
         <Text sx={{ fontWeight: "body" }}>Accrued Yield</Text>
-        <Text sx={{ fontSize: 2, fontWeight: "bold" }}>${accruedYield?.toFormat(2)}</Text>
+        <Text sx={{ fontWeight: "bold" }}>{`${accruedYield?.toFixed(2)} ${claim.underlying}`}</Text>
       </Flex>
       <Flex
         sx={{
