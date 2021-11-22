@@ -1,5 +1,6 @@
 /** @jsxImportSource theme-ui */
-import { Box, Text, Button, Flex, Heading, Card, Grid, Switch, Label, Image } from "theme-ui";
+import { Box, Text, Button, Flex, Heading, Card, Grid, Switch, Label } from "theme-ui";
+import Image from "next/image";
 import Head from "next/head";
 
 import { fadeIn } from "@/lib/animation/keyframes";
