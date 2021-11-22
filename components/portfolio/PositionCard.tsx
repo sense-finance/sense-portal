@@ -25,6 +25,7 @@ interface PositionCardProps {
 }
 
 interface ZeroCardProps {
+  showBuy?: boolean;
   zero: Zero;
 }
 
@@ -145,7 +146,7 @@ function ManageDropdown({ children }): JSX.Element {
 
 const menuItemStyles = { cursor: "pointer", py: 2, px: 3 };
 
-export function ZeroCard({ zero, ...props }: PropsWithChildren<ZeroCardProps>): JSX.Element {
+export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<ZeroCardProps>): JSX.Element {
   const now = dayjs();
   const isMatured = now.unix() >= zero.maturity.unix();
   const tokenIconElement = (
@@ -182,6 +183,14 @@ export function ZeroCard({ zero, ...props }: PropsWithChildren<ZeroCardProps>): 
         }}
       >
         <ManageDropdown>
+          {!isMatured && showBuy && (
+            <Link href={`/${getNetwork()}/rates/${zero.target}`}>
+              {/* eslint-disable-next-line @typescript-eslint/no-empty-function */}
+              <MenuItem onSelect={() => {}} sx={menuItemStyles}>
+                Buy
+              </MenuItem>
+            </Link>
+          )}
           <MenuItem onSelect={() => setDialogAction("sell")} sx={menuItemStyles}>
             Sell
           </MenuItem>
@@ -291,10 +300,10 @@ export function ClaimCard({
   );
 }
 
-export function PositionCard({ position, showBuy = true, ...props }: PositionCardProps): JSX.Element {
+export function PositionCard({ position, ...props }: PositionCardProps): JSX.Element {
   return position.kind === "zero" ? (
     <ZeroCard zero={position} {...props} />
   ) : (
-    <ClaimCard claim={position} showBuy={showBuy} {...props} />
+    <ClaimCard claim={position} {...props} />
   );
 }
