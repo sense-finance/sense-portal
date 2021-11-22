@@ -157,8 +157,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   );
 
   const selectedSeries = activeSeries[selectedSeriesIndex];
-  const formattedMaturity =
-    maturity && selectedSeries && formatDate(ethersToBn(selectedSeries.maturity).toNumber());
+  const formattedMaturity = selectedSeries && formatDate(ethersToBn(selectedSeries.maturity).toNumber());
 
   const wantsClaims = tradeType === "long";
   const { swapRate } = useSwapRate({
