@@ -9,14 +9,10 @@ import { Position } from "@/types/token";
 import Account from "@/types/account";
 import { getContractByAddressAndAbi } from "@/lib/contracts";
 import { SWRResponse } from "@/types/utils";
-import { SENSE_FIXED_PRECISION } from "@/lib/constants";
+import { SENSE_FIXED_PRECISION, TEN_SECONDS_MS, ONE_DAY_MS, TICKER_REFRESH_RATE_MS } from "@/lib/constants";
 import globalLog from "@/lib/logger";
 
 const log = globalLog.getLogger("chainQueries.ts");
-
-const TEN_SECONDS_IN_MS = 10 * 1000;
-const ONE_DAY_IN_MS = 60 * 60 * 24 * 1000;
-const TICKER_REFRESH_RATE_MS = 5000;
 
 interface WalletBalanceResponse extends SWRResponse<{ [token: string]: BigNumber }> {
   balances: { [token: string]: BigNumber } | undefined;
@@ -106,7 +102,7 @@ export function useSwapRate({ target, asset, series }: SwapRateParams): SwapRate
       if (!series) return new BigNumber(0);
       return chainApi.getSwapRate(series, target, asset);
     },
-    { refreshInterval: TEN_SECONDS_IN_MS }
+    { refreshInterval: TEN_SECONDS_MS }
   );
   const swapRate = response.data;
 
@@ -128,7 +124,7 @@ interface ActiveSeriesResponse extends SWRResponse<SeriesInitialized[]> {
 export function useActiveSeries(target?: string): ActiveSeriesResponse {
   const key = target ? `${target}/series` : `series`;
   const response = useSWR<SeriesInitialized[]>(key, () => chainApi.getSeries(target), {
-    refreshInterval: ONE_DAY_IN_MS,
+    refreshInterval: ONE_DAY_MS,
   });
 
   if (response.error) log.error(response.error);

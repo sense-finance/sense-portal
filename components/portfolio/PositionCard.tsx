@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { PropsWithChildren, useState } from "react";
-import { Box, Flex, Text, ThemeUIStyleObject, Image } from "theme-ui";
+import { Flex, Text, ThemeUIStyleObject, Image } from "theme-ui";
 import { Menu, MenuList, MenuButton, MenuItem } from "@reach/menu-button";
 import useSWR from "swr";
 import { lighten } from "@theme-ui/color";
@@ -12,9 +12,8 @@ import CollectClaimDialog from "@/components/portfolio/CollectClaimDialog";
 import { Zero, Claim, Position } from "@/types/token";
 import { dayjs } from "@/lib/dayjs";
 import { getTargetUnderlying, getTickerMetadata, timeTil } from "@/lib/utils";
+import { ONE_MINUTE_MS } from "@/lib/constants";
 import { chainApi } from "@/lib/api";
-
-const ONE_MINUTE_MS = 60 * 1000;
 
 interface PositionCardLayoutProps {
   title: string;
