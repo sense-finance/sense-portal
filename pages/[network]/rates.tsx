@@ -242,7 +242,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                   <MenuItem
                     sx={{ variant: "popover.item.primary" }}
                     onSelect={() => {
-                      router.push(`/${router.query.network}/rates/${row.values.symbol}?action=long`);
+                      router.push(`/${getNetwork()}/rates/${row.values.symbol}?action=long`);
                     }}
                   >
                     <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
@@ -252,7 +252,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                   <MenuItem
                     sx={{ variant: "popover.item.primary" }}
                     onSelect={() => {
-                      router.push(`/${router.query.network}/rates/${row.values.symbol}?action=short`);
+                      router.push(`/${getNetwork()}/rates/${row.values.symbol}?action=short`);
                     }}
                   >
                     <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
