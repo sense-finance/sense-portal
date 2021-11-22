@@ -299,11 +299,8 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
           left: 0,
           right: 0,
           zIndex: 0,
-          height: ["50.0rem", "50.0rem", "50.0rem", "50.0rem", "60.0rem"], // 52.8rem
+          height: ["50.0rem", "50.0rem", "50.0rem", "50.0rem", "60.0rem"],
           position: "absolute",
-          ".rates-hero": {
-            // borderRadius: "roundish",
-          },
         }}
       >
         <Image
@@ -333,11 +330,6 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
             position: "relative",
           }}
         >
-          {/* <Icon
-            name="telescope"
-            sx={{ mr: 3, position: "absolute", top: 16, left: 16, width: "2.4rem", height: "auto" }}
-          /> */}
-
           <Box sx={{ width: "100%", textAlign: "center", mt: 5, mb: [3, 5] }}>
             <Heading
               as="h1"

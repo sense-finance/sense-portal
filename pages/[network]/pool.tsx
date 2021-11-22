@@ -6,7 +6,7 @@ import Head from "next/head";
 import { fadeIn } from "@/lib/animation/keyframes";
 import PrimaryLayout from "@/components/Layouts/Primary";
 
-export default function Dashboard(): React.ReactNode {
+export default function Pool(): React.ReactNode {
   return (
     <PrimaryLayout showFooter={false} showHeader={false}>
       <Head>
@@ -18,20 +18,11 @@ export default function Dashboard(): React.ReactNode {
           left: 0,
           right: 0,
           zIndex: 0,
-          height: ["50.0rem", "50.0rem", "50.0rem", "50.0rem", "60.0rem"], // 52.8rem
+          height: ["50.0rem", "50.0rem", "50.0rem", "50.0rem", "60.0rem"],
           position: "absolute",
-          ".rates-hero": {
-            // borderRadius: "roundish",
-          },
         }}
       >
-        <Image
-          src="/images/hero-gradient-3.png"
-          layout="fill"
-          loading="eager"
-          className="rates-hero"
-          quality={50}
-        />
+        <Image src="/images/hero-gradient-3.png" layout="fill" loading="eager" quality={50} />
       </div>
 
       <Flex sx={{ my: 8, mt: [3, 8], pt: 5, zIndex: 1, justifyContent: "center" }}>
@@ -52,11 +43,6 @@ export default function Dashboard(): React.ReactNode {
             position: "relative",
           }}
         >
-          {/* <Icon
-            name="telescope"
-            sx={{ mr: 3, position: "absolute", top: 16, left: 16, width: "2.4rem", height: "auto" }}
-          /> */}
-
           <Box sx={{ width: "100%", textAlign: "center", mt: 5, mb: [3, 5] }}>
             <Heading
               as="h1"
