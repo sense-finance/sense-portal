@@ -184,7 +184,9 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
       >
         <ManageDropdown>
           {!isMatured && showBuy && (
-            <Link href={`/${getNetwork()}/rates/${zero.target}`}>
+            <Link
+              href={`/${getNetwork()}/rates/${zero.target}?action=short&maturity=${zero.maturity.unix()}`}
+            >
               {/* eslint-disable-next-line @typescript-eslint/no-empty-function */}
               <MenuItem onSelect={() => {}} sx={menuItemStyles}>
                 Buy
@@ -262,7 +264,9 @@ export function ClaimCard({
       >
         <ManageDropdown>
           {!isMatured && showBuy && (
-            <Link href={`/${getNetwork()}/rates/${claim.target}`}>
+            <Link
+              href={`/${getNetwork()}/rates/${claim.target}?action=long&maturity=${claim.maturity.unix()}`}
+            >
               {/* eslint-disable-next-line @typescript-eslint/no-empty-function */}
               <MenuItem onSelect={() => {}} sx={menuItemStyles}>
                 Buy
