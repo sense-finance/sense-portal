@@ -28,7 +28,7 @@ import { getNetwork } from "@/lib/network";
 import Icon from "@/components/Icon";
 import { getSymbolOverview } from "@/lib/api/db";
 import { chainApi } from "@/lib/api";
-import { getTickerMetadata } from "@/lib/utils";
+import { getTickerMetadata, doNothing } from "@/lib/utils";
 import useUiStore from "@/stores/ui";
 import Tooltip from "@/components/Tooltip";
 import KeyboardKey from "@/components/KeyboardKey";
@@ -229,36 +229,27 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                 onClick={(e) => e.stopPropagation()}
               >
                 <MenuItems>
-                  <MenuItem
-                    sx={{ variant: "popover.item.primary" }}
-                    onSelect={() => {
-                      router.push(`/${getNetwork()}/rates/${row.values.symbol}?action=fix`);
-                    }}
-                  >
-                    <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-                      Earn fixed <Icon size="0.8rem" name="chevronRight" />
-                    </Flex>
-                  </MenuItem>
-                  <MenuItem
-                    sx={{ variant: "popover.item.primary" }}
-                    onSelect={() => {
-                      router.push(`/${getNetwork()}/rates/${row.values.symbol}?action=long`);
-                    }}
-                  >
-                    <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-                      Go Long <Icon size="0.8rem" name="chevronRight" />
-                    </Flex>
-                  </MenuItem>
-                  <MenuItem
-                    sx={{ variant: "popover.item.primary" }}
-                    onSelect={() => {
-                      router.push(`/${getNetwork()}/rates/${row.values.symbol}?action=short`);
-                    }}
-                  >
-                    <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-                      Go Short <Icon size="0.8rem" name="chevronRight" />
-                    </Flex>
-                  </MenuItem>
+                  <Link href={`/${getNetwork()}/rates/${row.values.symbol}?action=fix`}>
+                    <MenuItem sx={{ variant: "popover.item.primary" }} onSelect={doNothing}>
+                      <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
+                        Earn fixed <Icon size="0.8rem" name="chevronRight" />
+                      </Flex>
+                    </MenuItem>
+                  </Link>
+                  <Link href={`/${getNetwork()}/rates/${row.values.symbol}?action=long`}>
+                    <MenuItem sx={{ variant: "popover.item.primary" }} onSelect={doNothing}>
+                      <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
+                        Go Long <Icon size="0.8rem" name="chevronRight" />
+                      </Flex>
+                    </MenuItem>
+                  </Link>
+                  <Link href={`/${getNetwork()}/rates/${row.values.symbol}?action=short`}>
+                    <MenuItem sx={{ variant: "popover.item.primary" }} onSelect={doNothing}>
+                      <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
+                        Go Short <Icon size="0.8rem" name="chevronRight" />
+                      </Flex>
+                    </MenuItem>
+                  </Link>
                 </MenuItems>
               </MenuPopover>
             </Menu>
