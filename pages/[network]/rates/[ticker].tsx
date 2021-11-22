@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
-import { Box, Flex, Heading, Text, Button, Grid, Link as InternalLink } from "theme-ui";
+import { Box, Flex, Heading, Text, Button, Link as InternalLink } from "theme-ui";
 import Skeleton from "react-loading-skeleton";
 import Head from "next/head";
 import dayjs from "dayjs";
@@ -319,6 +319,7 @@ export default function Asset(): JSX.Element | null {
                       {positions.map((p) => (
                         <PositionCard
                           position={p}
+                          showBuy={false}
                           key={`${p.target}-${p.kind}-${p.maturity}`}
                           sx={{ flex: "0 0 auto" }}
                         />

@@ -2,6 +2,7 @@
 import { PropsWithChildren, useState } from "react";
 import { Box, Flex, Text, ThemeUIStyleObject, Image } from "theme-ui";
 import { Menu, MenuList, MenuButton, MenuItem } from "@reach/menu-button";
+import Link from "next/link";
 
 import TokenIcon from "@/components/portfolio/TokenIcon";
 import ZeroDialog from "@/components/portfolio/ZeroDialog";
@@ -9,6 +10,7 @@ import SellClaimDialog from "@/components/portfolio/SellClaimDialog";
 import CollectClaimDialog from "@/components/portfolio/CollectClaimDialog";
 import { Zero, Claim, Position } from "@/types/token";
 import { dayjs } from "@/lib/dayjs";
+import { getNetwork } from "@/lib/network";
 import { getTargetUnderlying, getTickerMetadata, timeTil } from "@/lib/utils";
 
 interface PositionCardLayoutProps {
@@ -18,6 +20,7 @@ interface PositionCardLayoutProps {
 
 interface PositionCardProps {
   position: Position;
+  showBuy?: boolean;
   sx?: ThemeUIStyleObject;
 }
 
@@ -26,6 +29,7 @@ interface ZeroCardProps {
 }
 
 interface ClaimCardProps {
+  showBuy?: boolean;
   claim: Claim;
 }
 
@@ -131,8 +135,6 @@ function ManageDropdown({ children }): JSX.Element {
           color: "primary",
           boxShadow: "lightPrimary",
           mt: 1,
-          py: 2,
-          px: 3,
         }}
       >
         {children}
@@ -140,6 +142,8 @@ function ManageDropdown({ children }): JSX.Element {
     </Menu>
   );
 }
+
+const menuItemStyles = { cursor: "pointer", py: 2, px: 3 };
 
 export function ZeroCard({ zero, ...props }: PropsWithChildren<ZeroCardProps>): JSX.Element {
   const now = dayjs();
@@ -178,11 +182,11 @@ export function ZeroCard({ zero, ...props }: PropsWithChildren<ZeroCardProps>): 
         }}
       >
         <ManageDropdown>
-          <MenuItem onSelect={() => setDialogAction("sell")} sx={{ cursor: "pointer" }}>
+          <MenuItem onSelect={() => setDialogAction("sell")} sx={menuItemStyles}>
             Sell
           </MenuItem>
           {isMatured && (
-            <MenuItem onSelect={() => setDialogAction("redeem")} sx={{ cursor: "pointer" }}>
+            <MenuItem onSelect={() => setDialogAction("redeem")} sx={menuItemStyles}>
               Redeem
             </MenuItem>
           )}
@@ -205,7 +209,11 @@ export function ZeroCard({ zero, ...props }: PropsWithChildren<ZeroCardProps>): 
   );
 }
 
-export function ClaimCard({ claim, ...props }: PropsWithChildren<ClaimCardProps>): JSX.Element {
+export function ClaimCard({
+  claim,
+  showBuy = true,
+  ...props
+}: PropsWithChildren<ClaimCardProps>): JSX.Element {
   const [dialogAction, setDialogAction] = useState<"sell" | "collect" | undefined>(undefined);
 
   function handleDismissDialog() {
@@ -242,10 +250,18 @@ export function ClaimCard({ claim, ...props }: PropsWithChildren<ClaimCardProps>
         }}
       >
         <ManageDropdown>
-          <MenuItem onSelect={() => setDialogAction("sell")} sx={{ cursor: "pointer" }}>
+          <MenuItem onSelect={() => setDialogAction("sell")} sx={menuItemStyles}>
             Sell
           </MenuItem>
-          <MenuItem onSelect={() => setDialogAction("collect")} sx={{ cursor: "pointer" }}>
+          {showBuy && (
+            <Link href={`/${getNetwork()}/rates/${claim.target}`}>
+              {/* eslint-disable-next-line @typescript-eslint/no-empty-function */}
+              <MenuItem onSelect={() => {}} sx={menuItemStyles}>
+                Buy
+              </MenuItem>
+            </Link>
+          )}
+          <MenuItem onSelect={() => setDialogAction("collect")} sx={menuItemStyles}>
             Collect
           </MenuItem>
         </ManageDropdown>
@@ -271,10 +287,10 @@ export function ClaimCard({ claim, ...props }: PropsWithChildren<ClaimCardProps>
   );
 }
 
-export function PositionCard({ position, ...props }: PositionCardProps): JSX.Element {
+export function PositionCard({ position, showBuy = true, ...props }: PositionCardProps): JSX.Element {
   return position.kind === "zero" ? (
     <ZeroCard zero={position} {...props} />
   ) : (
-    <ClaimCard claim={position} {...props} />
+    <ClaimCard claim={position} showBuy={showBuy} {...props} />
   );
 }
