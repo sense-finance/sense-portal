@@ -215,6 +215,8 @@ export function ClaimCard({
   ...props
 }: PropsWithChildren<ClaimCardProps>): JSX.Element {
   const [dialogAction, setDialogAction] = useState<"sell" | "collect" | undefined>(undefined);
+  const now = dayjs();
+  const isMatured = now.unix() >= claim.maturity.unix();
 
   function handleDismissDialog() {
     setDialogAction(undefined);
@@ -250,16 +252,18 @@ export function ClaimCard({
         }}
       >
         <ManageDropdown>
-          <MenuItem onSelect={() => setDialogAction("sell")} sx={menuItemStyles}>
-            Sell
-          </MenuItem>
-          {showBuy && (
+          {!isMatured && showBuy && (
             <Link href={`/${getNetwork()}/rates/${claim.target}`}>
               {/* eslint-disable-next-line @typescript-eslint/no-empty-function */}
               <MenuItem onSelect={() => {}} sx={menuItemStyles}>
                 Buy
               </MenuItem>
             </Link>
+          )}
+          {!isMatured && (
+            <MenuItem onSelect={() => setDialogAction("sell")} sx={menuItemStyles}>
+              Sell
+            </MenuItem>
           )}
           <MenuItem onSelect={() => setDialogAction("collect")} sx={menuItemStyles}>
             Collect
