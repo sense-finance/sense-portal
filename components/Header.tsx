@@ -23,6 +23,20 @@ import AccountSelect from "./header/AccountSelect";
 import { SupportedNetworks } from "../lib/constants";
 // import { ColorModes, SupportedNetworks } from "../lib/constants";
 
+const linkStyles = {
+  mt: "0.1rem",
+  mr: 2,
+  cursor: "pointer",
+  px: 3,
+  py: 2,
+  borderRadius: "medium",
+  transition: "background-color 0.2s ease",
+  fontFamily: "TT Hoves",
+  "&:hover": {
+    backgroundColor: "muted",
+  },
+};
+
 export default function Header(props): JSX.Element {
   const router = useRouter();
   const network = router?.query?.network ?? SupportedNetworks.ETH_MAINNET;
@@ -89,61 +103,18 @@ export default function Header(props): JSX.Element {
           ) : (
             <Flex sx={{ justifyContent: "flex-end" }}>
               <Link href={`/${network}/rates`}>
-                <Text
-                  sx={{
-                    mt: "0.1rem",
-                    mr: 2,
-                    cursor: "pointer",
-                    px: 3,
-                    py: 2,
-                    borderRadius: "medium",
-                    transition: "background-color 0.2s ease",
-                    fontFamily: "TT Hoves",
-                    "&:hover": {
-                      backgroundColor: "muted",
-                    },
-                  }}
-                >
-                  Rates
-                </Text>
+                <Text sx={linkStyles}>Rates</Text>
               </Link>
+              {process.env.NEXT_PUBLIC_FEAT_POOL && (
+                <Link href={`/${network}/pool`}>
+                  <Text sx={linkStyles}>Pool</Text>
+                </Link>
+              )}
               <Link href={`/${network}/portfolio`}>
-                <Text
-                  sx={{
-                    mt: "0.1rem",
-                    mr: 2,
-                    cursor: "pointer",
-                    px: 3,
-                    py: 2,
-                    borderRadius: "medium",
-                    transition: "background-color 0.2s ease",
-                    fontFamily: "TT Hoves",
-                    "&:hover": {
-                      backgroundColor: "muted",
-                    },
-                  }}
-                >
-                  Portfolio
-                </Text>
+                <Text sx={linkStyles}>Portfolio</Text>
               </Link>
               <Link href="/faq">
-                <Text
-                  sx={{
-                    mt: "0.1rem",
-                    mr: 2,
-                    cursor: "pointer",
-                    px: 3,
-                    py: 2,
-                    borderRadius: "medium",
-                    transition: "background-color 0.2s ease",
-                    fontFamily: "TT Hoves",
-                    "&:hover": {
-                      backgroundColor: "muted",
-                    },
-                  }}
-                >
-                  FAQ
-                </Text>
+                <Text sx={linkStyles}>FAQ</Text>
               </Link>
               <ExternalLink
                 href="https://sensefinance.notion.site/Sense-is-Hiring-46803aea92234788b8a4621fa3b46ac2"
@@ -157,18 +128,9 @@ export default function Header(props): JSX.Element {
               >
                 <Text
                   sx={{
-                    ml: 2,
-                    cursor: "pointer",
+                    ...linkStyles,
                     display: "flex",
                     alignItems: "center",
-                    px: 3,
-                    py: 2,
-                    borderRadius: "medium",
-                    transition: "background-color 0.2s ease",
-                    fontFamily: "heading",
-                    "&:hover": {
-                      backgroundColor: "muted",
-                    },
                   }}
                 >
                   We&apos;re hiring
@@ -187,18 +149,9 @@ export default function Header(props): JSX.Element {
               >
                 <Text
                   sx={{
-                    ml: 2,
-                    cursor: "pointer",
+                    ...linkStyles,
                     display: "flex",
                     alignItems: "center",
-                    px: 3,
-                    py: 2,
-                    borderRadius: "medium",
-                    transition: "background-color 0.2s ease",
-                    fontFamily: "heading",
-                    "&:hover": {
-                      backgroundColor: "muted",
-                    },
                   }}
                 >
                   API Docs
@@ -248,11 +201,16 @@ const MobileMenu = ({ hide, router }) => {
         <Link href={{ pathname: "/faq" }}>
           <NavLink>FAQ</NavLink>
         </Link>
-        <Link href={{ pathname: `/${network}/portfolio` }}>
-          <NavLink>Portfolio</NavLink>
-        </Link>
         <Link href={{ pathname: `/${network}/rates` }}>
           <NavLink>Rates</NavLink>
+        </Link>
+        {process.env.FEAT_POOL === "true" && (
+          <Link href={{ pathname: `/${network}/pool` }}>
+            <NavLink>Pool</NavLink>
+          </Link>
+        )}
+        <Link href={{ pathname: `/${network}/portfolio` }}>
+          <NavLink>Portfolio</NavLink>
         </Link>
         <Divider sx={{ width: "100%" }} />
         <NavLink

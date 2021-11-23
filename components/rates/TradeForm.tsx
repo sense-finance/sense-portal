@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import * as React from "react";
+import { useEffect, useReducer, useState, ReactElement } from "react";
 import useSWR from "swr";
 import { Box, Flex, Spinner, ThemeUIStyleObject } from "theme-ui";
 import { dayjs } from "@/lib/dayjs";
@@ -20,18 +20,24 @@ import useTransactionsStore from "@/stores/transactions";
 import { useBigNumberInput } from "@/lib/hooks";
 import { getAdapter, getContract, getTokenAddress, getContractByAddressAndAbi } from "@/lib/contracts";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
-import { useRouter } from "next/router";
 
-type TradeType = "long" | "short" | "fix";
+import globalLog from "@/lib/logger";
+const log = globalLog.getLogger("TradeForm.tsx");
+
+export type TradeType = "long" | "short" | "fix";
+
+export function isValidTradeType(action: string) {
+  return ["long", "short", "fix"].includes(action);
+}
 
 const minAccepted = 0;
 
 const getFormCopy = (
   type: TradeType,
   target: string,
-  impliedRate: React.ReactElement,
-  date: React.ReactElement
-): React.ReactElement => {
+  impliedRate: ReactElement,
+  date: ReactElement
+): ReactElement => {
   switch (type) {
     case "long":
       return (
@@ -99,22 +105,31 @@ function TradeRadioItem({
 const formatDate = (date: number): string => dayjs.unix(date).format("MMM Do");
 
 type TradeFormProps = {
+  target: string;
+  type: TradeType;
+  maturity?: number;
   sx?: ThemeUIStyleObject;
 };
 
-export default function TradeForm(props: TradeFormProps): JSX.Element {
-  const [isPurchasePending, toggleIsPurchasePending] = React.useReducer((prevPending) => !prevPending, false);
-  const [isApprovalPending, toggleIsApprovalPending] = React.useReducer((prevPending) => !prevPending, false);
-  const [selectedSeries, setSelectedSeries] = React.useState(0);
-  const [tradeType, setTradeType] = React.useState<TradeType>("long");
+export default function TradeForm({ target, maturity, type, ...props }: TradeFormProps): JSX.Element {
+  const [isPurchasePending, toggleIsPurchasePending] = useReducer((prevPending) => !prevPending, false);
+  const [isApprovalPending, toggleIsApprovalPending] = useReducer((prevPending) => !prevPending, false);
+  const { activeSeries } = useActiveSeries(target);
+  const [selectedSeriesIndex, setSelectedSeriesIndex] = useState(0);
+  const [tradeType, setTradeType] = useState<TradeType>(type);
+
+  useEffect(() => {
+    if (!activeSeries || !maturity) return;
+    const seriesIndex = activeSeries.findIndex((s) => s.maturity.toNumber() === maturity);
+    if (seriesIndex !== -1) {
+      setSelectedSeriesIndex(seriesIndex);
+    }
+    // TODO: show some kind of notification if the selected maturity is invalid
+  }, [activeSeries, maturity]);
 
   const [targetAmount, targetAmountStr, onTargetAmountChange, setTargetAmount] = useBigNumberInput(
     new BigNumber(0)
   );
-
-  const router = useRouter();
-  const ticker = router.query.ticker;
-  const target = typeof ticker === "string" ? ticker : "";
   // FIXME: https://linear.app/sense-finance/issue/ENG-84#comment-6536d384
   // const tolerance = "2.00%";
 
@@ -143,22 +158,23 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
       return allowance;
     }
   );
-  const { activeSeries, isPending: isFetchingSeries } = useActiveSeries(target);
-  const series = activeSeries[selectedSeries];
-  const maturity = series && ethersToBn(series.maturity);
-  const formattedMaturity = maturity && formatDate(maturity.toNumber());
+
+  const selectedSeries = activeSeries && activeSeries[selectedSeriesIndex];
+  const formattedMaturity = selectedSeries && formatDate(ethersToBn(selectedSeries.maturity).toNumber());
 
   const wantsClaims = tradeType === "long";
   const { swapRate } = useSwapRate({
     asset: wantsClaims ? "claim" : "zero",
     target,
-    series,
+    series: selectedSeries,
   });
-  const { data: zeroPrice } = useSWR<BigNumber>(`${target}/price/zero`, async () => {
+  const { data: zeroPrice } = useSWR<BigNumber>(selectedSeries ? `${target}/zero-price` : null, async () => {
+    // Shouldn't happen, but keeps typescript happy
+    if (!selectedSeries) return new BigNumber(0);
     const periphery = await getContract("Periphery");
     const adapter = await getAdapter(target);
     const underlying = await adapter.underlying();
-    const price = await periphery.price(underlying, series.zero);
+    const price = await periphery.price(underlying, selectedSeries.zero);
 
     return ethersToBn(price, SENSE_FIXED_PRECISION);
   });
@@ -167,7 +183,7 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
   const formattedYTAmount =
     yieldTokenAmount && !yieldTokenAmount.isZero() ? yieldTokenAmount.toString() : "0.0";
 
-  const handleDateChange = (idx: number) => setSelectedSeries(idx);
+  const handleDateChange = setSelectedSeriesIndex;
   const handleTradeTypeChange = (newType: TradeType) => setTradeType(newType);
   const handleMaxClick = () => setTargetAmount(targetBalance);
 
@@ -182,13 +198,14 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
       `Authorize Sense to spend ${target}.`,
       {
         mined: () => mutate(`${target}/allowance/${userAccount?.address}`),
-        error: (error) => console.log(error),
+        error: (error) => log.error(`Error of approve tx: ${error}`),
         finally: toggleIsApprovalPending,
       }
     );
   };
 
   const handleBuyingZeros = async () => {
+    if (!selectedSeries) return log.error("Cannot buy zeroes: no selected series");
     toggleIsPurchasePending();
     const peripheryContract = await getContract("Periphery", true);
     const adapter = await getAdapter(target);
@@ -197,20 +214,21 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
       () =>
         peripheryContract.swapTargetForZeros(
           adapter.address,
-          bnToEthers(maturity),
+          selectedSeries.maturity,
           bnToEthers(targetAmount, targetDecimals),
           minAccepted
         ),
       `Swap ${targetAmount} ${target} for Zeros.`,
       {
         mined: () => mutate(`${target}/series/positions`),
-        error: (error) => console.log(error),
+        error: (error) => log.error(`Error on buy zero tx: ${error}`),
         finally: toggleIsPurchasePending,
       }
     );
   };
 
   const handleBuyingClaims = async () => {
+    if (!selectedSeries) return log.error("Cannot buy claims: no selected series");
     toggleIsPurchasePending();
     const peripheryContract = await getContract("Periphery", true);
     const adapter = await getAdapter(target);
@@ -218,13 +236,13 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
       () =>
         peripheryContract.swapTargetForClaims(
           adapter.address,
-          bnToEthers(maturity),
+          selectedSeries.maturity,
           bnToEthers(targetAmount, targetDecimals)
         ),
       `Swap ${targetAmount} ${target} for Claims.`,
       {
         mined: () => mutate(`${target}/series/positions`),
-        error: (error) => console.log(error),
+        error: (error) => log.error(`Error on buy claim tx: ${error}`),
         finally: toggleIsPurchasePending,
       }
     );
@@ -240,7 +258,11 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
     </span>
   );
 
-  const impliedRate = zeroPrice && maturity && getImpreciseImpliedRate(zeroPrice, maturity);
+  const impliedRate =
+    zeroPrice &&
+    selectedSeries &&
+    selectedSeries.maturity &&
+    getImpreciseImpliedRate(zeroPrice, ethersToBn(selectedSeries.maturity));
   const impliedRateElement = (
     <span
       sx={{
@@ -326,9 +348,8 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
           <span sx={{ pl: 2 }}>Maturity</span>
         </Flex>
         {[...Array(3).keys()].map((i) => {
-          const series = activeSeries[i];
-
-          const disabled = isFetchingSeries || series === undefined;
+          const series = activeSeries && activeSeries[i];
+          const disabled = series === undefined;
           const date = disabled ? "-" : formatDate(series.maturity.toNumber());
 
           return (
@@ -344,7 +365,7 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
                 border: "0",
                 borderRadius: 0,
                 fontSize: 1,
-                ...(i === selectedSeries
+                ...(i === selectedSeriesIndex
                   ? {
                       backgroundColor: "#D6EBFF",
                       "&:hover": {
@@ -368,7 +389,7 @@ export default function TradeForm(props: TradeFormProps): JSX.Element {
                     }),
               }}
             >
-              {isFetchingSeries ? <Skeleton width={60} /> : date}
+              {!activeSeries ? <Skeleton width={60} /> : date}
             </Button>
           );
         })}

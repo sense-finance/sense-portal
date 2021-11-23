@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
-import { Box, Flex, Heading, Text, Button, Grid, Link as InternalLink } from "theme-ui";
+import { Box, Flex, Heading, Text, Button, Link as InternalLink } from "theme-ui";
 import Skeleton from "react-loading-skeleton";
 import Head from "next/head";
 import dayjs from "dayjs";
@@ -9,6 +9,7 @@ import { useBreakpointIndex } from "@theme-ui/match-media";
 import useSWR from "swr";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import invariant from "tiny-invariant";
 import { stringifyUrl } from "query-string";
 
 import PrimaryLayout from "@/components/Layouts/Primary";
@@ -25,7 +26,7 @@ import { PositionCard } from "@/components/portfolio/PositionCard";
 import Icon from "@/components/Icon";
 import { chainApi } from "@/lib/api";
 import useAccountsStore from "@/stores/accounts";
-import TradeForm from "@/components/rates/TradeForm";
+import TradeForm, { isValidTradeType, TradeType } from "@/components/rates/TradeForm";
 import { URLParam } from "@/types/utils";
 
 const TVChartContainer = dynamic(() => import("@/components/rates/Chart/TVChart"), {
@@ -69,11 +70,18 @@ const useRatesExporter = (ticker: URLParam, network: string) =>
 
 export default function Asset(): JSX.Element | null {
   const router = useRouter();
-  const network = router.query?.network ?? SupportedNetworks.ETH_MAINNET;
+  const query = router.query;
+  const parsedMaturity =
+    query.maturity && typeof query.maturity === "string" && Number.parseInt(query.maturity);
+  const maturity = parsedMaturity && !Number.isNaN(parsedMaturity) ? parsedMaturity : undefined;
+  const tradeType =
+    typeof query.action === "string" && isValidTradeType(query.action) ? (query.action as TradeType) : "long";
+  const network = query.network ?? SupportedNetworks.ETH_MAINNET;
 
   const userAccount = useAccountsStore((state) => state.currentAccount);
-  const ticker = router.query.ticker;
-  const { positions, isPending: isPositionsPending } = usePositions(userAccount, ticker?.toString());
+  invariant(query.ticker && typeof query.ticker === "string", "Asset needs a ticker");
+  const ticker = query.ticker;
+  const { positions } = usePositions(userAccount, ticker?.toString());
   const isWalletConnected = !!userAccount;
 
   const { rate: latestRate } = useRate(ticker?.toString());
@@ -250,6 +258,9 @@ export default function Asset(): JSX.Element | null {
 
           {isSupported && (
             <TradeForm
+              target={ticker}
+              type={tradeType}
+              maturity={maturity}
               sx={{ maxWidth: ["unset", "unset", "unset", "40rem"], ml: [0, 0, 0, "8rem"], mt: [6, 6, 6, 0] }}
             />
           )}
@@ -305,20 +316,20 @@ export default function Asset(): JSX.Element | null {
               {/* FIXME: Geez this is ugly */}
               {isWalletConnected ? (
                 <>
-                  {isPositionsPending && (
+                  {!positions ? (
                     <Flex sx={{ flexWrap: "wrap", gap: "5rem" }}>
                       {[...new Array(4)].map((_, i) => (
                         <Skeleton key={i} width="100%" height="44rem" sx={{ minWidth: "25rem" }} />
                       ))}
                     </Flex>
-                  )}
-                  {positions.length === 0 && !isPositionsPending ? (
+                  ) : positions.length === 0 ? (
                     <div>You have no positions</div>
                   ) : (
                     <Flex sx={{ flexWrap: "wrap", gap: "5rem" }}>
                       {positions.map((p) => (
                         <PositionCard
                           position={p}
+                          showBuy={false}
                           key={`${p.target}-${p.kind}-${p.maturity}`}
                           sx={{ flex: "0 0 auto" }}
                         />

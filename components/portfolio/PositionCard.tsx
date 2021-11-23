@@ -4,6 +4,7 @@ import { Flex, Text, ThemeUIStyleObject, Image } from "theme-ui";
 import { Menu, MenuList, MenuButton, MenuItem } from "@reach/menu-button";
 import useSWR from "swr";
 import { lighten } from "@theme-ui/color";
+import Link from "next/link";
 
 import TokenIcon from "@/components/portfolio/TokenIcon";
 import ZeroDialog from "@/components/portfolio/ZeroDialog";
@@ -11,9 +12,10 @@ import SellClaimDialog from "@/components/portfolio/SellClaimDialog";
 import CollectClaimDialog from "@/components/portfolio/CollectClaimDialog";
 import { Zero, Claim, Position } from "@/types/token";
 import { dayjs } from "@/lib/dayjs";
-import { getTargetUnderlying, getTickerMetadata, timeTil } from "@/lib/utils";
 import { ONE_MINUTE_MS } from "@/lib/constants";
 import { chainApi } from "@/lib/api";
+import { getNetwork } from "@/lib/network";
+import { getTargetUnderlying, getTickerMetadata, timeTil, doNothing } from "@/lib/utils";
 
 interface PositionCardLayoutProps {
   title: string;
@@ -22,14 +24,17 @@ interface PositionCardLayoutProps {
 
 interface PositionCardProps {
   position: Position;
+  showBuy?: boolean;
   sx?: ThemeUIStyleObject;
 }
 
 interface ZeroCardProps {
+  showBuy?: boolean;
   zero: Zero;
 }
 
 interface ClaimCardProps {
+  showBuy?: boolean;
   claim: Claim;
 }
 
@@ -117,37 +122,20 @@ function ManageDropdown({ children }): JSX.Element {
     <Menu>
       <MenuButton
         sx={{
-          borderRadius: "small",
-          border: (theme) => `1px solid ${theme?.colors?.primary}`,
-          backgroundColor: "white",
-          color: "primary",
-          py: 2,
-          px: 3,
+          variant: "buttons.primaryOutline",
           fontSize: 2,
-          cursor: "pointer",
         }}
       >
         Manage
       </MenuButton>
-      <MenuList
-        sx={{
-          borderRadius: "small",
-          border: (theme) => `1px solid ${theme?.colors?.primary}`,
-          backgroundColor: "white",
-          color: "primary",
-          boxShadow: "lightPrimary",
-          mt: 1,
-          py: 2,
-          px: 3,
-        }}
-      >
-        {children}
-      </MenuList>
+      <MenuList sx={{ variant: "popover.primary", minWidth: "10rem" }}>{children}</MenuList>
     </Menu>
   );
 }
 
-export function ZeroCard({ zero, ...props }: PropsWithChildren<ZeroCardProps>): JSX.Element {
+const menuItemStyles = { variant: "popover.item.primary" };
+
+export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<ZeroCardProps>): JSX.Element {
   const now = dayjs();
   const isMatured = now.unix() >= zero.maturity.unix();
   const tokenIconElement = (
@@ -186,11 +174,21 @@ export function ZeroCard({ zero, ...props }: PropsWithChildren<ZeroCardProps>): 
         }}
       >
         <ManageDropdown>
-          <MenuItem onSelect={() => setDialogAction("sell")} sx={{ cursor: "pointer" }}>
+          {!isMatured && showBuy && (
+            <Link
+              href={`/${getNetwork()}/rates/${zero.target}?action=short&maturity=${zero.maturity.unix()}`}
+            >
+              {/* eslint-disable-next-line @typescript-eslint/no-empty-function */}
+              <MenuItem onSelect={doNothing} sx={menuItemStyles}>
+                Buy
+              </MenuItem>
+            </Link>
+          )}
+          <MenuItem onSelect={() => setDialogAction("sell")} sx={menuItemStyles}>
             Sell
           </MenuItem>
           {isMatured && (
-            <MenuItem onSelect={() => setDialogAction("redeem")} sx={{ cursor: "pointer" }}>
+            <MenuItem onSelect={() => setDialogAction("redeem")} sx={menuItemStyles}>
               Redeem
             </MenuItem>
           )}
@@ -213,8 +211,14 @@ export function ZeroCard({ zero, ...props }: PropsWithChildren<ZeroCardProps>): 
   );
 }
 
-export function ClaimCard({ claim, ...props }: PropsWithChildren<ClaimCardProps>): JSX.Element {
+export function ClaimCard({
+  claim,
+  showBuy = true,
+  ...props
+}: PropsWithChildren<ClaimCardProps>): JSX.Element {
   const [dialogAction, setDialogAction] = useState<"sell" | "collect" | undefined>(undefined);
+  const now = dayjs();
+  const isMatured = now.unix() >= claim.maturity.unix();
 
   const { data: accruedYield } = useSWR(
     `${claim.address}/accruedYield`,
@@ -273,10 +277,22 @@ export function ClaimCard({ claim, ...props }: PropsWithChildren<ClaimCardProps>
         }}
       >
         <ManageDropdown>
-          <MenuItem onSelect={() => setDialogAction("sell")} sx={{ cursor: "pointer" }}>
-            Sell
-          </MenuItem>
-          <MenuItem onSelect={() => setDialogAction("collect")} sx={{ cursor: "pointer" }}>
+          {!isMatured && showBuy && (
+            <Link
+              href={`/${getNetwork()}/rates/${claim.target}?action=long&maturity=${claim.maturity.unix()}`}
+            >
+              {/* eslint-disable-next-line @typescript-eslint/no-empty-function */}
+              <MenuItem onSelect={() => {}} sx={menuItemStyles}>
+                Buy
+              </MenuItem>
+            </Link>
+          )}
+          {!isMatured && (
+            <MenuItem onSelect={() => setDialogAction("sell")} sx={menuItemStyles}>
+              Sell
+            </MenuItem>
+          )}
+          <MenuItem onSelect={() => setDialogAction("collect")} sx={menuItemStyles}>
             Collect
           </MenuItem>
         </ManageDropdown>
