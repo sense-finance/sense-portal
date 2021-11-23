@@ -111,35 +111,18 @@ function ManageDropdown({ children }): JSX.Element {
     <Menu>
       <MenuButton
         sx={{
-          borderRadius: "small",
-          border: (theme) => `1px solid ${theme?.colors?.primary}`,
-          backgroundColor: "white",
-          color: "primary",
-          py: 2,
-          px: 3,
+          variant: "buttons.primaryOutline",
           fontSize: 2,
-          cursor: "pointer",
         }}
       >
         Manage
       </MenuButton>
-      <MenuList
-        sx={{
-          borderRadius: "small",
-          border: (theme) => `1px solid ${theme?.colors?.primary}`,
-          backgroundColor: "white",
-          color: "primary",
-          boxShadow: "lightPrimary",
-          mt: 1,
-          py: 2,
-          px: 3,
-        }}
-      >
-        {children}
-      </MenuList>
+      <MenuList sx={{ variant: "popover.primary", minWidth: "10rem" }}>{children}</MenuList>
     </Menu>
   );
 }
+
+const menuItemStyles = { variant: "popover.item.primary" };
 
 export function ZeroCard({ zero, ...props }: PropsWithChildren<ZeroCardProps>): JSX.Element {
   const now = dayjs();
@@ -178,11 +161,11 @@ export function ZeroCard({ zero, ...props }: PropsWithChildren<ZeroCardProps>): 
         }}
       >
         <ManageDropdown>
-          <MenuItem onSelect={() => setDialogAction("sell")} sx={{ cursor: "pointer" }}>
+          <MenuItem onSelect={() => setDialogAction("sell")} sx={menuItemStyles}>
             Sell
           </MenuItem>
           {isMatured && (
-            <MenuItem onSelect={() => setDialogAction("redeem")} sx={{ cursor: "pointer" }}>
+            <MenuItem onSelect={() => setDialogAction("redeem")} sx={menuItemStyles}>
               Redeem
             </MenuItem>
           )}
@@ -242,10 +225,10 @@ export function ClaimCard({ claim, ...props }: PropsWithChildren<ClaimCardProps>
         }}
       >
         <ManageDropdown>
-          <MenuItem onSelect={() => setDialogAction("sell")} sx={{ cursor: "pointer" }}>
+          <MenuItem onSelect={() => setDialogAction("sell")} sx={menuItemStyles}>
             Sell
           </MenuItem>
-          <MenuItem onSelect={() => setDialogAction("collect")} sx={{ cursor: "pointer" }}>
+          <MenuItem onSelect={() => setDialogAction("collect")} sx={menuItemStyles}>
             Collect
           </MenuItem>
         </ManageDropdown>

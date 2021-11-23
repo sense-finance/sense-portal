@@ -205,3 +205,8 @@ export function moneyStr(value?: number | bigint, decimals = 2): string {
 export function capitalizeFirst(str: string): string {
   return str.charAt(0).toUpperCase() + str.slice(1);
 }
+
+// Used when a type demands a function as an argument, such as @reach/menu-button's
+// MenuItem's onSelect prop.
+/* eslint-disable  @typescript-eslint/no-empty-function */
+export function doNothing(): void {}
