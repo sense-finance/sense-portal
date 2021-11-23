@@ -19,6 +19,7 @@ import { useBreakpointIndex } from "@theme-ui/match-media";
 import Image from "next/image";
 import { Stack } from "raam";
 import useSWR from "swr";
+import BigNumber from "bignumber.js";
 
 import cache from "@/lib/api/cache";
 import { fadeIn } from "@/lib/animation/keyframes";
@@ -34,6 +35,50 @@ import KeyboardKey from "@/components/KeyboardKey";
 import { SupportedNetworks } from "@/lib/constants";
 import { useWalletBalances } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
+
+type Row = {
+  symbol: string;
+  balance?: string;
+  current: number;
+  avg7D: number;
+  avg30D: number;
+  rawDaily: [string, number][];
+  extraYield: boolean;
+  protocol: string;
+  underlying: string;
+};
+
+function getRow(
+  entry: [string, any],
+  supportedTargets?: Set<string>,
+  balances?: { [token: string]: BigNumber }
+): Row {
+  const [symbol, data] = entry;
+  const daily = data.daily || [];
+
+  const last7 = daily.slice(-7);
+  const avg7D = round(last7.reduce((acc: number, [, value]) => value + acc, 0) / 7, 2);
+
+  const last30 = daily.slice(-30);
+  const avg30D = round(
+    last30.reduce((acc: number, [, value]) => value + acc, 0) / Math.min(30, daily.length),
+    2
+  );
+
+  const balance = !balances ? undefined : balances[symbol] ? balances[symbol].toFixed(2) : "0.00";
+
+  return {
+    symbol,
+    balance,
+    current: round(data.latest, 2),
+    avg7D,
+    avg30D,
+    rawDaily: daily,
+    extraYield: (supportedTargets && supportedTargets.has(symbol)) ?? false,
+    protocol: data.protocol,
+    underlying: data.underlying,
+  };
+}
 
 export default function Rates({ overview }: InferGetStaticPropsType<typeof getStaticProps>): JSX.Element {
   const [ratesTableFilters, setRatesTableFilter, setSenseOnly, setInWalletOnly] = useUiStore((state) => [
@@ -52,75 +97,29 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
 
   const rows = useMemo(() => {
     if (overview === undefined) return [];
-    const _rows: {
-      symbol: string;
-      balance: string | undefined;
-      current: number;
-      avg7D: number;
-      avg30D: number;
-      rawDaily: [string, number][];
-      extraYield: boolean;
-    }[] = [];
 
-    const data = { ...overview };
+    const unfiltered: Row[] = Object.entries(overview).map((entry) =>
+      getRow(entry, supportedTargets, balances)
+    );
+
     const { protocol, underlying, senseOnly, inWalletOnly } = ratesTableFilters;
-    if (protocol !== "default") {
-      for (const symbol in data) {
-        if (data[symbol].protocol !== protocol) {
-          delete data[symbol];
-        }
-      }
-    }
+    const filteredByProtocol =
+      protocol === "default" ? unfiltered : unfiltered.filter((data) => data.protocol === protocol);
 
-    if (underlying !== "default") {
-      for (const symbol in data) {
-        if (data[symbol].underlying !== underlying) {
-          delete data[symbol];
-        }
-      }
-    }
+    const filteredByUnderlying =
+      underlying === "default"
+        ? filteredByProtocol
+        : filteredByProtocol.filter((data) => data.underlying === underlying);
 
-    if (senseOnly) {
-      for (const symbol in data) {
-        if (!supportedTargets?.has(symbol)) {
-          delete data[symbol];
-        }
-      }
-    }
+    const filteredBySupported = !senseOnly
+      ? filteredByUnderlying
+      : filteredByUnderlying.filter((data) => supportedTargets?.has(data.symbol));
 
-    if (inWalletOnly) {
-      for (const symbol in data) {
-        if (balances && balances[symbol].eq(0)) {
-          delete data[symbol];
-        }
-      }
-    }
+    const filtered = !inWalletOnly
+      ? filteredBySupported
+      : filteredBySupported.filter((data) => balances && !balances[data.symbol].eq(0));
 
-    for (const symbol in data) {
-      const daily = data[symbol].daily || [];
-
-      const last7 = daily.slice(-7);
-      const avg7D = round(last7.reduce((acc: number, [, value]) => value + acc, 0) / 7, 2);
-
-      const last30 = daily.slice(-30);
-      const avg30D = round(
-        last30.reduce((acc: number, [, value]) => value + acc, 0) / Math.min(30, daily.length),
-        2
-      );
-
-      const balance = !balances ? undefined : balances[symbol] ? balances[symbol].toFixed(2) : "0.00";
-
-      _rows.push({
-        symbol,
-        balance,
-        current: round(data[symbol].latest, 2),
-        avg7D,
-        avg30D,
-        rawDaily: daily,
-        extraYield: (supportedTargets && supportedTargets.has(symbol)) ?? false,
-      });
-    }
-    return _rows;
+    return filtered;
   }, [overview, balances, ratesTableFilters]);
 
   const columns = useMemo(() => {
