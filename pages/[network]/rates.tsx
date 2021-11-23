@@ -315,19 +315,13 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
       <Flex sx={{ my: 8, mt: [3, 8], pt: 5, zIndex: 1, justifyContent: "center" }}>
         <Card
           sx={{
-            backgroundColor: "white",
+            variant: "card.page",
             animation: `${fadeIn} 750ms ease`,
-            borderRadius: ["0rem", "0rem", "0rem", "roundish"],
-            width: "100%",
-            boxShadow: "lightPrimary",
-            border: "none",
             maxWidth: "128.0rem",
             px: [2, 4, 6, 8, 9],
             py: [3, 8, 8, 8, 8],
             mx: [0, 0, 0, 8, 9],
-            height: "100%",
             zIndex: 1,
-            position: "relative",
           }}
         >
           <Box sx={{ width: "100%", textAlign: "center", mt: 5, mb: [3, 5] }}>
