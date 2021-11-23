@@ -13,7 +13,7 @@ import Icon from "@/components/Icon";
 
 export default function Portfolio(): JSX.Element {
   const account = useAccountsStore((state) => state.currentAccount);
-  const { positions, isPending } = usePositions(account);
+  const { positions } = usePositions(account);
 
   return (
     <PrimaryLayout
@@ -65,14 +65,13 @@ export default function Portfolio(): JSX.Element {
             </Flex>
 
             <Flex sx={{ mt: 6 }}>
-              {isPending && (
+              {!positions ? (
                 <Flex sx={{ flexWrap: "wrap", gap: "5rem" }}>
                   {[...new Array(4)].map((_, i) => (
                     <Skeleton key={i} width="100%" height="44rem" sx={{ minWidth: "25rem" }} />
                   ))}
                 </Flex>
-              )}
-              {positions.length === 0 && !isPending ? (
+              ) : positions.length === 0 ? (
                 <div>You have no positions</div>
               ) : (
                 <Flex sx={{ flexWrap: "wrap", gap: "5rem" }}>
