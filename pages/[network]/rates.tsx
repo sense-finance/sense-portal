@@ -3,7 +3,6 @@ import { Box, Text, Button, Flex, Heading, Card, Grid, Switch, Label } from "the
 import { GetStaticPathsResult, GetStaticPropsResult, InferGetStaticPropsType } from "next";
 import { Menu, MenuItems, MenuButton, MenuItem, MenuPopover } from "@reach/menu-button";
 import Link from "next/link";
-import { useRouter } from "next/router";
 import Head from "next/head";
 import dayjs from "dayjs";
 import { useEffect, useMemo } from "react";
@@ -47,7 +46,6 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
   const bpi = useBreakpointIndex();
   const { data: supportedTargets } = useSWR("sense-supported", chainApi.getSenseSupportedTargets);
   const account = useAccountsStore((state) => state.currentAccount);
-  const router = useRouter();
 
   const tokens = useMemo(() => Object.keys(overview), [overview]);
   const { balances } = useWalletBalances(tokens, account?.address);
@@ -102,11 +100,11 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
       const daily = data[symbol].daily || [];
 
       const last7 = daily.slice(-7);
-      const avg7D = round(last7.reduce((acc, [_, value]) => value + acc, 0) / 7, 2);
+      const avg7D = round(last7.reduce((acc: number, [, value]) => value + acc, 0) / 7, 2);
 
       const last30 = daily.slice(-30);
       const avg30D = round(
-        last30.reduce((acc, [_, value]) => value + acc, 0) / Math.min(30, daily.length),
+        last30.reduce((acc: number, [, value]) => value + acc, 0) / Math.min(30, daily.length),
         2
       );
 
