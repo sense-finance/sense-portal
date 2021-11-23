@@ -26,7 +26,7 @@ const log = globalLog.getLogger("TradeForm.tsx");
 
 export type TradeType = "long" | "short" | "fix";
 
-export function isValidTradeType(action: string) {
+export function isValidTradeType(action: string): boolean {
   return ["long", "short", "fix"].includes(action);
 }
 
@@ -205,10 +205,21 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   };
 
   const handleBuyingZeros = async () => {
-    if (!selectedSeries) return log.error("Cannot buy zeroes: no selected series");
+    if (!selectedSeries) return log.error("Cannot buy zeros: no selected series");
     toggleIsPurchasePending();
+
     const peripheryContract = await getContract("Periphery", true);
     const adapter = await getAdapter(target);
+
+    log.debug(
+      "Calling `Periphery.swapTargetForZeros` with:",
+      JSON.stringify({
+        adapter: adapter.address,
+        maturity: selectedSeries.maturity.toString(),
+        amount: bnToEthers(targetAmount, targetDecimals).toString(),
+        minAccepted,
+      })
+    );
 
     track(
       () =>
@@ -221,7 +232,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
       `Swap ${targetAmount} ${target} for Zeros.`,
       {
         mined: () => mutate(`${target}/series/positions`),
-        error: (error) => log.error(`Error on buy zero tx: ${error}`),
+        error: (error) => log.error(`Error on buy zero tx: ${JSON.stringify(error)}`),
         finally: toggleIsPurchasePending,
       }
     );
@@ -230,8 +241,19 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const handleBuyingClaims = async () => {
     if (!selectedSeries) return log.error("Cannot buy claims: no selected series");
     toggleIsPurchasePending();
+
     const peripheryContract = await getContract("Periphery", true);
     const adapter = await getAdapter(target);
+
+    log.debug(
+      "Calling `Periphery.swapTargetForClaims` with:",
+      JSON.stringify({
+        adapter: adapter.address,
+        maturity: selectedSeries.maturity.toString(),
+        amount: bnToEthers(targetAmount, targetDecimals).toString(),
+      })
+    );
+
     track(
       () =>
         peripheryContract.swapTargetForClaims(
@@ -242,7 +264,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
       `Swap ${targetAmount} ${target} for Claims.`,
       {
         mined: () => mutate(`${target}/series/positions`),
-        error: (error) => log.error(`Error on buy claim tx: ${error}`),
+        error: (error) => log.error(`Error on buy claim tx: ${JSON.stringify(error)}`),
         finally: toggleIsPurchasePending,
       }
     );
