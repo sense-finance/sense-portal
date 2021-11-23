@@ -81,7 +81,7 @@ export default function Asset(): JSX.Element | null {
   const userAccount = useAccountsStore((state) => state.currentAccount);
   invariant(query.ticker && typeof query.ticker === "string", "Asset needs a ticker");
   const ticker = query.ticker;
-  const { positions, isPending: isPositionsPending } = usePositions(userAccount, ticker?.toString());
+  const { positions } = usePositions(userAccount, ticker?.toString());
   const isWalletConnected = !!userAccount;
 
   const { rate: latestRate } = useRate(ticker?.toString());
@@ -316,14 +316,13 @@ export default function Asset(): JSX.Element | null {
               {/* FIXME: Geez this is ugly */}
               {isWalletConnected ? (
                 <>
-                  {isPositionsPending && (
+                  {!positions ? (
                     <Flex sx={{ flexWrap: "wrap", gap: "5rem" }}>
                       {[...new Array(4)].map((_, i) => (
                         <Skeleton key={i} width="100%" height="44rem" sx={{ minWidth: "25rem" }} />
                       ))}
                     </Flex>
-                  )}
-                  {positions.length === 0 && !isPositionsPending ? (
+                  ) : positions.length === 0 ? (
                     <div>You have no positions</div>
                   ) : (
                     <Flex sx={{ flexWrap: "wrap", gap: "5rem" }}>

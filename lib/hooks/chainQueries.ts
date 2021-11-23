@@ -96,7 +96,7 @@ type SwapRateParams = {
 };
 
 interface SwapRateResponse extends SWRResponse<BigNumber> {
-  swapRate: BigNumber | undefined;
+  swapRate?: BigNumber;
 }
 
 export function useSwapRate({ target, asset, series }: SwapRateParams): SwapRateResponse {
@@ -122,7 +122,7 @@ export function useSwapRate({ target, asset, series }: SwapRateParams): SwapRate
 }
 
 interface ActiveSeriesResponse extends SWRResponse<SeriesInitialized[]> {
-  activeSeries: SeriesInitialized[];
+  activeSeries?: SeriesInitialized[];
 }
 
 export function useActiveSeries(target?: string): ActiveSeriesResponse {
@@ -134,7 +134,7 @@ export function useActiveSeries(target?: string): ActiveSeriesResponse {
   if (response.error) log.error(response.error);
 
   return {
-    activeSeries: response.data ?? [],
+    activeSeries: response.data,
     isPending: !response.error && !response.data,
     ...response,
   };
@@ -164,15 +164,15 @@ export function useRate(target: string | undefined): RateRequestResponse {
 }
 
 interface PositionsResponse extends SWRResponse<Position[]> {
-  positions: Position[];
+  positions?: Position[];
 }
 
 export function usePositions(account?: Account, target?: string): PositionsResponse {
   const key = account ? (target ? `${target}/series/positions` : `series/positions`) : null;
-  const { activeSeries: series, isPending } = useActiveSeries(target);
+  const { activeSeries: series } = useActiveSeries(target);
 
-  const response = useSWR<Position[]>(series.length > 0 ? key : null, async () => {
-    if (!account) return [];
+  const response = useSWR<Position[]>(series && series.length > 0 ? key : null, async () => {
+    if (!account || !series) return [];
     const pos: Position[][] = await Promise.all(
       series.map((series) => chainApi.getPositions(account, series))
     );
@@ -182,8 +182,8 @@ export function usePositions(account?: Account, target?: string): PositionsRespo
   if (response.error) log.error(response.error);
 
   return {
-    positions: response.data ?? [],
-    isPending: (!response.error && !response.data) || isPending,
+    positions: response.data,
+    isPending: !response.error && !response.data,
     ...response,
   };
 }
