@@ -1,7 +1,9 @@
 /** @jsxImportSource theme-ui */
 import { Box, Text, Button, Flex, Heading, Card, Grid, Switch, Label } from "theme-ui";
 import { GetStaticPathsResult, GetStaticPropsResult, InferGetStaticPropsType } from "next";
+import { Menu, MenuItems, MenuButton, MenuItem, MenuPopover } from "@reach/menu-button";
 import Link from "next/link";
+import { useRouter } from "next/router";
 import Head from "next/head";
 import dayjs from "dayjs";
 import { useEffect, useMemo } from "react";
@@ -26,7 +28,7 @@ import { getNetwork } from "@/lib/network";
 import Icon from "@/components/Icon";
 import { getSymbolOverview } from "@/lib/api/db";
 import { chainApi } from "@/lib/api";
-import { getTickerMetadata } from "@/lib/utils";
+import { getTickerMetadata, doNothing } from "@/lib/utils";
 import useUiStore from "@/stores/ui";
 import Tooltip from "@/components/Tooltip";
 import KeyboardKey from "@/components/KeyboardKey";
@@ -45,6 +47,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
   const bpi = useBreakpointIndex();
   const { data: supportedTargets } = useSWR("sense-supported", chainApi.getSenseSupportedTargets);
   const account = useAccountsStore((state) => state.currentAccount);
+  const router = useRouter();
 
   const tokens = useMemo(() => Object.keys(overview), [overview]);
   const { balances } = useWalletBalances(tokens, account?.address);
@@ -58,6 +61,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
       avg7D: number;
       avg30D: number;
       rawDaily: [string, number][];
+      extraYield: boolean;
     }[] = [];
 
     const data = { ...overview };
@@ -115,6 +119,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
         avg7D,
         avg30D,
         rawDaily: daily,
+        extraYield: (supportedTargets && supportedTargets.has(symbol)) ?? false,
       });
     }
     return _rows;
@@ -207,6 +212,51 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
           );
         },
       },
+      {
+        Header: "Extra Yield",
+        accessor: "extraYield",
+        Cell: ({ row }) =>
+          supportedTargets && supportedTargets.has(row.values.symbol) ? (
+            <Menu>
+              <MenuButton
+                sx={{ variant: "buttons.primaryOutline", p: "1.1rem", m: "0 auto" }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <Icon name="threeDots" size="1.4rem" />
+              </MenuButton>
+              <MenuPopover
+                sx={{ variant: "popover.primary", minWidth: "15.2rem" }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <MenuItems>
+                  <Link href={`/${getNetwork()}/rates/${row.values.symbol}?action=fix`}>
+                    <MenuItem sx={{ variant: "popover.item.primary" }} onSelect={doNothing}>
+                      <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
+                        Earn fixed <Icon size="0.8rem" name="chevronRight" />
+                      </Flex>
+                    </MenuItem>
+                  </Link>
+                  <Link href={`/${getNetwork()}/rates/${row.values.symbol}?action=long`}>
+                    <MenuItem sx={{ variant: "popover.item.primary" }} onSelect={doNothing}>
+                      <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
+                        Go Long <Icon size="0.8rem" name="chevronRight" />
+                      </Flex>
+                    </MenuItem>
+                  </Link>
+                  <Link href={`/${getNetwork()}/rates/${row.values.symbol}?action=short`}>
+                    <MenuItem sx={{ variant: "popover.item.primary" }} onSelect={doNothing}>
+                      <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
+                        Go Short <Icon size="0.8rem" name="chevronRight" />
+                      </Flex>
+                    </MenuItem>
+                  </Link>
+                </MenuItems>
+              </MenuPopover>
+            </Menu>
+          ) : (
+            <></>
+          ),
+      },
     ];
     if (medScreen || smallScreen) {
       _columns = _columns.filter((column) => column.Header !== "30d APY");
@@ -215,7 +265,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
       _columns = _columns.filter((column) => column.Header !== "Balance");
     }
     return _columns;
-  }, [rows, account, bpi]);
+  }, [rows, account, bpi, supportedTargets]);
 
   const {
     getTableProps,
@@ -501,13 +551,15 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                   {headerGroup.headers.map((column, j) => (
                     <th
                       {...column.getHeaderProps(
-                        column.id !== "rawDaily" ? column.getSortByToggleProps() : undefined
+                        column.id !== "rawDaily" && column.id !== "extraYield"
+                          ? column.getSortByToggleProps()
+                          : undefined
                       )}
                       sx={{
                         p: 3,
-                        px: [2, 4, 6],
+                        px: [1, 2, 4],
                         pr: j === 0 ? [4, 4] : null,
-                        textAlign: "left",
+                        textAlign: j === 6 ? "center" : "left",
                         cursor: "default !important",
                       }}
                       key={`${i}${j}`}
@@ -516,15 +568,15 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                         sx={{ color: "#777E90", fontWeight: "body", fontSize: [1, 2], cursor: "pointer" }}
                       >
                         {column.render("Header")}
-                        <span sx={{ alignItems: "center", ml: 2 }}>
-                          {column.isSorted ? (
-                            column.isSortedDesc ? (
+                        {column.isSorted ? (
+                          <span sx={{ alignItems: "center", ml: 2 }}>
+                            {column.isSortedDesc ? (
                               <Icon name="chevronDown" size={"1.2rem"} />
                             ) : (
                               <Icon name="chevronUp" size={"1.2rem"} />
-                            )
-                          ) : null}
-                        </span>
+                            )}
+                          </span>
+                        ) : null}
                       </Text>
                     </th>
                   ))}
@@ -560,8 +612,10 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                           {...cell.getCellProps()}
                           sx={{
                             p: 3,
-                            px: [2, 4, 6],
-                            width: i === row.cells.length - 1 ? "1%" : null, // don't stretch the last cell of each row
+                            px: [1, 2, 4],
+                            width: i === row.cells.length - 2 ? "1%" : null, // don't stretch the second last cell (the graph) of each row
+                            transition: "opacity 0.2s ease",
+                            opacity: cell.column.id === "extraYield" && !supportedTargets ? 0 : 1,
                           }}
                           key={i}
                         >

@@ -11,7 +11,7 @@ import CollectClaimDialog from "@/components/portfolio/CollectClaimDialog";
 import { Zero, Claim, Position } from "@/types/token";
 import { dayjs } from "@/lib/dayjs";
 import { getNetwork } from "@/lib/network";
-import { getTargetUnderlying, getTickerMetadata, timeTil } from "@/lib/utils";
+import { getTargetUnderlying, getTickerMetadata, timeTil, doNothing } from "@/lib/utils";
 
 interface PositionCardLayoutProps {
   title: string;
@@ -116,35 +116,18 @@ function ManageDropdown({ children }): JSX.Element {
     <Menu>
       <MenuButton
         sx={{
-          borderRadius: "small",
-          border: (theme) => `1px solid ${theme?.colors?.primary}`,
-          backgroundColor: "white",
-          color: "primary",
-          py: 2,
-          px: 3,
+          variant: "buttons.primaryOutline",
           fontSize: 2,
-          cursor: "pointer",
         }}
       >
         Manage
       </MenuButton>
-      <MenuList
-        sx={{
-          borderRadius: "small",
-          border: (theme) => `1px solid ${theme?.colors?.primary}`,
-          backgroundColor: "white",
-          color: "primary",
-          boxShadow: "lightPrimary",
-          mt: 1,
-        }}
-      >
-        {children}
-      </MenuList>
+      <MenuList sx={{ variant: "popover.primary", minWidth: "10rem" }}>{children}</MenuList>
     </Menu>
   );
 }
 
-const menuItemStyles = { cursor: "pointer", py: 2, px: 3 };
+const menuItemStyles = { variant: "popover.item.primary" };
 
 export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<ZeroCardProps>): JSX.Element {
   const now = dayjs();
@@ -188,7 +171,7 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
               href={`/${getNetwork()}/rates/${zero.target}?action=short&maturity=${zero.maturity.unix()}`}
             >
               {/* eslint-disable-next-line @typescript-eslint/no-empty-function */}
-              <MenuItem onSelect={() => {}} sx={menuItemStyles}>
+              <MenuItem onSelect={doNothing} sx={menuItemStyles}>
                 Buy
               </MenuItem>
             </Link>
