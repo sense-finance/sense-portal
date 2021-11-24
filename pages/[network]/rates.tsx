@@ -80,6 +80,113 @@ function getRow(
   };
 }
 
+function SymbolCell({ value }): JSX.Element {
+  const title = getTickerMetadata(value)?.title;
+
+  return title ? (
+    <Flex sx={{ position: "relative", cursor: "pointer" }} key={value}>
+      <Text sx={{ fontWeight: "bold", position: "relative", whiteSpace: "nowrap" }}>{value}</Text>
+      <Text sx={{ fontSize: 0, position: "absolute", top: "2.2rem", whiteSpace: "nowrap" }}>{title}</Text>
+    </Flex>
+  ) : (
+    <Text sx={{ fontWeight: "bold", cursor: "pointer" }}>{value}</Text>
+  );
+}
+
+function PercentageCell({ value }): JSX.Element {
+  return <Text>{value}%</Text>;
+}
+
+function BalanceCell({ value }): JSX.Element {
+  return value ? <Text>{value}</Text> : <Skeleton />;
+}
+function HistoricalGraphCell({ value: _v }): JSX.Element | null {
+  const bpi = useBreakpointIndex();
+  const medScreen = bpi == 2;
+  const smallScreen = bpi <= 1;
+
+  if (!_v) return null;
+
+  const rawDaily: [string, number][] = _v.map(([date, value]) => [date, round(value, 3)]);
+  const width = smallScreen ? 60 : medScreen ? 100 : 136;
+  const height = 40;
+  const margin = { top: 5, right: 5, bottom: 5, left: 5 };
+
+  const innerWidth = width - margin.left - margin.right;
+  const innerHeight = height - margin.top - margin.bottom;
+
+  const color = rawDaily[rawDaily.length - 1][1] < rawDaily[0][1] ? "red" : "green";
+  const dateScale = scaleTime({
+    range: [margin.left, innerWidth + margin.left],
+    domain: extent(rawDaily, (d: any) => new Date(d[0])) as [Date, Date],
+  });
+
+  const rateScale = scaleLinear({
+    range: [innerHeight + margin.top, margin.top],
+    domain: [min(rawDaily, (d: any) => d[1]), max(rawDaily, (d: any) => d[1])],
+    nice: true,
+  });
+
+  const colors = {
+    green: "#58BD7D",
+    red: "#FF6838",
+  };
+
+  return (
+    <svg width={width} height={40}>
+      <Area
+        data={rawDaily}
+        x={(d) => dateScale(new Date(d[0]))}
+        y={(d) => rateScale(d[1])}
+        strokeWidth={2}
+        stroke={colors[color]}
+        curve={curveMonotoneX}
+      />
+    </svg>
+  );
+}
+
+function ExtraYieldCell({ symbol }): JSX.Element {
+  return (
+    <Menu>
+      <MenuButton
+        sx={{ variant: "buttons.primaryOutline", p: "1.1rem", m: "0 auto" }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <Icon name="threeDots" size="1.4rem" />
+      </MenuButton>
+      <MenuPopover
+        sx={{ variant: "popover.primary", minWidth: "15.2rem" }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <MenuItems>
+          <Link href={`/${getNetwork()}/rates/${symbol}?action=fix`}>
+            <MenuItem sx={{ variant: "popover.item.primary" }} onSelect={doNothing}>
+              <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
+                Earn fixed <Icon size="0.8rem" name="chevronRight" />
+              </Flex>
+            </MenuItem>
+          </Link>
+          <Link href={`/${getNetwork()}/rates/${symbol}?action=long`}>
+            <MenuItem sx={{ variant: "popover.item.primary" }} onSelect={doNothing}>
+              <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
+                Go Long <Icon size="0.8rem" name="chevronRight" />
+              </Flex>
+            </MenuItem>
+          </Link>
+          <Link href={`/${getNetwork()}/rates/${symbol}?action=short`}>
+            <MenuItem sx={{ variant: "popover.item.primary" }} onSelect={doNothing}>
+              <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
+                Go Short <Icon size="0.8rem" name="chevronRight" />
+              </Flex>
+            </MenuItem>
+          </Link>
+        </MenuItems>
+      </MenuPopover>
+    </Menu>
+  );
+}
+
 export default function Rates({ overview }: InferGetStaticPropsType<typeof getStaticProps>): JSX.Element {
   const [ratesTableFilters, setRatesTableFilter, setSenseOnly, setInWalletOnly] = useUiStore((state) => [
     state.ratesTableFilters,
@@ -115,153 +222,66 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
       ? filteredByUnderlying
       : filteredByUnderlying.filter((data) => supportedTargets?.has(data.symbol));
 
-    const filtered = !inWalletOnly
+    const rows = !inWalletOnly
       ? filteredBySupported
       : filteredBySupported.filter((data) => balances && !balances[data.symbol].eq(0));
 
-    return filtered;
+    return rows;
   }, [overview, balances, ratesTableFilters]);
 
   const columns = useMemo(() => {
-    const medScreen = bpi == 2;
-    const smallScreen = bpi <= 1;
-    let _columns = [
+    const bigScreen = bpi >= 3;
+
+    const unfiltered = [
       {
         Header: "Symbol",
         accessor: "symbol",
-        Cell: ({ value }) => {
-          const title = getTickerMetadata(value)?.title;
-          if (!title) {
-            return <Text sx={{ fontWeight: "bold", cursor: "pointer" }}>{value}</Text>;
-          } else {
-            return (
-              <Flex sx={{ position: "relative", cursor: "pointer" }} key={value}>
-                <Text sx={{ fontWeight: "bold", position: "relative", whiteSpace: "nowrap" }}>{value}</Text>
-                <Text sx={{ fontSize: 0, position: "absolute", top: "2.2rem", whiteSpace: "nowrap" }}>
-                  {title}
-                </Text>
-              </Flex>
-            );
-          }
-        },
+        Cell: SymbolCell,
       },
       {
         Header: "Balance",
         accessor: "balance",
-        Cell: ({ value }) => (value ? <Text>{value}</Text> : <Skeleton />),
+        Cell: BalanceCell,
       },
       {
         Header: "APY",
         accessor: "current",
-        Cell: ({ value }) => <Text>{value}%</Text>,
+        Cell: PercentageCell,
       },
       {
         Header: "7d APY",
         accessor: "avg7D",
-        Cell: ({ value }) => <Text>{value}%</Text>,
+        Cell: PercentageCell,
       },
       {
         Header: "30d APY",
         accessor: "avg30D",
-        Cell: ({ value }) => <Text>{value}%</Text>,
+        Cell: PercentageCell,
       },
       {
         Header: "Last 30 Days",
         accessor: "rawDaily",
-        Cell: ({ value: _v }) => {
-          if (!_v) return null;
-          const rawDaily: [string, number][] = _v.map(([date, value]) => [date, round(value, 3)]);
-          const width = smallScreen ? 60 : medScreen ? 100 : 136;
-          const height = 40;
-          const margin = { top: 5, right: 5, bottom: 5, left: 5 };
-
-          const innerWidth = width - margin.left - margin.right;
-          const innerHeight = height - margin.top - margin.bottom;
-
-          const color = rawDaily[rawDaily.length - 1][1] < rawDaily[0][1] ? "red" : "green";
-          const dateScale = scaleTime({
-            range: [margin.left, innerWidth + margin.left],
-            domain: extent(rawDaily, (d) => new Date(d[0])) as [Date, Date],
-          });
-
-          const rateScale = scaleLinear({
-            range: [innerHeight + margin.top, margin.top],
-            domain: [min(rawDaily, (d) => d[1]), max(rawDaily, (d) => d[1])],
-            nice: true,
-          });
-
-          const colors = {
-            green: "#58BD7D",
-            red: "#FF6838",
-          };
-
-          return (
-            <svg width={width} height={40}>
-              <Area
-                data={rawDaily}
-                x={(d) => dateScale(new Date(d[0]))}
-                y={(d) => rateScale(d[1])}
-                strokeWidth={2}
-                stroke={colors[color]}
-                curve={curveMonotoneX}
-              />
-            </svg>
-          );
-        },
+        Cell: HistoricalGraphCell,
       },
       {
         Header: "Extra Yield",
         accessor: "extraYield",
         Cell: ({ row }) =>
           supportedTargets && supportedTargets.has(row.values.symbol) ? (
-            <Menu>
-              <MenuButton
-                sx={{ variant: "buttons.primaryOutline", p: "1.1rem", m: "0 auto" }}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <Icon name="threeDots" size="1.4rem" />
-              </MenuButton>
-              <MenuPopover
-                sx={{ variant: "popover.primary", minWidth: "15.2rem" }}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <MenuItems>
-                  <Link href={`/${getNetwork()}/rates/${row.values.symbol}?action=fix`}>
-                    <MenuItem sx={{ variant: "popover.item.primary" }} onSelect={doNothing}>
-                      <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-                        Earn fixed <Icon size="0.8rem" name="chevronRight" />
-                      </Flex>
-                    </MenuItem>
-                  </Link>
-                  <Link href={`/${getNetwork()}/rates/${row.values.symbol}?action=long`}>
-                    <MenuItem sx={{ variant: "popover.item.primary" }} onSelect={doNothing}>
-                      <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-                        Go Long <Icon size="0.8rem" name="chevronRight" />
-                      </Flex>
-                    </MenuItem>
-                  </Link>
-                  <Link href={`/${getNetwork()}/rates/${row.values.symbol}?action=short`}>
-                    <MenuItem sx={{ variant: "popover.item.primary" }} onSelect={doNothing}>
-                      <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-                        Go Short <Icon size="0.8rem" name="chevronRight" />
-                      </Flex>
-                    </MenuItem>
-                  </Link>
-                </MenuItems>
-              </MenuPopover>
-            </Menu>
-          ) : (
-            <></>
-          ),
+            <ExtraYieldCell symbol={row.values.symbol} />
+          ) : null,
       },
     ];
-    if (medScreen || smallScreen) {
-      _columns = _columns.filter((column) => column.Header !== "30d APY");
-    }
-    if (!account) {
-      _columns = _columns.filter((column) => column.Header !== "Balance");
-    }
-    return _columns;
+
+    const bigScreenColumns = bigScreen
+      ? unfiltered
+      : unfiltered.filter((column) => column.Header !== "30d APY");
+
+    const columns = account
+      ? bigScreenColumns
+      : bigScreenColumns.filter((column) => column.Header !== "Balance");
+
+    return columns;
   }, [rows, account, bpi, supportedTargets]);
 
   const {
