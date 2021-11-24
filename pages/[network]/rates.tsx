@@ -5,7 +5,7 @@ import { Menu, MenuItems, MenuButton, MenuItem, MenuPopover } from "@reach/menu-
 import Link from "next/link";
 import Head from "next/head";
 import dayjs from "dayjs";
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { useTable, useSortBy, usePagination } from "react-table";
 import round from "lodash/round";
 import { Area } from "@visx/shape";
@@ -100,6 +100,7 @@ function PercentageCell({ value }): JSX.Element {
 function BalanceCell({ value }): JSX.Element {
   return value ? <Text>{value}</Text> : <Skeleton />;
 }
+
 function HistoricalGraphCell({ value: _v }): JSX.Element | null {
   const bpi = useBreakpointIndex();
   const medScreen = bpi == 2;
@@ -284,19 +285,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
     return columns;
   }, [rows, account, bpi, supportedTargets]);
 
-  const {
-    getTableProps,
-    getTableBodyProps,
-    headerGroups,
-    prepareRow,
-    page,
-    canPreviousPage,
-    canNextPage,
-    pageCount,
-    nextPage,
-    previousPage,
-    state: { pageIndex },
-  } = useTable(
+  const table = useTable(
     {
       columns,
       data: rows,
@@ -317,38 +306,30 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
   useHotkeys(
     "j",
     () => {
-      if (canNextPage) nextPage();
+      if (table.canNextPage) table.nextPage();
     },
     {},
-    [canNextPage, nextPage, pageIndex]
+    [table.canNextPage, table.nextPage, table.pageIndex]
   );
 
   useHotkeys(
     "k",
     () => {
-      if (canPreviousPage) previousPage();
+      if (table.canPreviousPage) table.previousPage();
     },
     {},
-    [canNextPage, nextPage, pageIndex]
+    [table.canNextPage, table.nextPage, table.pageIndex]
   );
 
-  const protocols = useMemo(() => {
-    if (!overview) {
-      return undefined;
-    } else {
-      // @ts-ignore
-      return [...new Set(Object.values(overview).map((d) => d.protocol))].sort();
-    }
-  }, [overview]);
+  const protocols = useMemo(
+    () => (overview ? [...new Set(Object.values(overview).map((d: any) => d.protocol))].sort() : undefined),
+    [overview]
+  );
 
-  const underlyings = useMemo(() => {
-    if (!overview) {
-      return undefined;
-    } else {
-      // @ts-ignore
-      return [...new Set(Object.values(overview).map((d) => d.underlying))].sort();
-    }
-  }, [overview]);
+  const underlyings = useMemo(
+    () => (overview ? [...new Set(Object.values(overview).map((d: any) => d.underlying))].sort() : undefined),
+    [overview]
+  );
 
   return (
     <PrimaryLayout showFooter={false} showHeader={false}>
@@ -542,11 +523,11 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
               )}
             </Flex>
           </Box>
-          <table {...getTableProps()} sx={{ width: "100%", borderSpacing: 0 }}>
+          <table {...table.getTableProps()} sx={{ width: "100%", borderSpacing: 0 }}>
             <thead sx={{ borderBottom: "0.1rem solid #E6E8EC" }}>
-              {headerGroups.map((headerGroup, i) => (
+              {table.headerGroups.map((headerGroup: any, i: number) => (
                 <tr {...headerGroup.getHeaderGroupProps()} key={i}>
-                  {headerGroup.headers.map((column, j) => (
+                  {headerGroup.headers.map((column: any, j: number) => (
                     <th
                       {...column.getHeaderProps(
                         column.id !== "rawDaily" && column.id !== "extraYield"
@@ -581,9 +562,10 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                 </tr>
               ))}
             </thead>
-            <tbody {...getTableBodyProps()}>
-              {page.map((row) => {
-                prepareRow(row);
+            <tbody {...table.getTableBodyProps()}>
+              {table.page.map((row: any) => {
+                table.prepareRow(row);
+
                 return (
                   <Link href={`/${getNetwork()}/rates/${row.values.symbol}`} key={row.values.symbol}>
                     <tr
@@ -605,7 +587,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                         },
                       }}
                     >
-                      {row.cells.map((cell, i) => (
+                      {row.cells.map((cell: any, i: number) => (
                         <td
                           {...cell.getCellProps()}
                           sx={{
@@ -627,11 +609,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
             </tbody>
           </table>
 
-          <Flex sx={{ mx: 3, mt: 4, justifyContent: ["center", "space-between"] }}>
-            {/* <Button onClick={() => gotoPage(0)} disabled={!canPreviousPage}>
-              {"<<"}
-            </Button>{" "} */}
-            <div />
+          <Flex sx={{ mx: 3, mt: 4, justifyContent: ["center", "flex-end"] }}>
             <Box>
               <Button
                 sx={{
@@ -653,8 +631,8 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                     },
                   },
                 }}
-                onClick={() => previousPage()}
-                disabled={!canPreviousPage}
+                onClick={table.previousPage}
+                disabled={!table.canPreviousPage}
               >
                 <Icon name="chevronLeft" size={["1.6rem", "1.2rem"]} />
               </Button>{" "}
@@ -678,8 +656,8 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                     },
                   },
                 }}
-                onClick={() => nextPage()}
-                disabled={!canNextPage}
+                onClick={table.nextPage}
+                disabled={!table.canNextPage}
               >
                 <Icon name="chevronRight" size={["1.6rem", "1.2rem"]} />
               </Button>{" "}
@@ -687,7 +665,8 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                 sx={{ display: "inline-flex", alignItems: "center", color: "text", fontSize: ["1.8rem", 2] }}
               >
                 <span sx={{ pl: 2 }}>
-                  Page <strong>{pageIndex + 1} </strong>of <strong>{Math.max(pageCount, 1)}</strong>{" "}
+                  Page <strong>{table.state.pageIndex + 1} </strong>of{" "}
+                  <strong>{Math.max(table.pageCount, 1)}</strong>{" "}
                 </span>
                 {bpi > 0 ? (
                   <Flex sx={{ ml: 2 }}>
