@@ -38,6 +38,21 @@ function SpaceCell({ value }): JSX.Element {
   );
 }
 
+function ActionsCell({ row }): JSX.Element {
+  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    // TODO: Open a position for this pool. Acessing the pool name is
+    // row.values.space but we might want to access the pool id instead.
+    // This handler should just open the Pool pop-up with the appropriate space info.
+  };
+
+  return (
+    <Button sx={{ variant: "buttons.primaryOutline", px: 4, py: 2, m: "0 auto" }} onClick={handleClick}>
+      Open Position
+    </Button>
+  );
+}
+
 export default function Pool(): React.ReactNode {
   const bpi = useBreakpointIndex();
   const { pools } = usePools();
@@ -82,6 +97,11 @@ export default function Pool(): React.ReactNode {
           return <Text sx={{ fontWeight: "bold" }}>{value.format("MMM Do, YYYY")}</Text>;
         },
         sortType: sortMaturity,
+      },
+      {
+        Header: "Actions",
+        id: "actions",
+        Cell: ActionsCell,
       },
     ];
 
@@ -145,12 +165,13 @@ export default function Pool(): React.ReactNode {
       <Flex sx={{ my: 8, mt: [3, 8], pt: 5, zIndex: 1, justifyContent: "center" }}>
         <Card
           sx={{
+            flex: 1,
             variant: "card.page",
             animation: `${fadeIn} 750ms ease`,
             maxWidth: "128.0rem",
-            px: [2, 4, 6, 8, 9],
+            px: [2, 4, 6, 7, 7],
             py: [3, 8, 8, 8, 8],
-            mx: [0, 0, 0, 8, 9],
+            mx: [0, 0, 0, 7, 7],
             zIndex: 1,
           }}
         >
