@@ -1,11 +1,11 @@
 /** @jsxImportSource theme-ui */
+import { useMemo } from "react";
 import { Box, Text, Button, Flex, Heading, Card, Grid, Switch, Label } from "theme-ui";
 import { GetStaticPathsResult, GetStaticPropsResult, InferGetStaticPropsType } from "next";
 import { Menu, MenuItems, MenuButton, MenuItem, MenuPopover } from "@reach/menu-button";
 import Link from "next/link";
 import Head from "next/head";
 import dayjs from "dayjs";
-import { useMemo } from "react";
 import { useTable, useSortBy, usePagination } from "react-table";
 import round from "lodash/round";
 import { Area } from "@visx/shape";
@@ -97,7 +97,7 @@ function PercentageCell({ value }): JSX.Element {
   return <Text>{value}%</Text>;
 }
 
-function BalanceCell({ value }): JSX.Element {
+function SuspenseCell({ value }): JSX.Element {
   return value ? <Text>{value}</Text> : <Skeleton />;
 }
 
@@ -242,7 +242,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
       {
         Header: "Balance",
         accessor: "balance",
-        Cell: BalanceCell,
+        Cell: SuspenseCell,
       },
       {
         Header: "APY",
