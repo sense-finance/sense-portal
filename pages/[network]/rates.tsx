@@ -314,11 +314,6 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
     usePagination
   );
 
-  // If the page index changes, scroll to top
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pageIndex]);
-
   useHotkeys(
     "j",
     () => {
