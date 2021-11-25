@@ -1,5 +1,6 @@
 const { execShellCommand } = require("./shared");
 const fs = require("fs");
+const ethers = require("ethers");
 
 require("dotenv").config({ path: "./.env" });
 
@@ -10,10 +11,11 @@ async function main() {
     console.log("No task provided");
     return;
   } else if (task === "faucet") {
+    const provider = new ethers.providers.JsonRpcProvider("http://localhost:8545/");
     const versioningContract = new ethers.Contract(
       "0xB6D6dD95cFcA9FFeA2E7a56b758543343958b49b",
       ["function version() view external returns (string memory)"],
-      getProvider(getNetwork())
+      provider
     );
 
     const version = await versioningContract.version();
@@ -32,9 +34,9 @@ async function main() {
       }
     }
 
-    const cmd = `yarn hardhat --network hardhat localhost-faucet --address ${address} --port 8545 --contracts-path ${process.cwd()}/lib/chaindata/localhost/${tagName}/deployment.json`;
+    const cmd = `yarn hardhat --network hardhat localhost-faucet --address ${address} --port 8545 --contracts-path ${process.cwd()}/lib/chaindata/localhost/v${version}/deployment.json`;
     const cwd = isPreMonorepo ? "./.contracts" : "./.contracts/pkg/deployments";
-    const msg = await execShellCommand(cmd, cwd);
+    const msg = await execShellCommand(cmd, cwd, true);
   } else {
     console.log(`Unknown task provided ${task}`);
     return;
