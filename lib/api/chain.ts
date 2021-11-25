@@ -3,7 +3,8 @@ import { ethers } from "ethers";
 
 import { dayjs } from "@/lib/dayjs";
 import { SeriesInitialized } from "@/types/series";
-import { getAdapter, getContract, getContractByAddressAndAbi, getTokenAddress } from "@/lib/contracts";
+import { getAdapter, getContract, getContractByAddressAndAbi, findAddress } from "@/lib/contracts";
+import { getNetwork } from "@/lib/network";
 import { FALLBACK_DECIMALS, SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { ethersToBn } from "@/lib/bignumber";
 import { Position } from "@/types/token";
@@ -26,7 +27,10 @@ export async function getWalletBalance(
 ): Promise<{ [token: string]: BigNumber }> {
   if (!user) return {};
 
-  const balances = await Promise.all(tokens.map((t) => getTokenAddress(t).then((a) => getBalance(a, user))));
+  const network = getNetwork();
+  const balances = await Promise.all(
+    tokens.map((t) => findAddress(t, network).then((a) => getBalance(a, user)))
+  );
   return balances.reduce((acc, [balance, _decimals], i) => {
     const symbol = tokens[i];
     acc[symbol] = balance;
@@ -95,7 +99,7 @@ export async function getSwapRate(
 // @returns Promise<SeriesInitialized[]> - the initialized series
 export async function getSeries(target?: string): Promise<SeriesInitialized[]> {
   const divider = await getContract("Divider");
-  const address = target ? await getTokenAddress(target) : null;
+  const address = target ? await findAddress(target, getNetwork()) : null;
   const eventFilter = divider.filters.SeriesInitialized(null, null, null, null, null, address);
   const series = await divider.queryFilter(eventFilter);
   return series.map((s) => s.decode?.(s.data, s.topics));

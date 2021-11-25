@@ -84,7 +84,7 @@ async function main() {
   const isPreMonorepo = preMonorepoTags.includes(tagName);
 
   // if this tag hasn't been deployed locally before
-  if (!fs.existsSync(`./lib/chaindata/localhost/${tagName}`)) {
+  if (!fs.existsSync(`./lib/chaindata/addresses/eth-localhost/${tagName}`)) {
     // do a dry deploy of the contracts to get the abis and addresses
     {
       const cmd = `yarn hardhat --network hardhat deploy --export ${
@@ -105,7 +105,7 @@ async function main() {
     // copy the abi files over to `/chaindata`
     {
       const cwd = isPreMonorepo ? "./.contracts" : "./.contracts/pkg/deployments";
-      const cmd = `copyfiles -f "${cwd}/abi/**/*.json" ./lib/chaindata/localhost/${tagName}/abi/`;
+      const cmd = `copyfiles -f "${cwd}/abi/**/*.json" ./lib/chaindata/abis/${tagName}/`;
       console.log(cmd);
       const msg = await execShellCommand(cmd);
       console.log(msg);
@@ -117,12 +117,13 @@ async function main() {
       const { contracts } = deployment;
       const addresses = {};
       for (let [name, { address }] of Object.entries(contracts)) {
-        addresses[name] = { address, abiName: name };
+        addresses[name] = address;
       }
-      fs.writeFileSync(`./lib/chaindata/localhost/${tagName}/addresses.json`, JSON.stringify(addresses));
+      await execShellCommand(`mkdir -p ./lib/chaindata/addresses/eth-localhost/${tagName}`);
+      fs.writeFileSync(`./lib/chaindata/addresses/eth-localhost/${tagName}/addresses.json`, JSON.stringify(addresses));
       // delete temp deployments file
       await execShellCommand(
-        `mv ./temp-deployment.json ./lib/chaindata/localhost/${tagName}/deployment.json`
+        `mv ./temp-deployment.json ./lib/chaindata/addresses/eth-localhost/${tagName}/deployment.json`
       );
     }
   }
