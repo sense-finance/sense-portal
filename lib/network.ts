@@ -4,7 +4,7 @@ import {
   SupportedNetworks,
   DEFAULT_NETWORK,
   MAINNET_VERSION,
-  VERSIONING_CONTRACT,
+  VERSIONING_CONTRACTS,
   DEFAULT_TESTCHAIN_VERSION,
 } from "./constants";
 import globalLog from "@/lib/logger";
@@ -181,18 +181,26 @@ export async function getVersion(network: SupportedNetworks) {
 let testchainVersion: string;
 async function getTestchainVersion(): Promise<string> {
   if (testchainVersion) return testchainVersion;
-  const versioningContract = new ethers.Contract(
-    VERSIONING_CONTRACT,
-    ["function version() view external returns (string memory)"],
-    getProvider(getNetwork())
-  );
 
   let version = undefined;
-  try {
-    version = await versioningContract.version();
-  } catch (_) {
-    log.error("Versioning contract not found.");
+  for (const address of VERSIONING_CONTRACTS) {
+    const contract = new ethers.Contract(
+      address,
+      ["function version() view external returns (string memory)"],
+      getProvider(getNetwork())
+    );
+    try {
+      version = await contract.version();
+      if (version) break;
+    } catch (_) {
+      // do nothing, try the next one
+    }
   }
+  if (!version) {
+    log.error("Failed to find versioning contract");
+    throw new Error("Failed to find versioning contract");
+  }
+
   // If there's not a versioning contract, use the default testchain version
   testchainVersion = version ? `v${version}` : DEFAULT_TESTCHAIN_VERSION;
   return testchainVersion;
