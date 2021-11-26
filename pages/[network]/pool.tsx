@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useMemo } from "react";
+import { useMemo, useCallback } from "react";
 import { Box, Text, Button, Flex, Heading, Card } from "theme-ui";
 import Image from "next/image";
 import Head from "next/head";
@@ -38,19 +38,34 @@ export default function Pool(): React.ReactNode {
     return pools ?? [];
   }, [pools]);
 
+  const sortMaturity = useCallback(
+    (rowA, rowB, columnId) => (rowA.values[columnId].unix() > rowB.values[columnId].unix() ? 1 : -1),
+    []
+  );
+
+  const sortTvl = useCallback((rowA, rowB, columnId) => {
+    const valA = rowA.values[columnId];
+    const valB = rowB.values[columnId];
+    if (!valA) return -1;
+    if (!valB) return 1;
+    return valA.isGreaterThan(valB) ? 1 : -1;
+  }, []);
+
   const columns = useMemo(() => {
     const unfiltered = [
       {
         Header: "Space",
         accessor: "targetName",
         Cell: SpaceCell,
+        disableSortBy: true,
       },
       {
         Header: "TVL",
         accessor: "tvl",
         Cell: ({ value }) => {
-          return <Text sx={{ fontWeight: "bold" }}>${value.div(1000).toFormat(1)}K</Text>;
+          return value ? <Text sx={{ fontWeight: "bold" }}>${value.div(1000).toFormat(1)}K</Text> : <></>;
         },
+        sortType: sortTvl,
       },
       {
         Header: "Maturity",
@@ -58,6 +73,7 @@ export default function Pool(): React.ReactNode {
         Cell: ({ value }) => {
           return <Text sx={{ fontWeight: "bold" }}>{value.format("MMM Do, YYYY")}</Text>;
         },
+        sortType: sortMaturity,
       },
     ];
 
@@ -154,7 +170,12 @@ export default function Pool(): React.ReactNode {
                       key={`${i}${j}`}
                     >
                       <Text
-                        sx={{ color: "#777E90", fontWeight: "body", fontSize: [1, 2], cursor: "pointer" }}
+                        sx={{
+                          color: "#777E90",
+                          fontWeight: "body",
+                          fontSize: [1, 2],
+                          cursor: column.disableSortBy ? "default" : "pointer",
+                        }}
                       >
                         {column.render("Header")}
                         {column.isSorted ? (
@@ -179,23 +200,8 @@ export default function Pool(): React.ReactNode {
                 return (
                   <tr
                     {...row.getRowProps()}
-                    key={row.values.space}
-                    title={`${row.values.space} details page`}
-                    sx={{
-                      transition: "background 0.15s ease",
-                      "&:hover": {
-                        bg: "muted",
-                        cursor: "pointer",
-                      },
-                      "td:first-of-type": {
-                        borderTopLeftRadius: "medium",
-                        borderBottomLeftRadius: "medium",
-                      },
-                      "td:last-of-type": {
-                        borderTopRightRadius: "medium",
-                        borderBottomRightRadius: "medium",
-                      },
-                    }}
+                    key={row.values.id}
+                    title={`${row.values.targetName} details page`}
                   >
                     {row.cells.map((cell: any, i: number) => (
                       <td
@@ -203,7 +209,6 @@ export default function Pool(): React.ReactNode {
                         sx={{
                           p: 3,
                           px: [1, 2, 4],
-                          transition: "opacity 0.2s ease",
                         }}
                         key={i}
                       >
