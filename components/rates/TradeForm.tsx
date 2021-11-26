@@ -2,7 +2,6 @@
 import { useEffect, useReducer, useState, ReactElement } from "react";
 import useSWR from "swr";
 import { Box, Flex, Spinner, ThemeUIStyleObject } from "theme-ui";
-import { dayjs } from "@/lib/dayjs";
 import BigNumber from "bignumber.js";
 import * as RadioGroup from "@radix-ui/react-radio-group";
 import Skeleton from "react-loading-skeleton";
@@ -101,9 +100,6 @@ function TradeRadioItem({
   );
 }
 
-// Decode a utc number as a unix timestamp to a formatted date.
-const formatDate = (date: number): string => dayjs.unix(date).format("MMM Do");
-
 type TradeFormProps = {
   target: string;
   type: TradeType;
@@ -120,7 +116,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
 
   useEffect(() => {
     if (!activeSeries || !maturity) return;
-    const seriesIndex = activeSeries.findIndex((s) => s.maturity.toNumber() === maturity);
+    const seriesIndex = activeSeries.findIndex((s) => s.maturity.unix() === maturity);
     if (seriesIndex !== -1) {
       setSelectedSeriesIndex(seriesIndex);
     }
@@ -160,7 +156,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   );
 
   const selectedSeries = activeSeries && activeSeries[selectedSeriesIndex];
-  const formattedMaturity = selectedSeries && formatDate(ethersToBn(selectedSeries.maturity).toNumber());
+  const formattedMaturity = selectedSeries && selectedSeries.maturity.format("MMM Do");
 
   const wantsClaims = tradeType === "long";
   const { swapRate } = useSwapRate({
@@ -215,7 +211,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
       "Calling `Periphery.swapTargetForZeros` with:",
       JSON.stringify({
         adapter: adapter.address,
-        maturity: selectedSeries.maturity.toString(),
+        maturity: selectedSeries.maturity.unix(),
         amount: bnToEthers(targetAmount, targetDecimals).toString(),
         minAccepted,
       })
@@ -225,7 +221,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
       () =>
         peripheryContract.swapTargetForZeros(
           adapter.address,
-          selectedSeries.maturity,
+          selectedSeries.maturity.unix(),
           bnToEthers(targetAmount, targetDecimals),
           minAccepted
         ),
@@ -249,7 +245,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
       "Calling `Periphery.swapTargetForClaims` with:",
       JSON.stringify({
         adapter: adapter.address,
-        maturity: selectedSeries.maturity.toString(),
+        maturity: selectedSeries.maturity.unix(),
         amount: bnToEthers(targetAmount, targetDecimals).toString(),
       })
     );
@@ -258,7 +254,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
       () =>
         peripheryContract.swapTargetForClaims(
           adapter.address,
-          selectedSeries.maturity,
+          selectedSeries.maturity.unix(),
           bnToEthers(targetAmount, targetDecimals)
         ),
       `Swap ${targetAmount} ${target} for Claims.`,
@@ -284,7 +280,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     zeroPrice &&
     selectedSeries &&
     selectedSeries.maturity &&
-    getImpreciseImpliedRate(zeroPrice, ethersToBn(selectedSeries.maturity));
+    getImpreciseImpliedRate(zeroPrice, selectedSeries.maturity);
   const impliedRateElement = (
     <span
       sx={{
@@ -372,7 +368,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         {[...Array(3).keys()].map((i) => {
           const series = activeSeries && activeSeries[i];
           const disabled = series === undefined;
-          const date = disabled ? "-" : formatDate(series.maturity.toNumber());
+          const date = disabled ? "-" : series.maturity.format("MMM Do");
 
           return (
             <Button

@@ -5,104 +5,57 @@ import Image from "next/image";
 import Head from "next/head";
 import { useTable, useSortBy, usePagination } from "react-table";
 import { useHotkeys } from "react-hotkeys-hook";
-import Skeleton from "react-loading-skeleton";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import { Stack } from "raam";
 
+import { usePools } from "@/lib/hooks/chainQueries";
 import { fadeIn } from "@/lib/animation/keyframes";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
 import Tooltip from "@/components/Tooltip";
 import KeyboardKey from "@/components/KeyboardKey";
 
-const overview = [
-  {
-    space: "zcDAI - cDAI",
-    tvl: 245.7 * 1000,
-    maturity: "Dec 1st",
-    volume7D: 351.4 * 1000,
-    volume24H: 221.5 * 1000,
-    avg7D: 0.12,
-  },
-  {
-    space: "zcDAI - cDAI",
-    tvl: 245.7 * 1000,
-    maturity: "Dec 1st",
-    volume7D: 351.4 * 1000,
-    volume24H: 221.5 * 1000,
-    avg7D: 0.12,
-  },
-  {
-    space: "zcDAI - cDAI",
-    tvl: 245.7 * 1000,
-    maturity: "Dec 1st",
-    volume7D: 351.4 * 1000,
-    volume24H: 221.5 * 1000,
-    avg7D: 0.12,
-  },
-  {
-    space: "zcDAI - cDAI",
-    tvl: 245.7 * 1000,
-    maturity: "Dec 1st",
-    volume7D: 351.4 * 1000,
-    volume24H: 221.5 * 1000,
-    avg7D: 0.12,
-  },
-];
-
 function SpaceCell({ value }): JSX.Element {
   return (
     <Flex
       sx={{
-        justifyContent: "space-between",
+        justifyContent: "flex-start",
         alignItems: "center",
       }}
     >
-      <Text sx={{ fontWeight: "bold", position: "relative", whiteSpace: "nowrap" }}>{value}</Text>
+      <Text sx={{ fontWeight: "bold", fontSize: 2, position: "relative", whiteSpace: "nowrap" }}>
+        z{value} - {value}
+      </Text>
     </Flex>
   );
 }
 
-function SuspenseCell({ value }): JSX.Element {
-  return value ? <Text>{value}</Text> : <Skeleton />;
-}
-
 export default function Pool(): React.ReactNode {
   const bpi = useBreakpointIndex();
+  const { pools } = usePools();
 
-  const rows = overview;
+  const rows = pools ?? [];
 
   const columns = useMemo(() => {
     const unfiltered = [
       {
         Header: "Space",
-        accessor: "space",
+        accessor: "targetName",
         Cell: SpaceCell,
       },
       {
         Header: "TVL",
         accessor: "tvl",
-        Cell: SuspenseCell,
+        Cell: ({ value }) => {
+          return <Text sx={{ fontWeight: "bold" }}>${value.div(1000).toFormat(1)}K</Text>;
+        },
       },
       {
         Header: "Maturity",
-        accessor: "maturity",
-        Cell: SuspenseCell,
-      },
-      {
-        Header: "Volume 7D ($)",
-        accessor: "volume7D",
-        Cell: SuspenseCell,
-      },
-      {
-        Header: "Volume 24H ($)",
-        accessor: "volume24H",
-        Cell: SuspenseCell,
-      },
-      {
-        Header: "7D APY",
-        accessor: "avg7D",
-        Cell: SuspenseCell,
+        accessor: "series.maturity",
+        Cell: ({ value }) => {
+          return <Text sx={{ fontWeight: "bold" }}>{value.format("MMM Do, YYYY")}</Text>;
+        },
       },
     ];
 
@@ -183,36 +136,17 @@ export default function Pool(): React.ReactNode {
               Overview of all active Spaces
             </Heading>
           </Box>
-          <Box>
-            <Flex
-              sx={{
-                flexDirection: ["column", "row"],
-                alignItems: "center",
-                justifyContent: "center",
-                width: "auto",
-                mb: 3,
-                mx: [4, 0],
-              }}
-            >
-              Filters
-            </Flex>
-          </Box>
           <table {...table.getTableProps()} sx={{ width: "100%", borderSpacing: 0 }}>
             <thead sx={{ borderBottom: "0.1rem solid #E6E8EC" }}>
               {table.headerGroups.map((headerGroup: any, i: number) => (
                 <tr {...headerGroup.getHeaderGroupProps()} key={i}>
                   {headerGroup.headers.map((column: any, j: number) => (
                     <th
-                      {...column.getHeaderProps(
-                        column.id !== "rawDaily" && column.id !== "extraYield"
-                          ? column.getSortByToggleProps()
-                          : undefined
-                      )}
+                      {...column.getHeaderProps(column.getSortByToggleProps())}
                       sx={{
                         p: 3,
                         px: [1, 2, 4],
-                        pr: j === 0 ? [4, 4] : null,
-                        textAlign: j === 6 ? "center" : "left",
+                        textAlign: "left",
                         cursor: "default !important",
                       }}
                       key={`${i}${j}`}
@@ -267,7 +201,6 @@ export default function Pool(): React.ReactNode {
                         sx={{
                           p: 3,
                           px: [1, 2, 4],
-                          width: i === row.cells.length - 2 ? "1%" : null, // don't stretch the second last cell (the graph) of each row
                           transition: "opacity 0.2s ease",
                         }}
                         key={i}

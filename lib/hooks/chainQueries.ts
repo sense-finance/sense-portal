@@ -3,10 +3,7 @@ import { stringifyUrl } from "query-string";
 import BigNumber from "bignumber.js";
 
 import { chainApi } from "@/lib/api";
-import { SeriesInitialized } from "@/types/series";
-import Rate from "@/types/rate";
-import { Position } from "@/types/token";
-import Account from "@/types/account";
+import { Account, Position, Rate, SeriesInitialized, Pool } from "@/types/models";
 import { getContractByAddressAndAbi } from "@/lib/contracts";
 import { SWRResponse } from "@/types/utils";
 import { SENSE_FIXED_PRECISION } from "@/lib/constants";
@@ -101,7 +98,7 @@ interface SwapRateResponse extends SWRResponse<BigNumber> {
 
 export function useSwapRate({ target, asset, series }: SwapRateParams): SwapRateResponse {
   const response = useSWR<BigNumber>(
-    series ? `${target}/to/${asset}/ending/${series.maturity.toNumber()}` : null,
+    series ? `${target}/to/${asset}/ending/${series.maturity.unix()}` : null,
     () => {
       if (!series) return new BigNumber(0);
       return chainApi.getSwapRate(series, target, asset);
@@ -183,6 +180,28 @@ export function usePositions(account?: Account, target?: string): PositionsRespo
 
   return {
     positions: response.data,
+    isPending: !response.error && !response.data,
+    ...response,
+  };
+}
+
+interface PoolsResponse extends SWRResponse<Pool[]> {
+  pools?: Pool[];
+}
+
+export function usePools(): PoolsResponse {
+  const { activeSeries: series } = useActiveSeries();
+  const response = useSWR<Pool[]>(
+    series && series.length > 0 ? `pools` : null,
+    async () => {
+      if (!series) return [];
+      return await chainApi.getPools(series);
+    },
+    { refreshInterval: 1000 * 60 * 60 * 24 }
+  );
+
+  return {
+    pools: response.data,
     isPending: !response.error && !response.data,
     ...response,
   };

@@ -31,7 +31,6 @@ if (typeof window !== "undefined") {
 // });
 
 export default function App({ Component, pageProps }: AppProps) {
-  const [networkError, setNetworkError] = React.useState<NetworkError>(null);
   return (
     <div>
       <Head>

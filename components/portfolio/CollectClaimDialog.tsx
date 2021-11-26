@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
 import { Box } from "theme-ui";
-import { Claim } from "@/types/token";
+import { Claim } from "@/types/models";
 import Button from "@/components/Button";
 import EtherscanLink from "@/components/EtherscanLink";
 import { PositionDialog, GeneralPositionDialogProps } from "@/components/portfolio/PositionDialog";
