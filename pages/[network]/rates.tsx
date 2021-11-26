@@ -211,21 +211,15 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
     );
 
     const { protocol, underlying, senseOnly, inWalletOnly } = ratesTableFilters;
-    const filteredByProtocol =
-      protocol === "default" ? unfiltered : unfiltered.filter((data) => data.protocol === protocol);
-
-    const filteredByUnderlying =
-      underlying === "default"
-        ? filteredByProtocol
-        : filteredByProtocol.filter((data) => data.underlying === underlying);
-
-    const filteredBySupported = !senseOnly
-      ? filteredByUnderlying
-      : filteredByUnderlying.filter((data) => supportedTargets?.has(data.symbol));
-
-    const rows = !inWalletOnly
-      ? filteredBySupported
-      : filteredBySupported.filter((data) => balances && !balances[data.symbol].eq(0));
+    const filter = (data) => {
+      return (
+        (protocol === "default" || data.protocol === protocol) &&
+        (underlying === "default" || data.underlying === underlying) &&
+        (!senseOnly || supportedTargets?.has(data.symbol)) &&
+        (!inWalletOnly || (balances && !balances[data.symbol].eq(0)))
+      );
+    };
+    const rows = unfiltered.filter(filter);
 
     return rows;
   }, [overview, balances, ratesTableFilters]);
