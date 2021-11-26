@@ -34,7 +34,9 @@ export default function Pool(): React.ReactNode {
   const bpi = useBreakpointIndex();
   const { pools } = usePools();
 
-  const rows = pools ?? [];
+  const rows = useMemo(() => {
+    return pools ?? [];
+  }, [pools]);
 
   const columns = useMemo(() => {
     const unfiltered = [
