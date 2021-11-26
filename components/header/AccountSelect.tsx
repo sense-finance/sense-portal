@@ -216,7 +216,7 @@ export default function AccountSelect(props): JSX.Element {
 const ConnectWalletButton = ({ openModal, address, pending, ...props }) => (
   <Button
     aria-label="Connect wallet"
-    variant="outline"
+    variant="secondaryOutline"
     sx={{ borderRadius: "round" }}
     {...props}
     onClick={openModal}

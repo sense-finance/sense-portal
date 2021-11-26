@@ -150,7 +150,7 @@ export default function Asset(): JSX.Element | null {
         <Link passHref href={`/${getNetwork()}/rates`}>
           <InternalLink>
             <Button
-              variant="outline"
+              variant="secondaryOutline"
               sx={{
                 display: "flex",
                 alignItems: "center",

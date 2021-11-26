@@ -612,50 +612,16 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
           <Flex sx={{ mx: 3, mt: 4, justifyContent: ["center", "flex-end"] }}>
             <Box>
               <Button
-                sx={{
-                  backgroundColor: "inherit",
-                  color: "text",
-                  width: "fit-content",
-                  px: 3,
-                  py: 1,
-                  borderRadius: "roundish",
-                  "&:hover": {
-                    backgroundColor: "muted",
-                  },
-                  "&:disabled": {
-                    opacity: 0.5,
-                    cursor: "default",
-                    border: "none",
-                    "&:hover": {
-                      backgroundColor: "transparent",
-                    },
-                  },
-                }}
+                variant="secondary"
+                sx={{ border: "none" }}
                 onClick={table.previousPage}
                 disabled={!table.canPreviousPage}
               >
                 <Icon name="chevronLeft" size={["1.6rem", "1.2rem"]} />
               </Button>{" "}
               <Button
-                sx={{
-                  backgroundColor: "inherit",
-                  color: "text",
-                  width: "fit-content",
-                  px: 3,
-                  py: 1,
-                  borderRadius: "roundish",
-                  "&:hover": {
-                    backgroundColor: "muted",
-                  },
-                  "&:disabled": {
-                    opacity: 0.5,
-                    cursor: "default",
-                    border: "none",
-                    "&:hover": {
-                      backgroundColor: "transparent",
-                    },
-                  },
-                }}
+                variant="secondary"
+                sx={{ border: "none" }}
                 onClick={table.nextPage}
                 disabled={!table.canNextPage}
               >
