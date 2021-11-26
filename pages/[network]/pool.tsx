@@ -158,7 +158,7 @@ export default function Pool(): React.ReactNode {
             <thead sx={{ borderBottom: "0.1rem solid #E6E8EC" }}>
               {table.headerGroups.map((headerGroup: any, i: number) => (
                 <tr {...headerGroup.getHeaderGroupProps()} key={i}>
-                  {headerGroup.headers.map((column: any, j: number) => (
+                  {headerGroup.headers.map((column: any) => (
                     <th
                       {...column.getHeaderProps(column.getSortByToggleProps())}
                       sx={{
@@ -167,7 +167,7 @@ export default function Pool(): React.ReactNode {
                         textAlign: "left",
                         cursor: "default !important",
                       }}
-                      key={`${i}${j}`}
+                      key={column.Header}
                     >
                       <Text
                         sx={{
@@ -196,13 +196,8 @@ export default function Pool(): React.ReactNode {
             <tbody {...table.getTableBodyProps()}>
               {table.page.map((row: any) => {
                 table.prepareRow(row);
-
                 return (
-                  <tr
-                    {...row.getRowProps()}
-                    key={row.values.id}
-                    title={`${row.values.targetName} details page`}
-                  >
+                  <tr {...row.getRowProps()} key={row.original.id}>
                     {row.cells.map((cell: any, i: number) => (
                       <td
                         {...cell.getCellProps()}
@@ -210,7 +205,7 @@ export default function Pool(): React.ReactNode {
                           p: 3,
                           px: [1, 2, 4],
                         }}
-                        key={i}
+                        key={`${row.original.id}-${i}`}
                       >
                         {cell.render("Cell")}
                       </td>
