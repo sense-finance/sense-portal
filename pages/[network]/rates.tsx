@@ -101,14 +101,14 @@ function SuspenseCell({ value }): JSX.Element {
   return value ? <Text>{value}</Text> : <Skeleton />;
 }
 
-function HistoricalGraphCell({ value: _v }): JSX.Element | null {
+function HistoricalGraphCell({ value }): JSX.Element | null {
   const bpi = useBreakpointIndex();
   const medScreen = bpi == 2;
   const smallScreen = bpi <= 1;
 
-  if (!_v) return null;
+  if (!value) return null;
 
-  const rawDaily: [string, number][] = _v.map(([date, value]) => [date, round(value, 3)]);
+  const rawDaily: [string, number][] = value.map(([date, value]) => [date, round(value, 3)]);
   const width = smallScreen ? 60 : medScreen ? 100 : 136;
   const height = 40;
   const margin = { top: 5, right: 5, bottom: 5, left: 5 };
