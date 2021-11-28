@@ -2,7 +2,6 @@
 import { PropsWithChildren, useState } from "react";
 import { Flex, Text, ThemeUIStyleObject, Image } from "theme-ui";
 import { Menu, MenuList, MenuButton, MenuItem } from "@reach/menu-button";
-import useSWR from "swr";
 import { lighten } from "@theme-ui/color";
 import Link from "next/link";
 
@@ -12,10 +11,9 @@ import SellClaimDialog from "@/components/portfolio/SellClaimDialog";
 import CollectClaimDialog from "@/components/portfolio/CollectClaimDialog";
 import { Zero, Claim, Position } from "@/types/token";
 import { dayjs } from "@/lib/dayjs";
-import { ONE_MINUTE_MS } from "@/lib/constants";
-import { chainApi } from "@/lib/api";
 import { getNetwork } from "@/lib/network";
 import { getTargetUnderlying, getTickerMetadata, timeTil, doNothing } from "@/lib/utils";
+import { useAccruedYield } from "@/lib/hooks";
 
 interface PositionCardLayoutProps {
   title: string;
@@ -220,13 +218,7 @@ export function ClaimCard({
   const now = dayjs();
   const isMatured = now.unix() >= claim.maturity.unix();
 
-  const { data: accruedYield } = useSWR(
-    `${claim.address}/accruedYield`,
-    () => chainApi.getAccruedYield(claim),
-    {
-      refreshInterval: ONE_MINUTE_MS,
-    }
-  );
+  const { accruedYieldInUnderlying } = useAccruedYield(claim);
 
   function handleDismissDialog() {
     setDialogAction(undefined);
@@ -268,7 +260,9 @@ export function ClaimCard({
         }}
       >
         <Text sx={{ fontWeight: "body" }}>Accrued Yield</Text>
-        <Text sx={{ fontWeight: "bold" }}>{`${accruedYield?.toFixed(2)} ${claim.underlying}`}</Text>
+        <Text sx={{ fontWeight: "bold" }}>{`${accruedYieldInUnderlying?.toFixed(2)} ${
+          claim.underlying
+        }`}</Text>
       </Flex>
       <Flex
         sx={{

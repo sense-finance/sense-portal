@@ -115,7 +115,7 @@ export function getImpreciseImpliedRate(price: BigNumber, maturity: BigNumber): 
   ).times(100);
 }
 
-export async function getAccruedYield(claim: Claim): Promise<BigNumber> {
+export async function getAccruedYield(claim: Claim): Promise<[BigNumber, BigNumber]> {
   const [claimContract, adapter] = await Promise.all([
     getContractByAddressAndAbi(claim.address, "Claim", true),
     getContractByAddressAndAbi(claim.series.adapter, "BaseAdapter"),
@@ -126,8 +126,9 @@ export async function getAccruedYield(claim: Claim): Promise<BigNumber> {
     adapter.callStatic.scale(),
   ]);
 
+  const bnAccruedYield = ethersToBn(accruedYield);
   // TODO: We may have to adjust the precision of the accrued yield. i.e. divide by the precision of "target".
-  return ethersToBn(accruedYield).times(ethersToBn(targetToUnderlying));
+  return [bnAccruedYield, bnAccruedYield.times(ethersToBn(targetToUnderlying))];
 }
 
 async function getPosition(

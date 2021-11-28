@@ -5,11 +5,17 @@ import BigNumber from "bignumber.js";
 import { chainApi } from "@/lib/api";
 import { SeriesInitialized } from "@/types/series";
 import Rate from "@/types/rate";
-import { Position } from "@/types/token";
+import { Claim, Position } from "@/types/token";
 import Account from "@/types/account";
 import { getContractByAddressAndAbi } from "@/lib/contracts";
 import { SWRResponse } from "@/types/utils";
-import { SENSE_FIXED_PRECISION, TEN_SECONDS_MS, ONE_DAY_MS, TICKER_REFRESH_RATE_MS } from "@/lib/constants";
+import {
+  SENSE_FIXED_PRECISION,
+  TEN_SECONDS_MS,
+  ONE_DAY_MS,
+  TICKER_REFRESH_RATE_MS,
+  ONE_MINUTE_MS,
+} from "@/lib/constants";
 import globalLog from "@/lib/logger";
 
 const log = globalLog.getLogger("chainQueries.ts");
@@ -179,6 +185,28 @@ export function usePositions(account?: Account, target?: string): PositionsRespo
 
   return {
     positions: response.data,
+    isPending: !response.error && !response.data,
+    ...response,
+  };
+}
+
+interface AccruedYieldResponse extends SWRResponse<[BigNumber, BigNumber]> {
+  accruedYieldInUnderlying?: BigNumber;
+  accruedYieldInTarget?: BigNumber;
+}
+
+export function useAccruedYield(claim: Claim): AccruedYieldResponse {
+  const response = useSWR(`${claim.address}/accruedYield`, () => chainApi.getAccruedYield(claim), {
+    refreshInterval: ONE_MINUTE_MS,
+  });
+
+  if (response.error) log.error(response.error);
+
+  const [accruedYieldInTarget, accruedYieldInUnderlying] = response.data ?? [];
+
+  return {
+    accruedYieldInUnderlying,
+    accruedYieldInTarget,
     isPending: !response.error && !response.data,
     ...response,
   };
