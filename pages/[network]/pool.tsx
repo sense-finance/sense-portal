@@ -98,7 +98,7 @@ export default function Pool(): React.ReactNode {
         sortType: sortMaturity,
       },
       {
-        Header: "Actions",
+        Header: <div sx={{ textAlign: "center" }}>Actions</div>,
         id: "actions",
         Cell: ActionsCell,
       },
