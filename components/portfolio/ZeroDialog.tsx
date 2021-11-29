@@ -121,7 +121,7 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
   const description =
     action === "sell"
       ? `Sell your ${target} Zeros at a rate of ~${
-          price ? price.toFixed(3) : <Skeleton></Skeleton>
+          price ? price.toFixed(3) : <Skeleton />
         } per ${assetName}. If you choose not to sell ${target} Zeros and hold until ${maturity.format(
           "MMM Do"
         )}, you'll earn a fixed rate of ${impreciseImpliedRate}%.`
