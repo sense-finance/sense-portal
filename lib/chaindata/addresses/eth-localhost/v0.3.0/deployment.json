@@ -3,7 +3,7 @@
   "chainId": "111",
   "contracts": {
     "Versioning": {
-      "address": "0xBEc49fA140aCaA83533fB00A2BB19bDdd0290f25",
+      "address": "0xB6D6dD95cFcA9FFeA2E7a56b758543343958b49b",
       "abi": [
         {
           "inputs": [
@@ -32,7 +32,7 @@
       ]
     },
     "TokenHandler": {
-      "address": "0xD84379CEae14AA33C123Af12424A37803F885889",
+      "address": "0xBb457ae9ED7e16A4A453f21B86DCf6B89C13845e",
       "abi": [
         {
           "inputs": [],
@@ -166,7 +166,7 @@
       ]
     },
     "Divider": {
-      "address": "0x2B0d36FACD61B71CC05ab8F3D2355ec3631C0dd5",
+      "address": "0x4EC9A47932B5A08B97CeF9C5E7F8b88a4c170F49",
       "abi": [
         {
           "inputs": [
@@ -1205,7 +1205,7 @@
       ]
     },
     "MockComptroller": {
-      "address": "0x46b142DD1E924FAb83eCc3c08e4D46E82f005e0E",
+      "address": "0x7363Cf20fAe2CDb397F2Ac6B50f1Ac144ea8dd4F",
       "abi": [
         {
           "inputs": [],
@@ -1252,7 +1252,7 @@
       ]
     },
     "MockFuseDirectory": {
-      "address": "0xC9a43158891282A2B1475592D5719c001986Aaec",
+      "address": "0xfCf29696f8D1d7Aa62f1dEA8ce866e14Dd25D914",
       "abi": [
         {
           "inputs": [
@@ -1330,7 +1330,7 @@
       ]
     },
     "PoolManager": {
-      "address": "0x1c85638e118b37167e9298c2268758e058DdfDA0",
+      "address": "0xB2c5f64B518833cc746F030E191155F20c91aF5d",
       "abi": [
         {
           "inputs": [
@@ -2014,7 +2014,7 @@
       ]
     },
     "Authorizer": {
-      "address": "0x7A9Ec1d04904907De0ED7b6839CcdD59c3716AC9",
+      "address": "0x60708131c33c7d7CC2407AD56EcBedBCFe66C468",
       "abi": [
         {
           "inputs": [
@@ -2359,7 +2359,7 @@
       ]
     },
     "Vault": {
-      "address": "0x49fd2BE640DB2910c2fAb69bB8531Ab6E76127ff",
+      "address": "0xd4534C6785f014CF2f281413023456a10C423B64",
       "abi": [
         {
           "inputs": [
@@ -3541,7 +3541,7 @@
       ]
     },
     "SpaceFactory": {
-      "address": "0x4631BCAbD6dF18D94796344963cB60d44a4136b6",
+      "address": "0x565392D96ac4C1c91FD16cD32D33b19d265bc04d",
       "abi": [
         {
           "inputs": [
@@ -3769,7 +3769,7 @@
       ]
     },
     "Periphery": {
-      "address": "0x86A2EE8FAf9A840F7a2c64CA3d51209F9A02081D",
+      "address": "0x216E64d3D7de12CF3DDA052ed33fD7EfFdc7843F",
       "abi": [
         {
           "inputs": [
@@ -4566,7 +4566,7 @@
       ]
     },
     "STAKE": {
-      "address": "0xAA292E8611aDF267e563f334Ee42320aC96D0463",
+      "address": "0xec534dfe46eFeb90234164f554a722B91F353d1F",
       "abi": [
         {
           "inputs": [
@@ -5012,7 +5012,7 @@
       ]
     },
     "MockAdapter": {
-      "address": "0x720472c8ce72c2A2D711333e064ABD3E6BbEAdd3",
+      "address": "0xCc909FE04085bD963e38814c646B24af235FCD2B",
       "abi": [
         {
           "anonymous": false,
@@ -5701,7 +5701,7 @@
       ]
     },
     "Airdrop": {
-      "address": "0xe8D2A1E88c91DCd5433208d4152Cc4F399a7e91d",
+      "address": "0xDb7c894a88c4066b555A6a8211139dbb19cacbe1",
       "abi": [
         {
           "inputs": [
@@ -6147,7 +6147,7 @@
       ]
     },
     "MockFactory": {
-      "address": "0x5067457698Fd6Fa1C6964e416b3f42713513B3dD",
+      "address": "0x2FDF45b5ae7c662Eb4c4113c6F103199A4245d6D",
       "abi": [
         {
           "inputs": [
@@ -6434,7 +6434,7 @@
       ]
     },
     "cDAI": {
-      "address": "0xD5ac451B0c50B9476107823Af206eD814a2e2580",
+      "address": "0x202A2bf5E3afB0D600f2A9AD3a00557334bF0c62",
       "abi": [
         {
           "inputs": [
@@ -6824,7 +6824,7 @@
       ]
     },
     "cETH": {
-      "address": "0xA7c59f010700930003b33aB25a7a0679C860f29c",
+      "address": "0xBF4Af7925E0c37AfDEDc9BeeE6b20c548E35f5b7",
       "abi": [
         {
           "inputs": [
@@ -7214,7 +7214,7 @@
       ]
     },
     "cUSDT": {
-      "address": "0xab16A69A5a8c12C732e0DEFF4BE56A70bb64c926",
+      "address": "0x44A61645842B9C89011711aAc56748b5829F887c",
       "abi": [
         {
           "inputs": [
@@ -7604,7 +7604,7 @@
       ]
     },
     "f6-DAI": {
-      "address": "0x2a810409872AfC346F9B5b26571Fd6eC42EA4849",
+      "address": "0x00f891844978c5dF54791DDF47bd64b5bC277Ad9",
       "abi": [
         {
           "inputs": [
@@ -7994,7 +7994,7 @@
       ]
     },
     "f8-DAI": {
-      "address": "0xCA8c8688914e0F7096c920146cd0Ad85cD7Ae8b9",
+      "address": "0xA1071Ac1e5307E706757b54E6Cfa005794AB077A",
       "abi": [
         {
           "inputs": [
