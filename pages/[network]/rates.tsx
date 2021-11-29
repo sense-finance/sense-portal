@@ -206,22 +206,16 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
   const rows = useMemo(() => {
     if (overview === undefined) return [];
 
-    const unfiltered: Row[] = Object.entries(overview).map((entry) =>
-      getRow(entry, supportedTargets, balances)
-    );
-
     const { protocol, underlying, senseOnly, inWalletOnly } = ratesTableFilters;
-    const filter = (data) => {
-      return (
-        (protocol === "default" || data.protocol === protocol) &&
-        (underlying === "default" || data.underlying === underlying) &&
-        (!senseOnly || supportedTargets?.has(data.symbol)) &&
-        (!inWalletOnly || (balances && !balances[data.symbol].eq(0)))
-      );
-    };
-    const rows = unfiltered.filter(filter);
+    const filter = (data: any) =>
+      (protocol === "default" || data.protocol === protocol) &&
+      (underlying === "default" || data.underlying === underlying) &&
+      (!senseOnly || supportedTargets?.has(data.symbol)) &&
+      (!inWalletOnly || (balances && !balances[data.symbol].eq(0)));
 
-    return rows;
+    return Object.entries(overview)
+      .map((entry) => getRow(entry, supportedTargets, balances))
+      .filter(filter);
   }, [overview, balances, ratesTableFilters]);
 
   const columns = useMemo(() => {
@@ -298,7 +292,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
   );
 
   useHotkeys(
-    "j",
+    "right",
     () => {
       if (table.canNextPage) table.nextPage();
     },
@@ -307,7 +301,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
   );
 
   useHotkeys(
-    "k",
+    "left",
     () => {
       if (table.canPreviousPage) table.previousPage();
     },

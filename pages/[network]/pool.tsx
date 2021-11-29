@@ -85,7 +85,7 @@ export default function Pool(): React.ReactNode {
         Header: "TVL",
         accessor: "tvl",
         Cell: ({ value }) => {
-          return value ? <Text sx={{ fontWeight: "bold" }}>${value.div(1000).toFormat(1)}K</Text> : <></>;
+          return value ? <Text sx={{ fontWeight: "bold" }}>${value.div(1000).toFormat(1)}K</Text> : null;
         },
         sortType: sortTvl,
       },
@@ -126,7 +126,7 @@ export default function Pool(): React.ReactNode {
   );
 
   useHotkeys(
-    "j",
+    "right",
     () => {
       if (table.canNextPage) table.nextPage();
     },
@@ -135,7 +135,7 @@ export default function Pool(): React.ReactNode {
   );
 
   useHotkeys(
-    "k",
+    "left",
     () => {
       if (table.canPreviousPage) table.previousPage();
     },
