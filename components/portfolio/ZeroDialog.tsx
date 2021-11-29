@@ -16,7 +16,7 @@ import useBigNumberInput from "@/lib/hooks/useBigNumberInput";
 import useTransactionsStore from "@/stores/transactions";
 import useAccountsStore from "@/stores/accounts";
 import { bnToEthers } from "@/lib/bignumber";
-import { useAllowance, useBalance, useSpotPrice, SwapDirection } from "@/lib/hooks";
+import { useAllowance, useBalance, useZeroPrice } from "@/lib/hooks";
 import { capitalizeFirst } from "@/lib/utils";
 
 interface SellZeroDialogProps extends GeneralPositionDialogProps {
@@ -41,9 +41,9 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
 
   const { allowance, revalidate: revalidateAllowance } = useAllowance(address, userAccount?.address);
 
-  const { price } = useSpotPrice({
+  const { price } = useZeroPrice({
     series,
-    direction: SwapDirection.ZeroToTarget,
+    direction: "toTarget",
   });
 
   const targetAmount = price?.times(zeroAmount);

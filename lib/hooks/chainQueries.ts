@@ -87,30 +87,44 @@ export function useAllowance(tokenAddress: string, user?: string): AllowanceResp
   };
 }
 
-export enum SwapDirection {
-  ZeroToTarget,
-  TargetToZero,
-}
-
 type SpotPriceParams = {
   series: SeriesInitialized | undefined;
-  direction: SwapDirection;
+  direction: "fromTarget" | "toTarget";
 };
 
 interface SpotPriceResponse extends SWRResponse<BigNumber> {
   price?: BigNumber;
 }
 
-export function useSpotPrice({ series, direction }: SpotPriceParams): SpotPriceResponse {
+export function useZeroPrice({ series, direction }: SpotPriceParams): SpotPriceResponse {
   const response = useSWR<BigNumber>(
-    series ? `/price/series/${series.adapter}/${series.maturity.unix()}/${direction}` : null,
+    series ? `/price/zero/series/${series.adapter}/${series.maturity.toNumber()}/${direction}` : null,
     () => {
       if (!series) return new BigNumber(0);
-      const [tokenIn, tokenOut] =
-        direction === SwapDirection.TargetToZero
-          ? [series.target, series.zero]
-          : [series.zero, series.target];
-      return chainApi.getSpotPrice(series, tokenIn, tokenOut);
+      const _dir =
+        direction === "fromTarget" ? chainApi.SwapDirection.FromTarget : chainApi.SwapDirection.ToTarget;
+      return chainApi.getZeroPrice(series, _dir);
+    },
+    { refreshInterval: TEN_SECONDS_MS }
+  );
+  const price = response.data;
+  if (response.error) log.error(response.error);
+
+  return {
+    price,
+    isPending: !response.error && !response.data,
+    ...response,
+  };
+}
+
+export function useClaimPrice({ series, direction }: SpotPriceParams): SpotPriceResponse {
+  const response = useSWR<BigNumber>(
+    series ? `/price/claim/series/${series.adapter}/${series.maturity.unix()}/${direction}` : null,
+    () => {
+      if (!series) return new BigNumber(0);
+      const _dir =
+        direction === "fromTarget" ? chainApi.SwapDirection.FromTarget : chainApi.SwapDirection.ToTarget;
+      return chainApi.getClaimPrice(series, _dir);
     },
     { refreshInterval: TEN_SECONDS_MS }
   );

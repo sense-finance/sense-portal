@@ -117,14 +117,22 @@ export async function approveAllowance(tokenAddress: string): Promise<any> {
   return token.approve(periphery.address, ethers.constants.MaxUint256);
 }
 
-export async function getSpotPrice(series: SeriesInitialized, fromToken: string, toToken: string) {
+export enum SwapDirection {
+  ToTarget,
+  FromTarget,
+}
+
+export async function getZeroPrice(series: SeriesInitialized, swapDirection: SwapDirection) {
   const [spaceFactory, vault] = await Promise.all([getContract("SpaceFactory"), getContract("Vault")]);
   const spaceAddr = await spaceFactory.pools(series.adapter, series.maturity);
   const space = await getContractByAddressAndAbi(spaceAddr, "Space");
   const poolId = await space.getPoolId();
   const { balances, tokens } = await vault.getPoolTokens(poolId);
+  const fromToken = swapDirection === SwapDirection.ToTarget ? series.zero : series.target;
   const fromIndex = tokens.findIndex((t) => t === fromToken);
   if (fromIndex === -1) throw new Error(`Could not find ${fromToken} in pool tokens`);
+  const toIndex = 1 - fromIndex;
+  const toToken = tokens[toIndex];
   const amountIn = ethers.utils.parseEther("0.001");
   const request = {
     kind: 0, // 0 corresponds to the `GIVEN_IN` swap type
@@ -142,10 +150,20 @@ export async function getSpotPrice(series: SeriesInitialized, fromToken: string,
   };
 
   const _reservesTokenIn = balances[fromIndex];
-  const _reservesTokenOut = balances[1 - fromIndex];
+  const _reservesTokenOut = balances[toIndex];
   const amountOut = await space.callStatic.onSwap(request, _reservesTokenIn, _reservesTokenOut);
 
   return ethersToBn(amountOut).div(ethersToBn(amountIn));
+}
+
+export async function getClaimPrice(series: SeriesInitialized, swapDirection: SwapDirection) {
+  const divider = await getContract("Divider");
+  const swapAmt = ethers.utils.parseEther("1");
+  const amount =
+    swapDirection === SwapDirection.FromTarget
+      ? await divider.callStatic.issue(series.adapter, series.maturity, swapAmt)
+      : await divider.callStatic.combine(series.adapter, series.maturity, swapAmt);
+  return ethersToBn(amount).div(ethersToBn(swapAmt));
 }
 
 // Function to get the initialized series from the `Divider` contract.
@@ -202,7 +220,7 @@ async function getPosition(
   const [position, adapter, price] = await Promise.all([
     getContractByAddressAndAbi(series[kind], "Token"),
     getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
-    getSpotPrice(series, series.target, series.zero),
+    getZeroPrice(series, SwapDirection.FromTarget),
   ]);
   const [cDecimals, cBalance, underlying, rateResponse] = await Promise.all([
     position.decimals(),

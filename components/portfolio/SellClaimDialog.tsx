@@ -16,7 +16,7 @@ import { useBigNumberInput } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import useAccountsStore from "@/stores/accounts";
 import { bnToEthers } from "@/lib/bignumber";
-import { useAllowance, useBalance, useSpotPrice, SwapDirection } from "@/lib/hooks";
+import { useAllowance, useBalance, useClaimPrice } from "@/lib/hooks";
 
 interface SellClaimDialogProps extends GeneralPositionDialogProps {
   claim: Claim;
@@ -38,9 +38,9 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
   } = useBalance(address, userAccount?.address);
   const { allowance, revalidate: revalidateAllowance } = useAllowance(address, userAccount?.address);
 
-  const { price } = useSpotPrice({
+  const { price } = useClaimPrice({
     series,
-    direction: SwapDirection.ZeroToTarget,
+    direction: "toTarget",
   });
 
   const targetAmount = price?.times(claimAmount);

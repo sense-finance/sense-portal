@@ -12,10 +12,9 @@ import Icon from "@/components/Icon";
 import Button from "@/components/Button";
 import Input from "@/components/Input";
 import useAccountsStore from "@/stores/accounts";
-import { getAllowance, getBalance, getImpreciseImpliedRate } from "@/lib/api/chain";
-import { SENSE_FIXED_PRECISION } from "@/lib/constants";
+import { getAllowance, getBalance, getImpreciseImpliedRate, SwapDirection } from "@/lib/api/chain";
 import { getNetwork } from "@/lib/network";
-import { useSpotPrice, useActiveSeries, SwapDirection } from "@/lib/hooks";
+import { useZeroPrice, useClaimPrice, useActiveSeries } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { useBigNumberInput } from "@/lib/hooks";
 import { getAdapter, getContract, findAddress, getContractByAddressAndAbi } from "@/lib/contracts";
@@ -160,25 +159,15 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const formattedMaturity = selectedSeries && selectedSeries.maturity.format("MMM Do");
 
   const wantsClaims = tradeType === "long";
-  const { price: zeroPrice } = useSpotPrice({
+  const { price: zeroPrice } = useZeroPrice({
     series: selectedSeries,
-    direction: SwapDirection.TargetToZero,
+    direction: "fromTarget",
   });
 
-  const { data: claimPrice } = useSWR(
-    selectedSeries ? `/series/${selectedSeries.adapter}/${selectedSeries.maturity}/scale` : null,
-    async () => {
-      if (!selectedSeries) return undefined;
-      const divider = await getContract("Divider");
-      const amount = ethers.utils.parseEther("1");
-      const issuedAmt = await divider.callStatic.issue(
-        selectedSeries.adapter,
-        selectedSeries.maturity,
-        amount
-      );
-      return ethersToBn(issuedAmt).div(ethersToBn(amount));
-    }
-  );
+  const { data: claimPrice } = useClaimPrice({
+    series: selectedSeries,
+    direction: "fromTarget",
+  });
 
   const price = wantsClaims ? claimPrice : zeroPrice;
   const yieldTokenAmount = price?.times(targetAmount);
