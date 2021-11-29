@@ -106,7 +106,7 @@ export default function Pool(): React.ReactNode {
     ];
 
     return unfiltered;
-  }, [rows, bpi]);
+  }, []);
 
   const table = useTable(
     {
