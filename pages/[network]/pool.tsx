@@ -65,7 +65,7 @@ function sortMaturity(rowA: any, rowB: any, columnId: string | number) {
   return rowA.values[columnId].unix() - rowB.values[columnId].unix();
 }
 
-export default function Pool(): React.ReactNode {
+export default function Pool(): JSX.Element {
   const bpi = useBreakpointIndex();
   const { pools } = usePools();
 
@@ -179,7 +179,7 @@ export default function Pool(): React.ReactNode {
               as="h1"
               sx={{ fontSize: ["2.8rem", "4.0rem", "4.8rem"], zIndex: 1, position: "relative" }}
             >
-              Overview of all active Spaces
+              Overview of active Spaces
             </Heading>
           </Box>
           <table {...table.getTableProps()} sx={{ width: "100%", borderSpacing: 0 }}>
