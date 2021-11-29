@@ -74,6 +74,10 @@ const NetworkAlertModal = ({
             {account?.name === "metaMask" && !isLocalhost ? (
               <Button
                 variant="secondaryOutline"
+                sx={{
+                  p: 3,
+                  textAlign: "left",
+                }}
                 onClick={async () => {
                   const rpcUrl = networkToRpc(getNetwork());
                   const provider = new ethers.providers.JsonRpcProvider(rpcUrl);
