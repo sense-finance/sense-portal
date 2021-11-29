@@ -34,7 +34,7 @@ async function main() {
       }
     }
 
-    const cmd = `yarn hardhat --network hardhat localhost-faucet --address ${address} --port 8545 --contracts-path ${process.cwd()}/lib/chaindata/localhost/v${version}/deployment.json`;
+    const cmd = `yarn hardhat --network hardhat localhost-faucet --address ${address} --port 8545 --contracts-path ${process.cwd()}/lib/chaindata/addresses/eth-localhost/v${version}/deployment.json`;
     const cwd = isPreMonorepo ? "./.contracts" : "./.contracts/pkg/deployments";
     const msg = await execShellCommand(cmd, cwd, true);
   } else {
