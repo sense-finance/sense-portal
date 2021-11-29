@@ -17,7 +17,7 @@ const abiCache: AbiCache = {};
 async function _findAbi(name: string, version: string): Promise<any> {
   // first look in the tag's deployment folder
   try {
-    return await import(`./chaindata/${version}/abis/${name}.json`).then((module) => module.default);
+    return await import(`./chaindata/abis/${version}/${name}.json`).then((module) => module.default);
   } catch (_) {
     // oops, that didn't work. do nothing.
   }
