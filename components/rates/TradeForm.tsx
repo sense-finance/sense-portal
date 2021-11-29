@@ -181,9 +181,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   );
 
   const price = wantsClaims ? claimPrice : zeroPrice;
-
-  // const multiplier = wantsClaims ? scale :
-  const yieldTokenAmount = wantsClaims ? claimPrice?.times(targetAmount) : zeroPrice?.times(targetAmount);
+  const yieldTokenAmount = price?.times(targetAmount);
   const formattedYTAmount =
     yieldTokenAmount && !yieldTokenAmount.isZero() ? yieldTokenAmount.toString() : "0.0";
 
