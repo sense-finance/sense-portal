@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useMemo, useCallback } from "react";
+import { useMemo } from "react";
 import { Box, Text, Button, Flex, Heading, Card } from "theme-ui";
 import Image from "next/image";
 import Head from "next/head";
@@ -53,6 +53,18 @@ function ActionsCell({ row }): JSX.Element {
   );
 }
 
+function sortTvl(rowA: any, rowB: any, columnId: string | number) {
+  const valA = rowA.values[columnId];
+  const valB = rowB.values[columnId];
+  if (!valA) return -1;
+  if (!valB) return 1;
+  return valA.isGreaterThan(valB) ? 1 : -1;
+}
+
+function sortMaturity(rowA: any, rowB: any, columnId: string | number) {
+  return rowA.values[columnId].unix() - rowB.values[columnId].unix();
+}
+
 export default function Pool(): React.ReactNode {
   const bpi = useBreakpointIndex();
   const { pools } = usePools();
@@ -60,19 +72,6 @@ export default function Pool(): React.ReactNode {
   const rows = useMemo(() => {
     return pools ?? [];
   }, [pools]);
-
-  const sortMaturity = useCallback(
-    (rowA, rowB, columnId) => (rowA.values[columnId].unix() > rowB.values[columnId].unix() ? 1 : -1),
-    []
-  );
-
-  const sortTvl = useCallback((rowA, rowB, columnId) => {
-    const valA = rowA.values[columnId];
-    const valB = rowB.values[columnId];
-    if (!valA) return -1;
-    if (!valB) return 1;
-    return valA.isGreaterThan(valB) ? 1 : -1;
-  }, []);
 
   const columns = useMemo(() => {
     const unfiltered = [
