@@ -8,6 +8,7 @@ import * as RadioGroup from "@radix-ui/react-radio-group";
 import Skeleton from "react-loading-skeleton";
 import { mutate } from "swr";
 import { ethers } from "ethers";
+import { toast } from "react-toastify";
 
 import Icon from "@/components/Icon";
 import Button from "@/components/Button";
@@ -198,15 +199,26 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
       () => targetContract.approve(peripheryContract.address, ethers.constants.MaxUint256),
       `Authorize Sense to spend ${target}.`,
       {
-        mined: () => mutate(`${target}/allowance/${userAccount?.address}`),
-        error: (error) => log.error(`Error of approve tx: ${error}`),
+        mined: () => {
+          toast.success(`Successfully authorized Sense to spend ${target}.`);
+          mutate(`${target}/allowance/${userAccount?.address}`);
+        },
+        error: (error) => {
+          toast.error(`Error on the approve tx: ${JSON.stringify(error)}`);
+          log.error(`Error on the approve tx: ${JSON.stringify(error)}`);
+        },
         finally: toggleIsApprovalPending,
       }
     );
   };
 
   const handleBuyingZeros = async () => {
-    if (!selectedSeries) return log.error("Cannot buy zeros: no selected series");
+    if (!selectedSeries) {
+      const errorMsg = "Cannot buy zeros: no selected series";
+      toast.error(errorMsg);
+      log.error(errorMsg);
+      return;
+    }
     toggleIsPurchasePending();
 
     const peripheryContract = await getContract("Periphery", true);
@@ -232,15 +244,26 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         ),
       `Swap ${targetAmount} ${target} for Zeros.`,
       {
-        mined: () => mutate(`${target}/series/positions`),
-        error: (error) => log.error(`Error on buy zero tx: ${JSON.stringify(error)}`),
+        mined: () => {
+          toast.success(`Successfully swapped ${targetAmount} ${target} for Zeros.`);
+          mutate(`${target}/series/positions`);
+        },
+        error: (error) => {
+          toast.error(`Error on buy zero tx: ${JSON.stringify(error)}`);
+          log.error(`Error on buy zero tx: ${JSON.stringify(error)}`);
+        },
         finally: toggleIsPurchasePending,
       }
     );
   };
 
   const handleBuyingClaims = async () => {
-    if (!selectedSeries) return log.error("Cannot buy claims: no selected series");
+    if (!selectedSeries) {
+      const errorMsg = "Cannot buy claims: no selected series";
+      toast.error(errorMsg);
+      log.error(errorMsg);
+      return;
+    }
     toggleIsPurchasePending();
 
     const peripheryContract = await getContract("Periphery", true);
@@ -264,8 +287,14 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         ),
       `Swap ${targetAmount} ${target} for Claims.`,
       {
-        mined: () => mutate(`${target}/series/positions`),
-        error: (error) => log.error(`Error on buy claim tx: ${JSON.stringify(error)}`),
+        mined: () => {
+          toast.success(`Successfully swapped ${targetAmount} ${target} for Claims.`);
+          mutate(`${target}/series/positions`);
+        },
+        error: (error) => {
+          toast.error(`Error on buy claim tx: ${JSON.stringify(error)}`);
+          log.error(`Error on buy claim tx: ${JSON.stringify(error)}`);
+        },
         finally: toggleIsPurchasePending,
       }
     );
