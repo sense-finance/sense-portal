@@ -160,22 +160,30 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const formattedMaturity = selectedSeries && selectedSeries.maturity.format("MMM Do");
 
   const wantsClaims = tradeType === "long";
-  const { price } = useSpotPrice({
+  const { price: zeroPrice } = useSpotPrice({
     series: selectedSeries,
-    direction: SwapDirection.FromTargetToZero,
-  });
-  const { data: zeroPrice } = useSWR<BigNumber>(selectedSeries ? `${target}/zero-price` : null, async () => {
-    // Shouldn't happen, but keeps typescript happy
-    if (!selectedSeries) return new BigNumber(0);
-    const periphery = await getContract("Periphery");
-    const adapter = await getAdapter(target);
-    const underlying = await adapter.underlying();
-    const price = await periphery.price(underlying, selectedSeries.zero);
-
-    return ethersToBn(price, SENSE_FIXED_PRECISION);
+    direction: SwapDirection.TargetToZero,
   });
 
-  const yieldTokenAmount = price?.times(targetAmount);
+  const { data: claimPrice } = useSWR(
+    selectedSeries ? `/series/${selectedSeries.adapter}/${selectedSeries.maturity}/scale` : null,
+    async () => {
+      if (!selectedSeries) return undefined;
+      const divider = await getContract("Divider");
+      const amount = ethers.utils.parseEther("1");
+      const issuedAmt = await divider.callStatic.issue(
+        selectedSeries.adapter,
+        selectedSeries.maturity,
+        amount
+      );
+      return ethersToBn(issuedAmt).div(ethersToBn(amount));
+    }
+  );
+
+  const price = wantsClaims ? claimPrice : zeroPrice;
+
+  // const multiplier = wantsClaims ? scale :
+  const yieldTokenAmount = wantsClaims ? claimPrice?.times(targetAmount) : zeroPrice?.times(targetAmount);
   const formattedYTAmount =
     yieldTokenAmount && !yieldTokenAmount.isZero() ? yieldTokenAmount.toString() : "0.0";
 

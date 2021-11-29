@@ -88,8 +88,8 @@ export function useAllowance(tokenAddress: string, user?: string): AllowanceResp
 }
 
 export enum SwapDirection {
-  FromZeroToTarget,
-  FromTargetToZero,
+  ZeroToTarget,
+  TargetToZero,
 }
 
 type SpotPriceParams = {
@@ -107,7 +107,7 @@ export function useSpotPrice({ series, direction }: SpotPriceParams): SpotPriceR
     () => {
       if (!series) return new BigNumber(0);
       const [tokenIn, tokenOut] =
-        direction === SwapDirection.FromTargetToZero
+        direction === SwapDirection.TargetToZero
           ? [series.target, series.zero]
           : [series.zero, series.target];
       return chainApi.getSpotPrice(series, tokenIn, tokenOut);

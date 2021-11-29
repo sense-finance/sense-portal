@@ -169,7 +169,11 @@ function getAnnualDiscountRate(fv: number, pv: number, t: number): number {
 
 export function getImpreciseImpliedRate(price: BigNumber, maturity: dayjs.Dayjs): BigNumber {
   return new BigNumber(
-    getAnnualDiscountRate(1, price.toNumber(), (maturity.unix() - dayjs().unix()) / ONE_YEAR_SECONDS)
+    getAnnualDiscountRate(
+      price.toNumber(),
+      1,
+      maturity.unix() - dayjs().unix() / ONE_YEAR_SECONDS
+    )
   ).times(100);
 }
 
@@ -195,10 +199,10 @@ async function getPosition(
   series: SeriesInitialized,
   targetName: string
 ): Promise<Position> {
-  const [position, adapter, periphery] = await Promise.all([
+  const [position, adapter, price] = await Promise.all([
     getContractByAddressAndAbi(series[kind], "Token"),
     getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
-    getContract("Periphery"),
+    getSpotPrice(series, series.target, series.zero),
   ]);
   const [cDecimals, cBalance, underlying, rateResponse] = await Promise.all([
     position.decimals(),
@@ -208,14 +212,10 @@ async function getPosition(
   ]);
 
   const underlyingContract = await getContractByAddressAndAbi(underlying, "Token");
-  const [underlyingName, rate] = await Promise.all([
-    underlyingContract.name(),
-    // periphery.price(underlying, series.zero),
-    rateResponse.json(),
-  ]);
+  const [underlyingName, rate] = await Promise.all([underlyingContract.name(), rateResponse.json()]);
   const balance = ethersToBn(cBalance, cDecimals);
   const apy = rate.earn;
-  const impreciseImpliedRate = getImpreciseImpliedRate(new BigNumber(1.0), series.maturity);
+  const impreciseImpliedRate = getImpreciseImpliedRate(price, series.maturity);
 
   return {
     kind,

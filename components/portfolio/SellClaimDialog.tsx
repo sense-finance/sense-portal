@@ -40,7 +40,7 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
 
   const { price } = useSpotPrice({
     series,
-    direction: SwapDirection.FromZeroToTarget,
+    direction: SwapDirection.ZeroToTarget,
   });
 
   const targetAmount = price?.times(claimAmount);

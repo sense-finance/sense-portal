@@ -43,7 +43,7 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
 
   const { price } = useSpotPrice({
     series,
-    direction: SwapDirection.FromZeroToTarget,
+    direction: SwapDirection.ZeroToTarget,
   });
 
   const targetAmount = price?.times(zeroAmount);
