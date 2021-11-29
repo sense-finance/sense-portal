@@ -117,37 +117,35 @@ export async function approveAllowance(tokenAddress: string): Promise<any> {
   return token.approve(periphery.address, ethers.constants.MaxUint256);
 }
 
-export async function getZeroSpotPrice(series: SeriesInitialized) {
-  const [spaceFactory, vault] = await Promise.all([
-    getContract("SpaceFactory"),
-    getContract("BalancerVault"),
-  ]);
+export async function getSpotPrice(series: SeriesInitialized, fromToken: string, toToken: string) {
+  const [spaceFactory, vault] = await Promise.all([getContract("SpaceFactory"), getContract("Vault")]);
   const spaceAddr = await spaceFactory.pools(series.adapter, series.maturity);
-  const pool = await getContractByAddressAndAbi(spaceAddr, "BalancerPool");
-  const poolId = await pool.getPoolId();
+  const space = await getContractByAddressAndAbi(spaceAddr, "Space");
+  const poolId = await space.getPoolId();
   const { balances, tokens } = await vault.getPoolTokens(poolId);
-  const zeroIndex = tokens.find((t) => t === series.zero);
-
-  const amountZeroIn = 1;
+  const fromIndex = tokens.findIndex((t) => t === fromToken);
+  if (fromIndex === -1) throw new Error(`Could not find ${fromToken} in pool tokens`);
+  const amountIn = ethers.utils.parseEther("0.001");
   const request = {
     kind: 0, // 0 corresponds to the `GIVEN_IN` swap type
-    tokenIn: series.zero,
-    tokenOut: series.target,
-    amount: amountZeroIn,
+    tokenIn: fromToken,
+    tokenOut: toToken,
+    amount: amountIn,
     poolId,
-    // Space doesn't directly use any of the following data from `SwapRequest`, so the values don't matter as much,
-    // but we need to fill them so that ethers can encode the params correctly
+    // Space doesn't directly use any of the following data from `SwapRequest`,
+    // so the values don't matter as much, but we need to fill them so that
+    // ethers can encode the params correctly
     lastChangeBlock: 0,
     from: ethers.constants.AddressZero,
     to: ethers.constants.AddressZero,
     userData: "0x",
   };
 
-  const _reservesTokenIn = balances[zeroIndex];
-  const _reservesTokenOut = balances[1 - zeroIndex];
-  const amountTargetOut = await pool.callStatic.onSwap(request, _reservesTokenIn, _reservesTokenOut);
+  const _reservesTokenIn = balances[fromIndex];
+  const _reservesTokenOut = balances[1 - fromIndex];
+  const amountOut = await space.callStatic.onSwap(request, _reservesTokenIn, _reservesTokenOut);
 
-  return ethersToBn(amountTargetOut).div(new BigNumber(amountZeroIn));
+  return ethersToBn(amountOut).div(ethersToBn(amountIn));
 }
 
 // Function to get the initialized series from the `Divider` contract.

@@ -7,7 +7,6 @@ import { Account, Position, Rate, SeriesInitialized, Pool, Claim } from "@/types
 import { getContractByAddressAndAbi } from "@/lib/contracts";
 import { SWRResponse } from "@/types/utils";
 import {
-  SENSE_FIXED_PRECISION,
   TEN_SECONDS_MS,
   ONE_DAY_MS,
   TICKER_REFRESH_RATE_MS,
@@ -88,33 +87,38 @@ export function useAllowance(tokenAddress: string, user?: string): AllowanceResp
   };
 }
 
-type SwapRateParams = {
-  target: string;
-  asset: "claim" | "zero";
-  series: SeriesInitialized | undefined;
-};
-
-interface SwapRateResponse extends SWRResponse<BigNumber> {
-  swapRate?: BigNumber;
+export enum SwapDirection {
+  FromZeroToTarget,
+  FromTargetToZero,
 }
 
-export function useSwapRate({ target, asset, series }: SwapRateParams): SwapRateResponse {
+type SpotPriceParams = {
+  series: SeriesInitialized | undefined;
+  direction: SwapDirection;
+};
+
+interface SpotPriceResponse extends SWRResponse<BigNumber> {
+  price?: BigNumber;
+}
+
+export function useSpotPrice({ series, direction }: SpotPriceParams): SpotPriceResponse {
   const response = useSWR<BigNumber>(
-    series ? `${target}/to/${asset}/ending/${series.maturity.unix()}` : null,
+    series ? `/price/series/${series.adapter}/${series.maturity.unix()}/${direction}` : null,
     () => {
       if (!series) return new BigNumber(0);
-      return chainApi.getZeroSpotPrice(series);
+      const [tokenIn, tokenOut] =
+        direction === SwapDirection.FromTargetToZero
+          ? [series.target, series.zero]
+          : [series.zero, series.target];
+      return chainApi.getSpotPrice(series, tokenIn, tokenOut);
     },
     { refreshInterval: TEN_SECONDS_MS }
   );
-  const swapRate = response.data;
-
+  const price = response.data;
   if (response.error) log.error(response.error);
 
   return {
-    // TODO: double-check that this is always the correct precision to use
-    // There is a related comment on the `chainQueries` file.
-    swapRate: swapRate ? swapRate.div(new BigNumber(10).pow(SENSE_FIXED_PRECISION)) : undefined,
+    price,
     isPending: !response.error && !response.data,
     ...response,
   };

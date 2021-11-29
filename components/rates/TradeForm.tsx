@@ -15,7 +15,7 @@ import useAccountsStore from "@/stores/accounts";
 import { getAllowance, getBalance, getImpreciseImpliedRate } from "@/lib/api/chain";
 import { SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { getNetwork } from "@/lib/network";
-import { useSwapRate, useActiveSeries } from "@/lib/hooks";
+import { useSpotPrice, useActiveSeries, SwapDirection } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { useBigNumberInput } from "@/lib/hooks";
 import { getAdapter, getContract, findAddress, getContractByAddressAndAbi } from "@/lib/contracts";
@@ -160,10 +160,9 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const formattedMaturity = selectedSeries && selectedSeries.maturity.format("MMM Do");
 
   const wantsClaims = tradeType === "long";
-  const { swapRate } = useSwapRate({
-    asset: wantsClaims ? "claim" : "zero",
-    target,
+  const { price } = useSpotPrice({
     series: selectedSeries,
+    direction: SwapDirection.FromTargetToZero,
   });
   const { data: zeroPrice } = useSWR<BigNumber>(selectedSeries ? `${target}/zero-price` : null, async () => {
     // Shouldn't happen, but keeps typescript happy
@@ -176,7 +175,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     return ethersToBn(price, SENSE_FIXED_PRECISION);
   });
 
-  const yieldTokenAmount = swapRate?.times(targetAmount);
+  const yieldTokenAmount = price?.times(targetAmount);
   const formattedYTAmount =
     yieldTokenAmount && !yieldTokenAmount.isZero() ? yieldTokenAmount.toString() : "0.0";
 
@@ -468,8 +467,8 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
             fontSize: 1,
           }}
         >
-          {swapRate ? (
-            `1 ${target} = ${swapRate.toFixed()} ${target} ${wantsClaims ? "claims" : "zeros"}`
+          {price ? (
+            `1 ${target} = ${price.toFixed()} ${target} ${wantsClaims ? "claims" : "zeros"}`
           ) : (
             <Skeleton width={60} />
           )}
