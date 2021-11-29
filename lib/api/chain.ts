@@ -3,11 +3,11 @@ import { ethers } from "ethers";
 import invariant from "tiny-invariant";
 
 import { dayjs } from "@/lib/dayjs";
-import { getAdapter, getContract, getContractByAddressAndAbi, findAddress } from "@/lib/contracts";
+import { getContract, getContractByAddressAndAbi, findAddress } from "@/lib/contracts";
 import { SeriesInitialized, Position, Account, Pool, Claim } from "@/types/models";
-import { FALLBACK_DECIMALS, SENSE_FIXED_PRECISION } from "@/lib/constants";
-import { ethersToBn } from "@/lib/bignumber";
 import { getNetwork } from "@/lib/network";
+import { FALLBACK_DECIMALS } from "@/lib/constants";
+import { ethersToBn } from "@/lib/bignumber";
 
 // FIXME: This is correct if every year were 365 days.
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
@@ -117,24 +117,37 @@ export async function approveAllowance(tokenAddress: string): Promise<any> {
   return token.approve(periphery.address, ethers.constants.MaxUint256);
 }
 
-export async function getSwapRate(
-  series: SeriesInitialized,
-  fromToken: string,
-  toToken: "zero" | "claim"
-): Promise<BigNumber> {
-  const adapter = await getAdapter(fromToken);
-  const [underlying, targetToUnderlying, peripheryContract] = await Promise.all([
-    adapter.underlying(),
-    adapter.callStatic.scale(),
-    getContract("Periphery"),
+export async function getZeroSpotPrice(series: SeriesInitialized) {
+  const [spaceFactory, vault] = await Promise.all([
+    getContract("SpaceFactory"),
+    getContract("BalancerVault"),
   ]);
-  const underlyingToAsset = await peripheryContract.price(underlying, series[toToken]);
+  const spaceAddr = await spaceFactory.pools(series.adapter, series.maturity);
+  const pool = await getContractByAddressAndAbi(spaceAddr, "BalancerPool");
+  const poolId = await pool.getPoolId();
+  const { balances, tokens } = await vault.getPoolTokens(poolId);
+  const zeroIndex = tokens.find((t) => t === series.zero);
 
-  const bnTTU = ethersToBn(targetToUnderlying);
-  const bnUTA = ethersToBn(underlyingToAsset);
-  // FIXME: That 18 shouldn't be hard-coded. We should get proper decimals.
-  const swapRate = bnTTU.times(bnUTA).div(new BigNumber(10).pow(SENSE_FIXED_PRECISION));
-  return swapRate;
+  const amountZeroIn = 1;
+  const request = {
+    kind: 0, // 0 corresponds to the `GIVEN_IN` swap type
+    tokenIn: series.zero,
+    tokenOut: series.target,
+    amount: amountZeroIn,
+    poolId,
+    // Space doesn't directly use any of the following data from `SwapRequest`, so the values don't matter as much,
+    // but we need to fill them so that ethers can encode the params correctly
+    lastChangeBlock: 0,
+    from: ethers.constants.AddressZero,
+    to: ethers.constants.AddressZero,
+    userData: "0x",
+  };
+
+  const _reservesTokenIn = balances[zeroIndex];
+  const _reservesTokenOut = balances[1 - zeroIndex];
+  const amountTargetOut = await pool.callStatic.onSwap(request, _reservesTokenIn, _reservesTokenOut);
+
+  return ethersToBn(amountTargetOut).div(new BigNumber(amountZeroIn));
 }
 
 // Function to get the initialized series from the `Divider` contract.
@@ -197,17 +210,14 @@ async function getPosition(
   ]);
 
   const underlyingContract = await getContractByAddressAndAbi(underlying, "Token");
-  const [underlyingName, price, rate] = await Promise.all([
+  const [underlyingName, rate] = await Promise.all([
     underlyingContract.name(),
-    periphery.price(underlying, series.zero),
+    // periphery.price(underlying, series.zero),
     rateResponse.json(),
   ]);
   const balance = ethersToBn(cBalance, cDecimals);
   const apy = rate.earn;
-  const impreciseImpliedRate = getImpreciseImpliedRate(
-    ethersToBn(price, SENSE_FIXED_PRECISION),
-    series.maturity
-  );
+  const impreciseImpliedRate = getImpreciseImpliedRate(new BigNumber(1.0), series.maturity);
 
   return {
     kind,

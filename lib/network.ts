@@ -30,8 +30,6 @@ export function networkToRpc(
         return `https://eth-kovan.alchemyapi.io/v2/${process.env.NEXT_PUBLIC_ALCHEMY_KEY}`;
       }
       return `https://kovan.infura.io/v3/${process.env.NEXT_PUBLIC_INFURA_KEY}`;
-    case SupportedNetworks.ETH_OBSIDIAN:
-      return `https://testchains.sense.finance/XAZl9_pZUF`;
     case SupportedNetworks.ETH_OPAL:
       return `https://testchains.sense.finance/3fRE6v43ly`;
     case SupportedNetworks.ETH_LOCALHOST:
@@ -69,7 +67,7 @@ export function chainIdToNetworkName(chainId: number): SupportedNetworks {
     case 42:
       return SupportedNetworks.ETH_KOVAN;
     case 111:
-      return SupportedNetworks.ETH_OBSIDIAN;
+      return SupportedNetworks.ETH_LOCALHOST;
     case 999:
       return SupportedNetworks.ETH_LOCALHOST;
     case 1337:

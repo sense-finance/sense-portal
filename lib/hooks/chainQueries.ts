@@ -103,7 +103,7 @@ export function useSwapRate({ target, asset, series }: SwapRateParams): SwapRate
     series ? `${target}/to/${asset}/ending/${series.maturity.unix()}` : null,
     () => {
       if (!series) return new BigNumber(0);
-      return chainApi.getSwapRate(series, target, asset);
+      return chainApi.getZeroSpotPrice(series);
     },
     { refreshInterval: TEN_SECONDS_MS }
   );
