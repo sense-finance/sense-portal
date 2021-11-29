@@ -16,11 +16,11 @@ const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 
 export async function getPools(series: SeriesInitialized[]): Promise<Pool[]> {
   try {
-    const [vault, poolManager] = await Promise.all([getContract("Vault"), getContract("PoolManager")]);
+    const [vault, spaceFactory] = await Promise.all([getContract("Vault"), getContract("SpaceFactory")]);
     const poolContracts = await Promise.all(
       series.map((s) =>
-        poolManager
-          .sPools(s.adapter, s.maturity.unix())
+        spaceFactory
+          .pools(s.adapter, s.maturity.unix())
           .then((addr) => getContractByAddressAndAbi(addr, "IBasePool"))
       )
     );
