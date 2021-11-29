@@ -282,11 +282,11 @@ export default function Pool(): JSX.Element {
                           <Stack gap={2}>
                             <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
                               Next page
-                              <KeyboardKey>j</KeyboardKey>
+                              <KeyboardKey>→</KeyboardKey>
                             </Flex>
                             <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
                               Previous page
-                              <KeyboardKey>k</KeyboardKey>
+                              <KeyboardKey>←</KeyboardKey>
                             </Flex>
                           </Stack>
                         </Stack>
