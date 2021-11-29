@@ -18,7 +18,7 @@ import ChartSubscriptions from "@/components/rates/Chart/Subscriptions";
 import { fadeIn } from "@/lib/animation/keyframes";
 import { SupportedNetworks, SupportedResolutions, timeframes } from "@/lib/constants";
 import { getTickerMetadata, fetchJson, exportAsCsv, exportAsJson } from "@/lib/utils";
-import Timeseries from "@/types/timeseries";
+import { Timeseries } from "@/types/models";
 import { getNetwork } from "@/lib/network";
 import { usePositions, useRate } from "@/lib/hooks";
 import ProtocolStatsSection from "@/components/rates/ProtocolStatsSection";
@@ -150,7 +150,7 @@ export default function Asset(): JSX.Element | null {
         <Link passHref href={`/${getNetwork()}/rates`}>
           <InternalLink>
             <Button
-              variant="outline"
+              variant="secondaryOutline"
               sx={{
                 display: "flex",
                 alignItems: "center",

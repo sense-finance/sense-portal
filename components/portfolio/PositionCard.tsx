@@ -5,11 +5,11 @@ import { Menu, MenuList, MenuButton, MenuItem } from "@reach/menu-button";
 import { lighten } from "@theme-ui/color";
 import Link from "next/link";
 
-import TokenIcon from "@/components/portfolio/TokenIcon";
+import TokenIcon from "@/components/TokenIcon";
 import ZeroDialog from "@/components/portfolio/ZeroDialog";
 import SellClaimDialog from "@/components/portfolio/SellClaimDialog";
 import CollectClaimDialog from "@/components/portfolio/CollectClaimDialog";
-import { Zero, Claim, Position } from "@/types/token";
+import { Zero, Claim, Position } from "@/types/models";
 import { dayjs } from "@/lib/dayjs";
 import { getNetwork } from "@/lib/network";
 import { getTargetUnderlying, getTickerMetadata, timeTil, doNothing } from "@/lib/utils";

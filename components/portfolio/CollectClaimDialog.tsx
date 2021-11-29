@@ -7,7 +7,7 @@ import useTransactionsStore from "@/stores/transactions";
 import useAccountsStore from "@/stores/accounts";
 import { getContractByAddressAndAbi } from "@/lib/contracts";
 import { useAccruedYield } from "@/lib/hooks";
-import { Claim } from "@/types/token";
+import { Claim } from "@/types/models";
 import Button from "@/components/Button";
 import EtherscanLink from "@/components/EtherscanLink";
 import { PositionDialog, GeneralPositionDialogProps } from "@/components/portfolio/PositionDialog";

@@ -4,7 +4,7 @@ import Skeleton from "react-loading-skeleton";
 import { Box } from "theme-ui";
 import BigNumber from "bignumber.js";
 
-import { Claim } from "@/types/token";
+import { Claim } from "@/types/models";
 import Input from "@/components/Input";
 import Button from "@/components/Button";
 import EtherscanLink from "@/components/EtherscanLink";

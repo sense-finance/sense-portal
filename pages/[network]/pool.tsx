@@ -1,12 +1,148 @@
 /** @jsxImportSource theme-ui */
-import { Box, Flex, Heading, Card } from "theme-ui";
+import { useMemo } from "react";
+import { Box, Text, Button, Flex, Heading, Card } from "theme-ui";
 import Image from "next/image";
 import Head from "next/head";
+import { useTable, useSortBy, usePagination } from "react-table";
+import { useHotkeys } from "react-hotkeys-hook";
+import { useBreakpointIndex } from "@theme-ui/match-media";
+import { Stack } from "raam";
 
+import { usePools } from "@/lib/hooks/chainQueries";
 import { fadeIn } from "@/lib/animation/keyframes";
 import PrimaryLayout from "@/components/Layouts/Primary";
+import Icon from "@/components/Icon";
+import TokenIcon from "@/components/TokenIcon";
+import Tooltip from "@/components/Tooltip";
+import KeyboardKey from "@/components/KeyboardKey";
+import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
 
-export default function Pool(): React.ReactNode {
+function SpaceCell({ value }): JSX.Element {
+  return (
+    <Flex
+      sx={{
+        justifyContent: "flex-start",
+        alignItems: "center",
+      }}
+    >
+      <TokenIcon
+        token={getTargetUnderlying(value) ?? value}
+        protocol={getTickerMetadata(value)?.icon}
+        scale={3}
+        sx={{ mr: 3, mt: -1 }}
+      />
+      <Text sx={{ fontWeight: "bold", fontSize: 2, position: "relative", whiteSpace: "nowrap" }}>
+        z{value} - {value}
+      </Text>
+    </Flex>
+  );
+}
+
+function ActionsCell({ row }): JSX.Element {
+  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    // TODO: Open a position for this pool. Acessing the pool name is
+    // row.values.space but we might want to access the pool id instead.
+    // This handler should just open the Pool pop-up with the appropriate space info.
+  };
+
+  return (
+    <Button sx={{ variant: "buttons.primaryOutline", px: 4, py: 2, m: "0 auto" }} onClick={handleClick}>
+      Open Position
+    </Button>
+  );
+}
+
+function sortTvl(rowA: any, rowB: any, columnId: string | number) {
+  const valA = rowA.values[columnId];
+  const valB = rowB.values[columnId];
+  if (!valA) return -1;
+  if (!valB) return 1;
+  return valA.isGreaterThan(valB) ? 1 : -1;
+}
+
+function sortMaturity(rowA: any, rowB: any, columnId: string | number) {
+  return rowA.values[columnId].unix() - rowB.values[columnId].unix();
+}
+
+export default function Pool(): JSX.Element {
+  const bpi = useBreakpointIndex();
+  const { pools } = usePools();
+
+  const rows = useMemo(() => {
+    return pools ?? [];
+  }, [pools]);
+
+  const columns = useMemo(() => {
+    const unfiltered = [
+      {
+        Header: "Space",
+        accessor: "targetName",
+        Cell: SpaceCell,
+        disableSortBy: true,
+      },
+      {
+        Header: "TVL",
+        accessor: "tvl",
+        Cell: ({ value }) => {
+          return value ? <Text sx={{ fontWeight: "bold" }}>${value.div(1000).toFormat(1)}K</Text> : null;
+        },
+        sortType: sortTvl,
+      },
+      {
+        Header: "Maturity",
+        accessor: "series.maturity",
+        Cell: ({ value }) => {
+          return <Text sx={{ fontWeight: "bold" }}>{value.format("MMM Do, YYYY")}</Text>;
+        },
+        sortType: sortMaturity,
+      },
+      {
+        Header: <div sx={{ textAlign: "center" }}>Actions</div>,
+        id: "actions",
+        Cell: ActionsCell,
+      },
+    ];
+
+    return unfiltered;
+  }, []);
+
+  const table = useTable(
+    {
+      columns,
+      data: rows,
+      initialState: {
+        pageSize: 10,
+        sortBy: [
+          {
+            id: "current",
+            desc: true,
+          },
+        ],
+      },
+    },
+    useSortBy,
+    usePagination
+  );
+
+  useHotkeys(
+    "right",
+    () => {
+      if (table.canNextPage) table.nextPage();
+    },
+    {},
+    [table.canNextPage, table.nextPage, table.pageIndex]
+  );
+
+  useHotkeys(
+    "left",
+    () => {
+      if (table.canPreviousPage) table.previousPage();
+    },
+    {},
+    [table.canNextPage, table.nextPage, table.pageIndex]
+  );
+
   return (
     <PrimaryLayout showFooter={false} showHeader={false}>
       <Head>
@@ -28,12 +164,13 @@ export default function Pool(): React.ReactNode {
       <Flex sx={{ my: 8, mt: [3, 8], pt: 5, zIndex: 1, justifyContent: "center" }}>
         <Card
           sx={{
+            flex: 1,
             variant: "card.page",
             animation: `${fadeIn} 750ms ease`,
             maxWidth: "128.0rem",
-            px: [2, 4, 6, 8, 9],
+            px: [2, 4, 6, 7, 7],
             py: [3, 8, 8, 8, 8],
-            mx: [0, 0, 0, 8, 9],
+            mx: [0, 0, 0, 7, 7],
             zIndex: 1,
           }}
         >
@@ -42,9 +179,126 @@ export default function Pool(): React.ReactNode {
               as="h1"
               sx={{ fontSize: ["2.8rem", "4.0rem", "4.8rem"], zIndex: 1, position: "relative" }}
             >
-              Overview of all active Spaces
+              Overview of active Spaces
             </Heading>
           </Box>
+          <table {...table.getTableProps()} sx={{ width: "100%", borderSpacing: 0 }}>
+            <thead sx={{ borderBottom: "0.1rem solid #E6E8EC" }}>
+              {table.headerGroups.map((headerGroup: any, i: number) => (
+                <tr {...headerGroup.getHeaderGroupProps()} key={i}>
+                  {headerGroup.headers.map((column: any) => (
+                    <th
+                      {...column.getHeaderProps(column.getSortByToggleProps())}
+                      sx={{
+                        p: 3,
+                        px: [1, 2, 4],
+                        textAlign: "left",
+                        cursor: "default !important",
+                      }}
+                      key={column.Header}
+                    >
+                      <Text
+                        sx={{
+                          color: "#777E90",
+                          fontWeight: "body",
+                          fontSize: [1, 2],
+                          cursor: column.disableSortBy ? "default" : "pointer",
+                        }}
+                      >
+                        {column.render("Header")}
+                        {column.isSorted ? (
+                          <span sx={{ alignItems: "center", ml: 2 }}>
+                            {column.isSortedDesc ? (
+                              <Icon name="chevronDown" size={"1.2rem"} />
+                            ) : (
+                              <Icon name="chevronUp" size={"1.2rem"} />
+                            )}
+                          </span>
+                        ) : null}
+                      </Text>
+                    </th>
+                  ))}
+                </tr>
+              ))}
+            </thead>
+            <tbody {...table.getTableBodyProps()}>
+              {table.page.map((row: any) => {
+                table.prepareRow(row);
+                return (
+                  <tr {...row.getRowProps()} key={row.original.id}>
+                    {row.cells.map((cell: any, i: number) => (
+                      <td
+                        {...cell.getCellProps()}
+                        sx={{
+                          p: 3,
+                          px: [1, 2, 4],
+                        }}
+                        key={`${row.original.id}-${i}`}
+                      >
+                        {cell.render("Cell")}
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+
+          <Flex sx={{ mx: 3, mt: 4, justifyContent: ["center", "flex-end"] }}>
+            <Box>
+              <Button
+                variant="secondary"
+                sx={{ border: "none" }}
+                onClick={table.previousPage}
+                disabled={!table.canPreviousPage}
+              >
+                <Icon name="chevronLeft" size={["1.6rem", "1.2rem"]} />
+              </Button>{" "}
+              <Button
+                variant="secondary"
+                sx={{ border: "none" }}
+                onClick={table.nextPage}
+                disabled={!table.canNextPage}
+              >
+                <Icon name="chevronRight" size={["1.6rem", "1.2rem"]} />
+              </Button>{" "}
+              <Flex
+                sx={{ display: "inline-flex", alignItems: "center", color: "text", fontSize: ["1.8rem", 2] }}
+              >
+                <span sx={{ pl: 2 }}>
+                  Page <strong>{table.state.pageIndex + 1} </strong>of{" "}
+                  <strong>{Math.max(table.pageCount, 1)}</strong>{" "}
+                </span>
+                {bpi > 0 ? (
+                  <Flex sx={{ ml: 2 }}>
+                    <Tooltip
+                      sx={{
+                        width: "18rem",
+                        borderRadius: "medium",
+                      }}
+                      content={
+                        <Stack gap={2}>
+                          <strong sx={{ fontSize: 2 }}>Shortcuts</strong>
+                          <Stack gap={2}>
+                            <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
+                              Next page
+                              <KeyboardKey>→</KeyboardKey>
+                            </Flex>
+                            <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
+                              Previous page
+                              <KeyboardKey>←</KeyboardKey>
+                            </Flex>
+                          </Stack>
+                        </Stack>
+                      }
+                    >
+                      <Icon name="info" sx={{ mb: "0.2rem", color: "text", opacity: 0.75 }} />
+                    </Tooltip>
+                  </Flex>
+                ) : null}
+              </Flex>
+            </Box>
+          </Flex>
         </Card>
       </Flex>
     </PrimaryLayout>

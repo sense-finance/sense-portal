@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useState } from "react";
-import { Flex, Text, Heading } from "theme-ui";
+import { Flex, Text, Heading, Button } from "theme-ui";
 import { DialogOverlay, DialogContent } from "@reach/dialog";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import { useRouter } from "next/router";
@@ -50,16 +50,12 @@ const NetworkAlertModal = ({
             </Text>
 
             {walletNetworkName ? (
-              <Flex
+              <Button
+                variant="secondaryOutline"
                 sx={{
-                  cursor: "pointer",
                   p: 3,
                   mb: 3,
-                  border: "0.1rem solid",
-                  borderColor: "border",
-                  borderRadius: "medium",
-                  flexDirection: "row",
-                  alignItems: "center",
+                  textAlign: "left",
                 }}
                 onClick={() => {
                   router.push({
@@ -72,19 +68,15 @@ const NetworkAlertModal = ({
               >
                 <Text>Switch page to {formatNetworkName(walletNetworkName)} </Text>{" "}
                 <Icon name="chevronRight" size={"1.2rem"} sx={{ ml: 2 }} />
-              </Flex>
+              </Button>
             ) : null}
 
             {account?.name === "metaMask" && !isLocalhost ? (
-              <Flex
+              <Button
+                variant="secondaryOutline"
                 sx={{
-                  cursor: "pointer",
                   p: 3,
-                  border: "0.1rem solid",
-                  borderColor: "border",
-                  borderRadius: "medium",
-                  flexDirection: "row",
-                  alignItems: "center",
+                  textAlign: "left",
                 }}
                 onClick={async () => {
                   const rpcUrl = networkToRpc(getNetwork());
@@ -120,20 +112,19 @@ const NetworkAlertModal = ({
               >
                 <Text>Switch wallet to {formatNetworkName(getNetwork())}</Text>{" "}
                 <Icon name="chevronRight" size={"1.2rem"} sx={{ ml: 2 }} />
-              </Flex>
+              </Button>
             ) : null}
 
             {isLocalhost ? (
-              <Flex
+              <Button
+                variant="secondaryOutline"
                 sx={{
                   p: 3,
-                  flexDirection: "row",
-                  alignItems: "center",
+                  textAlign: "left",
                 }}
               >
-                {" "}
                 <Text>Switch wallet to {networkToRpc(getNetwork())}</Text>
-              </Flex>
+              </Button>
             ) : null}
           </Flex>
         </DialogContent>
@@ -191,14 +182,9 @@ const NetworkAlertModal = ({
             </Flex>
 
             <Text sx={{ mt: 3 }}>Unable to connect to the network set in the URL.</Text>
-            <Flex
+            <Button
+              variant="secondaryOutline"
               sx={{
-                cursor: "pointer",
-                p: 3,
-                mb: 3,
-                border: "0.1rem solid",
-                borderColor: "border",
-                borderRadius: "medium",
                 flexDirection: "row",
                 alignItems: "center",
               }}
@@ -210,7 +196,7 @@ const NetworkAlertModal = ({
             >
               <Text>Switch page to {formatNetworkName(DEFAULT_NETWORK)} </Text>{" "}
               <Icon name="chevronRight" size={"1.2rem"} sx={{ ml: 2 }} />
-            </Flex>
+            </Button>
           </Flex>
         </DialogContent>
       </DialogOverlay>

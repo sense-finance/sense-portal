@@ -39,7 +39,7 @@ export default function Portfolio(): JSX.Element {
               <Link passHref href={`/${getNetwork()}/rates`}>
                 <ThemeUILink>
                   <Button
-                    variant="outline"
+                    variant="secondaryOutline"
                     sx={{
                       display: "flex",
                       alignItems: "center",

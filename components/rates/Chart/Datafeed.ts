@@ -2,7 +2,7 @@ import { stringifyUrl } from "query-string";
 import invariant from "tiny-invariant";
 
 import { ChartSubscriptionNotifier } from "./Subscriptions";
-import Timeseries from "@/types/timeseries";
+import { Timeseries } from "@/types/models";
 import { SupportedResolutions } from "@/lib/constants";
 import { fetchJson, resolutionToMins } from "@/lib/utils";
 
