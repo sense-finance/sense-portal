@@ -1,15 +1,13 @@
 import BigNumber from "bignumber.js";
 import { ethers } from "ethers";
 import invariant from "tiny-invariant";
-import globalLog from "loglevel";
 
 import { dayjs } from "@/lib/dayjs";
-import { SeriesInitialized, Position, Account, Pool } from "@/types/models";
-import { getAdapter, getContract, getContractByAddressAndAbi, getTokenAddress } from "@/lib/contracts";
+import { getAdapter, getContract, getContractByAddressAndAbi, findAddress } from "@/lib/contracts";
+import { SeriesInitialized, Position, Account, Pool, Claim } from "@/types/models";
 import { FALLBACK_DECIMALS, SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { ethersToBn } from "@/lib/bignumber";
-
-const log = globalLog.getLogger("chain.ts");
+import { getNetwork } from "@/lib/network";
 
 // FIXME: This is correct if every year were 365 days.
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
@@ -20,7 +18,7 @@ export async function getPools(series: SeriesInitialized[]): Promise<Pool[]> {
     series.map((s) =>
       spaceFactory
         .pools(s.adapter, s.maturity.unix())
-        .then((addr) => getContractByAddressAndAbi(addr, "IBasePool"))
+        .then((addr: string) => getContractByAddressAndAbi(addr, "IBasePool"))
     )
   );
   const pools = await Promise.all(
@@ -28,7 +26,7 @@ export async function getPools(series: SeriesInitialized[]): Promise<Pool[]> {
       const id = await pool.getPoolId();
       const tokenBalances = await vault.getPoolTokens(id);
       const s = series[i];
-      const zIndex = tokenBalances.tokens.findIndex((t) => t.toLowerCase() === s.zero.toLowerCase());
+      const zIndex = tokenBalances.tokens.findIndex((t: string) => t.toLowerCase() === s.zero.toLowerCase());
       invariant(zIndex !== -1, "Could not find token that matches zero in pool");
       const tIndex = 1 - zIndex;
       const target = await getContractByAddressAndAbi(s.target, "Token");
@@ -73,7 +71,10 @@ export async function getWalletBalance(
 ): Promise<{ [token: string]: BigNumber }> {
   if (!user) return {};
 
-  const balances = await Promise.all(tokens.map((t) => getTokenAddress(t).then((a) => getBalance(a, user))));
+  const network = getNetwork();
+  const balances = await Promise.all(
+    tokens.map((t) => findAddress(t, network).then((a) => getBalance(a, user)))
+  );
   return balances.reduce((acc, [balance, _decimals], i) => {
     const symbol = tokens[i];
     acc[symbol] = balance;
@@ -142,7 +143,7 @@ export async function getSwapRate(
 // @returns Promise<SeriesInitialized[]> - the initialized series
 export async function getSeries(target?: string): Promise<SeriesInitialized[]> {
   const divider = await getContract("Divider");
-  const address = target ? await getTokenAddress(target) : null;
+  const address = target ? await findAddress(target, getNetwork()) : null;
   const eventFilter = divider.filters.SeriesInitialized(null, null, null, null, null, address);
   const series = await divider.queryFilter(eventFilter);
   return series.map((s) => {
@@ -159,6 +160,22 @@ export function getImpreciseImpliedRate(price: BigNumber, maturity: dayjs.Dayjs)
   return new BigNumber(
     getAnnualDiscountRate(1, price.toNumber(), (maturity.unix() - dayjs().unix()) / ONE_YEAR_SECONDS)
   ).times(100);
+}
+
+export async function getAccruedYield(claim: Claim): Promise<[BigNumber, BigNumber]> {
+  const [claimContract, adapter] = await Promise.all([
+    getContractByAddressAndAbi(claim.address, "Claim", true),
+    getContractByAddressAndAbi(claim.series.adapter, "BaseAdapter"),
+  ]);
+
+  const [accruedYield, targetToUnderlying] = await Promise.all([
+    claimContract.callStatic.collect(),
+    adapter.callStatic.scale(),
+  ]);
+
+  const bnAccruedYield = ethersToBn(accruedYield);
+  // TODO: We may have to adjust the precision of the accrued yield. i.e. divide by the precision of "target".
+  return [bnAccruedYield, bnAccruedYield.times(ethersToBn(targetToUnderlying))];
 }
 
 async function getPosition(

@@ -14,10 +14,11 @@ import Input from "@/components/Input";
 import useAccountsStore from "@/stores/accounts";
 import { getAllowance, getBalance, getImpreciseImpliedRate } from "@/lib/api/chain";
 import { SENSE_FIXED_PRECISION } from "@/lib/constants";
+import { getNetwork } from "@/lib/network";
 import { useSwapRate, useActiveSeries } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { useBigNumberInput } from "@/lib/hooks";
-import { getAdapter, getContract, getTokenAddress, getContractByAddressAndAbi } from "@/lib/contracts";
+import { getAdapter, getContract, findAddress, getContractByAddressAndAbi } from "@/lib/contracts";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 
 import globalLog from "@/lib/logger";
@@ -138,7 +139,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   }>(userAccount ? `${target}/balance/${userAccount?.address}` : null, async () => {
     // TODO: generalize this to work for all tokens, such as f6-DAI
     if (!userAccount) return { balance: undefined, decimals: undefined };
-    const tokenAddress = await getTokenAddress(target);
+    const tokenAddress = await findAddress(target, getNetwork());
     const [balance, decimals] = await getBalance(tokenAddress, userAccount.address);
     return { balance, decimals };
   });
@@ -149,7 +150,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     async () => {
       // TODO: generalize this to work for all tokens
       if (!userAccount) return;
-      const tokenAddress = await getTokenAddress(target);
+      const tokenAddress = await findAddress(target, getNetwork());
       const [allowance] = await getAllowance(userAccount.address, tokenAddress);
       return allowance;
     }
@@ -186,7 +187,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const track = useTransactionsStore((state) => state.track);
   const handleApprove = async () => {
     toggleIsApprovalPending();
-    const targetAddress = await getTokenAddress(target);
+    const targetAddress = await findAddress(target, getNetwork());
     const targetContract = await getContractByAddressAndAbi(targetAddress, "Token", true);
     const peripheryContract = await getContract("Periphery", true);
     track(

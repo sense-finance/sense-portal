@@ -1,7 +1,8 @@
 /** @jsxImportSource theme-ui */
 import { PropsWithChildren, useState } from "react";
-import { Box, Flex, Text, ThemeUIStyleObject, Image } from "theme-ui";
+import { Flex, Text, ThemeUIStyleObject, Image } from "theme-ui";
 import { Menu, MenuList, MenuButton, MenuItem } from "@reach/menu-button";
+import { lighten } from "@theme-ui/color";
 import Link from "next/link";
 
 import TokenIcon from "@/components/TokenIcon";
@@ -12,6 +13,7 @@ import { Zero, Claim, Position } from "@/types/models";
 import { dayjs } from "@/lib/dayjs";
 import { getNetwork } from "@/lib/network";
 import { getTargetUnderlying, getTickerMetadata, timeTil, doNothing } from "@/lib/utils";
+import { useAccruedYield } from "@/lib/hooks";
 
 interface PositionCardLayoutProps {
   title: string;
@@ -50,8 +52,8 @@ function CardRow({ title, value, ...props }: CardRowProps): JSX.Element {
 }
 
 const maturityIndicatorStyles = {
-  borderTopLeftRadius: 4,
-  borderTopRightRadius: 4,
+  borderTopLeftRadius: "medium",
+  borderTopRightRadius: "medium",
   height: "3.8rem",
   alignItems: "center",
   justifyContent: "center",
@@ -67,7 +69,7 @@ function PositionCardLayout({
   const isMatured = now.unix() >= maturity.unix();
 
   return (
-    <Box sx={{ minWidth: "26.8rem" }} {...props}>
+    <Flex sx={{ flexDirection: "column", minWidth: "26.8rem" }} {...props}>
       {isMatured ? (
         <Flex sx={{ backgroundColor: "green", ...maturityIndicatorStyles }}>
           <Image sx={{ mr: 1 }} src="/images/icons/tada.svg" />
@@ -85,11 +87,13 @@ function PositionCardLayout({
       )}
       <Flex
         sx={{
+          flex: 1,
           flexDirection: "column",
           py: 4,
           px: 3,
           fontFamily: "body",
-          borderRadius: "medium",
+          borderBottomLeftRadius: "medium",
+          borderBottomRightRadius: "medium",
           backgroundColor: "white",
         }}
       >
@@ -107,7 +111,7 @@ function PositionCardLayout({
 
         {children}
       </Flex>
-    </Box>
+    </Flex>
   );
 }
 
@@ -161,7 +165,9 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
 
       <Flex
         sx={{
-          pt: 4,
+          flex: 1,
+          alignItems: "flex-end",
+          pt: 5,
           justifyContent: "center",
         }}
       >
@@ -212,6 +218,8 @@ export function ClaimCard({
   const now = dayjs();
   const isMatured = now.unix() >= claim.maturity.unix();
 
+  const { accruedYieldInUnderlying } = useAccruedYield(claim);
+
   function handleDismissDialog() {
     setDialogAction(undefined);
   }
@@ -241,7 +249,24 @@ export function ClaimCard({
 
       <Flex
         sx={{
-          pt: 4,
+          mx: "-0.8rem",
+          mt: 5,
+          p: 2,
+          justifyContent: "space-between",
+          alignItems: "center",
+          backgroundColor: lighten("green", 0.4),
+          borderRadius: "small",
+          fontSize: "1",
+        }}
+      >
+        <Text sx={{ fontWeight: "body" }}>Accrued Yield</Text>
+        <Text sx={{ fontWeight: "bold" }}>{`${accruedYieldInUnderlying?.toFixed(2)} ${
+          claim.underlying
+        }`}</Text>
+      </Flex>
+      <Flex
+        sx={{
+          pt: 5,
           justifyContent: "center",
         }}
       >
