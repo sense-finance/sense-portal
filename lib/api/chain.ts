@@ -7,7 +7,7 @@ import { getAdapter, getContract, getContractByAddressAndAbi, findAddress } from
 import { getNetwork } from "@/lib/network";
 import { FALLBACK_DECIMALS, SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { ethersToBn } from "@/lib/bignumber";
-import { Position } from "@/types/token";
+import { Claim, Position } from "@/types/token";
 import Account from "@/types/account";
 
 // FIXME: This is correct if every year were 365 days.
@@ -117,6 +117,22 @@ export function getImpreciseImpliedRate(price: BigNumber, maturity: BigNumber): 
       maturity.minus(dayjs().unix()).div(ONE_YEAR_SECONDS).toNumber()
     )
   ).times(100);
+}
+
+export async function getAccruedYield(claim: Claim): Promise<[BigNumber, BigNumber]> {
+  const [claimContract, adapter] = await Promise.all([
+    getContractByAddressAndAbi(claim.address, "Claim", true),
+    getContractByAddressAndAbi(claim.series.adapter, "BaseAdapter"),
+  ]);
+
+  const [accruedYield, targetToUnderlying] = await Promise.all([
+    claimContract.callStatic.collect(),
+    adapter.callStatic.scale(),
+  ]);
+
+  const bnAccruedYield = ethersToBn(accruedYield);
+  // TODO: We may have to adjust the precision of the accrued yield. i.e. divide by the precision of "target".
+  return [bnAccruedYield, bnAccruedYield.times(ethersToBn(targetToUnderlying))];
 }
 
 async function getPosition(
