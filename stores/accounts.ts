@@ -1,7 +1,7 @@
 import create from "zustand";
 import { ethers } from "ethers";
 
-import Account from "@/types/account";
+import { Account } from "@/types/models";
 
 // TODO do we need the address type (eg metamask) in here?
 // TODO are we listening to account changes correctly?

@@ -1,17 +1,61 @@
 import BigNumber from "bignumber.js";
 import { ethers } from "ethers";
+import invariant from "tiny-invariant";
 
 import { dayjs } from "@/lib/dayjs";
-import { SeriesInitialized } from "@/types/series";
 import { getAdapter, getContract, getContractByAddressAndAbi, findAddress } from "@/lib/contracts";
-import { getNetwork } from "@/lib/network";
+import { SeriesInitialized, Position, Account, Pool, Claim } from "@/types/models";
 import { FALLBACK_DECIMALS, SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { ethersToBn } from "@/lib/bignumber";
-import { Position } from "@/types/token";
-import Account from "@/types/account";
+import { getNetwork } from "@/lib/network";
 
 // FIXME: This is correct if every year were 365 days.
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
+
+export async function getPools(series: SeriesInitialized[]): Promise<Pool[]> {
+  const [vault, spaceFactory] = await Promise.all([getContract("Vault"), getContract("SpaceFactory")]);
+  const poolContracts = await Promise.all(
+    series.map((s) =>
+      spaceFactory
+        .pools(s.adapter, s.maturity.unix())
+        .then((addr: string) => getContractByAddressAndAbi(addr, "IBasePool"))
+    )
+  );
+  const pools = await Promise.all(
+    poolContracts.map(async (pool, i) => {
+      const id = await pool.getPoolId();
+      const tokenBalances = await vault.getPoolTokens(id);
+      const s = series[i];
+      const zIndex = tokenBalances.tokens.findIndex((t: string) => t.toLowerCase() === s.zero.toLowerCase());
+      invariant(zIndex !== -1, "Could not find token that matches zero in pool");
+      const tIndex = 1 - zIndex;
+      const target = await getContractByAddressAndAbi(s.target, "Token");
+      const zero = await getContractByAddressAndAbi(s.zero, "Token");
+      const [targetName, targetDecimals, zeroDecimals] = await Promise.all([
+        target.name(),
+        target.decimals(),
+        zero.decimals(),
+      ]);
+      const targetBalance = ethersToBn(tokenBalances.balances[tIndex], targetDecimals);
+      const zeroBalance = ethersToBn(tokenBalances.balances[zIndex], zeroDecimals);
+      const price = await fetch(`/api/v0.1/rates/${targetName}/latest`);
+      let tvl: BigNumber | undefined = undefined;
+      if (price.ok) {
+        const body = await price.json();
+        // FIXME: not correct, because we still need to multiply zeroBalance
+        // by the spot price.
+        tvl = zeroBalance.plus(targetBalance).times(body.price);
+      }
+      return {
+        id,
+        targetName,
+        series: s,
+        tvl,
+      };
+    })
+  );
+  return pools;
+}
 
 export async function getSenseSupportedTargets(): Promise<Set<string>> {
   const series = await getSeries();
@@ -102,21 +146,36 @@ export async function getSeries(target?: string): Promise<SeriesInitialized[]> {
   const address = target ? await findAddress(target, getNetwork()) : null;
   const eventFilter = divider.filters.SeriesInitialized(null, null, null, null, null, address);
   const series = await divider.queryFilter(eventFilter);
-  return series.map((s) => s.decode?.(s.data, s.topics));
+  return series.map((s) => {
+    const d = s.decode?.(s.data, s.topics);
+    return { ...d, maturity: dayjs.unix(d.maturity.toNumber()) };
+  });
 }
 
 function getAnnualDiscountRate(fv: number, pv: number, t: number): number {
   return (fv / pv) ** (1 / t) - 1;
 }
 
-export function getImpreciseImpliedRate(price: BigNumber, maturity: BigNumber): BigNumber {
+export function getImpreciseImpliedRate(price: BigNumber, maturity: dayjs.Dayjs): BigNumber {
   return new BigNumber(
-    getAnnualDiscountRate(
-      1,
-      price.toNumber(),
-      maturity.minus(dayjs().unix()).div(ONE_YEAR_SECONDS).toNumber()
-    )
+    getAnnualDiscountRate(1, price.toNumber(), (maturity.unix() - dayjs().unix()) / ONE_YEAR_SECONDS)
   ).times(100);
+}
+
+export async function getAccruedYield(claim: Claim): Promise<[BigNumber, BigNumber]> {
+  const [claimContract, adapter] = await Promise.all([
+    getContractByAddressAndAbi(claim.address, "Claim", true),
+    getContractByAddressAndAbi(claim.series.adapter, "BaseAdapter"),
+  ]);
+
+  const [accruedYield, targetToUnderlying] = await Promise.all([
+    claimContract.callStatic.collect(),
+    adapter.callStatic.scale(),
+  ]);
+
+  const bnAccruedYield = ethersToBn(accruedYield);
+  // TODO: We may have to adjust the precision of the accrued yield. i.e. divide by the precision of "target".
+  return [bnAccruedYield, bnAccruedYield.times(ethersToBn(targetToUnderlying))];
 }
 
 async function getPosition(
@@ -147,13 +206,13 @@ async function getPosition(
   const apy = rate.earn;
   const impreciseImpliedRate = getImpreciseImpliedRate(
     ethersToBn(price, SENSE_FIXED_PRECISION),
-    ethersToBn(series.maturity)
+    series.maturity
   );
 
   return {
     kind,
     target: targetName,
-    maturity: dayjs.unix(series.maturity.toNumber()),
+    maturity: series.maturity,
     balance,
     apy,
     impreciseImpliedRate,

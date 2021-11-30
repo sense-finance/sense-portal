@@ -3,20 +3,19 @@ import { stringifyUrl } from "query-string";
 import BigNumber from "bignumber.js";
 
 import { chainApi } from "@/lib/api";
-import { SeriesInitialized } from "@/types/series";
-import Rate from "@/types/rate";
-import { Position } from "@/types/token";
-import Account from "@/types/account";
+import { Account, Position, Rate, SeriesInitialized, Pool, Claim } from "@/types/models";
 import { getContractByAddressAndAbi } from "@/lib/contracts";
 import { SWRResponse } from "@/types/utils";
-import { SENSE_FIXED_PRECISION } from "@/lib/constants";
+import {
+  SENSE_FIXED_PRECISION,
+  TEN_SECONDS_MS,
+  ONE_DAY_MS,
+  TICKER_REFRESH_RATE_MS,
+  ONE_MINUTE_MS,
+} from "@/lib/constants";
 import globalLog from "@/lib/logger";
 
 const log = globalLog.getLogger("chainQueries.ts");
-
-const TEN_SECONDS_IN_MS = 10 * 1000;
-const ONE_DAY_IN_MS = 60 * 60 * 24 * 1000;
-const TICKER_REFRESH_RATE_MS = 5000;
 
 interface WalletBalanceResponse extends SWRResponse<{ [token: string]: BigNumber }> {
   balances: { [token: string]: BigNumber } | undefined;
@@ -101,12 +100,12 @@ interface SwapRateResponse extends SWRResponse<BigNumber> {
 
 export function useSwapRate({ target, asset, series }: SwapRateParams): SwapRateResponse {
   const response = useSWR<BigNumber>(
-    series ? `${target}/to/${asset}/ending/${series.maturity.toNumber()}` : null,
+    series ? `${target}/to/${asset}/ending/${series.maturity.unix()}` : null,
     () => {
       if (!series) return new BigNumber(0);
       return chainApi.getSwapRate(series, target, asset);
     },
-    { refreshInterval: TEN_SECONDS_IN_MS }
+    { refreshInterval: TEN_SECONDS_MS }
   );
   const swapRate = response.data;
 
@@ -128,7 +127,7 @@ interface ActiveSeriesResponse extends SWRResponse<SeriesInitialized[]> {
 export function useActiveSeries(target?: string): ActiveSeriesResponse {
   const key = target ? `${target}/series` : `series`;
   const response = useSWR<SeriesInitialized[]>(key, () => chainApi.getSeries(target), {
-    refreshInterval: ONE_DAY_IN_MS,
+    refreshInterval: ONE_DAY_MS,
   });
 
   if (response.error) log.error(response.error);
@@ -183,6 +182,50 @@ export function usePositions(account?: Account, target?: string): PositionsRespo
 
   return {
     positions: response.data,
+    isPending: !response.error && !response.data,
+    ...response,
+  };
+}
+
+interface PoolsResponse extends SWRResponse<Pool[]> {
+  pools?: Pool[];
+}
+
+export function usePools(): PoolsResponse {
+  const { activeSeries: series } = useActiveSeries();
+  const response = useSWR<Pool[]>(
+    series && series.length > 0 ? `pools` : null,
+    async () => {
+      if (!series) return [];
+      return await chainApi.getPools(series);
+    },
+    { refreshInterval: 1000 * 60 * 60 * 24 }
+  );
+
+  return {
+    pools: response.data,
+    isPending: !response.error && !response.data,
+    ...response,
+  };
+}
+
+interface AccruedYieldResponse extends SWRResponse<[BigNumber, BigNumber]> {
+  accruedYieldInUnderlying?: BigNumber;
+  accruedYieldInTarget?: BigNumber;
+}
+
+export function useAccruedYield(claim: Claim): AccruedYieldResponse {
+  const response = useSWR(`${claim.address}/accruedYield`, () => chainApi.getAccruedYield(claim), {
+    refreshInterval: ONE_MINUTE_MS,
+  });
+
+  if (response.error) log.error(response.error);
+
+  const [accruedYieldInTarget, accruedYieldInUnderlying] = response.data ?? [];
+
+  return {
+    accruedYieldInUnderlying,
+    accruedYieldInTarget,
     isPending: !response.error && !response.data,
     ...response,
   };

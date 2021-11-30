@@ -10,8 +10,7 @@ import useSWR from "swr";
 import { StringifiableRecord, stringifyUrl } from "query-string";
 
 import protocolMeta from "@/lib/meta/protocol";
-import Rate from "@/types/rate";
-import Timeseries from "@/types/timeseries";
+import { Rate, Timeseries } from "@/types/models";
 import { SupportedNetworks, SupportedResolutions } from "@/lib/constants";
 import InfoBox from "@/components/rates/InfoBox";
 import { URLParam } from "@/types/utils";

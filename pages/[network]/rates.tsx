@@ -1,12 +1,11 @@
 /** @jsxImportSource theme-ui */
+import { useMemo } from "react";
 import { Box, Text, Button, Flex, Heading, Card, Grid, Switch, Label } from "theme-ui";
 import { GetStaticPathsResult, GetStaticPropsResult, InferGetStaticPropsType } from "next";
 import { Menu, MenuItems, MenuButton, MenuItem, MenuPopover } from "@reach/menu-button";
 import Link from "next/link";
-import { useRouter } from "next/router";
 import Head from "next/head";
 import dayjs from "dayjs";
-import { useEffect, useMemo } from "react";
 import { useTable, useSortBy, usePagination } from "react-table";
 import round from "lodash/round";
 import { Area } from "@visx/shape";
@@ -20,6 +19,7 @@ import { useBreakpointIndex } from "@theme-ui/match-media";
 import Image from "next/image";
 import { Stack } from "raam";
 import useSWR from "swr";
+import BigNumber from "bignumber.js";
 
 import cache from "@/lib/api/cache";
 import { fadeIn } from "@/lib/animation/keyframes";
@@ -36,6 +36,158 @@ import { SupportedNetworks } from "@/lib/constants";
 import { useWalletBalances } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 
+type Row = {
+  symbol: string;
+  balance?: string;
+  current: number;
+  avg7D: number;
+  avg30D: number;
+  rawDaily: [string, number][];
+  extraYield: boolean;
+  protocol: string;
+  underlying: string;
+};
+
+function getRow(
+  entry: [string, any],
+  supportedTargets?: Set<string>,
+  balances?: { [token: string]: BigNumber }
+): Row {
+  const [symbol, data] = entry;
+  const daily = data.daily || [];
+
+  const last7 = daily.slice(-7);
+  const avg7D = round(last7.reduce((acc: number, [, value]) => value + acc, 0) / 7, 2);
+
+  const last30 = daily.slice(-30);
+  const avg30D = round(
+    last30.reduce((acc: number, [, value]) => value + acc, 0) / Math.min(30, daily.length),
+    2
+  );
+
+  const balance = !balances ? undefined : balances[symbol] ? balances[symbol].toFixed(2) : "0.00";
+
+  return {
+    symbol,
+    balance,
+    current: round(data.latest, 2),
+    avg7D,
+    avg30D,
+    rawDaily: daily,
+    extraYield: (supportedTargets && supportedTargets.has(symbol)) ?? false,
+    protocol: data.protocol,
+    underlying: data.underlying,
+  };
+}
+
+function SymbolCell({ value }): JSX.Element {
+  const title = getTickerMetadata(value)?.title;
+
+  return title ? (
+    <Flex sx={{ position: "relative", cursor: "pointer" }} key={value}>
+      <Text sx={{ fontWeight: "bold", position: "relative", whiteSpace: "nowrap" }}>{value}</Text>
+      <Text sx={{ fontSize: 0, position: "absolute", top: "2.2rem", whiteSpace: "nowrap" }}>{title}</Text>
+    </Flex>
+  ) : (
+    <Text sx={{ fontWeight: "bold", cursor: "pointer" }}>{value}</Text>
+  );
+}
+
+function PercentageCell({ value }): JSX.Element {
+  return <Text>{value}%</Text>;
+}
+
+function SuspenseCell({ value }): JSX.Element {
+  return value ? <Text>{value}</Text> : <Skeleton />;
+}
+
+function HistoricalGraphCell({ value }): JSX.Element | null {
+  const bpi = useBreakpointIndex();
+  const medScreen = bpi == 2;
+  const smallScreen = bpi <= 1;
+
+  if (!value) return null;
+
+  const rawDaily: [string, number][] = value.map(([date, value]) => [date, round(value, 3)]);
+  const width = smallScreen ? 60 : medScreen ? 100 : 136;
+  const height = 40;
+  const margin = { top: 5, right: 5, bottom: 5, left: 5 };
+
+  const innerWidth = width - margin.left - margin.right;
+  const innerHeight = height - margin.top - margin.bottom;
+
+  const color = rawDaily[rawDaily.length - 1][1] < rawDaily[0][1] ? "red" : "green";
+  const dateScale = scaleTime({
+    range: [margin.left, innerWidth + margin.left],
+    domain: extent(rawDaily, (d: any) => new Date(d[0])) as [Date, Date],
+  });
+
+  const rateScale = scaleLinear({
+    range: [innerHeight + margin.top, margin.top],
+    domain: [min(rawDaily, (d: any) => d[1]), max(rawDaily, (d: any) => d[1])],
+    nice: true,
+  });
+
+  const colors = {
+    green: "#58BD7D",
+    red: "#FF6838",
+  };
+
+  return (
+    <svg width={width} height={40}>
+      <Area
+        data={rawDaily}
+        x={(d) => dateScale(new Date(d[0]))}
+        y={(d) => rateScale(d[1])}
+        strokeWidth={2}
+        stroke={colors[color]}
+        curve={curveMonotoneX}
+      />
+    </svg>
+  );
+}
+
+function ExtraYieldCell({ symbol }): JSX.Element {
+  return (
+    <Menu>
+      <MenuButton
+        sx={{ variant: "buttons.primaryOutline", p: "1.1rem", m: "0 auto" }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <Icon name="threeDots" size="1.4rem" />
+      </MenuButton>
+      <MenuPopover
+        sx={{ variant: "popover.primary", minWidth: "15.2rem" }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <MenuItems>
+          <Link href={`/${getNetwork()}/rates/${symbol}?action=fix`}>
+            <MenuItem sx={{ variant: "popover.item.primary" }} onSelect={doNothing}>
+              <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
+                Earn fixed <Icon size="0.8rem" name="chevronRight" />
+              </Flex>
+            </MenuItem>
+          </Link>
+          <Link href={`/${getNetwork()}/rates/${symbol}?action=long`}>
+            <MenuItem sx={{ variant: "popover.item.primary" }} onSelect={doNothing}>
+              <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
+                Go Long <Icon size="0.8rem" name="chevronRight" />
+              </Flex>
+            </MenuItem>
+          </Link>
+          <Link href={`/${getNetwork()}/rates/${symbol}?action=short`}>
+            <MenuItem sx={{ variant: "popover.item.primary" }} onSelect={doNothing}>
+              <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
+                Go Short <Icon size="0.8rem" name="chevronRight" />
+              </Flex>
+            </MenuItem>
+          </Link>
+        </MenuItems>
+      </MenuPopover>
+    </Menu>
+  );
+}
+
 export default function Rates({ overview }: InferGetStaticPropsType<typeof getStaticProps>): JSX.Element {
   const [ratesTableFilters, setRatesTableFilter, setSenseOnly, setInWalletOnly] = useUiStore((state) => [
     state.ratesTableFilters,
@@ -47,239 +199,81 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
   const bpi = useBreakpointIndex();
   const { data: supportedTargets } = useSWR("sense-supported", chainApi.getSenseSupportedTargets);
   const account = useAccountsStore((state) => state.currentAccount);
-  const router = useRouter();
 
   const tokens = useMemo(() => Object.keys(overview), [overview]);
   const { balances } = useWalletBalances(tokens, account?.address);
 
   const rows = useMemo(() => {
     if (overview === undefined) return [];
-    const _rows: {
-      symbol: string;
-      balance: string | undefined;
-      current: number;
-      avg7D: number;
-      avg30D: number;
-      rawDaily: [string, number][];
-      extraYield: boolean;
-    }[] = [];
 
-    const data = { ...overview };
     const { protocol, underlying, senseOnly, inWalletOnly } = ratesTableFilters;
-    if (protocol !== "default") {
-      for (const symbol in data) {
-        if (data[symbol].protocol !== protocol) {
-          delete data[symbol];
-        }
-      }
-    }
+    const filter = (data: any) =>
+      (protocol === "default" || data.protocol === protocol) &&
+      (underlying === "default" || data.underlying === underlying) &&
+      (!senseOnly || supportedTargets?.has(data.symbol)) &&
+      (!inWalletOnly || (balances && !balances[data.symbol].eq(0)));
 
-    if (underlying !== "default") {
-      for (const symbol in data) {
-        if (data[symbol].underlying !== underlying) {
-          delete data[symbol];
-        }
-      }
-    }
-
-    if (senseOnly) {
-      for (const symbol in data) {
-        if (!supportedTargets?.has(symbol)) {
-          delete data[symbol];
-        }
-      }
-    }
-
-    if (inWalletOnly) {
-      for (const symbol in data) {
-        if (balances && balances[symbol].eq(0)) {
-          delete data[symbol];
-        }
-      }
-    }
-
-    for (const symbol in data) {
-      const daily = data[symbol].daily || [];
-
-      const last7 = daily.slice(-7);
-      const avg7D = round(last7.reduce((acc, [_, value]) => value + acc, 0) / 7, 2);
-
-      const last30 = daily.slice(-30);
-      const avg30D = round(
-        last30.reduce((acc, [_, value]) => value + acc, 0) / Math.min(30, daily.length),
-        2
-      );
-
-      const balance = !balances ? undefined : balances[symbol] ? balances[symbol].toFixed(2) : "0.00";
-
-      _rows.push({
-        symbol,
-        balance,
-        current: round(data[symbol].latest, 2),
-        avg7D,
-        avg30D,
-        rawDaily: daily,
-        extraYield: (supportedTargets && supportedTargets.has(symbol)) ?? false,
-      });
-    }
-    return _rows;
+    return Object.entries(overview)
+      .map((entry) => getRow(entry, supportedTargets, balances))
+      .filter(filter);
   }, [overview, balances, ratesTableFilters]);
 
   const columns = useMemo(() => {
-    const medScreen = bpi == 2;
-    const smallScreen = bpi <= 1;
-    let _columns = [
+    const bigScreen = bpi >= 3;
+
+    const unfiltered = [
       {
         Header: "Symbol",
         accessor: "symbol",
-        Cell: ({ value }) => {
-          const title = getTickerMetadata(value)?.title;
-          if (!title) {
-            return <Text sx={{ fontWeight: "bold", cursor: "pointer" }}>{value}</Text>;
-          } else {
-            return (
-              <Flex sx={{ position: "relative", cursor: "pointer" }} key={value}>
-                <Text sx={{ fontWeight: "bold", position: "relative", whiteSpace: "nowrap" }}>{value}</Text>
-                <Text sx={{ fontSize: 0, position: "absolute", top: "2.2rem", whiteSpace: "nowrap" }}>
-                  {title}
-                </Text>
-              </Flex>
-            );
-          }
-        },
+        Cell: SymbolCell,
       },
       {
         Header: "Balance",
         accessor: "balance",
-        Cell: ({ value }) => (value ? <Text>{value}</Text> : <Skeleton />),
+        Cell: SuspenseCell,
       },
       {
         Header: "APY",
         accessor: "current",
-        Cell: ({ value }) => <Text>{value}%</Text>,
+        Cell: PercentageCell,
       },
       {
         Header: "7d APY",
         accessor: "avg7D",
-        Cell: ({ value }) => <Text>{value}%</Text>,
+        Cell: PercentageCell,
       },
       {
         Header: "30d APY",
         accessor: "avg30D",
-        Cell: ({ value }) => <Text>{value}%</Text>,
+        Cell: PercentageCell,
       },
       {
         Header: "Last 30 Days",
         accessor: "rawDaily",
-        Cell: ({ value: _v }) => {
-          if (!_v) return null;
-          const rawDaily: [string, number][] = _v.map(([date, value]) => [date, round(value, 3)]);
-          const width = smallScreen ? 60 : medScreen ? 100 : 136;
-          const height = 40;
-          const margin = { top: 5, right: 5, bottom: 5, left: 5 };
-
-          const innerWidth = width - margin.left - margin.right;
-          const innerHeight = height - margin.top - margin.bottom;
-
-          const color = rawDaily[rawDaily.length - 1][1] < rawDaily[0][1] ? "red" : "green";
-          const dateScale = scaleTime({
-            range: [margin.left, innerWidth + margin.left],
-            domain: extent(rawDaily, (d) => new Date(d[0])) as [Date, Date],
-          });
-
-          const rateScale = scaleLinear({
-            range: [innerHeight + margin.top, margin.top],
-            domain: [min(rawDaily, (d) => d[1]), max(rawDaily, (d) => d[1])],
-            nice: true,
-          });
-
-          const colors = {
-            green: "#58BD7D",
-            red: "#FF6838",
-          };
-
-          return (
-            <svg width={width} height={40}>
-              <Area
-                data={rawDaily}
-                x={(d) => dateScale(new Date(d[0]))}
-                y={(d) => rateScale(d[1])}
-                strokeWidth={2}
-                stroke={colors[color]}
-                curve={curveMonotoneX}
-              />
-            </svg>
-          );
-        },
+        Cell: HistoricalGraphCell,
       },
       {
         Header: "Extra Yield",
         accessor: "extraYield",
         Cell: ({ row }) =>
           supportedTargets && supportedTargets.has(row.values.symbol) ? (
-            <Menu>
-              <MenuButton
-                sx={{ variant: "buttons.primaryOutline", p: "1.1rem", m: "0 auto" }}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <Icon name="threeDots" size="1.4rem" />
-              </MenuButton>
-              <MenuPopover
-                sx={{ variant: "popover.primary", minWidth: "15.2rem" }}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <MenuItems>
-                  <Link href={`/${getNetwork()}/rates/${row.values.symbol}?action=fix`}>
-                    <MenuItem sx={{ variant: "popover.item.primary" }} onSelect={doNothing}>
-                      <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-                        Earn fixed <Icon size="0.8rem" name="chevronRight" />
-                      </Flex>
-                    </MenuItem>
-                  </Link>
-                  <Link href={`/${getNetwork()}/rates/${row.values.symbol}?action=long`}>
-                    <MenuItem sx={{ variant: "popover.item.primary" }} onSelect={doNothing}>
-                      <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-                        Go Long <Icon size="0.8rem" name="chevronRight" />
-                      </Flex>
-                    </MenuItem>
-                  </Link>
-                  <Link href={`/${getNetwork()}/rates/${row.values.symbol}?action=short`}>
-                    <MenuItem sx={{ variant: "popover.item.primary" }} onSelect={doNothing}>
-                      <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-                        Go Short <Icon size="0.8rem" name="chevronRight" />
-                      </Flex>
-                    </MenuItem>
-                  </Link>
-                </MenuItems>
-              </MenuPopover>
-            </Menu>
-          ) : (
-            <></>
-          ),
+            <ExtraYieldCell symbol={row.values.symbol} />
+          ) : null,
       },
     ];
-    if (medScreen || smallScreen) {
-      _columns = _columns.filter((column) => column.Header !== "30d APY");
-    }
-    if (!account) {
-      _columns = _columns.filter((column) => column.Header !== "Balance");
-    }
-    return _columns;
+
+    const bigScreenColumns = bigScreen
+      ? unfiltered
+      : unfiltered.filter((column) => column.Header !== "30d APY");
+
+    const columns = account
+      ? bigScreenColumns
+      : bigScreenColumns.filter((column) => column.Header !== "Balance");
+
+    return columns;
   }, [rows, account, bpi, supportedTargets]);
 
-  const {
-    getTableProps,
-    getTableBodyProps,
-    headerGroups,
-    prepareRow,
-    page,
-    canPreviousPage,
-    canNextPage,
-    pageCount,
-    nextPage,
-    previousPage,
-    state: { pageIndex },
-  } = useTable(
+  const table = useTable(
     {
       columns,
       data: rows,
@@ -297,46 +291,33 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
     usePagination
   );
 
-  // If the page index changes, scroll to top
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pageIndex]);
-
   useHotkeys(
-    "j",
+    "right",
     () => {
-      if (canNextPage) nextPage();
+      if (table.canNextPage) table.nextPage();
     },
     {},
-    [canNextPage, nextPage, pageIndex]
+    [table.canNextPage, table.nextPage, table.pageIndex]
   );
 
   useHotkeys(
-    "k",
+    "left",
     () => {
-      if (canPreviousPage) previousPage();
+      if (table.canPreviousPage) table.previousPage();
     },
     {},
-    [canNextPage, nextPage, pageIndex]
+    [table.canNextPage, table.nextPage, table.pageIndex]
   );
 
-  const protocols = useMemo(() => {
-    if (!overview) {
-      return undefined;
-    } else {
-      // @ts-ignore
-      return [...new Set(Object.values(overview).map((d) => d.protocol))].sort();
-    }
-  }, [overview]);
+  const protocols = useMemo(
+    () => (overview ? [...new Set(Object.values(overview).map((d: any) => d.protocol))].sort() : undefined),
+    [overview]
+  );
 
-  const underlyings = useMemo(() => {
-    if (!overview) {
-      return undefined;
-    } else {
-      // @ts-ignore
-      return [...new Set(Object.values(overview).map((d) => d.underlying))].sort();
-    }
-  }, [overview]);
+  const underlyings = useMemo(
+    () => (overview ? [...new Set(Object.values(overview).map((d: any) => d.underlying))].sort() : undefined),
+    [overview]
+  );
 
   return (
     <PrimaryLayout showFooter={false} showHeader={false}>
@@ -530,11 +511,11 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
               )}
             </Flex>
           </Box>
-          <table {...getTableProps()} sx={{ width: "100%", borderSpacing: 0 }}>
+          <table {...table.getTableProps()} sx={{ width: "100%", borderSpacing: 0 }}>
             <thead sx={{ borderBottom: "0.1rem solid #E6E8EC" }}>
-              {headerGroups.map((headerGroup, i) => (
+              {table.headerGroups.map((headerGroup: any, i: number) => (
                 <tr {...headerGroup.getHeaderGroupProps()} key={i}>
-                  {headerGroup.headers.map((column, j) => (
+                  {headerGroup.headers.map((column: any, j: number) => (
                     <th
                       {...column.getHeaderProps(
                         column.id !== "rawDaily" && column.id !== "extraYield"
@@ -569,9 +550,10 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                 </tr>
               ))}
             </thead>
-            <tbody {...getTableBodyProps()}>
-              {page.map((row) => {
-                prepareRow(row);
+            <tbody {...table.getTableBodyProps()}>
+              {table.page.map((row: any) => {
+                table.prepareRow(row);
+
                 return (
                   <Link href={`/${getNetwork()}/rates/${row.values.symbol}`} key={row.values.symbol}>
                     <tr
@@ -593,7 +575,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                         },
                       }}
                     >
-                      {row.cells.map((cell, i) => (
+                      {row.cells.map((cell: any, i: number) => (
                         <td
                           {...cell.getCellProps()}
                           sx={{
@@ -615,59 +597,21 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
             </tbody>
           </table>
 
-          <Flex sx={{ mx: 3, mt: 4, justifyContent: ["center", "space-between"] }}>
-            {/* <Button onClick={() => gotoPage(0)} disabled={!canPreviousPage}>
-              {"<<"}
-            </Button>{" "} */}
-            <div />
+          <Flex sx={{ mx: 3, mt: 4, justifyContent: ["center", "flex-end"] }}>
             <Box>
               <Button
-                sx={{
-                  backgroundColor: "inherit",
-                  color: "text",
-                  width: "fit-content",
-                  px: 3,
-                  py: 1,
-                  borderRadius: "roundish",
-                  "&:hover": {
-                    backgroundColor: "muted",
-                  },
-                  "&:disabled": {
-                    opacity: 0.5,
-                    cursor: "default",
-                    border: "none",
-                    "&:hover": {
-                      backgroundColor: "transparent",
-                    },
-                  },
-                }}
-                onClick={() => previousPage()}
-                disabled={!canPreviousPage}
+                variant="secondary"
+                sx={{ border: "none" }}
+                onClick={table.previousPage}
+                disabled={!table.canPreviousPage}
               >
                 <Icon name="chevronLeft" size={["1.6rem", "1.2rem"]} />
               </Button>{" "}
               <Button
-                sx={{
-                  backgroundColor: "inherit",
-                  color: "text",
-                  width: "fit-content",
-                  px: 3,
-                  py: 1,
-                  borderRadius: "roundish",
-                  "&:hover": {
-                    backgroundColor: "muted",
-                  },
-                  "&:disabled": {
-                    opacity: 0.5,
-                    cursor: "default",
-                    border: "none",
-                    "&:hover": {
-                      backgroundColor: "transparent",
-                    },
-                  },
-                }}
-                onClick={() => nextPage()}
-                disabled={!canNextPage}
+                variant="secondary"
+                sx={{ border: "none" }}
+                onClick={table.nextPage}
+                disabled={!table.canNextPage}
               >
                 <Icon name="chevronRight" size={["1.6rem", "1.2rem"]} />
               </Button>{" "}
@@ -675,7 +619,8 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                 sx={{ display: "inline-flex", alignItems: "center", color: "text", fontSize: ["1.8rem", 2] }}
               >
                 <span sx={{ pl: 2 }}>
-                  Page <strong>{pageIndex + 1} </strong>of <strong>{Math.max(pageCount, 1)}</strong>{" "}
+                  Page <strong>{table.state.pageIndex + 1} </strong>of{" "}
+                  <strong>{Math.max(table.pageCount, 1)}</strong>{" "}
                 </span>
                 {bpi > 0 ? (
                   <Flex sx={{ ml: 2 }}>
@@ -690,11 +635,11 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                           <Stack gap={2}>
                             <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
                               Next page
-                              <KeyboardKey>j</KeyboardKey>
+                              <KeyboardKey>→</KeyboardKey>
                             </Flex>
                             <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
                               Previous page
-                              <KeyboardKey>k</KeyboardKey>
+                              <KeyboardKey>←</KeyboardKey>
                             </Flex>
                           </Stack>
                         </Stack>
