@@ -8,7 +8,7 @@ import * as RadioGroup from "@radix-ui/react-radio-group";
 import Skeleton from "react-loading-skeleton";
 import { mutate } from "swr";
 import { ethers } from "ethers";
-import { toast } from "react-toastify";
+import { toast } from "react-hot-toast";
 
 import Icon from "@/components/Icon";
 import Button from "@/components/Button";

@@ -6,9 +6,8 @@ import { ThemeProvider, Flex } from "theme-ui";
 import { Web3ReactProvider } from "@web3-react/core";
 import { Global } from "@emotion/react";
 import Head from "next/head";
-import { ToastContainer } from "react-toastify";
+import { Toaster } from "react-hot-toast";
 
-import "react-toastify/dist/ReactToastify.css";
 import "@reach/combobox/styles.css";
 import "@reach/listbox/styles.css";
 import "@reach/dialog/styles.css";
@@ -69,7 +68,12 @@ export default function App({ Component, pageProps }: AppProps): JSX.Element {
         />
         <Web3ReactProvider getLibrary={(provider) => new Web3Provider(provider)}>
           <ConnectWallet>
-            <ToastContainer />
+            <Toaster
+              position="top-right"
+              toastOptions={{
+                duration: 10 * 1000,
+              }}
+            />
             <Flex
               sx={{
                 flexDirection: "column",
