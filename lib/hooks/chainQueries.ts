@@ -6,12 +6,7 @@ import { chainApi } from "@/lib/api";
 import { Account, Position, Rate, SeriesInitialized, Pool, Claim } from "@/types/models";
 import { getContractByAddressAndAbi } from "@/lib/contracts";
 import { SWRResponse } from "@/types/utils";
-import {
-  TEN_SECONDS_MS,
-  ONE_DAY_MS,
-  TICKER_REFRESH_RATE_MS,
-  ONE_MINUTE_MS,
-} from "@/lib/constants";
+import { TEN_SECONDS_MS, ONE_DAY_MS, TICKER_REFRESH_RATE_MS, ONE_MINUTE_MS } from "@/lib/constants";
 import globalLog from "@/lib/logger";
 
 const log = globalLog.getLogger("chainQueries.ts");
@@ -98,7 +93,7 @@ interface SpotPriceResponse extends SWRResponse<BigNumber> {
 
 export function useZeroPrice({ series, direction }: SpotPriceParams): SpotPriceResponse {
   const response = useSWR<BigNumber>(
-    series ? `/price/zero/series/${series.adapter}/${series.maturity.toNumber()}/${direction}` : null,
+    series ? `/price/zero/series/${series.adapter}/${series.maturity.unix()}/${direction}` : null,
     () => {
       if (!series) return new BigNumber(0);
       const _dir =
