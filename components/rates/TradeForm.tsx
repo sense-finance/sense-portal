@@ -159,27 +159,31 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const formattedMaturity = selectedSeries && selectedSeries.maturity.format("MMM Do");
 
   const wantsClaims = tradeType === "long";
-  const { price: zeroPerTarget } = useZeroPrice({
+  const { price: zeroPrice } = useZeroPrice({
     series: selectedSeries,
     direction: "fromTarget",
   });
 
-  const { data: claimPerTarget } = useClaimPrice({
+  const { data: claimPrice } = useClaimPrice({
     series: selectedSeries,
     direction: "fromTarget",
   });
 
-  const { data: claimsPerTarget } = useSWR<BigNumber>(
-    selectedSeries ? `/series/${selectedSeries?.adapter}/${selectedSeries?.maturity}/claimsPerTarget` : null,
+  const { data: claimsIssuedPerTarget } = useSWR<BigNumber>(
+    selectedSeries
+      ? `/series/${selectedSeries?.adapter}/${selectedSeries?.maturity}/claimsIssuedPerTarget`
+      : null,
     () => {
       if (!selectedSeries) return new BigNumber(0);
       return getClaimsPerTarget(selectedSeries);
     }
   );
 
-  const targetPerZero = zeroPerTarget && new BigNumber(1).div(zeroPerTarget);
-  const price = wantsClaims ? claimPerTarget : zeroPerTarget;
-  const yieldTokenAmount = wantsClaims ? claimsPerTarget?.times(targetAmount) : price?.times(targetAmount);
+  const targetPerZero = zeroPrice && new BigNumber(1).div(zeroPrice);
+  const price = wantsClaims ? claimPrice : zeroPrice;
+  const yieldTokenAmount = wantsClaims
+    ? claimsIssuedPerTarget?.times(targetAmount)
+    : price?.times(targetAmount);
   const formattedYTAmount =
     yieldTokenAmount && !yieldTokenAmount.isZero() ? yieldTokenAmount.toString() : "0.0";
   const targetRefunded = yieldTokenAmount && targetPerZero?.times(yieldTokenAmount);
@@ -282,10 +286,10 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   );
 
   const impliedRate =
-    zeroPerTarget &&
+    zeroPrice &&
     selectedSeries &&
     selectedSeries.maturity &&
-    getImpreciseImpliedRate(zeroPerTarget, selectedSeries.maturity);
+    getImpreciseImpliedRate(zeroPrice, selectedSeries.maturity);
   const impliedRateElement = (
     <span
       sx={{
@@ -473,7 +477,9 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           }}
         >
           {price ? (
-            `1 ${target} = ${price.toFixed()} ${target} ${wantsClaims ? "claims" : "zeros"}`
+            `1 ${target} = ${price.gt(0) ? price.toFixed() : "Infinite"} ${target} ${
+              wantsClaims ? "claims" : "zeros"
+            }`
           ) : (
             <Skeleton width={60} />
           )}

@@ -164,13 +164,21 @@ export async function getClaimPrice(
   series: SeriesInitialized,
   swapDirection: SwapDirection
 ): Promise<BigNumber> {
-  const [claimAmount, zeroPerTarget] = await Promise.all([
+  const [claimsIssuedPerTarget, zeroPerTarget] = await Promise.all([
     getClaimsPerTarget(series),
     getZeroPrice(series, SwapDirection.FromTarget),
   ]);
-  // amount of target gained from selling zeros
-  const targetAmount = new BigNumber(1).div(zeroPerTarget);
-  const claimPerTarget = claimAmount.div(targetAmount);
+  // amount of target gained from selling zeros issued from one target
+  const targetPerZero = new BigNumber(1).div(zeroPerTarget);
+  // let c := (1 - fee) * scale = claimsIssuedPerTarget
+  // 1 target = c claims + c zeros
+  // 1 / c target = 1 claims + 1 zeros
+  // 1 zero sells for targetPerZero targets, so: 1 / c target = 1 claims + targetPerZero target
+  // 1 / c - targetPerZero target = (1 - c * targetPerZero) / c target = 1 claims
+  // 1 target = (c / (1 - c * targetPerZero)) claims
+  const claimPerTarget = claimsIssuedPerTarget.div(
+    new BigNumber(1).minus(claimsIssuedPerTarget.times(targetPerZero))
+  );
   return swapDirection === SwapDirection.FromTarget ? claimPerTarget : new BigNumber(1).div(claimPerTarget);
 }
 
