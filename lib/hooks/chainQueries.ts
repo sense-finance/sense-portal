@@ -123,11 +123,10 @@ export function useClaimPrice({ series, direction }: SpotPriceParams): SpotPrice
     },
     { refreshInterval: TEN_SECONDS_MS }
   );
-  const price = response.data;
   if (response.error) log.error(response.error);
 
   return {
-    price,
+    price: response.data,
     isPending: !response.error && !response.data,
     ...response,
   };

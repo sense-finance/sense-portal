@@ -6,7 +6,7 @@ import { dayjs } from "@/lib/dayjs";
 import { getContract, getContractByAddressAndAbi, findAddress } from "@/lib/contracts";
 import { SeriesInitialized, Position, Account, Pool, Claim } from "@/types/models";
 import { getNetwork } from "@/lib/network";
-import { FALLBACK_DECIMALS } from "@/lib/constants";
+import { FALLBACK_DECIMALS, SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { ethersToBn } from "@/lib/bignumber";
 
 // FIXME: This is correct if every year were 365 days.
@@ -122,9 +122,10 @@ export enum SwapDirection {
   FromTarget,
 }
 
+// Get zero price in terms of target
 export async function getZeroPrice(series: SeriesInitialized, swapDirection: SwapDirection) {
   const [spaceFactory, vault] = await Promise.all([getContract("SpaceFactory"), getContract("Vault")]);
-  const spaceAddr = await spaceFactory.pools(series.adapter, series.maturity);
+  const spaceAddr = await spaceFactory.pools(series.adapter, series.maturity.unix());
   const space = await getContractByAddressAndAbi(spaceAddr, "Space");
   const poolId = await space.getPoolId();
   const { balances, tokens } = await vault.getPoolTokens(poolId);
@@ -156,13 +157,28 @@ export async function getZeroPrice(series: SeriesInitialized, swapDirection: Swa
   return ethersToBn(amountOut).div(ethersToBn(amountIn));
 }
 
-export async function getClaimPrice(series: SeriesInitialized, swapDirection: SwapDirection) {
+// Get claim price in terms of target
+// @returns Promise<BigNumber> the claim price in terms of target,
+// taking into the account the target refunded when zeros are sold
+export async function getClaimPrice(
+  series: SeriesInitialized,
+  swapDirection: SwapDirection
+): Promise<BigNumber> {
+  const [claimAmount, zeroPerTarget] = await Promise.all([
+    getClaimsPerTarget(series),
+    getZeroPrice(series, SwapDirection.FromTarget),
+  ]);
+  // amount of target gained from selling zeros
+  const targetAmount = new BigNumber(1).div(zeroPerTarget);
+  const claimPerTarget = claimAmount.div(targetAmount);
+  return swapDirection === SwapDirection.FromTarget ? claimPerTarget : new BigNumber(1).div(claimPerTarget);
+}
+
+// Returns the amount of claims issued per target, after fees
+export async function getClaimsPerTarget(series: SeriesInitialized) {
   const divider = await getContract("Divider");
   const swapAmt = ethers.utils.parseEther("1");
-  const amount =
-    swapDirection === SwapDirection.FromTarget
-      ? await divider.callStatic.issue(series.adapter, series.maturity, swapAmt)
-      : await divider.callStatic.combine(series.adapter, series.maturity, swapAmt);
+  const amount = await divider.callStatic.issue(series.adapter, series.maturity.unix(), swapAmt);
   return ethersToBn(amount).div(ethersToBn(swapAmt));
 }
 
@@ -187,11 +203,7 @@ function getAnnualDiscountRate(fv: number, pv: number, t: number): number {
 
 export function getImpreciseImpliedRate(price: BigNumber, maturity: dayjs.Dayjs): BigNumber {
   return new BigNumber(
-    getAnnualDiscountRate(
-      price.toNumber(),
-      1,
-      maturity.unix() - dayjs().unix() / ONE_YEAR_SECONDS
-    )
+    getAnnualDiscountRate(price.toNumber(), 1, maturity.unix() - dayjs().unix() / ONE_YEAR_SECONDS)
   ).times(100);
 }
 
