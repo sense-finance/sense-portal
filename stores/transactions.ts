@@ -2,17 +2,14 @@ import create from "zustand";
 import invariant from "tiny-invariant";
 import { v4 as uuidv4 } from "uuid";
 
-import useAccountsStore from "./accounts";
-import TX, { TXMined, TXPending, TXInitialized, TXError } from "@/types/transaction";
+import useAccountsStore from "@/stores/accounts";
+import TX, { TxStatus, TXMined, TXPending, TXInitialized, TXError } from "@/types/transaction";
 
 export const TX_NOT_ENOUGH_FUNDS = "Sender doesn't have enough funds to send tx";
 
 export function parseTxError(_error): string {
   const error = _error.message ? _error.message : _error;
-  if (error.includes("sender doesn't have enough funds")) {
-    return TX_NOT_ENOUGH_FUNDS;
-  }
-  return error;
+  return error.includes("sender doesn't have enough funds") ? TX_NOT_ENOUGH_FUNDS : error;
 }
 
 type Hooks = {
@@ -36,7 +33,7 @@ const useTransactionsStore = create<Store>((set, get) => ({
   transactions: [],
 
   initTx: (txId, from, message) => {
-    const status = "initialized";
+    const status = TxStatus.Initialized;
     set({
       transactions: get().transactions.concat([
         {
@@ -68,7 +65,7 @@ const useTransactionsStore = create<Store>((set, get) => ({
   },
 
   setPending: (txId, hash) => {
-    const status = "pending";
+    const status = TxStatus.Pending;
     set(({ transactions }) => {
       const transactionIndex = transactions.findIndex((tx) => tx.id === txId);
       invariant(transactionIndex >= 0, `Unable to find tx id ${txId}`);
@@ -85,7 +82,7 @@ const useTransactionsStore = create<Store>((set, get) => ({
   },
 
   setMined: (txId) => {
-    const status = "mined";
+    const status = TxStatus.Mined;
     set(({ transactions }) => {
       const transactionIndex = transactions.findIndex((tx) => tx.id === txId);
       invariant(transactionIndex >= 0, `Unable to find tx id ${txId}`);
@@ -101,7 +98,7 @@ const useTransactionsStore = create<Store>((set, get) => ({
   },
 
   setError: (txId, error) => {
-    const status = "error";
+    const status = TxStatus.Error;
     set(({ transactions }) => {
       const transactionIndex = transactions.findIndex((tx) => tx.id === txId);
       invariant(transactionIndex >= 0, `Unable to find tx id ${txId}`);

@@ -7,7 +7,6 @@ import * as RadioGroup from "@radix-ui/react-radio-group";
 import Skeleton from "react-loading-skeleton";
 import { mutate } from "swr";
 import { ethers } from "ethers";
-import { toast } from "react-hot-toast";
 
 import Icon from "@/components/Icon";
 import Button from "@/components/Button";
@@ -196,11 +195,11 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
       `Authorize Sense to spend ${target}.`,
       {
         mined: () => {
-          toast.success(`Successfully authorized Sense to spend ${target}.`);
+          // toast.success(`Successfully authorized Sense to spend ${target}.`);
           mutate(`${target}/allowance/${userAccount?.address}`);
         },
         error: (error) => {
-          toast.error(`Error on the approve tx: ${JSON.stringify(error)}`);
+          // toast.error(`Error on the approve tx: ${JSON.stringify(error)}`);
           log.error(`Error on the approve tx: ${JSON.stringify(error)}`);
         },
         finally: toggleIsApprovalPending,
@@ -211,7 +210,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const handleBuyingZeros = async () => {
     if (!selectedSeries) {
       const errorMsg = "Cannot buy zeros: no selected series";
-      toast.error(errorMsg);
+      // toast.error(errorMsg);
       log.error(errorMsg);
       return;
     }
@@ -241,11 +240,11 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
       `Swap ${targetAmount} ${target} for Zeros.`,
       {
         mined: () => {
-          toast.success(`Successfully swapped ${targetAmount} ${target} for Zeros.`);
+          // toast.success(`Successfully swapped ${targetAmount} ${target} for Zeros.`);
           mutate(`${target}/series/positions`);
         },
         error: (error) => {
-          toast.error(`Error on buy zero tx: ${JSON.stringify(error)}`);
+          // toast.error(`Error on buy zero tx: ${JSON.stringify(error)}`);
           log.error(`Error on buy zero tx: ${JSON.stringify(error)}`);
         },
         finally: toggleIsPurchasePending,
@@ -256,7 +255,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const handleBuyingClaims = async () => {
     if (!selectedSeries) {
       const errorMsg = "Cannot buy claims: no selected series";
-      toast.error(errorMsg);
+      // toast.error(errorMsg);
       log.error(errorMsg);
       return;
     }
@@ -284,11 +283,11 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
       `Swap ${targetAmount} ${target} for Claims.`,
       {
         mined: () => {
-          toast.success(`Successfully swapped ${targetAmount} ${target} for Claims.`);
+          // toast.success(`Successfully swapped ${targetAmount} ${target} for Claims.`);
           mutate(`${target}/series/positions`);
         },
         error: (error) => {
-          toast.error(`Error on buy claim tx: ${JSON.stringify(error)}`);
+          // toast.error(`Error on buy claim tx: ${JSON.stringify(error)}`);
           log.error(`Error on buy claim tx: ${JSON.stringify(error)}`);
         },
         finally: toggleIsPurchasePending,

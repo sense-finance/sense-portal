@@ -16,6 +16,7 @@ import "@reach/tabs/styles.css";
 import "../public/fonts/fonts.css";
 import theme from "../lib/theme";
 import ConnectWallet from "@/components/ConnectWallet";
+import NotificationsManager from "../components/NotificationsManager";
 
 if (typeof window !== "undefined") {
   FullStory.init({ orgId: "154XK9" });
@@ -68,12 +69,7 @@ export default function App({ Component, pageProps }: AppProps): JSX.Element {
         />
         <Web3ReactProvider getLibrary={(provider) => new Web3Provider(provider)}>
           <ConnectWallet>
-            <Toaster
-              position="top-right"
-              toastOptions={{
-                duration: 10 * 1000,
-              }}
-            />
+            <NotificationsManager />
             <Flex
               sx={{
                 flexDirection: "column",
