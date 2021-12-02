@@ -24,34 +24,26 @@ function useTxObserver(): void {
 
             if (tx.status === TxStatus.Mined) {
               toast.success(`${tx.message} successfully mined.`, { id: toastId });
+              pendingToastsRef.current.delete(txId);
             } else if (tx.status === TxStatus.Error) {
               toast.error(`${tx.message} failed.`, { id: toastId });
-            }
-
-            if (![TxStatus.Initialized, TxStatus.Pending].includes(tx.status)) {
               pendingToastsRef.current.delete(txId);
             }
           }
           // A new transaction was added.
         } else {
           const tx = txs[txs.length - 1];
-          if (tx && !pendingToastsRef.current.has(tx.id)) {
-            if (tx.status === TxStatus.Mined) {
-              toast.success(`${tx.message} successfully mined.`);
-            } else if (tx.status === TxStatus.Error) {
-              toast.error(`${tx.message} failed.`);
-            } else {
-              const toastId = toast.loading("Pending...");
-              pendingToastsRef.current.set(tx.id, toastId);
-            }
+          if (tx.status === TxStatus.Error) {
+            toast.error(`${tx.message} failed.`);
+          } else {
+            const toastId = toast.loading("Pending...");
+            pendingToastsRef.current.set(tx.id, toastId);
           }
         }
       }),
     []
   );
 }
-
-// const pendingToastsRef = useRef([new Map<TX, ToastID>()]);
 
 export default function NotificationsManager(): JSX.Element {
   useTxObserver();
