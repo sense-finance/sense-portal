@@ -17,8 +17,9 @@ import { getNetwork } from "@/lib/network";
 import { useZeroPrice, useClaimPrice, useActiveSeries } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { useBigNumberInput } from "@/lib/hooks";
+import { SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { getAdapter, getContract, findAddress, getContractByAddressAndAbi } from "@/lib/contracts";
-import { bnToEthers } from "@/lib/bignumber";
+import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 
 import globalLog from "@/lib/logger";
 const log = globalLog.getLogger("TradeForm.tsx");
@@ -179,6 +180,17 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     }
   );
 
+  const { data: scale } = useSWR(
+    selectedSeries ? `/series/${selectedSeries.adapter}/${selectedSeries.maturity.unix()}/scale` : null,
+    async () => {
+      if (!selectedSeries) return new BigNumber(0);
+      const adapter = await getContractByAddressAndAbi(selectedSeries.adapter, "BaseAdapter");
+      const scale = await adapter.callStatic.scale();
+
+      return ethersToBn(scale, SENSE_FIXED_PRECISION);
+    }
+  );
+
   const targetPerZero = zeroPrice && new BigNumber(1).div(zeroPrice);
   const price = wantsClaims ? claimPrice : zeroPrice;
   const yieldTokenAmount = wantsClaims
@@ -286,10 +298,11 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   );
 
   const impliedRate =
+    scale &&
     zeroPrice &&
     selectedSeries &&
     selectedSeries.maturity &&
-    getImpreciseImpliedRate(zeroPrice, selectedSeries.maturity);
+    getImpreciseImpliedRate(zeroPrice.div(scale), selectedSeries.maturity);
   const impliedRateElement = (
     <span
       sx={{

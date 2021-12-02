@@ -209,9 +209,13 @@ function getAnnualDiscountRate(fv: number, pv: number, t: number): number {
   return (fv / pv) ** (1 / t) - 1;
 }
 
-export function getImpreciseImpliedRate(price: BigNumber, maturity: dayjs.Dayjs): BigNumber {
+export function getImpreciseImpliedRate(priceInUnderlying: BigNumber, maturity: dayjs.Dayjs): BigNumber {
   return new BigNumber(
-    getAnnualDiscountRate(price.toNumber(), 1, maturity.unix() - dayjs().unix() / ONE_YEAR_SECONDS)
+    getAnnualDiscountRate(
+      1,
+      priceInUnderlying.toNumber(),
+      (maturity.unix() - dayjs().unix()) / ONE_YEAR_SECONDS
+    )
   ).times(100);
 }
 
@@ -242,10 +246,11 @@ async function getPosition(
     getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
     getZeroPrice(series, SwapDirection.FromTarget),
   ]);
-  const [cDecimals, cBalance, underlying, rateResponse] = await Promise.all([
+  const [cDecimals, cBalance, underlying, scale, rateResponse] = await Promise.all([
     position.decimals(),
     position.balanceOf(account.address),
     adapter.underlying(),
+    adapter.callStatic.scale(),
     fetch(`/api/v0.1/rates/${targetName}/latest`),
   ]);
 
@@ -253,7 +258,10 @@ async function getPosition(
   const [underlyingName, rate] = await Promise.all([underlyingContract.name(), rateResponse.json()]);
   const balance = ethersToBn(cBalance, cDecimals);
   const apy = rate.earn;
-  const impreciseImpliedRate = getImpreciseImpliedRate(price, series.maturity);
+  const impreciseImpliedRate = getImpreciseImpliedRate(
+    price.div(ethersToBn(scale, SENSE_FIXED_PRECISION)),
+    series.maturity
+  );
 
   return {
     kind,
