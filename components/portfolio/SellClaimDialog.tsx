@@ -40,7 +40,7 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
 
   const { price } = useClaimPrice({
     series,
-    direction: "toTarget",
+    targetIn: false,
   });
 
   const targetAmount = price?.times(claimAmount);

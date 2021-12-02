@@ -43,7 +43,7 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
 
   const { price } = useZeroPrice({
     series,
-    direction: "toTarget",
+    targetIn: false,
   });
 
   const targetAmount = price?.times(zeroAmount);
