@@ -161,6 +161,12 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
     setDialogAction(undefined);
   }
 
+  const _avgProfitLoss = zero.sellPrice.div(zero.buyPrice).minus(1).times(100);
+  // When the profit and loss is negative and small, it shows up as -0.00% on our UI.
+  // So we take the absolute value so it shows up as 0.00% instead.
+  const avgProfitLoss =
+    _avgProfitLoss.isNegative() && _avgProfitLoss.gt(-0.01) ? _avgProfitLoss.abs() : _avgProfitLoss;
+
   return (
     <PositionCardLayout
       target={zero.target}
@@ -194,10 +200,7 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
         </Text>
 
         <Text sx={{ fontSize: 0, fontWeight: "bold", color: "#8E8E8E" }}>
-          Avg Profit / Loss:{" "}
-          <Text sx={{ color: "text", pl: 1 }}>
-            {zero.sellPrice.div(zero.buyPrice).minus(1).times(100).toFormat(2)}%
-          </Text>
+          Avg Profit / Loss: <Text sx={{ color: "text", pl: 1 }}>{avgProfitLoss.toFormat(2)}%</Text>
         </Text>
 
         <Text
