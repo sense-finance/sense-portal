@@ -185,9 +185,9 @@ export async function getClaimPrice(
 // Returns the amount of claims issued per target, after fees
 export async function getClaimsPerTarget(series: SeriesInitialized) {
   const divider = await getContract("Divider");
-  const swapAmt = ethers.utils.parseEther("1");
-  const amount = await divider.callStatic.issue(series.adapter, series.maturity.unix(), swapAmt);
-  return ethersToBn(amount).div(ethersToBn(swapAmt));
+  const targetIn = ethers.utils.parseEther("1");
+  const claimsOut = await divider.callStatic.issue(series.adapter, series.maturity.unix(), targetIn);
+  return ethersToBn(claimsOut).div(ethersToBn(targetIn));
 }
 
 // Function to get the initialized series from the `Divider` contract.
