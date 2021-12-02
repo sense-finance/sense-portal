@@ -1,5 +1,4 @@
 /** @jsxImportSource theme-ui */
-import { jsx } from "theme-ui";
 import { useRef, useEffect, useState } from "react";
 
 import Datafeed from "./Datafeed";
@@ -68,9 +67,9 @@ const DEFAULT_WIDGET_OPTIONS = {
   fullscreen: false,
   autosize: true,
   overrides: {
-    "paneProperties.background": "#f7f8f9",
-    "paneProperties.horzGridProperties.color": "#f7f8f9",
-    "paneProperties.vertGridProperties.color": "#f7f8f9",
+    "paneProperties.background": "rgba(255, 255, 255, 0)",
+    "paneProperties.horzGridProperties.color": "rgba(255, 255, 255, 0)",
+    "paneProperties.vertGridProperties.color": "rgba(255, 255, 255, 0)",
     "paneProperties.axisProperties.alignLabels": true,
     "scalesProperties.backgroundColor": "#f7f8f9",
     "scalesProperties.fontSize": 14,
@@ -106,7 +105,7 @@ const DEFAULT_WIDGET_OPTIONS = {
   theme: "Light" as ThemeName,
   timezone: Intl.DateTimeFormat().resolvedOptions().timeZone as ChartingLibraryWidgetOptions["timezone"],
   loading_screen: {
-    backgroundColor: "#f7f8f9",
+    backgroundColor: "#f5fafe",
     foregroundColor: "#45A6FF",
   },
   custom_css_url: "/chart/css/chart-overrides.css",
