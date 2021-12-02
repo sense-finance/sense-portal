@@ -201,13 +201,9 @@ function getAnnualDiscountRate(fv: number, pv: number, t: number): number {
   return (fv / pv) ** (1 / t) - 1;
 }
 
-export function getImpreciseImpliedRate(priceInUnderlying: BigNumber, maturity: dayjs.Dayjs): BigNumber {
+export function getImpreciseImpliedRate(pv: BigNumber, fv: BigNumber, maturity: dayjs.Dayjs): BigNumber {
   return new BigNumber(
-    getAnnualDiscountRate(
-      1,
-      priceInUnderlying.toNumber(),
-      (maturity.unix() - dayjs().unix()) / ONE_YEAR_SECONDS
-    )
+    getAnnualDiscountRate(fv.toNumber(), pv.toNumber(), (maturity.unix() - dayjs().unix()) / ONE_YEAR_SECONDS)
   ).times(100);
 }
 
@@ -232,36 +228,62 @@ async function getPosition(
   account: Account,
   series: SeriesInitialized,
   targetName: string
-): Promise<Position> {
-  const [position, adapter, price] = await Promise.all([
+): Promise<Position | undefined> {
+  const [position, adapter, spaceFactory, periphery] = await Promise.all([
     getContractByAddressAndAbi(series[kind], "Token"),
     getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
-    getZeroPriceInTarget(series),
+    getContract("SpaceFactory"),
+    getContract("Periphery"),
   ]);
-  const [cDecimals, cBalance, underlying, scale, rateResponse] = await Promise.all([
+  const [decimals, _balance, underlying, _scale, spaceAddr, rateResponse] = await Promise.all([
     position.decimals(),
     position.balanceOf(account.address),
     adapter.underlying(),
     adapter.callStatic.scale(),
+    spaceFactory.pools(series.adapter, series.maturity.unix()),
     fetch(`/api/v0.1/rates/${targetName}/latest`),
   ]);
 
+  if (_balance.lte(0)) return undefined;
+
+  const scale = ethersToBn(_scale, SENSE_FIXED_PRECISION);
   const underlyingContract = await getContractByAddressAndAbi(underlying, "Token");
   const [underlyingName, rate] = await Promise.all([underlyingContract.name(), rateResponse.json()]);
-  const balance = ethersToBn(cBalance, cDecimals);
+  const balance = ethersToBn(_balance, decimals);
   const apy = rate.earn;
-  const impreciseImpliedRate = getImpreciseImpliedRate(price.times(scale), series.maturity);
+  const targetPerToken = await (kind === "claim"
+    ? getTargetPriceInClaims(series)
+    : getTargetPriceInZeros(series));
+  const impreciseImpliedRate = getImpreciseImpliedRate(
+    targetPerToken.times(scale),
+    new BigNumber(1),
+    series.maturity
+  );
+
+  const space = await getContractByAddressAndAbi(spaceAddr, "Space");
+  const poolId = await space.getPoolId();
+  const eventFilter = periphery.filters.Swap(account.address, poolId, series.target, null, null);
+  const swaps = await periphery.queryFilter(eventFilter);
+  const amountsIn = swaps
+    .map((s) => s.args && ethersToBn(s.args.amountIn, decimals))
+    .filter((s) => !!s) as BigNumber[];
+  const buyPrice = amountsIn.reduce((acc, a) => acc.plus(a), new BigNumber(0)).div(scale);
+  const sellPrice = targetPerToken.times(balance).div(scale);
+  const redeemApy = kind === "zero" ? getImpreciseImpliedRate(buyPrice, balance, series.maturity) : undefined;
 
   return {
     kind,
     target: targetName,
-    maturity: series.maturity,
-    balance,
-    apy,
-    impreciseImpliedRate,
-    series,
-    address: position.address,
     underlying: underlyingName,
+    maturity: series.maturity,
+    series,
+    apy,
+    sellPrice,
+    buyPrice,
+    redeemApy,
+    impreciseImpliedRate,
+    balance,
+    address: position.address,
   };
 }
 
@@ -279,10 +301,10 @@ export async function getPositions(account: Account, series: SeriesInitialized):
     getPosition("zero", account, series, targetName),
   ]);
   const positions: Position[] = [];
-  if (claim.balance.gt(0)) {
+  if (claim) {
     positions.push(claim);
   }
-  if (zero.balance.gt(0)) {
+  if (zero) {
     positions.push(zero);
   }
 

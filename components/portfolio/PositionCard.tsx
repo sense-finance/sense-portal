@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { PropsWithChildren, useState } from "react";
-import { Flex, Text, ThemeUIStyleObject, Image } from "theme-ui";
+import { Flex, Text, ThemeUIStyleObject, Image, Box } from "theme-ui";
 import { Menu, MenuList, MenuButton, MenuItem } from "@reach/menu-button";
 import { lighten } from "@theme-ui/color";
 import Link from "next/link";
@@ -169,13 +169,56 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
       maturity={zero.maturity}
       {...props}
     >
-      <CardRow title="Implied Rate" value={`${zero.impreciseImpliedRate.toFixed(2)}%`} />
-      {zero.apy ? <CardRow title={`${zero.target} Current APY`} value={`${zero.apy.toFixed(2)}%`} /> : null}
       <CardRow title="Maturity" value={zero.maturity.format("MMM Do YYYY")} />
+      <CardRow
+        title="Fixed Rate"
+        value={`${zero.balance.div(zero.buyPrice).minus(1).times(100).toFixed(2)}%`}
+      />
+      <CardRow title="Balance" value={zero.balance.toFixed(3)} />
 
-      <Flex sx={{ pt: 3, justifyContent: "space-between", alignItems: "center", marginTop: "3.2rem" }}>
-        <Text sx={{ fontSize: 1 }}>Balance</Text>
-        <Text sx={{ fontSize: 3, fontWeight: "bold" }}>{zero.balance.toFixed(3)}</Text>
+      <Flex
+        sx={{
+          mt: 3,
+          py: 3,
+          borderTop: "0.1rem solid",
+          borderBottom: "0.1rem solid",
+          borderColor: "muted",
+          flexDirection: "column",
+        }}
+      >
+        <Text sx={{ fontSize: 0, textTransform: "uppercase", fontWeight: "bold", letterSpacing: "0.075rem" }}>
+          Sell Now
+        </Text>
+        <Text sx={{ fontSize: "1.8rem", fontWeight: "bold", lineHeight: 2 }}>
+          {zero.sellPrice.toFormat(2)} {zero.underlying}
+        </Text>
+
+        <Text sx={{ fontSize: 0, fontWeight: "bold", color: "#8E8E8E" }}>
+          Avg Profit / Loss:{" "}
+          <Text sx={{ color: "text", pl: 1 }}>
+            {zero.sellPrice.div(zero.buyPrice).minus(1).times(100).toFormat(2)}%
+          </Text>
+        </Text>
+
+        <Text
+          sx={{
+            fontSize: 0,
+            textTransform: "uppercase",
+            fontWeight: "bold",
+            letterSpacing: "0.075rem",
+            mt: 4,
+          }}
+        >
+          Redeem Later
+        </Text>
+        <Text sx={{ fontSize: "1.8rem", fontWeight: "bold", lineHeight: 2 }}>
+          {zero.balance.toFormat(2)} {zero.underlying}
+        </Text>
+
+        <Text sx={{ fontSize: 0, fontWeight: "bold", color: "#8E8E8E" }}>
+          Redeem on {zero.maturity.format("MMM Do")}:{" "}
+          <Text sx={{ color: "text", pl: 1 }}>{zero.redeemApy && zero.redeemApy.toFormat(2)}% APY</Text>
+        </Text>
       </Flex>
 
       <Flex
