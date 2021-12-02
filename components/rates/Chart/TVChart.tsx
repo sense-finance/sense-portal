@@ -68,9 +68,9 @@ const DEFAULT_WIDGET_OPTIONS = {
   fullscreen: false,
   autosize: true,
   overrides: {
-    "paneProperties.background": "#f7f8f9",
-    "paneProperties.horzGridProperties.color": "#f7f8f9",
-    "paneProperties.vertGridProperties.color": "#f7f8f9",
+    "paneProperties.background": "rgba(0, 0, 0, 0)",
+    "paneProperties.horzGridProperties.color": "rgba(0, 0, 0, 0)",
+    "paneProperties.vertGridProperties.color": "rgba(0, 0, 0, 0)",
     "paneProperties.axisProperties.alignLabels": true,
     "scalesProperties.backgroundColor": "#f7f8f9",
     "scalesProperties.fontSize": 14,

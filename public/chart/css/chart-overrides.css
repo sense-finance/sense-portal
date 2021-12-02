@@ -1,14 +1,13 @@
 /* Where possible, set the exposed CSS variables */
 
 :root {
-    --tv-color-pane-background: #f7f8f9;
-    --tv-color-pane-background-secondary: #f7f8f9;
-    --tv-color-platform-background: #f7f8f9;
-    background-color: #f7f8f9 !important;
-}
+    --tv-color-pane-background: transparent;
+    --tv-color-pane-background-secondary: transparent;
+    --tv-color-platform-background: transparent;
+} 
 
 body {
-    background-color: #f7f8f9 !important;
+    background-color: transparent;
 }
 
 /* Manual Overrides */
@@ -53,6 +52,11 @@ html.theme-dark .group-wWM3zP_M {
 /* Keep all chart header elements to the right side */
 .wrap-3tiHesTk {
     justify-content: flex-end;
+}
+
+/* Forcing the container border bg to be transparent enables the entire tv pane to be transparent */
+.chart-container-border {
+    background: transparent !important;
 }
 
 .fill-2axUON87 {
