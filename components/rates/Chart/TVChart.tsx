@@ -1,5 +1,4 @@
 /** @jsxImportSource theme-ui */
-import { jsx } from "theme-ui";
 import { useRef, useEffect, useState } from "react";
 
 import Datafeed from "./Datafeed";
@@ -68,9 +67,9 @@ const DEFAULT_WIDGET_OPTIONS = {
   fullscreen: false,
   autosize: true,
   overrides: {
-    "paneProperties.background": "rgba(0, 0, 0, 0)",
-    "paneProperties.horzGridProperties.color": "rgba(0, 0, 0, 0)",
-    "paneProperties.vertGridProperties.color": "rgba(0, 0, 0, 0)",
+    "paneProperties.background": "rgba(255, 255, 255, 0)",
+    "paneProperties.horzGridProperties.color": "rgba(255, 255, 255, 0)",
+    "paneProperties.vertGridProperties.color": "rgba(255, 255, 255, 0)",
     "paneProperties.axisProperties.alignLabels": true,
     "scalesProperties.backgroundColor": "#f7f8f9",
     "scalesProperties.fontSize": 14,
