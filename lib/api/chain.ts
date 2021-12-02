@@ -117,19 +117,16 @@ export async function approveAllowance(tokenAddress: string): Promise<any> {
   return token.approve(periphery.address, ethers.constants.MaxUint256);
 }
 
-export enum SwapDirection {
-  ToTarget,
-  FromTarget,
-}
-
-// Get zero price in terms of target
-export async function getZeroPrice(series: SeriesInitialized, swapDirection: SwapDirection) {
+// Get zero price in terms of target, or target in terms of zero
+// @param series - the series to get the zero or target price for
+// @param targetIn - true if we want the price of target -> zero, false for zero -> target
+export async function getZeroPrice(series: SeriesInitialized, targetIn: boolean) {
   const [spaceFactory, vault] = await Promise.all([getContract("SpaceFactory"), getContract("Vault")]);
   const spaceAddr = await spaceFactory.pools(series.adapter, series.maturity.unix());
   const space = await getContractByAddressAndAbi(spaceAddr, "Space");
   const poolId = await space.getPoolId();
   const { balances, tokens } = await vault.getPoolTokens(poolId);
-  const fromToken = swapDirection === SwapDirection.ToTarget ? series.zero : series.target;
+  const fromToken = targetIn ? series.target : series.zero;
   const fromIndex = tokens.findIndex((t) => t === fromToken);
   if (fromIndex === -1) throw new Error(`Could not find ${fromToken} in pool tokens`);
   const toIndex = 1 - fromIndex;
@@ -157,16 +154,17 @@ export async function getZeroPrice(series: SeriesInitialized, swapDirection: Swa
   return ethersToBn(amountOut).div(ethersToBn(amountIn));
 }
 
-// Get claim price in terms of target
+// Get claim price in terms of target, or target in terms of claim
+// @param series - the series to get the claim or target price for
+// @param targetIn - true if we want the price of target -> claim, false for claim -> target
+//
 // @returns Promise<BigNumber> the claim price in terms of target,
-// taking into the account the target refunded when zeros are sold
-export async function getClaimPrice(
-  series: SeriesInitialized,
-  swapDirection: SwapDirection
-): Promise<BigNumber> {
+// taking into the account the target refunded when zeros are sold,
+// or target price in terms of claims
+export async function getClaimPrice(series: SeriesInitialized, targetIn: boolean): Promise<BigNumber> {
   const [claimsIssuedPerTarget, zeroPerTarget] = await Promise.all([
     getClaimsPerTarget(series),
-    getZeroPrice(series, SwapDirection.FromTarget),
+    getZeroPrice(series, targetIn),
   ]);
   // amount of target gained from selling zeros issued from one target
   const targetPerZero = new BigNumber(1).div(zeroPerTarget);
@@ -179,7 +177,7 @@ export async function getClaimPrice(
   const claimPerTarget = claimsIssuedPerTarget.div(
     new BigNumber(1).minus(claimsIssuedPerTarget.times(targetPerZero))
   );
-  return swapDirection === SwapDirection.FromTarget ? claimPerTarget : new BigNumber(1).div(claimPerTarget);
+  return targetIn ? claimPerTarget : new BigNumber(1).div(claimPerTarget);
 }
 
 // Returns the amount of claims issued per target, after fees
