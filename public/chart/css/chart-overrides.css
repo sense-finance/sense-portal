@@ -2,7 +2,7 @@
 
 :root {
     /* only shows for a brief moment on load */
-    --tv-color-pane-background: #f7f8f9;
+    --tv-color-pane-background: #f5fafe;
     --tv-color-pane-background-secondary: transparent;
     --tv-color-platform-background: transparent;
 } 
@@ -77,6 +77,11 @@ body {
 /* Set the border color of the top chart buttons that show on hover */
 .chart-widget__top--themed-dark .pane-button-3IbFaPrJ {
     border-color: #EAEBEE;
+}
+
+/* Apply transparent bg to the top panel buttons (e.g. "camera" and "fullscreen") */
+.group-wWM3zP_M {
+    background: transparent;
 }
 
 .fill-2axUON87 {

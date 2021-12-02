@@ -105,7 +105,7 @@ const DEFAULT_WIDGET_OPTIONS = {
   theme: "Light" as ThemeName,
   timezone: Intl.DateTimeFormat().resolvedOptions().timeZone as ChartingLibraryWidgetOptions["timezone"],
   loading_screen: {
-    backgroundColor: "#f7f8f9",
+    backgroundColor: "#f5fafe",
     foregroundColor: "#45A6FF",
   },
   custom_css_url: "/chart/css/chart-overrides.css",
