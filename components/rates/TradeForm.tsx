@@ -162,12 +162,12 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const wantsClaims = tradeType === "long";
   const { price: zeroPrice } = useZeroPrice({
     series: selectedSeries,
-    direction: "fromTarget",
+    targetIn: true,
   });
 
   const { data: claimPrice } = useClaimPrice({
     series: selectedSeries,
-    direction: "fromTarget",
+    targetIn: true,
   });
 
   const { data: claimsIssuedPerTarget } = useSWR<BigNumber>(
