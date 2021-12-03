@@ -98,7 +98,6 @@ export async function getContractByAddressAndAbi(
 
   if (tryConnected) {
     const { signer } = useAccountsStore.getState();
-    invariant(signer, "Failed to get a connected contract, no wallet signer was found");
     return new ethers.Contract(address, abi, signer);
   } else {
     const provider = getProvider(getNetwork());

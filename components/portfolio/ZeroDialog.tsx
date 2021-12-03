@@ -16,7 +16,7 @@ import useBigNumberInput from "@/lib/hooks/useBigNumberInput";
 import useTransactionsStore from "@/stores/transactions";
 import useAccountsStore from "@/stores/accounts";
 import { bnToEthers } from "@/lib/bignumber";
-import { useAllowance, useBalance, useSwapRate } from "@/lib/hooks";
+import { useAllowance, useBalance, useZeroPrice, SwapDirection } from "@/lib/hooks";
 import { capitalizeFirst } from "@/lib/utils";
 
 interface SellZeroDialogProps extends GeneralPositionDialogProps {
@@ -41,14 +41,12 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
 
   const { allowance, revalidate: revalidateAllowance } = useAllowance(address, userAccount?.address);
 
-  const { swapRate: invertedSwapRate } = useSwapRate({
-    asset: "zero",
-    target,
+  const { price } = useZeroPrice({
     series,
+    direction: SwapDirection.ToTarget,
   });
-  const swapRate = new BigNumber(1).div(invertedSwapRate ?? new BigNumber(1));
 
-  const targetAmount = swapRate?.times(zeroAmount);
+  const targetAmount = price?.times(zeroAmount);
   const formattedTokenAmount = targetAmount && !targetAmount.isZero() ? targetAmount.toFixed(5) : "0.0";
 
   const track = useTransactionsStore((state) => state.track);
@@ -122,9 +120,9 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
       : `Redeem ${target} Zeros 1-for-1 with ${zero.underlying} worth of ${target}`;
   const description =
     action === "sell"
-      ? `Sell your ${target} Zeros at a rate of ~${swapRate.toFixed(
-          3
-        )} per ${assetName}. If you choose not to sell ${target} Zeros and hold until ${maturity.format(
+      ? `Sell your ${target} Zeros at a rate of ~${
+          price ? price.toFixed(3) : <Skeleton />
+        } per ${assetName}. If you choose not to sell ${target} Zeros and hold until ${maturity.format(
           "MMM Do"
         )}, you'll earn a fixed rate of ${impreciseImpliedRate}%.`
       : undefined;
