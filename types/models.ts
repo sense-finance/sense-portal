@@ -49,7 +49,6 @@ export interface FixedTermToken extends Token {
 
 export interface Zero extends FixedTermToken {
   kind: "zero";
-  redeemApy?: BigNumber;
 }
 
 export interface Claim extends FixedTermToken {

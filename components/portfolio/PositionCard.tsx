@@ -221,7 +221,7 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
 
         <Text sx={{ fontSize: 0, fontWeight: "bold", color: "#8E8E8E" }}>
           Redeem on {zero.maturity.format("MMM Do")}:{" "}
-          <Text sx={{ color: "text", pl: 1 }}>{zero.redeemApy && zero.redeemApy.toFormat(2)}% APY</Text>
+          <Text sx={{ color: "text", pl: 1 }}>{fixedRate.toFormat(2)}%</Text>
         </Text>
       </Flex>
 
