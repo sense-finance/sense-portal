@@ -1,6 +1,7 @@
 /** @jsxImportSource theme-ui */
 import { useEffect, useReducer, useState, ReactElement } from "react";
 import useSWR from "swr";
+import Link from "next/link";
 import { Box, Flex, Spinner, ThemeUIStyleObject } from "theme-ui";
 import BigNumber from "bignumber.js";
 import * as RadioGroup from "@radix-ui/react-radio-group";
@@ -108,6 +109,28 @@ type TradeFormProps = {
   sx?: ThemeUIStyleObject;
 };
 
+function NotificationMsg({ message }): JSX.Element {
+  return (
+    <>
+      {message}
+
+      <Link href={`/${getNetwork()}/pool`}>
+        <a
+          sx={{
+            color: "primary",
+            "&:hover": {
+              color: "darkerPrimary",
+              cursor: "pointer",
+            },
+          }}
+        >
+          View your position
+        </a>
+      </Link>
+    </>
+  );
+}
+
 export default function TradeForm({ target, maturity, type, ...props }: TradeFormProps): JSX.Element {
   const [isPurchasePending, toggleIsPurchasePending] = useReducer((prevPending) => !prevPending, false);
   const [isApprovalPending, toggleIsApprovalPending] = useReducer((prevPending) => !prevPending, false);
@@ -192,14 +215,13 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     const peripheryContract = await getContract("Periphery", true);
     track(
       () => targetContract.approve(peripheryContract.address, ethers.constants.MaxUint256),
-      `Authorize Sense to spend ${target}.`,
+      <NotificationMsg message={`Authorize Sense to spend ${target}.`} />,
+      `Unable to authorize Sense to spend ${target}.`,
       {
         mined: () => {
-          // toast.success(`Successfully authorized Sense to spend ${target}.`);
           mutate(`${target}/allowance/${userAccount?.address}`);
         },
         error: (error) => {
-          // toast.error(`Error on the approve tx: ${JSON.stringify(error)}`);
           log.error(`Error on the approve tx: ${JSON.stringify(error)}`);
         },
         finally: toggleIsApprovalPending,
@@ -210,7 +232,6 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const handleBuyingZeros = async () => {
     if (!selectedSeries) {
       const errorMsg = "Cannot buy zeros: no selected series";
-      // toast.error(errorMsg);
       log.error(errorMsg);
       return;
     }
@@ -237,14 +258,13 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           bnToEthers(targetAmount, targetDecimals),
           minAccepted
         ),
-      `Swap ${targetAmount} ${target} for Zeros.`,
+      <NotificationMsg message={`Swap ${targetAmount} ${target} for zeros.`} />,
+      `Sense was unable to swap ${targetAmount} ${target} for zeros.`,
       {
         mined: () => {
-          // toast.success(`Successfully swapped ${targetAmount} ${target} for Zeros.`);
           mutate(`${target}/series/positions`);
         },
         error: (error) => {
-          // toast.error(`Error on buy zero tx: ${JSON.stringify(error)}`);
           log.error(`Error on buy zero tx: ${JSON.stringify(error)}`);
         },
         finally: toggleIsPurchasePending,
@@ -280,14 +300,13 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           selectedSeries.maturity.unix(),
           bnToEthers(targetAmount, targetDecimals)
         ),
-      `Swap ${targetAmount} ${target} for Claims.`,
+      <NotificationMsg message={`Swap ${targetAmount} ${target} for claims.`} />,
+      `Sense was unable to swap ${targetAmount} ${target} for claims.`,
       {
         mined: () => {
-          // toast.success(`Successfully swapped ${targetAmount} ${target} for Claims.`);
           mutate(`${target}/series/positions`);
         },
         error: (error) => {
-          // toast.error(`Error on buy claim tx: ${JSON.stringify(error)}`);
           log.error(`Error on buy claim tx: ${JSON.stringify(error)}`);
         },
         finally: toggleIsPurchasePending,

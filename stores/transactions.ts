@@ -25,8 +25,8 @@ type Store = {
   setMessage: (txId: string, message: string | null) => void;
   setPending: (txId: string, hash: string) => void;
   setMined: (txId: string) => void;
-  setError: (txId: string, error?: { message: string }) => void;
-  track: (txCreator: () => any, message?: string, hooks?: Hooks) => any;
+  setError: (txId: string, message: string | null, error?: { message: string }) => void;
+  track: (txCreator: () => any, message?: string | React.ReactElement, error?: string, hooks?: Hooks) => any;
 };
 
 const useTransactionsStore = create<Store>((set, get) => ({
@@ -97,7 +97,7 @@ const useTransactionsStore = create<Store>((set, get) => ({
     });
   },
 
-  setError: (txId, error) => {
+  setError: (txId, message, error) => {
     const status = TxStatus.Error;
     set(({ transactions }) => {
       const transactionIndex = transactions.findIndex((tx) => tx.id === txId);
@@ -106,6 +106,7 @@ const useTransactionsStore = create<Store>((set, get) => ({
       const nextState: TXError = {
         ...prevState,
         status,
+        message,
         error: error?.message ? parseTxError(error.message) : null,
         errorType: transactions[transactionIndex].hash ? "failed" : "not sent",
       };
@@ -116,7 +117,7 @@ const useTransactionsStore = create<Store>((set, get) => ({
     });
   },
 
-  track: async (txCreator, message = "", hooks = {}) => {
+  track: async (txCreator, message = "", error = "", hooks = {}) => {
     const tx = txCreator();
     const txId = uuidv4();
 
@@ -136,11 +137,11 @@ const useTransactionsStore = create<Store>((set, get) => ({
           get().setMined(txId);
           if (hooks.mined) hooks.mined(txId, tx.transactionHash);
         } catch (err) {
-          get().setError(txId, err);
+          get().setError(txId, error, err);
           if (hooks.error) hooks.error(err);
         }
       } catch (err) {
-        get().setError(txId, err);
+        get().setError(txId, error, err);
         if (hooks.error) hooks.error(err);
       }
       if (hooks.finally) hooks.finally(txId);
