@@ -21,7 +21,7 @@ type Hooks = {
 
 type Store = {
   transactions: TX[];
-  initTx: (txId: string, from: string, message: string | null) => void;
+  initTx: (txId: string, from: string, message: string | null | React.ReactElement) => void;
   setMessage: (txId: string, message: string | null) => void;
   setPending: (txId: string, hash: string) => void;
   setMined: (txId: string) => void;
