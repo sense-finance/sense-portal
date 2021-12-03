@@ -262,12 +262,19 @@ async function getPosition(
 
   const space = await getContractByAddressAndAbi(spaceAddr, "Space");
   const poolId = await space.getPoolId();
-  const eventFilter = periphery.filters.Swap(account.address, poolId, series.target, null, null);
-  const swaps = await periphery.queryFilter(eventFilter);
-  const amountsIn = swaps
+  const buysEventFilter = periphery.filters.Swap(account.address, poolId, series.target, null, null, null);
+  const buys = await periphery.queryFilter(buysEventFilter);
+  const sellsEventFilter = periphery.filters.Swap(account.address, poolId, series[kind], null, null, null);
+  const sells = await periphery.queryFilter(sellsEventFilter);
+  const amountsIn = buys
     .map((s) => s.args && ethersToBn(s.args.amountIn, decimals))
     .filter((s) => !!s) as BigNumber[];
-  const buyPriceInUnderlying = amountsIn.reduce((acc, a) => acc.plus(a), new BigNumber(0)).times(scale);
+  const amountsOut = sells
+    .map((s) => s.args && ethersToBn(s.args.amountOut, decimals))
+    .filter((s) => !!s) as BigNumber[];
+  const totalAmountIn = amountsIn.reduce((acc, a) => acc.plus(a), new BigNumber(0));
+  const totalAmountOut = amountsOut.reduce((acc, a) => acc.plus(a), new BigNumber(0));
+  const buyPriceInUnderlying = totalAmountIn.minus(totalAmountOut).times(scale);
   const sellPriceInUnderlying = targetPerToken.times(balance).times(scale);
   const redeemApy =
     kind === "zero" ? getImpreciseImpliedRate(buyPriceInUnderlying, balance, series.maturity) : undefined;
