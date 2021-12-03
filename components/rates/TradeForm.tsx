@@ -490,9 +490,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           }}
         >
           {price ? (
-            `1 ${target} = ${price.gt(0) ? price.toFixed() : "Infinite"} ${target} ${
-              wantsClaims ? "claims" : "zeros"
-            }`
+            `1 ${target} = ${price.toFixed()} ${target} ${wantsClaims ? "claims" : "zeros"}`
           ) : (
             <Skeleton width={60} />
           )}
