@@ -16,7 +16,7 @@ import { useBigNumberInput } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import useAccountsStore from "@/stores/accounts";
 import { bnToEthers } from "@/lib/bignumber";
-import { useAllowance, useBalance, useClaimPrice } from "@/lib/hooks";
+import { useAllowance, useBalance, useClaimPrice, SwapDirection } from "@/lib/hooks";
 
 interface SellClaimDialogProps extends GeneralPositionDialogProps {
   claim: Claim;
@@ -40,7 +40,7 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
 
   const { price } = useClaimPrice({
     series,
-    targetIn: false,
+    direction: SwapDirection.ToTarget,
   });
 
   const targetAmount = price?.times(claimAmount);

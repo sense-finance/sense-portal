@@ -82,21 +82,28 @@ export function useAllowance(tokenAddress: string, user?: string): AllowanceResp
   };
 }
 
+export enum SwapDirection {
+  FromTarget,
+  ToTarget,
+}
+
 type SpotPriceParams = {
   series: SeriesInitialized | undefined;
-  targetIn: boolean;
+  direction: SwapDirection;
 };
 
 interface SpotPriceResponse extends SWRResponse<BigNumber> {
   price?: BigNumber;
 }
 
-export function useZeroPrice({ series, targetIn }: SpotPriceParams): SpotPriceResponse {
+export function useZeroPrice({ series, direction }: SpotPriceParams): SpotPriceResponse {
   const response = useSWR<BigNumber>(
-    series ? `/price/zero/series/${series.adapter}/${series.maturity.unix()}/${targetIn}` : null,
+    series ? `/price/zero/series/${series.adapter}/${series.maturity.unix()}/${direction}` : null,
     () => {
       if (!series) return new BigNumber(0);
-      return chainApi.getZeroPrice(series, targetIn);
+      return direction === SwapDirection.FromTarget
+        ? chainApi.getTargetPriceInZeros(series)
+        : chainApi.getZeroPriceInTarget(series);
     },
     { refreshInterval: TEN_SECONDS_MS }
   );
@@ -110,12 +117,14 @@ export function useZeroPrice({ series, targetIn }: SpotPriceParams): SpotPriceRe
   };
 }
 
-export function useClaimPrice({ series, targetIn }: SpotPriceParams): SpotPriceResponse {
+export function useClaimPrice({ series, direction }: SpotPriceParams): SpotPriceResponse {
   const response = useSWR<BigNumber>(
-    series ? `/price/claim/series/${series.adapter}/${series.maturity.unix()}/${targetIn}` : null,
+    series ? `/price/claim/series/${series.adapter}/${series.maturity.unix()}/${direction}` : null,
     () => {
       if (!series) return new BigNumber(0);
-      return chainApi.getClaimPrice(series, targetIn);
+      return direction === SwapDirection.FromTarget
+        ? chainApi.getTargetPriceInClaims(series)
+        : chainApi.getClaimPriceInTarget(series);
     },
     { refreshInterval: TEN_SECONDS_MS }
   );

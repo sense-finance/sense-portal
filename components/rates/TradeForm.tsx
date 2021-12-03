@@ -14,7 +14,7 @@ import Input from "@/components/Input";
 import useAccountsStore from "@/stores/accounts";
 import { getAllowance, getBalance, getImpreciseImpliedRate, getClaimsPerTarget } from "@/lib/api/chain";
 import { getNetwork } from "@/lib/network";
-import { useZeroPrice, useClaimPrice, useActiveSeries } from "@/lib/hooks";
+import { useZeroPrice, useClaimPrice, useActiveSeries, SwapDirection } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { useBigNumberInput } from "@/lib/hooks";
 import { SENSE_FIXED_PRECISION } from "@/lib/constants";
@@ -162,12 +162,12 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const wantsClaims = tradeType === "long";
   const { price: zeroPrice } = useZeroPrice({
     series: selectedSeries,
-    targetIn: true,
+    direction: SwapDirection.FromTarget,
   });
 
   const { data: claimPrice } = useClaimPrice({
     series: selectedSeries,
-    targetIn: true,
+    direction: SwapDirection.FromTarget,
   });
 
   const { data: claimsIssuedPerTarget } = useSWR<BigNumber>(

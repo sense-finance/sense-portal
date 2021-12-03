@@ -117,25 +117,45 @@ export async function approveAllowance(tokenAddress: string): Promise<any> {
   return token.approve(periphery.address, ethers.constants.MaxUint256);
 }
 
-// Get zero price in terms of target, or target in terms of zero
-// @param series - the series to get the zero or target price for
-// @param targetIn - true if we want the price of target -> zero, false for zero -> target
-export async function getZeroPrice(series: SeriesInitialized, targetIn: boolean) {
+export async function getClaimPriceInTarget(series: SeriesInitialized): Promise<BigNumber> {
+  const [claimsIssuedPerTarget, targetPerZero] = await Promise.all([
+    getClaimsPerTarget(series),
+    getZeroPriceInTarget(series),
+  ]);
+  // let c := (1 - fee) * scale = claimsIssuedPerTarget
+  // 1 target = c claims + c zeros
+  // 1 / c target = 1 claims + 1 zeros
+  // 1 zero sells for targetPerZero targets, so: 1 / c target = 1 claims + targetPerZero target
+  // 1 / c - targetPerZero target = (1 - c * targetPerZero) / c target = 1 claims
+  // 1 target = (c / (1 - c * targetPerZero)) claims
+  const claimPerTarget = claimsIssuedPerTarget.div(
+    new BigNumber(1).minus(claimsIssuedPerTarget.times(targetPerZero))
+  );
+  return claimPerTarget;
+}
+
+export async function getTargetPriceInClaims(series: SeriesInitialized): Promise<BigNumber> {
+  const claimInTarget = await getClaimPriceInTarget(series);
+  return new BigNumber(1).div(claimInTarget);
+}
+
+export async function getTargetPriceInZeros(series: SeriesInitialized): Promise<BigNumber> {
+  const zeroInTarget = await getZeroPriceInTarget(series);
+  return new BigNumber(1).div(zeroInTarget);
+}
+
+export async function getZeroPriceInTarget(series: SeriesInitialized): Promise<BigNumber> {
   const [spaceFactory, vault] = await Promise.all([getContract("SpaceFactory"), getContract("Vault")]);
   const spaceAddr = await spaceFactory.pools(series.adapter, series.maturity.unix());
   const space = await getContractByAddressAndAbi(spaceAddr, "Space");
   const poolId = await space.getPoolId();
   const { balances, tokens } = await vault.getPoolTokens(poolId);
-  const fromToken = targetIn ? series.target : series.zero;
-  const fromIndex = tokens.findIndex((t) => t === fromToken);
-  if (fromIndex === -1) throw new Error(`Could not find ${fromToken} in pool tokens`);
-  const toIndex = 1 - fromIndex;
-  const toToken = tokens[toIndex];
+  const zeroIndex = tokens.findIndex((t) => t === series.zero);
   const amountIn = ethers.utils.parseEther("0.001");
   const request = {
     kind: 0, // 0 corresponds to the `GIVEN_IN` swap type
-    tokenIn: fromToken,
-    tokenOut: toToken,
+    tokenIn: series.zero,
+    tokenOut: series.target,
     amount: amountIn,
     poolId,
     // Space doesn't directly use any of the following data from `SwapRequest`,
@@ -147,37 +167,11 @@ export async function getZeroPrice(series: SeriesInitialized, targetIn: boolean)
     userData: "0x",
   };
 
-  const _reservesTokenIn = balances[fromIndex];
-  const _reservesTokenOut = balances[toIndex];
+  const _reservesTokenIn = balances[zeroIndex];
+  const _reservesTokenOut = balances[1 - zeroIndex];
   const amountOut = await space.callStatic.onSwap(request, _reservesTokenIn, _reservesTokenOut);
 
   return ethersToBn(amountOut).div(ethersToBn(amountIn));
-}
-
-// Get claim price in terms of target, or target in terms of claim
-// @param series - the series to get the claim or target price for
-// @param targetIn - true if we want the price of target -> claim, false for claim -> target
-//
-// @returns Promise<BigNumber> the claim price in terms of target,
-// taking into the account the target refunded when zeros are sold,
-// or target price in terms of claims
-export async function getClaimPrice(series: SeriesInitialized, targetIn: boolean): Promise<BigNumber> {
-  const [claimsIssuedPerTarget, zeroPerTarget] = await Promise.all([
-    getClaimsPerTarget(series),
-    getZeroPrice(series, targetIn),
-  ]);
-  // amount of target gained from selling zeros issued from one target
-  const targetPerZero = new BigNumber(1).div(zeroPerTarget);
-  // let c := (1 - fee) * scale = claimsIssuedPerTarget
-  // 1 target = c claims + c zeros
-  // 1 / c target = 1 claims + 1 zeros
-  // 1 zero sells for targetPerZero targets, so: 1 / c target = 1 claims + targetPerZero target
-  // 1 / c - targetPerZero target = (1 - c * targetPerZero) / c target = 1 claims
-  // 1 target = (c / (1 - c * targetPerZero)) claims
-  const claimPerTarget = claimsIssuedPerTarget.div(
-    new BigNumber(1).minus(claimsIssuedPerTarget.times(targetPerZero))
-  );
-  return targetIn ? claimPerTarget : new BigNumber(1).div(claimPerTarget);
 }
 
 // Returns the amount of claims issued per target, after fees
