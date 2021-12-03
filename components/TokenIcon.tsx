@@ -29,7 +29,7 @@ export default function TokenIcon({
   ...props
 }: TokenIconProps): JSX.Element {
   return (
-    <Box {...props}>
+    <Flex sx={{ justifyContent: "center" }} {...props}>
       <Box
         sx={{
           position: "relative",
@@ -83,6 +83,6 @@ export default function TokenIcon({
           </div>
         )}
       </Box>
-    </Box>
+    </Flex>
   );
 }

@@ -1,14 +1,14 @@
 /* Where possible, set the exposed CSS variables */
 
 :root {
-    --tv-color-pane-background: #f7f8f9;
-    --tv-color-pane-background-secondary: #f7f8f9;
-    --tv-color-platform-background: #f7f8f9;
-    background-color: #f7f8f9 !important;
-}
+    /* only shows for a brief moment on load */
+    --tv-color-pane-background: #f5fafe;
+    --tv-color-pane-background-secondary: transparent;
+    --tv-color-platform-background: transparent;
+} 
 
 body {
-    background-color: #f7f8f9 !important;
+    background-color: transparent;
 }
 
 /* Manual Overrides */
@@ -18,11 +18,6 @@ body {
     background-color: var(--tv-color-pane-background) !important;
 }
 
-/* Background for the top toolbar (eg. "Indicators"/ Fullscreen buttons) is normally tied to `--tv-color-pane-background`*/
-
-html.theme-dark .group-wWM3zP_M {
-    background-color: #131313;
-}
 
 /* Also adjust the padding for the same element */
 
@@ -49,10 +44,44 @@ html.theme-dark .group-wWM3zP_M {
     border-bottom: 0.01rem rgba(117, 134, 150, .6) solid;
 }
 
-
 /* Keep all chart header elements to the right side */
 .wrap-3tiHesTk {
     justify-content: flex-end;
+}
+
+/* Forcing the container border bg to be transparent enables the entire tv pane to be transparent */
+.chart-container-border {
+    background: transparent !important;
+}
+
+/* Apply transparent bg to chart and sub-chart title text (e.g. "Market Cap") */
+.valuesWrapper-1ukbb5SP {
+    background: transparent !important;
+}
+
+/* Apply transparent bg to chart and sub-chart title values (e.g. "32.34% APY") */
+.titleWrapper-1Zs2rjQ6 {
+    background: transparent !important;
+}
+
+/* Apply transparent bg to the top chart buttons that show on hover (like the one that says "Move Pane Down") */
+.button-1T73noHe.newButton-2UJTRB7V {
+    background: transparent !important;  
+}
+
+/* Set the color of the top chart buttons that show on hover */
+.buttonIcon-1vsadlK4 {
+    color: #001520 !important;
+}
+
+/* Set the border color of the top chart buttons that show on hover */
+.chart-widget__top--themed-dark .pane-button-3IbFaPrJ {
+    border-color: #EAEBEE;
+}
+
+/* Apply transparent bg to the top panel buttons (e.g. "camera" and "fullscreen") */
+.group-wWM3zP_M {
+    background: transparent;
 }
 
 .fill-2axUON87 {

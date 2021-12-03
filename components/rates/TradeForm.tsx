@@ -2,7 +2,7 @@
 import { useEffect, useReducer, useState, ReactElement } from "react";
 import useSWR from "swr";
 import Link from "next/link";
-import { Box, Flex, Spinner, ThemeUIStyleObject } from "theme-ui";
+import { Box, Flex, Spinner, ThemeUIStyleObject, Text } from "theme-ui";
 import BigNumber from "bignumber.js";
 import * as RadioGroup from "@radix-ui/react-radio-group";
 import Skeleton from "react-loading-skeleton";
@@ -13,12 +13,12 @@ import Icon from "@/components/Icon";
 import Button from "@/components/Button";
 import Input from "@/components/Input";
 import useAccountsStore from "@/stores/accounts";
-import { getAllowance, getBalance, getImpreciseImpliedRate } from "@/lib/api/chain";
-import { SENSE_FIXED_PRECISION } from "@/lib/constants";
+import { getAllowance, getBalance, getImpreciseImpliedRate, getClaimsPerTarget } from "@/lib/api/chain";
 import { getNetwork } from "@/lib/network";
-import { useSwapRate, useActiveSeries } from "@/lib/hooks";
+import { useZeroPrice, useClaimPrice, useActiveSeries, SwapDirection } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { useBigNumberInput } from "@/lib/hooks";
+import { SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { getAdapter, getContract, findAddress, getContractByAddressAndAbi } from "@/lib/contracts";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 
@@ -183,25 +183,45 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const formattedMaturity = selectedSeries && selectedSeries.maturity.format("MMM Do");
 
   const wantsClaims = tradeType === "long";
-  const { swapRate } = useSwapRate({
-    asset: wantsClaims ? "claim" : "zero",
-    target,
+  const { price: zeroPrice } = useZeroPrice({
     series: selectedSeries,
-  });
-  const { data: zeroPrice } = useSWR<BigNumber>(selectedSeries ? `${target}/zero-price` : null, async () => {
-    // Shouldn't happen, but keeps typescript happy
-    if (!selectedSeries) return new BigNumber(0);
-    const periphery = await getContract("Periphery");
-    const adapter = await getAdapter(target);
-    const underlying = await adapter.underlying();
-    const price = await periphery.price(underlying, selectedSeries.zero);
-
-    return ethersToBn(price, SENSE_FIXED_PRECISION);
+    direction: SwapDirection.FromTarget,
   });
 
-  const yieldTokenAmount = swapRate?.times(targetAmount);
+  const { data: claimPrice } = useClaimPrice({
+    series: selectedSeries,
+    direction: SwapDirection.FromTarget,
+  });
+
+  const { data: claimsIssuedPerTarget } = useSWR<BigNumber>(
+    selectedSeries
+      ? `/series/${selectedSeries?.adapter}/${selectedSeries?.maturity}/claimsIssuedPerTarget`
+      : null,
+    () => {
+      if (!selectedSeries) return new BigNumber(0);
+      return getClaimsPerTarget(selectedSeries);
+    }
+  );
+
+  const { data: scale } = useSWR(
+    selectedSeries ? `/series/${selectedSeries.adapter}/${selectedSeries.maturity.unix()}/scale` : null,
+    async () => {
+      if (!selectedSeries) return new BigNumber(0);
+      const adapter = await getContractByAddressAndAbi(selectedSeries.adapter, "BaseAdapter");
+      const scale = await adapter.callStatic.scale();
+
+      return ethersToBn(scale, SENSE_FIXED_PRECISION);
+    }
+  );
+
+  const targetPerZero = zeroPrice && new BigNumber(1).div(zeroPrice);
+  const price = wantsClaims ? claimPrice : zeroPrice;
+  const yieldTokenAmount = wantsClaims
+    ? claimsIssuedPerTarget?.times(targetAmount)
+    : price?.times(targetAmount);
   const formattedYTAmount =
     yieldTokenAmount && !yieldTokenAmount.isZero() ? yieldTokenAmount.toString() : "0.0";
+  const targetRefunded = yieldTokenAmount && targetPerZero?.times(yieldTokenAmount);
 
   const handleDateChange = setSelectedSeriesIndex;
   const handleTradeTypeChange = (newType: TradeType) => setTradeType(newType);
@@ -312,10 +332,11 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   );
 
   const impliedRate =
+    scale &&
     zeroPrice &&
     selectedSeries &&
     selectedSeries.maturity &&
-    getImpreciseImpliedRate(zeroPrice, selectedSeries.maturity);
+    getImpreciseImpliedRate(zeroPrice.times(scale), selectedSeries.maturity);
   const impliedRateElement = (
     <span
       sx={{
@@ -502,8 +523,8 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
             fontSize: 1,
           }}
         >
-          {swapRate ? (
-            `1 ${target} = ${swapRate.toFixed()} ${target} ${wantsClaims ? "claims" : "zeros"}`
+          {price ? (
+            `1 ${target} = ${price.toFixed()} ${target} ${wantsClaims ? "claims" : "zeros"}`
           ) : (
             <Skeleton width={60} />
           )}
@@ -525,6 +546,13 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           </>
         }
       />
+      {wantsClaims ? (
+        <Box sx={{ mt: 1, textAlign: "right" }}>
+          <Text sx={{ fontSize: 1, color: "gray" }}>
+            and ~{targetRefunded ? targetRefunded.toFormat(2) : <Skeleton width={60} />} {target}
+          </Text>
+        </Box>
+      ) : null}
       {/* <Flex
             sx={{
             py: 2,

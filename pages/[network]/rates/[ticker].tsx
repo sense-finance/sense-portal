@@ -141,7 +141,14 @@ export default function Asset(): JSX.Element | null {
   if (ticker === undefined) return null;
 
   return (
-    <PrimaryLayout sx={{ width: "100%", maxWidth: "80%", mx: "auto" }}>
+    <PrimaryLayout
+      pageBackground="linear-gradient(171.99deg, rgba(137, 196, 253, 0.084) 28.41%, rgba(255, 255, 255, 0.084) 55.2%, rgba(246, 233, 243, 0.42) 86.2%), #FFFFFF"
+      sx={{
+        width: "100%",
+        maxWidth: "80%",
+        mx: "auto",
+      }}
+    >
       <Head>
         <title>Rates · {ticker}</title>
       </Head>

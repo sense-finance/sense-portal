@@ -15,6 +15,7 @@ type Props = {
   home?: boolean;
   showHeader?: boolean;
   showFooter?: boolean;
+  pageBackground?: string;
 };
 
 function SidebarElement({ page, title, icon }) {
@@ -60,6 +61,7 @@ export default function PrimaryLayout({
   home = false,
   showFooter = true,
   showHeader = true,
+  pageBackground = "#f7f8f9",
   ...props
 }: React.PropsWithChildren<Props> & { sx?: any }) {
   const router = useRouter();
@@ -74,7 +76,7 @@ export default function PrimaryLayout({
   }
 
   return (
-    <div sx={{ backgroundColor: "#f7f8f9" }}>
+    <div sx={{ background: pageBackground }}>
       {/* Body */}
       <Flex
         sx={{

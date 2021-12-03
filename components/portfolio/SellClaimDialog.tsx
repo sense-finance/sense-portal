@@ -16,7 +16,7 @@ import { useBigNumberInput } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import useAccountsStore from "@/stores/accounts";
 import { bnToEthers } from "@/lib/bignumber";
-import { useAllowance, useBalance, useSwapRate } from "@/lib/hooks";
+import { useAllowance, useBalance, useClaimPrice, SwapDirection } from "@/lib/hooks";
 
 import globalLog from "@/lib/logger";
 const log = globalLog.getLogger("SellClaimDialog.tsx");
@@ -41,14 +41,12 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
   } = useBalance(address, userAccount?.address);
   const { allowance, revalidate: revalidateAllowance } = useAllowance(address, userAccount?.address);
 
-  const { swapRate: invertedSwapRate } = useSwapRate({
-    asset: "claim",
-    target,
+  const { price } = useClaimPrice({
     series,
+    direction: SwapDirection.ToTarget,
   });
-  const swapRate = new BigNumber(1).div(invertedSwapRate ?? new BigNumber(1));
 
-  const targetAmount = swapRate?.times(claimAmount);
+  const targetAmount = price?.times(claimAmount);
   const formattedTokenAmount = targetAmount && !targetAmount.isZero() ? targetAmount.toFixed(5) : "0.0";
   const handleMaxClick = () => setClaimAmount(claimBalance);
 
