@@ -161,11 +161,15 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
     setDialogAction(undefined);
   }
 
-  const _avgProfitLoss = zero.sellPriceInUnderlying.div(zero.buyPriceInUnderlying).minus(1).times(100);
+  const _avgProfitLoss = zero.totalSellPriceInUnderlying
+    .div(zero.totalPricePurchasedInUnderlying)
+    .minus(1)
+    .times(100);
   // When the profit and loss is negative and small, it shows up as -0.00% on our UI.
   // So we take the absolute value so it shows up as 0.00% instead.
   const avgProfitLoss =
     _avgProfitLoss.isNegative() && _avgProfitLoss.gt(-0.01) ? _avgProfitLoss.abs() : _avgProfitLoss;
+  const fixedRate = zero.balance.div(zero.totalPricePurchasedInUnderlying).minus(1).times(100);
 
   return (
     <PositionCardLayout
@@ -176,10 +180,7 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
       {...props}
     >
       <CardRow title="Maturity" value={zero.maturity.format("MMM Do YYYY")} />
-      <CardRow
-        title="Fixed Rate"
-        value={`${zero.balance.div(zero.buyPriceInUnderlying).minus(1).times(100).toFixed(2)}%`}
-      />
+      <CardRow title="Fixed Rate" value={`${fixedRate.toFixed(2)}%`} />
       <CardRow title="Balance" value={zero.balance.toFixed(3)} />
 
       <Flex
@@ -196,7 +197,7 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
           Sell Now
         </Text>
         <Text sx={{ fontSize: "1.8rem", fontWeight: "bold", lineHeight: 2 }}>
-          {zero.sellPriceInUnderlying.toFormat(2)} {zero.underlying}
+          {zero.totalSellPriceInUnderlying.toFormat(2)} {zero.underlying}
         </Text>
 
         <Text sx={{ fontSize: 0, fontWeight: "bold", color: "#8E8E8E" }}>

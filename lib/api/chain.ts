@@ -274,10 +274,8 @@ async function getPosition(
     .filter((s) => !!s) as BigNumber[];
   const totalAmountIn = amountsIn.reduce((acc, a) => acc.plus(a), new BigNumber(0));
   const totalAmountOut = amountsOut.reduce((acc, a) => acc.plus(a), new BigNumber(0));
-  const buyPriceInUnderlying = totalAmountIn.minus(totalAmountOut).times(scale);
-  const sellPriceInUnderlying = targetPerToken.times(balance).times(scale);
-  const redeemApy =
-    kind === "zero" ? getImpreciseImpliedRate(buyPriceInUnderlying, balance, series.maturity) : undefined;
+  const totalPricePurchasedInUnderlying = totalAmountIn.minus(totalAmountOut).times(scale);
+  const totalSellPriceInUnderlying = targetPerToken.times(balance).times(scale);
 
   return {
     kind,
@@ -286,9 +284,8 @@ async function getPosition(
     maturity: series.maturity,
     series,
     apy,
-    sellPriceInUnderlying,
-    buyPriceInUnderlying,
-    redeemApy,
+    totalSellPriceInUnderlying,
+    totalPricePurchasedInUnderlying,
     impreciseImpliedRate,
     balance,
     address: position.address,
