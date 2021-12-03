@@ -267,9 +267,10 @@ async function getPosition(
   const amountsIn = swaps
     .map((s) => s.args && ethersToBn(s.args.amountIn, decimals))
     .filter((s) => !!s) as BigNumber[];
-  const buyPrice = amountsIn.reduce((acc, a) => acc.plus(a), new BigNumber(0)).div(scale);
-  const sellPrice = targetPerToken.times(balance).div(scale);
-  const redeemApy = kind === "zero" ? getImpreciseImpliedRate(buyPrice, balance, series.maturity) : undefined;
+  const buyPriceInUnderlying = amountsIn.reduce((acc, a) => acc.plus(a), new BigNumber(0)).times(scale);
+  const sellPriceInUnderlying = targetPerToken.times(balance).times(scale);
+  const redeemApy =
+    kind === "zero" ? getImpreciseImpliedRate(buyPriceInUnderlying, balance, series.maturity) : undefined;
 
   return {
     kind,
@@ -278,8 +279,8 @@ async function getPosition(
     maturity: series.maturity,
     series,
     apy,
-    sellPrice,
-    buyPrice,
+    sellPriceInUnderlying,
+    buyPriceInUnderlying,
     redeemApy,
     impreciseImpliedRate,
     balance,
