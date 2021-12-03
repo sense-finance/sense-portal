@@ -287,6 +287,7 @@ async function getPosition(
     totalSellPriceInUnderlying,
     totalPricePurchasedInUnderlying,
     impreciseImpliedRate,
+    balanceInUnderlying: balance.times(scale),
     balance,
     address: position.address,
   };

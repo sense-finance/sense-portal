@@ -40,6 +40,7 @@ export interface FixedTermToken extends Token {
   target: string;
   underlying: string;
   maturity: dayjs.Dayjs;
+  balanceInUnderlying: BigNumber;
   series: SeriesInitialized;
   apy?: number;
   totalPricePurchasedInUnderlying: BigNumber;

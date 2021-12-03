@@ -169,7 +169,7 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
   // So we take the absolute value so it shows up as 0.00% instead.
   const avgProfitLoss =
     _avgProfitLoss.isNegative() && _avgProfitLoss.gt(-0.01) ? _avgProfitLoss.abs() : _avgProfitLoss;
-  const fixedRate = zero.balance.div(zero.totalPricePurchasedInUnderlying).minus(1).times(100);
+  const fixedRate = zero.balanceInUnderlying.div(zero.totalPricePurchasedInUnderlying).minus(1).times(100);
 
   return (
     <PositionCardLayout
