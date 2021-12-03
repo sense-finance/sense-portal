@@ -256,10 +256,7 @@ async function getPosition(
   const [underlyingName, rate] = await Promise.all([underlyingContract.name(), rateResponse.json()]);
   const balance = ethersToBn(cBalance, cDecimals);
   const apy = rate.earn;
-  const impreciseImpliedRate = getImpreciseImpliedRate(
-    price.div(ethersToBn(scale, SENSE_FIXED_PRECISION)),
-    series.maturity
-  );
+  const impreciseImpliedRate = getImpreciseImpliedRate(price.times(scale), series.maturity);
 
   return {
     kind,
