@@ -236,7 +236,7 @@ async function getPosition(
   const [position, adapter, price] = await Promise.all([
     getContractByAddressAndAbi(series[kind], "Token"),
     getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
-    getZeroPrice(series, true),
+    getZeroPriceInTarget(series),
   ]);
   const [cDecimals, cBalance, underlying, scale, rateResponse] = await Promise.all([
     position.decimals(),
