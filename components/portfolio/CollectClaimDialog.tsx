@@ -12,6 +12,9 @@ import Button from "@/components/Button";
 import EtherscanLink from "@/components/EtherscanLink";
 import { PositionDialog, GeneralPositionDialogProps } from "@/components/portfolio/PositionDialog";
 
+import globalLog from "@/lib/logger";
+const log = globalLog.getLogger("CollectClaimDialog.tsx");
+
 interface CollectClaimDialogProps extends GeneralPositionDialogProps {
   claim: Claim;
 }
@@ -30,10 +33,12 @@ export default function CollectClaimDialog({ claim, ...props }: CollectClaimDial
         const claim = await getContractByAddressAndAbi(address, "Claim", true);
         return claim.collect();
       },
-      `Collect yield from ${target} Claims`,
+      `Collect yield from ${target} Claims.`,
+      `Unable to collect yield.`,
       {
         mined: () => mutate(`${target}/series/positions`),
-        error: (error) => console.log(error),
+        error: (error) =>
+          log.error(`Error when trying to collect yield from claims: ${JSON.stringify(error)}`),
         finally: toggleIsCollectPending,
       }
     );

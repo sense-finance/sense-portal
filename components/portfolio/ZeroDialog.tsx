@@ -19,6 +19,9 @@ import { bnToEthers } from "@/lib/bignumber";
 import { useAllowance, useBalance, useSwapRate } from "@/lib/hooks";
 import { capitalizeFirst } from "@/lib/utils";
 
+import globalLog from "@/lib/logger";
+const log = globalLog.getLogger("ZeroDialog.tsx");
+
 interface SellZeroDialogProps extends GeneralPositionDialogProps {
   zero: Zero;
   action: "sell" | "redeem";
@@ -57,10 +60,11 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
 
     track(
       () => approveAllowance(address),
-      `Authorize Sense to spend your ${target} Zeros from this series.`,
+      `Authorize Sense to spend your ${target} zeros from this series.`,
+      `Unable to authorize Sense to spend ${target} zeros from this series.`,
       {
         mined: revalidateAllowance,
-        error: (error) => console.log(error),
+        error: (error) => log.error(`Error on the approve tx: ${JSON.stringify(error)}`),
         finally: toggleIsApprovalPending,
       }
     );
@@ -73,10 +77,11 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
     track(
       () =>
         periphery.swapZerosForTarget(adapter.address, maturity.unix(), bnToEthers(zeroAmount, decimals), 0),
-      `Swap Zeros for ${zeroAmount} ${target}.`,
+      `Swap zeros for ${zeroAmount} ${target}.`,
+      `Sense was unable to swap zeros for ${zeroAmount} ${target}.`,
       {
         mined: revalidateZeroBalance,
-        error: (error) => console.log(error),
+        error: (error) => log.error(`Error when trying to sell zeros: ${JSON.stringify(error)}`),
         finally: toggleIsSwapPending,
       }
     );
@@ -88,10 +93,11 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
     const adapter = await getAdapter(target);
     track(
       async () => divider.redeemZero(adapter.address, maturity.unix(), bnToEthers(zeroAmount, decimals)),
-      `Redeem ${zero} Zeros 1-for-1 with ${zero.underlying} worth of ${target}`,
+      `Redeem ${zero} zeros 1-for-1 with ${zero.underlying} worth of ${target}`,
+      `Sense was unable to redeem your zeros.`,
       {
         mined: revalidateZeroBalance,
-        error: (error) => console.log(error),
+        error: (error) => log.error(`Error when trying to redeem zeros: ${JSON.stringify(error)}`),
         finally: toggleIsSwapPending,
       }
     );

@@ -218,12 +218,8 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
       <NotificationMsg message={`Authorize Sense to spend ${target}.`} />,
       `Unable to authorize Sense to spend ${target}.`,
       {
-        mined: () => {
-          mutate(`${target}/allowance/${userAccount?.address}`);
-        },
-        error: (error) => {
-          log.error(`Error on the approve tx: ${JSON.stringify(error)}`);
-        },
+        mined: () => mutate(`${target}/allowance/${userAccount?.address}`),
+        error: (error) => log.error(`Error on the approve tx: ${JSON.stringify(error)}`),
         finally: toggleIsApprovalPending,
       }
     );
@@ -261,12 +257,8 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
       <NotificationMsg message={`Swap ${targetAmount} ${target} for zeros.`} />,
       `Sense was unable to swap ${targetAmount} ${target} for zeros.`,
       {
-        mined: () => {
-          mutate(`${target}/series/positions`);
-        },
-        error: (error) => {
-          log.error(`Error on buy zero tx: ${JSON.stringify(error)}`);
-        },
+        mined: () => mutate(`${target}/series/positions`),
+        error: (error) => log.error(`Error on buy zero tx: ${JSON.stringify(error)}`),
         finally: toggleIsPurchasePending,
       }
     );
@@ -275,7 +267,6 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const handleBuyingClaims = async () => {
     if (!selectedSeries) {
       const errorMsg = "Cannot buy claims: no selected series";
-      // toast.error(errorMsg);
       log.error(errorMsg);
       return;
     }
@@ -303,12 +294,8 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
       <NotificationMsg message={`Swap ${targetAmount} ${target} for claims.`} />,
       `Sense was unable to swap ${targetAmount} ${target} for claims.`,
       {
-        mined: () => {
-          mutate(`${target}/series/positions`);
-        },
-        error: (error) => {
-          log.error(`Error on buy claim tx: ${JSON.stringify(error)}`);
-        },
+        mined: () => mutate(`${target}/series/positions`),
+        error: (error) => log.error(`Error on buy claim tx: ${JSON.stringify(error)}`),
         finally: toggleIsPurchasePending,
       }
     );

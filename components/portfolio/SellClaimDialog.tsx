@@ -18,6 +18,9 @@ import useAccountsStore from "@/stores/accounts";
 import { bnToEthers } from "@/lib/bignumber";
 import { useAllowance, useBalance, useSwapRate } from "@/lib/hooks";
 
+import globalLog from "@/lib/logger";
+const log = globalLog.getLogger("SellClaimDialog.tsx");
+
 interface SellClaimDialogProps extends GeneralPositionDialogProps {
   claim: Claim;
 }
@@ -53,11 +56,16 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
   const handleApprove = async () => {
     toggleIsApprovalPending();
 
-    track(() => approveAllowance(address), `Authorize Sense to spend your Claims from this series.`, {
-      mined: revalidateAllowance,
-      error: (error) => console.log(error),
-      finally: toggleIsApprovalPending,
-    });
+    track(
+      () => approveAllowance(address),
+      `Authorize Sense to spend your claims from this series.`,
+      `Unable to authorize Sense to spend your claims from this series.`,
+      {
+        mined: revalidateAllowance,
+        error: (error) => log.error(`Error on approve tx: ${JSON.stringify(error)}`),
+        finally: toggleIsApprovalPending,
+      }
+    );
   };
 
   const handleSell = async () => {
@@ -67,10 +75,11 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
     track(
       () =>
         periphery.swapClaimsForTarget(adapter.address, maturity.unix(), bnToEthers(claimAmount, decimals)),
-      `Swap Claims for ${claimAmount} ${target}.`,
+      `Swap claims for ${claimAmount} ${target}.`,
+      `Sense was unable to swap claims for ${claimAmount} ${target}.`,
       {
         mined: revalidateTargetBalance,
-        error: (error) => console.log(error),
+        error: (error) => log.error(`Error when selling claims: ${JSON.stringify(error)}`),
         finally: toggleIsSwapPending,
       }
     );
