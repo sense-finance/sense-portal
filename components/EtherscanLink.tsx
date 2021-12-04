@@ -1,24 +1,17 @@
-import { Link, Text, ThemeUIStyleObject } from "theme-ui";
+import { Text, ThemeUIStyleObject } from "theme-ui";
 import { getEtherscanLink } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
-import Icon from "@/components/Icon";
+import ExternalLink from "@/components/ExternalLink";
 
-function EtherscanLink({ address, sx }: { address: string; sx?: ThemeUIStyleObject }): JSX.Element {
+function EtherscanLink({ address, ...props }: { address: string; sx?: ThemeUIStyleObject }): JSX.Element {
   return (
-    <Text sx={{ ...(sx || {}), display: "inline-flex", alignItems: "center", fontWeight: 3, mt: 5 }}>
+    <Text sx={{ display: "inline-flex", alignItems: "center", fontWeight: 3, mt: 5 }} {...props}>
       Contract:
-      <Link
+      <ExternalLink
         href={getEtherscanLink(getNetwork(), address, "address")}
-        target="_blank"
         sx={{
-          whiteSpace: "nowrap",
-          display: "flex",
-          flexDirection: "row",
-          justifyContent: "center",
-          alignItems: "center",
+          pl: 1,
           color: "primary",
-          pl: 2,
-          flex: 1,
           textDecoration: "none",
           "&:hover": {
             color: "darkerPrimary",
@@ -26,8 +19,7 @@ function EtherscanLink({ address, sx }: { address: string; sx?: ThemeUIStyleObje
         }}
       >
         {address}
-        <Icon name="arrowTopRight" size="1.4rem" sx={{ ml: 1 }} />
-      </Link>
+      </ExternalLink>
     </Text>
   );
 }
