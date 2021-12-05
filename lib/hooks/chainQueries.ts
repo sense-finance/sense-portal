@@ -4,10 +4,11 @@ import BigNumber from "bignumber.js";
 
 import { chainApi } from "@/lib/api";
 import { Account, Position, Rate, SeriesInitialized, Pool, Claim } from "@/types/models";
-import { getContractByAddressAndAbi } from "@/lib/contracts";
+import { findAddress, getContractByAddressAndAbi } from "@/lib/contracts";
 import { SWRResponse } from "@/types/utils";
 import { TEN_SECONDS_MS, ONE_DAY_MS, TICKER_REFRESH_RATE_MS, ONE_MINUTE_MS } from "@/lib/constants";
 import globalLog from "@/lib/logger";
+import { getNetwork } from "@/lib/network";
 
 const log = globalLog.getLogger("chainQueries.ts");
 
@@ -36,12 +37,31 @@ interface BalanceResponse extends SWRResponse<BalanceTuple> {
   decimals?: BigNumber;
 }
 
-export function useBalance(tokenAddress: string, user?: string): BalanceResponse {
+export function useBalanceByName(tokenName: string, user?: Account): BalanceResponse {
+  const response = useSWR<BalanceTuple>(
+    user && tokenName ? `${user}/balance/${tokenName}` : null,
+    async () => {
+      const tokenAddress = await findAddress(tokenName, getNetwork());
+      return chainApi.getBalance(tokenAddress, user?.address);
+    }
+  );
+
+  if (response.error) log.error(response.error);
+
+  const [balance, decimals] = response.data ?? [];
+
+  return {
+    balance,
+    decimals,
+    isPending: !response.error && !response.data,
+    ...response,
+  };
+}
+
+export function useBalance(tokenAddress: string, user?: Account): BalanceResponse {
   const response = useSWR<BalanceTuple>(
     user && tokenAddress ? `${user}/balance/${tokenAddress}` : null,
-    async () => {
-      return chainApi.getBalance(tokenAddress, user);
-    }
+    async () => chainApi.getBalance(tokenAddress, user?.address)
   );
 
   if (response.error) log.error(response.error);
@@ -61,12 +81,30 @@ interface AllowanceResponse extends SWRResponse<[BigNumber, BigNumber]> {
   decimals?: BigNumber;
 }
 
-export function useAllowance(tokenAddress: string, user?: string): AllowanceResponse {
+export function useAllowance(tokenAddress: string, user?: Account): AllowanceResponse {
   const response = useSWR<[BigNumber, BigNumber]>(
-    tokenAddress && user ? `${tokenAddress}/allowance/${user}` : null,
+    user ? `${tokenAddress}/allowance/${user?.address}` : null,
+    async () => chainApi.getAllowance(user?.address || "", tokenAddress)
+  );
+
+  if (response.error) log.error(response.error);
+
+  const [allowance, decimals] = response.data || [];
+
+  return {
+    allowance,
+    decimals,
+    isPending: !response.error && !response.data,
+    ...response,
+  };
+}
+
+export function useAllowanceByName(tokenName: string, user?: Account): AllowanceResponse {
+  const response = useSWR<[BigNumber, BigNumber]>(
+    user ? `${tokenName}/allowance/${user?.address}` : null,
     async () => {
-      const tContract = await getContractByAddressAndAbi(tokenAddress, "Token");
-      return await chainApi.getAllowance(user || "", tContract.address);
+      const tokenAddress = await findAddress(tokenName, getNetwork());
+      return chainApi.getAllowance(user?.address || "", tokenAddress);
     }
   );
 

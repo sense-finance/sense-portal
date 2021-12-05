@@ -14,9 +14,16 @@ import InfoBox from "@/components/InfoBox";
 import Button from "@/components/Button";
 import Input from "@/components/Input";
 import useAccountsStore from "@/stores/accounts";
-import { getAllowance, getBalance, getImpreciseImpliedRate, getClaimsPerTarget } from "@/lib/api/chain";
+import { getAllowance, getImpreciseImpliedRate, getClaimsPerTarget } from "@/lib/api/chain";
 import { getNetwork } from "@/lib/network";
-import { useZeroPrice, useClaimPrice, useActiveSeries, SwapDirection } from "@/lib/hooks";
+import {
+  useZeroPrice,
+  useClaimPrice,
+  useActiveSeries,
+  SwapDirection,
+  useBalanceByName,
+  useAllowanceByName,
+} from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { useBigNumberInput } from "@/lib/hooks";
 import { SENSE_FIXED_PRECISION } from "@/lib/constants";
@@ -169,28 +176,8 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const userAccount = useAccountsStore((state) => state.currentAccount);
   // const { balance: targetBalance, decimals: targetDecimals } = useBalance(target, userAccount?.address);
 
-  const { data: targetBalanceData } = useSWR<{
-    balance: BigNumber | undefined;
-    decimals: BigNumber | undefined;
-  }>(userAccount ? `${target}/balance/${userAccount?.address}` : null, async () => {
-    // TODO: generalize this to work for all tokens, such as f6-DAI
-    if (!userAccount) return { balance: undefined, decimals: undefined };
-    const tokenAddress = await findAddress(target, getNetwork());
-    const [balance, decimals] = await getBalance(tokenAddress, userAccount.address);
-    return { balance, decimals };
-  });
-
-  const { balance: targetBalance, decimals: targetDecimals } = targetBalanceData || {};
-  const { data: allowance } = useSWR<BigNumber | undefined>(
-    userAccount ? `${target}/allowance/${userAccount?.address}` : null,
-    async () => {
-      // TODO: generalize this to work for all tokens
-      if (!userAccount) return;
-      const tokenAddress = await findAddress(target, getNetwork());
-      const [allowance] = await getAllowance(userAccount.address, tokenAddress);
-      return allowance;
-    }
-  );
+  const { balance: targetBalance, decimals: targetDecimals } = useBalanceByName(target, userAccount);
+  const { allowance } = useAllowanceByName(target, userAccount);
 
   const selectedSeries = activeSeries && activeSeries[selectedSeriesIndex];
   const formattedMaturity = selectedSeries && selectedSeries.maturity.format("MMM Do");
