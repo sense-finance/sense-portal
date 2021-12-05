@@ -114,7 +114,7 @@ function NotificationMsg({ message }): JSX.Element {
     <>
       {message}
 
-      <Link href={`/${getNetwork()}/pool`}>
+      <Link href={`/${getNetwork()}/portfolio`}>
         <a
           sx={{
             color: "primary",
