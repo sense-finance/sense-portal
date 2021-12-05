@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useMemo } from "react";
+import { useMemo, useReducer } from "react";
 import { Box, Text, Button, Flex, Heading, Card } from "theme-ui";
 import Image from "next/image";
 import Head from "next/head";
@@ -16,6 +16,7 @@ import TokenIcon from "@/components/TokenIcon";
 import Tooltip from "@/components/Tooltip";
 import KeyboardKey from "@/components/KeyboardKey";
 import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
+import { PoolDialog } from "@/components/pool/PoolDialog";
 
 function SpaceCell({ value }): JSX.Element {
   return (
@@ -39,17 +40,20 @@ function SpaceCell({ value }): JSX.Element {
 }
 
 function ActionsCell({ row }): JSX.Element {
+  const [isOpen, toggleIsOpen] = useReducer((prevIsOpen) => !prevIsOpen, true);
+
   const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
-    // TODO: Open a position for this pool. Acessing the pool name is
-    // row.values.space but we might want to access the pool id instead.
-    // This handler should just open the Pool pop-up with the appropriate space info.
+    toggleIsOpen();
   };
 
   return (
-    <Button sx={{ variant: "buttons.primaryOutline", px: 4, py: 2, m: "0 auto" }} onClick={handleClick}>
-      Open Position
-    </Button>
+    <>
+      <Button sx={{ variant: "buttons.primaryOutline", px: 4, py: 2, m: "0 auto" }} onClick={handleClick}>
+        Open Position
+      </Button>
+      <PoolDialog isOpen={isOpen} onDismiss={toggleIsOpen} tokenIcon={null} />
+    </>
   );
 }
 
