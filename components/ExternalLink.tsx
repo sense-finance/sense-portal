@@ -4,7 +4,6 @@ import Icon from "./Icon";
 
 const linkStyles = {
   mt: "0.1rem",
-  mr: 2,
   cursor: "pointer",
   px: 3,
   py: 2,

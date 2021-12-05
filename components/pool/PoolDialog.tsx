@@ -51,13 +51,13 @@ export function PoolDialog({
               Lorem Ipsum
             </Heading>
 
-            <ExternalLink href="" sx={{ color: "primary", mr: 0 }}>
+            <ExternalLink href="" sx={{ color: "primary", ml: 4 }}>
               Pool
             </ExternalLink>
-            <ExternalLink href="" sx={{ color: "primary", mr: 0 }}>
+            <ExternalLink href="" sx={{ color: "primary" }}>
               Target Token
             </ExternalLink>
-            <ExternalLink href="" sx={{ color: "primary", mr: 0 }}>
+            <ExternalLink href="" sx={{ color: "primary" }}>
               Zero Token
             </ExternalLink>
 

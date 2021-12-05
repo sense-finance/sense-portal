@@ -116,10 +116,15 @@ export default function Header(props): JSX.Element {
               <Link href="/faq">
                 <Text sx={linkStyles}>FAQ</Text>
               </Link>
-              <ExternalLink href="https://sensefinance.notion.site/Sense-is-Hiring-46803aea92234788b8a4621fa3b46ac2">
+              <ExternalLink
+                href="https://sensefinance.notion.site/Sense-is-Hiring-46803aea92234788b8a4621fa3b46ac2"
+                sx={{ mr: 2 }}
+              >
                 We&apos;re hiring
               </ExternalLink>
-              <ExternalLink href="https://docs.sense.finance/rates-api/">API Docs</ExternalLink>
+              <ExternalLink href="https://docs.sense.finance/rates-api/" sx={{ mr: 2 }}>
+                API Docs
+              </ExternalLink>
               <AccountSelect />
             </Flex>
           )}
