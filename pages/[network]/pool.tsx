@@ -40,7 +40,7 @@ function SpaceCell({ value }): JSX.Element {
 }
 
 function ActionsCell({ row }): JSX.Element {
-  const [isOpen, toggleIsOpen] = useReducer((prevIsOpen) => !prevIsOpen, true);
+  const [isOpen, toggleIsOpen] = useReducer((prevIsOpen) => !prevIsOpen, false);
 
   const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
@@ -49,7 +49,7 @@ function ActionsCell({ row }): JSX.Element {
 
   return (
     <>
-      <Button sx={{ variant: "buttons.primaryOutline", px: 4, py: 2, m: "0 auto" }} onClick={handleClick}>
+      <Button variant="primaryOutline" sx={{ px: 4, py: 2, m: "0 auto" }} onClick={handleClick}>
         Open Position
       </Button>
       <PoolDialog isOpen={isOpen} onDismiss={toggleIsOpen} tokenIcon={null} />

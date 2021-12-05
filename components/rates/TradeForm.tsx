@@ -14,7 +14,7 @@ import InfoBox from "@/components/InfoBox";
 import Button from "@/components/Button";
 import Input from "@/components/Input";
 import useAccountsStore from "@/stores/accounts";
-import { getAllowance, getImpreciseImpliedRate, getClaimsPerTarget } from "@/lib/api/chain";
+import { getImpreciseImpliedRate, getClaimsPerTarget } from "@/lib/api/chain";
 import { getNetwork } from "@/lib/network";
 import {
   useZeroPrice,
