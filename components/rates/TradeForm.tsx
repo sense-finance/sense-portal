@@ -10,7 +10,7 @@ import { mutate } from "swr";
 import { ethers } from "ethers";
 
 import Icon from "@/components/Icon";
-import Info from "@/components/Info";
+import InfoBox from "@/components/InfoBox";
 import Button from "@/components/Button";
 import Input from "@/components/Input";
 import useAccountsStore from "@/stores/accounts";
@@ -22,8 +22,8 @@ import { useBigNumberInput } from "@/lib/hooks";
 import { SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { getAdapter, getContract, findAddress, getContractByAddressAndAbi } from "@/lib/contracts";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
-
 import globalLog from "@/lib/logger";
+
 const log = globalLog.getLogger("TradeForm.tsx");
 
 export type TradeType = "long" | "short" | "fix";
@@ -481,14 +481,9 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           );
         })}
       </Flex>
-      <Info
-        sx={{
-          mt: 5,
-          fontSize: 1,
-        }}
-      >
-        {formCopy}
-      </Info>
+      <Box mt={5}>
+        <InfoBox>{formCopy}</InfoBox>
+      </Box>
       <Input
         sx={{ mt: 5, pr: "9rem", pb: 5 }}
         variant="large"
