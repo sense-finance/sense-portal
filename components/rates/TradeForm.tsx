@@ -10,6 +10,7 @@ import { mutate } from "swr";
 import { ethers } from "ethers";
 
 import Icon from "@/components/Icon";
+import Info from "@/components/Info";
 import Button from "@/components/Button";
 import Input from "@/components/Input";
 import useAccountsStore from "@/stores/accounts";
@@ -43,15 +44,27 @@ const getFormCopy = (
     case "long":
       return (
         <>
-          Purchase {target} Claims to go long the future implied interest rate. You will profit if {target}{" "}
-          delivers at least an avg of {impliedRate} until {date}.
+          <Text sx={{ fontWeight: "bold" }}>
+            Purchase {target} Claims to go long the future implied interest rate.
+          </Text>
+          <br />
+          You will profit if {target} delivers at least an avg of {impliedRate} until {date}.
+          <Text sx={{ fontWeight: "bold", mt: 3, display: "block" }}>This Zap will:</Text>
+          <ol sx={{ pl: 3, my: 0, "& li": { my: 2 } }}>
+            <li>Deposit {target} into Sense and issue Zeros & Claims</li>
+            <li>Sell Zeros for {target} on Sense Space</li>
+            <li>Return Claims and any leftover {target}.</li>
+          </ol>
         </>
       );
     case "short":
       return (
         <>
-          Purchase {target} Zeros to go short the future implied interest rate. You will be able to profit
-          when the implied interest rate drops below {impliedRate} before {date}.
+          <Text sx={{ fontWeight: "bold" }}>
+            Purchase {target} Zeros to go short the future implied interest rate.
+          </Text>
+          <br />
+          You will be able to profit when the implied interest rate drops below {impliedRate} before {date}.
         </>
       );
     case "fix":
@@ -468,26 +481,14 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           );
         })}
       </Flex>
-      <Flex
+      <Info
         sx={{
-          border: "0.1rem solid",
-          borderColor: "border",
-          borderRadius: "small",
           mt: 5,
           fontSize: 1,
-          justifyContent: "space-between",
         }}
       >
-        <p
-          sx={{
-            m: 0,
-            py: 2,
-            px: 4,
-          }}
-        >
-          {formCopy}
-        </p>
-      </Flex>
+        {formCopy}
+      </Info>
       <Input
         sx={{ mt: 5, pr: "9rem", pb: 5 }}
         variant="large"

@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
-import { Box, ThemeUIStyleObject, jsx } from "theme-ui";
+import { Box, ThemeUIStyleObject } from "theme-ui";
 import theme from "@/lib/theme";
 
 type IconProps = {

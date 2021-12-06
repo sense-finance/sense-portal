@@ -1,4 +1,4 @@
-import { Flex, Text, Box } from "theme-ui";
+import { Flex, Box } from "theme-ui";
 import useAccountsStore from "@/stores/accounts";
 import AccountSelect from "@/components/header/AccountSelect";
 import PrimaryLayout from "@/components/Layouts/Primary";
