@@ -14,7 +14,6 @@ import Button from "@/components/Button";
 import Skeleton from "react-loading-skeleton";
 import { useAllowanceByName, useBalanceByName, useBigNumberInput } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
-import { lighten } from "@theme-ui/color";
 
 interface PoolDialogProps {
   isOpen: boolean;
@@ -22,7 +21,7 @@ interface PoolDialogProps {
   tokenIcon: React.ReactNode;
 }
 
-function Stat({ title, value }): JSX.Element {
+function PoolStat({ title, value }): JSX.Element {
   return (
     <Box
       sx={{
@@ -34,6 +33,15 @@ function Stat({ title, value }): JSX.Element {
       <Text sx={{ color: "gray" }}>{title}</Text>
       <Text>{value}</Text>
     </Box>
+  );
+}
+
+function UserStat({ title, value }): JSX.Element {
+  return (
+    <Flex sx={{ flexDirection: "column" }}>
+      <Text sx={{ fontSize: 1, color: "gray" }}>{title}</Text>
+      <Text sx={{ fontSize: 4 }}>{value}</Text>
+    </Flex>
   );
 }
 
@@ -64,15 +72,17 @@ function EnterPanel(): JSX.Element {
       </Heading>
 
       <Grid columns={2} gap={7} sx={{ py: 3, borderBottom: "0.1rem solid", borderBottomColor: "border" }}>
-        <InfoBox sx={{ alignItems: "center" }}>
-          {
-            "This Zap will: 1. Split up your <Underlying | Target> into two parts 2. Deposit one part of <Underlying | Target> into Sense and issue Zeros & Claims. 3. Deposit another part of <Underlying | Target> + freshly minted Zeros into Space. 4. (Optional) Sell Claims"
-          }
-        </InfoBox>
+        <Flex sx={{ flexDirection: "column" }}>
+          <InfoBox sx={{ alignItems: "center" }}>
+            {
+              "This Zap will: 1. Split up your <Underlying | Target> into two parts 2. Deposit one part of <Underlying | Target> into Sense and issue Zeros & Claims. 3. Deposit another part of <Underlying | Target> + freshly minted Zeros into Space. 4. (Optional) Sell Claims"
+            }
+          </InfoBox>
+        </Flex>
 
         <div>
           <Input
-            sx={{ mt: 5, pr: "9rem", pb: 5 }}
+            sx={{ pr: "9rem", pb: 5 }}
             variant="large"
             placeholder="0.0"
             labelRight={target || <Skeleton width={30} />}
@@ -92,17 +102,14 @@ function EnterPanel(): JSX.Element {
             onChange={onTargetAmountChange}
           />
 
-          <Flex sx={{ mt: 5, gap: 8 }}>
-            <Flex sx={{ flexDirection: "column" }}>
-              <Text sx={{ fontSize: 1, color: "gray" }}>LP Share Balance</Text>
-              <Text sx={{ fontSize: 4 }}>0000.2%</Text>
-            </Flex>
-
-            <Flex sx={{ flexDirection: "column" }}>
-              <Text sx={{ fontSize: 1, color: "gray" }}>Relative Share</Text>
-              <Text sx={{ fontSize: 4 }}>1.02%</Text>
-            </Flex>
-          </Flex>
+          <Grid columns={2} sx={{ pt: 3, columnGap: 7, rowGap: 3 }}>
+            <UserStat title="Current LP Share Balance" value="0" />
+            <UserStat title="New LP Share Balance" value="10.000" />
+            <UserStat title="Current Relative Share" value="0%" />
+            <UserStat title="New Relative Share" value="1.02%" />
+            <UserStat title="Current Claim Balance" value="1.2" />
+            <UserStat title="New Claim Balance" value="1.5" />
+          </Grid>
         </div>
       </Grid>
 
@@ -120,12 +127,12 @@ function EnterPanel(): JSX.Element {
       </Heading>
 
       <Grid columns={2} sx={{ pt: 3, columnGap: 7, rowGap: 3 }}>
-        <Stat title="7D APY" value="12%" />
-        <Stat title="TVL" value="$245.7k" />
-        <Stat title="Volume 7D ($)" value="$351.4k" />
-        <Stat title="Volume 24H ($)" value="$221.4k" />
-        <Stat title="Maturity" value="Dec 1st, 2021" />
-        <Stat title="Swap Fee" value="0.04%" />
+        <PoolStat title="7D APY" value="12%" />
+        <PoolStat title="TVL" value="$245.7k" />
+        <PoolStat title="Volume 7D ($)" value="$351.4k" />
+        <PoolStat title="Volume 24H ($)" value="$221.4k" />
+        <PoolStat title="Maturity" value="Dec 1st, 2021" />
+        <PoolStat title="Swap Fee" value="0.04%" />
       </Grid>
 
       <Flex sx={{ mt: 4, justifyContent: "flex-end" }}>
