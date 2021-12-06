@@ -3,6 +3,7 @@ import * as React from "react";
 import Skeleton from "react-loading-skeleton";
 import { Box } from "theme-ui";
 import BigNumber from "bignumber.js";
+import { mutate } from "swr";
 
 import { Claim } from "@/types/models";
 import Input from "@/components/Input";
@@ -34,9 +35,9 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
   const {
     balance: claimBalance,
     decimals,
-    revalidate: revalidateTargetBalance,
+    mutate: mutateTargetBalance,
   } = useBalance(address, userAccount?.address);
-  const { allowance, revalidate: revalidateAllowance } = useAllowance(address, userAccount?.address);
+  const { allowance, mutate: mutateAllowance } = useAllowance(address, userAccount?.address);
 
   const { price } = useClaimPrice({
     series,
@@ -52,7 +53,7 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
     toggleIsApprovalPending();
 
     track(() => approveAllowance(address), `Authorize Sense to spend your Claims from this series.`, {
-      mined: revalidateAllowance,
+      mined: mutateAllowance,
       error: (error) => console.log(error),
       finally: toggleIsApprovalPending,
     });
@@ -67,7 +68,10 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
         periphery.swapClaimsForTarget(adapter.address, maturity.unix(), bnToEthers(claimAmount, decimals)),
       `Swap Claims for ${claimAmount} ${target}.`,
       {
-        mined: revalidateTargetBalance,
+        mined: () => {
+          mutateTargetBalance();
+          mutate(`${target}/series/positions`);
+        },
         error: (error) => console.log(error),
         finally: toggleIsSwapPending,
       }

@@ -3,6 +3,7 @@ import * as React from "react";
 import Skeleton from "react-loading-skeleton";
 import { Box } from "theme-ui";
 import BigNumber from "bignumber.js";
+import { mutate } from "swr";
 
 import { Zero } from "@/types/models";
 import Input from "@/components/Input";
@@ -36,10 +37,10 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
   const {
     balance: zeroBalance,
     decimals,
-    revalidate: revalidateZeroBalance,
+    mutate: mutateZeroBalance,
   } = useBalance(address, userAccount?.address);
 
-  const { allowance, revalidate: revalidateAllowance } = useAllowance(address, userAccount?.address);
+  const { allowance, mutate: mutateAllowance } = useAllowance(address, userAccount?.address);
 
   const { price } = useZeroPrice({
     series,
@@ -57,7 +58,7 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
       () => approveAllowance(address),
       `Authorize Sense to spend your ${target} Zeros from this series.`,
       {
-        mined: revalidateAllowance,
+        mined: mutateAllowance,
         error: (error) => console.log(error),
         finally: toggleIsApprovalPending,
       }
@@ -73,7 +74,10 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
         periphery.swapZerosForTarget(adapter.address, maturity.unix(), bnToEthers(zeroAmount, decimals), 0),
       `Swap Zeros for ${zeroAmount} ${target}.`,
       {
-        mined: revalidateZeroBalance,
+        mined: () => {
+          mutateZeroBalance();
+          mutate(`${target}/series/positions`);
+        },
         error: (error) => console.log(error),
         finally: toggleIsSwapPending,
       }
@@ -88,7 +92,7 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
       async () => divider.redeemZero(adapter.address, maturity.unix(), bnToEthers(zeroAmount, decimals)),
       `Redeem ${zero} Zeros 1-for-1 with ${zero.underlying} worth of ${target}`,
       {
-        mined: revalidateZeroBalance,
+        mined: mutateZeroBalance,
         error: (error) => console.log(error),
         finally: toggleIsSwapPending,
       }
