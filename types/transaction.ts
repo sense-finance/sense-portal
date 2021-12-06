@@ -1,11 +1,18 @@
-export type TxStatus = "initialized" | "pending" | "mined" | "error";
+export enum TxStatus {
+  Initialized = "Initialized",
+  Pending = "Pending",
+  Mined = "Mined",
+  Error = "Error",
+}
+
+type Msg = null | string | React.ReactElement;
 
 export type TXInitialized = {
   from: string;
-  status: "initialized";
+  status: TxStatus.Initialized;
   id: string;
   submittedAt: Date;
-  message: null | string;
+  message: Msg;
   hash: null;
   error: null;
   errorType: null;
@@ -13,25 +20,25 @@ export type TXInitialized = {
 
 export type TXPending = {
   from: string;
-  status: "pending";
+  status: TxStatus.Pending;
   id: string;
   submittedAt: Date;
-  message: null | string;
+  message: Msg;
   hash: string;
   error: null;
   errorType: null;
 };
 
 export type TXMined = Omit<TXPending, "status"> & {
-  status: "mined";
+  status: TxStatus.Mined;
 };
 
 export type TXError = {
   from: string;
-  status: "error";
+  status: TxStatus.Error;
   id: string;
   submittedAt: Date;
-  message: null | string;
+  message: Msg;
   hash: null | string;
   error: null | string;
   errorType: string;

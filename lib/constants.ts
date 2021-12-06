@@ -54,7 +54,8 @@ export const VERSIONING_CONTRACT = "0xB6D6dD95cFcA9FFeA2E7a56b758543343958b49b";
 // v0.2.1 is the last version that doesn't have the Versioning contract, so default to that
 export const DEFAULT_TESTCHAIN_VERSION = "v0.2.1";
 
-export const ONE_MINUTE_MS = 60 * 1000;
 export const TEN_SECONDS_MS = 10 * 1000;
-export const ONE_DAY_MS = 60 * 60 * 24 * 1000;
+export const THIRTY_SECONDS = 3 * TEN_SECONDS_MS;
+export const ONE_MINUTE_MS = 2 * THIRTY_SECONDS;
+export const ONE_DAY_MS = 24 * 60 * ONE_MINUTE_MS;
 export const TICKER_REFRESH_RATE_MS = 5000;

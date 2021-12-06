@@ -6,6 +6,7 @@ import { ThemeProvider, Flex } from "theme-ui";
 import { Web3ReactProvider } from "@web3-react/core";
 import { Global } from "@emotion/react";
 import Head from "next/head";
+import { Toaster } from "react-hot-toast";
 
 import "@reach/combobox/styles.css";
 import "@reach/listbox/styles.css";
@@ -14,8 +15,8 @@ import "@reach/tabs/styles.css";
 
 import "../public/fonts/fonts.css";
 import theme from "../lib/theme";
-import NetworkAlertModal, { NetworkError } from "@/components/NetworkAlertModal";
 import ConnectWallet from "@/components/ConnectWallet";
+import NotificationsManager from "../components/NotificationsManager";
 
 if (typeof window !== "undefined") {
   FullStory.init({ orgId: "154XK9" });
@@ -30,7 +31,7 @@ if (typeof window !== "undefined") {
 //   feature_packs: ['MAPS', 'DEV', 'DATA'],
 // });
 
-export default function App({ Component, pageProps }: AppProps) {
+export default function App({ Component, pageProps }: AppProps): JSX.Element {
   return (
     <div>
       <Head>
@@ -68,6 +69,7 @@ export default function App({ Component, pageProps }: AppProps) {
         />
         <Web3ReactProvider getLibrary={(provider) => new Web3Provider(provider)}>
           <ConnectWallet>
+            <NotificationsManager />
             <Flex
               sx={{
                 flexDirection: "column",
