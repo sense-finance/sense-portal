@@ -19,15 +19,14 @@ export default function InfoBox({ children, ...props }: React.PropsWithChildren<
       }}
       {...props}
     >
-      <p
+      <span
         sx={{
-          m: 0,
           py: 2,
           px: 4,
         }}
       >
         {children}
-      </p>
+      </span>
     </Flex>
   );
 }

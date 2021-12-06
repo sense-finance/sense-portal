@@ -468,9 +468,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           );
         })}
       </Flex>
-      <Box mt={5}>
-        <InfoBox>{formCopy}</InfoBox>
-      </Box>
+      <InfoBox sx={{ mt: 5 }}>{formCopy}</InfoBox>
       <Input
         sx={{ mt: 5, pr: "9rem", pb: 5 }}
         variant="large"

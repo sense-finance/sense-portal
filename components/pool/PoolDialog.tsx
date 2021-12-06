@@ -45,6 +45,21 @@ function UserStat({ title, value }): JSX.Element {
   );
 }
 
+function enterCopy(target: string): JSX.Element {
+  return (
+    <>
+      <strong>This Zap will:</strong>
+      <br />
+      <ol sx={{ pl: 3, my: 0, "& li": { my: 2 } }}>
+        <li>Split up your {target} into two parts.</li>
+        <li>Deposit one part of {target} into Sense and issue Zeros & Claims.</li>
+        <li>Deposit another part of {target} and freshly minted Zeros into Space.</li>
+        <li>(Optional) Sell Claims.</li>
+      </ol>
+    </>
+  );
+}
+
 function EnterPanel(): JSX.Element {
   const target = "cDAI";
   const userAccount = useAccountsStore((state) => state.currentAccount);
@@ -63,21 +78,17 @@ function EnterPanel(): JSX.Element {
         as="h5"
         variant="microHeading"
         sx={{
-          color: "text",
+          color: "mediumGray",
           fontSize: 2,
           fontWeight: "body",
         }}
       >
-        Enter Pool
+        Enter the Pool
       </Heading>
 
       <Grid columns={2} gap={7} sx={{ py: 3, borderBottom: "0.1rem solid", borderBottomColor: "border" }}>
         <Flex sx={{ flexDirection: "column" }}>
-          <InfoBox sx={{ alignItems: "center" }}>
-            {
-              "This Zap will: 1. Split up your <Underlying | Target> into two parts 2. Deposit one part of <Underlying | Target> into Sense and issue Zeros & Claims. 3. Deposit another part of <Underlying | Target> + freshly minted Zeros into Space. 4. (Optional) Sell Claims"
-            }
-          </InfoBox>
+          <InfoBox sx={{ alignItems: "center" }}>{enterCopy(target)}</InfoBox>
         </Flex>
 
         <div>
