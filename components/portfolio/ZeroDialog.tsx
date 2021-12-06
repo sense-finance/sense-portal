@@ -128,7 +128,7 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
       : undefined;
 
   return (
-    <PositionDialog {...props} title={title} description={description}>
+    <PositionDialog {...props} position={zero} title={title} description={description}>
       <Box sx={{ mt: 5, width: "100%" }}>
         <Input
           variant="large"
