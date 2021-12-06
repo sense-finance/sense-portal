@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
-import * as React from "react";
-import { Close, Flex, Heading, Grid, Box, Text } from "theme-ui";
+import { useState } from "react";
+import { Close, Flex, Heading, Grid, Box, Text, Label, Switch } from "theme-ui";
 import { Tabs, TabList, Tab as ReachTab, TabPanels, TabPanel } from "@reach/tabs";
 import { DialogOverlay, DialogContent } from "@reach/dialog";
 import { useBreakpointIndex } from "@theme-ui/match-media";
@@ -61,6 +61,8 @@ function enterCopy(target: string): JSX.Element {
 }
 
 function EnterPanel(): JSX.Element {
+  const [sellClaims, setSellClaims] = useState(false);
+
   const target = "cDAI";
   const userAccount = useAccountsStore((state) => state.currentAccount);
   const [targetAmount, targetAmountStr, onTargetAmountChange, setTargetAmount] = useBigNumberInput(
@@ -71,6 +73,7 @@ function EnterPanel(): JSX.Element {
   const { allowance } = useAllowanceByName(target, userAccount);
 
   const handleMaxClick = () => setTargetAmount(targetBalance);
+  const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => setSellClaims(e.target.checked);
 
   return (
     <TabPanel sx={{ pt: 4 }}>
@@ -89,6 +92,15 @@ function EnterPanel(): JSX.Element {
       <Grid columns={2} gap={7} sx={{ py: 3, borderBottom: "0.1rem solid", borderBottomColor: "border" }}>
         <Flex sx={{ flexDirection: "column" }}>
           <InfoBox sx={{ alignItems: "center" }}>{enterCopy(target)}</InfoBox>
+
+          <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
+            <div>
+              <Switch id="sell-claims" onChange={handleCheckboxChange} />
+            </div>
+            <Label htmlFor="sell-claims" sx={{ fontSize: 2 }}>
+              Sell Claims in the same transaction?
+            </Label>
+          </Flex>
         </Flex>
 
         <div>
@@ -187,7 +199,7 @@ export function PoolDialog({
   onDismiss,
   tokenIcon,
 }: React.PropsWithChildren<PoolDialogProps>): JSX.Element | null {
-  const [tabIndex, setTabIndex] = React.useState(0);
+  const [tabIndex, setTabIndex] = useState(0);
   const bpi = useBreakpointIndex();
 
   const handleTabsChange = (index: number) => setTabIndex(index);
