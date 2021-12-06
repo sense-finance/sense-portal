@@ -53,7 +53,7 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
     toggleIsApprovalPending();
 
     track(() => approveAllowance(address), `Authorize Sense to spend your Claims from this series.`, {
-      mined: mutateAllowance,
+      mined: () => mutateAllowance(),
       error: (error) => console.log(error),
       finally: toggleIsApprovalPending,
     });

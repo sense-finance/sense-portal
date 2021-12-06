@@ -58,7 +58,7 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
       () => approveAllowance(address),
       `Authorize Sense to spend your ${target} Zeros from this series.`,
       {
-        mined: mutateAllowance,
+        mined: () => mutateAllowance(),
         error: (error) => console.log(error),
         finally: toggleIsApprovalPending,
       }
@@ -92,7 +92,7 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
       async () => divider.redeemZero(adapter.address, maturity.unix(), bnToEthers(zeroAmount, decimals)),
       `Redeem ${zero} Zeros 1-for-1 with ${zero.underlying} worth of ${target}`,
       {
-        mined: mutateZeroBalance,
+        mined: () => mutateZeroBalance(),
         error: (error) => console.log(error),
         finally: toggleIsSwapPending,
       }
