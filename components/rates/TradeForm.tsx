@@ -51,9 +51,7 @@ const getFormCopy = (
           <Text sx={{ fontWeight: "bold", mt: 3, display: "block" }}>This Zap will:</Text>
           <ol sx={{ pl: 3, my: 0, "& li": { my: 2 } }}>
             <li>Deposit {target} into Sense and issue Zeros & Claims</li>
-
             <li>Sell Zeros for {target} on Sense Space</li>
-
             <li>Return Claims and any leftover {target}.</li>
           </ol>
         </>
