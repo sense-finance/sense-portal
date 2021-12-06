@@ -47,7 +47,7 @@
     "dayjs": "^1.10.6",
     "defi18n": "^0.0.13",
     "ethers": "^5.0.29",
-    "framer-motion": "^4",
+    "framer-motion": "4.1.17",
     "gray-matter": "^4.0.2",
     "ioredis": "^4.28.0",
     "knex": "^0.21.20",

@@ -2,13 +2,14 @@
 import { useEffect, useRef } from "react";
 import { Toaster, toast } from "react-hot-toast";
 import { ToastType } from "react-hot-toast/dist/core/types";
-import { Flex, Text, Close } from "theme-ui";
+import { Flex, Text, Close, Spinner } from "theme-ui";
 
 import useTransactionsStore, { transactionsSelectors } from "@/stores/transactions";
 import { TxStatus } from "@/types/transaction";
 import { lighten } from "@theme-ui/color";
 import { THIRTY_SECONDS } from "@/lib/constants";
 import globalLog from "@/lib/logger";
+import { motion } from "framer-motion";
 
 const log = globalLog.getLogger("NotificationsManager.tsx");
 
@@ -63,6 +64,85 @@ function getToastTitle(type: ToastType): string {
   }
 }
 
+export function SuccessIndicator(): JSX.Element {
+  return (
+    <motion.svg
+      initial={false}
+      width="79"
+      height="79"
+      viewBox="0 0 79 79"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <motion.path
+        d="M39.7246 3.47656C19.9269 3.47656 3.72461 19.6789 3.72461 39.4766C3.72461 59.2735 19.9269 75.4766 39.7246 75.4766C59.5215 75.4766 75.7246 59.2735 75.7246 39.4766C75.7246 30.9031 72.6859 23.0033 67.632 16.802C61.0165 8.68456 50.9481 3.47656 39.7246 3.47656Z"
+        stroke="#45A6FF"
+        strokeWidth="6"
+        initial={{ pathLength: 0 }}
+        animate={{ pathLength: 1 }}
+        exit={{ pathLength: 0 }}
+        transition={{ duration: 0.75 }}
+      />
+      <motion.path
+        d="M26.5645 41.0262L35.0806 49.5423L54.4354 30.1875"
+        stroke="#45A6FF"
+        strokeWidth="6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        initial={{ pathLength: 0 }}
+        animate={{ pathLength: 1 }}
+        exit={{ pathLength: 0 }}
+        transition={{ duration: 0.75 }}
+      />
+    </motion.svg>
+  );
+}
+
+export function ErrorIndicator(): JSX.Element {
+  return (
+    <motion.svg
+      initial={false}
+      width="79"
+      height="79"
+      viewBox="0 0 79 79"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <motion.path
+        d="M39.2148 3.95312C19.4172 3.95312 3.21484 20.1554 3.21484 39.9531C3.21484 59.75 19.4172 75.9531 39.2148 75.9531C59.0117 75.9531 75.2148 59.75 75.2148 39.9531C75.2148 20.1554 59.0117 3.95312 39.2148 3.95312Z"
+        stroke="#45A6FF"
+        strokeWidth="6"
+        initial={{ pathLength: 0 }}
+        animate={{ pathLength: 1 }}
+        exit={{ pathLength: 0 }}
+        transition={{ duration: 0.75 }}
+      />
+      <motion.path
+        d="M29.5371 50.4103L49.6661 30.2812"
+        stroke="#45A6FF"
+        strokeWidth="5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        initial={{ pathLength: 0 }}
+        animate={{ pathLength: 1 }}
+        exit={{ pathLength: 0 }}
+        transition={{ duration: 0.75 }}
+      />
+      <motion.path
+        d="M49.6645 50.4068C49.6645 50.4068 39.2447 39.9483 29.6602 30.3281"
+        stroke="#45A6FF"
+        strokeWidth="6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        initial={{ pathLength: 0 }}
+        animate={{ pathLength: 1 }}
+        exit={{ pathLength: 0 }}
+        transition={{ duration: 0.75 }}
+      />
+    </motion.svg>
+  );
+}
+
 export default function NotificationsManager(): JSX.Element {
   useTxObserver();
 
@@ -72,18 +152,9 @@ export default function NotificationsManager(): JSX.Element {
       gutter={5}
       toastOptions={{
         duration: THIRTY_SECONDS,
-        icon: (
-          <svg width="101" height="102" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path
-              d="M50.5 6.111a44.889 44.889 0 1 0 0 89.778 44.889 44.889 0 0 0 0-89.778Zm0 84.167a39.278 39.278 0 1 1 0-78.555 39.278 39.278 0 0 1 0 78.555Z"
-              fill="#58BD7D"
-            />
-            <path
-              d="M78.557 34.446a2.806 2.806 0 0 0-3.956 0L43.46 65.448 26.626 48.614a2.848 2.848 0 1 0-4.18 3.872L43.46 73.443 78.557 38.43a2.807 2.807 0 0 0 0-3.984Z"
-              fill="#58BD7D"
-            />
-          </svg>
-        ),
+        success: { icon: <SuccessIndicator /> },
+        error: { icon: <ErrorIndicator /> },
+        loading: { icon: <Spinner size={75} />, duration: Infinity },
       }}
     >
       {(t) => {
