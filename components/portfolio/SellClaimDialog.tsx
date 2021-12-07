@@ -108,7 +108,7 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
   const description = `Sell ${target} Claims for ${target} using liquidity from Sense Space.`;
 
   return (
-    <PositionDialog {...props} title={title} description={description}>
+    <PositionDialog {...props} position={claim} title={title} description={description}>
       <Box sx={{ mt: 5, width: "100%" }}>
         <Input
           variant="large"

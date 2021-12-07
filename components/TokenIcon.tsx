@@ -2,11 +2,10 @@
 import { Box, Flex, ThemeUIStyleObject } from "theme-ui";
 import Image from "next/image";
 
-type ZerosOrClaims = "zeros" | "claims";
 interface TokenIconProps {
   token: string;
   protocol?: string;
-  assetType?: ZerosOrClaims;
+  assetType?: "zero" | "claim";
 
   // Multiplier to control the size of the icon.
   // Base is 1rem, i.e. 10px, so to make the
