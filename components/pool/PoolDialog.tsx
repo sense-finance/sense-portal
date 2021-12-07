@@ -68,9 +68,10 @@ function enterCopy(target: string): JSX.Element {
 
 interface PanelProps {
   pool: Pool;
+  onDismiss: () => void;
 }
 
-function EnterPanel({ pool }: PanelProps): JSX.Element {
+function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element {
   const [sellClaims, setSellClaims] = useState(false);
   const [selectedToken, setSelectedToken] = useState(pool.targetName);
 
@@ -90,10 +91,15 @@ function EnterPanel({ pool }: PanelProps): JSX.Element {
     const [poolAddress] = await vaultContract.getPool(pool.id);
     return chainApi.getBalance(poolAddress, userAccount?.address);
   });
-  const [poolShareBalance, poolShareDecimals] = poolShareBalanceData || [];
+  const [poolShareBalance, poolShareDecimals, poolShareTotalSupply] = poolShareBalanceData || [];
 
   const handleMaxClick = () => setTargetAmount(selectedTokenBalance);
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => setSellClaims(e.target.checked);
+
+  const currentRelativeShare =
+    poolShareBalance && poolShareTotalSupply
+      ? poolShareBalance.div(poolShareTotalSupply).times(100)
+      : new BigNumber(0);
 
   return (
     <TabPanel sx={{ pt: 4 }}>
@@ -146,12 +152,25 @@ function EnterPanel({ pool }: PanelProps): JSX.Element {
           />
 
           <Grid columns={2} sx={{ pt: 3, columnGap: 7, rowGap: 3 }}>
-            <UserStat title="Current LP Share Balance" value={poolShareBalance.toFixed(3)} />
+            <UserStat title="Current LP Share Balance" value={poolShareBalance?.toFixed(3) ?? <Skeleton />} />
             <UserStat title="New LP Share Balance" value="10.000" />
-            <UserStat title="Current Relative Share" value="0%" />
+            <UserStat title="Current Relative Share" value={`${currentRelativeShare.toString()}%`} />
             <UserStat title="New Relative Share" value="1.02%" />
-            <UserStat title="Current Claim Balance" value="1.2" />
-            <UserStat title="New Claim Balance" value="1.5" />
+
+            {sellClaims ? (
+              <>
+                <UserStat title="Current Claim Balance" value="1.2" />
+                <UserStat title="New Claim Balance" value="1.5" />
+              </>
+            ) : (
+              <>
+                <UserStat
+                  title="Current Token Balance"
+                  value={selectedTokenBalance?.toFixed(3) ?? <Skeleton />}
+                />
+                <UserStat title="New Token Balance" value="1.5" />
+              </>
+            )}
           </Grid>
         </div>
       </Grid>
@@ -179,7 +198,9 @@ function EnterPanel({ pool }: PanelProps): JSX.Element {
       </Grid>
 
       <Flex sx={{ mt: 4, justifyContent: "flex-end" }}>
-        <Button variant="primaryOutline">Close</Button>
+        <Button variant="primaryOutline" onClick={onDismiss}>
+          Close
+        </Button>
         <Button variant="primary" sx={{ ml: 7 }}>
           Approve
         </Button>
@@ -261,7 +282,11 @@ export function PoolDialog({
             </ExternalLink>
 
             <Flex sx={{ justifyContent: "flex-end", flex: 1 }}>
-              <Close aria-label="close" sx={{}} onClick={onDismiss} />
+              <Close
+                aria-label="close"
+                sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }}
+                onClick={onDismiss}
+              />
             </Flex>
           </Flex>
 
@@ -281,7 +306,7 @@ export function PoolDialog({
             </TabList>
 
             <TabPanels>
-              <EnterPanel pool={pool} />
+              <EnterPanel pool={pool} onDismiss={onDismiss} />
             </TabPanels>
           </Tabs>
         </div>

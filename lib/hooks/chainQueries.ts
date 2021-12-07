@@ -4,7 +4,7 @@ import BigNumber from "bignumber.js";
 
 import { chainApi } from "@/lib/api";
 import { Account, Position, Rate, SeriesInitialized, Pool, Claim } from "@/types/models";
-import { findAddress, getContractByAddressAndAbi } from "@/lib/contracts";
+import { findAddress } from "@/lib/contracts";
 import { SWRResponse } from "@/types/utils";
 import { TEN_SECONDS_MS, ONE_DAY_MS, TICKER_REFRESH_RATE_MS, ONE_MINUTE_MS } from "@/lib/constants";
 import globalLog from "@/lib/logger";
@@ -30,11 +30,12 @@ export function useWalletBalances(tokens: string[], user?: string): WalletBalanc
   };
 }
 
-type BalanceTuple = [BigNumber, BigNumber];
+type BalanceTuple = [BigNumber, BigNumber, BigNumber];
 
 interface BalanceResponse extends SWRResponse<BalanceTuple> {
   balance?: BigNumber;
   decimals?: BigNumber;
+  totalSupply?: BigNumber;
 }
 
 export function useBalanceByName(tokenName: string, user?: Account): BalanceResponse {
