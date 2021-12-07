@@ -3,7 +3,7 @@ import { getEtherscanLink } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
 import Icon from "@/components/Icon";
 
-function EtherscanLink({ address, sx }: { address: string; sx?: ThemeUIStyleObject }) {
+function EtherscanLink({ address, sx }: { address: string; sx?: ThemeUIStyleObject }): JSX.Element {
   return (
     <Text sx={{ ...(sx || {}), display: "inline-flex", alignItems: "center", fontWeight: 3, mt: 5 }}>
       Contract:

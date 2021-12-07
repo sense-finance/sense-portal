@@ -1,6 +1,7 @@
 /** @jsxImportSource theme-ui */
 import { useEffect, useReducer, useState, ReactElement } from "react";
 import useSWR, { mutate } from "swr";
+import Link from "next/link";
 import { Box, Flex, Spinner, ThemeUIStyleObject, Text } from "theme-ui";
 import BigNumber from "bignumber.js";
 import * as RadioGroup from "@radix-ui/react-radio-group";
@@ -8,6 +9,7 @@ import Skeleton from "react-loading-skeleton";
 import { ethers } from "ethers";
 
 import Icon from "@/components/Icon";
+import Info from "@/components/Info";
 import Button from "@/components/Button";
 import Input from "@/components/Input";
 import useAccountsStore from "@/stores/accounts";
@@ -41,15 +43,27 @@ const getFormCopy = (
     case "long":
       return (
         <>
-          Purchase {target} Claims to go long the future implied interest rate. You will profit if {target}{" "}
-          delivers at least an avg of {impliedRate} until {date}.
+          <Text sx={{ fontWeight: "bold" }}>
+            Purchase {target} Claims to go long the future implied interest rate.
+          </Text>
+          <br />
+          You will profit if {target} delivers at least an avg of {impliedRate} until {date}.
+          <Text sx={{ fontWeight: "bold", mt: 3, display: "block" }}>This Zap will:</Text>
+          <ol sx={{ pl: 3, my: 0, "& li": { my: 2 } }}>
+            <li>Deposit {target} into Sense and issue Zeros & Claims</li>
+            <li>Sell Zeros for {target} on Sense Space</li>
+            <li>Return Claims and any leftover {target}.</li>
+          </ol>
         </>
       );
     case "short":
       return (
         <>
-          Purchase {target} Zeros to go short the future implied interest rate. You will be able to profit
-          when the implied interest rate drops below {impliedRate} before {date}.
+          <Text sx={{ fontWeight: "bold" }}>
+            Purchase {target} Zeros to go short the future implied interest rate.
+          </Text>
+          <br />
+          You will be able to profit when the implied interest rate drops below {impliedRate} before {date}.
         </>
       );
     case "fix":
@@ -106,6 +120,28 @@ type TradeFormProps = {
   maturity?: number;
   sx?: ThemeUIStyleObject;
 };
+
+function NotificationMsg({ message }): JSX.Element {
+  return (
+    <>
+      {message}
+
+      <Link href={`/${getNetwork()}/portfolio`}>
+        <a
+          sx={{
+            color: "primary",
+            "&:hover": {
+              color: "darkerPrimary",
+              cursor: "pointer",
+            },
+          }}
+        >
+          View your position
+        </a>
+      </Link>
+    </>
+  );
+}
 
 export default function TradeForm({ target, maturity, type, ...props }: TradeFormProps): JSX.Element {
   const [isPurchasePending, toggleIsPurchasePending] = useReducer((prevPending) => !prevPending, false);
@@ -211,17 +247,22 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     const peripheryContract = await getContract("Periphery", true);
     track(
       () => targetContract.approve(peripheryContract.address, ethers.constants.MaxUint256),
-      `Authorize Sense to spend ${target}.`,
+      <NotificationMsg message={`Authorize Sense to spend ${target}.`} />,
+      `Unable to authorize Sense to spend ${target}.`,
       {
         mined: () => mutate(`${target}/allowance/${userAccount?.address}`),
-        error: (error) => log.error(`Error of approve tx: ${error}`),
+        error: (error) => log.error(`Error on the approve tx: ${JSON.stringify(error)}`),
         finally: toggleIsApprovalPending,
       }
     );
   };
 
   const handleBuyingZeros = async () => {
-    if (!selectedSeries) return log.error("Cannot buy zeros: no selected series");
+    if (!selectedSeries) {
+      const errorMsg = "Cannot buy zeros: no selected series";
+      log.error(errorMsg);
+      return;
+    }
     toggleIsPurchasePending();
 
     const peripheryContract = await getContract("Periphery", true);
@@ -245,7 +286,8 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           bnToEthers(targetAmount, targetDecimals),
           minAccepted
         ),
-      `Swap ${targetAmount} ${target} for Zeros.`,
+      <NotificationMsg message={`Swap ${targetAmount} ${target} for zeros.`} />,
+      `Sense was unable to swap ${targetAmount} ${target} for zeros.`,
       {
         mined: () => mutate(`${target}/series/positions`),
         error: (error) => log.error(`Error on buy zero tx: ${JSON.stringify(error)}`),
@@ -255,7 +297,11 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   };
 
   const handleBuyingClaims = async () => {
-    if (!selectedSeries) return log.error("Cannot buy claims: no selected series");
+    if (!selectedSeries) {
+      const errorMsg = "Cannot buy claims: no selected series";
+      log.error(errorMsg);
+      return;
+    }
     toggleIsPurchasePending();
 
     const peripheryContract = await getContract("Periphery", true);
@@ -277,7 +323,8 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           selectedSeries.maturity.unix(),
           bnToEthers(targetAmount, targetDecimals)
         ),
-      `Swap ${targetAmount} ${target} for Claims.`,
+      <NotificationMsg message={`Swap ${targetAmount} ${target} for claims.`} />,
+      `Sense was unable to swap ${targetAmount} ${target} for claims.`,
       {
         mined: () => mutate(`${target}/series/positions`),
         error: (error) => log.error(`Error on buy claim tx: ${JSON.stringify(error)}`),
@@ -433,26 +480,14 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           );
         })}
       </Flex>
-      <Flex
+      <Info
         sx={{
-          border: "0.1rem solid",
-          borderColor: "border",
-          borderRadius: "small",
           mt: 5,
           fontSize: 1,
-          justifyContent: "space-between",
         }}
       >
-        <p
-          sx={{
-            m: 0,
-            py: 2,
-            px: 4,
-          }}
-        >
-          {formCopy}
-        </p>
-      </Flex>
+        {formCopy}
+      </Info>
       <Input
         sx={{ mt: 5, pr: "9rem", pb: 5 }}
         variant="large"

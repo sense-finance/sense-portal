@@ -18,6 +18,7 @@ import Jazzicon from "@/components/Jazzicon";
 import Icon from "@/components/Icon";
 import NetworkAlertModal, { NetworkError } from "@/components/NetworkAlertModal";
 import useAccountsStore from "@/stores/accounts";
+import { TxStatus } from "@/types/transaction";
 
 // const walletButtonStyle: ThemeUICSSObject = {
 //   cursor: "pointer",
@@ -75,7 +76,7 @@ export default function AccountSelect(props): JSX.Element {
   }, [chainId, error]);
 
   const [pending] = useTransactionStore((state) => [
-    state.transactions.findIndex((tx) => tx.status === "pending") > -1,
+    state.transactions.findIndex((tx) => tx.status === TxStatus.Pending) > -1,
     state.transactions,
   ]);
 
