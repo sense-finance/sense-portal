@@ -57,6 +57,7 @@ export type Position = Zero | Claim;
 
 export interface Pool {
   id: string;
+  address: string;
   target: {
     name: string;
     address: string;

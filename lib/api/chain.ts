@@ -61,6 +61,7 @@ export async function getPools(series: SeriesInitialized[]): Promise<Pool[]> {
       }
       return {
         id,
+        address: pool.address,
         target: {
           name: targetName,
           address: target.address,

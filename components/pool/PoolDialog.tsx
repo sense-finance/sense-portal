@@ -25,8 +25,9 @@ import { chainApi } from "@/lib/api";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers } from "@/lib/bignumber";
 import TokenIcon from "@/components/TokenIcon";
-import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
+import { getEtherscanLink, getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
 import globalLog from "@/lib/logger";
+import { getNetwork } from "../../lib/network";
 
 const log = globalLog.getLogger("PoolDialog.tsx");
 
@@ -410,13 +411,22 @@ export function PoolDialog({
               Lorem Ipsum
             </Heading>
 
-            <ExternalLink href="" sx={{ color: "primary", ml: 4 }}>
+            <ExternalLink
+              href={getEtherscanLink(getNetwork(), pool.address, "address")}
+              sx={{ color: "primary", ml: 4 }}
+            >
               Pool
             </ExternalLink>
-            <ExternalLink href="" sx={{ color: "primary" }}>
+            <ExternalLink
+              href={getEtherscanLink(getNetwork(), pool.target.address, "address")}
+              sx={{ color: "primary" }}
+            >
               Target Token
             </ExternalLink>
-            <ExternalLink href="" sx={{ color: "primary" }}>
+            <ExternalLink
+              href={getEtherscanLink(getNetwork(), pool.series.zero, "address")}
+              sx={{ color: "primary" }}
+            >
               Zero Token
             </ExternalLink>
 
