@@ -1,12 +1,11 @@
 /** @jsxImportSource theme-ui */
 import { useEffect, useReducer, useState, ReactElement } from "react";
-import useSWR from "swr";
+import useSWR, { mutate } from "swr";
 import Link from "next/link";
 import { Box, Flex, Spinner, ThemeUIStyleObject, Text } from "theme-ui";
 import BigNumber from "bignumber.js";
 import * as RadioGroup from "@radix-ui/react-radio-group";
 import Skeleton from "react-loading-skeleton";
-import { mutate } from "swr";
 import { ethers } from "ethers";
 
 import Icon from "@/components/Icon";

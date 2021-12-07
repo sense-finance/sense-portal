@@ -3,6 +3,7 @@ import * as React from "react";
 import Skeleton from "react-loading-skeleton";
 import { Box } from "theme-ui";
 import BigNumber from "bignumber.js";
+import { mutate } from "swr";
 
 import { Claim } from "@/types/models";
 import Input from "@/components/Input";
@@ -37,9 +38,9 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
   const {
     balance: claimBalance,
     decimals,
-    revalidate: revalidateTargetBalance,
+    mutate: mutateTargetBalance,
   } = useBalance(address, userAccount?.address);
-  const { allowance, revalidate: revalidateAllowance } = useAllowance(address, userAccount?.address);
+  const { allowance, mutate: mutateAllowance } = useAllowance(address, userAccount?.address);
 
   const { price } = useClaimPrice({
     series,
@@ -59,7 +60,7 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
       `Authorize Sense to spend your claims from this series.`,
       `Unable to authorize Sense to spend your claims from this series.`,
       {
-        mined: revalidateAllowance,
+        mined: () => mutateAllowance(),
         error: (error) => log.error(`Error on approve tx: ${JSON.stringify(error)}`),
         finally: toggleIsApprovalPending,
       }
@@ -76,7 +77,10 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
       `Swap claims for ${claimAmount} ${target}.`,
       `Sense was unable to swap claims for ${claimAmount} ${target}.`,
       {
-        mined: revalidateTargetBalance,
+        mined: () => {
+          mutateTargetBalance();
+          mutate(`${target}/series/positions`);
+        },
         error: (error) => log.error(`Error when selling claims: ${JSON.stringify(error)}`),
         finally: toggleIsSwapPending,
       }
