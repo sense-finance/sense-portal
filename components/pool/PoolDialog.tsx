@@ -154,13 +154,14 @@ function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element {
       })
     );
 
-    const contractFunction = sellClaims
-      ? peripheryContract.addLiquiditySellClaims
-      : peripheryContract.addLiquidityHoldClaims;
+    const contractFunction =
+      selectedTokenIdx === 0
+        ? peripheryContract.addLiquidityFromTarget
+        : peripheryContract.addLiquidityFromUnderlying;
 
     track(
       () =>
-        peripheryContract.swapTargetForZeros(
+        contractFunction(
           adapter.address,
           pool.series.maturity.unix(),
           bnToEthers(selectedTokenAmount, selectedTokenDecimals),
@@ -265,7 +266,7 @@ function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element {
             after={
               selectedTokenBalance ? (
                 <div>
-                  Balance: {selectedTokenBalance.toFixed()}{" "}
+                  Balance: {selectedTokenBalance.toFixed(3)}{" "}
                   <Button variant="link" onClick={handleMaxClick}>
                     MAX
                   </Button>
