@@ -252,9 +252,9 @@ export function usePools(): PoolsResponse {
     series && series.length > 0 ? `pools` : null,
     async () => {
       if (!series) return [];
-      return await chainApi.getPools(series);
+      return chainApi.getPools(series);
     },
-    { refreshInterval: 1000 * 60 * 60 * 24 }
+    { refreshInterval: ONE_DAY_MS }
   );
 
   return {

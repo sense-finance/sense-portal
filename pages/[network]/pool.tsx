@@ -52,7 +52,7 @@ function ActionsCell({ row }): JSX.Element {
       <Button variant="primaryOutline" sx={{ px: 4, py: 2, m: "0 auto" }} onClick={handleClick}>
         Open Position
       </Button>
-      <PoolDialog isOpen={isOpen} onDismiss={toggleIsOpen} tokenIcon={null} />
+      <PoolDialog isOpen={isOpen} onDismiss={toggleIsOpen} tokenIcon={null} pool={row.original} />
     </>
   );
 }
@@ -95,9 +95,9 @@ export default function Pool(): JSX.Element {
       },
       {
         Header: "Maturity",
-        accessor: "series.maturity",
+        accessor: "series",
         Cell: ({ value }) => {
-          return <Text sx={{ fontWeight: "bold" }}>{value.format("MMM Do, YYYY")}</Text>;
+          return <Text sx={{ fontWeight: "bold" }}>{value.maturity.format("MMM Do, YYYY")}</Text>;
         },
         sortType: sortMaturity,
       },

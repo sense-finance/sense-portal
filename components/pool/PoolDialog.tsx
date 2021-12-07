@@ -14,8 +14,14 @@ import Button from "@/components/Button";
 import Skeleton from "react-loading-skeleton";
 import { useAllowanceByName, useBalanceByName, useBigNumberInput } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
+import { Pool } from "@/types/models";
+import useSWR from "swr";
+import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
+import { ethersToBn } from "@/lib/bignumber";
+import { chainApi } from "@/lib/api";
 
 interface PoolDialogProps {
+  pool: Pool;
   isOpen: boolean;
   onDismiss: () => void;
   tokenIcon: React.ReactNode;
@@ -60,19 +66,33 @@ function enterCopy(target: string): JSX.Element {
   );
 }
 
-function EnterPanel(): JSX.Element {
-  const [sellClaims, setSellClaims] = useState(false);
+interface PanelProps {
+  pool: Pool;
+}
 
-  const target = "cDAI";
+function EnterPanel({ pool }: PanelProps): JSX.Element {
+  const [sellClaims, setSellClaims] = useState(false);
+  const [selectedToken, setSelectedToken] = useState(pool.targetName);
+
   const userAccount = useAccountsStore((state) => state.currentAccount);
   const [targetAmount, targetAmountStr, onTargetAmountChange, setTargetAmount] = useBigNumberInput(
     new BigNumber(0)
   );
 
-  const { balance: targetBalance, decimals: targetDecimals } = useBalanceByName(target, userAccount);
-  const { allowance } = useAllowanceByName(target, userAccount);
+  const { balance: selectedTokenBalance, decimals: selectedTokenDecimals } = useBalanceByName(
+    selectedToken,
+    userAccount
+  );
+  const { allowance } = useAllowanceByName(selectedToken, userAccount);
 
-  const handleMaxClick = () => setTargetAmount(targetBalance);
+  const { data: poolShareBalanceData } = useSWR(`${pool.id}/balance/${userAccount?.address}`, async () => {
+    const vaultContract = await getContract("Vault");
+    const [poolAddress] = await vaultContract.getPool(pool.id);
+    return chainApi.getBalance(poolAddress, userAccount?.address);
+  });
+  const [poolShareBalance, poolShareDecimals] = poolShareBalanceData || [];
+
+  const handleMaxClick = () => setTargetAmount(selectedTokenBalance);
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => setSellClaims(e.target.checked);
 
   return (
@@ -91,7 +111,7 @@ function EnterPanel(): JSX.Element {
 
       <Grid columns={2} gap={7} sx={{ py: 3, borderBottom: "0.1rem solid", borderBottomColor: "border" }}>
         <Flex sx={{ flexDirection: "column" }}>
-          <InfoBox sx={{ alignItems: "center" }}>{enterCopy(target)}</InfoBox>
+          <InfoBox sx={{ alignItems: "center" }}>{enterCopy(selectedToken)}</InfoBox>
 
           <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
             <div>
@@ -108,11 +128,11 @@ function EnterPanel(): JSX.Element {
             sx={{ pr: "9rem", pb: 5 }}
             variant="large"
             placeholder="0.0"
-            labelRight={target || <Skeleton width={30} />}
+            labelRight={selectedToken || <Skeleton width={30} />}
             after={
-              targetBalance ? (
+              selectedTokenBalance ? (
                 <div>
-                  Balance: {targetBalance.toFixed()}{" "}
+                  Balance: {selectedTokenBalance.toFixed()}{" "}
                   <Button variant="link" onClick={handleMaxClick}>
                     MAX
                   </Button>
@@ -126,7 +146,7 @@ function EnterPanel(): JSX.Element {
           />
 
           <Grid columns={2} sx={{ pt: 3, columnGap: 7, rowGap: 3 }}>
-            <UserStat title="Current LP Share Balance" value="0" />
+            <UserStat title="Current LP Share Balance" value={poolShareBalance.toFixed(3)} />
             <UserStat title="New LP Share Balance" value="10.000" />
             <UserStat title="Current Relative Share" value="0%" />
             <UserStat title="New Relative Share" value="1.02%" />
@@ -151,10 +171,10 @@ function EnterPanel(): JSX.Element {
 
       <Grid columns={2} sx={{ pt: 3, columnGap: 7, rowGap: 3 }}>
         <PoolStat title="7D APY" value="12%" />
-        <PoolStat title="TVL" value="$245.7k" />
+        <PoolStat title="TVL" value={`$${pool.tvl?.div(1000).toFormat(1) ?? "-"}K`} />
         <PoolStat title="Volume 7D ($)" value="$351.4k" />
         <PoolStat title="Volume 24H ($)" value="$221.4k" />
-        <PoolStat title="Maturity" value="Dec 1st, 2021" />
+        <PoolStat title="Maturity" value={pool.series.maturity.format("MMM Do, YYYY")} />
         <PoolStat title="Swap Fee" value="0.04%" />
       </Grid>
 
@@ -195,6 +215,7 @@ function Tab({ active, children, ...props }): JSX.Element {
 }
 
 export function PoolDialog({
+  pool,
   isOpen,
   onDismiss,
   tokenIcon,
@@ -260,7 +281,7 @@ export function PoolDialog({
             </TabList>
 
             <TabPanels>
-              <EnterPanel />
+              <EnterPanel pool={pool} />
             </TabPanels>
           </Tabs>
         </div>
