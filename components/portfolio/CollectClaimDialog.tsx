@@ -53,7 +53,7 @@ export default function CollectClaimDialog({ claim, ...props }: CollectClaimDial
   const title = `Collect yield from ${target} Claims`;
 
   return (
-    <PositionDialog {...props} title={title} description={description}>
+    <PositionDialog {...props} position={claim} title={title} description={description}>
       <Box sx={{ mt: 3 }}>
         <Button
           variant="primaryLarge"

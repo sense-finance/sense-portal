@@ -18,6 +18,8 @@ import { useAccruedYield } from "@/lib/hooks";
 interface PositionCardLayoutProps {
   title: string;
   maturity: dayjs.Dayjs;
+  target: string;
+  assetType: "zero" | "claim";
 }
 
 interface PositionCardProps {
@@ -61,6 +63,8 @@ const maturityIndicatorStyles = {
 
 function PositionCardLayout({
   title,
+  target,
+  assetType,
   maturity,
   children,
   ...props
@@ -98,16 +102,30 @@ function PositionCardLayout({
         }}
       >
         <Flex sx={{ justifyContent: "center" }}>
-          <h2
-            sx={{
-              fontSize: 3,
-              fontWeight: "bold",
-              my: 0,
-            }}
-          >
-            {title}
-          </h2>
+          <Link href={`/${getNetwork()}/rates/${target}`}>
+            <h2
+              sx={{
+                cursor: "pointer",
+                fontSize: 3,
+                fontWeight: "bold",
+                my: 0,
+              }}
+            >
+              {target} <span sx={{ textTransform: "capitalize" }}>{assetType}s</span>
+            </h2>
+          </Link>
         </Flex>
+
+        <Link href={`/${getNetwork()}/rates/${target}`}>
+          <Flex sx={{ justifyContent: "center" }}>
+            <TokenIcon
+              sx={{ cursor: "pointer" }}
+              token={getTargetUnderlying(target) ?? target}
+              protocol={getTickerMetadata(target)?.icon}
+              assetType={assetType}
+            />
+          </Flex>
+        </Link>
 
         {children}
       </Flex>
@@ -136,13 +154,6 @@ const menuItemStyles = { variant: "popover.item.primary" };
 export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<ZeroCardProps>): JSX.Element {
   const now = dayjs();
   const isMatured = now.unix() >= zero.maturity.unix();
-  const tokenIconElement = (
-    <TokenIcon
-      token={getTargetUnderlying(zero.target) ?? zero.target}
-      protocol={getTickerMetadata(zero.target)?.icon}
-      assetType="zeros"
-    />
-  );
 
   const [dialogAction, setDialogAction] = useState<"sell" | "redeem" | undefined>(undefined);
 
@@ -151,9 +162,13 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
   }
 
   return (
-    <PositionCardLayout title={`${zero.target} Zeros`} maturity={zero.maturity} {...props}>
-      {tokenIconElement}
-
+    <PositionCardLayout
+      target={zero.target}
+      assetType="zero"
+      title={`${zero.target} Zeros`}
+      maturity={zero.maturity}
+      {...props}
+    >
       <CardRow title="Implied Rate" value={`${zero.impreciseImpliedRate.toFixed(2)}%`} />
       {zero.apy ? <CardRow title={`${zero.target} Current APY`} value={`${zero.apy.toFixed(2)}%`} /> : null}
       <CardRow title="Maturity" value={zero.maturity.format("MMM Do YYYY")} />
@@ -202,7 +217,6 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
           zero={zero}
           isOpen={!!dialogAction}
           onDismiss={handleDismissDialog}
-          tokenIcon={tokenIconElement}
         />
       )}
     </PositionCardLayout>
@@ -224,18 +238,14 @@ export function ClaimCard({
     setDialogAction(undefined);
   }
 
-  const tokenIconElement = (
-    <TokenIcon
-      token={getTargetUnderlying(claim.target) ?? claim.target}
-      protocol={getTickerMetadata(claim.target)?.icon}
-      assetType="claims"
-    />
-  );
-
   return (
-    <PositionCardLayout title={`${claim.target} Claims`} maturity={claim.maturity} {...props}>
-      {tokenIconElement}
-
+    <PositionCardLayout
+      target={claim.target}
+      assetType="claim"
+      title={`${claim.target} Claims`}
+      maturity={claim.maturity}
+      {...props}
+    >
       <CardRow title="Implied Rate" value={`${claim.impreciseImpliedRate.toFixed(2)}%`} />
       {claim.apy ? (
         <CardRow title={`${claim.target} Current APY`} value={`${claim.apy.toFixed(2)}%`} />
@@ -293,19 +303,13 @@ export function ClaimCard({
       </Flex>
 
       {dialogAction === "sell" && (
-        <SellClaimDialog
-          claim={claim}
-          isOpen={dialogAction === "sell"}
-          onDismiss={handleDismissDialog}
-          tokenIcon={tokenIconElement}
-        />
+        <SellClaimDialog claim={claim} isOpen={dialogAction === "sell"} onDismiss={handleDismissDialog} />
       )}
       {dialogAction === "collect" && (
         <CollectClaimDialog
           claim={claim}
           isOpen={dialogAction === "collect"}
           onDismiss={handleDismissDialog}
-          tokenIcon={tokenIconElement}
         />
       )}
     </PositionCardLayout>

@@ -3,6 +3,7 @@ import * as React from "react";
 import Skeleton from "react-loading-skeleton";
 import { Box } from "theme-ui";
 import BigNumber from "bignumber.js";
+import { mutate } from "swr";
 
 import { Claim } from "@/types/models";
 import Input from "@/components/Input";
@@ -34,12 +35,8 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
     new BigNumber(0)
   );
   const userAccount = useAccountsStore((state) => state.currentAccount);
-  const {
-    balance: claimBalance,
-    decimals,
-    revalidate: revalidateTargetBalance,
-  } = useBalance(address, userAccount);
-  const { allowance, revalidate: revalidateAllowance } = useAllowance(address, userAccount);
+  const { balance: claimBalance, decimals, mutate: mutateTargetBalance } = useBalance(address, userAccount);
+  const { allowance, mutate: mutateAllowance } = useAllowance(address, userAccount);
 
   const { price } = useClaimPrice({
     series,
@@ -59,7 +56,7 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
       `Authorize Sense to spend your claims from this series.`,
       `Unable to authorize Sense to spend your claims from this series.`,
       {
-        mined: revalidateAllowance,
+        mined: () => mutateAllowance(),
         error: (error) => log.error(`Error on approve tx: ${JSON.stringify(error)}`),
         finally: toggleIsApprovalPending,
       }
@@ -76,7 +73,10 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
       `Swap claims for ${claimAmount} ${target}.`,
       `Sense was unable to swap claims for ${claimAmount} ${target}.`,
       {
-        mined: revalidateTargetBalance,
+        mined: () => {
+          mutateTargetBalance();
+          mutate(`${target}/series/positions`);
+        },
         error: (error) => log.error(`Error when selling claims: ${JSON.stringify(error)}`),
         finally: toggleIsSwapPending,
       }
@@ -108,7 +108,7 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
   const description = `Sell ${target} Claims for ${target} using liquidity from Sense Space.`;
 
   return (
-    <PositionDialog {...props} title={title} description={description}>
+    <PositionDialog {...props} position={claim} title={title} description={description}>
       <Box sx={{ mt: 5, width: "100%" }}>
         <Input
           variant="large"

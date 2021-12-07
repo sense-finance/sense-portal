@@ -3,27 +3,30 @@ import * as React from "react";
 import { Flex, Text, Heading } from "theme-ui";
 import { DialogOverlay, DialogContent } from "@reach/dialog";
 import { useBreakpointIndex } from "@theme-ui/match-media";
+import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
 
+import { Zero, Claim } from "@/types/models";
+import TokenIcon from "@/components/TokenIcon";
 import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 
 interface PositionDialogProps extends GeneralPositionDialogProps {
   title: string;
   description?: string;
+  position: Zero | Claim;
 }
 
 export interface GeneralPositionDialogProps {
   isOpen: boolean;
   onDismiss: () => void;
-  tokenIcon: React.ReactNode;
 }
 
 export function PositionDialog({
   isOpen,
+  position,
   children,
   onDismiss,
   title,
   description,
-  tokenIcon,
 }: React.PropsWithChildren<PositionDialogProps>): JSX.Element | null {
   const bpi = useBreakpointIndex();
 
@@ -49,7 +52,11 @@ export function PositionDialog({
               px: 6,
             }}
           >
-            {tokenIcon}
+            <TokenIcon
+              token={getTargetUnderlying(position.target) ?? position.target}
+              protocol={getTickerMetadata(position.target)?.icon}
+              assetType={position.kind}
+            />
 
             <Heading
               as="h4"
