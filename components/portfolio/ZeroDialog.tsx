@@ -40,9 +40,9 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
     balance: zeroBalance,
     decimals,
     revalidate: revalidateZeroBalance,
-  } = useBalance(address, userAccount?.address);
+  } = useBalance(address, userAccount);
 
-  const { allowance, revalidate: revalidateAllowance } = useAllowance(address, userAccount?.address);
+  const { allowance, revalidate: revalidateAllowance } = useAllowance(address, userAccount);
 
   const { price } = useZeroPrice({
     series,

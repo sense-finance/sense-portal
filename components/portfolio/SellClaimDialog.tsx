@@ -38,8 +38,8 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
     balance: claimBalance,
     decimals,
     revalidate: revalidateTargetBalance,
-  } = useBalance(address, userAccount?.address);
-  const { allowance, revalidate: revalidateAllowance } = useAllowance(address, userAccount?.address);
+  } = useBalance(address, userAccount);
+  const { allowance, revalidate: revalidateAllowance } = useAllowance(address, userAccount);
 
   const { price } = useClaimPrice({
     series,
