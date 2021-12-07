@@ -21,7 +21,6 @@ import { useAllowance, useBalance, useBigNumberInput } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { Pool } from "@/types/models";
 import { getAdapter, getContract, getContractByAddressAndAbi } from "@/lib/contracts";
-import { chainApi } from "@/lib/api";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers } from "@/lib/bignumber";
 import TokenIcon from "@/components/TokenIcon";
@@ -110,12 +109,11 @@ function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element {
   const { balance: claimBalance, decimals: claimDecimals } = useBalance(pool.series.claim, userAccount);
   const { allowance } = useAllowance(selectedToken.address, userAccount);
 
-  const { data: poolShareBalanceData } = useSWR(`${pool.id}/balance/${userAccount?.address}`, async () => {
-    const vaultContract = await getContract("Vault");
-    const [poolAddress] = await vaultContract.getPool(pool.id);
-    return chainApi.getBalance(poolAddress, userAccount?.address);
-  });
-  const [poolShareBalance, poolShareDecimals, poolShareTotalSupply] = poolShareBalanceData || [];
+  const {
+    balance: poolShareBalance,
+    decimals: poolShareDecimals,
+    totalSupply: poolShareTotalSupply,
+  } = useBalance(pool.address, userAccount);
 
   const handleMaxClick = () => setSelectedTokenAmount(selectedTokenBalance);
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => setSellClaims(e.target.checked);
@@ -319,11 +317,11 @@ function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element {
 
       <Grid columns={2} sx={{ pt: 3, columnGap: 7, rowGap: 3 }}>
         <PoolStat title="7D APY" value="12%" />
-        <PoolStat title="TVL" value={`$${pool.tvl?.div(1000).toFormat(1) ?? "-"}K`} />
+        <PoolStat title="TVL" value={`$${pool.tvl?.div(1000).toFormat(1) ?? <Skeleton />}K`} />
         <PoolStat title="Volume 7D ($)" value="$351.4k" />
         <PoolStat title="Volume 24H ($)" value="$221.4k" />
         <PoolStat title="Maturity" value={pool.series.maturity.format("MMM Do, YYYY")} />
-        <PoolStat title="Swap Fee" value="0.04%" />
+        <PoolStat title="Swap Fee" value="-" />
       </Grid>
 
       <Flex sx={{ mt: 7, justifyContent: "flex-end" }}>
