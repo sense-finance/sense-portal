@@ -81,7 +81,7 @@ export default function Pool(): JSX.Element {
     const unfiltered = [
       {
         Header: "Space",
-        accessor: "targetName",
+        accessor: "target.name",
         Cell: SpaceCell,
         disableSortBy: true,
       },

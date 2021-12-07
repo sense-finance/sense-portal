@@ -1,7 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useEffect, useReducer, useState, ReactElement } from "react";
 import useSWR from "swr";
-import Link from "next/link";
 import { Box, Flex, Spinner, ThemeUIStyleObject, Text } from "theme-ui";
 import BigNumber from "bignumber.js";
 import * as RadioGroup from "@radix-ui/react-radio-group";
@@ -13,6 +12,7 @@ import Icon from "@/components/Icon";
 import InfoBox from "@/components/InfoBox";
 import Button from "@/components/Button";
 import Input from "@/components/Input";
+import NotificationMsg from "@/components/NotificationMsg";
 import useAccountsStore from "@/stores/accounts";
 import { getImpreciseImpliedRate, getClaimsPerTarget } from "@/lib/api/chain";
 import { getNetwork } from "@/lib/network";
@@ -23,9 +23,9 @@ import {
   SwapDirection,
   useBalanceByName,
   useAllowanceByName,
+  useBigNumberInput,
 } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
-import { useBigNumberInput } from "@/lib/hooks";
 import { SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { getAdapter, getContract, findAddress, getContractByAddressAndAbi } from "@/lib/contracts";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
@@ -128,28 +128,6 @@ type TradeFormProps = {
   maturity?: number;
   sx?: ThemeUIStyleObject;
 };
-
-function NotificationMsg({ message }): JSX.Element {
-  return (
-    <>
-      {message}
-
-      <Link href={`/${getNetwork()}/portfolio`}>
-        <a
-          sx={{
-            color: "primary",
-            "&:hover": {
-              color: "darkerPrimary",
-              cursor: "pointer",
-            },
-          }}
-        >
-          View your position
-        </a>
-      </Link>
-    </>
-  );
-}
 
 export default function TradeForm({ target, maturity, type, ...props }: TradeFormProps): JSX.Element {
   const [isPurchasePending, toggleIsPurchasePending] = useReducer((prevPending) => !prevPending, false);
@@ -549,7 +527,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
             <span>Slipagge Tolerance</span>
             <span>{tolerance}</span>
             </Flex> */}
-      <Box>
+      <div>
         <Button
           variant="primaryLarge"
           onClick={buyButtonHandler}
@@ -578,7 +556,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
             {approveButtonText}
           </Button>
         )}
-      </Box>
+      </div>
     </Box>
   );
 }

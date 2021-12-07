@@ -1,24 +1,40 @@
 /** @jsxImportSource theme-ui */
-import { useState } from "react";
+import { useState, useReducer } from "react";
 import { Close, Flex, Heading, Grid, Box, Text, Label, Switch } from "theme-ui";
 import { Tabs, TabList, Tab as ReachTab, TabPanels, TabPanel } from "@reach/tabs";
 import { DialogOverlay, DialogContent } from "@reach/dialog";
+import { ListboxInput, ListboxButton, ListboxPopover, ListboxList, ListboxOption } from "@reach/listbox";
 import { useBreakpointIndex } from "@theme-ui/match-media";
+import useSWR, { mutate } from "swr";
 import BigNumber from "bignumber.js";
+import Skeleton from "react-loading-skeleton";
+import { ethers } from "ethers";
 
 import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 import ExternalLink from "@/components/ExternalLink";
 import InfoBox from "@/components/InfoBox";
 import Input from "@/components/Input";
+import Icon from "@/components/Icon";
 import Button from "@/components/Button";
-import Skeleton from "react-loading-skeleton";
-import { useAllowanceByName, useBalanceByName, useBigNumberInput } from "@/lib/hooks";
+import NotificationMsg from "@/components/NotificationMsg";
+import {
+  useAllowance,
+  useAllowanceByName,
+  useBalance,
+  useBalanceByName,
+  useBigNumberInput,
+} from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { Pool } from "@/types/models";
-import useSWR from "swr";
-import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
-import { ethersToBn } from "@/lib/bignumber";
+import { findAddress, getAdapter, getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { chainApi } from "@/lib/api";
+import useTransactionsStore from "@/stores/transactions";
+import { getNetwork } from "@/lib/network";
+import { bnToEthers } from "@/lib/bignumber";
+
+import globalLog from "@/lib/logger";
+
+const log = globalLog.getLogger("PoolDialog.tsx");
 
 interface PoolDialogProps {
   pool: Pool;
@@ -72,19 +88,26 @@ interface PanelProps {
 }
 
 function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element {
+  // The possible options for tokens are always a tuple of [target, underlying].
+  // Rationale: we want to easily switch between them.
+  const tokens = [pool.target.name, pool.underlying.name];
   const [sellClaims, setSellClaims] = useState(false);
-  const [selectedToken, setSelectedToken] = useState(pool.targetName);
+  const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
+  const [selectedTokenIdx, setSelectedTokenIdx] = useState(0);
+  const selectedToken = tokens[selectedTokenIdx];
 
   const userAccount = useAccountsStore((state) => state.currentAccount);
-  const [targetAmount, targetAmountStr, onTargetAmountChange, setTargetAmount] = useBigNumberInput(
-    new BigNumber(0)
-  );
+  const [selectedTokenAmount, selectedTokenAmountStr, onSelectedTokenAmountChange, setSelectedTokenAmount] =
+    useBigNumberInput(new BigNumber(0));
 
-  const { balance: selectedTokenBalance, decimals: selectedTokenDecimals } = useBalanceByName(
-    selectedToken,
+  const { balance: selectedTokenBalance, decimals: selectedTokenDecimals } = useBalance(
+    selectedTokenIdx === 0 ? pool.target.address : pool.underlying.address,
     userAccount
   );
-  const { allowance } = useAllowanceByName(selectedToken, userAccount);
+  const { allowance } = useAllowance(
+    selectedTokenIdx === 0 ? pool.target.address : pool.underlying.address,
+    userAccount
+  );
 
   const { data: poolShareBalanceData } = useSWR(`${pool.id}/balance/${userAccount?.address}`, async () => {
     const vaultContract = await getContract("Vault");
@@ -93,13 +116,77 @@ function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element {
   });
   const [poolShareBalance, poolShareDecimals, poolShareTotalSupply] = poolShareBalanceData || [];
 
-  const handleMaxClick = () => setTargetAmount(selectedTokenBalance);
+  const handleMaxClick = () => setSelectedTokenAmount(selectedTokenBalance);
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => setSellClaims(e.target.checked);
+
+  const track = useTransactionsStore((state) => state.track);
+  const handleApprove = async () => {
+    toggleIsPending();
+    const selectedTokenAddress = await findAddress(selectedToken, getNetwork());
+    const selectedTokenContract = await getContractByAddressAndAbi(selectedTokenAddress, "Token", true);
+    const peripheryContract = await getContract("Periphery", true);
+    track(
+      () => selectedTokenContract.approve(peripheryContract.address, ethers.constants.MaxUint256),
+      <NotificationMsg message={`Authorize Sense to spend ${selectedToken}.`} />,
+      `Unable to authorize Sense to spend ${selectedToken}.`,
+      {
+        mined: () => mutate(`${selectedToken}/allowance/${userAccount?.address}`),
+        error: (error) => log.error(`Error on the approve tx: ${JSON.stringify(error)}`),
+        finally: toggleIsPending,
+      }
+    );
+  };
+
+  const handleAddingLiquidity = async () => {
+    toggleIsPending();
+
+    const peripheryContract = await getContract("Periphery", true);
+    const adapter = await getAdapter(selectedToken);
+
+    log.debug(
+      "Calling `Periphery.addLiquidity*` with:",
+      JSON.stringify({
+        adapter: adapter.address,
+        maturity: pool.series.maturity.unix(),
+        amount: bnToEthers(selectedTokenAmount, selectedTokenDecimals).toString(),
+        mode: sellClaims ? "sell claims" : "hold claims",
+      })
+    );
+
+    const contractFunction = sellClaims
+      ? peripheryContract.addLiquiditySellClaims
+      : peripheryContract.addLiquidityHoldClaims;
+
+    track(
+      () =>
+        peripheryContract.swapTargetForZeros(
+          adapter.address,
+          pool.series.maturity.unix(),
+          bnToEthers(selectedTokenAmount, selectedTokenDecimals),
+          sellClaims ? 0 : 1
+        ),
+      <NotificationMsg message={`Swap ${selectedTokenAmount} ${selectedToken} for zeros.`} />,
+      `Sense was unable to swap ${selectedTokenAmount} ${selectedToken} for zeros.`,
+      {
+        mined: () => mutate(`${selectedToken}/series/positions`),
+        error: (error) => log.error(`Error on buy zero tx: ${JSON.stringify(error)}`),
+        finally: toggleIsPending,
+      }
+    );
+  };
 
   const currentRelativeShare =
     poolShareBalance && poolShareTotalSupply
       ? poolShareBalance.div(poolShareTotalSupply).times(100)
       : new BigNumber(0);
+
+  const isWalletConnected = !!userAccount;
+  const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
+  const [buttonText, buttonHandler] = showApprovalButton
+    ? ["Approve", handleApprove]
+    : ["Add Liquidity", () => null];
+
+  const buttonDisabled = false;
 
   return (
     <TabPanel sx={{ pt: 4 }}>
@@ -134,7 +221,35 @@ function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element {
             sx={{ pr: "9rem", pb: 5 }}
             variant="large"
             placeholder="0.0"
-            labelRight={selectedToken || <Skeleton width={30} />}
+            labelRight={
+              <ListboxInput
+                value={selectedToken}
+                defaultValue={selectedToken}
+                onChange={(newValue) => setSelectedTokenIdx(+newValue)}
+              >
+                {selectedToken}
+                <ListboxButton
+                  arrow={
+                    <Flex>
+                      <Icon name="chevronDown" size={"1.2rem"} sx={{ color: "text" }} />
+                    </Flex>
+                  }
+                  sx={{
+                    border: "none",
+                    cursor: "pointer",
+                  }}
+                />
+                <ListboxPopover sx={{ zIndex: 2 }}>
+                  <ListboxList>
+                    {tokens.map((name, idx) => (
+                      <ListboxOption key={name} value={idx.toString()}>
+                        {name}
+                      </ListboxOption>
+                    ))}
+                  </ListboxList>
+                </ListboxPopover>
+              </ListboxInput>
+            }
             after={
               selectedTokenBalance ? (
                 <div>
@@ -147,8 +262,8 @@ function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element {
                 "Connect your wallet."
               )
             }
-            value={targetAmountStr}
-            onChange={onTargetAmountChange}
+            value={selectedTokenAmountStr}
+            onChange={onSelectedTokenAmountChange}
           />
 
           <Grid columns={2} sx={{ pt: 3, columnGap: 7, rowGap: 3 }}>
@@ -197,12 +312,23 @@ function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element {
         <PoolStat title="Swap Fee" value="0.04%" />
       </Grid>
 
-      <Flex sx={{ mt: 4, justifyContent: "flex-end" }}>
-        <Button variant="primaryOutline" onClick={onDismiss}>
+      <Flex sx={{ mt: 7, justifyContent: "flex-end" }}>
+        <Button variant="primaryOutline" onClick={onDismiss} sx={{ py: 1, px: 4 }}>
           Close
         </Button>
-        <Button variant="primary" sx={{ ml: 7 }}>
-          Approve
+
+        <Button
+          variant="primary"
+          onClick={buttonHandler}
+          disabled={buttonDisabled}
+          loading={isPending}
+          sx={{
+            ml: 7,
+            py: 1,
+            px: 4,
+          }}
+        >
+          {buttonText}
         </Button>
       </Flex>
     </TabPanel>

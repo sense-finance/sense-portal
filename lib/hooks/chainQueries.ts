@@ -38,10 +38,11 @@ interface BalanceResponse extends SWRResponse<BalanceTuple> {
   totalSupply?: BigNumber;
 }
 
-export function useBalanceByName(tokenName: string, user?: Account): BalanceResponse {
+export function useBalanceByName(tokenName?: string, user?: Account): BalanceResponse {
   const response = useSWR<BalanceTuple>(
     user && tokenName ? `${user}/balance/${tokenName}` : null,
     async () => {
+      if (!tokenName) return [new BigNumber(0), new BigNumber(0), new BigNumber(0)] as BalanceTuple;
       const tokenAddress = await findAddress(tokenName, getNetwork());
       return chainApi.getBalance(tokenAddress, user?.address);
     }

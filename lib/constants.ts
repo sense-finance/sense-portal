@@ -58,4 +58,5 @@ export const TEN_SECONDS_MS = 10 * 1000;
 export const THIRTY_SECONDS = 3 * TEN_SECONDS_MS;
 export const ONE_MINUTE_MS = 2 * THIRTY_SECONDS;
 export const ONE_DAY_MS = 24 * 60 * ONE_MINUTE_MS;
+export const ONE_YEAR_SECONDS = 365 * ONE_DAY_MS;
 export const TICKER_REFRESH_RATE_MS = 5000;
