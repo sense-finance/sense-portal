@@ -3,7 +3,7 @@ import { useState, useReducer } from "react";
 import { Link, Flex, Heading, Grid, Label, Switch } from "theme-ui";
 import { TabPanel } from "@reach/tabs";
 import { ListboxInput, ListboxButton, ListboxPopover, ListboxList, ListboxOption } from "@reach/listbox";
-import { mutate } from "swr";
+import useSWR, { mutate } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
 import { ethers } from "ethers";
@@ -19,7 +19,7 @@ import useAccountsStore from "@/stores/accounts";
 import { Pool } from "@/types/models";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
-import { bnToEthers } from "@/lib/bignumber";
+import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import TokenIcon from "@/components/TokenIcon";
 import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
 import globalLog from "@/lib/logger";
@@ -94,6 +94,66 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
     totalSupply: poolShareTotalSupply,
   } = useBalance(pool.address, userAccount);
 
+  const { data: liquidityCallData } = useSWR(
+    `${pool.address}/add-liquidity/${selectedTokenAmountStr}/${sellClaims}`,
+    async () => {
+      const [peripheryContract, adapterContract] = await Promise.all([
+        getContract("Periphery", true),
+        getContractByAddressAndAbi(pool.series.adapter, "BaseAdapter"),
+      ]);
+
+      const addLiquidity =
+        selectedTokenIdx === 0
+          ? peripheryContract.callStatic.addLiquidityFromTarget
+          : peripheryContract.callStatic.addLiquidityFromUnderlying;
+
+      log.debug(
+        "Calling `Periphery.addLiquidity*` with:",
+        JSON.stringify({
+          adapter: pool.series.adapter,
+          maturity: pool.series.maturity.unix(),
+          amount: bnToEthers(selectedTokenAmount, selectedTokenDecimals).toString(),
+          mode: sellClaims ? "sell claims" : "hodl claims",
+        })
+      );
+
+      const [targetAmount, issuedClaimsAmount, poolSharesAmount] = await addLiquidity(
+        pool.series.adapter,
+        pool.series.maturity.unix(),
+        bnToEthers(selectedTokenAmount, selectedTokenDecimals),
+        sellClaims ? 0 : 1
+      );
+
+      const bnTargetAmount = selectedTokenBalance?.minus(
+        ethersToBn(targetAmount, selectedTokenDecimals?.toNumber())
+      );
+      const bnIssuedClaimsAmount = ethersToBn(issuedClaimsAmount, claimDecimals?.toNumber());
+      const bnPoolSharesAmount = ethersToBn(poolSharesAmount, poolShareDecimals?.toNumber());
+
+      const scale = await adapterContract.callStatic.scale();
+      const underlyingAmount = selectedTokenBalance?.minus(ethersToBn(targetAmount).times(ethersToBn(scale)));
+
+      log.debug(
+        "`Periphery.addLiquidity*` returned:",
+        JSON.stringify({
+          underlyingAmount: underlyingAmount?.toString(),
+          targetAmount: bnTargetAmount?.toString(),
+          issuedClaimsAmount: bnIssuedClaimsAmount.toString(),
+          poolSharesAmount: bnPoolSharesAmount.toString(),
+          balance: selectedTokenBalance?.toString(),
+        })
+      );
+
+      return {
+        underlyingAmount,
+        targetAmount: bnTargetAmount,
+        issuedClaimsAmount: bnIssuedClaimsAmount,
+        poolSharesAmount: bnPoolSharesAmount,
+      };
+    }
+  );
+  const { targetAmount, underlyingAmount, issuedClaimsAmount, poolSharesAmount } = liquidityCallData || {};
+
   const handleMaxClick = () => setSelectedTokenAmount(selectedTokenBalance);
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => setSellClaims(e.target.checked);
 
@@ -120,8 +180,6 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
   const handleAddingLiquidity = async () => {
     toggleIsPending();
 
-    const peripheryContract = await getContract("Periphery", true);
-
     log.debug(
       "Calling `Periphery.addLiquidity*` with:",
       JSON.stringify({
@@ -132,14 +190,15 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
       })
     );
 
-    const contractFunction =
+    const peripheryContract = await getContract("Periphery", true);
+    const addLiquidity =
       selectedTokenIdx === 0
         ? peripheryContract.addLiquidityFromTarget
         : peripheryContract.addLiquidityFromUnderlying;
 
     track(
       () =>
-        contractFunction(
+        addLiquidity(
           pool.series.adapter,
           pool.series.maturity.unix(),
           bnToEthers(selectedTokenAmount, selectedTokenDecimals),
@@ -162,6 +221,17 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
     poolShareBalance && poolShareTotalSupply
       ? poolShareBalance.div(poolShareTotalSupply).times(100)
       : new BigNumber(0);
+
+  const relativeShareDelta =
+    poolSharesAmount && poolShareTotalSupply
+      ? poolSharesAmount.div(poolShareTotalSupply).times(100)
+      : new BigNumber(0);
+
+  const newRelativeShare = currentRelativeShare.plus(relativeShareDelta);
+  const newPoolShareBalance = poolShareBalance?.plus(poolSharesAmount ?? new BigNumber(0));
+  const newClaimBalance = claimBalance?.plus(issuedClaimsAmount ?? new BigNumber(0));
+
+  const newSelectedTokenAmount = selectedTokenIdx === 0 ? targetAmount : underlyingAmount;
 
   const isWalletConnected = !!userAccount;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
@@ -258,23 +328,26 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
           />
 
           <Grid columns={2} sx={{ pt: 3, columnGap: 7, rowGap: 3 }}>
-            <UserStat title="Current LP Share Balance" value={poolShareBalance?.toFixed(3) ?? <Skeleton />} />
-            <UserStat title="New LP Share Balance" value="10.000" />
-            <UserStat title="Current Relative Share" value={`${currentRelativeShare.toString()}%`} />
-            <UserStat title="New Relative Share" value="1.02%" />
+            <UserStat title="Current LP Share Balance" value={poolShareBalance?.toFixed(6) ?? <Skeleton />} />
+            <UserStat title="New LP Share Balance" value={newPoolShareBalance?.toFixed(6) ?? <Skeleton />} />
+            <UserStat title="Current Relative Share" value={`${currentRelativeShare.toFixed(6)}%`} />
+            <UserStat title="New Relative Share" value={`${newRelativeShare.toFixed(6)}%`} />
 
             {sellClaims ? (
               <>
-                <UserStat title="Current Claim Balance" value={claimBalance?.toFixed(3) ?? <Skeleton />} />
-                <UserStat title="New Claim Balance" value="1.5" />
+                <UserStat
+                  title="Current Token Balance"
+                  value={selectedTokenBalance?.toFixed(6) ?? <Skeleton />}
+                />
+                <UserStat
+                  title="New Token Balance"
+                  value={newSelectedTokenAmount?.toFixed(6) ?? <Skeleton />}
+                />
               </>
             ) : (
               <>
-                <UserStat
-                  title="Current Token Balance"
-                  value={selectedTokenBalance?.toFixed(3) ?? <Skeleton />}
-                />
-                <UserStat title="New Token Balance" value="1.5" />
+                <UserStat title="Current Claim Balance" value={claimBalance?.toFixed(6) ?? <Skeleton />} />
+                <UserStat title="New Claim Balance" value={newClaimBalance?.toFixed(6) ?? <Skeleton />} />
               </>
             )}
           </Grid>

@@ -2,7 +2,7 @@
 import { useState, useReducer } from "react";
 import { Link, Flex, Heading, Grid, Label, Switch } from "theme-ui";
 import { TabPanel } from "@reach/tabs";
-import { mutate } from "swr";
+import useSWR, { mutate } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
 import { ethers } from "ethers";
@@ -77,6 +77,25 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
     totalSupply: poolShareTotalSupply,
   } = useBalance(pool.address, userAccount);
 
+  const { data: liquidityCallData, error } = useSWR(
+    `${pool.address}/remove-liquidity/${poolShareAmountStr}/${liquidityToTarget}`,
+    async () => {
+      const peripheryContract = await getContract("Periphery", true);
+      const removeLiquidity = liquidityToTarget
+        ? peripheryContract.callStatic.removeLiquidityToTarget
+        : peripheryContract.callStatic.removeLiquidityToUnderlying;
+
+      const callData = await removeLiquidity(
+        pool.series.adapter,
+        pool.series.maturity.unix(),
+        bnToEthers(poolShareAmount, poolShareDecimals).toString()
+      );
+
+      return callData;
+    }
+  );
+  // console.log("liquidityCallData", liquidityCallData, error);
+
   const handleMaxClick = () => setPoolShareAmount(poolShareBalance);
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) =>
     setLiquidityToTarget(e.target.checked);
@@ -104,8 +123,6 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
   const handleRemovingLiquidity = async () => {
     toggleIsPending();
 
-    const peripheryContract = await getContract("Periphery", true);
-
     log.debug(
       "Calling `Periphery.removeLiquidity*` with:",
       JSON.stringify({
@@ -115,13 +132,14 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
       })
     );
 
-    const contractFunction = liquidityToTarget
+    const peripheryContract = await getContract("Periphery", true);
+    const removeLiquidity = liquidityToTarget
       ? peripheryContract.removeLiquidityToTarget
       : peripheryContract.removeLiquidityToUnderlying;
 
     track(
       () =>
-        contractFunction(
+        removeLiquidity(
           pool.series.adapter,
           pool.series.maturity.unix(),
           bnToEthers(poolShareAmount, poolShareDecimals).toString()

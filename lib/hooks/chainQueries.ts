@@ -50,11 +50,12 @@ export function useBalanceByName(tokenName?: string, user?: Account): BalanceRes
 
   if (response.error) log.error(response.error);
 
-  const [balance, decimals] = response.data ?? [];
+  const [balance, decimals, totalSupply] = response.data ?? [];
 
   return {
     balance,
     decimals,
+    totalSupply,
     isPending: !response.error && !response.data,
     ...response,
   };
@@ -68,11 +69,12 @@ export function useBalance(tokenAddress: string, user?: Account): BalanceRespons
 
   if (response.error) log.error(response.error);
 
-  const [balance, decimals] = response.data ?? [];
+  const [balance, decimals, totalSupply] = response.data ?? [];
 
   return {
     balance,
     decimals,
+    totalSupply,
     isPending: !response.error && !response.data,
     ...response,
   };

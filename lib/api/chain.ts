@@ -118,7 +118,11 @@ export async function getBalance(
   const bnDec = ethersToBn(decimals ?? FALLBACK_DECIMALS);
   const bnTotalSupply = ethersToBn(totalSupply);
 
-  return [bnBalance.div(new BigNumber(10).pow(bnDec)), bnDec, bnTotalSupply];
+  return [
+    bnBalance.div(new BigNumber(10).pow(bnDec)),
+    bnDec,
+    bnTotalSupply.div(new BigNumber(10).pow(bnDec)),
+  ];
 }
 
 export async function getAllowance(
