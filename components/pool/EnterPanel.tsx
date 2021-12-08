@@ -12,7 +12,7 @@ import InfoBox from "@/components/InfoBox";
 import Input from "@/components/Input";
 import Icon from "@/components/Icon";
 import Button from "@/components/Button";
-import { UserStat, PoolStat } from "@/components/pool/Shared";
+import { UserStat, PoolStat, SpaceName } from "@/components/pool/Shared";
 import NotificationMsg from "@/components/NotificationMsg";
 import { useAllowance, useBalance, useBigNumberInput } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
@@ -205,7 +205,9 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
           sellClaims ? 0 : 1
         ),
       <NotificationMsg
-        message={`Add liquidity to the pool ${pool.id} with ${selectedTokenAmount} of ${selectedToken.name}.`}
+        message={`Add liquidity to the pool ${(
+          <SpaceName target={pool.target.name} />
+        )} with ${selectedTokenAmount} of ${selectedToken.name}.`}
       />,
       `Sense was unable to add liquidity to the pool ${pool.id} with ${selectedTokenAmount} of ${selectedToken.name}.`,
       {

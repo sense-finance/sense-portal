@@ -10,7 +10,7 @@ import { ethers } from "ethers";
 import InfoBox from "@/components/InfoBox";
 import Input from "@/components/Input";
 import Button from "@/components/Button";
-import { UserStat, PoolStat } from "@/components/pool/Shared";
+import { UserStat, PoolStat, SpaceName } from "@/components/pool/Shared";
 import NotificationMsg from "@/components/NotificationMsg";
 import { useAllowance, useBalance, useBigNumberInput } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
@@ -144,7 +144,9 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
           pool.series.maturity.unix(),
           bnToEthers(poolShareAmount, poolShareDecimals).toString()
         ),
-      <NotificationMsg message={`Remove liquidity from the pool ${pool.id}.`} />,
+      <NotificationMsg
+        message={`Remove liquidity from the pool ${(<SpaceName target={pool.target.name} />)}.`}
+      />,
       `Sense was unable to remove liquidity from the pool ${pool.id}`,
       {
         // TODO: Check this revalidation!
