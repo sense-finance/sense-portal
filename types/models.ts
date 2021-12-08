@@ -45,7 +45,6 @@ export interface FixedTermToken extends Token {
   apy?: number;
   totalPricePurchasedInUnderlying: BigNumber;
   totalSellPriceInUnderlying: BigNumber;
-  impreciseImpliedRate: BigNumber;
 }
 
 export interface Zero extends FixedTermToken {

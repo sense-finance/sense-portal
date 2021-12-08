@@ -285,6 +285,15 @@ export function ClaimCard({
 
   const { accruedYieldInUnderlying } = useAccruedYield(claim);
 
+  const _avgProfitLoss = claim.totalSellPriceInUnderlying
+    .div(claim.totalPricePurchasedInUnderlying)
+    .minus(1)
+    .times(100);
+  // When the profit and loss is negative and small, it shows up as -0.00% on our UI.
+  // So we take the absolute value so it shows up as 0.00% instead.
+  const avgProfitLoss =
+    _avgProfitLoss.isNegative() && _avgProfitLoss.gt(-0.01) ? _avgProfitLoss.abs() : _avgProfitLoss;
+
   function handleDismissDialog() {
     setDialogAction(undefined);
   }
@@ -298,35 +307,46 @@ export function ClaimCard({
       {...props}
     >
       <Grid columns="1fr 1fr" sx={{ mt: 3, pt: 3, borderTop: "0.1rem solid", borderColor: "muted" }}>
-        <CardData title="Implied Rate" value={`${claim.impreciseImpliedRate.toFixed(2)}%`} />
-        {claim.apy ? (
-          <CardData title={`${claim.target} Current APY`} value={`${claim.apy.toFixed(2)}%`} />
-        ) : null}
         <CardData title="Maturity" value={claim.maturity.format("MMM Do YYYY")} />
+        <CardData
+          title="Cost Basis"
+          value={`${claim.totalPricePurchasedInUnderlying.toFormat(3)} ${claim.underlying}`}
+        />
+        <CardData
+          title={`${claim.target} Current APY`}
+          value={claim.apy ? `${claim.apy.toFixed(2)}%` : "N/A"}
+        />
+        <CardData title="Balance" value={claim.balance.toFixed(3)} />
       </Grid>
-
-      <Flex sx={{ pt: 3, justifyContent: "space-between", alignItems: "center", marginTop: "3.2rem" }}>
-        <Text sx={{ fontSize: 1 }}>Balance</Text>
-        <Text sx={{ fontSize: 3, fontWeight: "bold" }}>{claim.balance.toFixed(3)}</Text>
-      </Flex>
 
       <Flex
         sx={{
-          mx: "-0.8rem",
-          mt: 5,
-          p: 2,
-          justifyContent: "space-between",
-          alignItems: "center",
-          backgroundColor: lighten("green", 0.4),
-          borderRadius: "small",
-          fontSize: "1",
+          mt: 3,
+          py: 3,
+          borderTop: "0.1rem solid",
+          borderBottom: "0.1rem solid",
+          borderColor: "muted",
+          flexDirection: "column",
         }}
       >
-        <Text sx={{ fontWeight: "body" }}>Accrued Yield</Text>
-        <Text sx={{ fontWeight: "bold" }}>{`${accruedYieldInUnderlying?.toFixed(2)} ${
-          claim.underlying
-        }`}</Text>
+        <Text variant="caps">Sell Now</Text>
+        <Text sx={{ fontSize: "1.8rem", fontWeight: "bold", lineHeight: 2 }}>
+          {claim.totalSellPriceInUnderlying.toFormat(2)} {claim.underlying}
+        </Text>
+
+        <Text sx={{ fontSize: 0, fontWeight: "bold", color: "#8E8E8E" }}>
+          Avg Profit / Loss: <Text sx={{ color: "text", pl: 1 }}>{avgProfitLoss.toFormat(2)}%</Text>
+        </Text>
+
+        <Text variant="caps" sx={{ mt: 4 }}>
+          Collect Now
+        </Text>
+        <Text sx={{ fontSize: "1.8rem", fontWeight: "bold", lineHeight: 2 }}>
+          {accruedYieldInUnderlying?.toFixed(2)} {claim.underlying}
+        </Text>
+        <Text sx={{ fontSize: 0, fontWeight: "bold", color: "#8E8E8E" }}>Collect accrued yield</Text>
       </Flex>
+
       <Flex
         sx={{
           pt: 5,
