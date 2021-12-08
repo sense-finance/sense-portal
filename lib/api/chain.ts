@@ -262,9 +262,34 @@ async function getPosition(
 
   const space = await getContractByAddressAndAbi(spaceAddr, "Space");
   const poolId = await space.getPoolId();
-  const buysEventFilter = periphery.filters.Swap(account.address, poolId, series.target, null, null, null);
+  const swapToHash = periphery.interface.getSighash(
+    kind === "zero" ? "swapTargetForZeros" : "swapTargetForClaims"
+  );
+  const swapFromHash = periphery.interface.getSighash(
+    kind === "zero" ? "swapZerosForTarget" : "swapClaimsForTarget"
+  );
+  // ethers seems to encode bytes4 (Swapped.sig) incorrectly by right-aligning
+  // the topic instead of left-aligning, which means that it fails to find any
+  // events. This is a stop gap solution until a fix is implemented in ethers.
+  const buysEventFilter = periphery.filters.Swapped(
+    account.address,
+    poolId,
+    null,
+    null,
+    null,
+    null,
+    swapToHash.padEnd(66, "0")
+  );
   const buys = await periphery.queryFilter(buysEventFilter);
-  const sellsEventFilter = periphery.filters.Swap(account.address, poolId, series[kind], null, null, null);
+  const sellsEventFilter = periphery.filters.Swapped(
+    account.address,
+    poolId,
+    null,
+    null,
+    null,
+    null,
+    swapFromHash.padEnd(66, "0")
+  );
   const sells = await periphery.queryFilter(sellsEventFilter);
   const amountsIn = buys
     .map((s) => s.args && ethersToBn(s.args.amountIn, decimals))

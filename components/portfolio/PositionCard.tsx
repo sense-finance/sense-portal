@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { PropsWithChildren, useState } from "react";
-import { Flex, Text, ThemeUIStyleObject, Image, Box } from "theme-ui";
+import { Flex, Text, ThemeUIStyleObject, Image, Grid } from "theme-ui";
 import { Menu, MenuList, MenuButton, MenuItem } from "@reach/menu-button";
 import { lighten } from "@theme-ui/color";
 import Link from "next/link";
@@ -38,17 +38,17 @@ interface ClaimCardProps {
   claim: Claim;
 }
 
-type CardRowProps = {
+type CardDataProps = {
   title: string;
   value: string | number;
   sx?: ThemeUIStyleObject;
 };
 
-function CardRow({ title, value, ...props }: CardRowProps): JSX.Element {
+function CardData({ title, value, ...props }: CardDataProps): JSX.Element {
   return (
-    <Flex sx={{ height: "2.4rem", mt: 3, justifyContent: "space-between", alignItems: "center" }} {...props}>
-      <Text sx={{ fontSize: 1 }}>{title}</Text>
-      <Text sx={{ fontSize: 1, fontWeight: "bold" }}>{value}</Text>
+    <Flex sx={{ flexDirection: "column" }} {...props}>
+      <Text variant="caps">{title}</Text>
+      <Text sx={{ fontSize: 0, color: "#8E8E8E", display: "block", mt: 1 }}>{value}</Text>
     </Flex>
   );
 }
@@ -179,9 +179,15 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
       maturity={zero.maturity}
       {...props}
     >
-      <CardRow title="Maturity" value={zero.maturity.format("MMM Do YYYY")} />
-      <CardRow title="Fixed Rate" value={`${fixedRate.toFixed(2)}%`} />
-      <CardRow title="Balance" value={zero.balance.toFixed(3)} />
+      <Grid columns="1fr 1fr" sx={{ mt: 3, pt: 3, borderTop: "0.1rem solid", borderColor: "muted" }}>
+        <CardData title="Maturity" value={zero.maturity.format("MMM Do YYYY")} />
+        <CardData
+          title="Cost Basis"
+          value={`${zero.totalPricePurchasedInUnderlying.toFormat(3)} ${zero.underlying}`}
+        />
+        <CardData title="Fixed Rate" value={`${fixedRate.toFixed(2)}%`} />
+        <CardData title="Balance" value={zero.balance.toFixed(3)} />
+      </Grid>
 
       <Flex
         sx={{
@@ -193,9 +199,7 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
           flexDirection: "column",
         }}
       >
-        <Text sx={{ fontSize: 0, textTransform: "uppercase", fontWeight: "bold", letterSpacing: "0.075rem" }}>
-          Sell Now
-        </Text>
+        <Text variant="caps">Sell Now</Text>
         <Text sx={{ fontSize: "1.8rem", fontWeight: "bold", lineHeight: 2 }}>
           {zero.totalSellPriceInUnderlying.toFormat(2)} {zero.underlying}
         </Text>
@@ -293,11 +297,13 @@ export function ClaimCard({
       maturity={claim.maturity}
       {...props}
     >
-      <CardRow title="Implied Rate" value={`${claim.impreciseImpliedRate.toFixed(2)}%`} />
-      {claim.apy ? (
-        <CardRow title={`${claim.target} Current APY`} value={`${claim.apy.toFixed(2)}%`} />
-      ) : null}
-      <CardRow title="Maturity" value={claim.maturity.format("MMM Do YYYY")} />
+      <Grid columns="1fr 1fr" sx={{ mt: 3, pt: 3, borderTop: "0.1rem solid", borderColor: "muted" }}>
+        <CardData title="Implied Rate" value={`${claim.impreciseImpliedRate.toFixed(2)}%`} />
+        {claim.apy ? (
+          <CardData title={`${claim.target} Current APY`} value={`${claim.apy.toFixed(2)}%`} />
+        ) : null}
+        <CardData title="Maturity" value={claim.maturity.format("MMM Do YYYY")} />
+      </Grid>
 
       <Flex sx={{ pt: 3, justifyContent: "space-between", alignItems: "center", marginTop: "3.2rem" }}>
         <Text sx={{ fontSize: 1 }}>Balance</Text>
