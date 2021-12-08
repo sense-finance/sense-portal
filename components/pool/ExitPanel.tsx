@@ -17,7 +17,7 @@ import useAccountsStore from "@/stores/accounts";
 import { Pool } from "@/types/models";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
-import { bnToEthers } from "@/lib/bignumber";
+import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import globalLog from "@/lib/logger";
 
 const log = globalLog.getLogger("ExitPanel.tsx");
@@ -85,16 +85,46 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
         ? peripheryContract.callStatic.removeLiquidityToTarget
         : peripheryContract.callStatic.removeLiquidityToUnderlying;
 
-      const callData = await removeLiquidity(
-        pool.series.adapter,
-        pool.series.maturity.unix(),
-        bnToEthers(poolShareAmount, poolShareDecimals).toString()
+      log.error(
+        "Calling `Periphery.removeLiquidity*` with:",
+        JSON.stringify({
+          adapter: pool.series.adapter,
+          maturity: pool.series.maturity.unix(),
+          amount: bnToEthers(poolShareAmount, poolShareDecimals).toString(),
+          minAmountsOut: [0, 0],
+          minAccepted: 0,
+        })
       );
 
-      return callData;
+      const targetOrUnderlyingFromSpace = await removeLiquidity(
+        pool.series.adapter,
+        pool.series.maturity.unix(),
+        bnToEthers(poolShareAmount, poolShareDecimals).toString(),
+        // Since we are using this to know the amount we're getting, this are dummy values.
+        // More info here:
+        // https://github.com/balancer-labs/docs-developers/blob/main/resources/joins-and-exits/pool-exits.md#minamountsout
+        [0, 0],
+        0
+      );
+
+      const targetAmount = ethersToBn(liquidityToTarget ? targetOrUnderlyingFromSpace : 0);
+      const underlyingAmount = ethersToBn(liquidityToTarget ? 0 : targetOrUnderlyingFromSpace);
+
+      log.error(
+        "`Periphery.removeLiquidity*` returned:",
+        JSON.stringify({
+          underlyingAmount: underlyingAmount.toString(),
+          targetAmount: targetAmount.toString(),
+        })
+      );
+
+      return {
+        targetAmount,
+        underlyingAmount,
+      };
     }
   );
-  // console.log("liquidityCallData", liquidityCallData, error);
+  const { targetAmount, underlyingAmount } = liquidityCallData || {};
 
   const handleMaxClick = () => setPoolShareAmount(poolShareBalance);
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -162,13 +192,26 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
       ? poolShareBalance.div(poolShareTotalSupply).times(100)
       : new BigNumber(0);
 
+  const relativeShareDelta =
+    poolShareAmount && poolShareTotalSupply
+      ? poolShareAmount.div(poolShareTotalSupply).times(-100)
+      : new BigNumber(0);
+
+  const newRelativeShare = currentRelativeShare.plus(relativeShareDelta);
+  const newPoolShareBalance = poolShareBalance?.plus(poolShareAmount ?? new BigNumber(0));
+  const newTargetBalance = targetBalance?.plus(targetAmount ?? new BigNumber(0));
+  const newUnderlyingBalance = underlyingBalance?.plus(underlyingAmount ?? new BigNumber(0));
+
   const isWalletConnected = !!userAccount;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
   const [buttonText, buttonHandler] = showApprovalButton
     ? ["Approve", handleApprove]
     : ["Remove Liquidity", handleRemovingLiquidity];
 
-  const buttonDisabled = false;
+  const buttonDisabled =
+    !poolShareAmount.isGreaterThan(0) ||
+    !poolShareBalance?.isGreaterThan(0) ||
+    poolShareAmount.isGreaterThan(poolShareBalance);
 
   return (
     <TabPanel sx={{ pt: 4 }}>
@@ -222,22 +265,26 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
           />
 
           <Grid columns={2} sx={{ pt: 3, columnGap: 7, rowGap: 3 }}>
-            <UserStat title="Current LP Share Balance" value={poolShareBalance?.toFixed(3) ?? <Skeleton />} />
-            <UserStat title="New LP Share Balance" value="10.000" />
-            <UserStat title="Current Relative Share" value={`${currentRelativeShare.toString()}%`} />
-            <UserStat title="New Relative Share" value="1.02%" />
+            <UserStat title="Current LP Share Balance" value={poolShareBalance?.toFixed(6) ?? <Skeleton />} />
+            <UserStat title="New LP Share Balance" value={newPoolShareBalance?.toFixed(6) ?? <Skeleton />} />
+            <UserStat title="Current Relative Share" value={`${currentRelativeShare.toFixed(6)}%`} />
+            <UserStat title="New Relative Share" value={`${newRelativeShare.toFixed(6)}%`} />
 
             <UserStat
               title={`Current ${liquidityToTarget ? pool.target.name : pool.underlying.name} Balance`}
               value={
                 liquidityToTarget
-                  ? targetBalance?.toFixed(3) ?? <Skeleton />
-                  : underlyingBalance?.toFixed(3) ?? <Skeleton />
+                  ? targetBalance?.toFixed(6) ?? <Skeleton />
+                  : underlyingBalance?.toFixed(6) ?? <Skeleton />
               }
             />
             <UserStat
               title={`New ${liquidityToTarget ? pool.target.name : pool.underlying.name} Balance`}
-              value="1.5"
+              value={
+                liquidityToTarget
+                  ? newTargetBalance?.toFixed(6) ?? <Skeleton />
+                  : newUnderlyingBalance?.toFixed(6) ?? <Skeleton />
+              }
             />
           </Grid>
         </div>
