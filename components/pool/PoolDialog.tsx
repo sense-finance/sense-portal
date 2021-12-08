@@ -12,12 +12,12 @@ import { getEtherscanLink } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
 import EnterPanel from "@/components/pool/EnterPanel";
 import ExitPanel from "@/components/pool/ExitPanel";
+import { SpaceName } from "@/components/pool/Shared";
 
 interface PoolDialogProps {
   pool: Pool;
   isOpen: boolean;
   onDismiss: () => void;
-  tokenIcon: React.ReactNode;
 }
 
 function Tab({ active, children, ...props }): JSX.Element {
@@ -50,7 +50,6 @@ export function PoolDialog({
   pool,
   isOpen,
   onDismiss,
-  tokenIcon,
 }: React.PropsWithChildren<PoolDialogProps>): JSX.Element | null {
   const [tabIndex, setTabIndex] = useState(0);
   const bpi = useBreakpointIndex();
@@ -72,15 +71,13 @@ export function PoolDialog({
       >
         <div>
           <Flex sx={{ alignItems: "center" }}>
-            {tokenIcon}
+            <SpaceName target={pool.target.name} />
 
             <Heading
               as="h4"
               variant="microHeading"
               sx={{ fontSize: 3, textAlign: "center", fontWeight: "body" }}
-            >
-              Lorem Ipsum
-            </Heading>
+            ></Heading>
 
             <ExternalLink
               href={getEtherscanLink(getNetwork(), pool.address, "address")}

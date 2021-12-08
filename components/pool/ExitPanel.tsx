@@ -202,6 +202,7 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
             variant="large"
             placeholder="0.0"
             labelRight="LP Shares"
+            disabled={isPending && showApprovalButton}
             after={
               poolShareBalance ? (
                 <div>

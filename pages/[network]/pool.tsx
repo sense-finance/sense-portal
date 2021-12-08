@@ -12,31 +12,13 @@ import { usePools } from "@/lib/hooks/chainQueries";
 import { fadeIn } from "@/lib/animation/keyframes";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
-import TokenIcon from "@/components/TokenIcon";
 import Tooltip from "@/components/Tooltip";
 import KeyboardKey from "@/components/KeyboardKey";
-import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
 import { PoolDialog } from "@/components/pool/PoolDialog";
+import { SpaceName } from "@/components/pool/Shared";
 
 function SpaceCell({ value }): JSX.Element {
-  return (
-    <Flex
-      sx={{
-        justifyContent: "flex-start",
-        alignItems: "center",
-      }}
-    >
-      <TokenIcon
-        token={getTargetUnderlying(value) ?? value}
-        protocol={getTickerMetadata(value)?.icon}
-        scale={3}
-        sx={{ mr: 3, mt: -1 }}
-      />
-      <Text sx={{ fontWeight: "bold", fontSize: 2, position: "relative", whiteSpace: "nowrap" }}>
-        z{value} - {value}
-      </Text>
-    </Flex>
-  );
+  return <SpaceName target={value} />;
 }
 
 function ActionsCell({ row }): JSX.Element {

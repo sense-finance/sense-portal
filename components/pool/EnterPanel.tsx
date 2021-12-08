@@ -274,6 +274,7 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
             sx={{ pr: "9rem", pb: 5 }}
             variant="large"
             placeholder="0.0"
+            disabled={isPending && showApprovalButton}
             labelRight={
               <ListboxInput
                 value={selectedToken.name}
