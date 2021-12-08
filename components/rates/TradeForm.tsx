@@ -15,7 +15,7 @@ import Input from "@/components/Input";
 import useAccountsStore from "@/stores/accounts";
 import { getAllowance, getBalance, getImpreciseImpliedRate, getClaimsPerTarget } from "@/lib/api/chain";
 import { getNetwork } from "@/lib/network";
-import { useZeroPrice, useClaimPrice, useActiveSeries, SwapDirection } from "@/lib/hooks";
+import { useZeroPrice, useClaimPrice, useSeries, SwapDirection } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { useBigNumberInput } from "@/lib/hooks";
 import { SENSE_FIXED_PRECISION } from "@/lib/constants";
@@ -146,7 +146,7 @@ function NotificationMsg({ message }): JSX.Element {
 export default function TradeForm({ target, maturity, type, ...props }: TradeFormProps): JSX.Element {
   const [isPurchasePending, toggleIsPurchasePending] = useReducer((prevPending) => !prevPending, false);
   const [isApprovalPending, toggleIsApprovalPending] = useReducer((prevPending) => !prevPending, false);
-  const { activeSeries } = useActiveSeries(target);
+  const { activeSeries } = useSeries({ onlyActive: true, target });
   const [selectedSeriesIndex, setSelectedSeriesIndex] = useState(0);
   const [tradeType, setTradeType] = useState<TradeType>(type);
 
