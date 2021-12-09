@@ -314,10 +314,10 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
 
   const impliedRate =
     scale &&
-    zeroPrice &&
+    targetPerZero &&
     selectedSeries &&
     selectedSeries.maturity &&
-    getImpreciseImpliedRate(zeroPrice.times(scale), new BigNumber(1), selectedSeries.maturity);
+    getImpreciseImpliedRate(targetPerZero.times(scale), new BigNumber(1), selectedSeries.maturity);
   const impliedRateElement = (
     <span
       sx={{
