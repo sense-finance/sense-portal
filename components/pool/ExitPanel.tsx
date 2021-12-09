@@ -250,7 +250,7 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
           fontWeight: "body",
         }}
       >
-        Enter the Pool
+        Exit the Pool
       </Heading>
 
       <Grid columns={2} gap={7} sx={{ py: 3, borderBottom: "0.1rem solid", borderBottomColor: "border" }}>
