@@ -104,7 +104,7 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
     return ethersToBn(issuanceFee, targetDecimals);
   });
 
-  const { data: liquidityCallData } = useSWR(
+  const { data: liquidityCallData, error } = useSWR(
     selectedTokenAmount.isZero() || allowance?.isZero()
       ? null
       : `${pool.address}/add-liquidity/${selectedTokenAmountStr}/${sellClaims}`,
@@ -240,7 +240,8 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
   const newRelativeShare = currentRelativeShare.plus(relativeShareDelta);
   const newLPShareBalance = lpShareBalance?.plus(lpShareAmount ?? new BigNumber(0));
   const newClaimBalance = claimBalance?.plus(issuedClaimsAmount ?? new BigNumber(0));
-  const newSelectedTokenAmount = selectedTokenIdx === 0 ? targetAmount : underlyingAmount;
+  const newSelectedTokenAmount =
+    (selectedTokenIdx === 0 ? targetAmount : underlyingAmount) ?? new BigNumber(0);
 
   const issuanceFeeRate = issuanceFee?.times(100).toFixed(6);
 
