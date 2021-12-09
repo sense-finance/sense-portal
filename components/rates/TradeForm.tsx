@@ -151,8 +151,6 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   // const tolerance = "2.00%";
 
   const userAccount = useAccountsStore((state) => state.currentAccount);
-  // const { balance: targetBalance, decimals: targetDecimals } = useBalance(target, userAccount?.address);
-
   const { balance: targetBalance, decimals: targetDecimals } = useBalanceByName(target, userAccount);
   const { allowance } = useAllowanceByName(target, userAccount);
 
@@ -212,7 +210,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     const peripheryContract = await getContract("Periphery", true);
     track(
       () => targetContract.approve(peripheryContract.address, ethers.constants.MaxUint256),
-      <NotificationMsg message={`Authorize Sense to spend ${target}.`} />,
+      `Authorize Sense to spend ${target}.`,
       `Unable to authorize Sense to spend ${target}.`,
       {
         mined: () => mutate(`${target}/allowance/${userAccount?.address}`),

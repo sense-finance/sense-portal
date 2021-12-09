@@ -155,9 +155,7 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
 
     track(
       () => poolContract.approve(peripheryContract.address, ethers.constants.MaxUint256),
-      <NotificationMsg
-        message={`Authorize Sense to spend LP Shares of pool z${pool.target.name} - ${pool.target.name}.`}
-      />,
+      `Authorize Sense to spend LP Shares of pool z${pool.target.name} - ${pool.target.name}.`,
       `Unable to authorize Sense to spend LP Shares of z${pool.target.name} - ${pool.target.name}.`,
       {
         // TODO: Check this revalidation!

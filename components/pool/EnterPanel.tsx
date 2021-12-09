@@ -175,7 +175,7 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
 
     track(
       () => selectedTokenContract.approve(peripheryContract.address, ethers.constants.MaxUint256),
-      <NotificationMsg message={`Authorize Sense to spend ${selectedToken.name}.`} />,
+      `Authorize Sense to spend ${selectedToken.name}.`,
       `Unable to authorize Sense to spend ${selectedToken.name}.`,
       {
         // TODO: Check this revalidation!
