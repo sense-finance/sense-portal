@@ -119,7 +119,7 @@ export async function approveAllowance(tokenAddress: string): Promise<any> {
 
 export async function getClaimPriceInTarget(series: SeriesInitialized): Promise<BigNumber> {
   const [claimsIssuedPerTarget, targetPerZero] = await Promise.all([
-    getClaimsPerTarget(series),
+    getClaimsIssuedPerTarget(series),
     getZeroPriceInTarget(series),
   ]);
   // let c := (1 - fee) * scale = claimsIssuedPerTarget
@@ -135,27 +135,33 @@ export async function getClaimPriceInTarget(series: SeriesInitialized): Promise<
 }
 
 export async function getTargetPriceInClaims(series: SeriesInitialized): Promise<BigNumber> {
-  const claimInTarget = await getClaimPriceInTarget(series);
-  return new BigNumber(1).div(claimInTarget);
+  const [targetPerCombine, targetPerZero] = await Promise.all([
+    getTargetPerZeroAndClaimCombined(series),
+    getZeroPriceInTarget(series),
+  ]);
+  return targetPerCombine.minus(targetPerZero);
 }
 
 export async function getTargetPriceInZeros(series: SeriesInitialized): Promise<BigNumber> {
-  const zeroInTarget = await getZeroPriceInTarget(series);
-  return new BigNumber(1).div(zeroInTarget);
+  return getZeroPrice(series, series.zero, series.target);
 }
 
 export async function getZeroPriceInTarget(series: SeriesInitialized): Promise<BigNumber> {
+  return getZeroPrice(series, series.zero, series.target);
+}
+
+export async function getZeroPrice(series: SeriesInitialized, tokenIn: string, tokenOut: string) {
   const [spaceFactory, vault] = await Promise.all([getContract("SpaceFactory"), getContract("Vault")]);
   const spaceAddr = await spaceFactory.pools(series.adapter, series.maturity.unix());
   const space = await getContractByAddressAndAbi(spaceAddr, "Space");
   const poolId = await space.getPoolId();
   const { balances, tokens } = await vault.getPoolTokens(poolId);
-  const zeroIndex = tokens.findIndex((t) => t === series.zero);
+  const inIndex = tokens.findIndex((t) => t === tokenIn);
   const amountIn = ethers.utils.parseEther("0.001");
   const request = {
     kind: 0, // 0 corresponds to the `GIVEN_IN` swap type
-    tokenIn: series.zero,
-    tokenOut: series.target,
+    tokenIn: tokenIn,
+    tokenOut: tokenOut,
     amount: amountIn,
     poolId,
     // Space doesn't directly use any of the following data from `SwapRequest`,
@@ -167,19 +173,27 @@ export async function getZeroPriceInTarget(series: SeriesInitialized): Promise<B
     userData: "0x",
   };
 
-  const _reservesTokenIn = balances[zeroIndex];
-  const _reservesTokenOut = balances[1 - zeroIndex];
+  const _reservesTokenIn = balances[inIndex];
+  const _reservesTokenOut = balances[1 - inIndex];
   const amountOut = await space.callStatic.onSwap(request, _reservesTokenIn, _reservesTokenOut);
 
   return ethersToBn(amountOut).div(ethersToBn(amountIn));
 }
 
 // Returns the amount of claims issued per target, after fees
-export async function getClaimsPerTarget(series: SeriesInitialized) {
+export async function getClaimsIssuedPerTarget(series: SeriesInitialized) {
   const divider = await getContract("Divider");
   const targetIn = ethers.utils.parseEther("1");
   const claimsOut = await divider.callStatic.issue(series.adapter, series.maturity.unix(), targetIn);
   return ethersToBn(claimsOut).div(ethersToBn(targetIn));
+}
+
+// Returns the amount of target after combining 1 claim and 1 zero, afer fees.
+export async function getTargetPerZeroAndClaimCombined(series: SeriesInitialized) {
+  const divider = await getContract("Divider");
+  const tokenIn = ethers.utils.parseEther("1");
+  const targetOut = await divider.callStatic.combine(series.adapter, series.maturity.unix(), tokenIn);
+  return ethersToBn(targetOut).div(ethersToBn(tokenIn));
 }
 
 // Function to get the initialized series from the `Divider` contract.
@@ -277,9 +291,10 @@ async function calculatePurchasePriceClaims(
   account: Account,
   decimals: number
 ): Promise<BigNumber> {
-  const [periphery, spaceFactory] = await Promise.all([
+  const [periphery, spaceFactory, adapter] = await Promise.all([
     getContract("Periphery"),
     getContract("SpaceFactory"),
+    getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
   ]);
   const spaceAddr = await spaceFactory.pools(series.adapter, series.maturity.unix());
   const space = await getContractByAddressAndAbi(spaceAddr, "Space");
@@ -296,10 +311,14 @@ async function calculatePurchasePriceClaims(
     swapToHash.padEnd(66, "0")
   );
   const buys = await periphery.queryFilter(buysEventFilter);
-  // TODO: correctly back out number of targets used in this swap
-  const amountIn = buys
+  const amountsInUnderlying = buys
     .map((s) => s.args && ethersToBn(s.args.amountIn, decimals))
     .filter((s) => !!s) as BigNumber[];
+  const scales = await Promise.all(buys.map((s) => adapter.callStatic.scale({ blockTag: s.blockNumber })));
+  const fee = ethersToBn(await adapter.getIssuanceFee(), SENSE_FIXED_PRECISION);
+  const amountsInTarget = amountsInUnderlying.map((v, index) =>
+    v.div(ethersToBn(scales[index], SENSE_FIXED_PRECISION)).div(new BigNumber(1).minus(fee))
+  );
   const amountsRefunded = buys
     .map((s) => s.args && ethersToBn(s.args.amountOut, decimals))
     .filter((s) => !!s) as BigNumber[];
@@ -317,7 +336,7 @@ async function calculatePurchasePriceClaims(
   const amountsOut = sells
     .map((s) => s.args && ethersToBn(s.args.amountOut, decimals))
     .filter((s) => !!s) as BigNumber[];
-  const totalAmountIn = amountIn.reduce((acc, a) => acc.plus(a), new BigNumber(0));
+  const totalAmountIn = amountsInTarget.reduce((acc, a) => acc.plus(a), new BigNumber(0));
   const totalAmountRefunded = amountsRefunded.reduce((acc, a) => acc.plus(a), new BigNumber(0));
   const totalAmountOut = amountsOut.reduce((acc, a) => acc.plus(a), new BigNumber(0));
 
@@ -351,7 +370,7 @@ async function getPosition(
   const targetPerToken = await (kind === "zero"
     ? getTargetPriceInZeros(series)
     : getTargetPriceInClaims(series));
-  const totalSellPriceInUnderlying = targetPerToken.times(balance);
+  const totalSellPriceInUnderlying = targetPerToken.times(balance).times(scale);
 
   const totalPurchasePrice = await (kind === "zero"
     ? calculatePurchasePriceZeros(series, account, decimals)

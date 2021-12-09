@@ -13,7 +13,7 @@ import Info from "@/components/Info";
 import Button from "@/components/Button";
 import Input from "@/components/Input";
 import useAccountsStore from "@/stores/accounts";
-import { getAllowance, getBalance, getImpreciseImpliedRate, getClaimsPerTarget } from "@/lib/api/chain";
+import { getAllowance, getBalance, getImpreciseImpliedRate, getClaimsIssuedPerTarget } from "@/lib/api/chain";
 import { getNetwork } from "@/lib/network";
 import { useZeroPrice, useClaimPrice, useActiveSeries, SwapDirection } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
@@ -211,7 +211,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
       : null,
     () => {
       if (!selectedSeries) return new BigNumber(0);
-      return getClaimsPerTarget(selectedSeries);
+      return getClaimsIssuedPerTarget(selectedSeries);
     }
   );
 
