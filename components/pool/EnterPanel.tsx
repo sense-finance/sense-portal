@@ -14,7 +14,7 @@ import Icon from "@/components/Icon";
 import Button from "@/components/Button";
 import { UserStat, PoolStat } from "@/components/pool/Shared";
 import NotificationMsg from "@/components/NotificationMsg";
-import { useAllowance, useBalance, useBigNumberInput } from "@/lib/hooks";
+import { useAllowance, useBalance, useBigNumberInput, useTotalSupply } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { Pool } from "@/types/models";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
@@ -88,11 +88,8 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
   const { balance: claimBalance, decimals: claimDecimals } = useBalance(pool.series.claim, userAccount);
   const { allowance } = useAllowance(selectedToken.address, userAccount);
 
-  const {
-    balance: lpShareBalance,
-    decimals: lpShareDecimals,
-    totalSupply: lpShareTotalSupply,
-  } = useBalance(pool.address, userAccount);
+  const { balance: lpShareBalance, decimals: lpShareDecimals } = useBalance(pool.address, userAccount);
+  const { totalSupply: lpShareTotalSupply } = useTotalSupply(selectedToken.address);
 
   const { data: issuanceFee } = useSWR(`${pool.target.name}/issuanceFee`, async () => {
     const [adapter, target] = await Promise.all([
@@ -104,7 +101,7 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
     return ethersToBn(issuanceFee, targetDecimals);
   });
 
-  const { data: liquidityCallData, error } = useSWR(
+  const { data: liquidityCallData } = useSWR(
     selectedTokenAmount.isZero() || allowance?.isZero()
       ? null
       : `${pool.address}/add-liquidity/${selectedTokenAmountStr}/${sellClaims}`,
@@ -243,7 +240,7 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
   const newSelectedTokenAmount =
     (selectedTokenIdx === 0 ? targetAmount : underlyingAmount) ?? new BigNumber(0);
 
-  const issuanceFeeRate = issuanceFee?.times(100).toFixed(6);
+  const issuanceFeeRate = issuanceFee?.times(100).toFixed(2);
 
   const isWalletConnected = !!userAccount;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;

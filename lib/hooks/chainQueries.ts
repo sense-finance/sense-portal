@@ -30,37 +30,31 @@ export function useWalletBalances(tokens: string[], user?: string): WalletBalanc
   };
 }
 
-type BalanceTuple = [BigNumber, BigNumber, BigNumber];
+type BalanceTuple = [BigNumber, BigNumber];
 
 interface BalanceResponse extends SWRResponse<BalanceTuple> {
   balance?: BigNumber;
   decimals?: BigNumber;
-  totalSupply?: BigNumber;
 }
 
 export function useBalanceByName(tokenName?: string, user?: Account): BalanceResponse {
   const response = useSWR<BalanceTuple>(
     user && tokenName ? `${user}/balance/${tokenName}` : null,
     async () => {
-      if (!tokenName) return [new BigNumber(0), new BigNumber(0), new BigNumber(0)] as BalanceTuple;
-      const tokenAddress = await findAddress(tokenName, getNetwork());
+      if (!tokenName) return [new BigNumber(0), new BigNumber(0)] as BalanceTuple;
 
-      const [[balance, decimals], totalSupply] = await Promise.all([
-        chainApi.getBalance(tokenAddress, user?.address),
-        chainApi.getTotalSupply(tokenAddress),
-      ]);
-      return [balance, decimals, totalSupply] as BalanceTuple;
+      const tokenAddress = await findAddress(tokenName, getNetwork());
+      return chainApi.getBalance(tokenAddress, user?.address);
     }
   );
 
   if (response.error) log.error(response.error);
 
-  const [balance, decimals, totalSupply] = response.data ?? [];
+  const [balance, decimals] = response.data ?? [];
 
   return {
     balance,
     decimals,
-    totalSupply,
     isPending: !response.error && !response.data,
     ...response,
   };
@@ -69,23 +63,32 @@ export function useBalanceByName(tokenName?: string, user?: Account): BalanceRes
 export function useBalance(tokenAddress: string, user?: Account): BalanceResponse {
   const response = useSWR<BalanceTuple>(
     user && tokenAddress ? `${user}/balance/${tokenAddress}` : null,
-    async () => {
-      const [[balance, decimals], totalSupply] = await Promise.all([
-        chainApi.getBalance(tokenAddress, user?.address),
-        chainApi.getTotalSupply(tokenAddress),
-      ]);
-      return [balance, decimals, totalSupply] as BalanceTuple;
-    }
+    async () => chainApi.getBalance(tokenAddress, user?.address)
   );
 
   if (response.error) log.error(response.error);
 
-  const [balance, decimals, totalSupply] = response.data ?? [];
+  const [balance, decimals] = response.data ?? [];
 
   return {
     balance,
     decimals,
-    totalSupply,
+    isPending: !response.error && !response.data,
+    ...response,
+  };
+}
+
+interface TotalSupplyResponse extends SWRResponse<BigNumber> {
+  totalSupply?: BigNumber;
+}
+
+export function useTotalSupply(tokenAddress: string): TotalSupplyResponse {
+  const response = useSWR<BigNumber>(tokenAddress, async () => chainApi.getTotalSupply(tokenAddress));
+
+  if (response.error) log.error(response.error);
+
+  return {
+    totalSupply: response.data,
     isPending: !response.error && !response.data,
     ...response,
   };
