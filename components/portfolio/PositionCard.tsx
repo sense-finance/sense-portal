@@ -297,7 +297,7 @@ export function ClaimCard({
       maturity={claim.maturity}
       {...props}
     >
-      <Grid columns="1fr 1fr" sx={{ mt: 3, pt: 3, borderTop: "0.1rem solid", borderColor: "muted" }}>
+      <Grid columns="auto auto" sx={{ mt: 3, pt: 3, borderTop: "0.1rem solid", borderColor: "muted" }}>
         <CardData title="Maturity" value={claim.maturity.format("MMM Do YYYY")} />
         <CardData
           title={`${claim.target} Current APY`}
@@ -316,9 +316,7 @@ export function ClaimCard({
           flexDirection: "column",
         }}
       >
-        <Text variant="caps" sx={{ mt: 4 }}>
-          Collect Now
-        </Text>
+        <Text variant="caps">Collect Now</Text>
         <Text sx={{ fontSize: "1.8rem", fontWeight: "bold", lineHeight: 2 }}>
           {accruedYieldInUnderlying?.toFixed(2)} {claim.underlying}
         </Text>

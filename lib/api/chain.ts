@@ -279,7 +279,6 @@ async function calculatePurchasePriceClaims(
 ): Promise<BigNumber> {
   const [periphery, spaceFactory] = await Promise.all([
     getContract("Periphery"),
-    getContract("Divider"),
     getContract("SpaceFactory"),
   ]);
   const spaceAddr = await spaceFactory.pools(series.adapter, series.maturity.unix());
