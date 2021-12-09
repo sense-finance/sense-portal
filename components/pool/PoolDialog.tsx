@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
 import { useState } from "react";
-import { Close, Flex, Heading } from "theme-ui";
-import { Tabs, TabList, Tab as ReachTab, TabPanels } from "@reach/tabs";
+import { Close, Flex, Heading, Text } from "theme-ui";
+import { Tabs, TabList, Tab as ReachTab, TabPanels, TabPanel } from "@reach/tabs";
 import { DialogOverlay, DialogContent } from "@reach/dialog";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 
@@ -125,6 +125,20 @@ export function PoolDialog({
             <TabPanels>
               <EnterPanel pool={pool} onDismiss={onDismiss} />
               <ExitPanel pool={pool} onDismiss={onDismiss} />
+              <TabPanel>
+                <Flex sx={{ height: 8, justifyContent: "center", alignItems: "center" }}>
+                  <div sx={{ maxWidth: 7 }}>
+                    <Heading as="h2" variant="microHeading">
+                      Coming soon!
+                    </Heading>
+                    <br />
+                    <Text>
+                      This tab allows you to migrate your position after maturity, if you think this is a
+                      useful feature, please leave us feedback!
+                    </Text>
+                  </div>
+                </Flex>
+              </TabPanel>
             </TabPanels>
           </Tabs>
         </div>
