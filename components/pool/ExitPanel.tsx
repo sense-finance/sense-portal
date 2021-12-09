@@ -78,14 +78,16 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
   } = useBalance(pool.address, userAccount);
 
   const { data: liquidityCallData, error } = useSWR(
-    `${pool.address}/remove-liquidity/${poolShareAmountStr}/${liquidityToTarget}`,
+    poolShareAmount.isZero() || allowance?.isZero()
+      ? null
+      : `${pool.address}/remove-liquidity/${poolShareAmountStr}/${liquidityToTarget}`,
     async () => {
       const peripheryContract = await getContract("Periphery", true);
       const removeLiquidity = liquidityToTarget
         ? peripheryContract.callStatic.removeLiquidityToTarget
         : peripheryContract.callStatic.removeLiquidityToUnderlying;
 
-      log.error(
+      log.debug(
         "Calling `Periphery.removeLiquidity*` with:",
         JSON.stringify({
           adapter: pool.series.adapter,
@@ -107,10 +109,16 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
         0
       );
 
-      const targetAmount = ethersToBn(liquidityToTarget ? targetOrUnderlyingFromSpace : 0);
-      const underlyingAmount = ethersToBn(liquidityToTarget ? 0 : targetOrUnderlyingFromSpace);
+      const targetAmount = ethersToBn(
+        liquidityToTarget ? targetOrUnderlyingFromSpace : 0,
+        targetDecimals?.toNumber()
+      );
+      const underlyingAmount = ethersToBn(
+        liquidityToTarget ? 0 : targetOrUnderlyingFromSpace,
+        underlyingDecimals?.toNumber()
+      );
 
-      log.error(
+      log.debug(
         "`Periphery.removeLiquidity*` returned:",
         JSON.stringify({
           underlyingAmount: underlyingAmount.toString(),
