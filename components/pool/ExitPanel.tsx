@@ -87,8 +87,8 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
     return ethersToBn(issuanceFee, targetDecimals);
   });
 
-  const { data: liquidityCallData, error } = useSWR(
-    poolShareAmount.isZero() || allowance?.isZero()
+  const { data: liquidityCallData } = useSWR(
+    poolShareAmount.isZero() || poolShareBalance?.isZero() || allowance?.isZero()
       ? null
       : `${pool.address}/remove-liquidity/${poolShareAmountStr}/${liquidityToTarget}`,
     async () => {
@@ -157,8 +157,10 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
 
     track(
       () => poolContract.approve(peripheryContract.address, ethers.constants.MaxUint256),
-      <NotificationMsg message={`Authorize Sense to spend LP Shares of pool ${pool.id}.`} />,
-      `Unable to authorize Sense to spend LP Shares of ${pool.id}.`,
+      <NotificationMsg
+        message={`Authorize Sense to spend LP Shares of pool z${pool.target.name} - ${pool.target.name}.`}
+      />,
+      `Unable to authorize Sense to spend LP Shares of z${pool.target.name} - ${pool.target.name}.`,
       {
         // TODO: Check this revalidation!
         mined: () => mutate(`${pool.address}/allowance/${userAccount?.address}`),
@@ -193,9 +195,9 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
           bnToEthers(poolShareAmount, poolShareDecimals).toString()
         ),
       <NotificationMsg
-        message={`Remove liquidity from the pool ${(<SpaceName target={pool.target.name} />)}.`}
+        message={`Remove liquidity from the pool z${pool.target.name} - ${pool.target.name}.`}
       />,
-      `Sense was unable to remove liquidity from the pool ${pool.id}`,
+      `Sense was unable to remove liquidity from the pool z${pool.target.name} - ${pool.target.name}.`,
       {
         // TODO: Check this revalidation!
         mined: () => mutate(`${pool.address}/series/positions`),
@@ -211,12 +213,12 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
       : new BigNumber(0);
 
   const relativeShareDelta =
-    poolShareAmount && poolShareTotalSupply
+    poolShareAmount && poolShareTotalSupply && allowance?.gt(0)
       ? poolShareAmount.div(poolShareTotalSupply).times(-100)
       : new BigNumber(0);
 
   const newRelativeShare = currentRelativeShare.plus(relativeShareDelta);
-  const newPoolShareBalance = poolShareBalance?.plus(poolShareAmount ?? new BigNumber(0));
+  const newPoolShareBalance = poolShareBalance?.minus(poolShareAmount ?? new BigNumber(0));
   const newTargetBalance = targetBalance?.plus(targetAmount ?? new BigNumber(0));
   const newUnderlyingBalance = underlyingBalance?.plus(underlyingAmount ?? new BigNumber(0));
 
@@ -224,14 +226,15 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
 
   const isWalletConnected = !!userAccount;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
-  const [buttonText, buttonHandler] = showApprovalButton
-    ? ["Approve", handleApprove]
-    : ["Remove Liquidity", handleRemovingLiquidity];
-
-  const buttonDisabled =
-    !poolShareAmount.isGreaterThan(0) ||
-    !poolShareBalance?.isGreaterThan(0) ||
-    poolShareAmount.isGreaterThan(poolShareBalance);
+  const [buttonText, buttonHandler, buttonDisabled] = showApprovalButton
+    ? ["Approve", handleApprove, false]
+    : [
+        "Remove Liquidity",
+        handleRemovingLiquidity,
+        poolShareAmount.isZero() ||
+          poolShareBalance?.isZero() ||
+          (poolShareBalance && poolShareAmount.isGreaterThan(poolShareBalance)),
+      ];
 
   return (
     <TabPanel sx={{ pt: 4 }}>

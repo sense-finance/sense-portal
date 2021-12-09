@@ -105,7 +105,9 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
   });
 
   const { data: liquidityCallData } = useSWR(
-    `${pool.address}/add-liquidity/${selectedTokenAmountStr}/${sellClaims}`,
+    selectedTokenAmount.isZero() || allowance?.isZero()
+      ? null
+      : `${pool.address}/add-liquidity/${selectedTokenAmountStr}/${sellClaims}`,
     async () => {
       const [peripheryContract, adapterContract] = await Promise.all([
         getContract("Periphery", true),
@@ -215,11 +217,9 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
           sellClaims ? 0 : 1
         ),
       <NotificationMsg
-        message={`Add liquidity to the pool ${(
-          <SpaceName target={pool.target.name} />
-        )} with ${selectedTokenAmount} of ${selectedToken.name}.`}
+        message={`Add liquidity to the pool z${pool.target.name} - ${pool.target.name} with ${selectedTokenAmount} of ${selectedToken.name}.`}
       />,
-      `Sense was unable to add liquidity to the pool ${pool.id} with ${selectedTokenAmount} of ${selectedToken.name}.`,
+      `Sense was unable to add liquidity to the pool z${pool.target.name} - ${pool.target.name} with ${selectedTokenAmount} of ${selectedToken.name}.`,
       {
         // TODO: Check this revalidation!
         mined: () => mutate(`${selectedToken.name}/series/positions`),
