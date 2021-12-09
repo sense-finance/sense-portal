@@ -298,9 +298,10 @@ async function calculatePurchasePriceZeros(
   const poolId = await space.getPoolId();
   const swapToHash = periphery.interface.getSighash("swapTargetForZeros");
   const swapFromHash = periphery.interface.getSighash("swapZerosForTarget");
-  // ethers seems to encode bytes4 (Swapped.sig) incorrectly by right-aligning
+  // ethers seems to encode Swapped.sig incorrectly by right-aligning
   // the topic instead of left-aligning, which means that it fails to find any
-  // events. This is a stop-gap solution until a fix is implemented in ethers.
+  // events. Encoding it manually works, so this is a stop-gap solution
+  // until a fix is implemented in ethers.
   const buysEventFilter = periphery.filters.Swapped(
     account.address,
     poolId,
@@ -308,7 +309,7 @@ async function calculatePurchasePriceZeros(
     null,
     null,
     null,
-    swapToHash.padEnd(66, "0")
+    ethers.utils.defaultAbiCoder.encode(["bytes4"], [swapToHash])
   );
   const buys = await periphery.queryFilter(buysEventFilter);
   const sellsEventFilter = periphery.filters.Swapped(
@@ -318,7 +319,7 @@ async function calculatePurchasePriceZeros(
     null,
     null,
     null,
-    swapFromHash.padEnd(66, "0")
+    ethers.utils.defaultAbiCoder.encode(["bytes4"], [swapFromHash])
   );
   const sells = await periphery.queryFilter(sellsEventFilter);
   const amountsIn = buys
@@ -355,7 +356,7 @@ async function calculatePurchasePriceClaims(
     null,
     null,
     null,
-    swapToHash.padEnd(66, "0")
+    ethers.utils.defaultAbiCoder.encode(["bytes4"], [swapToHash])
   );
   const buys = await periphery.queryFilter(buysEventFilter);
   const amountsInUnderlying = buys
@@ -377,7 +378,7 @@ async function calculatePurchasePriceClaims(
     null,
     null,
     null,
-    swapFromHash.padEnd(66, "0")
+    ethers.utils.defaultAbiCoder.encode(["bytes4"], [swapFromHash])
   );
   const sells = await periphery.queryFilter(sellsEventFilter);
   const amountsOut = sells
