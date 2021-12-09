@@ -12,7 +12,7 @@ import InfoBox from "@/components/InfoBox";
 import Input from "@/components/Input";
 import Icon from "@/components/Icon";
 import Button from "@/components/Button";
-import { UserStat, PoolStat, SpaceName } from "@/components/pool/Shared";
+import { UserStat, PoolStat } from "@/components/pool/Shared";
 import NotificationMsg from "@/components/NotificationMsg";
 import { useAllowance, useBalance, useBigNumberInput } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
@@ -89,9 +89,9 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
   const { allowance } = useAllowance(selectedToken.address, userAccount);
 
   const {
-    balance: poolShareBalance,
-    decimals: poolShareDecimals,
-    totalSupply: poolShareTotalSupply,
+    balance: lpShareBalance,
+    decimals: lpShareDecimals,
+    totalSupply: lpShareTotalSupply,
   } = useBalance(pool.address, userAccount);
 
   const { data: issuanceFee } = useSWR(`${pool.target.name}/issuanceFee`, async () => {
@@ -129,7 +129,7 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
         })
       );
 
-      const [targetAmount, issuedClaimsAmount, poolShareAmount] = await addLiquidity(
+      const [targetAmount, issuedClaimsAmount, lpShareAmount] = await addLiquidity(
         pool.series.adapter,
         pool.series.maturity.unix(),
         bnToEthers(selectedTokenAmount, selectedTokenDecimals),
@@ -140,7 +140,7 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
         ethersToBn(targetAmount, selectedTokenDecimals?.toNumber())
       );
       const bnIssuedClaimsAmount = ethersToBn(issuedClaimsAmount, claimDecimals?.toNumber());
-      const bnPoolSharesAmount = ethersToBn(poolShareAmount, poolShareDecimals?.toNumber());
+      const bnLPSharesAmount = ethersToBn(lpShareAmount, lpShareDecimals?.toNumber());
 
       const scale = await adapterContract.callStatic.scale();
       const underlyingAmount = selectedTokenBalance?.minus(ethersToBn(targetAmount).times(ethersToBn(scale)));
@@ -151,7 +151,7 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
           underlyingAmount: underlyingAmount?.toString(),
           targetAmount: bnTargetAmount?.toString(),
           issuedClaimsAmount: bnIssuedClaimsAmount.toString(),
-          poolShareAmount: bnPoolSharesAmount.toString(),
+          lpShareAmount: bnLPSharesAmount.toString(),
           balance: selectedTokenBalance?.toString(),
         })
       );
@@ -160,11 +160,11 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
         underlyingAmount,
         targetAmount: bnTargetAmount,
         issuedClaimsAmount: bnIssuedClaimsAmount,
-        poolShareAmount: bnPoolSharesAmount,
+        lpShareAmount: bnLPSharesAmount,
       };
     }
   );
-  const { targetAmount, underlyingAmount, issuedClaimsAmount, poolShareAmount } = liquidityCallData || {};
+  const { targetAmount, underlyingAmount, issuedClaimsAmount, lpShareAmount } = liquidityCallData || {};
 
   const handleMaxClick = () => setSelectedTokenAmount(selectedTokenBalance);
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => setSellClaims(e.target.checked);
@@ -230,17 +230,15 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
   };
 
   const currentRelativeShare =
-    poolShareBalance && poolShareTotalSupply
-      ? poolShareBalance.div(poolShareTotalSupply).times(100)
+    lpShareBalance && lpShareTotalSupply
+      ? lpShareBalance.div(lpShareTotalSupply).times(100)
       : new BigNumber(0);
 
   const relativeShareDelta =
-    poolShareAmount && poolShareTotalSupply
-      ? poolShareAmount.div(poolShareTotalSupply).times(100)
-      : new BigNumber(0);
+    lpShareAmount && lpShareTotalSupply ? lpShareAmount.div(lpShareTotalSupply).times(100) : new BigNumber(0);
 
   const newRelativeShare = currentRelativeShare.plus(relativeShareDelta);
-  const newPoolShareBalance = poolShareBalance?.plus(poolShareAmount ?? new BigNumber(0));
+  const newLPShareBalance = lpShareBalance?.plus(lpShareAmount ?? new BigNumber(0));
   const newClaimBalance = claimBalance?.plus(issuedClaimsAmount ?? new BigNumber(0));
   const newSelectedTokenAmount = selectedTokenIdx === 0 ? targetAmount : underlyingAmount;
 
@@ -343,8 +341,8 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
           />
 
           <Grid columns={2} sx={{ pt: 3, columnGap: 7, rowGap: 3 }}>
-            <UserStat title="Current LP Share Balance" value={poolShareBalance?.toFixed(6) ?? <Skeleton />} />
-            <UserStat title="New LP Share Balance" value={newPoolShareBalance?.toFixed(6) ?? <Skeleton />} />
+            <UserStat title="Current LP Share Balance" value={lpShareBalance?.toFixed(6) ?? <Skeleton />} />
+            <UserStat title="New LP Share Balance" value={newLPShareBalance?.toFixed(6) ?? <Skeleton />} />
             <UserStat title="Current Relative Share" value={`${currentRelativeShare.toFixed(6)}%`} />
             <UserStat title="New Relative Share" value={`${newRelativeShare.toFixed(6)}%`} />
 

@@ -10,7 +10,7 @@ import { ethers } from "ethers";
 import InfoBox from "@/components/InfoBox";
 import Input from "@/components/Input";
 import Button from "@/components/Button";
-import { UserStat, PoolStat, SpaceName } from "@/components/pool/Shared";
+import { UserStat, PoolStat } from "@/components/pool/Shared";
 import NotificationMsg from "@/components/NotificationMsg";
 import { useAllowance, useBalance, useBigNumberInput } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
@@ -59,8 +59,9 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
 
   const userAccount = useAccountsStore((state) => state.currentAccount);
-  const [poolShareAmount, poolShareAmountStr, handlePoolShareAmountShare, setPoolShareAmount] =
-    useBigNumberInput(new BigNumber(0));
+  const [lpShareAmount, lpShareAmountStr, handleLPShareAmountShare, setLPShareAmount] = useBigNumberInput(
+    new BigNumber(0)
+  );
 
   const { allowance } = useAllowance(pool.address, userAccount);
 
@@ -72,9 +73,9 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
   );
 
   const {
-    balance: poolShareBalance,
-    decimals: poolShareDecimals,
-    totalSupply: poolShareTotalSupply,
+    balance: lpShareBalance,
+    decimals: lpShareDecimals,
+    totalSupply: lpShareTotalSupply,
   } = useBalance(pool.address, userAccount);
 
   const { data: issuanceFee } = useSWR(`${pool.target.name}/issuanceFee`, async () => {
@@ -88,9 +89,9 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
   });
 
   const { data: liquidityCallData } = useSWR(
-    poolShareAmount.isZero() || poolShareBalance?.isZero() || allowance?.isZero()
+    lpShareAmount.isZero() || lpShareBalance?.isZero() || allowance?.isZero()
       ? null
-      : `${pool.address}/remove-liquidity/${poolShareAmountStr}/${liquidityToTarget}`,
+      : `${pool.address}/remove-liquidity/${lpShareAmountStr}/${liquidityToTarget}`,
     async () => {
       const peripheryContract = await getContract("Periphery", true);
       const removeLiquidity = liquidityToTarget
@@ -102,7 +103,7 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
         JSON.stringify({
           adapter: pool.series.adapter,
           maturity: pool.series.maturity.unix(),
-          amount: bnToEthers(poolShareAmount, poolShareDecimals).toString(),
+          amount: bnToEthers(lpShareAmount, lpShareDecimals).toString(),
           minAmountsOut: [0, 0],
           minAccepted: 0,
         })
@@ -111,7 +112,7 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
       const targetOrUnderlyingFromSpace = await removeLiquidity(
         pool.series.adapter,
         pool.series.maturity.unix(),
-        bnToEthers(poolShareAmount, poolShareDecimals).toString(),
+        bnToEthers(lpShareAmount, lpShareDecimals).toString(),
         // Since we are using this to know the amount we're getting, this are dummy values.
         // More info here:
         // https://github.com/balancer-labs/docs-developers/blob/main/resources/joins-and-exits/pool-exits.md#minamountsout
@@ -144,7 +145,7 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
   );
   const { targetAmount, underlyingAmount } = liquidityCallData || {};
 
-  const handleMaxClick = () => setPoolShareAmount(poolShareBalance);
+  const handleMaxClick = () => setLPShareAmount(lpShareBalance);
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) =>
     setLiquidityToTarget(e.target.checked);
 
@@ -178,7 +179,7 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
       JSON.stringify({
         adapter: pool.series.adapter,
         maturity: pool.series.maturity.unix(),
-        amount: bnToEthers(poolShareAmount, poolShareDecimals).toString(),
+        amount: bnToEthers(lpShareAmount, lpShareDecimals).toString(),
       })
     );
 
@@ -192,7 +193,7 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
         removeLiquidity(
           pool.series.adapter,
           pool.series.maturity.unix(),
-          bnToEthers(poolShareAmount, poolShareDecimals).toString()
+          bnToEthers(lpShareAmount, lpShareDecimals).toString()
         ),
       <NotificationMsg
         message={`Remove liquidity from the pool z${pool.target.name} - ${pool.target.name}.`}
@@ -208,17 +209,17 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
   };
 
   const currentRelativeShare =
-    poolShareBalance && poolShareTotalSupply
-      ? poolShareBalance.div(poolShareTotalSupply).times(100)
+    lpShareBalance && lpShareTotalSupply
+      ? lpShareBalance.div(lpShareTotalSupply).times(100)
       : new BigNumber(0);
 
   const relativeShareDelta =
-    poolShareAmount && poolShareTotalSupply && allowance?.gt(0)
-      ? poolShareAmount.div(poolShareTotalSupply).times(-100)
+    lpShareAmount && lpShareTotalSupply && allowance?.gt(0)
+      ? lpShareAmount.div(lpShareTotalSupply).times(-100)
       : new BigNumber(0);
 
   const newRelativeShare = currentRelativeShare.plus(relativeShareDelta);
-  const newPoolShareBalance = poolShareBalance?.minus(poolShareAmount ?? new BigNumber(0));
+  const newLPShareBalance = lpShareBalance?.minus(lpShareAmount ?? new BigNumber(0));
   const newTargetBalance = targetBalance?.plus(targetAmount ?? new BigNumber(0));
   const newUnderlyingBalance = underlyingBalance?.plus(underlyingAmount ?? new BigNumber(0));
 
@@ -231,9 +232,9 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
     : [
         "Remove Liquidity",
         handleRemovingLiquidity,
-        poolShareAmount.isZero() ||
-          poolShareBalance?.isZero() ||
-          (poolShareBalance && poolShareAmount.isGreaterThan(poolShareBalance)),
+        lpShareAmount.isZero() ||
+          lpShareBalance?.isZero() ||
+          (lpShareBalance && lpShareAmount.isGreaterThan(lpShareBalance)),
       ];
 
   return (
@@ -272,9 +273,9 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
             labelRight="LP Shares"
             disabled={isPending && showApprovalButton}
             after={
-              poolShareBalance ? (
+              lpShareBalance ? (
                 <div>
-                  Balance: {poolShareBalance.toFixed(3)}{" "}
+                  Balance: {lpShareBalance.toFixed(3)}{" "}
                   <Button variant="link" onClick={handleMaxClick}>
                     MAX
                   </Button>
@@ -283,13 +284,13 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
                 "Connect your wallet."
               )
             }
-            value={poolShareAmountStr}
-            onChange={handlePoolShareAmountShare}
+            value={lpShareAmountStr}
+            onChange={handleLPShareAmountShare}
           />
 
           <Grid columns={2} sx={{ pt: 3, columnGap: 7, rowGap: 3 }}>
-            <UserStat title="Current LP Share Balance" value={poolShareBalance?.toFixed(6) ?? <Skeleton />} />
-            <UserStat title="New LP Share Balance" value={newPoolShareBalance?.toFixed(6) ?? <Skeleton />} />
+            <UserStat title="Current LP Share Balance" value={lpShareBalance?.toFixed(6) ?? <Skeleton />} />
+            <UserStat title="New LP Share Balance" value={newLPShareBalance?.toFixed(6) ?? <Skeleton />} />
             <UserStat title="Current Relative Share" value={`${currentRelativeShare.toFixed(6)}%`} />
             <UserStat title="New Relative Share" value={`${newRelativeShare.toFixed(6)}%`} />
 
