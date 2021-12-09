@@ -193,7 +193,9 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
         removeLiquidity(
           pool.series.adapter,
           pool.series.maturity.unix(),
-          bnToEthers(lpShareAmount, lpShareDecimals).toString()
+          bnToEthers(lpShareAmount, lpShareDecimals).toString(),
+          [0, 0],
+          0
         ),
       <NotificationMsg
         message={`Remove liquidity from the pool z${pool.target.name} - ${pool.target.name}.`}
