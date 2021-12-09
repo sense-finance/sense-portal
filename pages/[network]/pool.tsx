@@ -10,6 +10,7 @@ import { Stack } from "raam";
 
 import { usePools } from "@/lib/hooks/chainQueries";
 import { fadeIn } from "@/lib/animation/keyframes";
+import { bigNumberKFormat } from "@/lib/utils";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
 import Tooltip from "@/components/Tooltip";
@@ -71,7 +72,7 @@ export default function Pool(): JSX.Element {
         Header: "TVL",
         accessor: "tvl",
         Cell: ({ value }) => {
-          return value ? <Text sx={{ fontWeight: "bold" }}>${value.div(1000).toFormat(1)}K</Text> : null;
+          return value ? <Text sx={{ fontWeight: "bold" }}>${bigNumberKFormat(value)}</Text> : null;
         },
         sortType: sortTvl,
       },
