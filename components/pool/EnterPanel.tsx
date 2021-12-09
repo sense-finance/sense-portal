@@ -89,7 +89,7 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
   const { allowance } = useAllowance(selectedToken.address, userAccount);
 
   const { balance: lpShareBalance, decimals: lpShareDecimals } = useBalance(pool.address, userAccount);
-  const { totalSupply: lpShareTotalSupply } = useTotalSupply(selectedToken.address);
+  const { totalSupply: lpShareTotalSupply } = useTotalSupply(pool.address);
 
   const { data: issuanceFee } = useSWR(`${pool.target.name}/issuanceFee`, async () => {
     const [adapter, target] = await Promise.all([
