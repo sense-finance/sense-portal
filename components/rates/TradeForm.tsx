@@ -18,11 +18,11 @@ import { getNetwork } from "@/lib/network";
 import {
   useZeroPrice,
   useClaimPrice,
-  useActiveSeries,
+  useSeries,
   SwapDirection,
+  useBigNumberInput,
   useBalanceByName,
   useAllowanceByName,
-  useBigNumberInput,
 } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { SENSE_FIXED_PRECISION } from "@/lib/constants";
@@ -131,7 +131,7 @@ type TradeFormProps = {
 export default function TradeForm({ target, maturity, type, ...props }: TradeFormProps): JSX.Element {
   const [isPurchasePending, toggleIsPurchasePending] = useReducer((prevPending) => !prevPending, false);
   const [isApprovalPending, toggleIsApprovalPending] = useReducer((prevPending) => !prevPending, false);
-  const { activeSeries } = useActiveSeries(target);
+  const { activeSeries } = useSeries({ onlyActive: true, target });
   const [selectedSeriesIndex, setSelectedSeriesIndex] = useState(0);
   const [tradeType, setTradeType] = useState<TradeType>(type);
 

@@ -80,7 +80,7 @@ export async function getPools(series: SeriesInitialized[]): Promise<Pool[]> {
 }
 
 export async function getSenseSupportedTargets(): Promise<Set<string>> {
-  const series = await getSeries();
+  const series = await getSeries({ onlyActive: true });
   const names = await Promise.all(
     series.map((s) => getContractByAddressAndAbi(s.target, "Token").then((t) => t.name()))
   );
@@ -217,18 +217,33 @@ export async function getClaimsPerTarget(series: SeriesInitialized): Promise<Big
 }
 
 // Function to get the initialized series from the `Divider` contract.
+// @param onlyActive - whether or not to only fetch series that have not yet matured.
 // @param target -  the name of the target token, or leave empty for all series
 //
 // @returns Promise<SeriesInitialized[]> - the initialized series
-export async function getSeries(target?: string): Promise<SeriesInitialized[]> {
+export async function getSeries({
+  onlyActive,
+  target,
+}: {
+  onlyActive: boolean;
+  target?: string;
+}): Promise<SeriesInitialized[]> {
   const divider = await getContract("Divider");
   const address = target ? await findAddress(target, getNetwork()) : null;
   const eventFilter = divider.filters.SeriesInitialized(null, null, null, null, null, address);
   const series = await divider.queryFilter(eventFilter);
-  return series.map((s) => {
+  return series.reduce<SeriesInitialized[]>((acc, s) => {
     const d = s.decode?.(s.data, s.topics);
-    return { ...d, maturity: dayjs.unix(d.maturity.toNumber()) };
-  });
+    const maturity = dayjs.unix(d.maturity.toNumber());
+    const now = dayjs();
+    if (onlyActive && maturity.isBefore(now)) {
+      return acc;
+    } else {
+      const series = { ...d, maturity };
+      acc.push(series);
+      return acc;
+    }
+  }, []);
 }
 
 function getAnnualDiscountRate(fv: number, pv: number, t: number): number {
