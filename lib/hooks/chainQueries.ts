@@ -44,7 +44,12 @@ export function useBalanceByName(tokenName?: string, user?: Account): BalanceRes
     async () => {
       if (!tokenName) return [new BigNumber(0), new BigNumber(0), new BigNumber(0)] as BalanceTuple;
       const tokenAddress = await findAddress(tokenName, getNetwork());
-      return chainApi.getBalance(tokenAddress, user?.address);
+
+      const [[balance, decimals], totalSupply] = await Promise.all([
+        chainApi.getBalance(tokenAddress, user?.address),
+        chainApi.getTotalSupply(tokenAddress),
+      ]);
+      return [balance, decimals, totalSupply] as BalanceTuple;
     }
   );
 
@@ -64,7 +69,13 @@ export function useBalanceByName(tokenName?: string, user?: Account): BalanceRes
 export function useBalance(tokenAddress: string, user?: Account): BalanceResponse {
   const response = useSWR<BalanceTuple>(
     user && tokenAddress ? `${user}/balance/${tokenAddress}` : null,
-    async () => chainApi.getBalance(tokenAddress, user?.address)
+    async () => {
+      const [[balance, decimals], totalSupply] = await Promise.all([
+        chainApi.getBalance(tokenAddress, user?.address),
+        chainApi.getTotalSupply(tokenAddress),
+      ]);
+      return [balance, decimals, totalSupply] as BalanceTuple;
+    }
   );
 
   if (response.error) log.error(response.error);

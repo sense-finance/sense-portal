@@ -104,25 +104,23 @@ export async function getWalletBalance(
   }, {});
 }
 
-export async function getBalance(
-  tokenAddress: string,
-  user?: string
-): Promise<[BigNumber, BigNumber, BigNumber]> {
+export async function getTotalSupply(tokenAddress: string): Promise<BigNumber> {
   const contract = await getContractByAddressAndAbi(tokenAddress, "Token");
-  const [balance, decimals, totalSupply] = await Promise.all([
-    contract.balanceOf(user),
-    contract.decimals(),
-    contract.totalSupply(),
-  ]);
+  const [decimals, totalSupply] = await Promise.all([contract.decimals(), contract.totalSupply()]);
+
+  const bnTotalSupply = ethersToBn(totalSupply);
+  const bnDec = ethersToBn(decimals ?? FALLBACK_DECIMALS);
+
+  return bnTotalSupply.div(new BigNumber(10).pow(bnDec));
+}
+
+export async function getBalance(tokenAddress: string, user?: string): Promise<[BigNumber, BigNumber]> {
+  const contract = await getContractByAddressAndAbi(tokenAddress, "Token");
+  const [balance, decimals] = await Promise.all([contract.balanceOf(user), contract.decimals()]);
   const bnBalance = ethersToBn(balance);
   const bnDec = ethersToBn(decimals ?? FALLBACK_DECIMALS);
-  const bnTotalSupply = ethersToBn(totalSupply);
 
-  return [
-    bnBalance.div(new BigNumber(10).pow(bnDec)),
-    bnDec,
-    bnTotalSupply.div(new BigNumber(10).pow(bnDec)),
-  ];
+  return [bnBalance.div(new BigNumber(10).pow(bnDec)), bnDec];
 }
 
 export async function getAllowance(
