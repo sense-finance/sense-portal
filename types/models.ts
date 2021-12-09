@@ -40,19 +40,26 @@ export interface FixedTermToken extends Token {
   target: string;
   underlying: string;
   maturity: dayjs.Dayjs;
-  balanceInUnderlying: BigNumber;
   series: SeriesInitialized;
   apy?: number;
   totalPricePurchasedInUnderlying: BigNumber;
-  totalSellPriceInUnderlying: BigNumber;
 }
 
 export interface Zero extends FixedTermToken {
   kind: "zero";
+  balanceInUnderlying: BigNumber;
+  totalSellPriceInUnderlying: BigNumber;
 }
 
 export interface Claim extends FixedTermToken {
   kind: "claim";
+  balanceInUnderlying: BigNumber;
+  totalSellPriceInUnderlying: BigNumber;
+}
+
+export interface LPShare extends FixedTermToken {
+  kind: "lpshare";
+  totalSellPriceInUnderlying: BigNumber | undefined;
 }
 
 export type Position = Zero | Claim;

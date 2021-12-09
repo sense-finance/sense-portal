@@ -4,10 +4,10 @@ import invariant from "tiny-invariant";
 
 import { dayjs } from "@/lib/dayjs";
 import { getContract, getContractByAddressAndAbi, findAddress } from "@/lib/contracts";
-import { SeriesInitialized, Position, Account, Pool, Claim } from "@/types/models";
+import { SeriesInitialized, Position, Account, Pool, Zero, Claim, LPShare } from "@/types/models";
 import { getNetwork } from "@/lib/network";
 import { FALLBACK_DECIMALS, ONE_YEAR_SECONDS, SENSE_FIXED_PRECISION } from "@/lib/constants";
-import { ethersToBn } from "@/lib/bignumber";
+import { ethersToBn, bnToEthers } from "@/lib/bignumber";
 
 export async function getPools(series: SeriesInitialized[]): Promise<Pool[]> {
   const [vault, spaceFactory] = await Promise.all([getContract("Vault"), getContract("SpaceFactory")]);
@@ -22,12 +22,10 @@ export async function getPools(series: SeriesInitialized[]): Promise<Pool[]> {
   const pools = await Promise.all(
     poolContracts.map(async (pool, i) => {
       const s = series[i];
-
       const [id, adapter] = await Promise.all([
         pool.getPoolId(),
         getContractByAddressAndAbi(s.adapter, "BaseAdapter"),
       ]);
-
       const tokenBalances = await vault.getPoolTokens(id);
       const zIndex = tokenBalances.tokens.findIndex((t: string) => t.toLowerCase() === s.zero.toLowerCase());
       invariant(zIndex !== -1, "Could not find token that matches zero in pool");
@@ -460,4 +458,92 @@ export async function getPositions(account: Account, series: SeriesInitialized):
   }
 
   return positions;
+}
+
+export async function getPoolPosition(
+  account: Account,
+  series: SeriesInitialized
+): Promise<LPShare | undefined> {
+  const [spaceFactory, periphery, vault, target, adapter] = await Promise.all([
+    getContract("SpaceFactory"),
+    getContract("Periphery"),
+    getContract("Vault"),
+    getContractByAddressAndAbi(series.target, "Token"),
+    getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
+  ]);
+  const [tDecimals, issuanceFee, pool, tName, uAddr, _currScale] = await Promise.all([
+    target.decimals(),
+    ethersToBn(await adapter.getIssuanceFee(), SENSE_FIXED_PRECISION),
+    spaceFactory
+      .pools(series.adapter, series.maturity.unix())
+      .then((addr: string) => getContractByAddressAndAbi(addr, "IBasePool")),
+    target.name(),
+    adapter.underlying(),
+    adapter.callStatic.scale(),
+  ]);
+  const currScale = ethersToBn(_currScale, SENSE_FIXED_PRECISION);
+  const [lpBalance, lpDecimals] = await getBalance(pool.address, account.address);
+  if (lpBalance.lte(0)) return undefined;
+
+  const uName = await getContractByAddressAndAbi(uAddr, "Token").then((t) => t.name());
+  const poolId = await pool.getPoolId();
+  const allChanges = await vault.queryFilter(
+    vault.filters.PoolBalanceChanged(poolId, periphery.address, null, null, null)
+  );
+  // TODO: find a scalable solution: this is likely not scalable as the
+  // number of users increases
+  const indicesFromUser = await Promise.all(
+    allChanges.map((c, i) => c.getTransaction().then((tx) => (tx.from === account.address ? i : undefined)))
+  );
+  const userChanges = allChanges.filter((c, i) => indicesFromUser.includes(i));
+  const scales = await Promise.all(
+    allChanges.map((c) =>
+      adapter.callStatic.scale({ blockTag: c.blockNumber }).then((s) => ethersToBn(s, SENSE_FIXED_PRECISION))
+    )
+  );
+  const totalPricePurchasedInUnderlying = userChanges.reduce((acc, c, i) => {
+    if (!c.args) return acc;
+    const targetIndex = c.args.tokens.findIndex((t) => t === series.target);
+    const targetDelta = ethersToBn(c.args.deltas[targetIndex], tDecimals);
+    const zeroDelta = ethersToBn(c.args.deltas[1 - targetIndex], tDecimals);
+    // We can calculate the number of target t used to issue zeros z, as follows:
+    // z = (t - (fee * t)) * scale
+    // z / scale = (1 - fee) * t
+    // t = z / scale * (1 / (1 - fee))
+    const zerosToTarget = zeroDelta
+      .div(scales[i])
+      .times(new BigNumber(1).div(new BigNumber(1).minus(issuanceFee)));
+    return acc.plus(targetDelta.plus(zerosToTarget).times(scales[i]));
+  }, new BigNumber(0));
+
+  let totalSellPriceInUnderlying;
+  try {
+    const sellPrice = await periphery.callStatic.removeLiquidityToUnderlying(
+      series.adapter,
+      series.maturity.unix(),
+      bnToEthers(lpBalance, lpDecimals),
+      [0, 0],
+      0
+    );
+    totalSellPriceInUnderlying = ethersToBn(sellPrice, lpDecimals.toNumber()).times(currScale);
+  } catch (e) {
+    // do nothing - this is expected if they don't have approval
+  }
+
+  return {
+    kind: "lpshare",
+    maturity: series.maturity,
+    series: series,
+    address: pool.address,
+    underlying: uName,
+    target: tName,
+    balance: lpBalance,
+    totalPricePurchasedInUnderlying,
+    totalSellPriceInUnderlying,
+  };
+}
+
+export async function getPoolPositions(account: Account, series: SeriesInitialized[]): Promise<LPShare[]> {
+  const positions = await Promise.all(series.map((s) => getPoolPosition(account, s)));
+  return positions.filter((p) => !!p) as LPShare[];
 }

@@ -8,11 +8,13 @@ import TokenIcon from "@/components/TokenIcon";
 import ZeroDialog from "@/components/portfolio/ZeroDialog";
 import SellClaimDialog from "@/components/portfolio/SellClaimDialog";
 import CollectClaimDialog from "@/components/portfolio/CollectClaimDialog";
-import { Zero, Claim, Position } from "@/types/models";
+import { Zero, Claim, LPShare } from "@/types/models";
 import { dayjs } from "@/lib/dayjs";
 import { getNetwork } from "@/lib/network";
 import { getTargetUnderlying, getTickerMetadata, timeTil, doNothing } from "@/lib/utils";
 import { useAccruedYield } from "@/lib/hooks";
+
+const menuItemStyles = { variant: "popover.item.primary" };
 
 interface PositionCardLayoutProps {
   title: string;
@@ -22,19 +24,21 @@ interface PositionCardLayoutProps {
 }
 
 interface PositionCardProps {
-  position: Position;
-  showBuy?: boolean;
   sx?: ThemeUIStyleObject;
 }
 
-interface ZeroCardProps {
+interface ZeroCardProps extends PositionCardProps {
   showBuy?: boolean;
   zero: Zero;
 }
 
-interface ClaimCardProps {
+interface ClaimCardProps extends PositionCardProps {
   showBuy?: boolean;
   claim: Claim;
+}
+
+interface PoolPositionCardProps extends PositionCardProps {
+  position: LPShare;
 }
 
 const cardSectionStyle: ThemeUIStyleObject = {
@@ -134,7 +138,7 @@ function PositionCardLayout({
                 my: 0,
               }}
             >
-              {target} <span sx={{ textTransform: "capitalize" }}>{assetType}s</span>
+              {title}
             </h2>
           </Link>
         </Flex>
@@ -171,8 +175,6 @@ function ManageDropdown({ children }): JSX.Element {
     </Menu>
   );
 }
-
-const menuItemStyles = { variant: "popover.item.primary" };
 
 export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<ZeroCardProps>): JSX.Element {
   const now = dayjs();
@@ -389,10 +391,53 @@ export function ClaimCard({
   );
 }
 
-export function PositionCard({ position, ...props }: PositionCardProps): JSX.Element {
-  return position.kind === "zero" ? (
-    <ZeroCard zero={position} {...props} />
-  ) : (
-    <ClaimCard claim={position} {...props} />
+export function PoolPositionCard({
+  position,
+  ...props
+}: PropsWithChildren<PoolPositionCardProps>): JSX.Element {
+  const avgProfitLoss =
+    position.totalSellPriceInUnderlying &&
+    position.totalSellPriceInUnderlying.div(position.totalPricePurchasedInUnderlying).minus(1).times(100);
+  return (
+    <PositionCardLayout
+      target={position.target}
+      assetType="claim"
+      title={`${position.target} Space LP Shares`}
+      maturity={position.maturity}
+      {...props}
+    >
+      <Grid columns="auto auto" sx={{ mt: 3, pt: 3, borderTop: "0.1rem solid", borderColor: "muted" }}>
+        <CardData title="Maturity" value={position.maturity.format("MMM Do YYYY")} />
+        <CardData title="Balance" value={position.balance.toFormat(3)} />
+        <CardData
+          title="Cost Basis"
+          value={`${position.totalPricePurchasedInUnderlying.toFormat(3)} ${position.underlying}`}
+        />
+      </Grid>
+
+      <Box sx={cardSectionStyle}>
+        {position.totalSellPriceInUnderlying && (
+          <HighlightData
+            title="Exit Now"
+            body={`${position.totalSellPriceInUnderlying.toFormat(3)} ${position.underlying}`}
+            info={
+              <>
+                Avg Profit / Loss: <Text sx={{ color: "text", pl: 1 }}>{avgProfitLoss?.toFormat(3)}%</Text>
+              </>
+            }
+          />
+        )}
+
+        <HighlightData
+          title="Exit Later (Guarenteed)"
+          body="Same as Cost Basis"
+          info={
+            <>
+              Avg Profit / Loss: <Text sx={{ color: "text", pl: 1 }}>{avgProfitLoss?.toFormat(3)}%</Text>
+            </>
+          }
+        />
+      </Box>
+    </PositionCardLayout>
   );
 }
