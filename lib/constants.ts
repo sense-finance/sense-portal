@@ -9,6 +9,7 @@ export enum SupportedNetworks {
   ETH_LOCALHOST = "eth-localhost",
   ETH_OBSIDIAN = "eth-obsidian",
   ETH_OPAL = "eth-opal",
+  ETH_HELENITE = "eth-helenite",
 }
 
 export enum ColorModes {

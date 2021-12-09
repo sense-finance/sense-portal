@@ -6,7 +6,6 @@ import { ThemeProvider, Flex } from "theme-ui";
 import { Web3ReactProvider } from "@web3-react/core";
 import { Global } from "@emotion/react";
 import Head from "next/head";
-import { Toaster } from "react-hot-toast";
 
 import "@reach/combobox/styles.css";
 import "@reach/listbox/styles.css";
@@ -16,7 +15,7 @@ import "@reach/tabs/styles.css";
 import "../public/fonts/fonts.css";
 import theme from "../lib/theme";
 import ConnectWallet from "@/components/ConnectWallet";
-import NotificationsManager from "../components/NotificationsManager";
+import NotificationsManager from "@/components/NotificationsManager";
 
 if (typeof window !== "undefined") {
   FullStory.init({ orgId: "154XK9" });
