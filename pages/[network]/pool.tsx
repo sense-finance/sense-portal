@@ -77,9 +77,9 @@ export default function Pool(): JSX.Element {
       },
       {
         Header: "Maturity",
-        accessor: "series",
+        accessor: "series.maturity",
         Cell: ({ value }) => {
-          return <Text sx={{ fontWeight: "bold" }}>{value.maturity.format("MMM Do, YYYY")}</Text>;
+          return <Text sx={{ fontWeight: "bold" }}>{value.format("MMM Do, YYYY")}</Text>;
         },
         sortType: sortMaturity,
       },
