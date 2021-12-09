@@ -91,7 +91,7 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
       ? null
       : `${pool.address}/remove-liquidity/${lpShareAmountStr}/${liquidityToTarget}`,
     async () => {
-      const peripheryContract = await getContract("Periphery", false);
+      const peripheryContract = await getContract("Periphery");
       const removeLiquidity = liquidityToTarget
         ? peripheryContract.callStatic.removeLiquidityToTarget
         : peripheryContract.callStatic.removeLiquidityToUnderlying;
