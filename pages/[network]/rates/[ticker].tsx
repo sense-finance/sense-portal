@@ -273,8 +273,6 @@ export default function Asset(): JSX.Element | null {
           )}
         </Flex>
 
-        <ProtocolStatsSection rate={latestRate} />
-
         {isSupported && (
           <Flex sx={{ flexDirection: "column" }}>
             <Box>
@@ -350,6 +348,8 @@ export default function Asset(): JSX.Element | null {
             </Box>
           </Flex>
         )}
+
+        <ProtocolStatsSection rate={latestRate} />
       </Box>
     </PrimaryLayout>
   );
