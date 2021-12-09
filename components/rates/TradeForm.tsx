@@ -205,6 +205,11 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     direction: SwapDirection.FromTarget,
   });
 
+  const { price: targetPerZero } = useZeroPrice({
+    series: selectedSeries,
+    direction: SwapDirection.ToTarget,
+  });
+
   const { data: claimsIssuedPerTarget } = useSWR<BigNumber>(
     selectedSeries
       ? `/series/${selectedSeries?.adapter}/${selectedSeries?.maturity}/claimsIssuedPerTarget`
@@ -226,7 +231,6 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     }
   );
 
-  const targetPerZero = zeroPrice && new BigNumber(1).div(zeroPrice);
   const price = wantsClaims ? claimPrice : zeroPrice;
   const yieldTokenAmount = wantsClaims
     ? claimsIssuedPerTarget?.times(targetAmount)

@@ -117,10 +117,10 @@ export async function approveAllowance(tokenAddress: string): Promise<any> {
   return token.approve(periphery.address, ethers.constants.MaxUint256);
 }
 
-export async function getClaimPriceInTarget(series: SeriesInitialized): Promise<BigNumber> {
+export async function getClaimPerTarget(series: SeriesInitialized): Promise<BigNumber> {
   const [claimsIssuedPerTarget, targetPerZero] = await Promise.all([
     getClaimsIssuedPerTarget(series),
-    getZeroPriceInTarget(series),
+    getTargetPerZero(series),
   ]);
   // let c := (1 - fee) * scale = claimsIssuedPerTarget
   // 1 target = c claims + c zeros
@@ -134,19 +134,19 @@ export async function getClaimPriceInTarget(series: SeriesInitialized): Promise<
   return claimPerTarget;
 }
 
-export async function getTargetPriceInClaims(series: SeriesInitialized): Promise<BigNumber> {
+export async function getTargetPerClaim(series: SeriesInitialized): Promise<BigNumber> {
   const [targetPerCombine, targetPerZero] = await Promise.all([
     getTargetPerZeroAndClaimCombined(series),
-    getZeroPriceInTarget(series),
+    getTargetPerZero(series),
   ]);
   return targetPerCombine.minus(targetPerZero);
 }
 
-export async function getTargetPriceInZeros(series: SeriesInitialized): Promise<BigNumber> {
-  return getZeroPrice(series, series.zero, series.target);
+export async function getZeroPerTarget(series: SeriesInitialized): Promise<BigNumber> {
+  return getZeroPrice(series, series.target, series.zero);
 }
 
-export async function getZeroPriceInTarget(series: SeriesInitialized): Promise<BigNumber> {
+export async function getTargetPerZero(series: SeriesInitialized): Promise<BigNumber> {
   return getZeroPrice(series, series.zero, series.target);
 }
 
@@ -367,9 +367,7 @@ async function getPosition(
   const [underlyingName, rate] = await Promise.all([underlyingContract.name(), rateResponse.json()]);
   const balance = ethersToBn(_balance, decimals);
   const apy = rate.earn;
-  const targetPerToken = await (kind === "zero"
-    ? getTargetPriceInZeros(series)
-    : getTargetPriceInClaims(series));
+  const targetPerToken = await (kind === "zero" ? getTargetPerZero(series) : getTargetPerClaim(series));
   const totalSellPriceInUnderlying = targetPerToken.times(balance).times(scale);
 
   const totalPurchasePrice = await (kind === "zero"

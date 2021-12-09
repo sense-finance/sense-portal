@@ -102,8 +102,8 @@ export function useZeroPrice({ series, direction }: SpotPriceParams): SpotPriceR
     () => {
       if (!series) return new BigNumber(0);
       return direction === SwapDirection.FromTarget
-        ? chainApi.getTargetPriceInZeros(series)
-        : chainApi.getZeroPriceInTarget(series);
+        ? chainApi.getZeroPerTarget(series)
+        : chainApi.getTargetPerZero(series);
     },
     { refreshInterval: TEN_SECONDS_MS }
   );
@@ -123,8 +123,8 @@ export function useClaimPrice({ series, direction }: SpotPriceParams): SpotPrice
     () => {
       if (!series) return new BigNumber(0);
       return direction === SwapDirection.FromTarget
-        ? chainApi.getTargetPriceInClaims(series)
-        : chainApi.getClaimPriceInTarget(series);
+        ? chainApi.getClaimPerTarget(series)
+        : chainApi.getTargetPerClaim(series);
     },
     { refreshInterval: TEN_SECONDS_MS }
   );
