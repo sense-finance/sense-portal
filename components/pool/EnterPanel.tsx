@@ -119,7 +119,7 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
           ? peripheryContract.callStatic.addLiquidityFromTarget
           : peripheryContract.callStatic.addLiquidityFromUnderlying;
 
-      log.error(
+      log.debug(
         "Calling `Periphery.addLiquidity*` with:",
         JSON.stringify({
           adapter: pool.series.adapter,
