@@ -13,14 +13,14 @@ import {
   // useColorMode,
   // useThemeUI,
   Divider,
-  Link as ExternalLink,
 } from "theme-ui";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 
 // import Search from './Search';
-import Icon from "./Icon";
-import AccountSelect from "./header/AccountSelect";
-import { SupportedNetworks } from "../lib/constants";
+import Icon from "@/components/Icon";
+import AccountSelect from "@/components/header/AccountSelect";
+import { SupportedNetworks } from "@/lib/constants";
+import ExternalLink from "@/components/ExternalLink";
 // import { ColorModes, SupportedNetworks } from "../lib/constants";
 
 const linkStyles = {
@@ -118,45 +118,12 @@ export default function Header(props): JSX.Element {
               </Link>
               <ExternalLink
                 href="https://sensefinance.notion.site/Sense-is-Hiring-46803aea92234788b8a4621fa3b46ac2"
-                target="_blank"
-                rel="noreferrer"
-                sx={{
-                  variant: "links.nostyle",
-                  display: "flex",
-                  alignItems: "center",
-                }}
+                sx={{ mr: 2 }}
               >
-                <Text
-                  sx={{
-                    ...linkStyles,
-                    display: "flex",
-                    alignItems: "center",
-                  }}
-                >
-                  We&apos;re hiring
-                  <Icon name="arrowTopRight" size={"0.8rem"} sx={{ opacity: 0.8, mb: 2, ml: 1, mr: 2 }} />
-                </Text>
+                We&apos;re hiring
               </ExternalLink>
-              <ExternalLink
-                href="https://docs.sense.finance/rates-api/"
-                target="_blank"
-                rel="noreferrer"
-                sx={{
-                  variant: "links.nostyle",
-                  display: "flex",
-                  alignItems: "center",
-                }}
-              >
-                <Text
-                  sx={{
-                    ...linkStyles,
-                    display: "flex",
-                    alignItems: "center",
-                  }}
-                >
-                  API Docs
-                  <Icon name="arrowTopRight" size={"0.8rem"} sx={{ opacity: 0.8, mb: 2, ml: 1, mr: 2 }} />
-                </Text>
+              <ExternalLink href="https://docs.sense.finance/rates-api/" sx={{ mr: 2 }}>
+                API Docs
               </ExternalLink>
               <AccountSelect />
             </Flex>

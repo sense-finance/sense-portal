@@ -5,12 +5,9 @@ import invariant from "tiny-invariant";
 import { dayjs } from "@/lib/dayjs";
 import { getContract, getContractByAddressAndAbi, findAddress } from "@/lib/contracts";
 import { SeriesInitialized, Position, Account, Pool, Claim } from "@/types/models";
-import { getNetwork, getProvider } from "@/lib/network";
-import { FALLBACK_DECIMALS, SENSE_FIXED_PRECISION } from "@/lib/constants";
+import { getNetwork } from "@/lib/network";
+import { FALLBACK_DECIMALS, ONE_YEAR_SECONDS, SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { ethersToBn } from "@/lib/bignumber";
-
-// FIXME: This is correct if every year were 365 days.
-const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 
 export async function getPools(series: SeriesInitialized[]): Promise<Pool[]> {
   const [vault, spaceFactory] = await Promise.all([getContract("Vault"), getContract("SpaceFactory")]);
@@ -21,24 +18,40 @@ export async function getPools(series: SeriesInitialized[]): Promise<Pool[]> {
         .then((addr: string) => getContractByAddressAndAbi(addr, "IBasePool"))
     )
   );
+
   const pools = await Promise.all(
     poolContracts.map(async (pool, i) => {
-      const id = await pool.getPoolId();
-      const tokenBalances = await vault.getPoolTokens(id);
       const s = series[i];
+
+      const [id, adapter] = await Promise.all([
+        pool.getPoolId(),
+        getContractByAddressAndAbi(s.adapter, "BaseAdapter"),
+      ]);
+
+      const tokenBalances = await vault.getPoolTokens(id);
       const zIndex = tokenBalances.tokens.findIndex((t: string) => t.toLowerCase() === s.zero.toLowerCase());
       invariant(zIndex !== -1, "Could not find token that matches zero in pool");
+
       const tIndex = 1 - zIndex;
-      const target = await getContractByAddressAndAbi(s.target, "Token");
-      const zero = await getContractByAddressAndAbi(s.zero, "Token");
-      const [targetName, targetDecimals, zeroDecimals] = await Promise.all([
+      const [target, zero, underlyingAddress] = await Promise.all([
+        getContractByAddressAndAbi(s.target, "Token"),
+        getContractByAddressAndAbi(s.zero, "Token"),
+        adapter.underlying(),
+      ]);
+      const [underlyingContract, targetName, targetDecimals, zeroDecimals] = await Promise.all([
+        getContractByAddressAndAbi(underlyingAddress, "Token"),
         target.name(),
         target.decimals(),
         zero.decimals(),
       ]);
+
+      const [underlyingName, price] = await Promise.all([
+        underlyingContract.name(),
+        fetch(`/api/v0.1/rates/${targetName}/latest`),
+      ]);
+
       const targetBalance = ethersToBn(tokenBalances.balances[tIndex], targetDecimals);
       const zeroBalance = ethersToBn(tokenBalances.balances[zIndex], zeroDecimals);
-      const price = await fetch(`/api/v0.1/rates/${targetName}/latest`);
       let tvl: BigNumber | undefined = undefined;
       if (price.ok) {
         const body = await price.json();
@@ -48,17 +61,26 @@ export async function getPools(series: SeriesInitialized[]): Promise<Pool[]> {
       }
       return {
         id,
-        targetName,
+        address: pool.address,
+        target: {
+          name: targetName,
+          address: target.address,
+        },
+        underlying: {
+          name: underlyingName,
+          address: underlyingAddress,
+        },
         series: s,
         tvl,
       };
     })
   );
+
   return pools;
 }
 
 export async function getSenseSupportedTargets(): Promise<Set<string>> {
-  const series = await getSeries();
+  const series = await getSeries({ onlyActive: true });
   const names = await Promise.all(
     series.map((s) => getContractByAddressAndAbi(s.target, "Token").then((t) => t.name()))
   );
@@ -80,6 +102,16 @@ export async function getWalletBalance(
     acc[symbol] = balance;
     return acc;
   }, {});
+}
+
+export async function getTotalSupply(tokenAddress: string): Promise<BigNumber> {
+  const contract = await getContractByAddressAndAbi(tokenAddress, "Token");
+  const [decimals, totalSupply] = await Promise.all([contract.decimals(), contract.totalSupply()]);
+
+  const bnTotalSupply = ethersToBn(totalSupply);
+  const bnDec = ethersToBn(decimals ?? FALLBACK_DECIMALS);
+
+  return bnTotalSupply.div(new BigNumber(10).pow(bnDec));
 }
 
 export async function getBalance(tokenAddress: string, user?: string): Promise<[BigNumber, BigNumber]> {
@@ -156,7 +188,7 @@ export async function getZeroPrice(series: SeriesInitialized, tokenIn: string, t
   const space = await getContractByAddressAndAbi(spaceAddr, "Space");
   const poolId = await space.getPoolId();
   const { balances, tokens } = await vault.getPoolTokens(poolId);
-  const inIndex = tokens.findIndex((t) => t === tokenIn);
+  const inIndex = tokens.findIndex((t: string) => t === tokenIn);
   const amountIn = ethers.utils.parseEther("0.001");
   const request = {
     kind: 0, // 0 corresponds to the `GIVEN_IN` swap type
@@ -181,7 +213,7 @@ export async function getZeroPrice(series: SeriesInitialized, tokenIn: string, t
 }
 
 // Returns the amount of claims issued per target, after fees
-export async function getClaimsIssuedPerTarget(series: SeriesInitialized) {
+export async function getClaimsIssuedPerTarget(series: SeriesInitialized): Promise<BigNumber> {
   const divider = await getContract("Divider");
   const targetIn = ethers.utils.parseEther("1");
   const claimsOut = await divider.callStatic.issue(series.adapter, series.maturity.unix(), targetIn);
@@ -197,18 +229,33 @@ export async function getTargetPerZeroAndClaimCombined(series: SeriesInitialized
 }
 
 // Function to get the initialized series from the `Divider` contract.
+// @param onlyActive - whether or not to only fetch series that have not yet matured.
 // @param target -  the name of the target token, or leave empty for all series
 //
 // @returns Promise<SeriesInitialized[]> - the initialized series
-export async function getSeries(target?: string): Promise<SeriesInitialized[]> {
+export async function getSeries({
+  onlyActive,
+  target,
+}: {
+  onlyActive: boolean;
+  target?: string;
+}): Promise<SeriesInitialized[]> {
   const divider = await getContract("Divider");
   const address = target ? await findAddress(target, getNetwork()) : null;
   const eventFilter = divider.filters.SeriesInitialized(null, null, null, null, null, address);
   const series = await divider.queryFilter(eventFilter);
-  return series.map((s) => {
+  return series.reduce<SeriesInitialized[]>((acc, s) => {
     const d = s.decode?.(s.data, s.topics);
-    return { ...d, maturity: dayjs.unix(d.maturity.toNumber()) };
-  });
+    const maturity = dayjs.unix(d.maturity.toNumber());
+    const now = dayjs();
+    if (onlyActive && maturity.isBefore(now)) {
+      return acc;
+    } else {
+      const series = { ...d, maturity };
+      acc.push(series);
+      return acc;
+    }
+  }, []);
 }
 
 function getAnnualDiscountRate(fv: number, pv: number, t: number): number {

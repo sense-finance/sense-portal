@@ -35,12 +35,8 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
     new BigNumber(0)
   );
   const userAccount = useAccountsStore((state) => state.currentAccount);
-  const {
-    balance: claimBalance,
-    decimals,
-    mutate: mutateTargetBalance,
-  } = useBalance(address, userAccount?.address);
-  const { allowance, mutate: mutateAllowance } = useAllowance(address, userAccount?.address);
+  const { balance: claimBalance, decimals, mutate: mutateTargetBalance } = useBalance(address, userAccount);
+  const { allowance, mutate: mutateAllowance } = useAllowance(address, userAccount);
 
   const { price } = useClaimPrice({
     series,

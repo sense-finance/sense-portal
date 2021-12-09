@@ -38,13 +38,8 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
     new BigNumber(0.0)
   );
   const userAccount = useAccountsStore((state) => state.currentAccount);
-  const {
-    balance: zeroBalance,
-    decimals,
-    mutate: mutateZeroBalance,
-  } = useBalance(address, userAccount?.address);
-
-  const { allowance, mutate: mutateAllowance } = useAllowance(address, userAccount?.address);
+  const { balance: zeroBalance, decimals, mutate: mutateZeroBalance } = useBalance(address, userAccount);
+  const { allowance, mutate: mutateAllowance } = useAllowance(address, userAccount);
 
   const { price } = useZeroPrice({
     series,

@@ -1,7 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useEffect, useReducer, useState, ReactElement } from "react";
 import useSWR, { mutate } from "swr";
-import Link from "next/link";
 import { Box, Flex, Spinner, ThemeUIStyleObject, Text } from "theme-ui";
 import BigNumber from "bignumber.js";
 import * as RadioGroup from "@radix-ui/react-radio-group";
@@ -9,20 +8,28 @@ import Skeleton from "react-loading-skeleton";
 import { ethers } from "ethers";
 
 import Icon from "@/components/Icon";
-import Info from "@/components/Info";
+import InfoBox from "@/components/InfoBox";
 import Button from "@/components/Button";
 import Input from "@/components/Input";
+import NotificationMsg from "@/components/NotificationMsg";
 import useAccountsStore from "@/stores/accounts";
-import { getAllowance, getBalance, getImpreciseImpliedRate, getClaimsIssuedPerTarget } from "@/lib/api/chain";
+import { getImpreciseImpliedRate, getClaimsIssuedPerTarget } from "@/lib/api/chain";
 import { getNetwork } from "@/lib/network";
-import { useZeroPrice, useClaimPrice, useActiveSeries, SwapDirection } from "@/lib/hooks";
+import {
+  useZeroPrice,
+  useClaimPrice,
+  useSeries,
+  SwapDirection,
+  useBigNumberInput,
+  useBalanceByName,
+  useAllowanceByName,
+} from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
-import { useBigNumberInput } from "@/lib/hooks";
 import { SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { getAdapter, getContract, findAddress, getContractByAddressAndAbi } from "@/lib/contracts";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
-
 import globalLog from "@/lib/logger";
+
 const log = globalLog.getLogger("TradeForm.tsx");
 
 export type TradeType = "long" | "short" | "fix";
@@ -121,32 +128,10 @@ type TradeFormProps = {
   sx?: ThemeUIStyleObject;
 };
 
-function NotificationMsg({ message }): JSX.Element {
-  return (
-    <>
-      {message}
-
-      <Link href={`/${getNetwork()}/portfolio`}>
-        <a
-          sx={{
-            color: "primary",
-            "&:hover": {
-              color: "darkerPrimary",
-              cursor: "pointer",
-            },
-          }}
-        >
-          View your position
-        </a>
-      </Link>
-    </>
-  );
-}
-
 export default function TradeForm({ target, maturity, type, ...props }: TradeFormProps): JSX.Element {
   const [isPurchasePending, toggleIsPurchasePending] = useReducer((prevPending) => !prevPending, false);
   const [isApprovalPending, toggleIsApprovalPending] = useReducer((prevPending) => !prevPending, false);
-  const { activeSeries } = useActiveSeries(target);
+  const { activeSeries } = useSeries({ onlyActive: true, target });
   const [selectedSeriesIndex, setSelectedSeriesIndex] = useState(0);
   const [tradeType, setTradeType] = useState<TradeType>(type);
 
@@ -168,28 +153,8 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const userAccount = useAccountsStore((state) => state.currentAccount);
   // const { balance: targetBalance, decimals: targetDecimals } = useBalance(target, userAccount?.address);
 
-  const { data: targetBalanceData } = useSWR<{
-    balance: BigNumber | undefined;
-    decimals: BigNumber | undefined;
-  }>(userAccount ? `${target}/balance/${userAccount?.address}` : null, async () => {
-    // TODO: generalize this to work for all tokens, such as f6-DAI
-    if (!userAccount) return { balance: undefined, decimals: undefined };
-    const tokenAddress = await findAddress(target, getNetwork());
-    const [balance, decimals] = await getBalance(tokenAddress, userAccount.address);
-    return { balance, decimals };
-  });
-
-  const { balance: targetBalance, decimals: targetDecimals } = targetBalanceData || {};
-  const { data: allowance } = useSWR<BigNumber | undefined>(
-    userAccount ? `${target}/allowance/${userAccount?.address}` : null,
-    async () => {
-      // TODO: generalize this to work for all tokens
-      if (!userAccount) return;
-      const tokenAddress = await findAddress(target, getNetwork());
-      const [allowance] = await getAllowance(userAccount.address, tokenAddress);
-      return allowance;
-    }
-  );
+  const { balance: targetBalance, decimals: targetDecimals } = useBalanceByName(target, userAccount);
+  const { allowance } = useAllowanceByName(target, userAccount);
 
   const selectedSeries = activeSeries && activeSeries[selectedSeriesIndex];
   const formattedMaturity = selectedSeries && selectedSeries.maturity.format("MMM Do");
@@ -484,14 +449,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           );
         })}
       </Flex>
-      <Info
-        sx={{
-          mt: 5,
-          fontSize: 1,
-        }}
-      >
-        {formCopy}
-      </Info>
+      <InfoBox sx={{ mt: 5 }}>{formCopy}</InfoBox>
       <Input
         sx={{ mt: 5, pr: "9rem", pb: 5 }}
         variant="large"
@@ -572,7 +530,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
             <span>Slipagge Tolerance</span>
             <span>{tolerance}</span>
             </Flex> */}
-      <Box>
+      <div>
         <Button
           variant="primaryLarge"
           onClick={buyButtonHandler}
@@ -601,7 +559,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
             {approveButtonText}
           </Button>
         )}
-      </Box>
+      </div>
     </Box>
   );
 }
