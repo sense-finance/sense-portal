@@ -10,7 +10,7 @@ import {
 
 type RootAndContentProps = RadixTooltip.TooltipProps & RadixTooltip.TooltipContentProps;
 
-interface TooltipProps extends RootAndContentProps {
+export interface TooltipProps extends RootAndContentProps {
   content: React.ReactNode;
 }
 

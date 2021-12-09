@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import * as React from "react";
+import { ReactNode, useMemo } from "react";
 import { Box, Flex, Grid, Heading, Text } from "theme-ui";
 import Skeleton from "react-loading-skeleton";
 import BigNumber from "bignumber.js";
@@ -13,6 +13,7 @@ import protocolMeta from "@/lib/meta/protocol";
 import { Rate, Timeseries } from "@/types/models";
 import { SupportedNetworks, SupportedResolutions } from "@/lib/constants";
 import { URLParam } from "@/types/utils";
+import { NodeWithTooltip } from "../pool/Shared";
 
 const statColor = (stat?: number) => (!stat || stat === 0 ? "text" : stat > 0 ? "green" : "red");
 const formatStat = (stat: number) => {
@@ -31,7 +32,7 @@ const useRates = (ticker: URLParam, query: StringifiableRecord) =>
   );
 
 type StatProps = {
-  title: string;
+  title: ReactNode;
 };
 
 export function Stat({ title, children }: React.PropsWithChildren<StatProps>): JSX.Element {
@@ -59,7 +60,7 @@ const roundedAverage = (timeframe: Timeseries, days: number): number => {
 };
 
 const useTimeframeDiff = (timeframe?: Timeseries | { error: unknown }, daysBack = 1) =>
-  React.useMemo(() => {
+  useMemo(() => {
     if (timeframe !== undefined && Array.isArray(timeframe)) {
       const avg = roundedAverage(timeframe, daysBack);
       const dateRange = timeframe.slice(-daysBack * 2, -daysBack);
@@ -97,7 +98,7 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
   const [avg7D, diff7D] = useTimeframeDiff(lastTwoMonthsDaily, 7);
   const [avg30D, diff30D] = useTimeframeDiff(lastTwoMonthsDaily, 30);
 
-  const [yesterday, today] = React.useMemo(
+  const [yesterday, today] = useMemo(
     () => lastTwoMonthsDaily?.map(([, , marketCap]) => (marketCap === null ? 0 : marketCap)).slice(-2) ?? [],
     [lastTwoMonthsDaily]
   );
@@ -146,7 +147,17 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
               {avg1D !== undefined ? formatStat(diff1D) : <Skeleton width={60} />}
             </Text>
           </Stat>
-          <Stat title="MARKET CAP">
+          <Stat
+            title={
+              <NodeWithTooltip
+                side="top"
+                content={`USD Market Cap of ${ticker}`}
+                sx={{ width: "fit-content", color: "text" }}
+              >
+                MARKET CAP ($)
+              </NodeWithTooltip>
+            }
+          >
             <>
               <Text sx={{ fontSize: 2 }}>
                 {rate ? (
