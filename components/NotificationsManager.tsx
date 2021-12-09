@@ -154,7 +154,7 @@ export default function NotificationsManager(): JSX.Element {
         duration: THIRTY_SECONDS,
         success: { icon: <SuccessIndicator /> },
         error: { icon: <ErrorIndicator /> },
-        loading: { icon: <Spinner size={75} />, duration: Infinity },
+        loading: { icon: <Spinner size={79} />, duration: Infinity },
       }}
     >
       {(t) => {
