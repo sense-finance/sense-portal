@@ -110,7 +110,7 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
       : `${pool.address}/add-liquidity/${selectedTokenAmountStr}/${sellClaims}`,
     async () => {
       const [peripheryContract, adapterContract] = await Promise.all([
-        getContract("Periphery", true),
+        getContract("Periphery"),
         getContractByAddressAndAbi(pool.series.adapter, "BaseAdapter"),
       ]);
 
@@ -174,7 +174,7 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
     toggleIsPending();
 
     const selectedTokenContract = await getContractByAddressAndAbi(selectedToken.address, "Token", true);
-    const peripheryContract = await getContract("Periphery", true);
+    const peripheryContract = await getContract("Periphery");
 
     track(
       () => selectedTokenContract.approve(peripheryContract.address, ethers.constants.MaxUint256),

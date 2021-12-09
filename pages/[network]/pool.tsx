@@ -34,7 +34,7 @@ function ActionsCell({ row }): JSX.Element {
       <Button variant="primaryOutline" sx={{ px: 4, py: 2, m: "0 auto" }} onClick={handleClick}>
         Open Position
       </Button>
-      <PoolDialog isOpen={isOpen} onDismiss={toggleIsOpen} tokenIcon={null} pool={row.original} />
+      <PoolDialog isOpen={isOpen} onDismiss={toggleIsOpen} pool={row.original} />
     </>
   );
 }

@@ -93,7 +93,7 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
       ? null
       : `${pool.address}/remove-liquidity/${lpShareAmountStr}/${liquidityToTarget}`,
     async () => {
-      const peripheryContract = await getContract("Periphery", true);
+      const peripheryContract = await getContract("Periphery");
       const removeLiquidity = liquidityToTarget
         ? peripheryContract.callStatic.removeLiquidityToTarget
         : peripheryContract.callStatic.removeLiquidityToUnderlying;
@@ -154,7 +154,7 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
     toggleIsPending();
 
     const poolContract = await getContractByAddressAndAbi(pool.address, "Token", true);
-    const peripheryContract = await getContract("Periphery", true);
+    const peripheryContract = await getContract("Periphery");
 
     track(
       () => poolContract.approve(peripheryContract.address, ethers.constants.MaxUint256),
