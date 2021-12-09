@@ -246,12 +246,13 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
 
   const isWalletConnected = !!userAccount;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
-  const [buttonText, buttonHandler] = showApprovalButton
-    ? ["Approve", handleApprove]
-    : ["Add Liquidity", handleAddingLiquidity];
-
-  const buttonDisabled =
-    selectedTokenBalance?.isZero() || selectedTokenBalance?.isLessThan(selectedTokenAmount);
+  const [buttonText, buttonHandler, buttonDisabled] = showApprovalButton
+    ? ["Approve", handleApprove, false]
+    : [
+        "Add Liquidity",
+        handleAddingLiquidity,
+        selectedTokenBalance?.isZero() || selectedTokenBalance?.isLessThan(selectedTokenAmount),
+      ];
 
   return (
     <TabPanel sx={{ pt: 4 }}>
