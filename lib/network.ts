@@ -34,6 +34,8 @@ export function networkToRpc(
       return `https://testchains.sense.finance/XAZl9_pZUF`;
     case SupportedNetworks.ETH_OPAL:
       return `https://testchains.sense.finance/3fRE6v43ly`;
+    case SupportedNetworks.ETH_HELENITE:
+      return `https://testchains.sense.finance/ImSr0Aop_-`;
     case SupportedNetworks.ETH_LOCALHOST:
       // TODO: try to parse it out of the url?
       return "http://localhost:8545/";
@@ -55,6 +57,8 @@ export function formatNetworkName(network: SupportedNetworks): string {
       return `Obsidian`;
     case SupportedNetworks.ETH_OPAL:
       return `Opal`;
+    case SupportedNetworks.ETH_HELENITE:
+      return `Helenite`;
     case SupportedNetworks.ETH_LOCALHOST:
       return "Localhost";
     default:
@@ -77,6 +81,8 @@ export function chainIdToNetworkName(chainId: number): SupportedNetworks {
     // orc testchain v0.2.2
     case 500022:
       return SupportedNetworks.ETH_OPAL;
+    case 500032:
+      return SupportedNetworks.ETH_HELENITE;
     default:
       throw new Error(`Unsupported chain id ${chainId}`);
   }
@@ -104,6 +110,8 @@ function determineNetwork(): SupportedNetworks {
       return SupportedNetworks.ETH_OBSIDIAN;
     } else if (window.location.pathname.includes("eth-opal")) {
       return SupportedNetworks.ETH_OPAL;
+    } else if (window.location.pathname.includes("eth-helenite")) {
+      return SupportedNetworks.ETH_HELENITE;
     }
     // 2) check the browser provider if there is one
     if (typeof (window as any).ethereum !== "undefined") {
@@ -131,6 +139,7 @@ type ProviderSingletons = {
   [SupportedNetworks.ETH_KOVAN]: null | ethers.providers.AlchemyProvider | ethers.providers.JsonRpcProvider;
   [SupportedNetworks.ETH_OBSIDIAN]: null | ethers.providers.JsonRpcProvider;
   [SupportedNetworks.ETH_OPAL]: null | ethers.providers.JsonRpcProvider;
+  [SupportedNetworks.ETH_HELENITE]: null | ethers.providers.JsonRpcProvider;
   [SupportedNetworks.ETH_LOCALHOST]: null | ethers.providers.JsonRpcProvider;
 };
 
@@ -139,8 +148,16 @@ const providerSingletons: ProviderSingletons = {
   [SupportedNetworks.ETH_KOVAN]: null,
   [SupportedNetworks.ETH_OBSIDIAN]: null,
   [SupportedNetworks.ETH_OPAL]: null,
+  [SupportedNetworks.ETH_HELENITE]: null,
   [SupportedNetworks.ETH_LOCALHOST]: null,
 };
+
+const privateTestchains = [
+  SupportedNetworks.ETH_LOCALHOST,
+  SupportedNetworks.ETH_OBSIDIAN,
+  SupportedNetworks.ETH_OPAL,
+  SupportedNetworks.ETH_HELENITE,
+];
 
 export function getProvider(
   network: SupportedNetworks
@@ -151,11 +168,7 @@ export function getProvider(
   let provider = providerSingletons[currentNetwork];
   if (provider === null) {
     log.debug(`Found network ${network} in \`getProvider\`.`);
-    if (
-      [SupportedNetworks.ETH_LOCALHOST, SupportedNetworks.ETH_OBSIDIAN, SupportedNetworks.ETH_OPAL].includes(
-        network
-      )
-    ) {
+    if (privateTestchains.includes(network)) {
       provider = new ethers.providers.JsonRpcProvider(networkToRpc(network));
     } else {
       provider = new ethers.providers.AlchemyProvider(
