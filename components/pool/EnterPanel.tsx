@@ -94,6 +94,16 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
     totalSupply: poolShareTotalSupply,
   } = useBalance(pool.address, userAccount);
 
+  const { data: issuanceFee } = useSWR(`${pool.target.name}/issuanceFee`, async () => {
+    const [adapter, target] = await Promise.all([
+      getContractByAddressAndAbi(pool.series.adapter, "BaseAdapter"),
+      getContractByAddressAndAbi(pool.target.address, "Token"),
+    ]);
+    const [issuanceFee, targetDecimals] = await Promise.all([adapter.getIssuanceFee(), target.decimals()]);
+
+    return ethersToBn(issuanceFee, targetDecimals);
+  });
+
   const { data: liquidityCallData } = useSWR(
     `${pool.address}/add-liquidity/${selectedTokenAmountStr}/${sellClaims}`,
     async () => {
@@ -232,8 +242,9 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
   const newRelativeShare = currentRelativeShare.plus(relativeShareDelta);
   const newPoolShareBalance = poolShareBalance?.plus(poolShareAmount ?? new BigNumber(0));
   const newClaimBalance = claimBalance?.plus(issuedClaimsAmount ?? new BigNumber(0));
-
   const newSelectedTokenAmount = selectedTokenIdx === 0 ? targetAmount : underlyingAmount;
+
+  const issuanceFeeRate = issuanceFee?.times(100).toFixed(6);
 
   const isWalletConnected = !!userAccount;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
@@ -372,12 +383,10 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
       </Heading>
 
       <Grid columns={2} sx={{ pt: 3, columnGap: 7, rowGap: 3 }}>
-        <PoolStat title="7D APY" value="12%" />
         <PoolStat title="TVL" value={`$${pool.tvl?.div(1000).toFormat(1) ?? <Skeleton />}K`} />
-        <PoolStat title="Volume 7D ($)" value="$351.4k" />
-        <PoolStat title="Volume 24H ($)" value="$221.4k" />
         <PoolStat title="Maturity" value={pool.series.maturity.format("MMM Do, YYYY")} />
         <PoolStat title="Swap Fee" value="-" />
+        <PoolStat title="Issuance Fee" value={`${issuanceFeeRate}%`} />
       </Grid>
 
       <Flex sx={{ mt: 7, justifyContent: "flex-end" }}>
