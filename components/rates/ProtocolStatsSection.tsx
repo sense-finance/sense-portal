@@ -12,7 +12,6 @@ import { StringifiableRecord, stringifyUrl } from "query-string";
 import protocolMeta from "@/lib/meta/protocol";
 import { Rate, Timeseries } from "@/types/models";
 import { SupportedNetworks, SupportedResolutions } from "@/lib/constants";
-import InfoBox from "@/components/rates/InfoBox";
 import { URLParam } from "@/types/utils";
 
 const statColor = (stat?: number) => (!stat || stat === 0 ? "text" : stat > 0 ? "green" : "red");
@@ -30,6 +29,29 @@ const useRates = (ticker: URLParam, query: StringifiableRecord) =>
         })
       : null
   );
+
+type StatProps = {
+  title: string;
+};
+
+export function Stat({ title, children }: React.PropsWithChildren<StatProps>): JSX.Element {
+  return (
+    <Box>
+      <Box
+        sx={{
+          fontWeight: "heavy",
+          color: "mediumGray",
+          fontSize: 1,
+        }}
+      >
+        {title}
+      </Box>
+      <p sx={{ mt: 2, mb: 0, width: "100%", display: "inline-flex", justifyContent: "space-between" }}>
+        {children}
+      </p>
+    </Box>
+  );
+}
 
 const roundedAverage = (timeframe: Timeseries, days: number): number => {
   const lastDays = timeframe.slice(-days);
@@ -118,13 +140,13 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
           columns={hasMeta ? [1, 2] : [1, 2, 2, 4]}
           sx={{ pt: [4, 4, 0, 0], px: [4, 0], alignItems: "start", alignContent: "start" }}
         >
-          <InfoBox flex title="CURRENT APY % (24h)">
+          <Stat title="CURRENT APY % (24h)">
             <Text sx={{ fontSize: 2 }}>{avg1D !== undefined ? `${avg1D}%` : <Skeleton width={60} />}</Text>
             <Text sx={{ fontSize: 2, color: statColor(diff1D) }}>
               {avg1D !== undefined ? formatStat(diff1D) : <Skeleton width={60} />}
             </Text>
-          </InfoBox>
-          <InfoBox flex title="MARKET CAP">
+          </Stat>
+          <Stat title="MARKET CAP">
             <>
               <Text sx={{ fontSize: 2 }}>
                 {rate ? (
@@ -137,16 +159,16 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
                 {marketCapDiff !== undefined ? formatStat(marketCapDiff) : <Skeleton width={60} />}
               </Text>
             </>
-          </InfoBox>
-          <InfoBox flex title="7D AVG APY %">
+          </Stat>
+          <Stat title="7D AVG APY %">
             <>
               <Text sx={{ fontSize: 2 }}>{avg7D !== undefined ? `${avg7D}%` : <Skeleton width={60} />}</Text>
               <Text sx={{ fontSize: 2, color: statColor(diff7D) }}>
                 {avg7D !== undefined ? formatStat(diff7D) : <Skeleton width={60} />}
               </Text>
             </>
-          </InfoBox>
-          <InfoBox flex title="30D AVG APY %">
+          </Stat>
+          <Stat title="30D AVG APY %">
             <>
               <Text sx={{ fontSize: 2 }}>
                 {avg30D !== undefined ? `${avg30D}%` : <Skeleton width={60} />}
@@ -155,7 +177,7 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
                 {avg30D !== undefined ? formatStat(diff30D) : <Skeleton width={60} />}
               </Text>
             </>
-          </InfoBox>
+          </Stat>
         </Grid>
       </Grid>
     </Flex>

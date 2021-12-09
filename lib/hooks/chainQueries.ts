@@ -4,10 +4,11 @@ import BigNumber from "bignumber.js";
 
 import { chainApi } from "@/lib/api";
 import { Account, Position, Rate, SeriesInitialized, Pool, Claim } from "@/types/models";
-import { getContractByAddressAndAbi } from "@/lib/contracts";
+import { findAddress } from "@/lib/contracts";
 import { SWRResponse } from "@/types/utils";
 import { TEN_SECONDS_MS, ONE_DAY_MS, TICKER_REFRESH_RATE_MS, ONE_MINUTE_MS } from "@/lib/constants";
 import globalLog from "@/lib/logger";
+import { getNetwork } from "@/lib/network";
 
 const log = globalLog.getLogger("chainQueries.ts");
 
@@ -36,11 +37,14 @@ interface BalanceResponse extends SWRResponse<BalanceTuple> {
   decimals?: BigNumber;
 }
 
-export function useBalance(tokenAddress: string, user?: string): BalanceResponse {
+export function useBalanceByName(tokenName?: string, user?: Account): BalanceResponse {
   const response = useSWR<BalanceTuple>(
-    user && tokenAddress ? `${user}/balance/${tokenAddress}` : null,
+    user && tokenName ? `${user}/balance/${tokenName}` : null,
     async () => {
-      return chainApi.getBalance(tokenAddress, user);
+      if (!tokenName) return [new BigNumber(0), new BigNumber(0)] as BalanceTuple;
+
+      const tokenAddress = await findAddress(tokenName, getNetwork());
+      return chainApi.getBalance(tokenAddress, user?.address);
     }
   );
 
@@ -56,17 +60,69 @@ export function useBalance(tokenAddress: string, user?: string): BalanceResponse
   };
 }
 
+export function useBalance(tokenAddress: string, user?: Account): BalanceResponse {
+  const response = useSWR<BalanceTuple>(
+    user && tokenAddress ? `${user}/balance/${tokenAddress}` : null,
+    async () => chainApi.getBalance(tokenAddress, user?.address)
+  );
+
+  if (response.error) log.error(response.error);
+
+  const [balance, decimals] = response.data ?? [];
+
+  return {
+    balance,
+    decimals,
+    isPending: !response.error && !response.data,
+    ...response,
+  };
+}
+
+interface TotalSupplyResponse extends SWRResponse<BigNumber> {
+  totalSupply?: BigNumber;
+}
+
+export function useTotalSupply(tokenAddress: string): TotalSupplyResponse {
+  const response = useSWR<BigNumber>(tokenAddress, async () => chainApi.getTotalSupply(tokenAddress));
+
+  if (response.error) log.error(response.error);
+
+  return {
+    totalSupply: response.data,
+    isPending: !response.error && !response.data,
+    ...response,
+  };
+}
+
 interface AllowanceResponse extends SWRResponse<[BigNumber, BigNumber]> {
   allowance?: BigNumber;
   decimals?: BigNumber;
 }
 
-export function useAllowance(tokenAddress: string, user?: string): AllowanceResponse {
+export function useAllowance(tokenAddress: string, user?: Account): AllowanceResponse {
   const response = useSWR<[BigNumber, BigNumber]>(
-    tokenAddress && user ? `${tokenAddress}/allowance/${user}` : null,
+    user ? `${tokenAddress}/allowance/${user?.address}` : null,
+    async () => chainApi.getAllowance(user?.address || "", tokenAddress)
+  );
+
+  if (response.error) log.error(response.error);
+
+  const [allowance, decimals] = response.data || [];
+
+  return {
+    allowance,
+    decimals,
+    isPending: !response.error && !response.data,
+    ...response,
+  };
+}
+
+export function useAllowanceByName(tokenName: string, user?: Account): AllowanceResponse {
+  const response = useSWR<[BigNumber, BigNumber]>(
+    user ? `${tokenName}/allowance/${user?.address}` : null,
     async () => {
-      const tContract = await getContractByAddressAndAbi(tokenAddress, "Token");
-      return await chainApi.getAllowance(user || "", tContract.address);
+      const tokenAddress = await findAddress(tokenName, getNetwork());
+      return chainApi.getAllowance(user?.address || "", tokenAddress);
     }
   );
 
@@ -214,9 +270,9 @@ export function usePools(): PoolsResponse {
     series && series.length > 0 ? `pools` : null,
     async () => {
       if (!series) return [];
-      return await chainApi.getPools(series);
+      return chainApi.getPools(series);
     },
-    { refreshInterval: 1000 * 60 * 60 * 24 }
+    { refreshInterval: ONE_DAY_MS }
   );
 
   return {

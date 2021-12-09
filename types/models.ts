@@ -57,7 +57,15 @@ export type Position = Zero | Claim;
 
 export interface Pool {
   id: string;
-  targetName: string;
+  address: string;
+  target: {
+    name: string;
+    address: string;
+  };
+  underlying: {
+    name: string;
+    address: string;
+  };
   series: SeriesInitialized;
   tvl?: BigNumber;
 }

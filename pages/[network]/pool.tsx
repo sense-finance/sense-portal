@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useMemo } from "react";
+import { useMemo, useReducer } from "react";
 import { Box, Text, Button, Flex, Heading, Card } from "theme-ui";
 import Image from "next/image";
 import Head from "next/head";
@@ -12,44 +12,30 @@ import { usePools } from "@/lib/hooks/chainQueries";
 import { fadeIn } from "@/lib/animation/keyframes";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
-import TokenIcon from "@/components/TokenIcon";
 import Tooltip from "@/components/Tooltip";
 import KeyboardKey from "@/components/KeyboardKey";
-import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
+import { PoolDialog } from "@/components/pool/PoolDialog";
+import { SpaceName } from "@/components/pool/Shared";
 
 function SpaceCell({ value }): JSX.Element {
-  return (
-    <Flex
-      sx={{
-        justifyContent: "flex-start",
-        alignItems: "center",
-      }}
-    >
-      <TokenIcon
-        token={getTargetUnderlying(value) ?? value}
-        protocol={getTickerMetadata(value)?.icon}
-        scale={3}
-        sx={{ mr: 3, mt: -1 }}
-      />
-      <Text sx={{ fontWeight: "bold", fontSize: 2, position: "relative", whiteSpace: "nowrap" }}>
-        z{value} - {value}
-      </Text>
-    </Flex>
-  );
+  return <SpaceName target={value} />;
 }
 
 function ActionsCell({ row }): JSX.Element {
+  const [isOpen, toggleIsOpen] = useReducer((prevIsOpen) => !prevIsOpen, false);
+
   const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
-    // TODO: Open a position for this pool. Acessing the pool name is
-    // row.values.space but we might want to access the pool id instead.
-    // This handler should just open the Pool pop-up with the appropriate space info.
+    toggleIsOpen();
   };
 
   return (
-    <Button sx={{ variant: "buttons.primaryOutline", px: 4, py: 2, m: "0 auto" }} onClick={handleClick}>
-      Open Position
-    </Button>
+    <>
+      <Button variant="primaryOutline" sx={{ px: 4, py: 2, m: "0 auto" }} onClick={handleClick}>
+        Open Position
+      </Button>
+      <PoolDialog isOpen={isOpen} onDismiss={toggleIsOpen} pool={row.original} />
+    </>
   );
 }
 
@@ -77,7 +63,7 @@ export default function Pool(): JSX.Element {
     const unfiltered = [
       {
         Header: "Space",
-        accessor: "targetName",
+        accessor: "target.name",
         Cell: SpaceCell,
         disableSortBy: true,
       },
