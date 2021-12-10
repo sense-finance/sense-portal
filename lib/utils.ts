@@ -4,6 +4,7 @@ import BigNumber from "bignumber.js";
 import { SupportedNetworks, ETHERSCAN_PREFIXES } from "@/lib/constants";
 import tickerMeta, { TickerMetadata } from "@/lib/meta/ticker";
 import { dayjs } from "@/lib/dayjs";
+import BigNumber from "bignumber.js";
 
 export function formatAddress(address: string): string {
   return address.slice(0, 7) + "..." + address.slice(-4);

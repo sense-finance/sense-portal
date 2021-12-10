@@ -211,7 +211,7 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
               Maturity
             </WithTooltip>
           }
-          value={zero.maturity.format("MMM Do YYYY")}
+          value={zero.maturity.format("MMM Do, YYYY")}
         />
         <CardData
           title={
@@ -277,7 +277,7 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
             <WithTooltip
               content={`The amount of value returned from redeeming ${
                 zero.target
-              } Zeros on or after its maturity ${zero.maturity.format("MMM Do YYYY")}.`}
+              } Zeros on or after its maturity ${zero.maturity.format("MMM Do, YYYY")}.`}
             >
               Future Position
             </WithTooltip>
@@ -359,7 +359,7 @@ export function ClaimCard({
               Maturity
             </WithTooltip>
           }
-          value={claim.maturity.format("MMM Do YYYY")}
+          value={claim.maturity.format("MMM Do, YYYY")}
         />
         <CardData
           title={
@@ -445,7 +445,7 @@ export function ClaimCard({
                   <br />
                   NOTE: This is is just an estimation. We assume that the {claim.target} APY is held constant
                   at {claim.apy?.toFixed(6)}% until the Claim’s maturity (
-                  {claim.maturity.format("MMM Do YYYY")}).
+                  {claim.maturity.format("MMM Do, YYYY")}).
                 </>
               }
             >
@@ -522,7 +522,7 @@ export function PoolPositionCard({
               Maturity
             </WithTooltip>
           }
-          value={position.maturity.format("MMM Do YYYY")}
+          value={position.maturity.format("MMM Do, YYYY")}
         />
         <CardData title="Balance" value={position.balance.toFormat(3)} />
         <CardData

@@ -1,4 +1,5 @@
 import { ethers } from "ethers";
+import { providers as zeroExSeqProviders } from "@0xsequence/multicall";
 
 import {
   SupportedNetworks,
@@ -135,12 +136,12 @@ export function getNetwork(): SupportedNetworks {
 }
 
 type ProviderSingletons = {
-  [SupportedNetworks.ETH_MAINNET]: null | ethers.providers.AlchemyProvider | ethers.providers.JsonRpcProvider;
-  [SupportedNetworks.ETH_KOVAN]: null | ethers.providers.AlchemyProvider | ethers.providers.JsonRpcProvider;
-  [SupportedNetworks.ETH_OBSIDIAN]: null | ethers.providers.JsonRpcProvider;
-  [SupportedNetworks.ETH_OPAL]: null | ethers.providers.JsonRpcProvider;
-  [SupportedNetworks.ETH_HELENITE]: null | ethers.providers.JsonRpcProvider;
-  [SupportedNetworks.ETH_LOCALHOST]: null | ethers.providers.JsonRpcProvider;
+  [SupportedNetworks.ETH_MAINNET]: null | zeroExSeqProviders.MulticallProvider;
+  [SupportedNetworks.ETH_KOVAN]: null | zeroExSeqProviders.MulticallProvider;
+  [SupportedNetworks.ETH_OBSIDIAN]: null | zeroExSeqProviders.MulticallProvider;
+  [SupportedNetworks.ETH_OPAL]: null | zeroExSeqProviders.MulticallProvider;
+  [SupportedNetworks.ETH_HELENITE]: null | zeroExSeqProviders.MulticallProvider;
+  [SupportedNetworks.ETH_LOCALHOST]: null | zeroExSeqProviders.MulticallProvider;
 };
 
 const providerSingletons: ProviderSingletons = {
@@ -159,9 +160,8 @@ const privateTestchains = [
   SupportedNetworks.ETH_HELENITE,
 ];
 
-export function getProvider(
-  network: SupportedNetworks
-): ethers.providers.AlchemyProvider | ethers.providers.JsonRpcProvider {
+// Get a read-only ethereum provider
+export function getProvider(network: SupportedNetworks): zeroExSeqProviders.MulticallProvider {
   // Chose the network we are referring to or default to the one set by the system.
   const currentNetwork = network ? network : getNetwork();
 
@@ -169,11 +169,15 @@ export function getProvider(
   if (provider === null) {
     log.debug(`Found network ${network} in \`getProvider\`.`);
     if (privateTestchains.includes(network)) {
-      provider = new ethers.providers.JsonRpcProvider(networkToRpc(network));
+      provider = new zeroExSeqProviders.MulticallProvider(
+        new ethers.providers.JsonRpcProvider(networkToRpc(network))
+      );
     } else {
-      provider = new ethers.providers.AlchemyProvider(
-        currentNetwork.replace(/^eth-/, ""),
-        process.env.NEXT_PUBLIC_ALCHEMY_KEY
+      provider = new zeroExSeqProviders.MulticallProvider(
+        new ethers.providers.AlchemyProvider(
+          currentNetwork.replace(/^eth-/, ""),
+          process.env.NEXT_PUBLIC_ALCHEMY_KEY
+        )
       );
     }
 

@@ -55,6 +55,7 @@ export default function App({ Component, pageProps }: AppProps): JSX.Element {
             html: {
               /* 10px */
               fontSize: "62.5%",
+              scrollBehavior: "smooth",
             },
             body: {
               /* 16px */
