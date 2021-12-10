@@ -18,6 +18,7 @@ import { Pool } from "@/types/models";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
+import { bigNumberKFormat } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 
 const log = globalLog.getLogger("ExitPanel.tsx");
@@ -325,7 +326,7 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
       </Heading>
 
       <Grid columns={2} sx={{ pt: 3, columnGap: 7, rowGap: 3 }}>
-        <PoolStat title="TVL" value={`$${pool.tvl?.div(1000).toFormat(1) ?? <Skeleton />}K`} />
+        <PoolStat title="TVL" value={`$${pool.tvl ? bigNumberKFormat(pool.tvl) : <Skeleton />}`} />
         <PoolStat
           title={
             <NodeWithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Zeros mature, after which Space LPs can exit their liquidity position with principal protection.">
