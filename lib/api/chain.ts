@@ -140,10 +140,13 @@ export async function approveAllowance(tokenAddress: string): Promise<any> {
   return token.approve(periphery.address, ethers.constants.MaxUint256);
 }
 
-export async function getClaimPerTarget(series: SeriesInitialized): Promise<BigNumber> {
+export async function getClaimPerTarget(
+  series: SeriesInitialized,
+  opts: { blockTag?: number } = {}
+): Promise<BigNumber> {
   const [claimsIssuedPerTarget, targetPerZero] = await Promise.all([
-    getClaimsIssuedPerTarget(series),
-    getTargetPerZero(series),
+    getClaimsIssuedPerTarget(series, opts),
+    getTargetPerZero(series, opts),
   ]);
   // let c := (1 - fee) * scale = claimsIssuedPerTarget
   // 1 target = c claims + c zeros
@@ -157,28 +160,42 @@ export async function getClaimPerTarget(series: SeriesInitialized): Promise<BigN
   return claimPerTarget;
 }
 
-export async function getTargetPerClaim(series: SeriesInitialized): Promise<BigNumber> {
+export async function getTargetPerClaim(
+  series: SeriesInitialized,
+  opts: { blockTag?: number } = {}
+): Promise<BigNumber> {
   const [targetPerCombine, targetPerZero] = await Promise.all([
-    getTargetPerZeroAndClaimCombined(series),
-    getTargetPerZero(series),
+    getTargetPerZeroAndClaimCombined(series, opts),
+    getTargetPerZero(series, opts),
   ]);
   return targetPerCombine.minus(targetPerZero);
 }
 
-export async function getZeroPerTarget(series: SeriesInitialized): Promise<BigNumber> {
-  return getZeroPrice(series, series.target, series.zero);
+export async function getZeroPerTarget(
+  series: SeriesInitialized,
+  opts: { blockTag?: number } = {}
+): Promise<BigNumber> {
+  return getZeroPrice(series, series.target, series.zero, opts);
 }
 
-export async function getTargetPerZero(series: SeriesInitialized): Promise<BigNumber> {
-  return getZeroPrice(series, series.zero, series.target);
+export async function getTargetPerZero(
+  series: SeriesInitialized,
+  opts: { blockTag?: number } = {}
+): Promise<BigNumber> {
+  return getZeroPrice(series, series.zero, series.target, opts);
 }
 
-export async function getZeroPrice(series: SeriesInitialized, tokenIn: string, tokenOut: string) {
+export async function getZeroPrice(
+  series: SeriesInitialized,
+  tokenIn: string,
+  tokenOut: string,
+  opts: { blockTag?: number } = {}
+) {
   const [spaceFactory, vault] = await Promise.all([getContract("SpaceFactory"), getContract("Vault")]);
   const spaceAddr = await spaceFactory.pools(series.adapter, series.maturity.unix());
   const space = await getContractByAddressAndAbi(spaceAddr, "Space");
   const poolId = await space.getPoolId();
-  const { balances, tokens } = await vault.getPoolTokens(poolId);
+  const { balances, tokens } = await vault.getPoolTokens(poolId, opts);
   const inIndex = tokens.findIndex((t: string) => t === tokenIn);
   const amountIn = ethers.utils.parseEther("0.001");
   const request = {
@@ -198,24 +215,30 @@ export async function getZeroPrice(series: SeriesInitialized, tokenIn: string, t
 
   const _reservesTokenIn = balances[inIndex];
   const _reservesTokenOut = balances[1 - inIndex];
-  const amountOut = await space.callStatic.onSwap(request, _reservesTokenIn, _reservesTokenOut);
+  const amountOut = await space.callStatic.onSwap(request, _reservesTokenIn, _reservesTokenOut, opts);
 
   return ethersToBn(amountOut).div(ethersToBn(amountIn));
 }
 
 // Returns the amount of claims issued per target, after fees
-export async function getClaimsIssuedPerTarget(series: SeriesInitialized): Promise<BigNumber> {
+export async function getClaimsIssuedPerTarget(
+  series: SeriesInitialized,
+  opts: { blockTag?: number } = {}
+): Promise<BigNumber> {
   const divider = await getContract("Divider");
   const targetIn = ethers.utils.parseEther("1");
-  const claimsOut = await divider.callStatic.issue(series.adapter, series.maturity.unix(), targetIn);
+  const claimsOut = await divider.callStatic.issue(series.adapter, series.maturity.unix(), targetIn, opts);
   return ethersToBn(claimsOut).div(ethersToBn(targetIn));
 }
 
 // Returns the amount of target after combining 1 claim and 1 zero, afer fees.
-export async function getTargetPerZeroAndClaimCombined(series: SeriesInitialized) {
+export async function getTargetPerZeroAndClaimCombined(
+  series: SeriesInitialized,
+  opts: { blockTag?: number } = {}
+) {
   const divider = await getContract("Divider");
   const tokenIn = ethers.utils.parseEther("1");
-  const targetOut = await divider.callStatic.combine(series.adapter, series.maturity.unix(), tokenIn);
+  const targetOut = await divider.callStatic.combine(series.adapter, series.maturity.unix(), tokenIn, opts);
   return ethersToBn(targetOut).div(ethersToBn(tokenIn));
 }
 
@@ -313,27 +336,19 @@ async function calculatePurchasePriceZeros(
     .map((s) => s.args && ethersToBn(s.args.amountOut.negated(), decimals))
     .filter((s) => !!s) as BigNumber[];
 
-  const buyScales = await Promise.all(
-    buys.map((s) =>
-      adapter.callStatic.scale({ blockTag: s.blockNumber }).then((s) => ethersToBn(s, SENSE_FIXED_PRECISION))
-    )
-  );
-  const sellScales = await Promise.all(
-    sells.map((s) =>
-      adapter.callStatic.scale({ blockTag: s.blockNumber }).then((s) => ethersToBn(s, SENSE_FIXED_PRECISION))
-    )
-  );
-
-  const totalAmountInUnderlying = amountsIn.reduce(
-    (acc, a, i) => acc.plus(a.times(buyScales[i])),
-    new BigNumber(0)
-  );
-  const totalAmountOutUnderlying = amountsOut.reduce(
-    (acc, a, i) => acc.plus(a.times(sellScales[i])),
-    new BigNumber(0)
+  const scales = await Promise.all(
+    buys
+      .concat(sells)
+      .map((s) =>
+        adapter.callStatic
+          .scale({ blockTag: s.blockNumber })
+          .then((s) => ethersToBn(s, SENSE_FIXED_PRECISION))
+      )
   );
 
-  return totalAmountInUnderlying.minus(totalAmountOutUnderlying);
+  return amountsIn
+    .concat(amountsOut)
+    .reduce((acc, amt, i) => acc.plus(amt.times(scales[i])), new BigNumber(0));
 }
 
 async function calculatePurchasePriceClaims(
@@ -341,10 +356,10 @@ async function calculatePurchasePriceClaims(
   account: Account,
   decimals: number
 ): Promise<BigNumber> {
-  const [periphery, divider, spaceFactory, adapter] = await Promise.all([
+  const [periphery, spaceFactory, vault, adapter] = await Promise.all([
     getContract("Periphery"),
-    getContract("Divider"),
     getContract("SpaceFactory"),
+    getContract("Vault"),
     getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
   ]);
   const spaceAddr = await spaceFactory.pools(series.adapter, series.maturity.unix());
@@ -358,28 +373,21 @@ async function calculatePurchasePriceClaims(
       null,
       null,
       null,
+      ethers.utils.defaultAbiCoder.encode(["bytes4"], [periphery.interface.getSighash("swapTargetForClaims")])
+    )
+  );
+
+  const sells = await periphery.queryFilter(
+    periphery.filters.Swapped(
+      account.address,
+      poolId,
+      null,
+      null,
+      null,
+      null,
       ethers.utils.defaultAbiCoder.encode(["bytes4"], [periphery.interface.getSighash("swapClaimsForTarget")])
     )
   );
-  const amountsInUnderlying = buys
-    .map((s) => s.args && ethersToBn(s.args.amountIn, decimals))
-    .filter((s) => !!s) as BigNumber[];
-  const scales = await Promise.all(buys.map((s) => adapter.callStatic.scale({ blockTag: s.blockNumber })));
-  const fee = ethersToBn(await adapter.getIssuanceFee(), SENSE_FIXED_PRECISION);
-  const amountsInTarget = amountsInUnderlying.map((v, index) =>
-    v.div(ethersToBn(scales[index], SENSE_FIXED_PRECISION)).div(new BigNumber(1).minus(fee))
-  );
-  const amountsRefunded = buys
-    .map((s) => s.args && ethersToBn(s.args.amountOut, decimals).negated())
-    .filter((s) => !!s) as BigNumber[];
-
-  const claimsIssuedDuringAddLiquidity = await filterEventsBySender(
-    divider.queryFilter(
-      divider.filters.Issued(series.adapter, series.maturity.unix(), null, periphery.address)
-    ),
-    account.address
-  );
-
   const sellsDuringAddLiquidityFromTarget = await periphery.queryFilter(
     periphery.filters.Swapped(
       account.address,
@@ -408,27 +416,68 @@ async function calculatePurchasePriceClaims(
       )
     )
   );
-  const sells = await periphery.queryFilter(
-    periphery.filters.Swapped(
-      account.address,
-      poolId,
-      null,
-      null,
-      null,
-      null,
-      ethers.utils.defaultAbiCoder.encode(["bytes4"], [periphery.interface.getSighash("swapClaimsForTarget")])
-    )
-  );
-  const amountsOut = sells
-    .concat(sellsDuringAddLiquidityFromTarget)
-    .concat(sellsDuringAddLiquidityFromUnderlying)
-    .map((s) => s.args && ethersToBn(s.args.amountOut, decimals).negated())
-    .filter((s) => !!s) as BigNumber[];
 
-  return amountsInTarget
-    .concat(amountsRefunded)
-    .concat(amountsOut)
-    .reduce((acc, a) => acc.plus(a), new BigNumber(0));
+  const claimsPurchasedFromPeriphery = await Promise.all(
+    buys.map(async (buy) => {
+      if (!buy.args) return new BigNumber(0);
+      const scale = await adapter.callStatic.scale({ blockTag: buy.blockNumber });
+      const targetOutInUnderlying = ethersToBn(buy.args.amountOut, decimals).times(
+        ethersToBn(scale, SENSE_FIXED_PRECISION)
+      );
+      return ethersToBn(buy.args.amountIn, decimals).minus(targetOutInUnderlying);
+    })
+  );
+
+  const _positivePoolBalanceChanges = (
+    await filterEventsBySender(
+      vault.queryFilter(vault.filters.PoolBalanceChanged(poolId, periphery.address, null, null, null)),
+      account.address
+    )
+  ).filter((e) => e.args && e.args.deltas[0].gt(0));
+
+  const claimsPurchasedDuringAddLiquidity = await Promise.all(
+    _positivePoolBalanceChanges.map(async (change) => {
+      if (!change.args) return new BigNumber(0);
+      const zeroIndex = change.args.tokens.findIndex((t) => t === series.zero);
+      const claimsAmt = change.args.deltas[zeroIndex];
+      const scale = await adapter.callStatic.scale({ blockTag: change.blockNumber });
+      const targetPerClaim = await getTargetPerClaim(series, { blockTag: change.blockNumber });
+      return ethersToBn(claimsAmt, decimals)
+        .times(targetPerClaim)
+        .times(ethersToBn(scale, SENSE_FIXED_PRECISION));
+    })
+  );
+
+  const underlyingSpentToPurchaseClaims = claimsPurchasedFromPeriphery
+    .concat(claimsPurchasedDuringAddLiquidity)
+    .reduce((acc, priceInUnderlying) => {
+      return acc.plus(priceInUnderlying);
+    }, new BigNumber(0));
+
+  const claimsSoldFromPeriphery = await Promise.all(
+    sells.map(async (sell) => {
+      if (!sell.args) return new BigNumber(0);
+      const scale = await adapter.callStatic.scale({ blockTag: sell.blockNumber });
+      const zerosOut = ethersToBn(sell.args.amountOut, decimals); // then joined to claims to produce zerosOut underlying
+      const targetIn = ethersToBn(sell.args.amountIn, decimals); // also the amount of target repaid at the end
+      return zerosOut.minus(targetIn.times(scale));
+    })
+  );
+
+  const claimsSoldDuringAddLiquidity = await Promise.all(
+    sellsDuringAddLiquidityFromTarget.concat(sellsDuringAddLiquidityFromUnderlying).map(async (sell) => {
+      if (!sell.args) return new BigNumber(0);
+      const scale = await adapter.callStatic.scale({ blockTag: sell.blockNumber });
+      const targetOutInUnderlying = ethersToBn(sell.args.amountOut, decimals).times(scale);
+      return ethersToBn(sell.args.amountIn, decimals).minus(targetOutInUnderlying);
+    })
+  );
+
+  const underlyingGainedFromSellingClaims = claimsSoldFromPeriphery
+    .concat(claimsSoldDuringAddLiquidity)
+    .reduce((acc, priceInUnderlying) => acc.plus(priceInUnderlying), new BigNumber(0));
+
+  return underlyingSpentToPurchaseClaims.minus(underlyingGainedFromSellingClaims);
 }
 
 async function getZero(
