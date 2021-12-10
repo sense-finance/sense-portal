@@ -3,6 +3,7 @@ import invariant from "tiny-invariant";
 import { SupportedNetworks, ETHERSCAN_PREFIXES } from "@/lib/constants";
 import tickerMeta, { TickerMetadata } from "@/lib/meta/ticker";
 import { dayjs } from "@/lib/dayjs";
+import BigNumber from "bignumber.js";
 
 export function formatAddress(address: string): string {
   return address.slice(0, 7) + "..." + address.slice(-4);
@@ -200,6 +201,21 @@ export function moneyStr(value?: number | bigint, decimals = 2): string {
     currency: "USD",
     minimumFractionDigits: decimals,
   }).format(value ?? 0);
+}
+
+/**
+ * Abbreviate large numbers with k formating (44,000 -> 44.000k, 1,233,000 -> 1.233M)
+ * @param num - The number to be formatted.
+ * @return A string representation of the abbreviated number.
+ */
+export function bigNumberKFormat(num: BigNumber): string {
+  const units = ["k", "m", "b", "t", "p", "e", "z", "y"];
+  let typeIndex = Math.floor(num.div(10).toFixed(0).length / 3) - 1;
+  typeIndex = typeIndex >= units.length ? 7 : typeIndex; // if the number out of range
+  const noUnit = typeIndex < 0; // if the number is smaller than 1,000
+  const value = noUnit ? num : num.div(Math.pow(1000, typeIndex + 1));
+  invariant(value, "bigNumberKFormat value undefined");
+  return `${new Intl.NumberFormat().format(value.toNumber())}${noUnit ? "" : units[typeIndex]}`;
 }
 
 export function capitalizeFirst(str: string): string {
