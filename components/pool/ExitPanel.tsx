@@ -10,7 +10,8 @@ import { ethers } from "ethers";
 import InfoBox from "@/components/InfoBox";
 import Input from "@/components/Input";
 import Button from "@/components/Button";
-import { UserStat, PoolStat, NodeWithTooltip } from "@/components/pool/Shared";
+import { UserStat, PoolStat } from "@/components/pool/Shared";
+import WithTooltip from "@/components/WithTooltip";
 import NotificationMsg from "@/components/NotificationMsg";
 import { useAllowance, useBalance, useBigNumberInput, useTotalSupply } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
@@ -329,15 +330,15 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
         <PoolStat title="TVL" value={`$${pool.tvl ? bigNumberKFormat(pool.tvl) : <Skeleton />}`} />
         <PoolStat
           title={
-            <NodeWithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Zeros mature, after which Space LPs can exit their liquidity position with principal protection.">
+            <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Zeros mature, after which Space LPs can exit their liquidity position with principal protection.">
               Maturity
-            </NodeWithTooltip>
+            </WithTooltip>
           }
           value={pool.series.maturity.format("MMM Do, YYYY")}
         />
         <PoolStat
           title={
-            <NodeWithTooltip
+            <WithTooltip
               content={
                 <>
                   Approximate swap fee of Space.
@@ -354,7 +355,7 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
               }
             >
               Swap Fee
-            </NodeWithTooltip>
+            </WithTooltip>
           }
           value="-"
         />

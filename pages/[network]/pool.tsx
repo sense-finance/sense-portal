@@ -16,7 +16,8 @@ import Icon from "@/components/Icon";
 import KeyboardKey from "@/components/KeyboardKey";
 import PoolDialog from "@/components/pool/PoolDialog";
 import Tooltip from "@/components/Tooltip";
-import { NodeWithTooltip, SpaceName } from "@/components/pool/Shared";
+import WithTooltip from "@/components/WithTooltip";
+import { SpaceName } from "@/components/pool/Shared";
 
 function SpaceCell({ value }): JSX.Element {
   return <SpaceName target={value} />;
@@ -64,9 +65,9 @@ export default function Pool(): JSX.Element {
     const unfiltered = [
       {
         Header: () => (
-          <NodeWithTooltip content="A Space is an AMM pool for Zero & yield-bearing asset liquidity. All Zero & Claim trading goes through a Space, there's a unique Space for each maturity/series.">
+          <WithTooltip content="A Space is an AMM pool for Zero & yield-bearing asset liquidity. All Zero & Claim trading goes through a Space, there's a unique Space for each maturity/series.">
             Space
-          </NodeWithTooltip>
+          </WithTooltip>
         ),
         id: "space",
         accessor: "target.name",
@@ -83,9 +84,9 @@ export default function Pool(): JSX.Element {
       },
       {
         Header: () => (
-          <NodeWithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Zeros mature, after which Space LPs can exit their liquidity position with principal protection in <Underlying> terms.">
+          <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Zeros mature, after which Space LPs can exit their liquidity position with principal protection in <Underlying> terms.">
             Maturity
-          </NodeWithTooltip>
+          </WithTooltip>
         ),
         accessor: "series.maturity",
         Cell: ({ value }) => {

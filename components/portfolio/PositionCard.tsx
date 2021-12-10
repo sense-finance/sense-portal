@@ -8,8 +8,9 @@ import TokenIcon from "@/components/TokenIcon";
 import ZeroDialog from "@/components/portfolio/ZeroDialog";
 import SellClaimDialog from "@/components/portfolio/SellClaimDialog";
 import CollectClaimDialog from "@/components/portfolio/CollectClaimDialog";
-import { PoolDialog } from "@/components/pool/PoolDialog";
+import PoolDialog from "@/components/pool/PoolDialog";
 import { Zero, Claim, LPShare } from "@/types/models";
+import WithTooltip from "@/components/WithTooltip";
 import { dayjs } from "@/lib/dayjs";
 import { getNetwork } from "@/lib/network";
 import { usePool } from "@/lib/hooks";
@@ -50,7 +51,7 @@ const cardSectionStyle: ThemeUIStyleObject = {
 };
 
 interface CardDataProps {
-  title: string;
+  title: ReactNode;
   value: string | number;
   sx?: ThemeUIStyleObject;
 }
@@ -76,7 +77,11 @@ function HighlightData({ title, body, info, ...props }: HighlightDataProps) {
     <Flex sx={{ flexDirection: "column" }} {...props}>
       <Text variant="caps">{title}</Text>
       <Text sx={{ fontSize: "1.8rem", lineHeight: 2, fontWeight: "bold" }}>{body}</Text>
-      {info && <Text sx={{ fontSize: 0, color: "positionGray", fontWeight: "bold" }}>{info}</Text>}
+      {info && (
+        <Text sx={{ display: "inline-flex", fontSize: 0, color: "positionGray", fontWeight: "bold" }}>
+          {info}
+        </Text>
+      )}
     </Flex>
   );
 }
@@ -101,7 +106,7 @@ function PositionCardLayout({
   const isMatured = now.unix() >= maturity.unix();
 
   return (
-    <Flex sx={{ flexDirection: "column", minWidth: "26.8rem" }} {...props}>
+    <Flex sx={{ flexDirection: "column", minWidth: "27.8rem" }} {...props}>
       {isMatured ? (
         <Flex sx={{ backgroundColor: "green", ...maturityIndicatorStyles }}>
           <Image sx={{ mr: 1 }} src="/images/icons/tada.svg" />
@@ -192,14 +197,32 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
   return (
     <PositionCardLayout
       target={zero.target}
-      assetType="zero"
       title={`${zero.target} Zeros`}
+      assetType="zero"
       maturity={zero.maturity}
       {...props}
     >
       <Grid columns="1fr 1fr" sx={cardSectionStyle}>
-        <CardData title="Maturity" value={zero.maturity.format("MMM Do YYYY")} />
-        <CardData title="Cost Basis" value={`${zero.costBasis.toFormat(3)} ${zero.underlying}`} />
+        <CardData
+          title={
+            <WithTooltip
+              content={`Maturity is the date (00:00 UTC) that a Zero matures. After this point, you'll be able to burn Zeros and redeem ${zero.target} from Sense.`}
+            >
+              Maturity
+            </WithTooltip>
+          }
+          value={zero.maturity.format("MMM Do YYYY")}
+        />
+        <CardData
+          title={
+            <WithTooltip
+              content={`Cost basis is the amount of total ${zero.underlying} that was spent to acquire ${zero.balance} ${zero.target} Zeros`}
+            >
+              Cost Basis
+            </WithTooltip>
+          }
+          value={`${zero.costBasis.toFormat(3)} ${zero.underlying}`}
+        />
         <CardData title="Break-even APY" value={`${zero.breakEvenApy.toFormat(3)}%`} />
         <CardData title="Balance" value={zero.balance.toFormat(3)} />
       </Grid>
@@ -284,14 +307,30 @@ export function ClaimCard({
   return (
     <PositionCardLayout
       target={claim.target}
-      assetType="claim"
       title={`${claim.target} Claims`}
+      assetType="claim"
       maturity={claim.maturity}
       {...props}
     >
       <Grid columns="auto auto" sx={cardSectionStyle}>
-        <CardData title="Maturity" value={claim.maturity.format("MMM Do YYYY")} />
-        <CardData title="Cost Basis" value={`${claim.costBasis.toFormat(3)} ${claim.underlying}`} />
+        <CardData
+          title={
+            <WithTooltip content="Maturity is the date (00:00 UTC) that a Claim matures, after which no more potential yield will accrue to the Claims. After this point, you'll be able to Collect any remaining accrued yield.">
+              Maturity
+            </WithTooltip>
+          }
+          value={claim.maturity.format("MMM Do YYYY")}
+        />
+        <CardData
+          title={
+            <WithTooltip
+              content={`Cost basis is the amount of total ${claim.underlying} that was spent to acquire ${claim.balance} ${claim.target} Claims.`}
+            >
+              Cost Basis
+            </WithTooltip>
+          }
+          value={`${claim.costBasis.toFormat(3)} ${claim.underlying}`}
+        />
         <CardData title="Break-even APY" value={`${claim.breakEvenApy.toFormat(3)}%`} />
         <CardData title="Past Accrued Yield" value={claim.pastAccruedYield.toFormat(3)} />
         <CardData title="Balance" value={claim.balance.toFixed(3)} />

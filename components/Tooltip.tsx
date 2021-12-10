@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import * as React from "react";
+import { ReactNode, PropsWithChildren } from "react";
 import * as RadixTooltip from "@radix-ui/react-tooltip";
 import {
   slideDownAndFade,
@@ -11,7 +11,7 @@ import {
 type RootAndContentProps = RadixTooltip.TooltipProps & RadixTooltip.TooltipContentProps;
 
 export interface TooltipProps extends RootAndContentProps {
-  content: React.ReactNode;
+  content: ReactNode;
 }
 
 export default function Tooltip({
@@ -23,7 +23,7 @@ export default function Tooltip({
   delayDuration = 100,
   skipDelayDuration = 300,
   ...props
-}: React.PropsWithChildren<TooltipProps>): JSX.Element {
+}: PropsWithChildren<TooltipProps>): JSX.Element {
   return (
     <RadixTooltip.Root
       delayDuration={delayDuration}

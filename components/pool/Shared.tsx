@@ -1,10 +1,8 @@
 /** @jsxImportSource theme-ui */
-import { ReactNode, PropsWithChildren } from "react";
-import { Flex, Text, Box, ThemeUIStyleObject } from "theme-ui";
+import { ReactNode } from "react";
+import { Flex, Text, Box } from "theme-ui";
 
 import TokenIcon from "@/components/TokenIcon";
-import Tooltip, { TooltipProps } from "@/components/Tooltip";
-import Icon from "@/components/Icon";
 import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
 
 interface StatProps {
@@ -53,35 +51,6 @@ export function SpaceName({ target }: { target: string }): JSX.Element {
       <Text sx={{ fontWeight: "bold", fontSize: 2, position: "relative", whiteSpace: "nowrap" }}>
         z{target} - {target}
       </Text>
-    </Flex>
-  );
-}
-
-interface NodeWithTooltipProps extends TooltipProps {
-  content: ReactNode;
-  sx?: ThemeUIStyleObject;
-}
-
-export function NodeWithTooltip({
-  children,
-  content,
-  ...props
-}: PropsWithChildren<NodeWithTooltipProps>): JSX.Element {
-  return (
-    <Flex sx={{ alignItems: "center" }}>
-      {children}
-      <Tooltip
-        side="right"
-        content={content}
-        sx={{
-          width: 7,
-          lineHeight: "default",
-          borderRadius: "medium",
-        }}
-        {...props}
-      >
-        <Icon name="info" sx={{ ml: 2, fill: "currentColor" }} />
-      </Tooltip>
     </Flex>
   );
 }

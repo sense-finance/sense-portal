@@ -13,7 +13,7 @@ import protocolMeta from "@/lib/meta/protocol";
 import { Rate, Timeseries } from "@/types/models";
 import { SupportedNetworks, SupportedResolutions } from "@/lib/constants";
 import { URLParam } from "@/types/utils";
-import { NodeWithTooltip } from "../pool/Shared";
+import WithTooltip from "@/components/WithTooltip";
 
 const statColor = (stat?: number) => (!stat || stat === 0 ? "text" : stat > 0 ? "green" : "red");
 const formatStat = (stat: number) => {
@@ -149,13 +149,13 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
           </Stat>
           <Stat
             title={
-              <NodeWithTooltip
+              <WithTooltip
                 side="top"
                 content={`USD Market Cap of ${ticker}`}
                 sx={{ width: "fit-content", color: "text" }}
               >
                 MARKET CAP ($)
-              </NodeWithTooltip>
+              </WithTooltip>
             }
           >
             <>
