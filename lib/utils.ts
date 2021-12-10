@@ -215,7 +215,7 @@ export function bigNumberKFormat(num: BigNumber): string {
   const noUnit = typeIndex < 0; // if the number is smaller than 1,000
   const value = noUnit ? num : num.div(Math.pow(1000, typeIndex + 1));
   invariant(value, "bigNumberKFormat value undefined");
-  return `${value.toFixed(3)}${noUnit ? "" : units[typeIndex]}`;
+  return `${new Intl.NumberFormat().format(value.toNumber())}${noUnit ? "" : units[typeIndex]}`;
 }
 
 export function capitalizeFirst(str: string): string {
