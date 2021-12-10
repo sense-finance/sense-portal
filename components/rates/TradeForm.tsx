@@ -32,10 +32,10 @@ import globalLog from "@/lib/logger";
 
 const log = globalLog.getLogger("TradeForm.tsx");
 
-export type TradeType = "long" | "short" | "fix";
+export type TradeType = "long" | "short";
 
 export function isValidTradeType(action: string): boolean {
-  return ["long", "short", "fix"].includes(action);
+  return ["long", "short"].includes(action);
 }
 
 const minAccepted = 0;
@@ -49,7 +49,7 @@ const getFormCopy = (
   switch (type) {
     case "long":
       return (
-        <>
+        <InfoBox sx={{ mt: 3 }}>
           <Text sx={{ fontWeight: "bold" }}>
             Purchase {target} Claims to go long the future implied interest rate.
           </Text>
@@ -61,22 +61,22 @@ const getFormCopy = (
             <li>Sell Zeros for {target} on Sense Space</li>
             <li>Return Claims and any leftover {target}.</li>
           </ol>
-        </>
+        </InfoBox>
       );
     case "short":
       return (
         <>
-          <Text sx={{ fontWeight: "bold" }}>
-            Purchase {target} Zeros to go short the future implied interest rate.
-          </Text>
-          <br />
-          You will be able to profit when the implied interest rate drops below {impliedRate} before {date}.
-        </>
-      );
-    case "fix":
-      return (
-        <>
-          Purchase and hold {target} Zeros until {date} to earn a fixed rate of {impliedRate} in DAI.
+          <InfoBox sx={{ mt: 3 }}>
+            <Text sx={{ fontWeight: "bold" }}>Buy {target} Zeros to earn a fixed rate.</Text>
+            <br />
+            Hold Zeros until {date} to earn a fixed rate of {impliedRate} in DAI.
+          </InfoBox>
+          <InfoBox sx={{ mt: 3 }}>
+            <Text sx={{ fontWeight: "bold" }}>Buy {target} Zeros to short the implied rate.</Text>
+            <br />
+            Sell Zeros before {date} to profit if the implied interest rate drops below {impliedRate} before{" "}
+            {date}.
+          </InfoBox>
         </>
       );
   }
@@ -372,10 +372,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           Long
         </TradeRadioItem>
         <TradeRadioItem tradeType="short" selected={tradeType === "short"}>
-          Short
-        </TradeRadioItem>
-        <TradeRadioItem tradeType="fix" selected={tradeType === "fix"}>
-          Fix Rate
+          Short / Fix Rate
         </TradeRadioItem>
       </RadioGroup.Root>
       <Flex
@@ -447,7 +444,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           );
         })}
       </Flex>
-      <InfoBox sx={{ mt: 3 }}>{formCopy}</InfoBox>
+      {formCopy}
       <Input
         sx={{ mt: 3, pr: "9rem", pb: 5 }}
         variant="large"
