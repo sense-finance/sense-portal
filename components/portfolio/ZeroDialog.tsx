@@ -29,7 +29,7 @@ interface SellZeroDialogProps extends GeneralPositionDialogProps {
 }
 
 export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogProps): JSX.Element {
-  const { target, address, maturity, series, totalPricePurchasedInUnderlying } = zero;
+  const { target, address, maturity, series } = zero;
 
   const [isSwapPending, toggleIsSwapPending] = React.useReducer((prevPending) => !prevPending, false);
   const [isApprovalPending, toggleIsApprovalPending] = React.useReducer((prevPending) => !prevPending, false);
