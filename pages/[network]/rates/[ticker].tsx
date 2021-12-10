@@ -15,7 +15,7 @@ import { stringifyUrl } from "query-string";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import ChartSubscriptions from "@/components/rates/Chart/Subscriptions";
 // import TickerSearch from "@/components/rates/TickerSearch";
-import { fadeIn } from "@/lib/animation/keyframes";
+import { bounce, fadeIn } from "@/lib/animation/keyframes";
 import { SupportedNetworks, SupportedResolutions, timeframes } from "@/lib/constants";
 import { getTickerMetadata, fetchJson, exportAsCsv, exportAsJson } from "@/lib/utils";
 import { Timeseries } from "@/types/models";
@@ -63,7 +63,13 @@ function ArrowRightIcon(): JSX.Element {
 
 function ArrowDownIcon(): JSX.Element {
   return (
-    <svg width="24" height="24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg
+      width="24"
+      height="24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      sx={{ animation: `${bounce} 1s infinite` }}
+    >
       <path
         d="M12 20.003v-16M5.001 13.003l7 7 7-7"
         stroke="currentColor"
@@ -305,7 +311,8 @@ export default function Asset(): JSX.Element | null {
               {positions && positions.length > 0 && (
                 <Flex
                   py={3}
-                  px={4}
+                  pl={3}
+                  pr={4}
                   sx={{
                     backgroundColor: "white",
                     boxShadow: "lightPrimary",
