@@ -1,9 +1,9 @@
 import invariant from "tiny-invariant";
+import BigNumber from "bignumber.js";
 
 import { SupportedNetworks, ETHERSCAN_PREFIXES } from "@/lib/constants";
 import tickerMeta, { TickerMetadata } from "@/lib/meta/ticker";
 import { dayjs } from "@/lib/dayjs";
-import BigNumber from "bignumber.js";
 
 export function formatAddress(address: string): string {
   return address.slice(0, 7) + "..." + address.slice(-4);
@@ -226,3 +226,17 @@ export function capitalizeFirst(str: string): string {
 // MenuItem's onSelect prop.
 /* eslint-disable  @typescript-eslint/no-empty-function */
 export function doNothing(): void {}
+
+/**
+ * Shows small negative numbers as 0 when they are smaller than 1 * 10^-dp.
+ * smallValueFormat(-0.0001, 3) -> 0.000
+ * @param v - The number to be formatted
+ * @param dp - The number of decimal places to crop to
+ * @return A string representing the formatted number.
+ **/
+// So we take the absolute value so it shows up as 0.00% instead.
+export function smallValueFormat(v: BigNumber, dp: number): string {
+  return v.isNegative() && v.gt(new BigNumber(1).div(10 ** dp).negated())
+    ? v.abs().toFormat(dp)
+    : v.toFormat(3);
+}

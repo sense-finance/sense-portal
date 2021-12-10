@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
-import { PropsWithChildren, useState, ReactNode } from "react";
-import { Flex, Text, ThemeUIStyleObject, Image, Grid, Box } from "theme-ui";
+import { PropsWithChildren, useState, ReactNode, useReducer } from "react";
+import { Flex, Text, ThemeUIStyleObject, Image, Grid, Box, Button } from "theme-ui";
 import { Menu, MenuList, MenuButton, MenuItem } from "@reach/menu-button";
 import Link from "next/link";
 
@@ -8,11 +8,15 @@ import TokenIcon from "@/components/TokenIcon";
 import ZeroDialog from "@/components/portfolio/ZeroDialog";
 import SellClaimDialog from "@/components/portfolio/SellClaimDialog";
 import CollectClaimDialog from "@/components/portfolio/CollectClaimDialog";
-import { Zero, Claim, Position } from "@/types/models";
+import PoolDialog from "@/components/pool/PoolDialog";
+import { Zero, Claim, LPShare } from "@/types/models";
+import WithTooltip from "@/components/WithTooltip";
 import { dayjs } from "@/lib/dayjs";
 import { getNetwork } from "@/lib/network";
-import { getTargetUnderlying, getTickerMetadata, timeTil, doNothing } from "@/lib/utils";
-import { useAccruedYield } from "@/lib/hooks";
+import { usePool } from "@/lib/hooks";
+import { getTargetUnderlying, getTickerMetadata, smallValueFormat, timeTil, doNothing } from "@/lib/utils";
+
+const menuItemStyles = { variant: "popover.item.primary" };
 
 interface PositionCardLayoutProps {
   title: string;
@@ -22,19 +26,21 @@ interface PositionCardLayoutProps {
 }
 
 interface PositionCardProps {
-  position: Position;
-  showBuy?: boolean;
   sx?: ThemeUIStyleObject;
 }
 
-interface ZeroCardProps {
+interface ZeroCardProps extends PositionCardProps {
   showBuy?: boolean;
   zero: Zero;
 }
 
-interface ClaimCardProps {
+interface ClaimCardProps extends PositionCardProps {
   showBuy?: boolean;
   claim: Claim;
+}
+
+interface PoolPositionCardProps extends PositionCardProps {
+  position: LPShare;
 }
 
 const cardSectionStyle: ThemeUIStyleObject = {
@@ -45,7 +51,7 @@ const cardSectionStyle: ThemeUIStyleObject = {
 };
 
 interface CardDataProps {
-  title: string;
+  title: ReactNode;
   value: string | number;
   sx?: ThemeUIStyleObject;
 }
@@ -53,8 +59,8 @@ interface CardDataProps {
 function CardData({ title, value, ...props }: CardDataProps): JSX.Element {
   return (
     <Flex sx={{ flexDirection: "column" }} {...props}>
-      <Text variant="caps">{title}</Text>
-      <Text sx={{ fontSize: 0, color: "#8E8E8E", display: "block", mt: 1 }}>{value}</Text>
+      <Text sx={{ fontSize: 1, color: "positionGray", textTransform: "capitalize" }}>{title}</Text>
+      <Text sx={{ fontSize: 2, display: "block", mt: 1, fontWeight: "bold" }}>{value}</Text>
     </Flex>
   );
 }
@@ -62,16 +68,20 @@ function CardData({ title, value, ...props }: CardDataProps): JSX.Element {
 interface HighlightDataProps {
   title: ReactNode;
   body: ReactNode;
-  info: ReactNode;
+  info?: ReactNode;
   sx?: ThemeUIStyleObject;
 }
 
-function HighlightData({ title, body, info, ...props }) {
+function HighlightData({ title, body, info, ...props }: HighlightDataProps) {
   return (
     <Flex sx={{ flexDirection: "column" }} {...props}>
       <Text variant="caps">{title}</Text>
-      <Text sx={{ fontSize: "1.8rem", fontWeight: "bold", lineHeight: 2 }}>{body}</Text>
-      <Text sx={{ fontSize: 0, fontWeight: "bold", color: "#8E8E8E" }}>{info}</Text>
+      <Text sx={{ fontSize: "1.8rem", lineHeight: 2, fontWeight: "bold" }}>{body}</Text>
+      {info && (
+        <Text sx={{ display: "inline-flex", fontSize: 0, color: "positionGray", fontWeight: "bold" }}>
+          {info}
+        </Text>
+      )}
     </Flex>
   );
 }
@@ -96,7 +106,7 @@ function PositionCardLayout({
   const isMatured = now.unix() >= maturity.unix();
 
   return (
-    <Flex sx={{ flexDirection: "column", minWidth: "26.8rem" }} {...props}>
+    <Flex sx={{ flexDirection: "column", minWidth: "27.8rem" }} {...props}>
       {isMatured ? (
         <Flex sx={{ backgroundColor: "green", ...maturityIndicatorStyles }}>
           <Image sx={{ mr: 1 }} src="/images/icons/tada.svg" />
@@ -105,7 +115,7 @@ function PositionCardLayout({
           </Text>
         </Flex>
       ) : (
-        <Flex sx={{ backgroundColor: "#003F7A", ...maturityIndicatorStyles }}>
+        <Flex sx={{ backgroundColor: "primary", ...maturityIndicatorStyles }}>
           <Image sx={{ mr: 1 }} src="/images/icons/clock.svg" />
           <Text sx={{ fontSize: 0, fontWeight: "bold", textTransform: "uppercase", color: "white" }}>
             {timeTil(now, maturity)} till maturity
@@ -134,7 +144,7 @@ function PositionCardLayout({
                 my: 0,
               }}
             >
-              {target} <span sx={{ textTransform: "capitalize" }}>{assetType}s</span>
+              {title}
             </h2>
           </Link>
         </Flex>
@@ -161,7 +171,9 @@ function ManageDropdown({ children }): JSX.Element {
     <Menu>
       <MenuButton
         sx={{
-          variant: "buttons.primaryOutline",
+          border: "none",
+          width: "100%",
+          variant: "buttons.primary",
           fontSize: 2,
         }}
       >
@@ -171,8 +183,6 @@ function ManageDropdown({ children }): JSX.Element {
     </Menu>
   );
 }
-
-const menuItemStyles = { variant: "popover.item.primary" };
 
 export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<ZeroCardProps>): JSX.Element {
   const now = dayjs();
@@ -184,55 +194,95 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
     setDialogAction(undefined);
   }
 
-  const _avgProfitLoss = zero.totalSellPriceInUnderlying
-    .div(zero.totalPricePurchasedInUnderlying)
-    .minus(1)
-    .times(100);
-  // When the profit and loss is negative and small, it shows up as -0.00% on our UI.
-  // So we take the absolute value so it shows up as 0.00% instead.
-  const avgProfitLoss =
-    _avgProfitLoss.isNegative() && _avgProfitLoss.gt(-0.01) ? _avgProfitLoss.abs() : _avgProfitLoss;
-  const fixedRate = zero.balanceInUnderlying.div(zero.totalPricePurchasedInUnderlying).minus(1).times(100);
-
   return (
     <PositionCardLayout
       target={zero.target}
-      assetType="zero"
       title={`${zero.target} Zeros`}
+      assetType="zero"
       maturity={zero.maturity}
       {...props}
     >
       <Grid columns="1fr 1fr" sx={cardSectionStyle}>
-        <CardData title="Maturity" value={zero.maturity.format("MMM Do YYYY")} />
         <CardData
-          title="Cost Basis"
-          value={`${zero.totalPricePurchasedInUnderlying.toFormat(3)} ${zero.underlying}`}
+          title={
+            <WithTooltip
+              content={`Maturity is the date (00:00 UTC) that a Zero matures. After this point, you'll be able to burn Zeros and redeem ${zero.target} from Sense.`}
+            >
+              Maturity
+            </WithTooltip>
+          }
+          value={zero.maturity.format("MMM Do, YYYY")}
         />
-        <CardData title="Fixed Rate" value={`${fixedRate.toFixed(3)}%`} />
-        <CardData title="Balance" value={zero.balance.toFixed(3)} />
+        <CardData
+          title={
+            <WithTooltip
+              content={`Cost basis is the amount of total ${zero.underlying} that was spent to acquire ${zero.balance} ${zero.target} Zeros.`}
+            >
+              Cost Basis
+            </WithTooltip>
+          }
+          value={`${zero.costBasis.toFormat(3)} ${zero.underlying}`}
+        />
+        <CardData
+          title={
+            <WithTooltip
+              content={
+                <>
+                  The {zero.target} Zero implied APY at which you&apos;d have to exit your balance to break
+                  even since you were last flat.
+                  <br />
+                  <br />
+                  Selling your balance when the position&apos;s implied APY is above the Break-even APY will
+                  incur a loss.
+                  <br />
+                  <br />
+                  As yield accrues, the Break-even APY will automatically increase.
+                </>
+              }
+            >
+              Break-Even APY
+            </WithTooltip>
+          }
+          value={`${zero.breakEvenApy.toFormat(3)}%`}
+        />
+        <CardData title="Balance" value={zero.balance.toFormat(3)} />
       </Grid>
 
       <Box sx={cardSectionStyle}>
         <HighlightData
-          title="Sell Now"
-          body={`${zero.totalSellPriceInUnderlying.toFormat(3)} ${zero.underlying}`}
+          title={
+            <WithTooltip content={`The instantaneous valuation of your ${zero.target} Claim balance.`}>
+              Current Position
+            </WithTooltip>
+          }
+          body={`${zero.position.toFormat(3)} ${zero.underlying}`}
           info={
             <>
-              Avg Profit / Loss: <Text sx={{ color: "text", pl: 1 }}>{avgProfitLoss.toFormat(3)}%</Text>
+              Profit / Loss:{" "}
+              <Text sx={{ color: "text", pl: 1 }}>
+                <WithTooltip
+                  content={`The amount of past yield that can be collected from your entire ${zero.target} Claim balance right now. In other words, it's the unrealized accrued past yield.`}
+                >
+                  {smallValueFormat(zero.profitAndLoss, 3)}%
+                </WithTooltip>
+                %
+              </Text>
             </>
           }
         />
 
         <HighlightData
           sx={{ mt: 4 }}
-          title="Redeem Later"
-          body={`${zero.balance.toFormat(3)} ${zero.underlying}`}
-          info={
-            <>
-              Redeem on {zero.maturity.format("MMM Do")}:{" "}
-              <Text sx={{ color: "text", pl: 1 }}>{fixedRate.toFormat(3)}%</Text>
-            </>
+          title={
+            <WithTooltip
+              content={`The amount of value returned from redeeming ${
+                zero.target
+              } Zeros on or after its maturity ${zero.maturity.format("MMM Do, YYYY")}.`}
+            >
+              Future Position
+            </WithTooltip>
           }
+          body={`${zero.futurePosition.toFormat(3)} ${zero.underlying}`}
         />
       </Box>
 
@@ -250,7 +300,6 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
             <Link
               href={`/${getNetwork()}/rates/${zero.target}?action=short&maturity=${zero.maturity.unix()}`}
             >
-              {/* eslint-disable-next-line @typescript-eslint/no-empty-function */}
               <MenuItem onSelect={doNothing} sx={menuItemStyles}>
                 Buy
               </MenuItem>
@@ -291,17 +340,6 @@ export function ClaimCard({
   const now = dayjs();
   const isMatured = now.unix() >= claim.maturity.unix();
 
-  const { accruedYieldInUnderlying } = useAccruedYield(claim);
-
-  const _avgProfitLoss = claim.totalSellPriceInUnderlying
-    .div(claim.totalPricePurchasedInUnderlying)
-    .minus(1)
-    .times(100);
-  // When the profit and loss is negative and small, it shows up as -0.00% on our UI.
-  // So we take the absolute value so it shows up as 0.00% instead.
-  const avgProfitLoss =
-    _avgProfitLoss.isNegative() && _avgProfitLoss.gt(-0.01) ? _avgProfitLoss.abs() : _avgProfitLoss;
-
   function handleDismissDialog() {
     setDialogAction(undefined);
   }
@@ -309,40 +347,112 @@ export function ClaimCard({
   return (
     <PositionCardLayout
       target={claim.target}
-      assetType="claim"
       title={`${claim.target} Claims`}
+      assetType="claim"
       maturity={claim.maturity}
       {...props}
     >
       <Grid columns="auto auto" sx={cardSectionStyle}>
-        <CardData title="Maturity" value={claim.maturity.format("MMM Do YYYY")} />
         <CardData
-          title="Cost Basis"
-          value={`${claim.totalPricePurchasedInUnderlying.toFormat(3)} ${claim.underlying}`}
+          title={
+            <WithTooltip content="Maturity is the date (00:00 UTC) that a Claim matures, after which no more potential yield will accrue to the Claims. After this point, you'll be able to Collect any remaining accrued yield.">
+              Maturity
+            </WithTooltip>
+          }
+          value={claim.maturity.format("MMM Do, YYYY")}
         />
+        <CardData
+          title={
+            <WithTooltip
+              content={`Cost basis is the amount of total ${claim.underlying} that was spent to acquire ${claim.balance} ${claim.target} Claims, minus any past yield collected from the position.`}
+            >
+              Cost Basis
+            </WithTooltip>
+          }
+          value={`${claim.costBasis.toFormat(3)} ${claim.underlying}`}
+        />
+        <CardData
+          title={
+            <WithTooltip
+              content={
+                <>
+                  The {claim.target} Claim implied APY at which you&apos;d have to exit your balance to break
+                  even since you were last flat.
+                  <br />
+                  <br />
+                  Selling your balance when the position&apos;s implied APY is below the Break-even APY will
+                  incur a loss.
+                  <br />
+                  <br />
+                  As yield accrues, the Break-even APY will automatically increase.
+                </>
+              }
+            >
+              Break-Even APY
+            </WithTooltip>
+          }
+          value={`${claim.breakEvenApy.toFormat(3)}%`}
+        />
+        <CardData title="Balance" value={claim.balance.toFixed(3)} />
         <CardData
           title={`${claim.target} Current APY`}
           value={claim.apy ? `${claim.apy.toFixed(2)}%` : "N/A"}
         />
-        <CardData title="Balance" value={claim.balance.toFixed(3)} />
+        <CardData
+          title={
+            <WithTooltip
+              content={`The amount of past yield that can be collected from your entire ${claim.target} Claim balance right now. In other words, it's the unrealized accrued past yield.`}
+            >
+              Accrued Past Yield
+            </WithTooltip>
+          }
+          value={claim.accruedPastYield.toFormat(3)}
+        />
       </Grid>
 
       <Box sx={cardSectionStyle}>
         <HighlightData
-          title="Sell Now"
-          body={`${claim.totalSellPriceInUnderlying.toFormat(3)} ${claim.underlying}`}
+          title={
+            <WithTooltip content={`The instantaneous valuation of your ${claim.target} Claim balance.`}>
+              Current Position
+            </WithTooltip>
+          }
+          body={`${claim.position.toFormat(3)} ${claim.underlying}`}
           info={
             <>
-              Avg Profit / Loss: <Text sx={{ color: "text", pl: 1 }}>{avgProfitLoss.toFormat(3)}%</Text>
+              Profit / Loss:{" "}
+              <Text sx={{ color: "text", pl: 1 }}>
+                <WithTooltip
+                  content={`Performance of your ${claim.target} Claim balance since you were last flat.`}
+                >
+                  {smallValueFormat(claim.profitAndLoss, 3)}%
+                </WithTooltip>
+              </Text>
             </>
           }
         />
 
         <HighlightData
           sx={{ mt: 4 }}
-          title="Collect Now"
-          body={`${accruedYieldInUnderlying?.toFixed(3)} ${claim.underlying}`}
-          info="Collect accrued yield"
+          title={
+            <WithTooltip
+              content={
+                <>
+                  The amount of estimated future yield that can be collected from your entire {claim.target}{" "}
+                  Claim balance on or after its maturity ({claim.maturity.format("MMM Do YYY")}), minus any
+                  past yield collected from the position.
+                  <br />
+                  <br />
+                  NOTE: This is is just an estimation. We assume that the {claim.target} APY is held constant
+                  at {claim.apy?.toFixed(6)}% until the Claim’s maturity (
+                  {claim.maturity.format("MMM Do, YYYY")}).
+                </>
+              }
+            >
+              Future Position (Estimated)
+            </WithTooltip>
+          }
+          body={`${claim.futurePosition.toFixed(3)} ${claim.underlying}`}
         />
       </Box>
 
@@ -389,10 +499,108 @@ export function ClaimCard({
   );
 }
 
-export function PositionCard({ position, ...props }: PositionCardProps): JSX.Element {
-  return position.kind === "zero" ? (
-    <ZeroCard zero={position} {...props} />
-  ) : (
-    <ClaimCard claim={position} {...props} />
+export function PoolPositionCard({
+  position,
+  ...props
+}: PropsWithChildren<PoolPositionCardProps>): JSX.Element {
+  const [isDialogOpen, toggleIsDialogOpen] = useReducer((prevIsOpen) => !prevIsOpen, false);
+  const { pool } = usePool(position.series);
+  return (
+    <PositionCardLayout
+      target={position.target}
+      assetType="claim"
+      title={`${position.target} Space LP Shares`}
+      maturity={position.maturity}
+      {...props}
+    >
+      <Grid columns="auto auto" sx={{ mt: 3, pt: 3, borderTop: "0.1rem solid", borderColor: "muted" }}>
+        <CardData
+          title={
+            <WithTooltip
+              content={`Maturity is the date (00:00 UTC) that Spaces' Zeros mature, after which Space LPs can exit their liquidity position with principal protection in ${position.underlying} terms.`}
+            >
+              Maturity
+            </WithTooltip>
+          }
+          value={position.maturity.format("MMM Do, YYYY")}
+        />
+        <CardData title="Balance" value={position.balance.toFormat(3)} />
+        <CardData
+          title={
+            <WithTooltip
+              content={`Your relative liquidity contribution to the ${position.target} Space Pool`}
+            >
+              Share
+            </WithTooltip>
+          }
+          value={`${position.share.toFixed(6)}%`}
+        />
+        <CardData
+          title={
+            <WithTooltip
+              content={`Cost basis is the amount of total ${
+                position.underlying
+              } that was spent to acquire ${position.share.toFixed(6)}% of ${
+                position.target
+              } Space LP liquidity`}
+            >
+              Cost Basis
+            </WithTooltip>
+          }
+          value={`${position.costBasis.toFormat(3)} ${position.underlying}`}
+        />
+      </Grid>
+
+      <Box sx={cardSectionStyle}>
+        <HighlightData
+          sx={{ mt: 4 }}
+          title={
+            <WithTooltip
+              content={`The instantaneous valuation of your ${position.target} Space LP liquidity share.`}
+            >
+              Current Position
+            </WithTooltip>
+          }
+          body={`${position.position.toFormat(3)} ${position.underlying}`}
+          info={
+            position.profitAndLoss ? (
+              <>
+                Profit / Loss:{" "}
+                <Text sx={{ color: "text", pl: 1 }}>
+                  <WithTooltip
+                    content={`Performance of your ${position.target} Space LP liquidity share since you were last flat.`}
+                  >
+                    {smallValueFormat(position.profitAndLoss, 3)}%
+                  </WithTooltip>
+                  %
+                </Text>
+              </>
+            ) : null
+          }
+        />
+
+        <Flex
+          sx={{
+            ...cardSectionStyle,
+            pt: 5,
+            justifyContent: "center",
+          }}
+        >
+          <Button
+            sx={{
+              width: "100%",
+              variant: "buttons.primary",
+              fontSize: 2,
+            }}
+            onClick={toggleIsDialogOpen}
+          >
+            Manage
+          </Button>
+          {isDialogOpen && pool && (
+            <PoolDialog isOpen={isDialogOpen} onDismiss={toggleIsDialogOpen} pool={pool} />
+          )}
+        </Flex>
+      </Box>
+    </PositionCardLayout>
   );
 }
