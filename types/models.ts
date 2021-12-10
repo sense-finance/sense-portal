@@ -59,7 +59,7 @@ export interface Claim extends FixedTermToken {
   profitAndLoss: BigNumber;
   futurePosition: BigNumber;
   breakEvenApy: BigNumber;
-  pastAccruedYield: BigNumber;
+  accruedPastYield: BigNumber;
   accruedYieldInTarget: BigNumber;
   accruedYieldInUnderlying: BigNumber;
 }

@@ -351,13 +351,16 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
                   For example, let&apos;s assume a fee of ~5%. Before a trade, the Zero price implies a 10%
                   fixed APY, then when a trade occurs, the effective price of the Zero will imply 9.47% APY,
                   or approximately 95% of 10% (0.95 * 10 = 9.5).
+                  <br />
+                  <br />
+                  (example used from pg 11 in yieldspace white paper)
                 </>
               }
             >
               Swap Fee
             </WithTooltip>
           }
-          value="-"
+          value="5%"
         />
         <PoolStat title="Issuance Fee" value={`${issuanceFeeRate}%`} />
       </Grid>

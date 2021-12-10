@@ -216,32 +216,72 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
         <CardData
           title={
             <WithTooltip
-              content={`Cost basis is the amount of total ${zero.underlying} that was spent to acquire ${zero.balance} ${zero.target} Zeros`}
+              content={`Cost basis is the amount of total ${zero.underlying} that was spent to acquire ${zero.balance} ${zero.target} Zeros.`}
             >
               Cost Basis
             </WithTooltip>
           }
           value={`${zero.costBasis.toFormat(3)} ${zero.underlying}`}
         />
-        <CardData title="Break-even APY" value={`${zero.breakEvenApy.toFormat(3)}%`} />
+        <CardData
+          title={
+            <WithTooltip
+              content={
+                <>
+                  The {zero.target} Zero implied APY at which you&apos;d have to exit your balance to break
+                  even since you were last flat.
+                  <br />
+                  <br />
+                  Selling your balance when the position&apos;s implied APY is above the Break-even APY will
+                  incur a loss.
+                  <br />
+                  <br />
+                  As yield accrues, the Break-even APY will automatically increase.
+                </>
+              }
+            >
+              Break-Even APY
+            </WithTooltip>
+          }
+          value={`${zero.breakEvenApy.toFormat(3)}%`}
+        />
         <CardData title="Balance" value={zero.balance.toFormat(3)} />
       </Grid>
 
       <Box sx={cardSectionStyle}>
         <HighlightData
-          title="Current Position"
+          title={
+            <WithTooltip content={`The instantaneous valuation of your ${zero.target} Claim balance.`}>
+              Current Position
+            </WithTooltip>
+          }
           body={`${zero.position.toFormat(3)} ${zero.underlying}`}
           info={
             <>
               Profit / Loss:{" "}
-              <Text sx={{ color: "text", pl: 1 }}>{smallValueFormat(zero.profitAndLoss, 3)}%</Text>
+              <Text sx={{ color: "text", pl: 1 }}>
+                <WithTooltip
+                  content={`The amount of past yield that can be collected from your entire ${zero.target} Claim balance right now. In other words, it's the unrealized accrued past yield.`}
+                >
+                  {smallValueFormat(zero.profitAndLoss, 3)}%
+                </WithTooltip>
+                %
+              </Text>
             </>
           }
         />
 
         <HighlightData
           sx={{ mt: 4 }}
-          title="Future Position"
+          title={
+            <WithTooltip
+              content={`The amount of value returned from redeeming ${
+                zero.target
+              } Zeros on or after its maturity ${zero.maturity.format("MMM Do YYYY")}.`}
+            >
+              Future Position
+            </WithTooltip>
+          }
           body={`${zero.futurePosition.toFormat(3)} ${zero.underlying}`}
         />
       </Box>
@@ -324,37 +364,94 @@ export function ClaimCard({
         <CardData
           title={
             <WithTooltip
-              content={`Cost basis is the amount of total ${claim.underlying} that was spent to acquire ${claim.balance} ${claim.target} Claims.`}
+              content={`Cost basis is the amount of total ${claim.underlying} that was spent to acquire ${claim.balance} ${claim.target} Claims, minus any past yield collected from the position.`}
             >
               Cost Basis
             </WithTooltip>
           }
           value={`${claim.costBasis.toFormat(3)} ${claim.underlying}`}
         />
-        <CardData title="Break-even APY" value={`${claim.breakEvenApy.toFormat(3)}%`} />
-        <CardData title="Past Accrued Yield" value={claim.pastAccruedYield.toFormat(3)} />
+        <CardData
+          title={
+            <WithTooltip
+              content={
+                <>
+                  The {claim.target} Claim implied APY at which you&apos;d have to exit your balance to break
+                  even since you were last flat.
+                  <br />
+                  <br />
+                  Selling your balance when the position&apos;s implied APY is below the Break-even APY will
+                  incur a loss.
+                  <br />
+                  <br />
+                  As yield accrues, the Break-even APY will automatically increase.
+                </>
+              }
+            >
+              Break-Even APY
+            </WithTooltip>
+          }
+          value={`${claim.breakEvenApy.toFormat(3)}%`}
+        />
         <CardData title="Balance" value={claim.balance.toFixed(3)} />
         <CardData
           title={`${claim.target} Current APY`}
           value={claim.apy ? `${claim.apy.toFixed(2)}%` : "N/A"}
         />
+        <CardData
+          title={
+            <WithTooltip
+              content={`The amount of past yield that can be collected from your entire ${claim.target} Claim balance right now. In other words, it's the unrealized accrued past yield.`}
+            >
+              Accrued Past Yield
+            </WithTooltip>
+          }
+          value={claim.accruedPastYield.toFormat(3)}
+        />
       </Grid>
 
       <Box sx={cardSectionStyle}>
         <HighlightData
-          title="Current Position"
+          title={
+            <WithTooltip content={`The instantaneous valuation of your ${claim.target} Claim balance.`}>
+              Current Position
+            </WithTooltip>
+          }
           body={`${claim.position.toFormat(3)} ${claim.underlying}`}
           info={
             <>
               Profit / Loss:{" "}
-              <Text sx={{ color: "text", pl: 1 }}>{smallValueFormat(claim.profitAndLoss, 3)}%</Text>
+              <Text sx={{ color: "text", pl: 1 }}>
+                <WithTooltip
+                  content={`Performance of your ${claim.target} Claim balance since you were last flat.`}
+                >
+                  {smallValueFormat(claim.profitAndLoss, 3)}%
+                </WithTooltip>
+              </Text>
             </>
           }
         />
 
         <HighlightData
           sx={{ mt: 4 }}
-          title="Future Position (Estimated)"
+          title={
+            <WithTooltip
+              content={
+                <>
+                  The amount of estimated future yield that can be collected from your entire {claim.target}{" "}
+                  Claim balance on or after its maturity ({claim.maturity.format("MMM Do YYY")}), minus any
+                  past yield collected from the position.
+                  <br />
+                  <br />
+                  NOTE: This is is just an estimation. We assume that the {claim.target} APY is held constant
+                  at {claim.apy?.toFixed(6)}% until the Claim’s maturity (
+                  {claim.maturity.format("MMM Do YYYY")}).
+                </>
+              }
+            >
+              Future Position (Estimated)
+            </WithTooltip>
+          }
           body={`${claim.futurePosition.toFixed(3)} ${claim.underlying}`}
         />
       </Box>
@@ -417,22 +514,66 @@ export function PoolPositionCard({
       {...props}
     >
       <Grid columns="auto auto" sx={{ mt: 3, pt: 3, borderTop: "0.1rem solid", borderColor: "muted" }}>
-        <CardData title="Maturity" value={position.maturity.format("MMM Do YYYY")} />
+        <CardData
+          title={
+            <WithTooltip
+              content={`Maturity is the date (00:00 UTC) that Spaces' Zeros mature, after which Space LPs can exit their liquidity position with principal protection in ${position.underlying} terms.`}
+            >
+              Maturity
+            </WithTooltip>
+          }
+          value={position.maturity.format("MMM Do YYYY")}
+        />
         <CardData title="Balance" value={position.balance.toFormat(3)} />
-        <CardData title="Share" value={position.share.toFormat(3)} />
-        <CardData title="Cost Basis" value={`${position.costBasis.toFormat(3)} ${position.underlying}`} />
+        <CardData
+          title={
+            <WithTooltip
+              content={`Your relative liquidity contribution to the ${position.target} Space Pool`}
+            >
+              Share
+            </WithTooltip>
+          }
+          value={`${position.share.toFixed(6)}%`}
+        />
+        <CardData
+          title={
+            <WithTooltip
+              content={`Cost basis is the amount of total ${
+                position.underlying
+              } that was spent to acquire ${position.share.toFixed(6)}% of ${
+                position.target
+              } Space LP liquidity`}
+            >
+              Cost Basis
+            </WithTooltip>
+          }
+          value={`${position.costBasis.toFormat(3)} ${position.underlying}`}
+        />
       </Grid>
 
       <Box sx={cardSectionStyle}>
         <HighlightData
           sx={{ mt: 4 }}
-          title="Current Position"
+          title={
+            <WithTooltip
+              content={`The instantaneous valuation of your ${position.target} Space LP liquidity share.`}
+            >
+              Current Position
+            </WithTooltip>
+          }
           body={`${position.position.toFormat(3)} ${position.underlying}`}
           info={
             position.profitAndLoss ? (
               <>
                 Profit / Loss:{" "}
-                <Text sx={{ color: "text", pl: 1 }}>{smallValueFormat(position.profitAndLoss, 3)}%</Text>
+                <Text sx={{ color: "text", pl: 1 }}>
+                  <WithTooltip
+                    content={`Performance of your ${position.target} Space LP liquidity share since you were last flat.`}
+                  >
+                    {smallValueFormat(position.profitAndLoss, 3)}%
+                  </WithTooltip>
+                  %
+                </Text>
               </>
             ) : null
           }
