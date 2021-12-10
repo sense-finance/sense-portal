@@ -1,8 +1,7 @@
 /** @jsxImportSource theme-ui */
-import { PropsWithChildren, useState } from "react";
-import { Flex, Text, ThemeUIStyleObject, Image, Grid } from "theme-ui";
+import { PropsWithChildren, useState, ReactNode } from "react";
+import { Flex, Text, ThemeUIStyleObject, Image, Grid, Box } from "theme-ui";
 import { Menu, MenuList, MenuButton, MenuItem } from "@reach/menu-button";
-import { lighten } from "@theme-ui/color";
 import Link from "next/link";
 
 import TokenIcon from "@/components/TokenIcon";
@@ -38,17 +37,41 @@ interface ClaimCardProps {
   claim: Claim;
 }
 
-type CardDataProps = {
+const cardSectionStyle: ThemeUIStyleObject = {
+  mt: 3,
+  pt: 3,
+  borderTop: "0.1rem solid",
+  borderColor: "muted",
+};
+
+interface CardDataProps {
   title: string;
   value: string | number;
   sx?: ThemeUIStyleObject;
-};
+}
 
 function CardData({ title, value, ...props }: CardDataProps): JSX.Element {
   return (
     <Flex sx={{ flexDirection: "column" }} {...props}>
       <Text variant="caps">{title}</Text>
       <Text sx={{ fontSize: 0, color: "#8E8E8E", display: "block", mt: 1 }}>{value}</Text>
+    </Flex>
+  );
+}
+
+interface HighlightDataProps {
+  title: ReactNode;
+  body: ReactNode;
+  info: ReactNode;
+  sx?: ThemeUIStyleObject;
+}
+
+function HighlightData({ title, body, info, ...props }) {
+  return (
+    <Flex sx={{ flexDirection: "column" }} {...props}>
+      <Text variant="caps">{title}</Text>
+      <Text sx={{ fontSize: "1.8rem", fontWeight: "bold", lineHeight: 2 }}>{body}</Text>
+      <Text sx={{ fontSize: 0, fontWeight: "bold", color: "#8E8E8E" }}>{info}</Text>
     </Flex>
   );
 }
@@ -179,7 +202,7 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
       maturity={zero.maturity}
       {...props}
     >
-      <Grid columns="1fr 1fr" sx={{ mt: 3, pt: 3, borderTop: "0.1rem solid", borderColor: "muted" }}>
+      <Grid columns="1fr 1fr" sx={cardSectionStyle}>
         <CardData title="Maturity" value={zero.maturity.format("MMM Do YYYY")} />
         <CardData
           title="Cost Basis"
@@ -189,48 +212,33 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
         <CardData title="Balance" value={zero.balance.toFixed(3)} />
       </Grid>
 
-      <Flex
-        sx={{
-          mt: 3,
-          py: 3,
-          borderTop: "0.1rem solid",
-          borderBottom: "0.1rem solid",
-          borderColor: "muted",
-          flexDirection: "column",
-        }}
-      >
-        <Text variant="caps">Sell Now</Text>
-        <Text sx={{ fontSize: "1.8rem", fontWeight: "bold", lineHeight: 2 }}>
-          {zero.totalSellPriceInUnderlying.toFormat(3)} {zero.underlying}
-        </Text>
+      <Box sx={cardSectionStyle}>
+        <HighlightData
+          title="Sell Now"
+          body={`${zero.totalSellPriceInUnderlying.toFormat(3)} ${zero.underlying}`}
+          info={
+            <>
+              Avg Profit / Loss: <Text sx={{ color: "text", pl: 1 }}>{avgProfitLoss.toFormat(3)}%</Text>
+            </>
+          }
+        />
 
-        <Text sx={{ fontSize: 0, fontWeight: "bold", color: "#8E8E8E" }}>
-          Avg Profit / Loss: <Text sx={{ color: "text", pl: 1 }}>{avgProfitLoss.toFormat(3)}%</Text>
-        </Text>
-
-        <Text
-          sx={{
-            fontSize: 0,
-            textTransform: "uppercase",
-            fontWeight: "bold",
-            letterSpacing: "0.075rem",
-            mt: 4,
-          }}
-        >
-          Redeem Later
-        </Text>
-        <Text sx={{ fontSize: "1.8rem", fontWeight: "bold", lineHeight: 2 }}>
-          {zero.balance.toFormat(3)} {zero.underlying}
-        </Text>
-
-        <Text sx={{ fontSize: 0, fontWeight: "bold", color: "#8E8E8E" }}>
-          Redeem on {zero.maturity.format("MMM Do")}:{" "}
-          <Text sx={{ color: "text", pl: 1 }}>{fixedRate.toFormat(3)}%</Text>
-        </Text>
-      </Flex>
+        <HighlightData
+          sx={{ mt: 4 }}
+          title="Redeem Later"
+          body={`${zero.balance.toFormat(3)} ${zero.underlying}`}
+          info={
+            <>
+              Redeem on {zero.maturity.format("MMM Do")}:{" "}
+              <Text sx={{ color: "text", pl: 1 }}>{fixedRate.toFormat(3)}%</Text>
+            </>
+          }
+        />
+      </Box>
 
       <Flex
         sx={{
+          ...cardSectionStyle,
           flex: 1,
           alignItems: "flex-end",
           pt: 5,
@@ -306,7 +314,7 @@ export function ClaimCard({
       maturity={claim.maturity}
       {...props}
     >
-      <Grid columns="auto auto" sx={{ mt: 3, pt: 3, borderTop: "0.1rem solid", borderColor: "muted" }}>
+      <Grid columns="auto auto" sx={cardSectionStyle}>
         <CardData title="Maturity" value={claim.maturity.format("MMM Do YYYY")} />
         <CardData
           title="Cost Basis"
@@ -319,36 +327,28 @@ export function ClaimCard({
         <CardData title="Balance" value={claim.balance.toFixed(3)} />
       </Grid>
 
-      <Flex
-        sx={{
-          mt: 3,
-          py: 3,
-          borderTop: "0.1rem solid",
-          borderBottom: "0.1rem solid",
-          borderColor: "muted",
-          flexDirection: "column",
-        }}
-      >
-        <Text variant="caps">Sell Now</Text>
-        <Text sx={{ fontSize: "1.8rem", fontWeight: "bold", lineHeight: 2 }}>
-          {claim.totalSellPriceInUnderlying.toFormat(3)} {claim.underlying}
-        </Text>
+      <Box sx={cardSectionStyle}>
+        <HighlightData
+          title="Sell Now"
+          body={`${claim.totalSellPriceInUnderlying.toFormat(3)} ${claim.underlying}`}
+          info={
+            <>
+              Avg Profit / Loss: <Text sx={{ color: "text", pl: 1 }}>{avgProfitLoss.toFormat(3)}%</Text>
+            </>
+          }
+        />
 
-        <Text sx={{ fontSize: 0, fontWeight: "bold", color: "#8E8E8E" }}>
-          Avg Profit / Loss: <Text sx={{ color: "text", pl: 1 }}>{avgProfitLoss.toFormat(3)}%</Text>
-        </Text>
-
-        <Text variant="caps" sx={{ mt: 4 }}>
-          Collect Now
-        </Text>
-        <Text sx={{ fontSize: "1.8rem", fontWeight: "bold", lineHeight: 2 }}>
-          {accruedYieldInUnderlying?.toFixed(3)} {claim.underlying}
-        </Text>
-        <Text sx={{ fontSize: 0, fontWeight: "bold", color: "#8E8E8E" }}>Collect accrued yield</Text>
-      </Flex>
+        <HighlightData
+          sx={{ mt: 4 }}
+          title="Collect Now"
+          body={`${accruedYieldInUnderlying?.toFixed(3)} ${claim.underlying}`}
+          info="Collect accrued yield"
+        />
+      </Box>
 
       <Flex
         sx={{
+          ...cardSectionStyle,
           pt: 5,
           justifyContent: "center",
         }}
