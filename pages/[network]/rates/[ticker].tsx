@@ -15,7 +15,7 @@ import { stringifyUrl } from "query-string";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import ChartSubscriptions from "@/components/rates/Chart/Subscriptions";
 // import TickerSearch from "@/components/rates/TickerSearch";
-import { fadeIn } from "@/lib/animation/keyframes";
+import { bounce, fadeIn } from "@/lib/animation/keyframes";
 import { SupportedNetworks, SupportedResolutions, timeframes } from "@/lib/constants";
 import { getTickerMetadata, fetchJson, exportAsCsv, exportAsJson } from "@/lib/utils";
 import { Timeseries } from "@/types/models";
@@ -32,6 +32,54 @@ import { URLParam } from "@/types/utils";
 const TVChartContainer = dynamic(() => import("@/components/rates/Chart/TVChart"), {
   ssr: false,
 });
+
+function ArrowRightIcon(): JSX.Element {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 20 20"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      sx={{ ml: 2 }}
+    >
+      <path
+        d="M3.6665 11H18.3332"
+        stroke="black"
+        strokeWidth="1.83333"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M11.9165 4.5835L18.3332 11.0002L11.9165 17.4168"
+        stroke="black"
+        strokeWidth="1.83333"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function ArrowDownIcon(): JSX.Element {
+  return (
+    <svg
+      width="24"
+      height="24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      sx={{ animation: `${bounce} 1s infinite` }}
+    >
+      <path
+        d="M12 20.003v-16M5.001 13.003l7 7 7-7"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
 const monthAgo = dayjs().subtract(1, "months").startOf("day").toISOString();
 const endOfToday = dayjs().add(1, "day").startOf("day").toISOString();
@@ -145,7 +193,7 @@ export default function Asset(): JSX.Element | null {
       pageBackground="linear-gradient(171.99deg, rgba(137, 196, 253, 0.084) 28.41%, rgba(255, 255, 255, 0.084) 55.2%, rgba(246, 233, 243, 0.42) 86.2%), #FFFFFF"
       sx={{
         width: "100%",
-        maxWidth: "80%",
+        maxWidth: "90%",
         mx: "auto",
       }}
     >
@@ -153,44 +201,43 @@ export default function Asset(): JSX.Element | null {
         <title>Rates · {ticker}</title>
       </Head>
 
-      <Flex sx={{ alignItems: "center" }}>
-        <Link passHref href={`/${getNetwork()}/rates`}>
-          <InternalLink>
-            <Button
-              variant="secondaryOutline"
-              sx={{
-                display: "flex",
-                alignItems: "center",
-                color: "gray",
-                transition: "0.2s",
-                "&:hover": { color: "text" },
-              }}
-            >
-              <Icon name="chevronLeft" />
-            </Button>
-          </InternalLink>
-        </Link>
-        <Heading as="h4" sx={{ ml: 4, fontWeight: "body", fontSize: [4, 4, 5] }}>
-          {`${getTickerMetadata(ticker as string)?.title} ${
-            latestRate?.underlying ? "– " + latestRate?.underlying : ""
-          }` || ticker}
-        </Heading>
-      </Flex>
-
       <Box sx={{ animation: `${fadeIn} 350ms ease` }}>
         <Flex
           sx={{
             flexDirection: ["column", "column", "column", "row"],
             width: "100%",
-            mt: ["2rem", "4rem"],
           }}
         >
           <Box sx={{ flexGrow: 1 }}>
+            <Flex sx={{ alignItems: "center" }}>
+              <Link passHref href={`/${getNetwork()}/rates`}>
+                <InternalLink>
+                  <Button
+                    variant="secondaryOutline"
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      color: "gray",
+                      transition: "0.2s",
+                      "&:hover": { color: "text" },
+                    }}
+                  >
+                    <Icon name="chevronLeft" />
+                  </Button>
+                </InternalLink>
+              </Link>
+              <Heading as="h4" sx={{ ml: 4, fontWeight: "body", fontSize: [4, 4, 5] }}>
+                {`${getTickerMetadata(ticker as string)?.title} ${
+                  latestRate?.underlying ? "– " + latestRate?.underlying : ""
+                }` || ticker}
+              </Heading>
+            </Flex>
             <Flex
               sx={{
                 flexDirection: "row",
                 justifyContent: "space-between",
                 alignItems: ["flex-start", "center"],
+                mt: 2,
               }}
             >
               {bpi > 2 ? (
@@ -248,6 +295,7 @@ export default function Asset(): JSX.Element | null {
             </Flex>
             <Box
               sx={{
+                position: "relative",
                 flex: "1 1 auto",
                 height: "50rem",
                 mx: (theme) => (theme.space ? [`-${theme.space[3]}`, 0] : "0.0rem"),
@@ -260,6 +308,37 @@ export default function Asset(): JSX.Element | null {
                 underlying={latestRate?.underlying}
                 noMktCap={!latestRate?.mktCap}
               />
+              {positions && positions.length > 0 && (
+                <Flex
+                  py={3}
+                  pl={3}
+                  pr={4}
+                  sx={{
+                    backgroundColor: "white",
+                    boxShadow: "lightPrimary",
+                    borderRadius: "medium",
+                    position: "absolute",
+                    color: "primary",
+                    bottom: "-7.7rem",
+                    right: 0,
+                  }}
+                >
+                  <Link passHref href={`/${getNetwork()}/rates/${ticker}#positions`}>
+                    <InternalLink
+                      sx={{
+                        display: "inline-flex",
+                        width: "fit-content",
+                        cursor: "pointer",
+                        fontSize: 1,
+                      }}
+                      variant="nostyle"
+                    >
+                      <ArrowDownIcon />
+                      <span sx={{ pl: 2, lineHeight: "2.4rem" }}>Scroll to see the positions</span>
+                    </InternalLink>
+                  </Link>
+                </Flex>
+              )}
             </Box>
           </Box>
 
@@ -273,50 +352,27 @@ export default function Asset(): JSX.Element | null {
           )}
         </Flex>
 
-        <ProtocolStatsSection rate={latestRate} />
-
         {isSupported && (
           <Flex sx={{ flexDirection: "column" }}>
             <Box>
               <Flex
                 sx={{
                   margin: "auto",
-                  my: 5,
+                  mt: 3,
+                  mb: 5,
                   width: "100%",
                   alignItems: "center",
                   justifyContent: "space-between",
                 }}
               >
-                <Heading>Your Positions</Heading>
+                <Heading id="positions">Your Positions</Heading>
                 <Link passHref href={`/${getNetwork()}/portfolio`}>
                   <InternalLink
                     sx={{ display: "inline-flex", width: "fit-content", cursor: "pointer" }}
                     variant="nostyle"
                   >
                     View all
-                    <svg
-                      width="20"
-                      height="20"
-                      viewBox="0 0 20 20"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                      sx={{ ml: 2 }}
-                    >
-                      <path
-                        d="M3.6665 11H18.3332"
-                        stroke="black"
-                        strokeWidth="1.83333"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                      <path
-                        d="M11.9165 4.5835L18.3332 11.0002L11.9165 17.4168"
-                        stroke="black"
-                        strokeWidth="1.83333"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
+                    <ArrowRightIcon />
                   </InternalLink>
                 </Link>
               </Flex>
@@ -350,6 +406,7 @@ export default function Asset(): JSX.Element | null {
             </Box>
           </Flex>
         )}
+        <ProtocolStatsSection rate={latestRate} />
       </Box>
     </PrimaryLayout>
   );
