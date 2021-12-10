@@ -40,19 +40,35 @@ export interface FixedTermToken extends Token {
   target: string;
   underlying: string;
   maturity: dayjs.Dayjs;
-  balanceInUnderlying: BigNumber;
   series: SeriesInitialized;
   apy?: number;
-  totalPricePurchasedInUnderlying: BigNumber;
-  totalSellPriceInUnderlying: BigNumber;
+  costBasis: BigNumber;
+  // The current worth of FixedTermToken in underlying
+  position: BigNumber;
 }
 
 export interface Zero extends FixedTermToken {
   kind: "zero";
+  profitAndLoss: BigNumber;
+  futurePosition: BigNumber;
+  breakEvenApy: BigNumber;
 }
 
 export interface Claim extends FixedTermToken {
   kind: "claim";
+  profitAndLoss: BigNumber;
+  futurePosition: BigNumber;
+  breakEvenApy: BigNumber;
+  accruedPastYield: BigNumber;
+  accruedYieldInTarget: BigNumber;
+  accruedYieldInUnderlying: BigNumber;
+}
+
+export interface LPShare extends FixedTermToken {
+  kind: "lpshare";
+  // Relative contribution to Space liquidity
+  share: BigNumber;
+  profitAndLoss: BigNumber | undefined;
 }
 
 export type Position = Zero | Claim;

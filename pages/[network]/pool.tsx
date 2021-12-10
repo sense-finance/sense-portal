@@ -13,9 +13,10 @@ import { fadeIn } from "@/lib/animation/keyframes";
 import { bigNumberKFormat } from "@/lib/utils";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
-import Tooltip from "@/components/Tooltip";
 import KeyboardKey from "@/components/KeyboardKey";
-import { PoolDialog } from "@/components/pool/PoolDialog";
+import PoolDialog from "@/components/pool/PoolDialog";
+import Tooltip from "@/components/Tooltip";
+import WithTooltip from "@/components/WithTooltip";
 import { SpaceName } from "@/components/pool/Shared";
 
 function SpaceCell({ value }): JSX.Element {
@@ -32,7 +33,7 @@ function ActionsCell({ row }): JSX.Element {
 
   return (
     <>
-      <Button variant="primaryOutline" sx={{ px: 4, py: 2, m: "0 auto" }} onClick={handleClick}>
+      <Button variant="primaryOutline" sx={{ px: 4, py: 1, m: "0 auto" }} onClick={handleClick}>
         Open Position
       </Button>
       <PoolDialog isOpen={isOpen} onDismiss={toggleIsOpen} pool={row.original} />
@@ -63,7 +64,12 @@ export default function Pool(): JSX.Element {
   const columns = useMemo(() => {
     const unfiltered = [
       {
-        Header: "Space",
+        Header: () => (
+          <WithTooltip content="A Space is an AMM pool for Zero & yield-bearing asset liquidity. All Zero & Claim trading goes through a Space, there's a unique Space for each maturity/series.">
+            Space
+          </WithTooltip>
+        ),
+        id: "space",
         accessor: "target.name",
         Cell: SpaceCell,
         disableSortBy: true,
@@ -77,7 +83,11 @@ export default function Pool(): JSX.Element {
         sortType: sortTvl,
       },
       {
-        Header: "Maturity",
+        Header: () => (
+          <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Zeros mature, after which Space LPs can exit their liquidity position with principal protection in <Underlying> terms.">
+            Maturity
+          </WithTooltip>
+        ),
         accessor: "series.maturity",
         Cell: ({ value }) => {
           return <Text sx={{ fontWeight: "bold" }}>{value.format("MMM Do, YYYY")}</Text>;
@@ -85,7 +95,7 @@ export default function Pool(): JSX.Element {
         sortType: sortMaturity,
       },
       {
-        Header: <div sx={{ textAlign: "center" }}>Actions</div>,
+        Header: () => <div sx={{ textAlign: "center", cursor: "default" }}>Actions</div>,
         id: "actions",
         Cell: ActionsCell,
       },

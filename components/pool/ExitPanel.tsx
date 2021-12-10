@@ -11,6 +11,7 @@ import InfoBox from "@/components/InfoBox";
 import Input from "@/components/Input";
 import Button from "@/components/Button";
 import { UserStat, PoolStat } from "@/components/pool/Shared";
+import WithTooltip from "@/components/WithTooltip";
 import NotificationMsg from "@/components/NotificationMsg";
 import { useAllowance, useBalance, useBigNumberInput, useTotalSupply } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
@@ -327,8 +328,40 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
 
       <Grid columns={2} sx={{ pt: 3, columnGap: 7, rowGap: 3 }}>
         <PoolStat title="TVL" value={`$${pool.tvl ? bigNumberKFormat(pool.tvl) : <Skeleton />}`} />
-        <PoolStat title="Maturity" value={pool.series.maturity.format("MMM Do, YYYY")} />
-        <PoolStat title="Swap Fee" value="-" />
+        <PoolStat
+          title={
+            <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Zeros mature, after which Space LPs can exit their liquidity position with principal protection.">
+              Maturity
+            </WithTooltip>
+          }
+          value={pool.series.maturity.format("MMM Do, YYYY")}
+        />
+        <PoolStat
+          title={
+            <WithTooltip
+              content={
+                <>
+                  Approximate swap fee of Space.
+                  <br />
+                  <br />
+                  This fee is deduced from the amount of yield implied by a Zero, <strong>NOT</strong> the
+                  volume of a trade.
+                  <br />
+                  <br />
+                  For example, let&apos;s assume a fee of ~5%. Before a trade, the Zero price implies a 10%
+                  fixed APY, then when a trade occurs, the effective price of the Zero will imply 9.47% APY,
+                  or approximately 95% of 10% (0.95 * 10 = 9.5).
+                  <br />
+                  <br />
+                  (example used from pg 11 in yieldspace white paper)
+                </>
+              }
+            >
+              Swap Fee
+            </WithTooltip>
+          }
+          value="5%"
+        />
         <PoolStat title="Issuance Fee" value={`${issuanceFeeRate}%`} />
       </Grid>
 

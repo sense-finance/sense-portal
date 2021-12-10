@@ -3,7 +3,7 @@ import { stringifyUrl } from "query-string";
 import BigNumber from "bignumber.js";
 
 import { chainApi } from "@/lib/api";
-import { Account, Position, Rate, SeriesInitialized, Pool, Claim } from "@/types/models";
+import { Account, Position, Rate, SeriesInitialized, Pool, Claim, LPShare } from "@/types/models";
 import { findAddress } from "@/lib/contracts";
 import { SWRResponse } from "@/types/utils";
 import { TEN_SECONDS_MS, ONE_DAY_MS, TICKER_REFRESH_RATE_MS, ONE_MINUTE_MS } from "@/lib/constants";
@@ -240,7 +240,7 @@ interface PositionsResponse extends SWRResponse<Position[]> {
 }
 
 export function usePositions(account?: Account, target?: string): PositionsResponse {
-  const key = account ? (target ? `${target}/series/positions` : `series/positions`) : null;
+  const key = account ? (target ? `${account.address}/positions/${target}` : `positions`) : null;
   const { activeSeries: series } = useSeries({ onlyActive: false, target });
 
   const response = useSWR<Position[]>(series && series.length > 0 ? key : null, async () => {
@@ -255,6 +255,44 @@ export function usePositions(account?: Account, target?: string): PositionsRespo
 
   return {
     positions: response.data,
+    isPending: !response.error && !response.data,
+    ...response,
+  };
+}
+
+interface PoolPositionsResponse extends SWRResponse<LPShare[]> {
+  positions?: LPShare[];
+}
+
+export function usePoolPositions(account?: Account): PoolPositionsResponse {
+  const key = account ? `${account.address}/poolPositions` : null;
+  const { activeSeries: series } = useSeries({ onlyActive: false });
+
+  const response = useSWR<LPShare[]>(series && series.length > 0 ? key : null, () => {
+    if (!account || !series) return [];
+    return chainApi.getPoolPositions(account, series);
+  });
+
+  if (response.error) log.error(response.error);
+
+  return {
+    positions: response.data,
+    isPending: !response.error && !response.data,
+    ...response,
+  };
+}
+
+interface PoolResponse extends SWRResponse<Pool> {
+  pool?: Pool;
+}
+
+export function usePool(series: SeriesInitialized): PoolResponse {
+  const response = useSWR<Pool>(`/${series.adapter}/${series.maturity.unix()}/pool`, () =>
+    chainApi.getPool(series)
+  );
+
+  return {
+    pool: response.data,
     isPending: !response.error && !response.data,
     ...response,
   };
@@ -277,28 +315,6 @@ export function usePools(): PoolsResponse {
 
   return {
     pools: response.data,
-    isPending: !response.error && !response.data,
-    ...response,
-  };
-}
-
-interface AccruedYieldResponse extends SWRResponse<[BigNumber, BigNumber]> {
-  accruedYieldInUnderlying?: BigNumber;
-  accruedYieldInTarget?: BigNumber;
-}
-
-export function useAccruedYield(claim: Claim): AccruedYieldResponse {
-  const response = useSWR(`${claim.address}/accruedYield`, () => chainApi.getAccruedYield(claim), {
-    refreshInterval: ONE_MINUTE_MS,
-  });
-
-  if (response.error) log.error(response.error);
-
-  const [accruedYieldInTarget, accruedYieldInUnderlying] = response.data ?? [];
-
-  return {
-    accruedYieldInUnderlying,
-    accruedYieldInTarget,
     isPending: !response.error && !response.data,
     ...response,
   };

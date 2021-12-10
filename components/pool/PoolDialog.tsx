@@ -46,7 +46,7 @@ function Tab({ active, children, ...props }): JSX.Element {
   );
 }
 
-export function PoolDialog({
+export default function PoolDialog({
   pool,
   isOpen,
   onDismiss,

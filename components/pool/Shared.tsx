@@ -1,3 +1,4 @@
+/** @jsxImportSource theme-ui */
 import { ReactNode } from "react";
 import { Flex, Text, Box } from "theme-ui";
 
@@ -5,7 +6,7 @@ import TokenIcon from "@/components/TokenIcon";
 import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
 
 interface StatProps {
-  title: string;
+  title: ReactNode;
   value: ReactNode;
 }
 export function PoolStat({ title, value }: StatProps): JSX.Element {
@@ -15,9 +16,10 @@ export function PoolStat({ title, value }: StatProps): JSX.Element {
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
+        fontSize: 1,
       }}
     >
-      <Text sx={{ color: "gray" }}>{title}</Text>
+      <Text sx={{ color: "lighterGray", textTransform: "uppercase", letterSpacing: "0.1rem" }}>{title}</Text>
       <Text>{value}</Text>
     </Box>
   );
@@ -26,7 +28,7 @@ export function PoolStat({ title, value }: StatProps): JSX.Element {
 export function UserStat({ title, value }: StatProps): JSX.Element {
   return (
     <Flex sx={{ flexDirection: "column" }}>
-      <Text sx={{ fontSize: 1, color: "gray" }}>{title}</Text>
+      <Text sx={{ fontSize: 1, color: "lighterGray" }}>{title}</Text>
       <Text sx={{ fontSize: 4 }}>{value}</Text>
     </Flex>
   );
