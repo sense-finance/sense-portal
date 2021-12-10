@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { PropsWithChildren, useState, ReactNode } from "react";
+import { PropsWithChildren, useState, ReactNode, useReducer } from "react";
 import { Flex, Text, ThemeUIStyleObject, Image, Grid, Box, Button } from "theme-ui";
 import { Menu, MenuList, MenuButton, MenuItem } from "@reach/menu-button";
 import Link from "next/link";
@@ -12,6 +12,7 @@ import { PoolDialog } from "@/components/pool/PoolDialog";
 import { Zero, Claim, LPShare } from "@/types/models";
 import { dayjs } from "@/lib/dayjs";
 import { getNetwork } from "@/lib/network";
+import { usePool } from "@/lib/hooks";
 import { getTargetUnderlying, getTickerMetadata, smallValueFormat, timeTil, doNothing } from "@/lib/utils";
 
 const menuItemStyles = { variant: "popover.item.primary" };
@@ -378,9 +379,7 @@ export function PoolPositionCard({
   ...props
 }: PropsWithChildren<PoolPositionCardProps>): JSX.Element {
   const [isDialogOpen, toggleIsDialogOpen] = useReducer((prevIsOpen) => !prevIsOpen, false);
-  const avgProfitLoss =
-    position.totalSellPriceInUnderlying &&
-    position.totalSellPriceInUnderlying.div(position.totalPricePurchasedInUnderlying).minus(1).times(100);
+  const { pool } = usePool(position.series);
   return (
     <PositionCardLayout
       target={position.target}
@@ -405,7 +404,8 @@ export function PoolPositionCard({
             body={`${position.totalSellPriceInUnderlying.toFormat(3)} ${position.underlying}`}
             info={
               <>
-                Avg Profit / Loss: <Text sx={{ color: "text", pl: 1 }}>{avgProfitLoss?.toFormat(3)}%</Text>
+                Avg Profit / Loss:{" "}
+                <Text sx={{ color: "text", pl: 1 }}>{position.profitAndLoss?.toFormat(3)}%</Text>
               </>
             }
           />
@@ -430,11 +430,12 @@ export function PoolPositionCard({
               variant: "buttons.primaryOutline",
               fontSize: 2,
             }}
+            onClick={toggleIsDialogOpen}
           >
             Manage
           </Button>
-          {isDialogOpen && (
-            <PoolDialog isOpen={isDialogOpen} onDismiss={toggleIsDialogOpen} pool={row.original} />
+          {isDialogOpen && pool && (
+            <PoolDialog isOpen={isDialogOpen} onDismiss={toggleIsDialogOpen} pool={pool} />
           )}
         </Flex>
       </Box>

@@ -282,6 +282,22 @@ export function usePoolPositions(account?: Account): PoolPositionsResponse {
   };
 }
 
+interface PoolResponse extends SWRResponse<Pool> {
+  pool?: Pool;
+}
+
+export function usePool(series: SeriesInitialized): PoolResponse {
+  const response = useSWR<Pool>(`/${series.adapter}/${series.maturity.unix()}/pool`, () =>
+    chainApi.getPool(series)
+  );
+
+  return {
+    pool: response.data,
+    isPending: !response.error && !response.data,
+    ...response,
+  };
+}
+
 interface PoolsResponse extends SWRResponse<Pool[]> {
   pools?: Pool[];
 }
