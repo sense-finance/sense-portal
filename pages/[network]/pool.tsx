@@ -94,7 +94,7 @@ export default function Pool(): JSX.Element {
         sortType: sortMaturity,
       },
       {
-        Header: () => <div sx={{ textAlign: "center" }}>Actions</div>,
+        Header: () => <div sx={{ textAlign: "center", cursor: "default" }}>Actions</div>,
         id: "actions",
         Cell: ActionsCell,
       },
