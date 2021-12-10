@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { PropsWithChildren, useState, ReactNode } from "react";
-import { Flex, Text, ThemeUIStyleObject, Image, Grid, Box } from "theme-ui";
+import { Flex, Text, ThemeUIStyleObject, Image, Grid, Box, Button } from "theme-ui";
 import { Menu, MenuList, MenuButton, MenuItem } from "@reach/menu-button";
 import Link from "next/link";
 
@@ -8,6 +8,7 @@ import TokenIcon from "@/components/TokenIcon";
 import ZeroDialog from "@/components/portfolio/ZeroDialog";
 import SellClaimDialog from "@/components/portfolio/SellClaimDialog";
 import CollectClaimDialog from "@/components/portfolio/CollectClaimDialog";
+import PoolDialog from "@/components/pool/PoolDialog";
 import { Zero, Claim, LPShare } from "@/types/models";
 import { dayjs } from "@/lib/dayjs";
 import { getNetwork } from "@/lib/network";
@@ -395,6 +396,7 @@ export function PoolPositionCard({
   position,
   ...props
 }: PropsWithChildren<PoolPositionCardProps>): JSX.Element {
+  const [isDialogOpen, toggleIsDialogOpen] = useReducer((prevIsOpen) => !prevIsOpen, false);
   const avgProfitLoss =
     position.totalSellPriceInUnderlying &&
     position.totalSellPriceInUnderlying.div(position.totalPricePurchasedInUnderlying).minus(1).times(100);
@@ -429,14 +431,31 @@ export function PoolPositionCard({
         )}
 
         <HighlightData
+          sx={{ mt: 4 }}
           title="Exit Later (Guarenteed)"
           body="Same as Cost Basis"
-          info={
-            <>
-              Avg Profit / Loss: <Text sx={{ color: "text", pl: 1 }}>{avgProfitLoss?.toFormat(3)}%</Text>
-            </>
-          }
+          info={<>Exit on {position.maturity.format("MMM Do")} for principal protection</>}
         />
+
+        <Flex
+          sx={{
+            ...cardSectionStyle,
+            pt: 5,
+            justifyContent: "center",
+          }}
+        >
+          <Button
+            sx={{
+              variant: "buttons.primaryOutline",
+              fontSize: 2,
+            }}
+          >
+            Manage
+          </Button>
+          {isDialogOpen && (
+            <PoolDialog isOpen={isDialogOpen} onDismiss={toggleIsDialogOpen} pool={row.original} />
+          )}
+        </Flex>
       </Box>
     </PositionCardLayout>
   );
