@@ -74,7 +74,7 @@ export default function Portfolio(): JSX.Element {
               ) : positions.length === 0 ? (
                 <div>You have no positions</div>
               ) : (
-                <Flex sx={{ flexWrap: "wrap", gap: "5rem" }}>
+                <Flex sx={{ flexWrap: "wrap", gap: "5rem", alignItems: "flex-start" }}>
                   {positions.map((p) => (
                     <PositionCard
                       position={p}

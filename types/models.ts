@@ -38,20 +38,22 @@ export interface Token {
 
 export interface FixedTermToken extends Token {
   target: string;
-  maturity: dayjs.Dayjs;
-  series: SeriesInitialized;
   underlying: string;
+  maturity: dayjs.Dayjs;
+  balanceInUnderlying: BigNumber;
+  series: SeriesInitialized;
   apy?: number;
-  impreciseImpliedRate: BigNumber;
+  totalPricePurchasedInUnderlying: BigNumber;
+  totalSellPriceInUnderlying: BigNumber;
 }
 
-export type Zero = FixedTermToken & {
+export interface Zero extends FixedTermToken {
   kind: "zero";
-};
+}
 
-export type Claim = FixedTermToken & {
+export interface Claim extends FixedTermToken {
   kind: "claim";
-};
+}
 
 export type Position = Zero | Claim;
 

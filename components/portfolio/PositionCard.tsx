@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { PropsWithChildren, useState } from "react";
-import { Flex, Text, ThemeUIStyleObject, Image } from "theme-ui";
+import { Flex, Text, ThemeUIStyleObject, Image, Grid } from "theme-ui";
 import { Menu, MenuList, MenuButton, MenuItem } from "@reach/menu-button";
 import { lighten } from "@theme-ui/color";
 import Link from "next/link";
@@ -38,17 +38,17 @@ interface ClaimCardProps {
   claim: Claim;
 }
 
-type CardRowProps = {
+type CardDataProps = {
   title: string;
   value: string | number;
   sx?: ThemeUIStyleObject;
 };
 
-function CardRow({ title, value, ...props }: CardRowProps): JSX.Element {
+function CardData({ title, value, ...props }: CardDataProps): JSX.Element {
   return (
-    <Flex sx={{ height: "2.4rem", mt: 3, justifyContent: "space-between", alignItems: "center" }} {...props}>
-      <Text sx={{ fontSize: 1 }}>{title}</Text>
-      <Text sx={{ fontSize: 1, fontWeight: "bold" }}>{value}</Text>
+    <Flex sx={{ flexDirection: "column" }} {...props}>
+      <Text variant="caps">{title}</Text>
+      <Text sx={{ fontSize: 0, color: "#8E8E8E", display: "block", mt: 1 }}>{value}</Text>
     </Flex>
   );
 }
@@ -161,6 +161,16 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
     setDialogAction(undefined);
   }
 
+  const _avgProfitLoss = zero.totalSellPriceInUnderlying
+    .div(zero.totalPricePurchasedInUnderlying)
+    .minus(1)
+    .times(100);
+  // When the profit and loss is negative and small, it shows up as -0.00% on our UI.
+  // So we take the absolute value so it shows up as 0.00% instead.
+  const avgProfitLoss =
+    _avgProfitLoss.isNegative() && _avgProfitLoss.gt(-0.01) ? _avgProfitLoss.abs() : _avgProfitLoss;
+  const fixedRate = zero.balanceInUnderlying.div(zero.totalPricePurchasedInUnderlying).minus(1).times(100);
+
   return (
     <PositionCardLayout
       target={zero.target}
@@ -169,13 +179,54 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
       maturity={zero.maturity}
       {...props}
     >
-      <CardRow title="Implied Rate" value={`${zero.impreciseImpliedRate.toFixed(2)}%`} />
-      {zero.apy ? <CardRow title={`${zero.target} Current APY`} value={`${zero.apy.toFixed(2)}%`} /> : null}
-      <CardRow title="Maturity" value={zero.maturity.format("MMM Do YYYY")} />
+      <Grid columns="1fr 1fr" sx={{ mt: 3, pt: 3, borderTop: "0.1rem solid", borderColor: "muted" }}>
+        <CardData title="Maturity" value={zero.maturity.format("MMM Do YYYY")} />
+        <CardData
+          title="Cost Basis"
+          value={`${zero.totalPricePurchasedInUnderlying.toFormat(3)} ${zero.underlying}`}
+        />
+        <CardData title="Fixed Rate" value={`${fixedRate.toFixed(3)}%`} />
+        <CardData title="Balance" value={zero.balance.toFixed(3)} />
+      </Grid>
 
-      <Flex sx={{ pt: 3, justifyContent: "space-between", alignItems: "center", marginTop: "3.2rem" }}>
-        <Text sx={{ fontSize: 1 }}>Balance</Text>
-        <Text sx={{ fontSize: 3, fontWeight: "bold" }}>{zero.balance.toFixed(3)}</Text>
+      <Flex
+        sx={{
+          mt: 3,
+          py: 3,
+          borderTop: "0.1rem solid",
+          borderBottom: "0.1rem solid",
+          borderColor: "muted",
+          flexDirection: "column",
+        }}
+      >
+        <Text variant="caps">Sell Now</Text>
+        <Text sx={{ fontSize: "1.8rem", fontWeight: "bold", lineHeight: 2 }}>
+          {zero.totalSellPriceInUnderlying.toFormat(3)} {zero.underlying}
+        </Text>
+
+        <Text sx={{ fontSize: 0, fontWeight: "bold", color: "#8E8E8E" }}>
+          Avg Profit / Loss: <Text sx={{ color: "text", pl: 1 }}>{avgProfitLoss.toFormat(3)}%</Text>
+        </Text>
+
+        <Text
+          sx={{
+            fontSize: 0,
+            textTransform: "uppercase",
+            fontWeight: "bold",
+            letterSpacing: "0.075rem",
+            mt: 4,
+          }}
+        >
+          Redeem Later
+        </Text>
+        <Text sx={{ fontSize: "1.8rem", fontWeight: "bold", lineHeight: 2 }}>
+          {zero.balance.toFormat(3)} {zero.underlying}
+        </Text>
+
+        <Text sx={{ fontSize: 0, fontWeight: "bold", color: "#8E8E8E" }}>
+          Redeem on {zero.maturity.format("MMM Do")}:{" "}
+          <Text sx={{ color: "text", pl: 1 }}>{fixedRate.toFormat(3)}%</Text>
+        </Text>
       </Flex>
 
       <Flex
@@ -234,6 +285,15 @@ export function ClaimCard({
 
   const { accruedYieldInUnderlying } = useAccruedYield(claim);
 
+  const _avgProfitLoss = claim.totalSellPriceInUnderlying
+    .div(claim.totalPricePurchasedInUnderlying)
+    .minus(1)
+    .times(100);
+  // When the profit and loss is negative and small, it shows up as -0.00% on our UI.
+  // So we take the absolute value so it shows up as 0.00% instead.
+  const avgProfitLoss =
+    _avgProfitLoss.isNegative() && _avgProfitLoss.gt(-0.01) ? _avgProfitLoss.abs() : _avgProfitLoss;
+
   function handleDismissDialog() {
     setDialogAction(undefined);
   }
@@ -246,34 +306,47 @@ export function ClaimCard({
       maturity={claim.maturity}
       {...props}
     >
-      <CardRow title="Implied Rate" value={`${claim.impreciseImpliedRate.toFixed(2)}%`} />
-      {claim.apy ? (
-        <CardRow title={`${claim.target} Current APY`} value={`${claim.apy.toFixed(2)}%`} />
-      ) : null}
-      <CardRow title="Maturity" value={claim.maturity.format("MMM Do YYYY")} />
-
-      <Flex sx={{ pt: 3, justifyContent: "space-between", alignItems: "center", marginTop: "3.2rem" }}>
-        <Text sx={{ fontSize: 1 }}>Balance</Text>
-        <Text sx={{ fontSize: 3, fontWeight: "bold" }}>{claim.balance.toFixed(3)}</Text>
-      </Flex>
+      <Grid columns="auto auto" sx={{ mt: 3, pt: 3, borderTop: "0.1rem solid", borderColor: "muted" }}>
+        <CardData title="Maturity" value={claim.maturity.format("MMM Do YYYY")} />
+        <CardData
+          title="Cost Basis"
+          value={`${claim.totalPricePurchasedInUnderlying.toFormat(3)} ${claim.underlying}`}
+        />
+        <CardData
+          title={`${claim.target} Current APY`}
+          value={claim.apy ? `${claim.apy.toFixed(2)}%` : "N/A"}
+        />
+        <CardData title="Balance" value={claim.balance.toFixed(3)} />
+      </Grid>
 
       <Flex
         sx={{
-          mx: "-0.8rem",
-          mt: 5,
-          p: 2,
-          justifyContent: "space-between",
-          alignItems: "center",
-          backgroundColor: lighten("green", 0.4),
-          borderRadius: "small",
-          fontSize: "1",
+          mt: 3,
+          py: 3,
+          borderTop: "0.1rem solid",
+          borderBottom: "0.1rem solid",
+          borderColor: "muted",
+          flexDirection: "column",
         }}
       >
-        <Text sx={{ fontWeight: "body" }}>Accrued Yield</Text>
-        <Text sx={{ fontWeight: "bold" }}>{`${accruedYieldInUnderlying?.toFixed(2)} ${
-          claim.underlying
-        }`}</Text>
+        <Text variant="caps">Sell Now</Text>
+        <Text sx={{ fontSize: "1.8rem", fontWeight: "bold", lineHeight: 2 }}>
+          {claim.totalSellPriceInUnderlying.toFormat(3)} {claim.underlying}
+        </Text>
+
+        <Text sx={{ fontSize: 0, fontWeight: "bold", color: "#8E8E8E" }}>
+          Avg Profit / Loss: <Text sx={{ color: "text", pl: 1 }}>{avgProfitLoss.toFormat(3)}%</Text>
+        </Text>
+
+        <Text variant="caps" sx={{ mt: 4 }}>
+          Collect Now
+        </Text>
+        <Text sx={{ fontSize: "1.8rem", fontWeight: "bold", lineHeight: 2 }}>
+          {accruedYieldInUnderlying?.toFixed(3)} {claim.underlying}
+        </Text>
+        <Text sx={{ fontSize: 0, fontWeight: "bold", color: "#8E8E8E" }}>Collect accrued yield</Text>
       </Flex>
+
       <Flex
         sx={{
           pt: 5,

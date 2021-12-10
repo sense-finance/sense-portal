@@ -13,7 +13,7 @@ import Button from "@/components/Button";
 import Input from "@/components/Input";
 import NotificationMsg from "@/components/NotificationMsg";
 import useAccountsStore from "@/stores/accounts";
-import { getImpreciseImpliedRate, getClaimsPerTarget } from "@/lib/api/chain";
+import { getImpreciseImpliedRate, getClaimsIssuedPerTarget } from "@/lib/api/chain";
 import { getNetwork } from "@/lib/network";
 import {
   useZeroPrice,
@@ -168,13 +168,18 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     direction: SwapDirection.FromTarget,
   });
 
+  const { price: targetPerZero } = useZeroPrice({
+    series: selectedSeries,
+    direction: SwapDirection.ToTarget,
+  });
+
   const { data: claimsIssuedPerTarget } = useSWR<BigNumber>(
     selectedSeries
       ? `/series/${selectedSeries?.adapter}/${selectedSeries?.maturity}/claimsIssuedPerTarget`
       : null,
     () => {
       if (!selectedSeries) return new BigNumber(0);
-      return getClaimsPerTarget(selectedSeries);
+      return getClaimsIssuedPerTarget(selectedSeries);
     }
   );
 
@@ -189,7 +194,6 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     }
   );
 
-  const targetPerZero = zeroPrice && new BigNumber(1).div(zeroPrice);
   const price = wantsClaims ? claimPrice : zeroPrice;
   const yieldTokenAmount = wantsClaims
     ? claimsIssuedPerTarget?.times(targetAmount)
@@ -308,10 +312,10 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
 
   const impliedRate =
     scale &&
-    zeroPrice &&
+    targetPerZero &&
     selectedSeries &&
     selectedSeries.maturity &&
-    getImpreciseImpliedRate(zeroPrice.times(scale), selectedSeries.maturity);
+    getImpreciseImpliedRate(targetPerZero.times(scale), new BigNumber(1), selectedSeries.maturity);
   const impliedRateElement = (
     <span
       sx={{
