@@ -281,25 +281,3 @@ export function usePools(): PoolsResponse {
     ...response,
   };
 }
-
-interface AccruedYieldResponse extends SWRResponse<[BigNumber, BigNumber]> {
-  accruedYieldInUnderlying?: BigNumber;
-  accruedYieldInTarget?: BigNumber;
-}
-
-export function useAccruedYield(claim: Claim): AccruedYieldResponse {
-  const response = useSWR(`${claim.address}/accruedYield`, () => chainApi.getAccruedYield(claim), {
-    refreshInterval: ONE_MINUTE_MS,
-  });
-
-  if (response.error) log.error(response.error);
-
-  const [accruedYieldInTarget, accruedYieldInUnderlying] = response.data ?? [];
-
-  return {
-    accruedYieldInUnderlying,
-    accruedYieldInTarget,
-    isPending: !response.error && !response.data,
-    ...response,
-  };
-}

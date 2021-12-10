@@ -3,6 +3,7 @@ import { PropsWithChildren, useState, ReactNode } from "react";
 import { Flex, Text, ThemeUIStyleObject, Image, Grid, Box } from "theme-ui";
 import { Menu, MenuList, MenuButton, MenuItem } from "@reach/menu-button";
 import Link from "next/link";
+import BigNumber from "bignumber.js";
 
 import TokenIcon from "@/components/TokenIcon";
 import ZeroDialog from "@/components/portfolio/ZeroDialog";
@@ -11,8 +12,8 @@ import CollectClaimDialog from "@/components/portfolio/CollectClaimDialog";
 import { Zero, Claim, Position } from "@/types/models";
 import { dayjs } from "@/lib/dayjs";
 import { getNetwork } from "@/lib/network";
-import { getTargetUnderlying, getTickerMetadata, timeTil, doNothing } from "@/lib/utils";
-import { useAccruedYield } from "@/lib/hooks";
+import { getImpreciseImpliedRate } from "@/lib/api/chain";
+import { getTargetUnderlying, getTickerMetadata, smallValueFormat, timeTil, doNothing } from "@/lib/utils";
 
 interface PositionCardLayoutProps {
   title: string;
@@ -66,7 +67,7 @@ interface HighlightDataProps {
   sx?: ThemeUIStyleObject;
 }
 
-function HighlightData({ title, body, info, ...props }) {
+function HighlightData({ title, body, info, ...props }: HighlightDataProps) {
   return (
     <Flex sx={{ flexDirection: "column" }} {...props}>
       <Text variant="caps">{title}</Text>
@@ -184,16 +185,6 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
     setDialogAction(undefined);
   }
 
-  const _avgProfitLoss = zero.totalSellPriceInUnderlying
-    .div(zero.totalPricePurchasedInUnderlying)
-    .minus(1)
-    .times(100);
-  // When the profit and loss is negative and small, it shows up as -0.00% on our UI.
-  // So we take the absolute value so it shows up as 0.00% instead.
-  const avgProfitLoss =
-    _avgProfitLoss.isNegative() && _avgProfitLoss.gt(-0.01) ? _avgProfitLoss.abs() : _avgProfitLoss;
-  const fixedRate = zero.balanceInUnderlying.div(zero.totalPricePurchasedInUnderlying).minus(1).times(100);
-
   return (
     <PositionCardLayout
       target={zero.target}
@@ -204,33 +195,35 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
     >
       <Grid columns="1fr 1fr" sx={cardSectionStyle}>
         <CardData title="Maturity" value={zero.maturity.format("MMM Do YYYY")} />
-        <CardData
-          title="Cost Basis"
-          value={`${zero.totalPricePurchasedInUnderlying.toFormat(3)} ${zero.underlying}`}
-        />
-        <CardData title="Fixed Rate" value={`${fixedRate.toFixed(3)}%`} />
-        <CardData title="Balance" value={zero.balance.toFixed(3)} />
+        <CardData title="Cost Basis" value={`${zero.costBasis.toFormat(3)} ${zero.underlying}`} />
+        <CardData title="Balance" value={zero.balance.toFormat(3)} />
       </Grid>
 
       <Box sx={cardSectionStyle}>
         <HighlightData
-          title="Sell Now"
-          body={`${zero.totalSellPriceInUnderlying.toFormat(3)} ${zero.underlying}`}
+          title="Current Position"
+          body={`${zero.position.toFormat(3)} ${zero.underlying}`}
           info={
             <>
-              Avg Profit / Loss: <Text sx={{ color: "text", pl: 1 }}>{avgProfitLoss.toFormat(3)}%</Text>
+              <div>
+                Profit / Loss:{" "}
+                <Text sx={{ color: "text", pl: 1 }}>{smallValueFormat(zero.profitAndLoss, 3)}%</Text>
+              </div>
+              <div>
+                Break-even APY:{" "}
+                <Text sx={{ color: "text", pl: 1 }}>{zero.breakEvenApy.toFormat(3)}% APY</Text>
+              </div>
             </>
           }
         />
 
         <HighlightData
           sx={{ mt: 4 }}
-          title="Redeem Later"
-          body={`${zero.balance.toFormat(3)} ${zero.underlying}`}
+          title="Future Position"
+          body={`${zero.futurePosition.toFormat(3)} ${zero.underlying}`}
           info={
             <>
-              Redeem on {zero.maturity.format("MMM Do")}:{" "}
-              <Text sx={{ color: "text", pl: 1 }}>{fixedRate.toFormat(3)}%</Text>
+              Avg Fixed APY: <Text sx={{ color: "text", pl: 1 }}>12.000% APY</Text>
             </>
           }
         />
@@ -291,17 +284,6 @@ export function ClaimCard({
   const now = dayjs();
   const isMatured = now.unix() >= claim.maturity.unix();
 
-  const { accruedYieldInUnderlying } = useAccruedYield(claim);
-
-  const _avgProfitLoss = claim.totalSellPriceInUnderlying
-    .div(claim.totalPricePurchasedInUnderlying)
-    .minus(1)
-    .times(100);
-  // When the profit and loss is negative and small, it shows up as -0.00% on our UI.
-  // So we take the absolute value so it shows up as 0.00% instead.
-  const avgProfitLoss =
-    _avgProfitLoss.isNegative() && _avgProfitLoss.gt(-0.01) ? _avgProfitLoss.abs() : _avgProfitLoss;
-
   function handleDismissDialog() {
     setDialogAction(undefined);
   }
@@ -333,7 +315,8 @@ export function ClaimCard({
           body={`${claim.totalSellPriceInUnderlying.toFormat(3)} ${claim.underlying}`}
           info={
             <>
-              Avg Profit / Loss: <Text sx={{ color: "text", pl: 1 }}>{avgProfitLoss.toFormat(3)}%</Text>
+              Avg Profit / Loss:{" "}
+              <Text sx={{ color: "text", pl: 1 }}>{smallValueFormat(claim.profitAndLoss, 3)}%</Text>
             </>
           }
         />
@@ -341,7 +324,7 @@ export function ClaimCard({
         <HighlightData
           sx={{ mt: 4 }}
           title="Collect Now"
-          body={`${accruedYieldInUnderlying?.toFixed(3)} ${claim.underlying}`}
+          body={`${claim.accruedYieldInUnderlying?.toFixed(3)} ${claim.underlying}`}
           info="Collect accrued yield"
         />
       </Box>

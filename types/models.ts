@@ -40,9 +40,15 @@ export interface FixedTermToken extends Token {
   target: string;
   underlying: string;
   maturity: dayjs.Dayjs;
-  balanceInUnderlying: BigNumber;
   series: SeriesInitialized;
   apy?: number;
+  costBasis: BigNumber;
+  breakEvenApy: BigNumber;
+  profitAndLoss: BigNumber;
+  // The current worth of FixedTermToken in underlying
+  position: BigNumber;
+  // The estimated future worth at maturity of FixedTermToken in underlying
+  futurePosition: BigNumber;
   totalPricePurchasedInUnderlying: BigNumber;
   totalSellPriceInUnderlying: BigNumber;
 }
@@ -53,6 +59,8 @@ export interface Zero extends FixedTermToken {
 
 export interface Claim extends FixedTermToken {
   kind: "claim";
+  accruedYieldInTarget: BigNumber;
+  accruedYieldInUnderlying: BigNumber;
 }
 
 export type Position = Zero | Claim;

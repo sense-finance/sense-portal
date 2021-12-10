@@ -6,7 +6,6 @@ import { mutate } from "swr";
 import useTransactionsStore from "@/stores/transactions";
 import useAccountsStore from "@/stores/accounts";
 import { getContractByAddressAndAbi } from "@/lib/contracts";
-import { useAccruedYield } from "@/lib/hooks";
 import { Claim } from "@/types/models";
 import Button from "@/components/Button";
 import EtherscanLink from "@/components/EtherscanLink";
@@ -44,8 +43,11 @@ export default function CollectClaimDialog({ claim, ...props }: CollectClaimDial
     );
   };
 
-  const { accruedYieldInUnderlying, accruedYieldInTarget } = useAccruedYield(claim);
-  const description = `Collect past yield from  Claims and receive ${accruedYieldInTarget} ${target}, valued at ${accruedYieldInUnderlying} ${underlying}. Your Claim tokens are unaffected and could continue to accrue yield until ${maturity.toString()}.`;
+  const description = `Collect past yield from  Claims and receive ${
+    claim.accruedYieldInTarget
+  } ${target}, valued at ${
+    claim.accruedYieldInUnderlying
+  } ${underlying}. Your Claim tokens are unaffected and could continue to accrue yield until ${maturity.toString()}.`;
 
   const isWalletConnected = !!userAccount;
   const defaultButtonText = `Collect yield from ${target} Claims`;
