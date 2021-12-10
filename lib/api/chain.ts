@@ -509,7 +509,10 @@ async function getZero(
   const totalPricePurchasedInUnderlying = await calculatePurchasePriceZeros(series, account, decimals);
   const breakEvenPrice = totalPricePurchasedInUnderlying.div(balance);
   const breakEvenApy = getImpreciseImpliedRate(breakEvenPrice, new BigNumber(1), series.maturity);
-  const profitAndLoss = totalSellPriceInUnderlying.minus(totalPricePurchasedInUnderlying).times(balance);
+  const profitAndLoss = totalSellPriceInUnderlying
+    .minus(totalPricePurchasedInUnderlying)
+    .div(totalPricePurchasedInUnderlying)
+    .times(100);
 
   return {
     kind: "zero",
@@ -556,7 +559,6 @@ async function getClaim(
   const accruedYield = await getAccruedYield(series.claim);
 
   const totalPricePurchasedInUnderlying = await calculatePurchasePriceClaims(series, account, decimals);
-  const totalSellPriceInUnderlying = targetPerClaim.times(balance).times(scale);
 
   const collectEvents = await filterEventsBySender(
     divider.queryFilter(divider.filters.Collected(series.adapter, series.maturity.unix(), null)),
@@ -576,13 +578,17 @@ async function getClaim(
   );
   const costBasis = totalPricePurchasedInUnderlying.minus(totalPastYieldCollected);
 
-  const position = totalSellPriceInUnderlying.plus(accruedYield.times(scale));
+  const totalSellPriceInUnderlying = targetPerClaim.times(balance).times(scale);
+  const position = targetPerClaim.times(balance).plus(accruedYield).times(scale);
   const _t = series.maturity.diff(dayjs(), "s") / ONE_YEAR_SECONDS;
   const _y = (1 + apy / 100) ** _t;
   const futurePosition = position.times(_y);
-  const breakEvenPrice = totalPricePurchasedInUnderlying.div(balance.times(targetPerClaim).times(scale));
+  const breakEvenPrice = new BigNumber(1).minus(totalPricePurchasedInUnderlying.div(balance));
   const breakEvenApy = getImpreciseImpliedRate(breakEvenPrice, new BigNumber(1), series.maturity);
-  const profitAndLoss = position.minus(totalPricePurchasedInUnderlying).times(balance);
+  const profitAndLoss = totalSellPriceInUnderlying
+    .minus(totalPricePurchasedInUnderlying)
+    .div(totalPricePurchasedInUnderlying)
+    .times(100);
 
   return {
     kind: "claim",
@@ -688,7 +694,7 @@ export async function getPoolPosition(
       [0, 0],
       0
     );
-    totalSellPriceInUnderlying = ethersToBn(sellPrice, lpDecimals.toNumber()).times(currScale);
+    totalSellPriceInUnderlying = ethersToBn(sellPrice, lpDecimals.toNumber());
   } catch (e) {
     // do nothing - this is expected if they don't have approval
   }
@@ -696,17 +702,21 @@ export async function getPoolPosition(
   const share = lpBalance.div(lpTotalSupply);
   const tokens = await vault.getPoolTokens(poolId);
   const zIndex = tokens.tokens.findIndex((t) => t === series.zero);
-  const zeroReservePerLpShare = ethersToBn(tokens.balances[zIndex], tDecimals).div(lpTotalSupply);
-  const targetReservePerLpShare = ethersToBn(tokens.balances[1 - zIndex], tDecimals).div(lpTotalSupply);
+  const zeroReserve = ethersToBn(tokens.balances[zIndex], tDecimals);
+  const targetReserve = ethersToBn(tokens.balances[1 - zIndex], tDecimals);
   const zeroSpotPrice = await getTargetPerZero(series);
-  const position = targetReservePerLpShare
-    .plus(zeroReservePerLpShare.times(zeroSpotPrice))
+  const position = targetReserve
+    .plus(zeroReserve.times(zeroSpotPrice))
+    .div(lpTotalSupply)
     .times(lpBalance)
     .times(currScale);
   const costBasis = totalPricePurchasedInUnderlying;
   const profitAndLoss =
     totalSellPriceInUnderlying &&
-    totalSellPriceInUnderlying.minus(totalPricePurchasedInUnderlying).times(lpBalance);
+    totalSellPriceInUnderlying
+      .minus(totalPricePurchasedInUnderlying)
+      .div(totalPricePurchasedInUnderlying)
+      .times(100);
 
   return {
     kind: "lpshare",
