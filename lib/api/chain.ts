@@ -5,7 +5,7 @@ import invariant from "tiny-invariant";
 import { dayjs } from "@/lib/dayjs";
 import { getContract, getContractByAddressAndAbi, findAddress } from "@/lib/contracts";
 import { filterEventsBySender } from "@/lib/api/utils";
-import { SeriesInitialized, Position, Account, Pool, LPShare } from "@/types/models";
+import { SeriesInitialized, Position, Account, Pool, Claim, Zero, LPShare } from "@/types/models";
 import { getNetwork } from "@/lib/network";
 import { FALLBACK_DECIMALS, ONE_YEAR_SECONDS, SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { ethersToBn, bnToEthers } from "@/lib/bignumber";
@@ -484,14 +484,14 @@ async function getZero(
   account: Account,
   series: SeriesInitialized,
   targetName: string
-): Promise<Position | undefined> {
-  const [position, adapter] = await Promise.all([
+): Promise<Zero | undefined> {
+  const [zero, adapter] = await Promise.all([
     getContractByAddressAndAbi(series.zero, "Token"),
     getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
   ]);
   const [decimals, _balance, underlying, _scale, rateResponse] = await Promise.all([
-    position.decimals(),
-    position.balanceOf(account.address),
+    zero.decimals(),
+    zero.balanceOf(account.address),
     adapter.underlying(),
     adapter.callStatic.scale(),
     fetch(`/api/v0.1/rates/${targetName}/latest`),
@@ -519,14 +519,12 @@ async function getZero(
     profitAndLoss,
     breakEvenApy,
     apy,
-    totalSellPriceInUnderlying,
-    totalPricePurchasedInUnderlying,
     target: targetName,
     underlying: underlyingName,
     maturity: series.maturity,
     series,
     balance,
-    address: position.address,
+    address: zero.address,
   };
 }
 
@@ -534,15 +532,15 @@ async function getClaim(
   account: Account,
   series: SeriesInitialized,
   targetName: string
-): Promise<Position | undefined> {
-  const [position, adapter, divider] = await Promise.all([
+): Promise<Claim | undefined> {
+  const [claim, adapter, divider] = await Promise.all([
     getContractByAddressAndAbi(series.claim, "Token"),
     getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
     getContract("Divider"),
   ]);
   const [decimals, _balance, underlying, _scale, rateResponse] = await Promise.all([
-    position.decimals(),
-    position.balanceOf(account.address),
+    claim.decimals(),
+    claim.balanceOf(account.address),
     adapter.underlying(),
     adapter.callStatic.scale(),
     fetch(`/api/v0.1/rates/${targetName}/latest`),
@@ -560,30 +558,35 @@ async function getClaim(
   const totalPricePurchasedInUnderlying = await calculatePurchasePriceClaims(series, account, decimals);
   const totalSellPriceInUnderlying = targetPerClaim.times(balance).times(scale);
 
-  const pastYieldCollected = await filterEventsBySender(
+  const collectEvents = await filterEventsBySender(
     divider.queryFilter(divider.filters.Collected(series.adapter, series.maturity.unix(), null)),
     account.address
   );
-  const scales = await Promise.all(
-    pastYieldCollected.map((e) => adapter.callStatic.scale({ blockTag: e.blockNumber }))
+  const pastYieldCollected = await Promise.all(
+    collectEvents.map(async (e) => {
+      if (!e.args) return new BigNumber(0);
+      const collected = ethersToBn(e.args?.collected, decimals);
+      const scale = await adapter.callStatic.scale({ blockTag: e.blockNumber });
+      return collected.times(ethersToBn(scale, SENSE_FIXED_PRECISION));
+    })
   );
   const totalPastYieldCollected = pastYieldCollected.reduce(
-    (acc, p, i) => acc.plus(ethersToBn(p.args?.collected, decimals).times(scales[i]) ?? new BigNumber(0)),
+    (acc, collected) => acc.plus(collected),
     new BigNumber(0)
   );
   const costBasis = totalPricePurchasedInUnderlying.minus(totalPastYieldCollected);
 
-  const futurePosition = balance.times(
-    getImpreciseImpliedRate(new BigNumber(1), new BigNumber(1 + apy / 100), series.maturity)
-  );
-  const breakEvenPrice = totalPricePurchasedInUnderlying.div(balance);
+  const position = totalSellPriceInUnderlying.plus(accruedYield.times(scale));
+  const _t = series.maturity.diff(dayjs(), "s") / ONE_YEAR_SECONDS;
+  const _y = (1 + apy / 100) ** _t;
+  const futurePosition = position.times(_y);
+  const breakEvenPrice = totalPricePurchasedInUnderlying.div(balance.times(targetPerClaim).times(scale));
   const breakEvenApy = getImpreciseImpliedRate(breakEvenPrice, new BigNumber(1), series.maturity);
-
-  const profitAndLoss = totalSellPriceInUnderlying.minus(totalPricePurchasedInUnderlying).times(balance);
+  const profitAndLoss = position.minus(totalPricePurchasedInUnderlying).times(balance);
 
   return {
     kind: "claim",
-    position: targetPerClaim.times(balance).plus(accruedYield).times(scale),
+    position,
     futurePosition,
     costBasis,
     profitAndLoss,
@@ -593,12 +596,10 @@ async function getClaim(
     maturity: series.maturity,
     series,
     apy,
-    totalSellPriceInUnderlying,
-    totalPricePurchasedInUnderlying,
     accruedYieldInTarget: accruedYield,
     accruedYieldInUnderlying: accruedYield.times(scale),
     balance,
-    address: position.address,
+    address: claim.address,
   };
 }
 
@@ -637,20 +638,20 @@ export async function getPoolPosition(
     getContractByAddressAndAbi(series.target, "Token"),
     getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
   ]);
-  const [tDecimals, issuanceFee, pool, tName, uAddr, _currScale] = await Promise.all([
+  const [tDecimals, issuanceFee, pool, tName, uAddr, currScale] = await Promise.all([
     target.decimals(),
-    ethersToBn(await adapter.getIssuanceFee(), SENSE_FIXED_PRECISION),
+    adapter.getIssuanceFee().then((f) => ethersToBn(f, SENSE_FIXED_PRECISION)),
     spaceFactory
       .pools(series.adapter, series.maturity.unix())
       .then((addr: string) => getContractByAddressAndAbi(addr, "IBasePool")),
     target.name(),
     adapter.underlying(),
-    adapter.callStatic.scale(),
+    adapter.callStatic.scale().then((s) => ethersToBn(s, SENSE_FIXED_PRECISION)),
   ]);
-  const currScale = ethersToBn(_currScale, SENSE_FIXED_PRECISION);
   const [lpBalance, lpDecimals] = await getBalance(pool.address, account.address);
   if (lpBalance.lte(0)) return undefined;
 
+  const lpTotalSupply = await getTotalSupply(pool.address);
   const uName = await getContractByAddressAndAbi(uAddr, "Token").then((t) => t.name());
   const poolId = await pool.getPoolId();
   const poolBalanceChanges = await filterEventsBySender(
@@ -692,21 +693,33 @@ export async function getPoolPosition(
     // do nothing - this is expected if they don't have approval
   }
 
+  const share = lpBalance.div(lpTotalSupply);
+  const tokens = await vault.getPoolTokens(poolId);
+  const zIndex = tokens.tokens.findIndex((t) => t === series.zero);
+  const zeroReservePerLpShare = ethersToBn(tokens.balances[zIndex], tDecimals).div(lpTotalSupply);
+  const targetReservePerLpShare = ethersToBn(tokens.balances[1 - zIndex], tDecimals).div(lpTotalSupply);
+  const zeroSpotPrice = await getTargetPerZero(series);
+  const position = targetReservePerLpShare
+    .plus(zeroReservePerLpShare.times(zeroSpotPrice))
+    .times(lpBalance)
+    .times(currScale);
+  const costBasis = totalPricePurchasedInUnderlying;
+  const profitAndLoss =
+    totalSellPriceInUnderlying &&
+    totalSellPriceInUnderlying.minus(totalPricePurchasedInUnderlying).times(lpBalance);
+
   return {
     kind: "lpshare",
+    share,
     maturity: series.maturity,
     series: series,
     address: pool.address,
     underlying: uName,
     target: tName,
-    costBasis: new BigNumber(0),
-    breakEvenApy: new BigNumber(0),
-    profitAndLoss: new BigNumber(0),
-    position: new BigNumber(0),
-    futurePosition: new BigNumber(0),
+    costBasis,
+    profitAndLoss,
+    position,
     balance: lpBalance,
-    totalPricePurchasedInUnderlying,
-    totalSellPriceInUnderlying,
   };
 }
 

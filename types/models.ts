@@ -43,30 +43,31 @@ export interface FixedTermToken extends Token {
   series: SeriesInitialized;
   apy?: number;
   costBasis: BigNumber;
-  breakEvenApy: BigNumber;
-  profitAndLoss: BigNumber;
   // The current worth of FixedTermToken in underlying
   position: BigNumber;
-  // The estimated future worth at maturity of FixedTermToken in underlying
-  futurePosition: BigNumber;
-  totalPricePurchasedInUnderlying: BigNumber;
 }
 
 export interface Zero extends FixedTermToken {
   kind: "zero";
-  totalSellPriceInUnderlying: BigNumber;
+  profitAndLoss: BigNumber;
+  futurePosition: BigNumber;
+  breakEvenApy: BigNumber;
 }
 
 export interface Claim extends FixedTermToken {
   kind: "claim";
-  totalSellPriceInUnderlying: BigNumber;
+  profitAndLoss: BigNumber;
+  futurePosition: BigNumber;
+  breakEvenApy: BigNumber;
   accruedYieldInTarget: BigNumber;
   accruedYieldInUnderlying: BigNumber;
 }
 
 export interface LPShare extends FixedTermToken {
   kind: "lpshare";
-  totalSellPriceInUnderlying: BigNumber | undefined;
+  // Relative contribution to Space liquidity
+  share: BigNumber;
+  profitAndLoss: BigNumber | undefined;
 }
 
 export type Position = Zero | Claim;

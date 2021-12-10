@@ -67,7 +67,7 @@ function CardData({ title, value, ...props }: CardDataProps): JSX.Element {
 interface HighlightDataProps {
   title: ReactNode;
   body: ReactNode;
-  info: ReactNode;
+  info?: ReactNode;
   sx?: ThemeUIStyleObject;
 }
 
@@ -76,7 +76,7 @@ function HighlightData({ title, body, info, ...props }: HighlightDataProps) {
     <Flex sx={{ flexDirection: "column" }} {...props}>
       <Text variant="caps">{title}</Text>
       <Text sx={{ fontSize: "1.8rem", fontWeight: "bold", lineHeight: 2 }}>{body}</Text>
-      <Text sx={{ fontSize: 0, fontWeight: "bold", color: "#8E8E8E" }}>{info}</Text>
+      {info && <Text sx={{ fontSize: 0, fontWeight: "bold", color: "#8E8E8E" }}>{info}</Text>}
     </Flex>
   );
 }
@@ -198,6 +198,7 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
       <Grid columns="1fr 1fr" sx={cardSectionStyle}>
         <CardData title="Maturity" value={zero.maturity.format("MMM Do YYYY")} />
         <CardData title="Cost Basis" value={`${zero.costBasis.toFormat(3)} ${zero.underlying}`} />
+        <CardData title="Break-even APY" value={`${zero.breakEvenApy.toFormat(3)}% APY`} />
         <CardData title="Balance" value={zero.balance.toFormat(3)} />
       </Grid>
 
@@ -211,10 +212,6 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
                 Profit / Loss:{" "}
                 <Text sx={{ color: "text", pl: 1 }}>{smallValueFormat(zero.profitAndLoss, 3)}%</Text>
               </div>
-              <div>
-                Break-even APY:{" "}
-                <Text sx={{ color: "text", pl: 1 }}>{zero.breakEvenApy.toFormat(3)}% APY</Text>
-              </div>
             </>
           }
         />
@@ -223,11 +220,6 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
           sx={{ mt: 4 }}
           title="Future Position"
           body={`${zero.futurePosition.toFormat(3)} ${zero.underlying}`}
-          info={
-            <>
-              Avg Fixed APY: <Text sx={{ color: "text", pl: 1 }}>12.000% APY</Text>
-            </>
-          }
         />
       </Box>
 
@@ -300,24 +292,22 @@ export function ClaimCard({
     >
       <Grid columns="auto auto" sx={cardSectionStyle}>
         <CardData title="Maturity" value={claim.maturity.format("MMM Do YYYY")} />
-        <CardData
-          title="Cost Basis"
-          value={`${claim.totalPricePurchasedInUnderlying.toFormat(3)} ${claim.underlying}`}
-        />
+        <CardData title="Cost Basis" value={`${claim.costBasis.toFormat(3)} ${claim.underlying}`} />
+        <CardData title="Break-even APY" value={`${claim.breakEvenApy.toFormat(3)}% APY`} />
+        <CardData title="Balance" value={claim.balance.toFixed(3)} />
         <CardData
           title={`${claim.target} Current APY`}
           value={claim.apy ? `${claim.apy.toFixed(2)}%` : "N/A"}
         />
-        <CardData title="Balance" value={claim.balance.toFixed(3)} />
       </Grid>
 
       <Box sx={cardSectionStyle}>
         <HighlightData
-          title="Sell Now"
-          body={`${claim.totalSellPriceInUnderlying.toFormat(3)} ${claim.underlying}`}
+          title="Current Position"
+          body={`${claim.position.toFormat(3)} ${claim.underlying}`}
           info={
             <>
-              Avg Profit / Loss:{" "}
+              Profit / Loss:{" "}
               <Text sx={{ color: "text", pl: 1 }}>{smallValueFormat(claim.profitAndLoss, 3)}%</Text>
             </>
           }
@@ -325,9 +315,8 @@ export function ClaimCard({
 
         <HighlightData
           sx={{ mt: 4 }}
-          title="Collect Now"
-          body={`${claim.accruedYieldInUnderlying?.toFixed(3)} ${claim.underlying}`}
-          info="Collect accrued yield"
+          title="Future Position (Estimated)"
+          body={`${claim.futurePosition.toFixed(3)} ${claim.underlying}`}
         />
       </Box>
 
@@ -391,31 +380,23 @@ export function PoolPositionCard({
       <Grid columns="auto auto" sx={{ mt: 3, pt: 3, borderTop: "0.1rem solid", borderColor: "muted" }}>
         <CardData title="Maturity" value={position.maturity.format("MMM Do YYYY")} />
         <CardData title="Balance" value={position.balance.toFormat(3)} />
-        <CardData
-          title="Cost Basis"
-          value={`${position.totalPricePurchasedInUnderlying.toFormat(3)} ${position.underlying}`}
-        />
+        <CardData title="Share" value={position.share.toFormat(3)} />
+        <CardData title="Cost Basis" value={`${position.costBasis.toFormat(3)} ${position.underlying}`} />
       </Grid>
 
       <Box sx={cardSectionStyle}>
-        {position.totalSellPriceInUnderlying && (
-          <HighlightData
-            title="Exit Now"
-            body={`${position.totalSellPriceInUnderlying.toFormat(3)} ${position.underlying}`}
-            info={
-              <>
-                Avg Profit / Loss:{" "}
-                <Text sx={{ color: "text", pl: 1 }}>{position.profitAndLoss?.toFormat(3)}%</Text>
-              </>
-            }
-          />
-        )}
-
         <HighlightData
           sx={{ mt: 4 }}
-          title="Exit Later (Guarenteed)"
-          body="Same as Cost Basis"
-          info={<>Exit on {position.maturity.format("MMM Do")} for principal protection</>}
+          title="Current Position"
+          body={`${position.position.toFormat(3)} ${position.underlying}`}
+          info={
+            position.profitAndLoss ? (
+              <>
+                Profit / Loss:{" "}
+                <Text sx={{ color: "text", pl: 1 }}>{smallValueFormat(position.profitAndLoss, 3)}%</Text>
+              </>
+            ) : null
+          }
         />
 
         <Flex
