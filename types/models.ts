@@ -50,17 +50,23 @@ export interface FixedTermToken extends Token {
   // The estimated future worth at maturity of FixedTermToken in underlying
   futurePosition: BigNumber;
   totalPricePurchasedInUnderlying: BigNumber;
-  totalSellPriceInUnderlying: BigNumber;
 }
 
 export interface Zero extends FixedTermToken {
   kind: "zero";
+  totalSellPriceInUnderlying: BigNumber;
 }
 
 export interface Claim extends FixedTermToken {
   kind: "claim";
+  totalSellPriceInUnderlying: BigNumber;
   accruedYieldInTarget: BigNumber;
   accruedYieldInUnderlying: BigNumber;
+}
+
+export interface LPShare extends FixedTermToken {
+  kind: "lpshare";
+  totalSellPriceInUnderlying: BigNumber | undefined;
 }
 
 export type Position = Zero | Claim;

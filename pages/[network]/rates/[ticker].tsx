@@ -22,7 +22,7 @@ import { Timeseries } from "@/types/models";
 import { getNetwork } from "@/lib/network";
 import { usePositions, useRate } from "@/lib/hooks";
 import ProtocolStatsSection from "@/components/rates/ProtocolStatsSection";
-import { PositionCard } from "@/components/portfolio/PositionCard";
+import { ZeroCard, ClaimCard } from "@/components/portfolio/PositionCard";
 import Icon from "@/components/Icon";
 import { chainApi } from "@/lib/api";
 import useAccountsStore from "@/stores/accounts";
@@ -333,14 +333,18 @@ export default function Asset(): JSX.Element | null {
                     <div>You have no positions</div>
                   ) : (
                     <Flex sx={{ flexWrap: "wrap", gap: "5rem" }}>
-                      {positions.map((p) => (
-                        <PositionCard
-                          position={p}
-                          showBuy={false}
-                          key={`${p.target}-${p.kind}-${p.maturity}`}
-                          sx={{ flex: "0 0 auto" }}
-                        />
-                      ))}
+                      {positions.map((p) => {
+                        const props = {
+                          key: `${p.target}-${p.kind}-${p.maturity}`,
+                          sx: { flex: "0 0 auto" },
+                          showBuy: false,
+                        };
+                        return p.kind === "zero" ? (
+                          <ZeroCard zero={p} {...props} />
+                        ) : (
+                          <ClaimCard claim={p} {...props} />
+                        );
+                      })}
                     </Flex>
                   )}
                 </>

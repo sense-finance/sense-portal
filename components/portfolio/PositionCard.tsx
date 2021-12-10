@@ -1,19 +1,20 @@
 /** @jsxImportSource theme-ui */
 import { PropsWithChildren, useState, ReactNode } from "react";
-import { Flex, Text, ThemeUIStyleObject, Image, Grid, Box } from "theme-ui";
+import { Flex, Text, ThemeUIStyleObject, Image, Grid, Box, Button } from "theme-ui";
 import { Menu, MenuList, MenuButton, MenuItem } from "@reach/menu-button";
 import Link from "next/link";
-import BigNumber from "bignumber.js";
 
 import TokenIcon from "@/components/TokenIcon";
 import ZeroDialog from "@/components/portfolio/ZeroDialog";
 import SellClaimDialog from "@/components/portfolio/SellClaimDialog";
 import CollectClaimDialog from "@/components/portfolio/CollectClaimDialog";
-import { Zero, Claim, Position } from "@/types/models";
+import { PoolDialog } from "@/components/pool/PoolDialog";
+import { Zero, Claim, LPShare } from "@/types/models";
 import { dayjs } from "@/lib/dayjs";
 import { getNetwork } from "@/lib/network";
-import { getImpreciseImpliedRate } from "@/lib/api/chain";
 import { getTargetUnderlying, getTickerMetadata, smallValueFormat, timeTil, doNothing } from "@/lib/utils";
+
+const menuItemStyles = { variant: "popover.item.primary" };
 
 interface PositionCardLayoutProps {
   title: string;
@@ -23,19 +24,21 @@ interface PositionCardLayoutProps {
 }
 
 interface PositionCardProps {
-  position: Position;
-  showBuy?: boolean;
   sx?: ThemeUIStyleObject;
 }
 
-interface ZeroCardProps {
+interface ZeroCardProps extends PositionCardProps {
   showBuy?: boolean;
   zero: Zero;
 }
 
-interface ClaimCardProps {
+interface ClaimCardProps extends PositionCardProps {
   showBuy?: boolean;
   claim: Claim;
+}
+
+interface PoolPositionCardProps extends PositionCardProps {
+  position: LPShare;
 }
 
 const cardSectionStyle: ThemeUIStyleObject = {
@@ -135,7 +138,7 @@ function PositionCardLayout({
                 my: 0,
               }}
             >
-              {target} <span sx={{ textTransform: "capitalize" }}>{assetType}s</span>
+              {title}
             </h2>
           </Link>
         </Flex>
@@ -172,8 +175,6 @@ function ManageDropdown({ children }): JSX.Element {
     </Menu>
   );
 }
-
-const menuItemStyles = { variant: "popover.item.primary" };
 
 export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<ZeroCardProps>): JSX.Element {
   const now = dayjs();
@@ -372,10 +373,71 @@ export function ClaimCard({
   );
 }
 
-export function PositionCard({ position, ...props }: PositionCardProps): JSX.Element {
-  return position.kind === "zero" ? (
-    <ZeroCard zero={position} {...props} />
-  ) : (
-    <ClaimCard claim={position} {...props} />
+export function PoolPositionCard({
+  position,
+  ...props
+}: PropsWithChildren<PoolPositionCardProps>): JSX.Element {
+  const [isDialogOpen, toggleIsDialogOpen] = useReducer((prevIsOpen) => !prevIsOpen, false);
+  const avgProfitLoss =
+    position.totalSellPriceInUnderlying &&
+    position.totalSellPriceInUnderlying.div(position.totalPricePurchasedInUnderlying).minus(1).times(100);
+  return (
+    <PositionCardLayout
+      target={position.target}
+      assetType="claim"
+      title={`${position.target} Space LP Shares`}
+      maturity={position.maturity}
+      {...props}
+    >
+      <Grid columns="auto auto" sx={{ mt: 3, pt: 3, borderTop: "0.1rem solid", borderColor: "muted" }}>
+        <CardData title="Maturity" value={position.maturity.format("MMM Do YYYY")} />
+        <CardData title="Balance" value={position.balance.toFormat(3)} />
+        <CardData
+          title="Cost Basis"
+          value={`${position.totalPricePurchasedInUnderlying.toFormat(3)} ${position.underlying}`}
+        />
+      </Grid>
+
+      <Box sx={cardSectionStyle}>
+        {position.totalSellPriceInUnderlying && (
+          <HighlightData
+            title="Exit Now"
+            body={`${position.totalSellPriceInUnderlying.toFormat(3)} ${position.underlying}`}
+            info={
+              <>
+                Avg Profit / Loss: <Text sx={{ color: "text", pl: 1 }}>{avgProfitLoss?.toFormat(3)}%</Text>
+              </>
+            }
+          />
+        )}
+
+        <HighlightData
+          sx={{ mt: 4 }}
+          title="Exit Later (Guarenteed)"
+          body="Same as Cost Basis"
+          info={<>Exit on {position.maturity.format("MMM Do")} for principal protection</>}
+        />
+
+        <Flex
+          sx={{
+            ...cardSectionStyle,
+            pt: 5,
+            justifyContent: "center",
+          }}
+        >
+          <Button
+            sx={{
+              variant: "buttons.primaryOutline",
+              fontSize: 2,
+            }}
+          >
+            Manage
+          </Button>
+          {isDialogOpen && (
+            <PoolDialog isOpen={isDialogOpen} onDismiss={toggleIsDialogOpen} pool={row.original} />
+          )}
+        </Flex>
+      </Box>
+    </PositionCardLayout>
   );
 }
