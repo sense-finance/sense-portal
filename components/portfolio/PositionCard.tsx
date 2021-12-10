@@ -58,8 +58,8 @@ interface CardDataProps {
 function CardData({ title, value, ...props }: CardDataProps): JSX.Element {
   return (
     <Flex sx={{ flexDirection: "column" }} {...props}>
-      <Text variant="caps">{title}</Text>
-      <Text sx={{ fontSize: 0, color: "#8E8E8E", display: "block", mt: 1 }}>{value}</Text>
+      <Text sx={{ fontSize: 1, color: "positionGray", textTransform: "capitalize" }}>{title}</Text>
+      <Text sx={{ fontSize: 2, display: "block", mt: 1, fontWeight: "bold" }}>{value}</Text>
     </Flex>
   );
 }
@@ -75,8 +75,8 @@ function HighlightData({ title, body, info, ...props }: HighlightDataProps) {
   return (
     <Flex sx={{ flexDirection: "column" }} {...props}>
       <Text variant="caps">{title}</Text>
-      <Text sx={{ fontSize: "1.8rem", fontWeight: "bold", lineHeight: 2 }}>{body}</Text>
-      {info && <Text sx={{ fontSize: 0, fontWeight: "bold", color: "#8E8E8E" }}>{info}</Text>}
+      <Text sx={{ fontSize: "1.8rem", lineHeight: 2, fontWeight: "bold" }}>{body}</Text>
+      {info && <Text sx={{ fontSize: 0, color: "positionGray", fontWeight: "bold" }}>{info}</Text>}
     </Flex>
   );
 }
@@ -110,7 +110,7 @@ function PositionCardLayout({
           </Text>
         </Flex>
       ) : (
-        <Flex sx={{ backgroundColor: "#003F7A", ...maturityIndicatorStyles }}>
+        <Flex sx={{ backgroundColor: "primary", ...maturityIndicatorStyles }}>
           <Image sx={{ mr: 1 }} src="/images/icons/clock.svg" />
           <Text sx={{ fontSize: 0, fontWeight: "bold", textTransform: "uppercase", color: "white" }}>
             {timeTil(now, maturity)} till maturity
@@ -166,7 +166,9 @@ function ManageDropdown({ children }): JSX.Element {
     <Menu>
       <MenuButton
         sx={{
-          variant: "buttons.primaryOutline",
+          border: "none",
+          width: "100%",
+          variant: "buttons.primary",
           fontSize: 2,
         }}
       >
@@ -198,7 +200,7 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
       <Grid columns="1fr 1fr" sx={cardSectionStyle}>
         <CardData title="Maturity" value={zero.maturity.format("MMM Do YYYY")} />
         <CardData title="Cost Basis" value={`${zero.costBasis.toFormat(3)} ${zero.underlying}`} />
-        <CardData title="Break-even APY" value={`${zero.breakEvenApy.toFormat(3)}% APY`} />
+        <CardData title="Break-even APY" value={`${zero.breakEvenApy.toFormat(3)}%`} />
         <CardData title="Balance" value={zero.balance.toFormat(3)} />
       </Grid>
 
@@ -208,10 +210,8 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
           body={`${zero.position.toFormat(3)} ${zero.underlying}`}
           info={
             <>
-              <div>
-                Profit / Loss:{" "}
-                <Text sx={{ color: "text", pl: 1 }}>{smallValueFormat(zero.profitAndLoss, 3)}%</Text>
-              </div>
+              Profit / Loss:{" "}
+              <Text sx={{ color: "text", pl: 1 }}>{smallValueFormat(zero.profitAndLoss, 3)}%</Text>
             </>
           }
         />
@@ -237,7 +237,6 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
             <Link
               href={`/${getNetwork()}/rates/${zero.target}?action=short&maturity=${zero.maturity.unix()}`}
             >
-              {/* eslint-disable-next-line @typescript-eslint/no-empty-function */}
               <MenuItem onSelect={doNothing} sx={menuItemStyles}>
                 Buy
               </MenuItem>
@@ -293,7 +292,7 @@ export function ClaimCard({
       <Grid columns="auto auto" sx={cardSectionStyle}>
         <CardData title="Maturity" value={claim.maturity.format("MMM Do YYYY")} />
         <CardData title="Cost Basis" value={`${claim.costBasis.toFormat(3)} ${claim.underlying}`} />
-        <CardData title="Break-even APY" value={`${claim.breakEvenApy.toFormat(3)}% APY`} />
+        <CardData title="Break-even APY" value={`${claim.breakEvenApy.toFormat(3)}%`} />
         <CardData title="Past Accrued Yield" value={claim.pastAccruedYield.toFormat(3)} />
         <CardData title="Balance" value={claim.balance.toFixed(3)} />
         <CardData
@@ -409,7 +408,8 @@ export function PoolPositionCard({
         >
           <Button
             sx={{
-              variant: "buttons.primaryOutline",
+              width: "100%",
+              variant: "buttons.primary",
               fontSize: 2,
             }}
             onClick={toggleIsDialogOpen}

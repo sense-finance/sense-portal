@@ -220,7 +220,7 @@ export function doNothing(): void {}
  * @return A string representing the formatted number.
  **/
 // So we take the absolute value so it shows up as 0.00% instead.
-export function smallValueFormat(v: BigNumber, dp: number) {
+export function smallValueFormat(v: BigNumber, dp: number): string {
   return v.isNegative() && v.gt(new BigNumber(1).div(10 ** dp).negated())
     ? v.abs().toFormat(dp)
     : v.toFormat(3);

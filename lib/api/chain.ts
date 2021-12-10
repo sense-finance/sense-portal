@@ -272,13 +272,13 @@ export async function getSeries({
   }, []);
 }
 
-function getAnnualDiscountRate(fv: number, pv: number, t: number): number {
+function getAnnualDiscountRate(pv: number, fv: number, t: number): number {
   return (fv / pv) ** (1 / t) - 1;
 }
 
 export function getImpreciseImpliedRate(pv: BigNumber, fv: BigNumber, maturity: dayjs.Dayjs): BigNumber {
   return new BigNumber(
-    getAnnualDiscountRate(fv.toNumber(), pv.toNumber(), (maturity.unix() - dayjs().unix()) / ONE_YEAR_SECONDS)
+    getAnnualDiscountRate(pv.toNumber(), fv.toNumber(), (maturity.unix() - dayjs().unix()) / ONE_YEAR_SECONDS)
   ).times(100);
 }
 
@@ -552,18 +552,21 @@ async function getClaim(
   if (_balance.lte(0)) return undefined;
   const scale = ethersToBn(_scale, SENSE_FIXED_PRECISION);
   const underlyingContract = await getContractByAddressAndAbi(underlying, "Token");
-  const [underlyingName, rate] = await Promise.all([underlyingContract.name(), rateResponse.json()]);
+  const [underlyingName, rate, targetPerClaim, accruedYield, totalPricePurchasedInUnderlying, collectEvents] =
+    await Promise.all([
+      underlyingContract.name(),
+      rateResponse.json(),
+      getTargetPerClaim(series),
+      getAccruedYield(series.claim),
+      calculatePurchasePriceClaims(series, account, decimals),
+      filterEventsBySender(
+        divider.queryFilter(divider.filters.Collected(series.adapter, series.maturity.unix(), null)),
+        account.address
+      ),
+    ]);
   const balance = ethersToBn(_balance, decimals);
   const apy = rate.earn;
-  const targetPerClaim = await getTargetPerClaim(series);
-  const accruedYield = await getAccruedYield(series.claim);
 
-  const totalPricePurchasedInUnderlying = await calculatePurchasePriceClaims(series, account, decimals);
-
-  const collectEvents = await filterEventsBySender(
-    divider.queryFilter(divider.filters.Collected(series.adapter, series.maturity.unix(), null)),
-    account.address
-  );
   const pastYieldCollected = await Promise.all(
     collectEvents.map(async (e) => {
       if (!e.args) return new BigNumber(0);
