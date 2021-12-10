@@ -653,21 +653,17 @@ export async function getPoolPosition(
 
   const uName = await getContractByAddressAndAbi(uAddr, "Token").then((t) => t.name());
   const poolId = await pool.getPoolId();
-  const allChanges = await vault.queryFilter(
-    vault.filters.PoolBalanceChanged(poolId, periphery.address, null, null, null)
+  const poolBalanceChanges = await filterEventsBySender(
+    vault.queryFilter(vault.filters.PoolBalanceChanged(poolId, periphery.address, null, null, null)),
+    account.address
   );
-  // TODO: find a scalable solution: this is likely not scalable as the
-  // number of users increases
-  const indicesFromUser = await Promise.all(
-    allChanges.map((c, i) => c.getTransaction().then((tx) => (tx.from === account.address ? i : undefined)))
-  );
-  const userChanges = allChanges.filter((c, i) => indicesFromUser.includes(i));
   const scales = await Promise.all(
-    allChanges.map((c) =>
+    poolBalanceChanges.map((c) =>
       adapter.callStatic.scale({ blockTag: c.blockNumber }).then((s) => ethersToBn(s, SENSE_FIXED_PRECISION))
     )
   );
-  const totalPricePurchasedInUnderlying = userChanges.reduce((acc, c, i) => {
+
+  const totalPricePurchasedInUnderlying = poolBalanceChanges.reduce((acc, c, i) => {
     if (!c.args) return acc;
     const targetIndex = c.args.tokens.findIndex((t) => t === series.target);
     const targetDelta = ethersToBn(c.args.deltas[targetIndex], tDecimals);
@@ -682,7 +678,7 @@ export async function getPoolPosition(
     return acc.plus(targetDelta.plus(zerosToTarget).times(scales[i]));
   }, new BigNumber(0));
 
-  let totalSellPriceInUnderlying;
+  let totalSellPriceInUnderlying: BigNumber | undefined;
   try {
     const sellPrice = await periphery.callStatic.removeLiquidityToUnderlying(
       series.adapter,
