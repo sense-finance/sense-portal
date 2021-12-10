@@ -597,6 +597,7 @@ async function getClaim(
     costBasis,
     profitAndLoss,
     breakEvenApy,
+    pastAccruedYield: totalPastYieldCollected,
     target: targetName,
     underlying: underlyingName,
     maturity: series.maturity,

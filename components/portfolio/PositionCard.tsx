@@ -294,6 +294,7 @@ export function ClaimCard({
         <CardData title="Maturity" value={claim.maturity.format("MMM Do YYYY")} />
         <CardData title="Cost Basis" value={`${claim.costBasis.toFormat(3)} ${claim.underlying}`} />
         <CardData title="Break-even APY" value={`${claim.breakEvenApy.toFormat(3)}% APY`} />
+        <CardData title="Past Accrued Yield" value={claim.pastAccruedYield.toFormat(3)} />
         <CardData title="Balance" value={claim.balance.toFixed(3)} />
         <CardData
           title={`${claim.target} Current APY`}
