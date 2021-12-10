@@ -447,9 +447,9 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           );
         })}
       </Flex>
-      <InfoBox sx={{ mt: 5 }}>{formCopy}</InfoBox>
+      <InfoBox sx={{ mt: 3 }}>{formCopy}</InfoBox>
       <Input
-        sx={{ mt: 5, pr: "9rem", pb: 5 }}
+        sx={{ mt: 3, pr: "9rem", pb: 5 }}
         variant="large"
         placeholder="0.0"
         labelRight={target || <Skeleton width={30} />}
@@ -534,7 +534,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           onClick={buyButtonHandler}
           disabled={buyButtonDisabled}
           sx={{
-            mt: 5,
+            mt: 1,
           }}
         >
           {isPurchasePending ? (
