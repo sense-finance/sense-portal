@@ -36,7 +36,7 @@ export function networkToRpc(
     case SupportedNetworks.ETH_OPAL:
       return `https://testchains.sense.finance/3fRE6v43ly`;
     case SupportedNetworks.ETH_HELENITE:
-      return `https://testchains.sense.finance/ImSr0Aop_-`;
+      return `https://testchains.sense.finance/gHgGtsD2ye`;
     case SupportedNetworks.ETH_LOCALHOST:
       // TODO: try to parse it out of the url?
       return "http://localhost:8545/";
