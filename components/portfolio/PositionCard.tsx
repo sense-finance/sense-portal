@@ -3,8 +3,10 @@ import { PropsWithChildren, useState, ReactNode, useReducer } from "react";
 import { Flex, Text, ThemeUIStyleObject, Image, Grid, Box, Button } from "theme-ui";
 import { Menu, MenuList, MenuButton, MenuItem } from "@reach/menu-button";
 import Link from "next/link";
+import useSWR from "swr";
 
 import TokenIcon from "@/components/TokenIcon";
+import Tooltip from "@/components/Tooltip";
 import ZeroDialog from "@/components/portfolio/ZeroDialog";
 import SellClaimDialog from "@/components/portfolio/SellClaimDialog";
 import CollectClaimDialog from "@/components/portfolio/CollectClaimDialog";
@@ -15,6 +17,7 @@ import { dayjs } from "@/lib/dayjs";
 import { getNetwork } from "@/lib/network";
 import { usePool } from "@/lib/hooks";
 import { getTargetUnderlying, getTickerMetadata, smallValueFormat, timeTil, doNothing } from "@/lib/utils";
+import { chainApi } from "@/lib/api";
 
 const menuItemStyles = { variant: "popover.item.primary" };
 
@@ -188,6 +191,18 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
   const now = dayjs();
   const isMatured = now.unix() >= zero.maturity.unix();
 
+  const { data: isSeriesSettled } = useSWR<boolean>(
+    zero.series ? `/series/${zero.series?.adapter}/${zero.series?.maturity}/settledSeries` : null,
+    async () => {
+      if (!zero.series) return false;
+      const mscale = await chainApi.getSeriesMScale(zero.series);
+
+      return mscale.isZero();
+    }
+  );
+
+  const isWaitingForSettlement = isMatured && !isSeriesSettled;
+
   const [dialogAction, setDialogAction] = useState<"sell" | "redeem" | undefined>(undefined);
 
   function handleDismissDialog() {
@@ -308,7 +323,26 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
           <MenuItem onSelect={() => setDialogAction("sell")} sx={menuItemStyles}>
             Sell
           </MenuItem>
-          {isMatured && (
+
+          {isWaitingForSettlement ? (
+            <Tooltip
+              side="right"
+              content={`Once the series is settled, you'll be able to use your ${zero.target} Zeros to redeem ${zero.target}. Please check again in a few hours.`}
+              sx={{
+                width: 7,
+                lineHeight: "default",
+                borderRadius: "medium",
+              }}
+            >
+              <MenuItem
+                disabled
+                onSelect={() => setDialogAction("redeem")}
+                sx={{ ...menuItemStyles, color: "gray" }}
+              >
+                Redeem
+              </MenuItem>
+            </Tooltip>
+          ) : (
             <MenuItem onSelect={() => setDialogAction("redeem")} sx={menuItemStyles}>
               Redeem
             </MenuItem>
