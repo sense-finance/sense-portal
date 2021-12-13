@@ -326,10 +326,10 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
 
           {isWaitingForSettlement ? (
             <Tooltip
-              side="top"
+              side="right"
               content={`Once the series is settled, you'll be able to use your ${zero.target} Zeros to redeem ${zero.target}. Please check again in a few hours.`}
               sx={{
-                width: 6,
+                width: 7,
                 lineHeight: "default",
                 borderRadius: "medium",
               }}
