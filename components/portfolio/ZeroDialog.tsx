@@ -3,14 +3,15 @@ import * as React from "react";
 import Skeleton from "react-loading-skeleton";
 import { Box } from "theme-ui";
 import BigNumber from "bignumber.js";
-import { mutate } from "swr";
+import useSWR, { mutate } from "swr";
 
 import { Zero } from "@/types/models";
 import Input from "@/components/Input";
 import Button from "@/components/Button";
 import EtherscanLink from "@/components/EtherscanLink";
+import Tooltip from "@/components/Tooltip";
 import { PositionDialog, GeneralPositionDialogProps } from "@/components/portfolio/PositionDialog";
-
+import { dayjs } from "@/lib/dayjs";
 import { getAdapter, getContract } from "@/lib/contracts";
 import { approveAllowance } from "@/lib/api/chain";
 import useBigNumberInput from "@/lib/hooks/useBigNumberInput";
@@ -19,8 +20,9 @@ import useAccountsStore from "@/stores/accounts";
 import { bnToEthers } from "@/lib/bignumber";
 import { useAllowance, useBalance, useZeroPrice, SwapDirection } from "@/lib/hooks";
 import { capitalizeFirst } from "@/lib/utils";
-
+import { chainApi } from "@/lib/api";
 import globalLog from "@/lib/logger";
+
 const log = globalLog.getLogger("ZeroDialog.tsx");
 
 interface SellZeroDialogProps extends GeneralPositionDialogProps {
@@ -39,6 +41,16 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
   const userAccount = useAccountsStore((state) => state.currentAccount);
   const { balance: zeroBalance, decimals, mutate: mutateZeroBalance } = useBalance(address, userAccount);
   const { allowance, mutate: mutateAllowance } = useAllowance(address, userAccount);
+
+  const { data: isSeriesSettled } = useSWR<boolean>(
+    series ? `/series/${series?.adapter}/${series?.maturity}/settledSeries` : null,
+    async () => {
+      if (!series) return false;
+      const mscale = await chainApi.getSeriesMScale(series);
+
+      return mscale.isZero();
+    }
+  );
 
   const { price } = useZeroPrice({
     series,
@@ -129,8 +141,12 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
           price ? price.toFixed(3) : <Skeleton />
         } per ${assetName}. If you choose not to sell ${target} Zeros and hold until ${maturity.format(
           "MMM Do"
-        )}, you'll earn a fixed rate of %.`
+        )}, you'll earn a fixed rate of ${zero.apy}%.`
       : undefined;
+
+  const now = dayjs();
+  const isMatured = now.unix() >= zero.maturity.unix();
+  const isWaitingForSettlement = isMatured && !isSeriesSettled;
 
   return (
     <PositionDialog {...props} position={zero} title={title} description={description}>
@@ -158,14 +174,29 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
           }
           labelRight={target ? assetName : <Skeleton width={30} />}
         />
+
         <Button
           variant="primaryLarge"
           loading={isSwapPending}
           onClick={action === "sell" ? handleSell : handleRedeem}
-          disabled={buttonDisabled}
+          disabled={buttonDisabled && isWaitingForSettlement}
           sx={{ mt: 4 }}
         >
-          {buttonText}
+          {isWaitingForSettlement ? (
+            <Tooltip
+              side="top"
+              content={`Once the series is settled, you'll be able to use your ${zero.target} Zeros to redeem ${zero.target}. Please check again in a few hours.`}
+              sx={{
+                width: 6,
+                lineHeight: "default",
+                borderRadius: "medium",
+              }}
+            >
+              {buttonText}
+            </Tooltip>
+          ) : (
+            buttonText
+          )}
         </Button>
         {showApprovalButton && (
           <Button

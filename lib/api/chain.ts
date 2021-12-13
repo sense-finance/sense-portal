@@ -235,7 +235,7 @@ export async function getClaimsIssuedPerTarget(
 export async function getTargetPerZeroAndClaimCombined(
   series: SeriesInitialized,
   opts: { blockTag?: number } = {}
-) {
+): Promise<BigNumber> {
   const divider = await getContract("Divider");
   const tokenIn = ethers.utils.parseEther("1");
   const targetOut = await divider.callStatic.combine(series.adapter, series.maturity.unix(), tokenIn, opts);
@@ -258,18 +258,19 @@ export async function getSeries({
   const address = target ? await findAddress(target, getNetwork()) : null;
   const eventFilter = divider.filters.SeriesInitialized(null, null, null, null, null, address);
   const series = await divider.queryFilter(eventFilter);
-  return series.reduce<SeriesInitialized[]>((acc, s) => {
-    const d = s.decode?.(s.data, s.topics);
-    const maturity = dayjs.unix(d.maturity.toNumber());
-    const now = dayjs();
-    if (onlyActive && maturity.isBefore(now)) {
-      return acc;
-    } else {
-      const series = { ...d, maturity };
-      acc.push(series);
-      return acc;
-    }
-  }, []);
+
+  const now = dayjs();
+  const decodedSeries = series
+    .map((s) => s.decode?.(s.data, s.topics))
+    .map((s) => ({ ...s, maturity: dayjs.unix(s.maturity.toNumber()) }));
+
+  return onlyActive ? decodedSeries.filter((s) => !s.maturity.isBefore(now)) : decodedSeries;
+}
+
+export async function getSeriesMScale(series: SeriesInitialized): Promise<BigNumber> {
+  const divider = await getContract("Divider");
+  const seriesFromMapping = await divider.series(series.adapter, series.maturity.unix());
+  return ethersToBn(seriesFromMapping.mScale);
 }
 
 function getAnnualDiscountRate(pv: number, fv: number, t: number): number {
