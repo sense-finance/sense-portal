@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
-import { Box, Flex, Heading, Text, Button, Link as InternalLink } from "theme-ui";
+import { Box, Flex, Heading, Text, Link as InternalLink } from "theme-ui";
 import Skeleton from "react-loading-skeleton";
 import Head from "next/head";
 import dayjs from "dayjs";
@@ -14,8 +14,8 @@ import { stringifyUrl } from "query-string";
 
 import protocolMeta from "@/lib/meta/protocol";
 import PrimaryLayout from "@/components/Layouts/Primary";
+import TabHeader from "@/components/TabHeader";
 import ChartSubscriptions from "@/components/rates/Chart/Subscriptions";
-// import TickerSearch from "@/components/rates/TickerSearch";
 import { bounce, fadeIn } from "@/lib/animation/keyframes";
 import { SupportedNetworks, SupportedResolutions, timeframes } from "@/lib/constants";
 import { getTickerMetadata, fetchJson, exportAsCsv, exportAsJson, getTargetUnderlying } from "@/lib/utils";
@@ -199,20 +199,21 @@ export default function Asset(): JSX.Element | null {
       </Head>
 
       <Box sx={{ animation: `${fadeIn} 350ms ease` }}>
-        <Flex sx={{ fontSize: 0, mb: 3 }}>
-          <Link passHref href={`/${getNetwork()}/rates`}>
-            <InternalLink sx={{ textDecoration: "none", color: "mediumGray" }}>Rates</InternalLink>
-          </Link>
-          <Box sx={{ mx: 2 }}>/</Box>
-          {heading}
-        </Flex>
         <Flex
           sx={{
             flexDirection: ["column", "column", "column", "row"],
             width: "100%",
+            mt: -2,
           }}
         >
           <Box sx={{ flexGrow: 1 }}>
+            <Flex sx={{ fontSize: 0, mb: 3 }}>
+              <Link passHref href={`/${getNetwork()}/rates`}>
+                <InternalLink sx={{ textDecoration: "none", color: "mediumGray" }}>Rates</InternalLink>
+              </Link>
+              <Box sx={{ mx: 2 }}>/</Box>
+              {heading}
+            </Flex>
             <Flex sx={{ alignItems: "center", mb: 3 }}>
               <TokenIcon
                 protocol={tickerMetadata?.icon}
@@ -229,10 +230,11 @@ export default function Asset(): JSX.Element | null {
 
             <Flex
               sx={{
+                variant: "tab.group",
                 flexDirection: "row",
                 justifyContent: "space-between",
                 alignItems: ["flex-start", "center"],
-                mt: 6,
+                mt: 7,
               }}
             >
               {bpi > 2 ? (
@@ -264,27 +266,19 @@ export default function Asset(): JSX.Element | null {
               ) : null}
 
               <Flex>
-                {timeframes.map((_timeframe, i) => (
-                  <Button
-                    key={i}
-                    variant="smallPrimary"
+                {timeframes.map((_timeframe) => (
+                  <TabHeader
+                    key={_timeframe.text}
+                    selected={_timeframe.text === timeframe}
+                    onClick={() => setTimeframe(_timeframe.text)}
                     sx={{
-                      fontSize: 1,
-                      borderRadius: "medium",
-                      bg: "inherit",
-                      color: "text",
-                      ...(_timeframe.text === timeframe && {
-                        backgroundColor: "#313A47",
-                        color: "white",
-                      }),
-                      "&:hover": {
-                        backgroundColor: _timeframe.text === timeframe ? undefined : "#e9ecf0",
+                      "&:last-of-type": {
+                        pr: 0,
                       },
                     }}
-                    onClick={() => setTimeframe(_timeframe.text)}
                   >
                     {_timeframe.text.toUpperCase()}
-                  </Button>
+                  </TabHeader>
                 ))}
               </Flex>
             </Flex>
@@ -294,6 +288,7 @@ export default function Asset(): JSX.Element | null {
                 flex: "1 1 auto",
                 height: "50rem",
                 mx: (theme) => (theme.space ? [`-${theme.space[3]}`, 0] : "0.0rem"),
+                mb: 3,
               }}
             >
               <TVChartContainer

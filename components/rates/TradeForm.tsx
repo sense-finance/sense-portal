@@ -11,6 +11,7 @@ import Icon from "@/components/Icon";
 import InfoBox from "@/components/InfoBox";
 import Button from "@/components/Button";
 import Input from "@/components/Input";
+import TabHeader from "@/components/TabHeader";
 import NotificationMsg from "@/components/NotificationMsg";
 import useAccountsStore from "@/stores/accounts";
 import { getImpreciseImpliedRate, getClaimsIssuedPerTarget } from "@/lib/api/chain";
@@ -97,26 +98,13 @@ function TradeRadioItem({
       value={tradeType}
       sx={{
         border: "none",
-        cursor: "pointer",
-        py: 2,
-        px: 4,
-        fontFamily: "body",
-        fontSize: 1,
-        "&:first-letter": {
-          textTransform: "capitalize",
-        },
-        ...(selected
-          ? {
-              backgroundColor: "lighterRed",
-              color: "red",
-            }
-          : {
-              backgroundColor: "transparent",
-              color: "text",
-            }),
+        p: 0,
+        borderRadius: "0",
+        backgroundColor: "transparent",
+        "&:not(:first-of-type)": { pl: 2 },
       }}
     >
-      {children}
+      <TabHeader selected={selected}>{children}</TabHeader>
     </RadioGroup.Item>
   );
 }
@@ -359,13 +347,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         defaultValue="long"
         aria-label="Trade Type"
         sx={{
-          width: "fit-content",
-          border: "0.1rem solid",
-          borderColor: "border",
-          borderRadius: "small",
-          display: "flex",
-          backgroundColor: "transparent",
-          overflow: "hidden",
+          variant: "tab.group",
         }}
       >
         <TradeRadioItem tradeType="long" selected={tradeType === "long"}>
@@ -380,8 +362,8 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           border: "0.1rem solid",
           borderColor: "border",
           borderRadius: "small",
-          mt: 5,
           justifyContent: "space-between",
+          my: 5,
         }}
       >
         <Flex
@@ -389,7 +371,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
             alignItems: "center",
             fontFamily: "body",
             flex: "none",
-            fontSize: 1,
+            fontSize: 0,
             py: 2,
             px: 3,
           }}
@@ -410,11 +392,11 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
               sx={{
                 color: "text",
                 flex: "1",
-                py: 2,
+                py: 1,
                 px: 3,
                 border: "0",
                 borderRadius: 0,
-                fontSize: 1,
+                fontSize: 0,
                 ...(i === selectedSeriesIndex
                   ? {
                       backgroundColor: "#D6EBFF",
