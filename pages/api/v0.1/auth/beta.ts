@@ -160,6 +160,7 @@ const addresses = new Set(
     "0xca278cb118eb29f97ba640ebf5d0e9e405c4f849",
     "0xB46e463FE95F03a23b3Eb90770860337b7917456",
     "0x438b5e448a9E34e67794FCCe2545dEa4660A69c6",
+    "0x00b5be75B81C7E1b41d2E58B94AF4FA1Bb866f06",
   ].map(ethers.utils.getAddress)
 );
 
