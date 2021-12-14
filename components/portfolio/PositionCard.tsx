@@ -280,7 +280,6 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
                 >
                   {smallValueFormat(zero.profitAndLoss, 3)}%
                 </WithTooltip>
-                %
               </Text>
             </>
           }
@@ -606,7 +605,6 @@ export function PoolPositionCard({
                   >
                     {smallValueFormat(position.profitAndLoss, 3)}%
                   </WithTooltip>
-                  %
                 </Text>
               </>
             ) : null

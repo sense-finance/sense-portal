@@ -43,7 +43,7 @@ export default function CollectClaimDialog({ claim, ...props }: CollectClaimDial
     );
   };
 
-  const description = `Collect past yield from  Claims and receive ${
+  const description = `Collect past yield from Claims and receive ${
     claim.accruedYieldInTarget
   } ${target}, valued at ${
     claim.accruedYieldInUnderlying
