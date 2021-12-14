@@ -331,7 +331,7 @@ export function useIsSeriesSettled(series: SeriesInitialized): IsSeriesSettledRe
       if (!series) return false;
       const mscale = await chainApi.getSeriesMScale(series);
 
-      return mscale.isZero();
+      return !mscale.isZero();
     }
   );
 
