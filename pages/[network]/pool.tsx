@@ -18,10 +18,9 @@ import PoolDialog from "@/components/pool/PoolDialog";
 import Tooltip from "@/components/Tooltip";
 import WithTooltip from "@/components/WithTooltip";
 import { SpaceName } from "@/components/pool/Shared";
+import Skeleton from "react-loading-skeleton";
 
-function SpaceCell({ value }): JSX.Element {
-  return <SpaceName target={value} />;
-}
+const PAGE_SIZE = 10;
 
 function ActionsCell({ row }): JSX.Element {
   const [isOpen, toggleIsOpen] = useReducer((prevIsOpen) => !prevIsOpen, false);
@@ -58,7 +57,7 @@ export default function Pool(): JSX.Element {
   const { pools } = usePools();
 
   const rows = useMemo(() => {
-    return pools ?? [];
+    return pools ?? [...Array(PAGE_SIZE).keys()];
   }, [pools]);
 
   const columns = useMemo(() => {
@@ -71,15 +70,14 @@ export default function Pool(): JSX.Element {
         ),
         id: "space",
         accessor: "target.name",
-        Cell: SpaceCell,
+        Cell: ({ value }) => (value ? <SpaceName target={value} /> : <Skeleton />),
         disableSortBy: true,
       },
       {
         Header: "TVL",
         accessor: "tvl",
-        Cell: ({ value }) => {
-          return value ? <Text sx={{ fontWeight: "bold" }}>${bigNumberKFormat(value)}</Text> : null;
-        },
+        Cell: ({ value }) =>
+          value ? <Text sx={{ fontWeight: "bold" }}>${bigNumberKFormat(value)}</Text> : <Skeleton />,
         sortType: sortTvl,
       },
       {
@@ -89,15 +87,14 @@ export default function Pool(): JSX.Element {
           </WithTooltip>
         ),
         accessor: "series.maturity",
-        Cell: ({ value }) => {
-          return <Text sx={{ fontWeight: "bold" }}>{value.format("MMM Do, YYYY")}</Text>;
-        },
+        Cell: ({ value }) =>
+          value ? <Text sx={{ fontWeight: "bold" }}>{value.format("MMM Do, YYYY")}</Text> : <Skeleton />,
         sortType: sortMaturity,
       },
       {
         Header: () => <div sx={{ textAlign: "center", cursor: "default" }}>Actions</div>,
         id: "actions",
-        Cell: ActionsCell,
+        Cell: ({ row }) => (row.original.id !== undefined ? <ActionsCell row={row} /> : <Skeleton />),
       },
     ];
 
@@ -109,7 +106,7 @@ export default function Pool(): JSX.Element {
       columns,
       data: rows,
       initialState: {
-        pageSize: 10,
+        pageSize: PAGE_SIZE,
         sortBy: [
           {
             id: "current",
@@ -222,7 +219,7 @@ export default function Pool(): JSX.Element {
               {table.page.map((row: any) => {
                 table.prepareRow(row);
                 return (
-                  <tr {...row.getRowProps()} key={row.original.id}>
+                  <tr {...row.getRowProps()} key={row.original.id ?? row.original}>
                     {row.cells.map((cell: any, i: number) => (
                       <td
                         {...cell.getCellProps()}
