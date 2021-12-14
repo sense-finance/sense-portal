@@ -46,7 +46,7 @@ export default function CollectClaimDialog({ claim, ...props }: CollectClaimDial
 
   const isMatured = dayjs().unix() >= maturity.unix();
   const additionalDescription = !isMatured
-    ? " Your Claim tokens are unaffected and could continue to accrue yield until ${maturity.toString()}."
+    ? ` Your Claim tokens are unaffected and could continue to accrue yield until ${maturity.toString()}.`
     : "";
   const description = `Collect past yield from Claims and receive ${
     claim.accruedYieldInTarget ?? "N/A"
