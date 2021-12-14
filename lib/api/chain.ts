@@ -269,7 +269,7 @@ export async function getSeries({
 export async function getSeriesMScale(series: SeriesInitialized): Promise<BigNumber> {
   const divider = await getContract("Divider");
   const seriesFromMapping = await divider.series(series.adapter, series.maturity.unix());
-  return ethersToBn(seriesFromMapping.mScale);
+  return ethersToBn(seriesFromMapping.mscale);
 }
 
 function getAnnualDiscountRate(pv: number, fv: number, t: number): number {
