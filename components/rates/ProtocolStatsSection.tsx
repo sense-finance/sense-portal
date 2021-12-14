@@ -9,7 +9,6 @@ import { useRouter } from "next/router";
 import useSWR from "swr";
 import { StringifiableRecord, stringifyUrl } from "query-string";
 
-import protocolMeta from "@/lib/meta/protocol";
 import { Rate, Timeseries } from "@/types/models";
 import { SupportedNetworks, SupportedResolutions } from "@/lib/constants";
 import { URLParam } from "@/types/utils";
@@ -40,16 +39,14 @@ export function Stat({ title, children }: React.PropsWithChildren<StatProps>): J
     <Box>
       <Box
         sx={{
-          fontWeight: "heavy",
-          color: "mediumGray",
-          fontSize: 1,
+          fontWeight: "semiBold",
+          color: "#8E8E8E",
+          fontSize: 0,
         }}
       >
         {title}
       </Box>
-      <p sx={{ mt: 2, mb: 0, width: "100%", display: "inline-flex", justifyContent: "space-between" }}>
-        {children}
-      </p>
+      <p sx={{ fontSize: 1, mt: 2, mb: 0, width: "100%" }}>{children}</p>
     </Box>
   );
 }
@@ -81,8 +78,6 @@ const twoMonthsAgo = dayjs().subtract(2, "months").startOf("day").toISOString();
 const endOfToday = dayjs().add(1, "day").startOf("day").toISOString();
 
 export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps): JSX.Element | null {
-  const hasMeta = rate && protocolMeta[rate.protocol] !== undefined;
-
   const router = useRouter();
   const ticker = router.query.ticker;
   const network = router.query?.network ?? SupportedNetworks.ETH_MAINNET;
@@ -107,90 +102,53 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
     yesterday && today ? (today === 0 ? 0.0 : round((today - yesterday) / yesterday, 2)) : undefined;
 
   return (
-    <Flex
-      sx={{
-        mt: hasMeta ? [8, 8, 8, 9] : 5,
-        pb: [3, 6],
-        flexDirection: "column",
-      }}
-    >
-      {hasMeta ? <Heading>About {rate.protocol}</Heading> : null}
-
-      <Grid gap={9} columns={hasMeta ? [1, 1, 1, "1fr 40rem"] : 1} sx={{ mt: 6 }}>
-        {hasMeta ? (
-          <Box sx={{ pl: [0, 5] }}>
-            {protocolMeta[rate.protocol].description.map((text: string) => (
-              <p key={text.slice(0, 10)} sx={{ mt: 0 }}>
-                <Text sx={{ fontSize: "1.8rem" }}>{text}</Text>
-              </p>
-            ))}
-            <Box>
-              <a
-                target="_blank"
-                href={protocolMeta[rate.protocol].link}
-                rel="noreferrer"
-                sx={{ variant: "links.primary" }}
-              >
-                Read more
-              </a>
-            </Box>
-          </Box>
-        ) : null}
-        <Grid
-          gap={[6, 6, 6, 8]}
-          columns={hasMeta ? [1, 2] : [1, 2, 2, 4]}
-          sx={{ pt: [4, 4, 0, 0], px: [4, 0], alignItems: "start", alignContent: "start" }}
-        >
-          <Stat title="CURRENT APY % (24h)">
-            <Text sx={{ fontSize: 2 }}>{avg1D !== undefined ? `${avg1D}%` : <Skeleton width={60} />}</Text>
-            <Text sx={{ fontSize: 2, color: statColor(diff1D) }}>
-              {avg1D !== undefined ? formatStat(diff1D) : <Skeleton width={60} />}
-            </Text>
-          </Stat>
-          <Stat
-            title={
-              <WithTooltip
-                side="top"
-                content={`USD Market Cap of ${ticker}`}
-                sx={{ width: "fit-content", color: "text" }}
-              >
-                MARKET CAP ($)
-              </WithTooltip>
-            }
+    <Grid columns={[2, 2, 4, 4]} gap={4} sx={{ maxWidth: "70.8rem" }}>
+      <Stat title="Current APY % (24h)">
+        <Text>{avg1D !== undefined ? `${avg1D}%` : <Skeleton width={60} />}</Text>
+        <Text sx={{ color: statColor(diff1D), ml: 4 }}>
+          {avg1D !== undefined ? formatStat(diff1D) : <Skeleton width={60} />}
+        </Text>
+      </Stat>
+      <Stat
+        title={
+          <WithTooltip
+            side="top"
+            content={`USD Market Cap of ${ticker}`}
+            sx={{ width: "fit-content", color: "text" }}
           >
-            <>
-              <Text sx={{ fontSize: 2 }}>
-                {rate ? (
-                  `$${rate.mktCap === null ? "N/A" : `${new BigNumber(rate.mktCap).toFormat(0)}`}`
-                ) : (
-                  <Skeleton width={60} />
-                )}
-              </Text>
-              <Text sx={{ fontSize: 2, color: statColor(marketCapDiff) }}>
-                {marketCapDiff !== undefined ? formatStat(marketCapDiff) : <Skeleton width={60} />}
-              </Text>
-            </>
-          </Stat>
-          <Stat title="7D AVG APY %">
-            <>
-              <Text sx={{ fontSize: 2 }}>{avg7D !== undefined ? `${avg7D}%` : <Skeleton width={60} />}</Text>
-              <Text sx={{ fontSize: 2, color: statColor(diff7D) }}>
-                {avg7D !== undefined ? formatStat(diff7D) : <Skeleton width={60} />}
-              </Text>
-            </>
-          </Stat>
-          <Stat title="30D AVG APY %">
-            <>
-              <Text sx={{ fontSize: 2 }}>
-                {avg30D !== undefined ? `${avg30D}%` : <Skeleton width={60} />}
-              </Text>
-              <Text sx={{ fontSize: 2, color: statColor(diff30D) }}>
-                {avg30D !== undefined ? formatStat(diff30D) : <Skeleton width={60} />}
-              </Text>
-            </>
-          </Stat>
-        </Grid>
-      </Grid>
-    </Flex>
+            Market Cap ($)
+          </WithTooltip>
+        }
+      >
+        <>
+          <Text>
+            {rate ? (
+              `$${rate.mktCap === null ? "N/A" : `${new BigNumber(rate.mktCap).toFormat(0)}`}`
+            ) : (
+              <Skeleton width={60} />
+            )}
+          </Text>
+          <Text sx={{ color: statColor(marketCapDiff), ml: 4 }}>
+            {marketCapDiff !== undefined ? formatStat(marketCapDiff) : <Skeleton width={60} />}
+          </Text>
+        </>
+      </Stat>
+      <Stat title="7D AVG APY %">
+        <>
+          <Text>{avg7D !== undefined ? `${avg7D}%` : <Skeleton width={60} />}</Text>
+          <Text sx={{ color: statColor(diff7D), ml: 4 }}>
+            {avg7D !== undefined ? formatStat(diff7D) : <Skeleton width={60} />}
+          </Text>
+        </>
+      </Stat>
+      <Stat title="30D AVG APY %">
+        <>
+          <Text>{avg30D !== undefined ? `${avg30D}%` : <Skeleton width={60} />}</Text>
+          <Text sx={{ color: statColor(diff30D), ml: 4 }}>
+            {avg30D !== undefined ? formatStat(diff30D) : <Skeleton width={60} />}
+          </Text>
+        </>
+      </Stat>
+    </Grid>
   );
 }

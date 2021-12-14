@@ -12,18 +12,19 @@ import Link from "next/link";
 import invariant from "tiny-invariant";
 import { stringifyUrl } from "query-string";
 
+import protocolMeta from "@/lib/meta/protocol";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import ChartSubscriptions from "@/components/rates/Chart/Subscriptions";
 // import TickerSearch from "@/components/rates/TickerSearch";
 import { bounce, fadeIn } from "@/lib/animation/keyframes";
 import { SupportedNetworks, SupportedResolutions, timeframes } from "@/lib/constants";
-import { getTickerMetadata, fetchJson, exportAsCsv, exportAsJson } from "@/lib/utils";
+import { getTickerMetadata, fetchJson, exportAsCsv, exportAsJson, getTargetUnderlying } from "@/lib/utils";
 import { Timeseries } from "@/types/models";
 import { getNetwork } from "@/lib/network";
 import { usePositions, useRate } from "@/lib/hooks";
 import ProtocolStatsSection from "@/components/rates/ProtocolStatsSection";
 import { ZeroCard, ClaimCard } from "@/components/portfolio/PositionCard";
-import Icon from "@/components/Icon";
+import TokenIcon from "@/components/TokenIcon";
 import { chainApi } from "@/lib/api";
 import useAccountsStore from "@/stores/accounts";
 import TradeForm, { isValidTradeType, TradeType } from "@/components/rates/TradeForm";
@@ -129,12 +130,13 @@ export default function Asset(): JSX.Element | null {
   const userAccount = useAccountsStore((state) => state.currentAccount);
   invariant(query.ticker && typeof query.ticker === "string", "Asset needs a ticker");
   const ticker = query.ticker;
-  const { positions } = usePositions(userAccount, ticker?.toString());
+  const { positions } = usePositions(userAccount, ticker);
   const isWalletConnected = !!userAccount;
 
-  const { rate: latestRate } = useRate(ticker?.toString());
+  const { rate: latestRate } = useRate(ticker);
   const { data: supportedTargets } = useSWR("sense-supported", chainApi.getSenseSupportedTargets);
   const isSupported = supportedTargets?.has(ticker?.toString() ?? "");
+  const metadata = latestRate && protocolMeta[latestRate.protocol];
 
   const { data: lastMonthDaily } = useSWR<Timeseries | { error: unknown }>(
     ticker
@@ -176,17 +178,12 @@ export default function Asset(): JSX.Element | null {
 
   const [timeframe, setTimeframe] = React.useState<typeof timeframes[number]["text"]>("7d");
 
-  // const [compareList, setCompareList] = React.useState<string[]>([]);
-  // const { data, error } = useSWR(`/api/hourly/${asset}?network=${getNetwork()}`);
-  // const { data: d } = useSWRList(
-  //   compareList.map((ticker) => `/api/hourly/${ticker}?network=${getNetwork()}`),
-  //   (key) => fetch(key).then((resp) => resp.json())
-  // );
-
   const bpi = useBreakpointIndex();
   const exportRates = useRatesExporter(ticker, Array.isArray(network) ? network[0] : network);
-
-  if (ticker === undefined) return null;
+  const tickerMetadata = getTickerMetadata(ticker);
+  const heading = tickerMetadata
+    ? `${tickerMetadata.title} ${latestRate?.underlying ? "– " + latestRate?.underlying : ""}`
+    : ticker;
 
   return (
     <PrimaryLayout
@@ -202,6 +199,13 @@ export default function Asset(): JSX.Element | null {
       </Head>
 
       <Box sx={{ animation: `${fadeIn} 350ms ease` }}>
+        <Flex sx={{ fontSize: 0, mb: 3 }}>
+          <Link passHref href={`/${getNetwork()}/rates`}>
+            <InternalLink sx={{ textDecoration: "none", color: "mediumGray" }}>Rates</InternalLink>
+          </Link>
+          <Box sx={{ mx: 2 }}>/</Box>
+          {heading}
+        </Flex>
         <Flex
           sx={{
             flexDirection: ["column", "column", "column", "row"],
@@ -209,35 +213,26 @@ export default function Asset(): JSX.Element | null {
           }}
         >
           <Box sx={{ flexGrow: 1 }}>
-            <Flex sx={{ alignItems: "center" }}>
-              <Link passHref href={`/${getNetwork()}/rates`}>
-                <InternalLink>
-                  <Button
-                    variant="secondaryOutline"
-                    sx={{
-                      display: "flex",
-                      alignItems: "center",
-                      color: "gray",
-                      transition: "0.2s",
-                      "&:hover": { color: "text" },
-                    }}
-                  >
-                    <Icon name="chevronLeft" />
-                  </Button>
-                </InternalLink>
-              </Link>
-              <Heading as="h4" sx={{ ml: 4, fontWeight: "body", fontSize: [4, 4, 5] }}>
-                {`${getTickerMetadata(ticker as string)?.title} ${
-                  latestRate?.underlying ? "– " + latestRate?.underlying : ""
-                }` || ticker}
+            <Flex sx={{ alignItems: "center", mb: 3 }}>
+              <TokenIcon
+                protocol={tickerMetadata?.icon}
+                token={getTargetUnderlying(ticker) ?? ""}
+                scale={3.2}
+                sx={{ mr: 3, mt: -2 }}
+              ></TokenIcon>
+              <Heading as="h4" sx={{ fontWeight: "body", fontSize: [4, 4, 5] }}>
+                {heading}
               </Heading>
             </Flex>
+
+            <ProtocolStatsSection rate={latestRate} />
+
             <Flex
               sx={{
                 flexDirection: "row",
                 justifyContent: "space-between",
                 alignItems: ["flex-start", "center"],
-                mt: 2,
+                mt: 6,
               }}
             >
               {bpi > 2 ? (
@@ -410,7 +405,24 @@ export default function Asset(): JSX.Element | null {
             </Box>
           </Flex>
         )}
-        <ProtocolStatsSection rate={latestRate} />
+        {metadata ? (
+          <Heading sx={{ mt: metadata ? [8, 8, 8, 9] : 5 }}>About {latestRate.protocol}</Heading>
+        ) : null}
+
+        {metadata ? (
+          <Box sx={{ pl: [0, 5], mt: 6 }}>
+            {metadata.description.map((text: string) => (
+              <p key={text.slice(0, 10)} sx={{ mt: 0 }}>
+                <Text sx={{ fontSize: "1.8rem" }}>{text}</Text>
+              </p>
+            ))}
+            <Box>
+              <a target="_blank" href={metadata.link} rel="noreferrer" sx={{ variant: "links.primary" }}>
+                Read more
+              </a>
+            </Box>
+          </Box>
+        ) : null}
       </Box>
     </PrimaryLayout>
   );

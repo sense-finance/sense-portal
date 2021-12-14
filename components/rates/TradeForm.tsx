@@ -504,7 +504,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         }
       />
       {wantsClaims ? (
-        <Box sx={{ mt: 1, textAlign: "right" }}>
+        <Box sx={{ my: 1, textAlign: "right" }}>
           <Text sx={{ fontSize: 1, color: "gray" }}>
             and ~{targetRefunded ? targetRefunded.toFormat(2) : <Skeleton width={60} />} {target}
           </Text>
@@ -526,14 +526,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
             <span>{tolerance}</span>
             </Flex> */}
       <div>
-        <Button
-          variant="primaryLarge"
-          onClick={buyButtonHandler}
-          disabled={buyButtonDisabled}
-          sx={{
-            mt: 1,
-          }}
-        >
+        <Button variant="primaryLarge" onClick={buyButtonHandler} disabled={buyButtonDisabled} sx={{ mt: 3 }}>
           {isPurchasePending ? (
             <div>
               Pending... <Spinner size={16} />
