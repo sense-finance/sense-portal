@@ -255,7 +255,9 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
       <Box sx={cardSectionStyle}>
         <HighlightData
           title={
-            <WithTooltip content={`The instantaneous valuation of your ${zero.target} Claim balance.`}>
+            <WithTooltip
+              content={`The instantaneous valuation of your ${zero.target} Claim balance. It may seem lower than usual when the series is mature but not yet settled.`}
+            >
               Current Position
             </WithTooltip>
           }
