@@ -236,10 +236,9 @@ export async function getTargetPerZeroAndClaimCombined(
   series: SeriesInitialized,
   opts: { blockTag?: number } = {}
 ): Promise<BigNumber> {
-  const divider = await getContract("Divider");
-  const tokenIn = ethers.utils.parseEther("1");
-  const targetOut = await divider.callStatic.combine(series.adapter, series.maturity.unix(), tokenIn, opts);
-  return ethersToBn(targetOut).div(ethersToBn(tokenIn));
+  const adapter = await getContractByAddressAndAbi(series.adapter, "BaseAdapter");
+  const scale = await adapter.callStatic.scale(opts);
+  return new BigNumber(1).div(ethersToBn(scale, SENSE_FIXED_PRECISION));
 }
 
 // Function to get the initialized series from the `Divider` contract.
@@ -553,12 +552,11 @@ async function getClaim(
   if (_balance.lte(0)) return undefined;
   const scale = ethersToBn(_scale, SENSE_FIXED_PRECISION);
   const underlyingContract = await getContractByAddressAndAbi(underlying, "Token");
-  const [underlyingName, rate, targetPerClaim, accruedYield, totalPricePurchasedInUnderlying, collectEvents] =
+  const [underlyingName, rate, targetPerClaim, totalPricePurchasedInUnderlying, collectEvents] =
     await Promise.all([
       underlyingContract.name(),
       rateResponse.json(),
       getTargetPerClaim(series),
-      getAccruedYield(series.claim),
       calculatePurchasePriceClaims(series, account, decimals),
       filterEventsBySender(
         divider.queryFilter(divider.filters.Collected(series.adapter, series.maturity.unix(), null)),
@@ -567,6 +565,13 @@ async function getClaim(
     ]);
   const balance = ethersToBn(_balance, decimals);
   const apy = rate.earn;
+  let accruedYield: BigNumber | undefined;
+  try {
+    accruedYield = await getAccruedYield(series.claim);
+  } catch (e) {
+    // do nothing. this happens when a series is matured but not settled past
+    // the settlement window.
+  }
 
   const pastYieldCollected = await Promise.all(
     collectEvents.map(async (e) => {
@@ -583,7 +588,10 @@ async function getClaim(
   const costBasis = totalPricePurchasedInUnderlying.minus(totalPastYieldCollected);
 
   const totalSellPriceInUnderlying = targetPerClaim.times(balance).times(scale);
-  const position = targetPerClaim.times(balance).plus(accruedYield).times(scale);
+  const position = targetPerClaim
+    .times(balance)
+    .plus(accruedYield ?? new BigNumber(0))
+    .times(scale);
   const _t = series.maturity.diff(dayjs(), "s") / ONE_YEAR_SECONDS;
   const _y = (1 + apy / 100) ** _t;
   const futurePosition = position.times(_y);
@@ -608,7 +616,7 @@ async function getClaim(
     series,
     apy,
     accruedYieldInTarget: accruedYield,
-    accruedYieldInUnderlying: accruedYield.times(scale),
+    accruedYieldInUnderlying: accruedYield && accruedYield.times(scale),
     balance,
     address: claim.address,
   };

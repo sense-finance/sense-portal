@@ -319,3 +319,25 @@ export function usePools(): PoolsResponse {
     ...response,
   };
 }
+
+interface IsSeriesSettledResponse extends SWRResponse<boolean> {
+  isSettled?: boolean;
+}
+
+export function useIsSeriesSettled(series: SeriesInitialized): IsSeriesSettledResponse {
+  const response = useSWR<boolean>(
+    series ? `/series/${series.adapter}/${series.maturity}/settledSeries` : null,
+    async () => {
+      if (!series) return false;
+      const mscale = await chainApi.getSeriesMScale(series);
+
+      return mscale.isZero();
+    }
+  );
+
+  return {
+    isSettled: response.data,
+    isPending: !response.error && !response.data,
+    ...response,
+  };
+}

@@ -3,7 +3,6 @@ import { PropsWithChildren, useState, ReactNode, useReducer } from "react";
 import { Flex, Text, ThemeUIStyleObject, Image, Grid, Box, Button } from "theme-ui";
 import { Menu, MenuList, MenuButton, MenuItem } from "@reach/menu-button";
 import Link from "next/link";
-import useSWR from "swr";
 
 import TokenIcon from "@/components/TokenIcon";
 import Tooltip from "@/components/Tooltip";
@@ -15,9 +14,8 @@ import { Zero, Claim, LPShare } from "@/types/models";
 import WithTooltip from "@/components/WithTooltip";
 import { dayjs } from "@/lib/dayjs";
 import { getNetwork } from "@/lib/network";
-import { usePool } from "@/lib/hooks";
+import { usePool, useIsSeriesSettled } from "@/lib/hooks";
 import { getTargetUnderlying, getTickerMetadata, smallValueFormat, timeTil, doNothing } from "@/lib/utils";
-import { chainApi } from "@/lib/api";
 
 const menuItemStyles = { variant: "popover.item.primary" };
 
@@ -191,16 +189,7 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
   const now = dayjs();
   const isMatured = now.unix() >= zero.maturity.unix();
 
-  const { data: isSeriesSettled } = useSWR<boolean>(
-    zero.series ? `/series/${zero.series?.adapter}/${zero.series?.maturity}/settledSeries` : null,
-    async () => {
-      if (!zero.series) return false;
-      const mscale = await chainApi.getSeriesMScale(zero.series);
-
-      return mscale.isZero();
-    }
-  );
-
+  const { isSettled: isSeriesSettled } = useIsSeriesSettled(zero.series);
   const isWaitingForSettlement = isMatured && !isSeriesSettled;
 
   const [dialogAction, setDialogAction] = useState<"sell" | "redeem" | undefined>(undefined);
@@ -372,6 +361,8 @@ export function ClaimCard({
   const [dialogAction, setDialogAction] = useState<"sell" | "collect" | undefined>(undefined);
   const now = dayjs();
   const isMatured = now.unix() >= claim.maturity.unix();
+  const { isSettled: isSeriesSettled } = useIsSeriesSettled(claim.series);
+  const isWaitingForSettlement = isMatured && !isSeriesSettled;
 
   function handleDismissDialog() {
     setDialogAction(undefined);
@@ -512,15 +503,36 @@ export function ClaimCard({
               Sell
             </MenuItem>
           )}
-          <MenuItem onSelect={() => setDialogAction("collect")} sx={menuItemStyles}>
-            Collect
-          </MenuItem>
+          {isWaitingForSettlement ? (
+            <Tooltip
+              side="right"
+              content={`Once the series is settled, you'll be able to collect your Claim balance. Please check again in a few hours.`}
+              sx={{
+                width: 7,
+                lineHeight: "default",
+                borderRadius: "medium",
+              }}
+            >
+              <MenuItem
+                disabled
+                onSelect={() => setDialogAction("collect")}
+                sx={{ ...menuItemStyles, color: "gray" }}
+              >
+                Collect
+              </MenuItem>
+            </Tooltip>
+          ) : (
+            <MenuItem onSelect={() => setDialogAction("collect")} sx={menuItemStyles}>
+              Collect
+            </MenuItem>
+          )}
         </ManageDropdown>
       </Flex>
 
       {dialogAction === "sell" && (
         <SellClaimDialog claim={claim} isOpen={dialogAction === "sell"} onDismiss={handleDismissDialog} />
       )}
+
       {dialogAction === "collect" && (
         <CollectClaimDialog
           claim={claim}
