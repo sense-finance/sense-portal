@@ -35,7 +35,7 @@ function ActionsCell({ row }): JSX.Element {
       <Button variant="primaryOutline" sx={{ px: 4, py: 1, m: "0 auto" }} onClick={handleClick}>
         Open Position
       </Button>
-      {row.depth > 0 ? <PoolDialog isOpen={isOpen} onDismiss={toggleIsOpen} pool={row.original} /> : null}
+      <PoolDialog isOpen={isOpen} onDismiss={toggleIsOpen} pool={row.original} />
     </>
   );
 }
@@ -94,7 +94,7 @@ export default function Pool(): JSX.Element {
       {
         Header: () => <div sx={{ textAlign: "center", cursor: "default" }}>Actions</div>,
         id: "actions",
-        Cell: ActionsCell,
+        Cell: ({ row }) => (row.original.id !== undefined ? <ActionsCell row={row} /> : <Skeleton />),
       },
     ];
 
@@ -219,7 +219,7 @@ export default function Pool(): JSX.Element {
               {table.page.map((row: any) => {
                 table.prepareRow(row);
                 return (
-                  <tr {...row.getRowProps()} key={row.original.id}>
+                  <tr {...row.getRowProps()} key={row.original.id ?? row.original}>
                     {row.cells.map((cell: any, i: number) => (
                       <td
                         {...cell.getCellProps()}
