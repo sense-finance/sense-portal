@@ -60,8 +60,8 @@ export interface Claim extends FixedTermToken {
   futurePosition: BigNumber;
   breakEvenApy: BigNumber;
   accruedPastYield: BigNumber;
-  accruedYieldInTarget: BigNumber;
-  accruedYieldInUnderlying: BigNumber;
+  accruedYieldInTarget?: BigNumber;
+  accruedYieldInUnderlying?: BigNumber;
 }
 
 export interface LPShare extends FixedTermToken {

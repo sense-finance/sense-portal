@@ -3,6 +3,7 @@ import * as React from "react";
 import { Box } from "theme-ui";
 import { mutate } from "swr";
 
+import { dayjs } from "@/lib/dayjs";
 import useTransactionsStore from "@/stores/transactions";
 import useAccountsStore from "@/stores/accounts";
 import { getContractByAddressAndAbi } from "@/lib/contracts";
@@ -43,11 +44,13 @@ export default function CollectClaimDialog({ claim, ...props }: CollectClaimDial
     );
   };
 
+  const isMatured = dayjs().unix() >= maturity.unix();
+  const additionalDescription = !isMatured
+    ? " Your Claim tokens are unaffected and could continue to accrue yield until ${maturity.toString()}."
+    : "";
   const description = `Collect past yield from Claims and receive ${
-    claim.accruedYieldInTarget
-  } ${target}, valued at ${
-    claim.accruedYieldInUnderlying
-  } ${underlying}. Your Claim tokens are unaffected and could continue to accrue yield until ${maturity.toString()}.`;
+    claim.accruedYieldInTarget ?? "N/A"
+  } ${target}, valued at ${claim.accruedYieldInUnderlying ?? "N/A"} ${underlying}.${additionalDescription}`;
 
   const isWalletConnected = !!userAccount;
   const defaultButtonText = `Collect yield from ${target} Claims`;
