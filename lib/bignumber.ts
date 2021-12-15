@@ -24,3 +24,7 @@ const bnToEthers = (value: BigNumber, decimals: number | BigNumber = 0): ethers.
 };
 
 export { ethersToBn, bnToEthers };
+
+export function sum(arr: BigNumber[]): BigNumber {
+  return arr.reduce((acc, val) => acc.plus(val), new BigNumber(0));
+}
