@@ -220,7 +220,7 @@ export default function Asset(): JSX.Element | null {
                 token={getTargetUnderlying(ticker) ?? ""}
                 scale={3.2}
                 sx={{ mr: 3, mt: -2 }}
-              ></TokenIcon>
+              />
               <Heading as="h4" sx={{ fontWeight: "body", fontSize: [4, 4, 5] }}>
                 {heading}
               </Heading>
