@@ -90,7 +90,7 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
     const adapter = await getAdapter(target);
     track(
       async () => divider.redeemZero(adapter.address, maturity.unix(), bnToEthers(zeroAmount, decimals)),
-      `Redeem ${zero} zeros 1-for-1 with ${zero.underlying} worth of ${target}`,
+      `Redeem ${zeroAmount.toFormat(3)} zeros 1-for-1 with ${zero.underlying} worth of ${target}`,
       `Sense was unable to redeem your zeros.`,
       {
         mined: () => mutateZeroBalance(),
