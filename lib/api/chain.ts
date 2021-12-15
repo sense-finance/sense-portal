@@ -263,7 +263,7 @@ export async function getSeries({
     .map((s) => s.decode?.(s.data, s.topics))
     .map((s) => ({ ...s, maturity: dayjs.unix(s.maturity.toNumber()) }));
 
-  return onlyActive ? decodedSeries.filter((s) => !s.maturity.isBefore(now)) : decodedSeries;
+  return onlyActive ? decodedSeries.filter((s) => s.maturity.isAfter(now)) : decodedSeries;
 }
 
 export async function getSeriesMScale(series: SeriesInitialized): Promise<BigNumber> {
