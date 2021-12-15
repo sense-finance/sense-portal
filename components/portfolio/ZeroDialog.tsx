@@ -17,7 +17,7 @@ import useBigNumberInput from "@/lib/hooks/useBigNumberInput";
 import useTransactionsStore from "@/stores/transactions";
 import useAccountsStore from "@/stores/accounts";
 import { bnToEthers } from "@/lib/bignumber";
-import { useAllowance, useBalance, useZeroPrice, SwapDirection } from "@/lib/hooks";
+import { useAllowance, useBalance, useZeroPrice, useScale, SwapDirection } from "@/lib/hooks";
 import { capitalizeFirst } from "@/lib/utils";
 
 import globalLog from "@/lib/logger";
@@ -29,7 +29,7 @@ interface SellZeroDialogProps extends GeneralPositionDialogProps {
 }
 
 export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogProps): JSX.Element {
-  const { target, address, maturity, series } = zero;
+  const { target, underlying, address, maturity, series } = zero;
 
   const [isSwapPending, toggleIsSwapPending] = React.useReducer((prevPending) => !prevPending, false);
   const [isApprovalPending, toggleIsApprovalPending] = React.useReducer((prevPending) => !prevPending, false);
@@ -44,9 +44,13 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
     series,
     direction: SwapDirection.ToTarget,
   });
+  const { scale } = useScale(series);
 
   const targetAmount = price?.times(zeroAmount);
-  const formattedTokenAmount = targetAmount && !targetAmount.isZero() ? targetAmount.toFixed(5) : "0.0";
+  const underlyingAmount = scale && targetAmount?.times(scale);
+  const formattedTargetAmount = targetAmount && !targetAmount.isZero() ? targetAmount.toFixed(5) : "0.0";
+  const formattedUnderlyingAmount =
+    underlyingAmount && !underlyingAmount.isZero() ? underlyingAmount.toFixed(5) : "0.0";
 
   const track = useTransactionsStore((state) => state.track);
   const handleApprove = async () => {
@@ -179,8 +183,10 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
             {approveButtonText}
           </Button>
         )}
-        <p sx={{ textAlign: "center", fontSize: 3 }}>
-          Purchased: ~<span sx={{ color: "primary" }}>{formattedTokenAmount}</span> {target}
+        <p sx={{ textAlign: "center", fontSize: 2 }}>
+          {action === "sell" ? "Purchased" : "Redeem"}: ~
+          <span sx={{ color: "primary" }}>{formattedTargetAmount}</span> {target} = ~
+          <span sx={{ color: "primary" }}>{formattedUnderlyingAmount}</span> {underlying}
         </p>
         <EtherscanLink address={address} />
       </Box>

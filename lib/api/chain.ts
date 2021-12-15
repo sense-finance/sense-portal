@@ -750,3 +750,9 @@ export async function getPoolPositions(account: Account, series: SeriesInitializ
   const positions = await Promise.all(series.map((s) => getPoolPosition(account, s)));
   return positions.filter((p) => !!p) as LPShare[];
 }
+
+export async function getScale(series: SeriesInitialized): Promise<BigNumber> {
+  const adapter = await getContractByAddressAndAbi(series.adapter, "BaseAdapter");
+  const scale = await adapter.callStatic.scale();
+  return ethersToBn(scale, SENSE_FIXED_PRECISION);
+}
