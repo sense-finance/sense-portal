@@ -516,7 +516,8 @@ async function getZero(
       })
     )
   );
-  const breakEvenPrice = totalPricePurchasedInUnderlying.div(balance);
+  const costBasis = totalPricePurchasedInUnderlying.minus(amountRedeemedUnderlying);
+  const breakEvenPrice = costBasis.div(balance);
   const breakEvenApy = getImpreciseImpliedRate(breakEvenPrice, new BigNumber(1), series.maturity);
   const profitAndLoss = totalSellPriceInUnderlying
     .minus(totalPricePurchasedInUnderlying)
@@ -527,7 +528,7 @@ async function getZero(
     kind: "zero",
     position: totalSellPriceInUnderlying,
     futurePosition: balance,
-    costBasis: totalPricePurchasedInUnderlying.minus(amountRedeemedUnderlying),
+    costBasis,
     profitAndLoss,
     breakEvenApy,
     apy,
