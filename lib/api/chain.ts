@@ -8,7 +8,7 @@ import { filterEventsBySender } from "@/lib/api/utils";
 import { SeriesInitialized, Position, Account, Pool, Claim, Zero, LPShare } from "@/types/models";
 import { getNetwork } from "@/lib/network";
 import { FALLBACK_DECIMALS, ONE_YEAR_SECONDS, SENSE_FIXED_PRECISION } from "@/lib/constants";
-import { ethersToBn, bnToEthers } from "@/lib/bignumber";
+import { ethersToBn, bnToEthers, sum } from "@/lib/bignumber";
 
 export async function getPool(series: SeriesInitialized): Promise<Pool> {
   const [spaceFactory, vault] = await Promise.all([getContract("SpaceFactory"), getContract("Vault")]);
@@ -448,11 +448,9 @@ async function calculatePurchasePriceClaims(
     })
   );
 
-  const underlyingSpentToPurchaseClaims = claimsPurchasedFromPeriphery
-    .concat(claimsPurchasedDuringAddLiquidity)
-    .reduce((acc, priceInUnderlying) => {
-      return acc.plus(priceInUnderlying);
-    }, new BigNumber(0));
+  const underlyingSpentToPurchaseClaims = sum(
+    claimsPurchasedFromPeriphery.concat(claimsPurchasedDuringAddLiquidity)
+  );
 
   const claimsSoldFromPeriphery = await Promise.all(
     sells.map(async (sell) => {
@@ -473,9 +471,7 @@ async function calculatePurchasePriceClaims(
     })
   );
 
-  const underlyingGainedFromSellingClaims = claimsSoldFromPeriphery
-    .concat(claimsSoldDuringAddLiquidity)
-    .reduce((acc, priceInUnderlying) => acc.plus(priceInUnderlying), new BigNumber(0));
+  const underlyingGainedFromSellingClaims = sum(claimsSoldFromPeriphery.concat(claimsSoldDuringAddLiquidity));
 
   return underlyingSpentToPurchaseClaims.minus(underlyingGainedFromSellingClaims);
 }
@@ -485,7 +481,8 @@ async function getZero(
   series: SeriesInitialized,
   targetName: string
 ): Promise<Zero | undefined> {
-  const [zero, adapter] = await Promise.all([
+  const [divider, zero, adapter] = await Promise.all([
+    getContract("Divider"),
     getContractByAddressAndAbi(series.zero, "Token"),
     getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
   ]);
@@ -507,7 +504,20 @@ async function getZero(
   const totalSellPriceInUnderlying = targetPerToken.times(balance).times(scale);
 
   const totalPricePurchasedInUnderlying = await calculatePurchasePriceZeros(series, account, decimals);
-  const breakEvenPrice = totalPricePurchasedInUnderlying.div(balance);
+  const _redeemEvents = await divider.queryFilter(
+    divider.filters.ZeroRedeemed(series.adapter, series.maturity.unix(), null)
+  );
+  const amountRedeemedUnderlying = sum(
+    await Promise.all(
+      _redeemEvents.map(async (evt) => {
+        if (!evt.args) return new BigNumber(0);
+        const scale = await adapter.callStatic.scale({ blockTag: evt.blockNumber });
+        return ethersToBn(evt.args.redeemed, decimals).times(ethersToBn(scale, SENSE_FIXED_PRECISION));
+      })
+    )
+  );
+  const costBasis = totalPricePurchasedInUnderlying.minus(amountRedeemedUnderlying);
+  const breakEvenPrice = costBasis.div(balance);
   const breakEvenApy = getImpreciseImpliedRate(breakEvenPrice, new BigNumber(1), series.maturity);
   const profitAndLoss = totalSellPriceInUnderlying
     .minus(totalPricePurchasedInUnderlying)
@@ -518,7 +528,7 @@ async function getZero(
     kind: "zero",
     position: totalSellPriceInUnderlying,
     futurePosition: balance,
-    costBasis: totalPricePurchasedInUnderlying,
+    costBasis,
     profitAndLoss,
     breakEvenApy,
     apy,
@@ -581,10 +591,7 @@ async function getClaim(
       return collected.times(ethersToBn(scale, SENSE_FIXED_PRECISION));
     })
   );
-  const totalPastYieldCollected = pastYieldCollected.reduce(
-    (acc, collected) => acc.plus(collected),
-    new BigNumber(0)
-  );
+  const totalPastYieldCollected = sum(pastYieldCollected);
   const costBasis = totalPricePurchasedInUnderlying.minus(totalPastYieldCollected);
 
   const totalSellPriceInUnderlying = targetPerClaim.times(balance).times(scale);
