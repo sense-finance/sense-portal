@@ -19,20 +19,16 @@ describe("Rates Page", () => {
 
     const heading = await screen.findByRole("heading", { name: /explore defi yields/i });
     expect(heading).toBeInTheDocument();
-
-    const rows = await screen.findAllByRole("row");
-    expect(rows).not.toHaveLength(0);
   });
 
   it("should render at least one asset", async () => {
     render(<Rates overview={mockOverview} />);
 
-    const heading = await screen.findByRole("heading", { name: /explore defi yields/i });
-    expect(heading).toBeInTheDocument();
-
-    // First row is the header
+    // First row is the header.
     const [, ...rows] = await screen.findAllByRole("row");
-
     expect(rows).not.toHaveLength(0);
+
+    const assetName = Object.keys(mockOverview)[0];
+    expect(await screen.findByText(assetName)).toBeInTheDocument();
   });
 });
