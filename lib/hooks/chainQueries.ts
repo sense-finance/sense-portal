@@ -198,7 +198,8 @@ interface ActiveSeriesResponse extends SWRResponse<SeriesInitialized[]> {
 }
 
 export function useSeries(opts: { onlyActive: boolean; target?: string }): ActiveSeriesResponse {
-  const key = opts.target ? `${opts.target}/series` : `series`;
+  const activeKey = opts.onlyActive ? `/active` : "/all";
+  const key = opts.target ? `${opts.target}/series${activeKey}` : `series${activeKey}`;
   const response = useSWR<SeriesInitialized[]>(key, () => chainApi.getSeries(opts), {
     refreshInterval: ONE_DAY_MS,
   });
