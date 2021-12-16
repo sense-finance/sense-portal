@@ -321,23 +321,23 @@ export function usePools(): PoolsResponse {
   };
 }
 
-interface IsSeriesSettledResponse extends SWRResponse<boolean> {
+interface IsSeriesSettledResponse extends SWRResponse<BigNumber> {
   isSettled?: boolean;
+  scaleAtMaturity?: BigNumber;
 }
 
 export function useIsSeriesSettled(series: SeriesInitialized): IsSeriesSettledResponse {
-  const response = useSWR<boolean>(
+  const response = useSWR<BigNumber>(
     series ? `/series/${series.adapter}/${series.maturity}/settledSeries` : null,
     async () => {
-      if (!series) return false;
-      const mscale = await chainApi.getSeriesMScale(series);
-
-      return !mscale.isZero();
+      if (!series) return new BigNumber(0);
+      return chainApi.getSeriesMScale(series);
     }
   );
 
   return {
-    isSettled: response.data,
+    isSettled: response.data && !response.data.isZero(),
+    scaleAtMaturity: response.data,
     isPending: !response.error && !response.data,
     ...response,
   };

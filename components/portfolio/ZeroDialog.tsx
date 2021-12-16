@@ -17,7 +17,14 @@ import useBigNumberInput from "@/lib/hooks/useBigNumberInput";
 import useTransactionsStore from "@/stores/transactions";
 import useAccountsStore from "@/stores/accounts";
 import { bnToEthers } from "@/lib/bignumber";
-import { useAllowance, useBalance, useZeroPrice, useScale, SwapDirection } from "@/lib/hooks";
+import {
+  useAllowance,
+  useBalance,
+  useZeroPrice,
+  useScale,
+  useIsSeriesSettled,
+  SwapDirection,
+} from "@/lib/hooks";
 import { capitalizeFirst } from "@/lib/utils";
 
 import globalLog from "@/lib/logger";
@@ -44,10 +51,12 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
     series,
     direction: SwapDirection.ToTarget,
   });
-  const { scale } = useScale(series);
+  const { scale: currentScale } = useScale(series);
+  const { scaleAtMaturity } = useIsSeriesSettled(series);
 
-  const targetAmount = price?.times(zeroAmount);
-  const underlyingAmount = scale && targetAmount?.times(scale);
+  const targetAmount =
+    action === "sell" ? price?.times(zeroAmount) : scaleAtMaturity && zeroAmount.dividedBy(scaleAtMaturity);
+  const underlyingAmount = action === "sell" ? currentScale && targetAmount?.times(currentScale) : zeroAmount;
   const formattedTargetAmount = targetAmount && !targetAmount.isZero() ? targetAmount.toFixed(5) : "0.0";
   const formattedUnderlyingAmount =
     underlyingAmount && !underlyingAmount.isZero() ? underlyingAmount.toFixed(5) : "0.0";
