@@ -190,7 +190,7 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
   const isMatured = now.unix() >= zero.maturity.unix();
 
   const { isSettled: isSeriesSettled } = useIsSeriesSettled(zero.series);
-  const isWaitingForSettlement = isMatured && !isSeriesSettled;
+  const isRedeemable = isMatured && isSeriesSettled;
 
   const [dialogAction, setDialogAction] = useState<"sell" | "redeem" | undefined>(undefined);
 
@@ -314,7 +314,7 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
             Sell
           </MenuItem>
 
-          {isWaitingForSettlement ? (
+          {!isRedeemable ? (
             <Tooltip
               side="right"
               content={`Once the series is settled, you'll be able to use your ${zero.target} Zeros to redeem ${zero.target}. Please check again in a few hours.`}

@@ -17,7 +17,7 @@ import { useBigNumberInput } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import useAccountsStore from "@/stores/accounts";
 import { bnToEthers } from "@/lib/bignumber";
-import { useAllowance, useBalance, useClaimPrice, SwapDirection } from "@/lib/hooks";
+import { useAllowance, useBalance, useClaimPrice, useScale, SwapDirection } from "@/lib/hooks";
 
 import globalLog from "@/lib/logger";
 const log = globalLog.getLogger("SellClaimDialog.tsx");
@@ -27,7 +27,7 @@ interface SellClaimDialogProps extends GeneralPositionDialogProps {
 }
 
 export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProps): JSX.Element {
-  const { target, address, maturity, series } = claim;
+  const { target, underlying, address, maturity, series } = claim;
 
   const [isSwapPending, toggleIsSwapPending] = React.useReducer((prevPending) => !prevPending, false);
   const [isApprovalPending, toggleIsApprovalPending] = React.useReducer((prevPending) => !prevPending, false);
@@ -42,9 +42,13 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
     series,
     direction: SwapDirection.ToTarget,
   });
+  const { scale } = useScale(series);
 
   const targetAmount = price?.times(claimAmount);
-  const formattedTokenAmount = targetAmount && !targetAmount.isZero() ? targetAmount.toFixed(5) : "0.0";
+  const underlyingAmount = scale && targetAmount?.times(scale);
+  const formattedTargetAmount = targetAmount && !targetAmount.isZero() ? targetAmount.toFixed(5) : "0.0";
+  const formattedUnderlyingAmount =
+    underlyingAmount && !underlyingAmount.isZero() ? underlyingAmount.toFixed(5) : "0.0";
   const handleMaxClick = () => setClaimAmount(claimBalance);
 
   const track = useTransactionsStore((state) => state.track);
@@ -154,8 +158,9 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
             {approveButtonText}
           </Button>
         )}
-        <p sx={{ textAlign: "center", fontSize: 3 }}>
-          Purchased: ~<span sx={{ color: "primary" }}>{formattedTokenAmount}</span> {target}
+        <p sx={{ textAlign: "center", fontSize: 2 }}>
+          Purchased: ~<span sx={{ color: "primary" }}>{formattedTargetAmount}</span> {target} ={" "}
+          <span sx={{ color: "primary" }}>{formattedUnderlyingAmount}</span> {underlying}
         </p>
         <EtherscanLink address={address} />
       </Box>

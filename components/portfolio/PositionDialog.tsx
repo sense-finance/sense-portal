@@ -37,7 +37,7 @@ export function PositionDialog({
         sx={{
           ...(bpi === 0
             ? { variant: "dialog.mobile", animation: `${slideUp} 350ms ease` }
-            : { variant: "dialog.desktop", animation: `${fadeIn} 350ms ease`, width: "59.6rem" }),
+            : { variant: "dialog.desktop", animation: `${fadeIn} 350ms ease`, maxWidth: "59.6rem" }),
           p: 0,
           py: 5,
           overflow: "hidden",

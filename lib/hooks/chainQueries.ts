@@ -3,10 +3,10 @@ import { stringifyUrl } from "query-string";
 import BigNumber from "bignumber.js";
 
 import { chainApi } from "@/lib/api";
-import { Account, Position, Rate, SeriesInitialized, Pool, Claim, LPShare } from "@/types/models";
+import { Account, Position, Rate, SeriesInitialized, Pool, LPShare } from "@/types/models";
 import { findAddress } from "@/lib/contracts";
 import { SWRResponse } from "@/types/utils";
-import { TEN_SECONDS_MS, ONE_DAY_MS, TICKER_REFRESH_RATE_MS, ONE_MINUTE_MS } from "@/lib/constants";
+import { TEN_SECONDS_MS, ONE_DAY_MS, TICKER_REFRESH_RATE_MS } from "@/lib/constants";
 import globalLog from "@/lib/logger";
 import { getNetwork } from "@/lib/network";
 
@@ -321,23 +321,43 @@ export function usePools(): PoolsResponse {
   };
 }
 
-interface IsSeriesSettledResponse extends SWRResponse<boolean> {
+interface IsSeriesSettledResponse extends SWRResponse<BigNumber> {
   isSettled?: boolean;
+  scaleAtMaturity?: BigNumber;
 }
 
 export function useIsSeriesSettled(series: SeriesInitialized): IsSeriesSettledResponse {
-  const response = useSWR<boolean>(
+  const response = useSWR<BigNumber>(
     series ? `/series/${series.adapter}/${series.maturity}/settledSeries` : null,
     async () => {
-      if (!series) return false;
-      const mscale = await chainApi.getSeriesMScale(series);
-
-      return !mscale.isZero();
+      if (!series) return new BigNumber(0);
+      return chainApi.getSeriesMScale(series);
     }
   );
 
   return {
-    isSettled: response.data,
+    isSettled: response.data && !response.data.isZero(),
+    scaleAtMaturity: response.data,
+    isPending: !response.error && !response.data,
+    ...response,
+  };
+}
+
+interface ScaleResponse extends SWRResponse<BigNumber> {
+  scale?: BigNumber;
+}
+
+export function useScale(series: SeriesInitialized): ScaleResponse {
+  const response = useSWR<BigNumber>(
+    series ? `/series/${series.adapter}/${series.maturity}/scale` : null,
+    () => {
+      if (!series) return new BigNumber(0);
+      return chainApi.getScale(series);
+    }
+  );
+
+  return {
+    scale: response.data,
     isPending: !response.error && !response.data,
     ...response,
   };

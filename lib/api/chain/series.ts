@@ -4,6 +4,7 @@ import { dayjs } from "@/lib/dayjs";
 import { getContract, getContractByAddressAndAbi, findAddress } from "@/lib/contracts";
 import { SeriesInitialized } from "@/types/models";
 import { getNetwork } from "@/lib/network";
+import { SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { ethersToBn } from "@/lib/bignumber";
 
 // Function to get the initialized series from the `Divider` contract.
@@ -31,10 +32,16 @@ export async function getSeries({
   return onlyActive ? decodedSeries.filter((s) => !s.maturity.isBefore(now)) : decodedSeries;
 }
 
+export async function getScale(series: SeriesInitialized): Promise<BigNumber> {
+  const adapter = await getContractByAddressAndAbi(series.adapter, "BaseAdapter");
+  const scale = await adapter.callStatic.scale();
+  return ethersToBn(scale, SENSE_FIXED_PRECISION);
+}
+
 export async function getSeriesMScale(series: SeriesInitialized): Promise<BigNumber> {
   const divider = await getContract("Divider");
   const seriesFromMapping = await divider.series(series.adapter, series.maturity.unix());
-  return ethersToBn(seriesFromMapping.mscale);
+  return ethersToBn(seriesFromMapping.mscale, SENSE_FIXED_PRECISION);
 }
 
 export async function getSenseSupportedTargets(): Promise<Set<string>> {
