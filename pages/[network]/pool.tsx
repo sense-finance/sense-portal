@@ -107,12 +107,6 @@ export default function Pool(): JSX.Element {
       data: rows,
       initialState: {
         pageSize: PAGE_SIZE,
-        sortBy: [
-          {
-            id: "current",
-            desc: true,
-          },
-        ],
       },
     },
     useSortBy,
