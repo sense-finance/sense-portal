@@ -49,7 +49,7 @@ describe("Pool Page", () => {
     expect(within(rows[0]).getByText(new RegExp(targetName, "gi"))).toBeInTheDocument();
   });
 
-  it("should show the pool dialog relevant for the selected row", async () => {
+  it("should show the relevant pool dialog for the selected row", async () => {
     render(<Pool />);
 
     // First row is the header.

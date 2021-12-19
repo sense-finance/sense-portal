@@ -1,6 +1,8 @@
-import { render, screen } from "@/test/test-utils";
+import userEvent from "@testing-library/user-event";
+
+import { render, screen, within, waitFor } from "@/test/test-utils";
 import Rates from "@/pages/[network]/rates";
-import { mockOverview } from "@/test/__fixtures__/rates";
+import { mockOverview, mockSenseSupported } from "@/test/__fixtures__/rates";
 
 jest.mock("next/router", () => ({
   useRouter() {
@@ -12,6 +14,18 @@ jest.mock("next/router", () => ({
     };
   },
 }));
+
+jest.mock("@/lib/api", () => {
+  const originalChainApi = jest.requireActual("@/lib/api");
+
+  return {
+    ...originalChainApi,
+    chainApi: {
+      ...originalChainApi.chainApi,
+      getSenseSupportedTargets: () => Promise.resolve(new Set(mockSenseSupported)),
+    },
+  };
+});
 
 describe("Rates Page", () => {
   it("should render", async () => {
@@ -30,5 +44,47 @@ describe("Rates Page", () => {
 
     const assetName = Object.keys(mockOverview)[0];
     expect(await screen.findByText(assetName)).toBeInTheDocument();
+  });
+
+  it("should only show supported assets when toggling the sense-supported filter", async () => {
+    render(<Rates overview={mockOverview} />);
+
+    const toggle = await screen.findByLabelText(/sense-supported/i);
+    expect(toggle).toBeInTheDocument();
+
+    await waitFor(() => expect(toggle).toBeEnabled());
+    userEvent.click(toggle);
+
+    // First row is the header.
+    const [, ...rows] = await screen.findAllByRole("row");
+
+    rows.forEach((row) => {
+      expect(within(row).getByRole("button")).toBeInTheDocument();
+    });
+  });
+
+  it("should render a dropdown when clicking the extra yield button", async () => {
+    render(<Rates overview={mockOverview} />);
+
+    // First row is the header.
+    const [, ...rows] = await screen.findAllByRole("row");
+
+    const toggle = await screen.findByLabelText(/sense-supported/i);
+    expect(toggle).toBeInTheDocument();
+
+    await waitFor(() => expect(toggle).toBeEnabled());
+    userEvent.click(toggle);
+
+    const listItems = screen.queryByRole("menuitem");
+    expect(listItems).not.toBeInTheDocument();
+
+    const extraYieldButton = within(rows[0]).getByRole("button");
+    userEvent.click(extraYieldButton);
+
+    const dropdown = await screen.findByRole("menu");
+    expect(dropdown).toBeInTheDocument();
+
+    const listItemsAfterClick = screen.queryAllByRole("menuitem");
+    expect(listItemsAfterClick).not.toHaveLength(0);
   });
 });

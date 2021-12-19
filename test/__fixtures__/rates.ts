@@ -380,3 +380,5 @@ export const mockOverview = {
     latest: 13.352358,
   },
 };
+
+export const mockSenseSupported = Object.keys(mockOverview).slice(0, 3);

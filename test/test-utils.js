@@ -3,7 +3,7 @@ import { ThemeProvider } from "theme-ui";
 import { Global } from "@emotion/react";
 import theme from "../lib/theme";
 
-const AllTheProviders = ({ children }) => {
+function AllTheProviders({ children }) {
   return (
     <ThemeProvider theme={theme}>
       <Global
@@ -25,9 +25,11 @@ const AllTheProviders = ({ children }) => {
       {children}
     </ThemeProvider>
   );
-};
+}
 
-const customRender = (ui, options) => render(ui, { wrapper: AllTheProviders, ...options });
+function customRender(ui, options) {
+  return render(ui, { wrapper: AllTheProviders, ...options });
+}
 
 // re-export everything
 export * from "@testing-library/react";
