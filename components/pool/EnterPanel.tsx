@@ -1,6 +1,7 @@
 /** @jsxImportSource theme-ui */
 import { useState, useReducer } from "react";
 import { Link, Flex, Heading, Grid, Label, Switch } from "theme-ui";
+import NextLink from "next/link";
 import { TabPanel } from "@reach/tabs";
 import { ListboxInput, ListboxButton, ListboxPopover, ListboxList, ListboxOption } from "@reach/listbox";
 import useSWR, { mutate } from "swr";
@@ -22,6 +23,7 @@ import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import TokenIcon from "@/components/TokenIcon";
+import { getNetwork } from "@/lib/network";
 import { getTargetUnderlying, getTickerMetadata, bigNumberKFormat } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 
@@ -227,7 +229,7 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
     );
   };
 
-  const currentRelativeShare =
+  const oldRelativeShare =
     lpShareBalance && lpShareTotalSupply
       ? lpShareBalance.div(lpShareTotalSupply).times(100)
       : new BigNumber(0);
@@ -235,7 +237,7 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
   const relativeShareDelta =
     lpShareAmount && lpShareTotalSupply ? lpShareAmount.div(lpShareTotalSupply).times(100) : new BigNumber(0);
 
-  const newRelativeShare = currentRelativeShare.plus(relativeShareDelta);
+  const newRelativeShare = oldRelativeShare.plus(relativeShareDelta);
   const newLPShareBalance = lpShareBalance?.plus(lpShareAmount ?? new BigNumber(0));
   const newClaimBalance = claimBalance?.plus(issuedClaimsAmount ?? new BigNumber(0));
   const newSelectedTokenAmount =
@@ -256,16 +258,46 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
   return (
     <TabPanel sx={{ pt: 4 }}>
       <Heading
-        as="h5"
+        as="h4"
         variant="microHeading"
         sx={{
-          color: "mediumGray",
-          fontSize: 2,
+          color: "text",
+          fontSize: 3,
           fontWeight: "body",
         }}
       >
-        Enter the Pool
+        Earn yield by providing liquidity in the z{pool.target.name} -{" "}
+        <NextLink href={`/${getNetwork()}/rates/${pool.target.name}`} passHref>
+          <Link
+            sx={{ variant: "links.nostyle", color: "primary", display: "inline-block", cursor: "pointer" }}
+          >
+            {pool.target.name}
+          </Link>
+        </NextLink>{" "}
+        Space AMM Pool.
       </Heading>
+      <Heading
+        as="h5"
+        variant="microHeading"
+        sx={{
+          py: 2,
+          color: "mediumGray",
+          fontSize: 2,
+          fontWeight: "body",
+          display: "inline-block",
+        }}
+      >
+        Hold your LP position until series maturity to be principally protected in {pool.underlying.name}{" "}
+        terms.
+      </Heading>
+      <Link
+        href="https://medium.com/sensefinance/introducing-sense-space-85a949087209"
+        target="_blank"
+        rel="noreferrer"
+        sx={{ pl: 1, variant: "links.nostyle", color: "primary", display: "inline-block" }}
+      >
+        Learn More.
+      </Link>
 
       <Grid columns={2} gap={7} sx={{ py: 3, borderBottom: "0.1rem solid", borderBottomColor: "border" }}>
         <Flex sx={{ flexDirection: "column" }}>
@@ -340,30 +372,36 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
             onChange={handleSelectedTokenAmountChange}
           />
 
-          <Grid columns={2} sx={{ pt: 3, columnGap: 7, rowGap: 3 }}>
-            <UserStat title="Current LP Share Balance" value={lpShareBalance?.toFixed(6) ?? <Skeleton />} />
-            <UserStat title="New LP Share Balance" value={newLPShareBalance?.toFixed(6) ?? <Skeleton />} />
-            <UserStat title="Current Relative Share" value={`${currentRelativeShare.toFixed(6)}%`} />
-            <UserStat title="New Relative Share" value={`${newRelativeShare.toFixed(6)}%`} />
+          <Flex sx={{ pt: 4, gap: 2, flexWrap: "wrap" }}>
+            <UserStat
+              title="LP Share Balance"
+              oldValue={lpShareBalance?.toFixed(6) ?? <Skeleton />}
+              newValue={newLPShareBalance?.toFixed(6) ?? <Skeleton />}
+            />
+            <UserStat
+              title="Relative Share"
+              oldValue={`${oldRelativeShare.toFixed(6)}%`}
+              newValue={`${newRelativeShare.toFixed(6)}%`}
+            />
 
             {sellClaims ? (
               <>
                 <UserStat
-                  title="Current Token Balance"
-                  value={selectedTokenBalance?.toFixed(6) ?? <Skeleton />}
-                />
-                <UserStat
-                  title="New Token Balance"
-                  value={newSelectedTokenAmount?.toFixed(6) ?? <Skeleton />}
+                  title="Token Balance"
+                  oldValue={selectedTokenBalance?.toFixed(6) ?? <Skeleton />}
+                  newValue={newSelectedTokenAmount?.toFixed(6) ?? <Skeleton />}
                 />
               </>
             ) : (
               <>
-                <UserStat title="Current Claim Balance" value={claimBalance?.toFixed(6) ?? <Skeleton />} />
-                <UserStat title="New Claim Balance" value={newClaimBalance?.toFixed(6) ?? <Skeleton />} />
+                <UserStat
+                  title="Claim Balance"
+                  oldValue={claimBalance?.toFixed(6) ?? <Skeleton />}
+                  newValue={newClaimBalance?.toFixed(6) ?? <Skeleton />}
+                />
               </>
             )}
-          </Grid>
+          </Flex>
         </div>
       </Grid>
 

@@ -207,7 +207,7 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
     );
   };
 
-  const currentRelativeShare =
+  const oldRelativeShare =
     lpShareBalance && lpShareTotalSupply
       ? lpShareBalance.div(lpShareTotalSupply).times(100)
       : new BigNumber(0);
@@ -217,7 +217,7 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
       ? lpShareAmount.div(lpShareTotalSupply).times(-100)
       : new BigNumber(0);
 
-  const newRelativeShare = currentRelativeShare.plus(relativeShareDelta);
+  const newRelativeShare = oldRelativeShare.plus(relativeShareDelta);
   const newLPShareBalance = lpShareBalance?.minus(lpShareAmount ?? new BigNumber(0));
   const newTargetBalance = targetBalance?.plus(targetAmount ?? new BigNumber(0));
   const newUnderlyingBalance = underlyingBalance?.plus(underlyingAmount ?? new BigNumber(0));
@@ -287,29 +287,32 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
             onChange={handleLPShareAmountShare}
           />
 
-          <Grid columns={2} sx={{ pt: 3, columnGap: 7, rowGap: 3 }}>
-            <UserStat title="Current LP Share Balance" value={lpShareBalance?.toFixed(6) ?? <Skeleton />} />
-            <UserStat title="New LP Share Balance" value={newLPShareBalance?.toFixed(6) ?? <Skeleton />} />
-            <UserStat title="Current Relative Share" value={`${currentRelativeShare.toFixed(6)}%`} />
-            <UserStat title="New Relative Share" value={`${newRelativeShare.toFixed(6)}%`} />
+          <Flex sx={{ pt: 4, gap: 2, flexWrap: "wrap" }}>
+            <UserStat
+              title="LP Share Balance"
+              oldValue={lpShareBalance?.toFixed(6) ?? <Skeleton />}
+              newValue={newLPShareBalance?.toFixed(6) ?? <Skeleton />}
+            />
+            <UserStat
+              title="Relative Share"
+              oldValue={`${oldRelativeShare.toFixed(6)}%`}
+              newValue={`${newRelativeShare.toFixed(6)}%`}
+            />
 
             <UserStat
-              title={`Current ${liquidityToTarget ? pool.target.name : pool.underlying.name} Balance`}
-              value={
+              title={`${liquidityToTarget ? pool.target.name : pool.underlying.name} Balance`}
+              oldValue={
                 liquidityToTarget
                   ? targetBalance?.toFixed(6) ?? <Skeleton />
                   : underlyingBalance?.toFixed(6) ?? <Skeleton />
               }
-            />
-            <UserStat
-              title={`New ${liquidityToTarget ? pool.target.name : pool.underlying.name} Balance`}
-              value={
+              newValue={
                 liquidityToTarget
                   ? newTargetBalance?.toFixed(6) ?? <Skeleton />
                   : newUnderlyingBalance?.toFixed(6) ?? <Skeleton />
               }
             />
-          </Grid>
+          </Flex>
         </div>
       </Grid>
 
