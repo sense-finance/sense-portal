@@ -116,8 +116,8 @@ export default function PoolDialog({
               }}
             >
               <Flex sx={{ justifyContent: "space-between", flexBasis: "30%" }}>
-                <Tab active={tabIndex === 0}>Enter</Tab>
-                <Tab active={tabIndex === 1}>Exit</Tab>
+                <Tab active={tabIndex === 0}>Add</Tab>
+                <Tab active={tabIndex === 1}>Remove</Tab>
                 <Tab active={tabIndex === 2}>Migrate</Tab>
               </Flex>
             </TabList>

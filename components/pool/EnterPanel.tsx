@@ -11,6 +11,7 @@ import { ethers } from "ethers";
 
 import InfoBox from "@/components/InfoBox";
 import Input from "@/components/Input";
+import Tooltip from "@/components/Tooltip";
 import Icon from "@/components/Icon";
 import Button from "@/components/Button";
 import { UserStat, PoolStat } from "@/components/pool/Shared";
@@ -48,16 +49,6 @@ function enterCopy(pool: Pool): JSX.Element {
         </li>
         <li>(Optional) Sell Claims.</li>
       </ol>
-      <br />
-      More details on the interaction in{" "}
-      <Link
-        href="https://docs.sense.finance/docs/space/"
-        target="_blank"
-        rel="noreferrer"
-        sx={{ variant: "links.nostyle", color: "primary" }}
-      >
-        the docs.
-      </Link>
     </>
   );
 }
@@ -301,13 +292,46 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
 
       <Grid columns={2} gap={7} sx={{ py: 3, borderBottom: "0.1rem solid", borderBottomColor: "border" }}>
         <Flex sx={{ flexDirection: "column" }}>
-          <InfoBox sx={{ alignItems: "center" }}>{enterCopy(pool)}</InfoBox>
+          <InfoBox>
+            In a single transaction, your {pool.underlying.name} or {pool.target.name} will be converted into
+            Space LP shares, and any extra {pool.target.name}/Claims will be returned.
+            <br />
+            <br />
+            If you’re a relatively large LP, consider not selling Claims in the same transaction, and rather
+            sell Claims in chunks through numerous transactions.
+            <br />
+            <br />
+            <span sx={{ display: "inline-flex", alignItems: "center" }}>
+              How does it work under the hood?{" "}
+              <Tooltip
+                side="right"
+                content={enterCopy(pool)}
+                sx={{
+                  width: 7,
+                  lineHeight: "default",
+                  borderRadius: "medium",
+                }}
+              >
+                <Icon name="info" sx={{ ml: 2, fill: "primary" }} />
+              </Tooltip>
+            </span>
+            <br />
+            <br />
+            <Link
+              href="https://docs.sense.finance/smart-contracts/space/"
+              target="_blank"
+              rel="noreferrer"
+              sx={{ variant: "links.nostyle", color: "primary", display: "inline-block" }}
+            >
+              Learn More.
+            </Link>
+          </InfoBox>
 
           <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
             <div>
               <Switch id="sell-claims" onChange={handleCheckboxChange} />
             </div>
-            <Label htmlFor="sell-claims" sx={{ fontSize: 2 }}>
+            <Label htmlFor="sell-claims" sx={{ fontSize: 1 }}>
               Sell Claims in the same transaction?
             </Label>
           </Flex>

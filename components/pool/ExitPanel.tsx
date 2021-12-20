@@ -1,6 +1,7 @@
 /** @jsxImportSource theme-ui */
 import { useState, useReducer } from "react";
 import { Link, Flex, Heading, Grid, Label, Switch } from "theme-ui";
+import NextLink from "next/link";
 import { TabPanel } from "@reach/tabs";
 import useSWR, { mutate } from "swr";
 import BigNumber from "bignumber.js";
@@ -9,6 +10,8 @@ import { ethers } from "ethers";
 
 import InfoBox from "@/components/InfoBox";
 import Input from "@/components/Input";
+import Tooltip from "@/components/Tooltip";
+import Icon from "@/components/Icon";
 import Button from "@/components/Button";
 import { UserStat, PoolStat } from "@/components/pool/Shared";
 import WithTooltip from "@/components/WithTooltip";
@@ -20,6 +23,7 @@ import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { bigNumberKFormat } from "@/lib/utils";
+import { getNetwork } from "@/lib/network";
 import globalLog from "@/lib/logger";
 
 const log = globalLog.getLogger("ExitPanel.tsx");
@@ -37,16 +41,6 @@ function exitCopy(pool: Pool): JSX.Element {
           (Optional) Convert {pool.target.name} to {pool.underlying.name}
         </li>
       </ol>
-      <br />
-      More details on the interaction in{" "}
-      <Link
-        href="https://docs.sense.finance/docs/space/"
-        target="_blank"
-        rel="noreferrer"
-        sx={{ variant: "links.nostyle", color: "primary" }}
-      >
-        the docs.
-      </Link>
     </>
   );
 }
@@ -239,26 +233,88 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
   return (
     <TabPanel sx={{ pt: 4 }}>
       <Heading
-        as="h5"
+        as="h4"
         variant="microHeading"
         sx={{
-          color: "mediumGray",
-          fontSize: 2,
+          color: "text",
+          fontSize: 3,
           fontWeight: "body",
         }}
       >
-        Exit the Pool
+        Remove liquidity from the z{pool.target.name} -{" "}
+        <NextLink href={`/${getNetwork()}/rates/${pool.target.name}`} passHref>
+          <Link
+            sx={{ variant: "links.nostyle", color: "primary", display: "inline-block", cursor: "pointer" }}
+          >
+            {pool.target.name}
+          </Link>
+        </NextLink>{" "}
+        Space AMM Pool.
       </Heading>
+      <Heading
+        as="h5"
+        variant="microHeading"
+        sx={{
+          py: 2,
+          color: "mediumGray",
+          fontSize: 2,
+          fontWeight: "body",
+          display: "inline-block",
+        }}
+      >
+        If you hold your LP position until series maturity you will be principally protected in{" "}
+        {pool.underlying.name} terms.
+      </Heading>
+      <Link
+        href="https://medium.com/sensefinance/introducing-sense-space-85a949087209"
+        target="_blank"
+        rel="noreferrer"
+        sx={{ pl: 1, variant: "links.nostyle", color: "primary", display: "inline-block" }}
+      >
+        Learn More.
+      </Link>
 
       <Grid columns={2} gap={7} sx={{ py: 3, borderBottom: "0.1rem solid", borderBottomColor: "border" }}>
         <Flex sx={{ flexDirection: "column" }}>
-          <InfoBox sx={{ alignItems: "center" }}>{exitCopy(pool)}</InfoBox>
+          <InfoBox>
+            In a single transaction, your Space LP shares will be converted into {pool.underlying.name} or{" "}
+            {pool.target.name}.
+            <br />
+            <br />
+            Consider retaining you Space LP shares until series maturity to be principally protected.
+            <br />
+            <br />
+            <span sx={{ display: "inline-flex", alignItems: "center" }}>
+              How does it work under the hood?{" "}
+              <Tooltip
+                side="right"
+                content={exitCopy(pool)}
+                sx={{
+                  width: 7,
+                  lineHeight: "default",
+                  borderRadius: "medium",
+                }}
+              >
+                <Icon name="info" sx={{ ml: 2, fill: "primary" }} />
+              </Tooltip>
+            </span>
+            <br />
+            <br />
+            <Link
+              href="https://docs.sense.finance/smart-contracts/space/"
+              target="_blank"
+              rel="noreferrer"
+              sx={{ variant: "links.nostyle", color: "primary", display: "inline-block" }}
+            >
+              Learn More.
+            </Link>
+          </InfoBox>
 
           <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
             <div>
               <Switch id="sell-claims" onChange={handleCheckboxChange} />
             </div>
-            <Label htmlFor="sell-claims" sx={{ fontSize: 2 }}>
+            <Label htmlFor="sell-claims" sx={{ fontSize: 1 }}>
               Get removed liquidity in {pool.target.name}?
             </Label>
           </Flex>
