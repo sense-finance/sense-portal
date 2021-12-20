@@ -161,7 +161,7 @@ function ExtraYieldCell({ symbol }): JSX.Element {
         onClick={(e) => e.stopPropagation()}
       >
         <MenuItems>
-          <Link href={`/${getNetwork()}/rates/${symbol}?action=fix`}>
+          <Link href={`/${getNetwork()}/rates/${symbol}?action=short`}>
             <MenuItem sx={{ variant: "popover.item.primary" }} onSelect={doNothing}>
               <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
                 Earn fixed <Icon size="0.8rem" name="chevronRight" />
