@@ -231,13 +231,13 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
       ];
 
   return (
-    <TabPanel sx={{ pt: 4 }}>
+    <TabPanel sx={{ pt: 5 }}>
       <Heading
         as="h4"
         variant="microHeading"
         sx={{
           color: "text",
-          fontSize: 3,
+          fontSize: 2,
           fontWeight: "body",
         }}
       >
@@ -257,7 +257,7 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
         sx={{
           py: 2,
           color: "mediumGray",
-          fontSize: 2,
+          fontSize: 1,
           fontWeight: "body",
           display: "inline-block",
         }}
@@ -274,14 +274,15 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
         Learn More.
       </Link>
 
-      <Grid columns={2} gap={7} sx={{ py: 3, borderBottom: "0.1rem solid", borderBottomColor: "border" }}>
+      <Grid columns={2} gap={7} sx={{ py: 4, borderBottom: "0.1rem solid", borderBottomColor: "border" }}>
         <Flex sx={{ flexDirection: "column" }}>
-          <InfoBox>
+          <InfoBox sx={{ fontSize: "1.2rem" }}>
             In a single transaction, your Space LP shares will be converted into {pool.underlying.name} or{" "}
             {pool.target.name}.
             <br />
             <br />
-            Consider retaining you Space LP shares until series maturity to be principally protected.
+            Consider holding your Space LP shares until series maturity to protect your principal investment
+            in terms.
             <br />
             <br />
             <span sx={{ display: "inline-flex", alignItems: "center" }}>
