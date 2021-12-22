@@ -175,6 +175,20 @@ export default function Pool(): JSX.Element {
             >
               Overview of active Spaces
             </Heading>
+            <Heading
+              as="h2"
+              sx={{
+                pt: 2,
+                fontSize: [3, 4],
+                fontFamily: "body",
+                color: "headerGray",
+                fontWeight: "normal",
+                zIndex: 1,
+                position: "relative",
+              }}
+            >
+              Earn additional yield by adding liquidity to Sense Space AMM pools.
+            </Heading>
           </Box>
           <table {...table.getTableProps()} sx={{ width: "100%", borderSpacing: 0 }}>
             <thead sx={{ borderBottom: "0.1rem solid #E6E8EC" }}>
@@ -193,7 +207,7 @@ export default function Pool(): JSX.Element {
                     >
                       <Text
                         sx={{
-                          color: "#777E90",
+                          color: "headerGray",
                           fontWeight: "body",
                           fontSize: [1, 2],
                           cursor: column.disableSortBy ? "default" : "pointer",
