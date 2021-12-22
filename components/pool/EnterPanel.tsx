@@ -20,9 +20,10 @@ import useAccountsStore from "@/stores/accounts";
 import { Pool } from "@/types/models";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
-import { bnToEthers, ethersToBn } from "@/lib/bignumber";
+import { bnToEthers } from "@/lib/bignumber";
 import TokenIcon from "@/components/TokenIcon";
 import { getTargetUnderlying, getTickerMetadata, bigNumberKFormat } from "@/lib/utils";
+import { chainApi } from "@/lib/api";
 import globalLog from "@/lib/logger";
 
 const log = globalLog.getLogger("EnterPanel.tsx");
@@ -92,75 +93,27 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
   const { balance: lpShareBalance, decimals: lpShareDecimals } = useBalance(pool.address, userAccount);
   const { totalSupply: lpShareTotalSupply } = useTotalSupply(pool.address);
 
-  const { data: issuanceFee } = useSWR(`${pool.target.name}/issuanceFee`, async () => {
-    const [adapter, target] = await Promise.all([
-      getContractByAddressAndAbi(pool.series.adapter, "BaseAdapter"),
-      getContractByAddressAndAbi(pool.target.address, "Token"),
-    ]);
-    const [issuanceFee, targetDecimals] = await Promise.all([adapter.getIssuanceFee(), target.decimals()]);
-
-    return ethersToBn(issuanceFee, targetDecimals);
-  });
+  const { data: issuanceFee } = useSWR(`${pool.target.name}/issuanceFee`, () =>
+    chainApi.getIssuanceFee(pool)
+  );
 
   const { data: liquidityCallData } = useSWR(
     selectedTokenAmount.isZero() || allowance?.isZero()
       ? null
       : `${pool.address}/add-liquidity/${selectedTokenAmountStr}/${sellClaims}`,
-    async () => {
-      const [peripheryContract, adapterContract] = await Promise.all([
-        getContract("Periphery"),
-        getContractByAddressAndAbi(pool.series.adapter, "BaseAdapter"),
-      ]);
-
-      const addLiquidity =
-        selectedTokenIdx === 0
-          ? peripheryContract.callStatic.addLiquidityFromTarget
-          : peripheryContract.callStatic.addLiquidityFromUnderlying;
-
-      log.debug(
-        "Calling `Periphery.addLiquidity*` with:",
-        JSON.stringify({
-          adapter: pool.series.adapter,
-          maturity: pool.series.maturity.unix(),
-          amount: bnToEthers(selectedTokenAmount, selectedTokenDecimals).toString(),
-          mode: sellClaims ? "sell claims" : "hodl claims",
-        })
-      );
-
-      const [targetAmount, issuedClaimsAmount, lpShareAmount] = await addLiquidity(
-        pool.series.adapter,
-        pool.series.maturity.unix(),
-        bnToEthers(selectedTokenAmount, selectedTokenDecimals),
-        sellClaims ? 0 : 1
-      );
-
-      const bnTargetAmount = selectedTokenBalance?.minus(
-        ethersToBn(targetAmount, selectedTokenDecimals?.toNumber())
-      );
-      const bnIssuedClaimsAmount = ethersToBn(issuedClaimsAmount, claimDecimals?.toNumber());
-      const bnLPSharesAmount = ethersToBn(lpShareAmount, lpShareDecimals?.toNumber());
-
-      const scale = await adapterContract.callStatic.scale();
-      const underlyingAmount = selectedTokenBalance?.minus(ethersToBn(targetAmount).times(ethersToBn(scale)));
-
-      log.debug(
-        "`Periphery.addLiquidity*` returned:",
-        JSON.stringify({
-          underlyingAmount: underlyingAmount?.toString(),
-          targetAmount: bnTargetAmount?.toString(),
-          issuedClaimsAmount: bnIssuedClaimsAmount.toString(),
-          lpShareAmount: bnLPSharesAmount.toString(),
-          balance: selectedTokenBalance?.toString(),
-        })
-      );
-
-      return {
-        underlyingAmount,
-        targetAmount: bnTargetAmount,
-        issuedClaimsAmount: bnIssuedClaimsAmount,
-        lpShareAmount: bnLPSharesAmount,
-      };
-    }
+    () =>
+      chainApi.getAddingLiquidityResult({
+        pool,
+        token: {
+          idx: selectedTokenIdx,
+          balance: selectedTokenBalance,
+          amount: selectedTokenAmount,
+          decimals: selectedTokenDecimals,
+        },
+        claimDecimals,
+        lpShareDecimals,
+        mode: sellClaims ? 0 : 1,
+      })
   );
   const { targetAmount, underlyingAmount, issuedClaimsAmount, lpShareAmount } = liquidityCallData || {};
 

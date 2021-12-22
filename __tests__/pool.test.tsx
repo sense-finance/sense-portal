@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { render, screen, within } from "@/test/test-utils";
 import Pool from "@/pages/[network]/pool";
 import { mockPools } from "@/test/__fixtures__/pools";
+import BigNumber from "bignumber.js";
 
 jest.mock("next/router", () => ({
   useRouter() {
@@ -15,6 +16,22 @@ jest.mock("next/router", () => ({
   },
 }));
 
+function mockBN(value: number): BigNumber {
+  return new BigNumber(value);
+}
+
+jest.mock("@/lib/api", () => {
+  const originalChainApi = jest.requireActual("@/lib/api");
+
+  return {
+    ...originalChainApi,
+    chainApi: {
+      ...originalChainApi.chainApi,
+      getIssuanceFee: () => Promise.resolve(mockBN(0)),
+    },
+  };
+});
+
 jest.mock("@/lib/hooks/chainQueries", () => {
   const originalChainQueries = jest.requireActual("@/lib/hooks/chainQueries");
 
@@ -22,6 +39,17 @@ jest.mock("@/lib/hooks/chainQueries", () => {
     ...originalChainQueries,
     usePools() {
       return { pools: mockPools };
+    },
+    useBalance() {
+      return {
+        balance: mockBN(0),
+        decimals: mockBN(18),
+      };
+    },
+    useTotalSupply() {
+      return {
+        totalSupply: mockBN(0),
+      };
     },
   };
 });

@@ -27,6 +27,21 @@ jest.mock("@/lib/api", () => {
   };
 });
 
+const mockWalletBalances = Object.keys(mockOverview).reduce((acc, symbol) => ({ ...acc, [symbol]: 0 }), {});
+
+jest.mock("@/lib/hooks", () => {
+  const originalHooks = jest.requireActual("@/lib/hooks");
+
+  return {
+    ...originalHooks,
+    useWalletBalances() {
+      return {
+        balances: mockWalletBalances,
+      };
+    },
+  };
+});
+
 describe("Rates Page", () => {
   it("should render", async () => {
     render(<Rates overview={{}} />);

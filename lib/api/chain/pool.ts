@@ -3,7 +3,10 @@ import invariant from "tiny-invariant";
 
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { SeriesInitialized, Pool } from "@/types/models";
-import { ethersToBn } from "@/lib/bignumber";
+import { bnToEthers, ethersToBn } from "@/lib/bignumber";
+import globalLog from "@/lib/logger";
+
+const log = globalLog.getLogger("pool.ts");
 
 export async function getPool(series: SeriesInitialized): Promise<Pool> {
   const [spaceFactory, vault] = await Promise.all([getContract("SpaceFactory"), getContract("Vault")]);
@@ -63,4 +66,94 @@ export async function getPool(series: SeriesInitialized): Promise<Pool> {
 
 export async function getPools(series: SeriesInitialized[]): Promise<Pool[]> {
   return Promise.all(series.map(getPool));
+}
+
+export async function getIssuanceFee(pool: Pool): Promise<BigNumber> {
+  const [adapter, target] = await Promise.all([
+    getContractByAddressAndAbi(pool.series.adapter, "BaseAdapter"),
+    getContractByAddressAndAbi(pool.target.address, "Token"),
+  ]);
+  const [issuanceFee, targetDecimals] = await Promise.all([adapter.getIssuanceFee(), target.decimals()]);
+
+  return ethersToBn(issuanceFee, targetDecimals);
+}
+
+type AddingLiquidityParams = {
+  pool: Pool;
+  token: {
+    idx: number;
+    balance: BigNumber | undefined;
+    amount: BigNumber;
+    decimals: BigNumber | undefined;
+  };
+  claimDecimals: BigNumber | undefined;
+  lpShareDecimals: BigNumber | undefined;
+  mode: number;
+};
+
+type AddingLiquidityResult = {
+  underlyingAmount: BigNumber | undefined;
+  targetAmount: BigNumber | undefined;
+  issuedClaimsAmount: BigNumber;
+  lpShareAmount: BigNumber;
+};
+
+export async function getAddingLiquidityResult({
+  pool,
+  token,
+  mode,
+  claimDecimals,
+  lpShareDecimals,
+}: AddingLiquidityParams): Promise<AddingLiquidityResult> {
+  const [peripheryContract, adapterContract] = await Promise.all([
+    getContract("Periphery"),
+    getContractByAddressAndAbi(pool.series.adapter, "BaseAdapter"),
+  ]);
+
+  const addLiquidity =
+    token.idx === 0
+      ? peripheryContract.callStatic.addLiquidityFromTarget
+      : peripheryContract.callStatic.addLiquidityFromUnderlying;
+
+  log.debug(
+    "Calling `Periphery.addLiquidity*` with:",
+    JSON.stringify({
+      adapter: pool.series.adapter,
+      maturity: pool.series.maturity.unix(),
+      amount: bnToEthers(token.amount, token.decimals).toString(),
+      mode: mode ? "sell claims" : "hodl claims",
+    })
+  );
+
+  const [targetAmount, issuedClaimsAmount, lpShareAmount] = await addLiquidity(
+    pool.series.adapter,
+    pool.series.maturity.unix(),
+    bnToEthers(token.amount, token.decimals),
+    mode
+  );
+
+  const bnTargetAmount = token.balance?.minus(ethersToBn(targetAmount, token.decimals?.toNumber()));
+  const bnIssuedClaimsAmount = ethersToBn(issuedClaimsAmount, claimDecimals?.toNumber());
+  const bnLPSharesAmount = ethersToBn(lpShareAmount, lpShareDecimals?.toNumber());
+
+  const scale = await adapterContract.callStatic.scale();
+  const underlyingAmount = token.balance?.minus(ethersToBn(targetAmount).times(ethersToBn(scale)));
+
+  log.debug(
+    "`Periphery.addLiquidity*` returned:",
+    JSON.stringify({
+      underlyingAmount: underlyingAmount?.toString(),
+      targetAmount: bnTargetAmount?.toString(),
+      issuedClaimsAmount: bnIssuedClaimsAmount.toString(),
+      lpShareAmount: bnLPSharesAmount.toString(),
+      balance: token.balance?.toString(),
+    })
+  );
+
+  return {
+    underlyingAmount,
+    targetAmount: bnTargetAmount,
+    issuedClaimsAmount: bnIssuedClaimsAmount,
+    lpShareAmount: bnLPSharesAmount,
+  };
 }
