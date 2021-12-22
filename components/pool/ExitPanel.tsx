@@ -344,8 +344,10 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
                   Approximate swap fee of Space.
                   <br />
                   <br />
-                  This fee is deduced from the amount of yield implied by a Zero, <strong>NOT</strong> the
-                  volume of a trade.
+                  This fee is deduced from the amount of future yield implied by a Zero, <strong>
+                    NOT
+                  </strong>{" "}
+                  the volume of a trade.
                   <br />
                   <br />
                   For example, let&apos;s assume a fee of ~5%. Before a trade, the Zero price implies a 10%
