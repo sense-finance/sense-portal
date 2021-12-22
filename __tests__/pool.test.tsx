@@ -1,9 +1,8 @@
 import userEvent from "@testing-library/user-event";
 
-import { render, screen, within } from "@/test/test-utils";
+import { render, screen, within, mockBN } from "@/test/test-utils";
 import Pool from "@/pages/[network]/pool";
 import { mockPools } from "@/test/__fixtures__/pools";
-import BigNumber from "bignumber.js";
 
 jest.mock("next/router", () => ({
   useRouter() {
@@ -15,10 +14,6 @@ jest.mock("next/router", () => ({
     };
   },
 }));
-
-function mockBN(value: number): BigNumber {
-  return new BigNumber(value);
-}
 
 jest.mock("@/lib/api", () => {
   const originalChainApi = jest.requireActual("@/lib/api");

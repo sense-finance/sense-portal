@@ -1,7 +1,9 @@
 import { render } from "@testing-library/react";
-import { ThemeProvider } from "theme-ui";
 import { Global } from "@emotion/react";
-import theme from "../lib/theme";
+import { ThemeProvider } from "theme-ui";
+import BigNumber from "bignumber.js";
+
+import theme from "@/lib/theme";
 
 function AllTheProviders({ children }) {
   return (
@@ -31,8 +33,12 @@ function customRender(ui, options) {
   return render(ui, { wrapper: AllTheProviders, ...options });
 }
 
+function mockBN(value) {
+  return new BigNumber(value);
+}
+
 // re-export everything
 export * from "@testing-library/react";
 
 // override render method
-export { customRender as render };
+export { customRender as render, mockBN };

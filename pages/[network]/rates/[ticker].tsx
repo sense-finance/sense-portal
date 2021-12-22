@@ -29,6 +29,7 @@ import { chainApi } from "@/lib/api";
 import useAccountsStore from "@/stores/accounts";
 import TradeForm, { isValidTradeType, TradeType } from "@/components/rates/TradeForm";
 import { URLParam } from "@/types/utils";
+import { ParsedUrlQuery } from "querystring";
 
 const TVChartContainer = dynamic(() => import("@/components/rates/Chart/TVChart"), {
   ssr: false,
@@ -117,12 +118,16 @@ const useRatesExporter = (ticker: URLParam, network: string) =>
     [ticker]
   );
 
+function getMaturity(query: ParsedUrlQuery): number | undefined {
+  const parsedMaturity =
+    query.maturity && typeof query.maturity === "string" && Number.parseInt(query.maturity);
+  return parsedMaturity && !Number.isNaN(parsedMaturity) ? parsedMaturity : undefined;
+}
+
 export default function Asset(): JSX.Element | null {
   const router = useRouter();
   const query = router.query;
-  const parsedMaturity =
-    query.maturity && typeof query.maturity === "string" && Number.parseInt(query.maturity);
-  const maturity = parsedMaturity && !Number.isNaN(parsedMaturity) ? parsedMaturity : undefined;
+  const maturity = getMaturity(query);
   const tradeType =
     typeof query.action === "string" && isValidTradeType(query.action) ? (query.action as TradeType) : "long";
   const network = query.network ?? SupportedNetworks.ETH_MAINNET;

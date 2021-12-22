@@ -16,6 +16,26 @@ jest.mock("@/stores/accounts", () => {
   return () => ({ address: "mock address" });
 });
 
+jest.mock("@/lib/hooks", () => {
+  const originalHooks = jest.requireActual("@/lib/hooks");
+
+  return {
+    ...originalHooks,
+    usePositions() {
+      return {
+        // For now this can be empty. This model is complex.
+        positions: [],
+      };
+    },
+    usePoolPositions() {
+      return {
+        // For now this can be empty. This model is complex.
+        positions: [],
+      };
+    },
+  };
+});
+
 describe("Portfolio Page", () => {
   it("should render", async () => {
     render(<Portfolio />);
