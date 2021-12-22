@@ -157,3 +157,76 @@ export async function getAddingLiquidityResult({
     lpShareAmount: bnLPSharesAmount,
   };
 }
+
+type RemovingLiquidityParams = {
+  pool: Pool;
+  lpShare: {
+    amount: BigNumber;
+    decimals: BigNumber | undefined;
+  };
+  targetDecimals: BigNumber | undefined;
+  underlyingDecimals: BigNumber | undefined;
+  liquidityToTarget: boolean;
+};
+
+type RemovingLiquidityResult = {
+  underlyingAmount: BigNumber | undefined;
+  targetAmount: BigNumber | undefined;
+};
+
+export async function getRemovingLiquidityResult({
+  pool,
+  lpShare,
+  targetDecimals,
+  underlyingDecimals,
+  liquidityToTarget,
+}: RemovingLiquidityParams): Promise<RemovingLiquidityResult> {
+  const peripheryContract = await getContract("Periphery");
+  const removeLiquidity = liquidityToTarget
+    ? peripheryContract.callStatic.removeLiquidityToTarget
+    : peripheryContract.callStatic.removeLiquidityToUnderlying;
+
+  log.debug(
+    "Calling `Periphery.removeLiquidity*` with:",
+    JSON.stringify({
+      adapter: pool.series.adapter,
+      maturity: pool.series.maturity.unix(),
+      amount: bnToEthers(lpShare.amount, lpShare.decimals).toString(),
+      minAmountsOut: [0, 0],
+      minAccepted: 0,
+    })
+  );
+
+  const targetOrUnderlyingFromSpace = await removeLiquidity(
+    pool.series.adapter,
+    pool.series.maturity.unix(),
+    bnToEthers(lpShare.amount, lpShare.decimals).toString(),
+    // Since we are using this to know the amount we're getting, this can be dummy values.
+    // More info here:
+    // https://github.com/balancer-labs/docs-developers/blob/main/resources/joins-and-exits/pool-exits.md#minamountsout
+    [0, 0],
+    0
+  );
+
+  const targetAmount = ethersToBn(
+    liquidityToTarget ? targetOrUnderlyingFromSpace : 0,
+    targetDecimals?.toNumber()
+  );
+  const underlyingAmount = ethersToBn(
+    liquidityToTarget ? 0 : targetOrUnderlyingFromSpace,
+    underlyingDecimals?.toNumber()
+  );
+
+  log.debug(
+    "`Periphery.removeLiquidity*` returned:",
+    JSON.stringify({
+      underlyingAmount: underlyingAmount.toString(),
+      targetAmount: targetAmount.toString(),
+    })
+  );
+
+  return {
+    underlyingAmount,
+    targetAmount,
+  };
+}

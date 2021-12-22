@@ -21,6 +21,7 @@ import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { bigNumberKFormat } from "@/lib/utils";
 import globalLog from "@/lib/logger";
+import { chainApi } from "@/lib/api";
 
 const log = globalLog.getLogger("ExitPanel.tsx");
 
@@ -91,56 +92,17 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
     lpShareAmount.isZero() || lpShareBalance?.isZero() || allowance?.isZero()
       ? null
       : `${pool.address}/remove-liquidity/${lpShareAmountStr}/${liquidityToTarget}`,
-    async () => {
-      const peripheryContract = await getContract("Periphery");
-      const removeLiquidity = liquidityToTarget
-        ? peripheryContract.callStatic.removeLiquidityToTarget
-        : peripheryContract.callStatic.removeLiquidityToUnderlying;
-
-      log.debug(
-        "Calling `Periphery.removeLiquidity*` with:",
-        JSON.stringify({
-          adapter: pool.series.adapter,
-          maturity: pool.series.maturity.unix(),
-          amount: bnToEthers(lpShareAmount, lpShareDecimals).toString(),
-          minAmountsOut: [0, 0],
-          minAccepted: 0,
-        })
-      );
-
-      const targetOrUnderlyingFromSpace = await removeLiquidity(
-        pool.series.adapter,
-        pool.series.maturity.unix(),
-        bnToEthers(lpShareAmount, lpShareDecimals).toString(),
-        // Since we are using this to know the amount we're getting, this are dummy values.
-        // More info here:
-        // https://github.com/balancer-labs/docs-developers/blob/main/resources/joins-and-exits/pool-exits.md#minamountsout
-        [0, 0],
-        0
-      );
-
-      const targetAmount = ethersToBn(
-        liquidityToTarget ? targetOrUnderlyingFromSpace : 0,
-        targetDecimals?.toNumber()
-      );
-      const underlyingAmount = ethersToBn(
-        liquidityToTarget ? 0 : targetOrUnderlyingFromSpace,
-        underlyingDecimals?.toNumber()
-      );
-
-      log.debug(
-        "`Periphery.removeLiquidity*` returned:",
-        JSON.stringify({
-          underlyingAmount: underlyingAmount.toString(),
-          targetAmount: targetAmount.toString(),
-        })
-      );
-
-      return {
-        targetAmount,
-        underlyingAmount,
-      };
-    }
+    () =>
+      chainApi.getRemovingLiquidityResult({
+        pool,
+        lpShare: {
+          amount: lpShareAmount,
+          decimals: lpShareDecimals,
+        },
+        targetDecimals,
+        underlyingDecimals,
+        liquidityToTarget,
+      })
   );
   const { targetAmount, underlyingAmount } = liquidityCallData || {};
 
