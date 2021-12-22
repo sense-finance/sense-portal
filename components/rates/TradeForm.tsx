@@ -73,10 +73,10 @@ const getFormCopy = (
             Hold Zeros until {date} to earn a fixed rate of {impliedRate} in DAI.
           </InfoBox>
           <InfoBox sx={{ mt: 3 }}>
-            <Text sx={{ fontWeight: "bold" }}>Buy {target} Zeros to short the implied rate.</Text>
+            <Text sx={{ fontWeight: "bold" }}>Buy {target} Zeros to short the future implied rate.</Text>
             <br />
-            Sell Zeros before {date} to profit if the implied interest rate drops below {impliedRate} before{" "}
-            {date}.
+            Sell Zeros before {date} to profit if the future implied interest rate drops below {impliedRate}{" "}
+            before {date}.
           </InfoBox>
         </>
       );
