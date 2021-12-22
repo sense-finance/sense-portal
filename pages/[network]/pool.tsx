@@ -82,7 +82,7 @@ export default function Pool(): JSX.Element {
       },
       {
         Header: () => (
-          <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Zeros mature, after which Space LPs can exit their liquidity position with principal protection in <Underlying> terms.">
+          <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Zeros mature, after which Space LPs can exit their liquidity position with principal protection in underlying terms.">
             Maturity
           </WithTooltip>
         ),
