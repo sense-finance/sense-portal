@@ -119,18 +119,18 @@ type TradeFormProps = {
 export default function TradeForm({ target, maturity, type, ...props }: TradeFormProps): JSX.Element {
   const [isPurchasePending, toggleIsPurchasePending] = useReducer((prevPending) => !prevPending, false);
   const [isApprovalPending, toggleIsApprovalPending] = useReducer((prevPending) => !prevPending, false);
-  const { activeSeries } = useSeries({ onlyActive: true, target });
+  const { series } = useSeries({ onlyActive: true, target });
   const [selectedSeriesIndex, setSelectedSeriesIndex] = useState(0);
   const [tradeType, setTradeType] = useState<TradeType>(type);
 
   useEffect(() => {
-    if (!activeSeries || !maturity) return;
-    const seriesIndex = activeSeries.findIndex((s) => s.maturity.unix() === maturity);
+    if (!series || !maturity) return;
+    const seriesIndex = series.findIndex((s) => s.maturity.unix() === maturity);
     if (seriesIndex !== -1) {
       setSelectedSeriesIndex(seriesIndex);
     }
     // TODO: show some kind of notification if the selected maturity is invalid
-  }, [activeSeries, maturity]);
+  }, [series, maturity]);
 
   const [targetAmount, targetAmountStr, onTargetAmountChange, setTargetAmount] = useBigNumberInput(
     new BigNumber(0)
@@ -142,7 +142,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const { balance: targetBalance, decimals: targetDecimals } = useBalanceByName(target, userAccount);
   const { allowance } = useAllowanceByName(target, userAccount);
 
-  const selectedSeries = activeSeries && activeSeries[selectedSeriesIndex];
+  const selectedSeries = series && series[selectedSeriesIndex];
   const formattedMaturity = selectedSeries && selectedSeries.maturity.format("MMM Do");
 
   const wantsClaims = tradeType === "long";
@@ -380,9 +380,9 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           <span sx={{ pl: 2 }}>Maturity</span>
         </Flex>
         {[...Array(3).keys()].map((i) => {
-          const series = activeSeries && activeSeries[i];
-          const disabled = series === undefined;
-          const date = disabled ? "-" : series.maturity.format("MMM Do");
+          const currSeries = series && series[i];
+          const disabled = currSeries === undefined;
+          const date = disabled ? "-" : currSeries.maturity.format("MMM Do");
 
           return (
             <Button
@@ -421,7 +421,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
                     }),
               }}
             >
-              {!activeSeries ? <Skeleton width={60} /> : date}
+              {!currSeries ? <Skeleton width={60} /> : date}
             </Button>
           );
         })}
