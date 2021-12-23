@@ -1,7 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useMemo } from "react";
-import BigNumber from "bignumber.js";
-import useSWR from "swr";
+import { useMemo, useReducer } from "react";
 import { Box, Text, Button, Flex, Heading, Card } from "theme-ui";
 import Image from "next/image";
 import Head from "next/head";
@@ -10,13 +8,12 @@ import { useHotkeys } from "react-hotkeys-hook";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import { Stack } from "raam";
 
-import { SeriesInitialized } from "@/types/models";
-import { getTargetPerZero, getScale, getImpreciseImpliedRate, getSeries } from "@/lib/api/chain";
 import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
-import { getContractByAddressAndAbi } from "@/lib/contracts";
+import { useFixedRates } from "@/lib/hooks";
 import { fadeIn } from "@/lib/animation/keyframes";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
+import FixedDialog from "@/components/fixed/FixedDialog";
 import TokenIcon from "@/components/TokenIcon";
 import KeyboardKey from "@/components/KeyboardKey";
 import Tooltip from "@/components/Tooltip";
@@ -33,35 +30,30 @@ function sortRate(rowA: any, rowB: any, columnId: string | number) {
   return rowA.values[columnId].minus(rowB.values[columnId]).toNumber();
 }
 
+function ActionsCell({ row }): JSX.Element {
+  const [isOpen, toggleIsOpen] = useReducer((prevIsOpen) => !prevIsOpen, false);
+
+  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    toggleIsOpen();
+  };
+
+  return (
+    <>
+      <Button variant="primaryOutline" sx={{ px: 4, py: 1, m: "0 auto" }} onClick={handleClick}>
+        Open Position
+      </Button>
+      {isOpen && <FixedDialog isOpen={isOpen} onDismiss={toggleIsOpen} rate={row.original} />}
+    </>
+  );
+}
+
 export default function Fixed(): JSX.Element {
   const bpi = useBreakpointIndex();
-
-  const rates = useSWR<(SeriesInitialized & { targetName: string; impliedRate: BigNumber })[]>(
-    `fixed-rates`,
-    async () => {
-      const series = await getSeries({ onlyActive: true });
-      return Promise.all(
-        series.map(async (series) => {
-          const target = await getContractByAddressAndAbi(series.target, "Token");
-          const name = await target.name();
-          const targetPerZero = await getTargetPerZero(series);
-          const scale = await getScale(series);
-          return {
-            ...series,
-            targetName: name,
-            impliedRate: getImpreciseImpliedRate(
-              targetPerZero.times(scale),
-              new BigNumber(1),
-              series.maturity
-            ),
-          };
-        })
-      );
-    }
-  );
+  const { rates } = useFixedRates();
 
   const rows = useMemo(() => {
-    return rates.data ?? [...Array(PAGE_SIZE).keys()];
+    return rates ?? [...Array(PAGE_SIZE).keys()];
   }, [rates]);
 
   const columns = useMemo(() => {
@@ -94,10 +86,15 @@ export default function Fixed(): JSX.Element {
       },
       {
         Header: "Maturity",
-        accessor: "maturity",
+        accessor: "series.maturity",
         Cell: ({ value }) =>
           value ? <Text sx={{ fontWeight: "bold" }}>{value.format("MMM Do, YYYY")}</Text> : <Skeleton />,
         sortType: sortMaturity,
+      },
+      {
+        Header: () => <div sx={{ textAlign: "center", cursor: "default" }}>Actions</div>,
+        id: "actions",
+        Cell: ({ row }) => (row.original.series !== undefined ? <ActionsCell row={row} /> : <Skeleton />),
       },
     ];
 
@@ -219,7 +216,9 @@ export default function Fixed(): JSX.Element {
             </thead>
             <tbody {...table.getTableBodyProps()}>
               {table.page.map((row: any, i: number) => {
-                const key = row.original.target ? `${row.original.target}-${row.original.maturity}` : i;
+                const key = row.original.series
+                  ? `${row.original.series.target}-${row.original.series.maturity}`
+                  : i;
                 table.prepareRow(row);
                 return (
                   <tr {...row.getRowProps()} key={key}>

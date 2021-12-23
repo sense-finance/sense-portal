@@ -3,8 +3,8 @@ import { stringifyUrl } from "query-string";
 import BigNumber from "bignumber.js";
 
 import { chainApi } from "@/lib/api";
-import { Account, Position, Rate, SeriesInitialized, Pool, LPShare } from "@/types/models";
-import { findAddress } from "@/lib/contracts";
+import { Account, Position, Rate, SeriesInitialized, Pool, LPShare, FixedRate } from "@/types/models";
+import { findAddress, getContractByAddressAndAbi } from "@/lib/contracts";
 import { SWRResponse } from "@/types/utils";
 import { TEN_SECONDS_MS, ONE_DAY_MS, TICKER_REFRESH_RATE_MS } from "@/lib/constants";
 import globalLog from "@/lib/logger";
@@ -358,6 +358,39 @@ export function useScale(series: SeriesInitialized): ScaleResponse {
 
   return {
     scale: response.data,
+    isPending: !response.error && !response.data,
+    ...response,
+  };
+}
+
+interface FixedRatesResponse extends SWRResponse<FixedRate[]> {
+  rates?: FixedRate[];
+}
+
+export function useFixedRates(targetName?: string): FixedRatesResponse {
+  const response = useSWR<FixedRate[]>(`fixed-rates/${targetName}`, async () => {
+    const series = await chainApi.getSeries({ onlyActive: true, target: targetName });
+    return Promise.all(
+      series.map(async (series) => {
+        const target = await getContractByAddressAndAbi(series.target, "Token");
+        const name = targetName || (await target.name());
+        const targetPerZero = await chainApi.getTargetPerZero(series);
+        const scale = await chainApi.getScale(series);
+        return {
+          series,
+          targetName: name,
+          impliedRate: chainApi.getImpreciseImpliedRate(
+            targetPerZero.times(scale),
+            new BigNumber(1),
+            series.maturity
+          ),
+        };
+      })
+    );
+  });
+
+  return {
+    rates: response.data,
     isPending: !response.error && !response.data,
     ...response,
   };

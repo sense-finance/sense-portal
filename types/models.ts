@@ -20,6 +20,12 @@ export type Rate = {
   borrow: null | number;
 };
 
+export interface FixedRate {
+  series: SeriesInitialized;
+  targetName: string;
+  impliedRate: BigNumber;
+}
+
 export type SeriesInitialized = {
   adapter: string;
   maturity: dayjs.Dayjs;
