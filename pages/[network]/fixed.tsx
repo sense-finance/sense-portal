@@ -41,7 +41,7 @@ function ActionsCell({ row }): JSX.Element {
   return (
     <>
       <Button variant="primaryOutline" sx={{ px: 4, py: 1, m: "0 auto" }} onClick={handleClick}>
-        Open Position
+        Fix Rate
       </Button>
       {isOpen && <FixedDialog isOpen={isOpen} onDismiss={toggleIsOpen} rate={row.original} />}
     </>
