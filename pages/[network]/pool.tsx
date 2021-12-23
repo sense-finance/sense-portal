@@ -20,7 +20,7 @@ import WithTooltip from "@/components/WithTooltip";
 import { SpaceName } from "@/components/pool/Shared";
 import Skeleton from "react-loading-skeleton";
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 12;
 
 function ActionsCell({ row }): JSX.Element {
   const [isOpen, toggleIsOpen] = useReducer((prevIsOpen) => !prevIsOpen, false);
@@ -35,7 +35,7 @@ function ActionsCell({ row }): JSX.Element {
       <Button variant="primaryOutline" sx={{ px: 4, py: 1, m: "0 auto" }} onClick={handleClick}>
         Open Position
       </Button>
-      <PoolDialog isOpen={isOpen} onDismiss={toggleIsOpen} pool={row.original} />
+      {isOpen && <PoolDialog isOpen={isOpen} onDismiss={toggleIsOpen} pool={row.original} />}
     </>
   );
 }
@@ -52,6 +52,43 @@ function sortMaturity(rowA: any, rowB: any, columnId: string | number) {
   return rowA.values[columnId].unix() - rowB.values[columnId].unix();
 }
 
+const columns = [
+  {
+    Header: () => (
+      <WithTooltip content="A Space is an AMM pool for Zero & yield-bearing asset liquidity. All Zero & Claim trading goes through a Space, there's a unique Space for each maturity/series.">
+        Space
+      </WithTooltip>
+    ),
+    id: "space",
+    accessor: "target.name",
+    Cell: ({ value }) => (value ? <SpaceName target={value} /> : <Skeleton />),
+    disableSortBy: true,
+  },
+  {
+    Header: "TVL",
+    accessor: "tvl",
+    Cell: ({ value }) =>
+      value ? <Text sx={{ fontWeight: "bold" }}>${bigNumberKFormat(value)}</Text> : <Skeleton />,
+    sortType: sortTvl,
+  },
+  {
+    Header: () => (
+      <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Zeros mature, after which Space LPs can exit their liquidity position with principal protection in underlying terms.">
+        Maturity
+      </WithTooltip>
+    ),
+    accessor: "series.maturity",
+    Cell: ({ value }) =>
+      value ? <Text sx={{ fontWeight: "bold" }}>{value.format("MMM Do, YYYY")}</Text> : <Skeleton />,
+    sortType: sortMaturity,
+  },
+  {
+    Header: () => <div sx={{ textAlign: "center", cursor: "default" }}>Actions</div>,
+    id: "actions",
+    Cell: ({ row }) => (row.original.id !== undefined ? <ActionsCell row={row} /> : <Skeleton />),
+  },
+];
+
 export default function Pool(): JSX.Element {
   const bpi = useBreakpointIndex();
   const { pools } = usePools();
@@ -60,59 +97,12 @@ export default function Pool(): JSX.Element {
     return pools ?? [...Array(PAGE_SIZE).keys()];
   }, [pools]);
 
-  const columns = useMemo(() => {
-    const unfiltered = [
-      {
-        Header: () => (
-          <WithTooltip content="A Space is an AMM pool for Zero & yield-bearing asset liquidity. All Zero & Claim trading goes through a Space, there's a unique Space for each maturity/series.">
-            Space
-          </WithTooltip>
-        ),
-        id: "space",
-        accessor: "target.name",
-        Cell: ({ value }) => (value ? <SpaceName target={value} /> : <Skeleton />),
-        disableSortBy: true,
-      },
-      {
-        Header: "TVL",
-        accessor: "tvl",
-        Cell: ({ value }) =>
-          value ? <Text sx={{ fontWeight: "bold" }}>${bigNumberKFormat(value)}</Text> : <Skeleton />,
-        sortType: sortTvl,
-      },
-      {
-        Header: () => (
-          <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Zeros mature, after which Space LPs can exit their liquidity position with principal protection in underlying terms.">
-            Maturity
-          </WithTooltip>
-        ),
-        accessor: "series.maturity",
-        Cell: ({ value }) =>
-          value ? <Text sx={{ fontWeight: "bold" }}>{value.format("MMM Do, YYYY")}</Text> : <Skeleton />,
-        sortType: sortMaturity,
-      },
-      {
-        Header: () => <div sx={{ textAlign: "center", cursor: "default" }}>Actions</div>,
-        id: "actions",
-        Cell: ({ row }) => (row.original.id !== undefined ? <ActionsCell row={row} /> : <Skeleton />),
-      },
-    ];
-
-    return unfiltered;
-  }, []);
-
   const table = useTable(
     {
       columns,
       data: rows,
       initialState: {
         pageSize: PAGE_SIZE,
-        sortBy: [
-          {
-            id: "current",
-            desc: true,
-          },
-        ],
       },
     },
     useSortBy,
@@ -230,7 +220,6 @@ export default function Pool(): JSX.Element {
               ))}
             </thead>
             <tbody {...table.getTableBodyProps()}>
-              {" "}
               {table.page.map((row: any) => {
                 table.prepareRow(row);
                 return (
