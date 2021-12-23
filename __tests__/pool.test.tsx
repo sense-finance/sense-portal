@@ -44,14 +44,19 @@ jest.mock("@/lib/hooks/chainQueries", () => {
 
   return {
     ...originalChainQueries,
-    usePools() {
-      return { pools: mockPools };
+    useAllowance() {
+      return {
+        allowance: mockBN(0),
+      };
     },
     useBalance() {
       return {
         balance: mockBN(0),
         decimals: mockBN(18),
       };
+    },
+    usePools() {
+      return { pools: mockPools };
     },
     useTotalSupply() {
       return {
