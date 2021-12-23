@@ -311,7 +311,7 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
             </Link>
           )}
           <MenuItem onSelect={() => setDialogAction("sell")} sx={menuItemStyles}>
-            Sell
+            Sell on Space
           </MenuItem>
 
           {!isRedeemable ? (
@@ -329,7 +329,7 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
                 onSelect={() => setDialogAction("redeem")}
                 sx={{ ...menuItemStyles, color: "gray" }}
               >
-                Redeem
+                Redeem at Maturity
               </MenuItem>
             </Tooltip>
           ) : (
@@ -427,7 +427,7 @@ export function ClaimCard({
         <CardData
           title={
             <WithTooltip
-              content={`The amount of past yield that can be collected from your entire ${claim.target} Claim balance right now. In other words, it's the unrealized accrued past yield.`}
+              content={`The amount of past yield that can be collected from your entire ${claim.target} Claim balance right now. In other words, it's the accrued yield since the last time you collected.`}
             >
               Accrued Past Yield
             </WithTooltip>
@@ -605,7 +605,7 @@ export function PoolPositionCard({
             <WithTooltip
               content={`The instantaneous valuation of your ${position.target} Space LP liquidity share.`}
             >
-              Current Position
+              Market Value
             </WithTooltip>
           }
           body={`${position.position.toFormat(3)} ${position.underlying}`}
@@ -617,7 +617,7 @@ export function PoolPositionCard({
                   <WithTooltip
                     content={`Performance of your ${position.target} Space LP liquidity share since you were last flat.`}
                   >
-                    {smallValueFormat(position.profitAndLoss, 3)}%
+                    {smallValueFormat(position.profitAndLoss, 3)}% in {position.underlying} terms
                   </WithTooltip>
                 </Text>
               </>
