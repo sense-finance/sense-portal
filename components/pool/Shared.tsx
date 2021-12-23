@@ -30,8 +30,8 @@ export function PoolStat({ title, value }: PoolStatProps): JSX.Element {
 
 interface UserStatProps {
   title: ReactNode;
-  oldValue: ReactNode;
-  newValue: ReactNode;
+  oldValue: ReactNode | string;
+  newValue: ReactNode | string;
   sx?: ThemeUIStyleObject;
 }
 
