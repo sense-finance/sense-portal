@@ -73,7 +73,7 @@ const columns = [
   },
   {
     Header: () => (
-      <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Zeros mature, after which Space LPs can exit their liquidity position with principal protection in <Underlying> terms.">
+      <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Zeros mature, after which Space LPs can exit their liquidity position with principal protection in underlying terms.">
         Maturity
       </WithTooltip>
     ),
@@ -165,6 +165,20 @@ export default function Pool(): JSX.Element {
             >
               Overview of active Spaces
             </Heading>
+            <Heading
+              as="h2"
+              sx={{
+                pt: 2,
+                fontSize: [3, 4],
+                fontFamily: "body",
+                color: "headerGray",
+                fontWeight: "normal",
+                zIndex: 1,
+                position: "relative",
+              }}
+            >
+              Earn additional yield by adding liquidity to Sense Space AMM pools.
+            </Heading>
           </Box>
           <table {...table.getTableProps()} sx={{ width: "100%", borderSpacing: 0 }}>
             <thead sx={{ borderBottom: "0.1rem solid #E6E8EC" }}>
@@ -183,7 +197,7 @@ export default function Pool(): JSX.Element {
                     >
                       <Text
                         sx={{
-                          color: "#777E90",
+                          color: "headerGray",
                           fontWeight: "body",
                           fontSize: [1, 2],
                           cursor: column.disableSortBy ? "default" : "pointer",
@@ -227,6 +241,10 @@ export default function Pool(): JSX.Element {
               })}
             </tbody>
           </table>
+
+          {rows.length === 0 ? (
+            <Box sx={{ p: 4, textAlign: "center", color: "lighterGray" }}>There are no active spaces</Box>
+          ) : null}
 
           <Flex sx={{ mx: 3, mt: 4, justifyContent: ["center", "flex-end"] }}>
             <Box>

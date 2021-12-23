@@ -193,11 +193,11 @@ export function useClaimPrice({ series, direction }: SpotPriceParams): SpotPrice
   };
 }
 
-interface ActiveSeriesResponse extends SWRResponse<SeriesInitialized[]> {
-  activeSeries?: SeriesInitialized[];
+interface SeriesResponse extends SWRResponse<SeriesInitialized[]> {
+  series?: SeriesInitialized[];
 }
 
-export function useSeries(opts: { onlyActive: boolean; target?: string }): ActiveSeriesResponse {
+export function useSeries(opts: { onlyActive: boolean; target?: string }): SeriesResponse {
   const activeKey = opts.onlyActive ? `/active` : "/all";
   const key = opts.target ? `${opts.target}/series${activeKey}` : `series${activeKey}`;
   const response = useSWR<SeriesInitialized[]>(key, () => chainApi.getSeries(opts), {
@@ -207,7 +207,7 @@ export function useSeries(opts: { onlyActive: boolean; target?: string }): Activ
   if (response.error) log.error(response.error);
 
   return {
-    activeSeries: response.data,
+    series: response.data,
     isPending: !response.error && !response.data,
     ...response,
   };
@@ -242,7 +242,7 @@ interface PositionsResponse extends SWRResponse<Position[]> {
 
 export function usePositions(account?: Account, target?: string): PositionsResponse {
   const key = account ? (target ? `${account.address}/positions/${target}` : `positions`) : null;
-  const { activeSeries: series } = useSeries({ onlyActive: false, target });
+  const { series } = useSeries({ onlyActive: false, target });
 
   const response = useSWR<Position[]>(series && series.length > 0 ? key : null, async () => {
     if (!account || !series) return [];
@@ -267,7 +267,7 @@ interface PoolPositionsResponse extends SWRResponse<LPShare[]> {
 
 export function usePoolPositions(account?: Account): PoolPositionsResponse {
   const key = account ? `${account.address}/poolPositions` : null;
-  const { activeSeries: series } = useSeries({ onlyActive: false });
+  const { series } = useSeries({ onlyActive: false });
 
   const response = useSWR<LPShare[]>(series && series.length > 0 ? key : null, () => {
     if (!account || !series) return [];
@@ -304,9 +304,9 @@ interface PoolsResponse extends SWRResponse<Pool[]> {
 }
 
 export function usePools(): PoolsResponse {
-  const { activeSeries: series } = useSeries({ onlyActive: false });
+  const { series } = useSeries({ onlyActive: true });
   const response = useSWR<Pool[]>(
-    series && series.length > 0 ? `pools` : null,
+    series ? `pools` : null,
     async () => {
       if (!series) return [];
       return chainApi.getPools(series);

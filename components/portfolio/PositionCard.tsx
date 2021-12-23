@@ -232,12 +232,12 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
             <WithTooltip
               content={
                 <>
-                  The {zero.target} Zero implied APY at which you&apos;d have to exit your balance to break
-                  even since you were last flat.
+                  The {zero.target} Zero implied future APY at which you&apos;d have to exit your balance to
+                  break even since you were last flat.
                   <br />
                   <br />
-                  Selling your balance when the position&apos;s implied APY is above the Break-even APY will
-                  incur a loss.
+                  Selling your balance when the position&apos;s implied future APY is above the Break-even APY
+                  will incur a loss.
                   <br />
                   <br />
                   As yield accrues, the Break-even APY will automatically increase.
@@ -311,7 +311,7 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
             </Link>
           )}
           <MenuItem onSelect={() => setDialogAction("sell")} sx={menuItemStyles}>
-            Sell
+            Sell on Space
           </MenuItem>
 
           {!isRedeemable ? (
@@ -329,7 +329,7 @@ export function ZeroCard({ zero, showBuy = true, ...props }: PropsWithChildren<Z
                 onSelect={() => setDialogAction("redeem")}
                 sx={{ ...menuItemStyles, color: "gray" }}
               >
-                Redeem
+                Redeem at Maturity
               </MenuItem>
             </Tooltip>
           ) : (
@@ -402,12 +402,12 @@ export function ClaimCard({
             <WithTooltip
               content={
                 <>
-                  The {claim.target} Claim implied APY at which you&apos;d have to exit your balance to break
-                  even since you were last flat.
+                  The {claim.target} Claim implied future APY at which you&apos;d have to exit your balance to
+                  break even since you were last flat.
                   <br />
                   <br />
-                  Selling your balance when the position&apos;s implied APY is below the Break-even APY will
-                  incur a loss.
+                  Selling your balance when the position&apos;s implied future APY is below the Break-even APY
+                  will incur a loss.
                   <br />
                   <br />
                   As yield accrues, the Break-even APY will automatically increase.
@@ -427,7 +427,7 @@ export function ClaimCard({
         <CardData
           title={
             <WithTooltip
-              content={`The amount of past yield that can be collected from your entire ${claim.target} Claim balance right now. In other words, it's the unrealized accrued past yield.`}
+              content={`The amount of past yield that can be collected from your entire ${claim.target} Claim balance right now. In other words, it's the accrued yield since the last time you collected.`}
             >
               Accrued Past Yield
             </WithTooltip>
@@ -605,7 +605,7 @@ export function PoolPositionCard({
             <WithTooltip
               content={`The instantaneous valuation of your ${position.target} Space LP liquidity share.`}
             >
-              Current Position
+              Market Value
             </WithTooltip>
           }
           body={`${position.position.toFormat(3)} ${position.underlying}`}
@@ -617,7 +617,7 @@ export function PoolPositionCard({
                   <WithTooltip
                     content={`Performance of your ${position.target} Space LP liquidity share since you were last flat.`}
                   >
-                    {smallValueFormat(position.profitAndLoss, 3)}%
+                    {smallValueFormat(position.profitAndLoss, 3)}% in {position.underlying} terms
                   </WithTooltip>
                 </Text>
               </>

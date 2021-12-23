@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { Box, Button, Flex, Grid, Heading, Link as ThemeUILink } from "theme-ui";
+import { Box, Button, Flex, Heading, Link as ThemeUILink } from "theme-ui";
 import Skeleton from "react-loading-skeleton";
 import Head from "next/head";
 import Link from "next/link";

@@ -120,7 +120,10 @@ export default function Header(props: HeaderProps): JSX.Element {
             {bpi > 1 && (
               <Flex sx={{ alignItems: "center" }}>
                 <Link href={`/${network}/rates`}>
-                  <Text sx={getTabStyles(router.pathname, "rates")}>Rates</Text>
+                  <Text sx={getTabStyles(router.pathname, "rates")}>Explore</Text>
+                </Link>
+                <Link href={`/${network}/fixed`}>
+                  <Text sx={getTabStyles(router.pathname, "fixed")}>Fixed Rates</Text>
                 </Link>
                 <Link href={`/${network}/pool`}>
                   <Text sx={getTabStyles(router.pathname, "pool")}>Pool</Text>

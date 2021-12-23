@@ -11,7 +11,7 @@ export default forwardRef<HTMLButtonElement, PropsWithChildren<CustomButtonProps
   ({ children, loading, ...props }: PropsWithChildren<CustomButtonProps>, ref): JSX.Element => {
     return (
       <Button ref={ref} {...props}>
-        {loading ? <Spinner size={16} /> : children}
+        {loading ? <Spinner size={16} sx={{ color: "currentColor" }} /> : children}
       </Button>
     );
   }

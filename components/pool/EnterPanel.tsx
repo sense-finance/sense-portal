@@ -1,6 +1,7 @@
 /** @jsxImportSource theme-ui */
 import { useState, useReducer } from "react";
 import { Link, Flex, Heading, Grid, Label, Switch } from "theme-ui";
+import NextLink from "next/link";
 import { TabPanel } from "@reach/tabs";
 import { ListboxInput, ListboxButton, ListboxPopover, ListboxList, ListboxOption } from "@reach/listbox";
 import useSWR, { mutate } from "swr";
@@ -10,6 +11,7 @@ import { ethers } from "ethers";
 
 import InfoBox from "@/components/InfoBox";
 import Input from "@/components/Input";
+import Tooltip from "@/components/Tooltip";
 import Icon from "@/components/Icon";
 import Button from "@/components/Button";
 import { UserStat, PoolStat } from "@/components/pool/Shared";
@@ -22,6 +24,7 @@ import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers } from "@/lib/bignumber";
 import TokenIcon from "@/components/TokenIcon";
+import { getNetwork } from "@/lib/network";
 import { getTargetUnderlying, getTickerMetadata, bigNumberKFormat } from "@/lib/utils";
 import { chainApi } from "@/lib/api";
 import globalLog from "@/lib/logger";
@@ -47,16 +50,6 @@ function enterCopy(pool: Pool): JSX.Element {
         </li>
         <li>(Optional) Sell Claims.</li>
       </ol>
-      <br />
-      More details on the interaction in{" "}
-      <Link
-        href="https://docs.sense.finance/docs/space/"
-        target="_blank"
-        rel="noreferrer"
-        sx={{ variant: "links.nostyle", color: "primary" }}
-      >
-        the docs.
-      </Link>
     </>
   );
 }
@@ -180,7 +173,7 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
     );
   };
 
-  const currentRelativeShare =
+  const oldRelativeShare =
     lpShareBalance && lpShareTotalSupply
       ? lpShareBalance.div(lpShareTotalSupply).times(100)
       : new BigNumber(0);
@@ -188,7 +181,7 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
   const relativeShareDelta =
     lpShareAmount && lpShareTotalSupply ? lpShareAmount.div(lpShareTotalSupply).times(100) : new BigNumber(0);
 
-  const newRelativeShare = currentRelativeShare.plus(relativeShareDelta);
+  const newRelativeShare = oldRelativeShare.plus(relativeShareDelta);
   const newLPShareBalance = lpShareBalance?.plus(lpShareAmount ?? new BigNumber(0));
   const newClaimBalance = claimBalance?.plus(issuedClaimsAmount ?? new BigNumber(0));
   const newSelectedTokenAmount =
@@ -203,32 +196,97 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
     : [
         "Add Liquidity",
         handleAddingLiquidity,
-        selectedTokenBalance?.isZero() || selectedTokenBalance?.isLessThan(selectedTokenAmount),
+        selectedTokenAmount.isZero() ||
+          !selectedTokenBalance ||
+          selectedTokenBalance.isLessThan(selectedTokenAmount),
       ];
 
   return (
-    <TabPanel sx={{ pt: 4 }}>
+    <TabPanel sx={{ pt: 5 }}>
       <Heading
-        as="h5"
+        as="h4"
         variant="microHeading"
         sx={{
-          color: "mediumGray",
+          color: "text",
           fontSize: 2,
           fontWeight: "body",
         }}
       >
-        Enter the Pool
+        Earn yield by providing liquidity in the z{pool.target.name} -{" "}
+        <NextLink href={`/${getNetwork()}/rates/${pool.target.name}`} passHref>
+          <Link
+            sx={{ variant: "links.nostyle", color: "primary", display: "inline-block", cursor: "pointer" }}
+          >
+            {pool.target.name}
+          </Link>
+        </NextLink>{" "}
+        Space AMM Pool.
       </Heading>
+      <Heading
+        as="h5"
+        variant="microHeading"
+        sx={{
+          py: 2,
+          color: "mediumGray",
+          fontSize: 1,
+          fontWeight: "body",
+          display: "inline-block",
+        }}
+      >
+        Hold your LP position until series maturity to be principally protected in {pool.underlying.name}{" "}
+        terms.
+      </Heading>
+      <Link
+        href="https://medium.com/sensefinance/introducing-sense-space-85a949087209"
+        target="_blank"
+        rel="noreferrer"
+        sx={{ pl: 1, variant: "links.nostyle", color: "primary", display: "inline-block" }}
+      >
+        Learn More.
+      </Link>
 
-      <Grid columns={2} gap={7} sx={{ py: 3, borderBottom: "0.1rem solid", borderBottomColor: "border" }}>
+      <Grid columns={2} gap={7} sx={{ py: 4, borderBottom: "0.1rem solid", borderBottomColor: "border" }}>
         <Flex sx={{ flexDirection: "column" }}>
-          <InfoBox sx={{ alignItems: "center" }}>{enterCopy(pool)}</InfoBox>
+          <InfoBox sx={{ fontSize: "1.2rem" }}>
+            In a single transaction, your {pool.underlying.name} or {pool.target.name} will be converted into
+            Space LP shares, and any extra {pool.target.name}/Claims will be returned.
+            <br />
+            <br />
+            If you’re a relatively large LP, consider not selling Claims in the same transaction, and rather
+            sell Claims in chunks through numerous transactions.
+            <br />
+            <br />
+            <span sx={{ display: "inline-flex", alignItems: "center" }}>
+              How does it work under the hood?{" "}
+              <Tooltip
+                side="right"
+                content={enterCopy(pool)}
+                sx={{
+                  width: 7,
+                  lineHeight: "default",
+                  borderRadius: "medium",
+                }}
+              >
+                <Icon name="info" sx={{ ml: 2, fill: "primary" }} />
+              </Tooltip>
+            </span>
+            <br />
+            <br />
+            <Link
+              href="https://docs.sense.finance/smart-contracts/space/"
+              target="_blank"
+              rel="noreferrer"
+              sx={{ variant: "links.nostyle", color: "primary", display: "inline-block" }}
+            >
+              Learn More.
+            </Link>
+          </InfoBox>
 
           <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
             <div>
               <Switch id="sell-claims" onChange={handleCheckboxChange} />
             </div>
-            <Label htmlFor="sell-claims" sx={{ fontSize: 2 }}>
+            <Label htmlFor="sell-claims" sx={{ fontSize: 1 }}>
               Sell Claims in the same transaction?
             </Label>
           </Flex>
@@ -293,30 +351,36 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
             onChange={handleSelectedTokenAmountChange}
           />
 
-          <Grid columns={2} sx={{ pt: 3, columnGap: 7, rowGap: 3 }}>
-            <UserStat title="Current LP Share Balance" value={lpShareBalance?.toFixed(6) ?? <Skeleton />} />
-            <UserStat title="New LP Share Balance" value={newLPShareBalance?.toFixed(6) ?? <Skeleton />} />
-            <UserStat title="Current Relative Share" value={`${currentRelativeShare.toFixed(6)}%`} />
-            <UserStat title="New Relative Share" value={`${newRelativeShare.toFixed(6)}%`} />
+          <Flex sx={{ pt: 4, gap: 2, flexWrap: "wrap" }}>
+            <UserStat
+              title="LP Share Balance"
+              oldValue={lpShareBalance?.toFixed(6) ?? <Skeleton />}
+              newValue={newLPShareBalance?.toFixed(6) ?? <Skeleton />}
+            />
+            <UserStat
+              title="Relative Share"
+              oldValue={`${oldRelativeShare.toFixed(6)}%`}
+              newValue={`${newRelativeShare.toFixed(6)}%`}
+            />
 
             {sellClaims ? (
               <>
                 <UserStat
-                  title="Current Token Balance"
-                  value={selectedTokenBalance?.toFixed(6) ?? <Skeleton />}
-                />
-                <UserStat
-                  title="New Token Balance"
-                  value={newSelectedTokenAmount?.toFixed(6) ?? <Skeleton />}
+                  title="Token Balance"
+                  oldValue={selectedTokenBalance?.toFixed(6) ?? <Skeleton />}
+                  newValue={newSelectedTokenAmount?.toFixed(6) ?? <Skeleton />}
                 />
               </>
             ) : (
               <>
-                <UserStat title="Current Claim Balance" value={claimBalance?.toFixed(6) ?? <Skeleton />} />
-                <UserStat title="New Claim Balance" value={newClaimBalance?.toFixed(6) ?? <Skeleton />} />
+                <UserStat
+                  title="Claim Balance"
+                  oldValue={claimBalance?.toFixed(6) ?? <Skeleton />}
+                  newValue={newClaimBalance?.toFixed(6) ?? <Skeleton />}
+                />
               </>
             )}
-          </Grid>
+          </Flex>
         </div>
       </Grid>
 
@@ -351,8 +415,10 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
                   Approximate swap fee of Space.
                   <br />
                   <br />
-                  This fee is deduced from the amount of yield implied by a Zero, <strong>NOT</strong> the
-                  volume of a trade.
+                  This fee is deduced from the amount of future yield implied by a Zero, <strong>
+                    NOT
+                  </strong>{" "}
+                  the volume of a trade.
                   <br />
                   <br />
                   For example, let&apos;s assume a fee of ~5%. Before a trade, the Zero price implies a 10%

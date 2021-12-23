@@ -161,7 +161,7 @@ function ExtraYieldCell({ symbol }): JSX.Element {
         onClick={(e) => e.stopPropagation()}
       >
         <MenuItems>
-          <Link href={`/${getNetwork()}/rates/${symbol}?action=fix`}>
+          <Link href={`/${getNetwork()}/rates/${symbol}?action=short`}>
             <MenuItem sx={{ variant: "popover.item.primary" }} onSelect={doNothing}>
               <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
                 Earn fixed <Icon size="0.8rem" name="chevronRight" />
@@ -334,24 +334,19 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
           position: "absolute",
         }}
       >
-        <Image
-          src="/images/hero-gradient-3.png"
-          layout="fill"
-          loading="eager"
-          className="rates-hero"
-          quality={50}
-        />
+        <Image src="/images/hero-gradient-3.png" layout="fill" loading="eager" quality={50} />
       </div>
 
       <Flex sx={{ my: 8, mt: [3, 8], pt: 5, zIndex: 1, justifyContent: "center" }}>
         <Card
           sx={{
+            flex: 1,
             variant: "card.page",
             animation: `${fadeIn} 750ms ease`,
             maxWidth: "128.0rem",
-            px: [2, 4, 6, 8, 9],
+            px: [2, 4, 6, 7, 7],
             py: [3, 8, 8, 8, 8],
-            mx: [0, 0, 0, 8, 9],
+            mx: [0, 0, 0, 7, 7],
             zIndex: 1,
           }}
         >
@@ -362,37 +357,22 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
             >
               Explore DeFi Yields
             </Heading>
+            <Heading
+              as="h2"
+              sx={{
+                pt: 2,
+                fontSize: [3, 4],
+                fontFamily: "body",
+                color: "headerGray",
+                fontWeight: "normal",
+                zIndex: 1,
+                position: "relative",
+              }}
+            >
+              Take directional long/short bets on the future yields of Sense-supported assets
+            </Heading>
           </Box>
           <Box>
-            <Grid
-              sx={{
-                alignItems: "center",
-                width: "100%",
-                mb: 3,
-                mx: 3,
-              }}
-              columns="repeat(4, min-content)"
-            >
-              {/* <Button
-                onClick={() => setFilterBtn("MOST ACTIVE")}
-                sx={{
-                  backgroundColor: "inherit",
-                  color: "text",
-                  width: "fit-content",
-                  px: 3,
-                  py: 1,
-                  borderRadius: "medium",
-                  transition: "background 0.15s ease, color 0.15s ease",
-                  ...(filterBtn === "MOST ACTIVE" && {
-                    backgroundColor: "#353945",
-                    color: "white",
-                  }),
-                }}
-              >
-                Most Active
-              </Button> */}
-            </Grid>
-
             <Flex
               sx={{
                 flexDirection: ["column", "row"],
@@ -535,7 +515,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                       key={`${i}${j}`}
                     >
                       <Text
-                        sx={{ color: "#777E90", fontWeight: "body", fontSize: [1, 2], cursor: "pointer" }}
+                        sx={{ color: "headerGray", fontWeight: "body", fontSize: [1, 2], cursor: "pointer" }}
                       >
                         {column.render("Header")}
                         {column.isSorted ? (
