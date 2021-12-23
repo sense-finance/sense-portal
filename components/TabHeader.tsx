@@ -1,7 +1,7 @@
 import { PropsWithChildren } from "react";
-import { Button, Box, ThemeUIStyleObject, ButtonProps } from "theme-ui";
+import { Box, ThemeUIStyleObject, BoxProps } from "theme-ui";
 
-interface TabHeaderProps extends ButtonProps {
+interface TabHeaderProps extends BoxProps {
   selected: boolean;
   sx?: ThemeUIStyleObject;
 }
@@ -12,8 +12,7 @@ export default function TabHeader({
   ...props
 }: PropsWithChildren<TabHeaderProps>): JSX.Element {
   return (
-    <Button
-      variant="nostyle"
+    <Box
       sx={{
         variant: "tab.item",
         ...(selected
@@ -36,6 +35,6 @@ export default function TabHeader({
       >
         {children}
       </Box>
-    </Button>
+    </Box>
   );
 }
