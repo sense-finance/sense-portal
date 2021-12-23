@@ -82,10 +82,6 @@ describe("Pool Page", () => {
     expect(rows).not.toHaveLength(0);
 
     const targetName = mockPools[0].target.name;
-    // Expect the rows to be loading.
-    expect(screen.queryByText(targetName)).not.toBeInTheDocument();
-
-    // Expect the rows to stop loading.
     expect(within(rows[0]).getByText(new RegExp(targetName, "gi"))).toBeInTheDocument();
   });
 
@@ -106,7 +102,7 @@ describe("Pool Page", () => {
 
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toBeInTheDocument();
-    expect(screen.getByText(/enter the pool/i)).toBeInTheDocument();
+    expect(screen.getByText(/earn yield/i)).toBeInTheDocument();
     expect(within(dialog).getAllByText(nameRegExp)).not.toHaveLength(0);
   });
 });
