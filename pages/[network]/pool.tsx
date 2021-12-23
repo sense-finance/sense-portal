@@ -230,6 +230,7 @@ export default function Pool(): JSX.Element {
               ))}
             </thead>
             <tbody {...table.getTableBodyProps()}>
+              {" "}
               {table.page.map((row: any) => {
                 table.prepareRow(row);
                 return (
@@ -251,6 +252,10 @@ export default function Pool(): JSX.Element {
               })}
             </tbody>
           </table>
+
+          {rows.length === 0 ? (
+            <Box sx={{ p: 4, textAlign: "center", color: "lighterGray" }}>There are no active spaces</Box>
+          ) : null}
 
           <Flex sx={{ mx: 3, mt: 4, justifyContent: ["center", "flex-end"] }}>
             <Box>

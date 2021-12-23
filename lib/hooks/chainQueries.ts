@@ -304,9 +304,9 @@ interface PoolsResponse extends SWRResponse<Pool[]> {
 }
 
 export function usePools(): PoolsResponse {
-  const { series } = useSeries({ onlyActive: false });
+  const { series } = useSeries({ onlyActive: true });
   const response = useSWR<Pool[]>(
-    series && series.length > 0 ? `pools` : null,
+    series ? `pools` : null,
     async () => {
       if (!series) return [];
       return chainApi.getPools(series);
