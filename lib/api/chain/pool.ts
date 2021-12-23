@@ -78,7 +78,7 @@ export async function getIssuanceFee(pool: Pool): Promise<BigNumber> {
   return ethersToBn(issuanceFee, targetDecimals);
 }
 
-type AddingLiquidityParams = {
+type AddLiquidityParams = {
   pool: Pool;
   token: {
     idx: number;
@@ -91,20 +91,20 @@ type AddingLiquidityParams = {
   mode: number;
 };
 
-type AddingLiquidityResult = {
+type AddLiquidityResult = {
   underlyingAmount: BigNumber | undefined;
   targetAmount: BigNumber | undefined;
   issuedClaimsAmount: BigNumber;
   lpShareAmount: BigNumber;
 };
 
-export async function getAddingLiquidityResult({
+export async function getAddLiquidityResult({
   pool,
   token,
   mode,
   claimDecimals,
   lpShareDecimals,
-}: AddingLiquidityParams): Promise<AddingLiquidityResult> {
+}: AddLiquidityParams): Promise<AddLiquidityResult> {
   const [peripheryContract, adapterContract] = await Promise.all([
     getContract("Periphery"),
     getContractByAddressAndAbi(pool.series.adapter, "BaseAdapter"),
@@ -158,7 +158,7 @@ export async function getAddingLiquidityResult({
   };
 }
 
-type RemovingLiquidityParams = {
+type RemoveLiquidityParams = {
   pool: Pool;
   lpShare: {
     amount: BigNumber;
@@ -169,18 +169,18 @@ type RemovingLiquidityParams = {
   liquidityToTarget: boolean;
 };
 
-type RemovingLiquidityResult = {
+type RemoveLiquidityResult = {
   underlyingAmount: BigNumber | undefined;
   targetAmount: BigNumber | undefined;
 };
 
-export async function getRemovingLiquidityResult({
+export async function getRemoveLiquidityResult({
   pool,
   lpShare,
   targetDecimals,
   underlyingDecimals,
   liquidityToTarget,
-}: RemovingLiquidityParams): Promise<RemovingLiquidityResult> {
+}: RemoveLiquidityParams): Promise<RemoveLiquidityResult> {
   const peripheryContract = await getContract("Periphery");
   const removeLiquidity = liquidityToTarget
     ? peripheryContract.callStatic.removeLiquidityToTarget

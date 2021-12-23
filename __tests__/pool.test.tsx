@@ -23,14 +23,14 @@ jest.mock("@/lib/api", () => {
     chainApi: {
       ...originalChainApi.chainApi,
       getIssuanceFee: () => Promise.resolve(mockBN(0)),
-      getAddingLiquidityResult: () =>
+      getAddLiquidityResult: () =>
         Promise.resolve({
           targetAmount: mockBN(0),
           underlyingAmount: mockBN(0),
           issuedClaimsAmount: mockBN(0),
           lpShareAmount: mockBN(0),
         }),
-      getRemovingLiquidityResult: () =>
+      getRemoveLiquidityResult: () =>
         Promise.resolve({
           targetAmount: mockBN(0),
           underlyingAmount: mockBN(0),

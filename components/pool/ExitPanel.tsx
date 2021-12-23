@@ -93,7 +93,7 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
       ? null
       : `${pool.address}/remove-liquidity/${lpShareAmountStr}/${liquidityToTarget}`,
     () =>
-      chainApi.getRemovingLiquidityResult({
+      chainApi.getRemoveLiquidityResult({
         pool,
         lpShare: {
           amount: lpShareAmount,
