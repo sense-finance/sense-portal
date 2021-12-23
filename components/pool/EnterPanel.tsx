@@ -243,7 +243,9 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
     : [
         "Add Liquidity",
         handleAddingLiquidity,
-        selectedTokenBalance?.isZero() || selectedTokenBalance?.isLessThan(selectedTokenAmount),
+        selectedTokenAmount.isZero() ||
+          !selectedTokenBalance ||
+          selectedTokenBalance.isLessThan(selectedTokenAmount),
       ];
 
   return (
