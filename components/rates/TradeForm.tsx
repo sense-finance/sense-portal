@@ -421,7 +421,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
                     }),
               }}
             >
-              {!currSeries ? <Skeleton width={60} /> : date}
+              {!series ? <Skeleton width={60} /> : currSeries ? date : "-"}
             </Button>
           );
         })}
