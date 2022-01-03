@@ -13,7 +13,9 @@ import globalLog from "@/lib/logger";
 const log = globalLog.getLogger("network.ts");
 
 export function isTestchain(network: SupportedNetworks): boolean {
-  return ![SupportedNetworks.ETH_MAINNET, SupportedNetworks.ETH_KOVAN].includes(network);
+  return ![SupportedNetworks.ETH_MAINNET, SupportedNetworks.ETH_KOVAN, SupportedNetworks.ETH_GOERLI].includes(
+    network
+  );
 }
 
 export function networkToRpc(
@@ -31,6 +33,11 @@ export function networkToRpc(
         return `https://eth-kovan.alchemyapi.io/v2/${process.env.NEXT_PUBLIC_ALCHEMY_KEY}`;
       }
       return `https://kovan.infura.io/v3/${process.env.NEXT_PUBLIC_INFURA_KEY}`;
+    case SupportedNetworks.ETH_GOERLI:
+      if (nodeProvider === "alchemy") {
+        return `https://eth-goerli.alchemyapi.io/v2/${process.env.NEXT_PUBLIC_ALCHEMY_KEY}`;
+      }
+      return `https://goerli.infura.io/v3/${process.env.NEXT_PUBLIC_INFURA_KEY}`;
     case SupportedNetworks.ETH_OBSIDIAN:
       return `https://testchains.sense.finance/XAZl9_pZUF`;
     case SupportedNetworks.ETH_OPAL:
@@ -54,6 +61,8 @@ export function formatNetworkName(network: SupportedNetworks): string {
       return `Mainnet`;
     case SupportedNetworks.ETH_KOVAN:
       return `Kovan`;
+    case SupportedNetworks.ETH_GOERLI:
+      return `Görli`;
     case SupportedNetworks.ETH_OBSIDIAN:
       return `Obsidian`;
     case SupportedNetworks.ETH_OPAL:
@@ -71,6 +80,8 @@ export function chainIdToNetworkName(chainId: number): SupportedNetworks {
   switch (chainId) {
     case 1:
       return SupportedNetworks.ETH_MAINNET;
+    case 5:
+      return SupportedNetworks.ETH_GOERLI;
     case 42:
       return SupportedNetworks.ETH_KOVAN;
     case 111:
@@ -105,6 +116,8 @@ function determineNetwork(): SupportedNetworks {
       return SupportedNetworks.ETH_MAINNET;
     } else if (window.location.pathname.includes("eth-kovan")) {
       return SupportedNetworks.ETH_KOVAN;
+    } else if (window.location.pathname.includes("eth-goerli")) {
+      return SupportedNetworks.ETH_GOERLI;
     } else if (window.location.pathname.includes("eth-localhost")) {
       return SupportedNetworks.ETH_LOCALHOST;
     } else if (window.location.pathname.includes("eth-obsidian")) {
@@ -138,6 +151,7 @@ export function getNetwork(): SupportedNetworks {
 type ProviderSingletons = {
   [SupportedNetworks.ETH_MAINNET]: null | zeroExSeqProviders.MulticallProvider;
   [SupportedNetworks.ETH_KOVAN]: null | zeroExSeqProviders.MulticallProvider;
+  [SupportedNetworks.ETH_GOERLI]: null | zeroExSeqProviders.MulticallProvider;
   [SupportedNetworks.ETH_OBSIDIAN]: null | zeroExSeqProviders.MulticallProvider;
   [SupportedNetworks.ETH_OPAL]: null | zeroExSeqProviders.MulticallProvider;
   [SupportedNetworks.ETH_HELENITE]: null | zeroExSeqProviders.MulticallProvider;
@@ -147,6 +161,7 @@ type ProviderSingletons = {
 const providerSingletons: ProviderSingletons = {
   [SupportedNetworks.ETH_MAINNET]: null,
   [SupportedNetworks.ETH_KOVAN]: null,
+  [SupportedNetworks.ETH_GOERLI]: null,
   [SupportedNetworks.ETH_OBSIDIAN]: null,
   [SupportedNetworks.ETH_OPAL]: null,
   [SupportedNetworks.ETH_HELENITE]: null,
