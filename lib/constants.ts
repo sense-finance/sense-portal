@@ -6,6 +6,7 @@ export const MAINNET_VERSION = "0.2.2";
 export enum SupportedNetworks {
   ETH_MAINNET = "eth-mainnet",
   ETH_KOVAN = "eth-kovan",
+  ETH_GOERLI = "eth-goerli",
   ETH_LOCALHOST = "eth-localhost",
   ETH_OBSIDIAN = "eth-obsidian",
   ETH_OPAL = "eth-opal",
