@@ -77,7 +77,7 @@ export interface LPShare extends FixedTermToken {
   profitAndLoss: BigNumber | undefined;
 }
 
-export type Position = Zero | Claim;
+export type Position = Zero | Claim | LPShare;
 
 export interface Pool {
   id: string;

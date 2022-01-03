@@ -1,7 +1,6 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
 import { Box, Flex, Heading, Text, Link as InternalLink } from "theme-ui";
-import Skeleton from "react-loading-skeleton";
 import Head from "next/head";
 import dayjs from "dayjs";
 import { useRouter } from "next/router";
@@ -23,13 +22,13 @@ import { Timeseries } from "@/types/models";
 import { getNetwork } from "@/lib/network";
 import { usePositions, useRate } from "@/lib/hooks";
 import ProtocolStatsSection from "@/components/rates/ProtocolStatsSection";
-import { ZeroCard, ClaimCard } from "@/components/portfolio/PositionCard";
 import TokenIcon from "@/components/TokenIcon";
 import { chainApi } from "@/lib/api";
 import useAccountsStore from "@/stores/accounts";
 import TradeForm, { isValidTradeType, TradeType } from "@/components/rates/TradeForm";
 import { URLParam } from "@/types/utils";
 import { ParsedUrlQuery } from "querystring";
+import PositionsSection from "@/components/rates/PositionsSection";
 
 const TVChartContainer = dynamic(() => import("@/components/rates/Chart/TVChart"), {
   ssr: false,
@@ -135,10 +134,11 @@ export default function Asset(): JSX.Element | null {
   const network = query.network ?? SupportedNetworks.ETH_MAINNET;
 
   const userAccount = useAccountsStore((state) => state.currentAccount);
+  const isWalletConnected = !!userAccount;
+
   invariant(query.ticker && typeof query.ticker === "string", "Asset needs a ticker");
   const ticker = query.ticker;
   const { positions } = usePositions(userAccount, ticker);
-  const isWalletConnected = !!userAccount;
 
   const { rate: latestRate } = useRate(ticker);
   const { data: supportedTargets } = useSWR("sense-supported", chainApi.getSenseSupportedTargets);
@@ -373,34 +373,8 @@ export default function Asset(): JSX.Element | null {
                   </InternalLink>
                 </Link>
               </Flex>
-              {/* FIXME: Geez this is ugly */}
               {isWalletConnected ? (
-                <>
-                  {!positions ? (
-                    <Flex sx={{ flexWrap: "wrap", gap: "5rem" }}>
-                      {[...new Array(4)].map((_, i) => (
-                        <Skeleton key={i} width="100%" height="44rem" sx={{ minWidth: "25rem" }} />
-                      ))}
-                    </Flex>
-                  ) : positions.length === 0 ? (
-                    <div>You have no positions</div>
-                  ) : (
-                    <Flex sx={{ flexWrap: "wrap", gap: "5rem" }}>
-                      {positions.map((p) => {
-                        const props = {
-                          key: `${p.target}-${p.kind}-${p.maturity}`,
-                          sx: { flex: "0 0 auto" },
-                          showBuy: false,
-                        };
-                        return p.kind === "zero" ? (
-                          <ZeroCard zero={p} {...props} />
-                        ) : (
-                          <ClaimCard claim={p} {...props} />
-                        );
-                      })}
-                    </Flex>
-                  )}
-                </>
+                <PositionsSection positions={positions} />
               ) : (
                 <p>Connect a wallet to see your positions</p>
               )}
