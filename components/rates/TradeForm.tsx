@@ -27,7 +27,7 @@ import {
 } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { SENSE_FIXED_PRECISION } from "@/lib/constants";
-import { getAdapter, getContract, findAddress, getContractByAddressAndAbi } from "@/lib/contracts";
+import { getContract, findAddress, getContractByAddressAndAbi } from "@/lib/contracts";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import globalLog from "@/lib/logger";
 
@@ -39,7 +39,7 @@ export function isValidTradeType(action: string): boolean {
   return ["long", "short"].includes(action);
 }
 
-const minAccepted = 0;
+const MIN_ACCEPTED = 0;
 
 const getFormCopy = (
   type: TradeType,
@@ -221,7 +221,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     toggleIsPurchasePending();
 
     const peripheryContract = await getContract("Periphery", true);
-    const adapter = await getAdapter(target);
+    const adapter = await getContractByAddressAndAbi(selectedSeries.adapter, "BaseAdapter");
 
     log.debug(
       "Calling `Periphery.swapTargetForZeros` with:",
@@ -229,7 +229,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         adapter: adapter.address,
         maturity: selectedSeries.maturity.unix(),
         amount: bnToEthers(targetAmount, targetDecimals).toString(),
-        minAccepted,
+        minAccepted: MIN_ACCEPTED,
       })
     );
 
@@ -239,7 +239,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           adapter.address,
           selectedSeries.maturity.unix(),
           bnToEthers(targetAmount, targetDecimals),
-          minAccepted
+          MIN_ACCEPTED
         ),
       <NotificationMsg message={`Swap ${targetAmount} ${target} for zeros.`} />,
       `Sense was unable to swap ${targetAmount} ${target} for zeros.`,
@@ -260,7 +260,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     toggleIsPurchasePending();
 
     const peripheryContract = await getContract("Periphery", true);
-    const adapter = await getAdapter(target);
+    const adapter = await getContractByAddressAndAbi(selectedSeries.adapter, "BaseAdapter");
 
     log.debug(
       "Calling `Periphery.swapTargetForClaims` with:",
