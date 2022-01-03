@@ -381,13 +381,12 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         </Flex>
         {[...Array(3).keys()].map((i) => {
           const currSeries = series && series[i];
-          const disabled = currSeries === undefined;
-          const date = disabled ? "-" : currSeries.maturity.format("MMM Do");
+          const date = currSeries?.maturity.format("MMM Do") ?? "-";
 
           return (
             <Button
               onClick={() => handleDateChange(i)}
-              disabled={disabled}
+              disabled={!currSeries}
               key={i}
               sx={{
                 color: "text",
@@ -421,7 +420,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
                     }),
               }}
             >
-              {!series ? <Skeleton width={60} /> : currSeries ? date : "-"}
+              {!series ? <Skeleton width={60} /> : date}
             </Button>
           );
         })}
