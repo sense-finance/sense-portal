@@ -129,7 +129,9 @@ export default function Asset(): JSX.Element | null {
   const query = router.query;
   const maturity = getMaturity(query);
   const tradeType =
-    typeof query.action === "string" && isValidTradeType(query.action) ? (query.action as TradeType) : "long";
+    typeof query.action === "string" && isValidTradeType(query.action)
+      ? (query.action as TradeType)
+      : "short";
   const network = query.network ?? SupportedNetworks.ETH_MAINNET;
 
   const userAccount = useAccountsStore((state) => state.currentAccount);
