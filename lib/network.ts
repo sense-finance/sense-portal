@@ -187,21 +187,21 @@ export function getProvider(network: SupportedNetworks): zeroExSeqProviders.Mult
   return provider;
 }
 
-export async function getVersion(network: SupportedNetworks) {
+export async function getVersion(network: SupportedNetworks): Promise<string> {
   if (isTestchain(network)) {
-    return await getTestchainVersion();
+    return await getTestchainVersion(network);
   } else {
     return MAINNET_VERSION;
   }
 }
 
 let testchainVersion: string;
-async function getTestchainVersion(): Promise<string> {
+async function getTestchainVersion(network: SupportedNetworks): Promise<string> {
   if (testchainVersion) return testchainVersion;
   const versioningContract = new ethers.Contract(
     VERSIONING_CONTRACT,
     ["function version() view external returns (string memory)"],
-    getProvider(getNetwork())
+    getProvider(network)
   );
 
   let version = undefined;
