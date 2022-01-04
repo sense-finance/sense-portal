@@ -4,7 +4,7 @@ import Skeleton from "react-loading-skeleton";
 import { useTable, useSortBy } from "react-table";
 import { Box, Flex, Text, Button } from "theme-ui";
 
-import { ZeroCard, ClaimCard } from "@/components/portfolio/PositionCard";
+import { ZeroCard, ClaimCard, PoolPositionCard } from "@/components/portfolio/PositionCard";
 import { Position } from "@/types/models";
 import * as Radio from "@/components/RadioGroup";
 import WithTooltip from "@/components/WithTooltip";
@@ -51,7 +51,7 @@ function PositionCards({ positions }: PositionCardsProps): JSX.Element {
               case "zero":
                 return <ZeroCard zero={p} {...props} hideBuy />;
               case "lpshare":
-                return null;
+                return <PoolPositionCard position={p} key={p.address} sx={{ flex: "0 0 auto" }} />;
             }
           })}
         </Flex>
@@ -83,27 +83,20 @@ function ActionsCell({ row }): JSX.Element {
 
 const DEFAULT_ROWS = [];
 
-const prefixColumns = [
-  {
-    Header: "Name",
-    accessor: "kind",
-    Cell: ({ value }) => (value ? value : <Skeleton />),
-  },
-  {
-    Header: () => (
-      <WithTooltip
-        side="top"
-        content="Maturity is the date (00:00 UTC) that Spaces' Zeros mature, after which Space LPs can exit their liquidity position with principal protection in underlying terms."
-      >
-        Maturity
-      </WithTooltip>
-    ),
-    accessor: "maturity",
-    Cell: ({ value }) =>
-      value ? <Text sx={{ fontWeight: "bold" }}>{value.format("MMM Do, YYYY")}</Text> : <Skeleton />,
-    sortType: sortMaturity,
-  },
-];
+const maturityColumn = {
+  Header: () => (
+    <WithTooltip
+      side="top"
+      content="Maturity is the date (00:00 UTC) that the asset matures, after which you can take appropriate actions to manage your matured position."
+    >
+      Maturity
+    </WithTooltip>
+  ),
+  accessor: "maturity",
+  Cell: ({ value }) =>
+    value ? <Text sx={{ fontWeight: "bold" }}>{value.format("MMM Do, YYYY")}</Text> : <Skeleton />,
+  sortType: sortMaturity,
+};
 
 const zeroColumns = [
   {
@@ -206,6 +199,217 @@ const zeroColumns = [
   },
 ];
 
+const claimColumns = [
+  {
+    Header: () => (
+      <WithTooltip
+        side="top"
+        content={`Cost basis is the amount of total underlying that was spent to acquire Claims, minus any past yield collected from the position.`}
+      >
+        Cost Basis
+      </WithTooltip>
+    ),
+    accessor: "costBasis",
+    Cell: ({ value, row }) =>
+      value ? (
+        <Text sx={{ fontWeight: "bold" }}>{`${value.toFormat(3)} ${row.original.underlying}`}</Text>
+      ) : (
+        <Skeleton />
+      ),
+  },
+  {
+    Header: () => (
+      <WithTooltip
+        side="top"
+        content={
+          <>
+            The Claim implied future APY at which you&apos;d have to exit your balance to break even since you
+            were last flat.
+            <br />
+            <br />
+            Selling your balance when the position&apos;s implied future APY is below the Break-even APY will
+            incur a loss.
+            <br />
+            <br />
+            As yield accrues, the Break-even APY will automatically increase.
+          </>
+        }
+      >
+        Break-Even APY
+      </WithTooltip>
+    ),
+    accessor: "breakEvenApy",
+    Cell: ({ value }) =>
+      value ? <Text sx={{ fontWeight: "bold" }}>{`${value.toFormat(3)}%`}</Text> : <Skeleton />,
+  },
+  {
+    Header: "Balance",
+    accessor: "balance",
+    Cell: ({ value }) =>
+      value ? <Text sx={{ fontWeight: "bold" }}>{value.toFormat(3)}</Text> : <Skeleton />,
+  },
+  {
+    Header: "Target Current APY",
+    accessor: "apy",
+    Cell: ({ value }) =>
+      value ? <Text sx={{ fontWeight: "bold" }}>{`${value.toFixed(2)}%`}</Text> : <Skeleton />,
+  },
+  {
+    Header: () => (
+      <WithTooltip
+        side="top"
+        content={`The amount of past yield that can be collected from your entire Claim balance right now. In other words, it's the accrued yield since the last time you collected.`}
+      >
+        Accrued Past Yield
+      </WithTooltip>
+    ),
+    accessor: "accruedPastYield",
+    Cell: ({ value }) =>
+      value ? <Text sx={{ fontWeight: "bold" }}>{value.toFormat(3)}</Text> : <Skeleton />,
+  },
+  {
+    Header: () => (
+      <WithTooltip side="top" content={`The instantaneous valuation of your Claim balance.`}>
+        Current Position
+      </WithTooltip>
+    ),
+    accessor: "position",
+    Cell: ({ value, row }) =>
+      value ? (
+        <HighlightData
+          title=""
+          body={`${value.toFormat(3)} ${row.original.underlying}`}
+          info={
+            <>
+              Profit / Loss:{" "}
+              <Text sx={{ color: "text", pl: 1 }}>
+                <WithTooltip
+                  side="bottom"
+                  content={`Performance of your Claim balance since you were last flat.`}
+                >
+                  {smallValueFormat(row.original.profitAndLoss, 3)}%
+                </WithTooltip>
+              </Text>
+            </>
+          }
+        />
+      ) : (
+        <Skeleton />
+      ),
+  },
+  {
+    Header: () => (
+      <WithTooltip
+        content={
+          <>
+            The amount of estimated future yield that can be collected from your entire Claim balance on or
+            after its maturity, minus any past yield collected from the position.
+            <br />
+            <br />
+            NOTE: This is just an estimation.
+          </>
+        }
+      >
+        Future Position (Estimated)
+      </WithTooltip>
+    ),
+    accessor: "futurePosition",
+    Cell: ({ value, row }) =>
+      value ? (
+        <HighlightData
+          title=""
+          body={`${value.toFormat(3)} ${row.original.underlying}`}
+          info={
+            <>
+              Profit / Loss:{" "}
+              <Text sx={{ color: "text", pl: 1 }}>
+                <WithTooltip
+                  side="bottom"
+                  content={`Performance of your Claim balance since you were last flat.`}
+                >
+                  {smallValueFormat(row.original.profitAndLoss, 3)}%
+                </WithTooltip>
+              </Text>
+            </>
+          }
+        />
+      ) : (
+        <Skeleton />
+      ),
+  },
+];
+
+const lpShareColumns = [
+  {
+    Header: "Balance",
+    accessor: "balance",
+    Cell: ({ value }) =>
+      value ? <Text sx={{ fontWeight: "bold" }}>{value.toFormat(3)}</Text> : <Skeleton />,
+  },
+  {
+    Header: () => (
+      <WithTooltip side="top" content={`Your relative liquidity contribution to the Space Pool`}>
+        Share
+      </WithTooltip>
+    ),
+    accessor: "share",
+    Cell: ({ value, row }) =>
+      value ? (
+        <Text sx={{ fontWeight: "bold" }}>{`${value.toFormat(6)} ${row.original.underlying}`}</Text>
+      ) : (
+        <Skeleton />
+      ),
+  },
+  {
+    Header: () => (
+      <WithTooltip
+        side="top"
+        content={`Cost basis is the amount of total underlying that was spent to acquire Claims, minus any past yield collected from the position.`}
+      >
+        Cost Basis
+      </WithTooltip>
+    ),
+    accessor: "costBasis",
+    Cell: ({ value, row }) =>
+      value ? (
+        <Text sx={{ fontWeight: "bold" }}>{`${value.toFormat(3)} ${row.original.underlying}`}</Text>
+      ) : (
+        <Skeleton />
+      ),
+  },
+  {
+    Header: () => (
+      <WithTooltip
+        side="top"
+        content={
+          <>
+            The Claim implied future APY at which you&apos;d have to exit your balance to break even since you
+            were last flat.
+            <br />
+            <br />
+            Selling your balance when the position&apos;s implied future APY is below the Break-even APY will
+            incur a loss.
+            <br />
+            <br />
+            As yield accrues, the Break-even APY will automatically increase.
+          </>
+        }
+      >
+        Break-Even APY
+      </WithTooltip>
+    ),
+    accessor: "breakEvenApy",
+    Cell: ({ value }) =>
+      value ? <Text sx={{ fontWeight: "bold" }}>{`${value.toFormat(3)}%`}</Text> : <Skeleton />,
+  },
+  {
+    Header: "Target Current APY",
+    accessor: "apy",
+    Cell: ({ value }) =>
+      value ? <Text sx={{ fontWeight: "bold" }}>{`${value.toFixed(2)}%`}</Text> : <Skeleton />,
+  },
+];
+
 function getActionElement(position: Position) {
   switch (position.kind) {
     case "claim":
@@ -217,20 +421,11 @@ function getActionElement(position: Position) {
   }
 }
 
-const suffixColumns = [
-  {
-    Header: () => <div sx={{ textAlign: "center", cursor: "default" }}>Actions</div>,
-    id: "actions",
-    Cell: ({ row }) => {
-      console.log(row);
-      console.log(getActionElement(row.original));
-      return getActionElement(row.original);
-    },
-  },
-];
-
-const claimColumns = [];
-const lpShareColumns = [];
+const actionColumn = {
+  Header: () => <div sx={{ textAlign: "center", cursor: "default" }}>Actions</div>,
+  id: "actions",
+  Cell: ({ row }) => getActionElement(row.original),
+};
 
 function getColumns(kind: Kind): any[] {
   switch (kind) {
@@ -255,7 +450,7 @@ function PositionTables({ positions, kind }: PositionTablesProps): JSX.Element |
   );
 
   const columns = useMemo(() => {
-    return [...prefixColumns, ...getColumns(kind), ...suffixColumns];
+    return [maturityColumn, ...getColumns(kind), actionColumn];
   }, [kind]);
 
   const table = useTable(
@@ -358,32 +553,36 @@ export default function PositionsSection({ positions }: PositionsSectionProps): 
   return (
     <>
       <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
-        <Flex
-          sx={{
-            border: "0.1rem solid",
-            borderColor: "border",
-            borderRadius: "small",
-            justifyContent: "space-between",
-          }}
-        >
-          <Radio.Root
-            value={kind}
-            onValueChange={handleKindChange}
-            defaultValue={DEFAULT_KIND}
-            aria-label="Select Position Kind"
-            sx={{ variant: "tab.group", borderBottom: "none" }}
+        {isTableView ? (
+          <Flex
+            sx={{
+              border: "0.1rem solid",
+              borderColor: "border",
+              borderRadius: "small",
+              justifyContent: "space-between",
+            }}
           >
-            <KindRadioItem kind="claim" selected={kind === "claim"}>
-              Claims
-            </KindRadioItem>
-            <KindRadioItem kind="zero" selected={kind === "zero"}>
-              Zeros
-            </KindRadioItem>
-            <KindRadioItem kind="lpshare" selected={kind === "lpshare"}>
-              LP Shares
-            </KindRadioItem>
-          </Radio.Root>
-        </Flex>
+            <Radio.Root
+              value={kind}
+              onValueChange={handleKindChange}
+              defaultValue={DEFAULT_KIND}
+              aria-label="Select Position Kind"
+              sx={{ variant: "tab.group", borderBottom: "none" }}
+            >
+              <KindRadioItem kind="claim" selected={kind === "claim"}>
+                Claims
+              </KindRadioItem>
+              <KindRadioItem kind="zero" selected={kind === "zero"}>
+                Zeros
+              </KindRadioItem>
+              <KindRadioItem kind="lpshare" selected={kind === "lpshare"}>
+                LP Shares
+              </KindRadioItem>
+            </Radio.Root>
+          </Flex>
+        ) : (
+          <div />
+        )}
 
         <Flex
           sx={{

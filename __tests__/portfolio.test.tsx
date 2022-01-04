@@ -27,12 +27,6 @@ jest.mock("@/lib/hooks", () => {
         positions: [],
       };
     },
-    usePoolPositions() {
-      return {
-        // For now this can be empty. This model is complex.
-        positions: [],
-      };
-    },
   };
 });
 

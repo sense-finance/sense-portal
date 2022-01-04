@@ -14,7 +14,6 @@ import { Zero, Claim, LPShare } from "@/types/models";
 import WithTooltip from "@/components/WithTooltip";
 import { dayjs } from "@/lib/dayjs";
 import { getNetwork } from "@/lib/network";
-import { usePool } from "@/lib/hooks";
 import { getTargetUnderlying, getTickerMetadata, smallValueFormat, timeTil } from "@/lib/utils";
 
 interface PositionCardLayoutProps {
@@ -343,9 +342,9 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
                   past yield collected from the position.
                   <br />
                   <br />
-                  NOTE: This is is just an estimation. We assume that the {claim.target} APY is held constant
-                  at {claim.apy?.toFixed(6)}% until the Claim’s maturity (
-                  {claim.maturity.format("MMM Do, YYYY")}).
+                  NOTE: This is just an estimation. We assume that the {claim.target} APY is held constant at{" "}
+                  {claim.apy?.toFixed(6)}% until the Claim’s maturity ({claim.maturity.format("MMM Do, YYYY")}
+                  ).
                 </>
               }
             >

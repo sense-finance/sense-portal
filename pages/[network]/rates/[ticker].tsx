@@ -356,7 +356,7 @@ export default function Asset(): JSX.Element | null {
                 sx={{
                   margin: "auto",
                   mt: 3,
-                  mb: 5,
+                  mb: 3,
                   width: "100%",
                   alignItems: "center",
                   justifyContent: "space-between",

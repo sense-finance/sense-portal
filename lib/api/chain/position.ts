@@ -8,6 +8,7 @@ import { filterEventsBySender } from "@/lib/api/utils";
 import { SeriesInitialized, Position, Account, Claim, Zero, LPShare } from "@/types/models";
 import { ONE_YEAR_SECONDS, SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { ethersToBn, bnToEthers, sum } from "@/lib/bignumber";
+import { getPool } from "@/lib/api/chain/pool";
 
 export async function getClaimPerTarget(
   series: SeriesInitialized,
@@ -59,7 +60,7 @@ export async function getZeroPrice(
   tokenIn: string,
   tokenOut: string,
   opts: { blockTag?: number } = {}
-) {
+): Promise<BigNumber> {
   const [spaceFactory, vault] = await Promise.all([getContract("SpaceFactory"), getContract("Vault")]);
   const spaceAddr = await spaceFactory.pools(series.adapter, series.maturity.unix());
   const space = await getContractByAddressAndAbi(spaceAddr, "Space");
@@ -476,33 +477,28 @@ export async function getPositions(account: Account, series: SeriesInitialized):
   const target = await getContractByAddressAndAbi(series.target, "Token");
   const targetName = await target.name();
 
-  const [claim, zero] = await Promise.all([
+  const positions = await Promise.all([
     getClaim(account, series, targetName),
     getZero(account, series, targetName),
+    getPoolPosition(account, series),
   ]);
-  const positions: Position[] = [];
-  if (claim) {
-    positions.push(claim);
-  }
-  if (zero) {
-    positions.push(zero);
-  }
 
-  return positions;
+  return positions.filter((p) => Boolean(p)) as Position[];
 }
 
 export async function getPoolPosition(
   account: Account,
   series: SeriesInitialized
 ): Promise<LPShare | undefined> {
-  const [spaceFactory, periphery, vault, target, adapter] = await Promise.all([
+  const [spaceFactory, periphery, vault, target, adapter, pool] = await Promise.all([
     getContract("SpaceFactory"),
     getContract("Periphery"),
     getContract("Vault"),
     getContractByAddressAndAbi(series.target, "Token"),
     getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
+    getPool(series),
   ]);
-  const [tDecimals, issuanceFee, pool, tName, uAddr, currScale] = await Promise.all([
+  const [tDecimals, issuanceFee, poolContract, tName, uAddr, currScale] = await Promise.all([
     target.decimals(),
     adapter.getIssuanceFee().then((f: ethers.BigNumber) => ethersToBn(f, SENSE_FIXED_PRECISION)),
     spaceFactory
@@ -512,12 +508,12 @@ export async function getPoolPosition(
     adapter.underlying(),
     adapter.callStatic.scale().then((s) => ethersToBn(s, SENSE_FIXED_PRECISION)),
   ]);
-  const [lpBalance, lpDecimals] = await getBalance(pool.address, account.address);
+  const [lpBalance, lpDecimals] = await getBalance(poolContract.address, account.address);
   if (lpBalance.lte(0)) return undefined;
 
-  const lpTotalSupply = await getTotalSupply(pool.address);
+  const lpTotalSupply = await getTotalSupply(poolContract.address);
   const uName = await getContractByAddressAndAbi(uAddr, "Token").then((t) => t.name());
-  const poolId = await pool.getPoolId();
+  const poolId = await poolContract.getPoolId();
   const poolBalanceChanges = await filterEventsBySender(
     vault.queryFilter(vault.filters.PoolBalanceChanged(poolId, periphery.address, null, null, null)),
     account.address
@@ -581,7 +577,7 @@ export async function getPoolPosition(
     share,
     maturity: series.maturity,
     series: series,
-    address: pool.address,
+    address: poolContract.address,
     underlying: uName,
     target: tName,
     costBasis,
@@ -590,9 +586,4 @@ export async function getPoolPosition(
     balance: lpBalance,
     pool,
   };
-}
-
-export async function getPoolPositions(account: Account, series: SeriesInitialized[]): Promise<LPShare[]> {
-  const positions = await Promise.all(series.map((s) => getPoolPosition(account, s)));
-  return positions.filter((p) => !!p) as LPShare[];
 }
