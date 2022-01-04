@@ -18,8 +18,6 @@ import { doNothing } from "@/lib/utils";
 const menuItemStyles = { variant: "popover.item.primary" };
 
 const cardSectionStyle: ThemeUIStyleObject = {
-  mt: 3,
-  pt: 3,
   borderTop: "0.1rem solid",
   borderColor: "muted",
 };

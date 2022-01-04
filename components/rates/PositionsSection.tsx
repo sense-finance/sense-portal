@@ -2,7 +2,7 @@
 import { useMemo, useState, useReducer, FC } from "react";
 import Skeleton from "react-loading-skeleton";
 import { useTable, useSortBy } from "react-table";
-import { Box, Flex, Text, Button } from "theme-ui";
+import { Box, Flex, Text } from "theme-ui";
 
 import { ZeroCard, ClaimCard, PoolPositionCard } from "@/components/portfolio/PositionCard";
 import { Position } from "@/types/models";
@@ -62,23 +62,6 @@ function PositionCards({ positions }: PositionCardsProps): JSX.Element {
 
 function sortMaturity(rowA: any, rowB: any, columnId: string | number) {
   return rowA.values[columnId].unix() - rowB.values[columnId].unix();
-}
-
-function ActionsCell({ row }): JSX.Element {
-  const [isOpen, toggleIsOpen] = useReducer((prevIsOpen) => !prevIsOpen, false);
-
-  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.stopPropagation();
-    toggleIsOpen();
-  };
-
-  return (
-    <>
-      <Button variant="primaryOutline" sx={{ px: 4, py: 1, m: "0 auto" }} onClick={handleClick}>
-        Open Position
-      </Button>
-    </>
-  );
 }
 
 const DEFAULT_ROWS = [];
@@ -354,11 +337,7 @@ const lpShareColumns = [
     ),
     accessor: "share",
     Cell: ({ value, row }) =>
-      value ? (
-        <Text sx={{ fontWeight: "bold" }}>{`${value.toFormat(6)} ${row.original.underlying}`}</Text>
-      ) : (
-        <Skeleton />
-      ),
+      value ? <Text sx={{ fontWeight: "bold" }}>{`${value.toFormat(6)}%`}</Text> : <Skeleton />,
   },
   {
     Header: () => (
@@ -379,34 +358,34 @@ const lpShareColumns = [
   },
   {
     Header: () => (
-      <WithTooltip
-        side="top"
-        content={
-          <>
-            The Claim implied future APY at which you&apos;d have to exit your balance to break even since you
-            were last flat.
-            <br />
-            <br />
-            Selling your balance when the position&apos;s implied future APY is below the Break-even APY will
-            incur a loss.
-            <br />
-            <br />
-            As yield accrues, the Break-even APY will automatically increase.
-          </>
-        }
-      >
-        Break-Even APY
+      <WithTooltip side="top" content={`The instantaneous valuation of your Space LP liquidity share.`}>
+        Market Value
       </WithTooltip>
     ),
-    accessor: "breakEvenApy",
-    Cell: ({ value }) =>
-      value ? <Text sx={{ fontWeight: "bold" }}>{`${value.toFormat(3)}%`}</Text> : <Skeleton />,
-  },
-  {
-    Header: "Target Current APY",
-    accessor: "apy",
-    Cell: ({ value }) =>
-      value ? <Text sx={{ fontWeight: "bold" }}>{`${value.toFixed(2)}%`}</Text> : <Skeleton />,
+    accessor: "position",
+    Cell: ({ value, row }) =>
+      value ? (
+        <HighlightData
+          title=""
+          body={`${value.toFormat(3)} ${row.original.underlying}`}
+          info={
+            row.original.profitAndLoss ? (
+              <>
+                Profit / Loss:{" "}
+                <Text sx={{ color: "text", pl: 1 }}>
+                  <WithTooltip
+                    content={`Performance of your ${row.original.target} Space LP liquidity share since you were last flat.`}
+                  >
+                    {smallValueFormat(row.original.profitAndLoss, 3)}% in {row.original.underlying} terms
+                  </WithTooltip>
+                </Text>
+              </>
+            ) : null
+          }
+        />
+      ) : (
+        <Skeleton />
+      ),
   },
 ];
 
@@ -524,7 +503,9 @@ function PositionTables({ positions, kind }: PositionTablesProps): JSX.Element |
         })}
       </tbody>
     </table>
-  ) : null;
+  ) : (
+    <div>You have no positions</div>
+  );
 }
 
 interface RadioItem extends Radio.ItemProps {
@@ -553,7 +534,7 @@ export default function PositionsSection({ positions }: PositionsSectionProps): 
   return (
     <>
       <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
-        {isTableView ? (
+        {isTableView || positions?.length === 0 ? (
           <Flex
             sx={{
               border: "0.1rem solid",
