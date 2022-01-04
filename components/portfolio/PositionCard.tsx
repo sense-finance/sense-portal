@@ -4,7 +4,12 @@ import { Flex, Text, ThemeUIStyleObject, Image, Grid, Box } from "theme-ui";
 import Link from "next/link";
 
 import TokenIcon from "@/components/TokenIcon";
-import { ClaimPositionAction, PoolPositionAction, ZeroPositionAction } from "@/components/rates/Shared";
+import {
+  ClaimPositionAction,
+  LPPositionAction,
+  ZeroPositionAction,
+  HighlightData,
+} from "@/components/rates/Shared";
 import { Zero, Claim, LPShare } from "@/types/models";
 import WithTooltip from "@/components/WithTooltip";
 import { dayjs } from "@/lib/dayjs";
@@ -55,27 +60,6 @@ function CardData({ title, value, ...props }: CardDataProps): JSX.Element {
     <Flex sx={{ flexDirection: "column" }} {...props}>
       <Text sx={{ fontSize: 1, color: "positionGray", textTransform: "capitalize" }}>{title}</Text>
       <Text sx={{ fontSize: 2, display: "block", mt: 1, fontWeight: "bold" }}>{value}</Text>
-    </Flex>
-  );
-}
-
-interface HighlightDataProps {
-  title: ReactNode;
-  body: ReactNode;
-  info?: ReactNode;
-  sx?: ThemeUIStyleObject;
-}
-
-function HighlightData({ title, body, info, ...props }: HighlightDataProps) {
-  return (
-    <Flex sx={{ flexDirection: "column" }} {...props}>
-      <Text variant="caps">{title}</Text>
-      <Text sx={{ fontSize: "1.8rem", lineHeight: 2, fontWeight: "bold" }}>{body}</Text>
-      {info && (
-        <Text sx={{ display: "inline-flex", fontSize: 0, color: "positionGray", fontWeight: "bold" }}>
-          {info}
-        </Text>
-      )}
     </Flex>
   );
 }
@@ -219,7 +203,7 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
         <HighlightData
           title={
             <WithTooltip
-              content={`The instantaneous valuation of your ${zero.target} Claim balance. It may seem lower than usual when the series is mature but not yet settled.`}
+              content={`The instantaneous valuation of your ${zero.target} Zero balance. It may seem lower than usual when the series is mature but not yet settled.`}
             >
               Current Position
             </WithTooltip>
@@ -381,8 +365,6 @@ export function PoolPositionCard({
   position,
   ...props
 }: PropsWithChildren<PoolPositionCardProps>): JSX.Element {
-  const { pool } = usePool(position.series);
-
   return (
     <PositionCardLayout
       target={position.target}
@@ -456,7 +438,7 @@ export function PoolPositionCard({
           }
         />
 
-        <PoolPositionAction pool={pool} />
+        <LPPositionAction lpshare={position} />
       </Box>
     </PositionCardLayout>
   );

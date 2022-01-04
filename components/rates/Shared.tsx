@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
 import { useState, useReducer, ReactNode } from "react";
 import { Menu, MenuList, MenuButton, MenuItem } from "@reach/menu-button";
-import { Flex, ThemeUIStyleObject, Button } from "theme-ui";
+import { Flex, Text, ThemeUIStyleObject, Button } from "theme-ui";
 import Link from "next/link";
 
 import Tooltip from "@/components/Tooltip";
@@ -12,7 +12,7 @@ import CollectClaimDialog from "@/components/portfolio/CollectClaimDialog";
 import { useIsSeriesSettled } from "@/lib/hooks";
 import { dayjs } from "@/lib/dayjs";
 import { getNetwork } from "@/lib/network";
-import { Zero, Claim, Pool } from "@/types/models";
+import { Zero, Claim, LPShare } from "@/types/models";
 import { doNothing } from "@/lib/utils";
 
 const menuItemStyles = { variant: "popover.item.primary" };
@@ -23,6 +23,27 @@ const cardSectionStyle: ThemeUIStyleObject = {
   borderTop: "0.1rem solid",
   borderColor: "muted",
 };
+
+interface HighlightDataProps {
+  title: ReactNode;
+  body: ReactNode;
+  info?: ReactNode;
+  sx?: ThemeUIStyleObject;
+}
+
+export function HighlightData({ title, body, info, ...props }: HighlightDataProps): JSX.Element {
+  return (
+    <Flex sx={{ flexDirection: "column" }} {...props}>
+      <Text variant="caps">{title}</Text>
+      <Text sx={{ fontSize: "1.8rem", lineHeight: 2, fontWeight: "bold" }}>{body}</Text>
+      {info && (
+        <Text sx={{ display: "inline-flex", fontSize: 0, color: "positionGray", fontWeight: "bold" }}>
+          {info}
+        </Text>
+      )}
+    </Flex>
+  );
+}
 
 export function ManageDropdown({ children }: { children: ReactNode }): JSX.Element {
   return (
@@ -45,9 +66,10 @@ export function ManageDropdown({ children }: { children: ReactNode }): JSX.Eleme
 interface ZeroPositionActionProps {
   zero: Zero;
   hideBuy?: boolean;
+  sx?: ThemeUIStyleObject;
 }
 
-export function ZeroPositionAction({ zero, hideBuy }: ZeroPositionActionProps): JSX.Element {
+export function ZeroPositionAction({ zero, hideBuy, ...props }: ZeroPositionActionProps): JSX.Element {
   const [dialogAction, setDialogAction] = useState<"sell" | "redeem" | undefined>(undefined);
 
   const now = dayjs();
@@ -66,9 +88,9 @@ export function ZeroPositionAction({ zero, hideBuy }: ZeroPositionActionProps): 
         ...cardSectionStyle,
         flex: 1,
         alignItems: "flex-end",
-        pt: 5,
         justifyContent: "center",
       }}
+      {...props}
     >
       <ManageDropdown>
         {!isMatured && !hideBuy && (
@@ -125,9 +147,10 @@ export function ZeroPositionAction({ zero, hideBuy }: ZeroPositionActionProps): 
 interface ClaimPositionActionProps {
   claim: Claim;
   hideBuy?: boolean;
+  sx?: ThemeUIStyleObject;
 }
 
-export function ClaimPositionAction({ claim, hideBuy }: ClaimPositionActionProps): JSX.Element {
+export function ClaimPositionAction({ claim, hideBuy, ...props }: ClaimPositionActionProps): JSX.Element {
   const [dialogAction, setDialogAction] = useState<"sell" | "collect" | undefined>(undefined);
   const now = dayjs();
   const isMatured = now.unix() >= claim.maturity.unix();
@@ -143,9 +166,9 @@ export function ClaimPositionAction({ claim, hideBuy }: ClaimPositionActionProps
     <Flex
       sx={{
         ...cardSectionStyle,
-        pt: 5,
         justifyContent: "center",
       }}
+      {...props}
     >
       <ManageDropdown>
         {!isMatured && !hideBuy && (
@@ -201,15 +224,20 @@ export function ClaimPositionAction({ claim, hideBuy }: ClaimPositionActionProps
   );
 }
 
-export function PoolPositionAction({ pool }: { pool?: Pool }): JSX.Element {
+interface LPPositionActionProps {
+  lpshare: LPShare;
+  sx?: ThemeUIStyleObject;
+}
+
+export function LPPositionAction({ lpshare, ...props }: LPPositionActionProps): JSX.Element {
   const [isDialogOpen, toggleIsDialogOpen] = useReducer((prevIsOpen) => !prevIsOpen, false);
   return (
     <Flex
       sx={{
         ...cardSectionStyle,
-        pt: 5,
         justifyContent: "center",
       }}
+      {...props}
     >
       <Button
         sx={{
@@ -221,8 +249,8 @@ export function PoolPositionAction({ pool }: { pool?: Pool }): JSX.Element {
       >
         Manage
       </Button>
-      {isDialogOpen && pool && (
-        <PoolDialog isOpen={isDialogOpen} onDismiss={toggleIsDialogOpen} pool={pool} />
+      {isDialogOpen && lpshare.pool && (
+        <PoolDialog isOpen={isDialogOpen} onDismiss={toggleIsDialogOpen} pool={lpshare.pool} />
       )}
     </Flex>
   );

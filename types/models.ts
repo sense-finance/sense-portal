@@ -75,6 +75,7 @@ export interface LPShare extends FixedTermToken {
   // Relative contribution to Space liquidity
   share: BigNumber;
   profitAndLoss: BigNumber | undefined;
+  pool: Pool;
 }
 
 export type Position = Zero | Claim | LPShare;

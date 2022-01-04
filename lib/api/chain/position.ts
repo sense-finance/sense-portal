@@ -588,6 +588,7 @@ export async function getPoolPosition(
     profitAndLoss,
     position,
     balance: lpBalance,
+    pool,
   };
 }
 

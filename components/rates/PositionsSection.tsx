@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useMemo, useState, useReducer } from "react";
+import { useMemo, useState, useReducer, FC } from "react";
 import Skeleton from "react-loading-skeleton";
 import { useTable, useSortBy } from "react-table";
 import { Box, Flex, Text, Button } from "theme-ui";
@@ -9,10 +9,18 @@ import { Position } from "@/types/models";
 import * as Radio from "@/components/RadioGroup";
 import WithTooltip from "@/components/WithTooltip";
 import Icon from "@/components/Icon";
+import {
+  ClaimPositionAction,
+  HighlightData,
+  ZeroPositionAction,
+  LPPositionAction,
+} from "@/components/rates/Shared";
+import { smallValueFormat } from "@/lib/utils";
 
 type Kind = Position["kind"];
 
 const DEFAULT_KIND: Kind = "claim";
+const PAGE_SIZE = 99999;
 
 interface PositionCardsProps {
   positions?: Position[];
@@ -83,7 +91,10 @@ const prefixColumns = [
   },
   {
     Header: () => (
-      <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Zeros mature, after which Space LPs can exit their liquidity position with principal protection in underlying terms.">
+      <WithTooltip
+        side="top"
+        content="Maturity is the date (00:00 UTC) that Spaces' Zeros mature, after which Space LPs can exit their liquidity position with principal protection in underlying terms."
+      >
         Maturity
       </WithTooltip>
     ),
@@ -94,14 +105,143 @@ const prefixColumns = [
   },
 ];
 
-const columns = [...prefixColumns];
+const zeroColumns = [
+  {
+    Header: () => (
+      <WithTooltip
+        side="top"
+        content={`Cost basis is the amount of total underlying that was spent to acquire Zeros.`}
+      >
+        Cost Basis
+      </WithTooltip>
+    ),
+    accessor: "costBasis",
+    Cell: ({ value, row }) =>
+      value ? (
+        <Text sx={{ fontWeight: "bold" }}>{`${value.toFormat(3)} ${row.original.underlying}`}</Text>
+      ) : (
+        <Skeleton />
+      ),
+  },
+  {
+    Header: () => (
+      <WithTooltip
+        side="top"
+        content={
+          <>
+            The Zero implied future APY at which you&apos;d have to exit your balance to break even since you
+            were last flat.
+            <br />
+            <br />
+            Selling your balance when the position&apos;s implied future APY is above the Break-even APY will
+            incur a loss.
+            <br />
+            <br />
+            As yield accrues, the Break-even APY will automatically increase.
+          </>
+        }
+      >
+        Break-Even APY
+      </WithTooltip>
+    ),
+    accessor: "breakEvenApy",
+    Cell: ({ value }) =>
+      value ? <Text sx={{ fontWeight: "bold" }}>{`${value.toFormat(3)}%`}</Text> : <Skeleton />,
+  },
+  {
+    Header: "Balance",
+    accessor: "balance",
+    Cell: ({ value }) =>
+      value ? <Text sx={{ fontWeight: "bold" }}>{value.toFormat(3)}</Text> : <Skeleton />,
+  },
+  {
+    Header: () => (
+      <WithTooltip
+        side="top"
+        content={`The instantaneous valuation of your Zero balance. It may seem lower than usual when the series is mature but not yet settled.`}
+      >
+        Current Position
+      </WithTooltip>
+    ),
+    accessor: "position",
+    Cell: ({ value, row }) =>
+      value ? (
+        <HighlightData
+          title=""
+          body={`${value.toFormat(3)} ${row.original.underlying}`}
+          info={
+            <>
+              Profit / Loss:{" "}
+              <Text sx={{ color: "text", pl: 1 }}>
+                <WithTooltip
+                  side="bottom"
+                  content={`The amount of past yield that can be collected from your entire ${row.original.target} Claim balance right now. In other words, it's the unrealized accrued past yield.`}
+                >
+                  {smallValueFormat(row.original.profitAndLoss, 3)}%
+                </WithTooltip>
+              </Text>
+            </>
+          }
+        />
+      ) : (
+        <Skeleton />
+      ),
+  },
+  {
+    Header: () => (
+      <WithTooltip
+        side="top"
+        content={`The amount of value returned from redeeming Zeros on or after its maturity.`}
+      >
+        Future Position
+      </WithTooltip>
+    ),
+    accessor: "futurePosition",
+    Cell: ({ value, row }) =>
+      value ? (
+        <HighlightData sx={{ mt: 4 }} title="" body={`${value.toFormat(3)} ${row.original.underlying}`} />
+      ) : (
+        <Skeleton />
+      ),
+  },
+];
+
+function getActionElement(position: Position) {
+  switch (position.kind) {
+    case "claim":
+      return <ClaimPositionAction claim={position} />;
+    case "zero":
+      return <ZeroPositionAction zero={position} />;
+    case "lpshare":
+      return <LPPositionAction lpshare={position} />;
+  }
+}
+
 const suffixColumns = [
   {
     Header: () => <div sx={{ textAlign: "center", cursor: "default" }}>Actions</div>,
     id: "actions",
-    Cell: ({ row }) => (row.original.id !== undefined ? <ActionsCell row={row} /> : <Skeleton />),
+    Cell: ({ row }) => {
+      console.log(row);
+      console.log(getActionElement(row.original));
+      return getActionElement(row.original);
+    },
   },
 ];
+
+const claimColumns = [];
+const lpShareColumns = [];
+
+function getColumns(kind: Kind): any[] {
+  switch (kind) {
+    case "claim":
+      return claimColumns;
+    case "zero":
+      return zeroColumns;
+    case "lpshare":
+      return lpShareColumns;
+  }
+}
 
 interface PositionTablesProps {
   positions?: Position[];
@@ -114,11 +254,15 @@ function PositionTables({ positions, kind }: PositionTablesProps): JSX.Element |
     [positions, kind]
   );
 
+  const columns = useMemo(() => {
+    return [...prefixColumns, ...getColumns(kind), ...suffixColumns];
+  }, [kind]);
+
   const table = useTable(
     {
       columns,
       data: rows,
-      initialState: {},
+      initialState: { pageSize: PAGE_SIZE },
     },
     useSortBy
   );
@@ -164,7 +308,7 @@ function PositionTables({ positions, kind }: PositionTablesProps): JSX.Element |
         ))}
       </thead>
       <tbody {...table.getTableBodyProps()}>
-        {table.page.map((row: any) => {
+        {table.rows.map((row: any) => {
           table.prepareRow(row);
           return (
             <tr {...row.getRowProps()} key={row.original.id ?? row.original}>
