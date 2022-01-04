@@ -1,0 +1,229 @@
+/** @jsxImportSource theme-ui */
+import { useState, useReducer, ReactNode } from "react";
+import { Menu, MenuList, MenuButton, MenuItem } from "@reach/menu-button";
+import { Flex, ThemeUIStyleObject, Button } from "theme-ui";
+import Link from "next/link";
+
+import Tooltip from "@/components/Tooltip";
+import PoolDialog from "@/components/pool/PoolDialog";
+import ZeroDialog from "@/components/portfolio/ZeroDialog";
+import SellClaimDialog from "@/components/portfolio/SellClaimDialog";
+import CollectClaimDialog from "@/components/portfolio/CollectClaimDialog";
+import { useIsSeriesSettled } from "@/lib/hooks";
+import { dayjs } from "@/lib/dayjs";
+import { getNetwork } from "@/lib/network";
+import { Zero, Claim, Pool } from "@/types/models";
+import { doNothing } from "@/lib/utils";
+
+const menuItemStyles = { variant: "popover.item.primary" };
+
+const cardSectionStyle: ThemeUIStyleObject = {
+  mt: 3,
+  pt: 3,
+  borderTop: "0.1rem solid",
+  borderColor: "muted",
+};
+
+export function ManageDropdown({ children }: { children: ReactNode }): JSX.Element {
+  return (
+    <Menu>
+      <MenuButton
+        sx={{
+          border: "none",
+          width: "100%",
+          variant: "buttons.primary",
+          fontSize: 2,
+        }}
+      >
+        Manage
+      </MenuButton>
+      <MenuList sx={{ variant: "popover.primary", minWidth: "10rem" }}>{children}</MenuList>
+    </Menu>
+  );
+}
+
+interface ZeroPositionActionProps {
+  zero: Zero;
+  hideBuy?: boolean;
+}
+
+export function ZeroPositionAction({ zero, hideBuy }: ZeroPositionActionProps): JSX.Element {
+  const [dialogAction, setDialogAction] = useState<"sell" | "redeem" | undefined>(undefined);
+
+  const now = dayjs();
+  const isMatured = now.unix() >= zero.maturity.unix();
+
+  const { isSettled: isSeriesSettled } = useIsSeriesSettled(zero.series);
+  const isRedeemable = isMatured && isSeriesSettled;
+
+  function handleDismissDialog() {
+    setDialogAction(undefined);
+  }
+
+  return (
+    <Flex
+      sx={{
+        ...cardSectionStyle,
+        flex: 1,
+        alignItems: "flex-end",
+        pt: 5,
+        justifyContent: "center",
+      }}
+    >
+      <ManageDropdown>
+        {!isMatured && !hideBuy && (
+          <Link href={`/${getNetwork()}/rates/${zero.target}?action=short&maturity=${zero.maturity.unix()}`}>
+            <MenuItem onSelect={doNothing} sx={menuItemStyles}>
+              Buy
+            </MenuItem>
+          </Link>
+        )}
+        <MenuItem onSelect={() => setDialogAction("sell")} sx={menuItemStyles}>
+          Sell on Space
+        </MenuItem>
+
+        {!isRedeemable ? (
+          <Tooltip
+            side="right"
+            content={`Once the series is settled, you'll be able to use your ${zero.target} Zeros to redeem ${zero.target}. Please check again in a few hours.`}
+            sx={{
+              width: 7,
+              lineHeight: "default",
+              borderRadius: "medium",
+            }}
+          >
+            <MenuItem
+              disabled
+              onSelect={() => setDialogAction("redeem")}
+              sx={{ ...menuItemStyles, color: "gray" }}
+            >
+              Redeem at Maturity
+            </MenuItem>
+          </Tooltip>
+        ) : (
+          <MenuItem onSelect={() => setDialogAction("redeem")} sx={menuItemStyles}>
+            Redeem
+          </MenuItem>
+        )}
+      </ManageDropdown>
+
+      {/* TODO: Dialog manager. We must optionally render the dialogs, they
+        are continuously making calls when rendered, but we want them to
+        render nicely on enter and exit. */}
+      {dialogAction && (
+        <ZeroDialog
+          action={dialogAction}
+          zero={zero}
+          isOpen={!!dialogAction}
+          onDismiss={handleDismissDialog}
+        />
+      )}
+    </Flex>
+  );
+}
+
+interface ClaimPositionActionProps {
+  claim: Claim;
+  hideBuy?: boolean;
+}
+
+export function ClaimPositionAction({ claim, hideBuy }: ClaimPositionActionProps): JSX.Element {
+  const [dialogAction, setDialogAction] = useState<"sell" | "collect" | undefined>(undefined);
+  const now = dayjs();
+  const isMatured = now.unix() >= claim.maturity.unix();
+
+  const { isSettled: isSeriesSettled } = useIsSeriesSettled(claim.series);
+  const isWaitingForSettlement = isMatured && !isSeriesSettled;
+
+  function handleDismissDialog() {
+    setDialogAction(undefined);
+  }
+
+  return (
+    <Flex
+      sx={{
+        ...cardSectionStyle,
+        pt: 5,
+        justifyContent: "center",
+      }}
+    >
+      <ManageDropdown>
+        {!isMatured && !hideBuy && (
+          <Link href={`/${getNetwork()}/rates/${claim.target}?action=long&maturity=${claim.maturity.unix()}`}>
+            {/* eslint-disable-next-line @typescript-eslint/no-empty-function */}
+            <MenuItem onSelect={() => {}} sx={menuItemStyles}>
+              Buy
+            </MenuItem>
+          </Link>
+        )}
+        {!isMatured && (
+          <MenuItem onSelect={() => setDialogAction("sell")} sx={menuItemStyles}>
+            Sell
+          </MenuItem>
+        )}
+        {isWaitingForSettlement ? (
+          <Tooltip
+            side="right"
+            content={`Once the series is settled, you'll be able to collect your Claim balance. Please check again in a few hours.`}
+            sx={{
+              width: 7,
+              lineHeight: "default",
+              borderRadius: "medium",
+            }}
+          >
+            <MenuItem
+              disabled
+              onSelect={() => setDialogAction("collect")}
+              sx={{ ...menuItemStyles, color: "gray" }}
+            >
+              Collect
+            </MenuItem>
+          </Tooltip>
+        ) : (
+          <MenuItem onSelect={() => setDialogAction("collect")} sx={menuItemStyles}>
+            Collect
+          </MenuItem>
+        )}
+      </ManageDropdown>
+
+      {dialogAction === "sell" && (
+        <SellClaimDialog claim={claim} isOpen={dialogAction === "sell"} onDismiss={handleDismissDialog} />
+      )}
+
+      {dialogAction === "collect" && (
+        <CollectClaimDialog
+          claim={claim}
+          isOpen={dialogAction === "collect"}
+          onDismiss={handleDismissDialog}
+        />
+      )}
+    </Flex>
+  );
+}
+
+export function PoolPositionAction({ pool }: { pool?: Pool }): JSX.Element {
+  const [isDialogOpen, toggleIsDialogOpen] = useReducer((prevIsOpen) => !prevIsOpen, false);
+  return (
+    <Flex
+      sx={{
+        ...cardSectionStyle,
+        pt: 5,
+        justifyContent: "center",
+      }}
+    >
+      <Button
+        sx={{
+          width: "100%",
+          variant: "buttons.primary",
+          fontSize: 2,
+        }}
+        onClick={toggleIsDialogOpen}
+      >
+        Manage
+      </Button>
+      {isDialogOpen && pool && (
+        <PoolDialog isOpen={isDialogOpen} onDismiss={toggleIsDialogOpen} pool={pool} />
+      )}
+    </Flex>
+  );
+}

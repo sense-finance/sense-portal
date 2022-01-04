@@ -1,17 +1,24 @@
 /** @jsxImportSource theme-ui */
-import { useState, useReducer } from "react";
+import { useMemo, useState, useReducer } from "react";
 import Skeleton from "react-loading-skeleton";
-import { Box, Flex } from "theme-ui";
+import { useTable, useSortBy } from "react-table";
+import { Box, Flex, Text, Button } from "theme-ui";
 
 import { ZeroCard, ClaimCard } from "@/components/portfolio/PositionCard";
 import { Position } from "@/types/models";
 import * as Radio from "@/components/RadioGroup";
+import WithTooltip from "@/components/WithTooltip";
+import Icon from "@/components/Icon";
 
-interface PositionProps {
+type Kind = Position["kind"];
+
+const DEFAULT_KIND: Kind = "claim";
+
+interface PositionCardsProps {
   positions?: Position[];
 }
 
-function PositionCards({ positions }: PositionProps): JSX.Element {
+function PositionCards({ positions }: PositionCardsProps): JSX.Element {
   return (
     <>
       {!positions ? (
@@ -28,14 +35,13 @@ function PositionCards({ positions }: PositionProps): JSX.Element {
             const props = {
               key: `${p.target}-${p.kind}-${p.maturity}`,
               sx: { flex: "0 0 auto" },
-              showBuy: false,
             };
 
             switch (p.kind) {
               case "claim":
-                return <ClaimCard claim={p} {...props} />;
+                return <ClaimCard claim={p} {...props} hideBuy />;
               case "zero":
-                return <ZeroCard zero={p} {...props} />;
+                return <ZeroCard zero={p} {...props} hideBuy />;
               case "lpshare":
                 return null;
             }
@@ -46,8 +52,140 @@ function PositionCards({ positions }: PositionProps): JSX.Element {
   );
 }
 
-function PositionTables({ positions }: PositionProps): JSX.Element | null {
-  return null;
+function sortMaturity(rowA: any, rowB: any, columnId: string | number) {
+  return rowA.values[columnId].unix() - rowB.values[columnId].unix();
+}
+
+function ActionsCell({ row }): JSX.Element {
+  const [isOpen, toggleIsOpen] = useReducer((prevIsOpen) => !prevIsOpen, false);
+
+  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    toggleIsOpen();
+  };
+
+  return (
+    <>
+      <Button variant="primaryOutline" sx={{ px: 4, py: 1, m: "0 auto" }} onClick={handleClick}>
+        Open Position
+      </Button>
+    </>
+  );
+}
+
+const DEFAULT_ROWS = [];
+
+const prefixColumns = [
+  {
+    Header: "Name",
+    accessor: "kind",
+    Cell: ({ value }) => (value ? value : <Skeleton />),
+  },
+  {
+    Header: () => (
+      <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Zeros mature, after which Space LPs can exit their liquidity position with principal protection in underlying terms.">
+        Maturity
+      </WithTooltip>
+    ),
+    accessor: "maturity",
+    Cell: ({ value }) =>
+      value ? <Text sx={{ fontWeight: "bold" }}>{value.format("MMM Do, YYYY")}</Text> : <Skeleton />,
+    sortType: sortMaturity,
+  },
+];
+
+const columns = [...prefixColumns];
+const suffixColumns = [
+  {
+    Header: () => <div sx={{ textAlign: "center", cursor: "default" }}>Actions</div>,
+    id: "actions",
+    Cell: ({ row }) => (row.original.id !== undefined ? <ActionsCell row={row} /> : <Skeleton />),
+  },
+];
+
+interface PositionTablesProps {
+  positions?: Position[];
+  kind: Kind;
+}
+
+function PositionTables({ positions, kind }: PositionTablesProps): JSX.Element | null {
+  const rows = useMemo(
+    (): Position[] => positions?.filter((p) => p.kind === kind) ?? DEFAULT_ROWS,
+    [positions, kind]
+  );
+
+  const table = useTable(
+    {
+      columns,
+      data: rows,
+      initialState: {},
+    },
+    useSortBy
+  );
+
+  return positions && positions.length > 0 ? (
+    <table {...table.getTableProps()} sx={{ width: "100%", borderSpacing: 0 }}>
+      <thead sx={{ borderBottom: "0.1rem solid #E6E8EC" }}>
+        {table.headerGroups.map((headerGroup: any, i: number) => (
+          <tr {...headerGroup.getHeaderGroupProps()} key={i}>
+            {headerGroup.headers.map((column: any) => (
+              <th
+                {...column.getHeaderProps(column.getSortByToggleProps())}
+                sx={{
+                  p: 3,
+                  px: [1, 2, 4],
+                  textAlign: "left",
+                  cursor: "default !important",
+                }}
+                key={column.Header}
+              >
+                <Text
+                  sx={{
+                    color: "headerGray",
+                    fontWeight: "body",
+                    fontSize: [1, 2],
+                    cursor: column.disableSortBy ? "default" : "pointer",
+                  }}
+                >
+                  {column.render("Header")}
+                  {column.isSorted ? (
+                    <span sx={{ alignItems: "center", ml: 2 }}>
+                      {column.isSortedDesc ? (
+                        <Icon name="chevronDown" size={"1.2rem"} />
+                      ) : (
+                        <Icon name="chevronUp" size={"1.2rem"} />
+                      )}
+                    </span>
+                  ) : null}
+                </Text>
+              </th>
+            ))}
+          </tr>
+        ))}
+      </thead>
+      <tbody {...table.getTableBodyProps()}>
+        {table.page.map((row: any) => {
+          table.prepareRow(row);
+          return (
+            <tr {...row.getRowProps()} key={row.original.id ?? row.original}>
+              {row.cells.map((cell: any, i: number) => (
+                <td
+                  {...cell.getCellProps()}
+                  sx={{
+                    p: 3,
+                    px: [1, 2, 4],
+                  }}
+                  key={`${row.original.id}-${i}`}
+                >
+                  {cell.render("Cell")}
+                </td>
+              ))}
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  ) : null;
 }
 
 interface RadioItem extends Radio.ItemProps {
@@ -63,17 +201,15 @@ function KindRadioItem({ kind, children, ...props }: Omit<RadioItem, "value">): 
   );
 }
 
-type Kind = Position["kind"];
+interface PositionsSectionProps {
+  positions?: Position[];
+}
 
-const DEFAULT_KIND: Kind = "claim";
-
-export default function PositionsSection({ positions }: PositionProps): JSX.Element {
+export default function PositionsSection({ positions }: PositionsSectionProps): JSX.Element {
   const [isTableView, toggleIsTableView] = useReducer((prevIsTableView) => !prevIsTableView, false);
   const [kind, setKind] = useState<Kind>(DEFAULT_KIND);
 
-  const handleTradeTypeChange = (newKind: Kind) => setKind(newKind);
-
-  const Positions = isTableView ? PositionTables : PositionCards;
+  const handleKindChange = (newKind: Kind) => setKind(newKind);
 
   return (
     <>
@@ -88,7 +224,7 @@ export default function PositionsSection({ positions }: PositionProps): JSX.Elem
         >
           <Radio.Root
             value={kind}
-            onValueChange={handleTradeTypeChange}
+            onValueChange={handleKindChange}
             defaultValue={DEFAULT_KIND}
             aria-label="Select Position Kind"
             sx={{ variant: "tab.group", borderBottom: "none" }}
@@ -129,7 +265,11 @@ export default function PositionsSection({ positions }: PositionProps): JSX.Elem
         </Flex>
       </Flex>
       <Box pt={5}>
-        <Positions positions={positions} />
+        {isTableView ? (
+          <PositionTables positions={positions} kind={kind} />
+        ) : (
+          <PositionCards positions={positions} />
+        )}
       </Box>
     </>
   );

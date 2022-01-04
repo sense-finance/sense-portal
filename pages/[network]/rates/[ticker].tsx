@@ -349,7 +349,7 @@ export default function Asset(): JSX.Element | null {
           )}
         </Flex>
 
-        {isSupported && (
+        {isSupported === false && (
           <Flex sx={{ flexDirection: "column" }}>
             <Box>
               <Flex
