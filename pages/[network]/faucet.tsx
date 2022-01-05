@@ -10,6 +10,8 @@ import { SupportedNetworks } from "@/lib/constants";
 import Button from "@/components/Button";
 import PrimaryLayout from "@/components/Layouts/Primary";
 
+const FAUCET_NETWORKS = ["eth-localhost", "eth-goerli", "eth-kovan"];
+
 export default function Faucet(): ReactNode {
   const router = useRouter();
   const { currentAccount } = useAccountsStore();
@@ -36,7 +38,7 @@ export default function Faucet(): ReactNode {
     toggleIsLoading();
   }
 
-  if (network === "eth-localhost") {
+  if (typeof network === "string" && FAUCET_NETWORKS.includes(network)) {
     return (
       <PrimaryLayout>
         <Flex
@@ -52,7 +54,7 @@ export default function Faucet(): ReactNode {
           <Heading>{formatNetworkName(network as SupportedNetworks)} Faucet</Heading>
 
           <Text sx={{ textAlign: "center", color: "mediumGray" }}>
-            Mint cDAI, cETH, cUSDT, f6-DAI, f8-DAI for testing purposes.
+            Mint cDAI, cETH, cUSDT, cUSDC, f6-DAI, f8-DAI for testing purposes.
             <br />
             Can only be used once every 24 hours per account.
           </Text>
