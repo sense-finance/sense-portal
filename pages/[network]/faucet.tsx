@@ -28,7 +28,6 @@ export default function Faucet(): ReactNode {
       if (res.status === 200) {
         toast.success("Successfully minted targets!");
       } else {
-        console.log(res);
         const body = await res.json();
         toast.error(`Failed to mint targets: ${body.message}`);
       }
