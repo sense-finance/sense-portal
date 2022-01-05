@@ -483,7 +483,7 @@ export async function getPositions(account: Account, series: SeriesInitialized):
     getPoolPosition(account, series),
   ]);
 
-  return positions.filter(Boolean) as Position[];
+  return positions.filter((p) => !!p) as Position[];
 }
 
 export async function getPoolPosition(
