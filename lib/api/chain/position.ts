@@ -94,10 +94,23 @@ export async function getClaimsIssuedPerTarget(
   series: SeriesInitialized,
   opts: { blockTag?: number } = {}
 ): Promise<BigNumber> {
-  const divider = await getContract("Divider");
-  const targetIn = ethers.utils.parseEther("1");
-  const claimsOut = await divider.callStatic.issue(series.adapter, series.maturity.unix(), targetIn, opts);
-  return ethersToBn(claimsOut).div(ethersToBn(targetIn));
+  const [adapter, target] = await Promise.all([
+    getContract("Divider"),
+    getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
+    getContractByAddressAndAbi(series.target, "Token"),
+  ]);
+  const [_scale, _fee, decimals] = await Promise.all([
+    adapter.callStatic.scale(opts),
+    adapter.ifee(),
+    target.decimals(),
+  ]);
+  const scale = ethersToBn(_scale, SENSE_FIXED_PRECISION);
+  const fee = ethersToBn(_fee, decimals);
+
+  const targetIn = new BigNumber(1);
+  const underlyingIn = targetIn.times(scale);
+  const claimsOut = underlyingIn.minus(underlyingIn.times(fee));
+  return claimsOut;
 }
 
 // Returns the amount of target after combining 1 claim and 1 zero, afer fees.
