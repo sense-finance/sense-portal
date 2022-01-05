@@ -261,28 +261,6 @@ export function usePositions(account?: Account, target?: string): PositionsRespo
   };
 }
 
-interface PoolPositionsResponse extends SWRResponse<LPShare[]> {
-  positions?: LPShare[];
-}
-
-export function usePoolPositions(account?: Account): PoolPositionsResponse {
-  const key = account ? `${account.address}/poolPositions` : null;
-  const { series } = useSeries({ onlyActive: false });
-
-  const response = useSWR<LPShare[]>(series && series.length > 0 ? key : null, () => {
-    if (!account || !series) return [];
-    return chainApi.getPoolPositions(account, series);
-  });
-
-  if (response.error) log.error(response.error);
-
-  return {
-    positions: response.data,
-    isPending: !response.error && !response.data,
-    ...response,
-  };
-}
-
 interface PoolResponse extends SWRResponse<Pool> {
   pool?: Pool;
 }

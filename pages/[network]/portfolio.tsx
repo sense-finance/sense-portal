@@ -6,7 +6,7 @@ import Link from "next/link";
 
 import PrimaryLayout from "@/components/Layouts/Primary";
 import { ZeroCard, ClaimCard, PoolPositionCard } from "@/components/portfolio/PositionCard";
-import { usePositions, usePoolPositions } from "@/lib/hooks";
+import { usePositions } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { getNetwork } from "@/lib/network";
 import Icon from "@/components/Icon";
@@ -14,7 +14,6 @@ import Icon from "@/components/Icon";
 export default function Portfolio(): JSX.Element {
   const account = useAccountsStore((state) => state.currentAccount);
   const { positions } = usePositions(account);
-  const { positions: poolPositions } = usePoolPositions(account);
 
   return (
     <PrimaryLayout
@@ -66,13 +65,13 @@ export default function Portfolio(): JSX.Element {
             </Flex>
 
             <Flex sx={{ mt: 6 }}>
-              {!positions || !poolPositions ? (
+              {!positions ? (
                 <Flex sx={{ flexWrap: "wrap", gap: "5rem" }}>
                   {[...new Array(4)].map((_, i) => (
                     <Skeleton key={i} width="100%" height="44rem" sx={{ minWidth: "25rem" }} />
                   ))}
                 </Flex>
-              ) : positions.length + poolPositions.length === 0 ? (
+              ) : positions.length === 0 ? (
                 <div>You have no positions</div>
               ) : (
                 <Flex sx={{ flexWrap: "wrap", gap: "5rem", alignItems: "flex-start" }}>
@@ -81,15 +80,16 @@ export default function Portfolio(): JSX.Element {
                       key: `${p.target}-${p.kind}-${p.maturity}`,
                       sx: { flex: "0 0 auto" },
                     };
-                    return p.kind === "zero" ? (
-                      <ZeroCard zero={p} {...props} />
-                    ) : (
-                      <ClaimCard claim={p} {...props} />
-                    );
+
+                    switch (p.kind) {
+                      case "claim":
+                        return <ClaimCard claim={p} {...props} hideBuy />;
+                      case "zero":
+                        return <ZeroCard zero={p} {...props} hideBuy />;
+                      case "lpshare":
+                        return <PoolPositionCard position={p} key={p.address} sx={{ flex: "0 0 auto" }} />;
+                    }
                   })}
-                  {poolPositions.map((p, i) => (
-                    <PoolPositionCard position={p} key={p.address} sx={{ flex: "0 0 auto" }} />
-                  ))}
                 </Flex>
               )}
             </Flex>

@@ -381,4 +381,4 @@ export const mockOverview = {
   },
 };
 
-export const mockSenseSupported = Object.keys(mockOverview).slice(0, 3);
+export const mockSenseSupported = Object.keys(mockOverview);
