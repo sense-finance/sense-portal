@@ -67,9 +67,9 @@ export default function Faucet(): ReactNode {
         <Heading>{formatNetworkName(network as SupportedNetworks)} Faucet</Heading>
 
         <Text sx={{ textAlign: "center", color: "mediumGray" }}>
-          Mint cDAI, cETH, cUSDT, cUSDC, f6-DAI, f8-DAI for testing purposes.
+          Fund your wallet with cDAI, cETH, cUSDT, cUSDC, f6-DAI, and f8-DAI for testing.
           <br />
-          Can only be used once every 24 hours per account.
+          You can claim from the faucet once every 24 hours.
         </Text>
 
         <Button
