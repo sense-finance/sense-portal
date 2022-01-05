@@ -417,6 +417,17 @@ function getColumns(kind: Kind): any[] {
   }
 }
 
+function getHumanReadableKind(kind: Kind): string {
+  switch (kind) {
+    case "claim":
+      return "Claim";
+    case "zero":
+      return "Zero";
+    case "lpshare":
+      return "LP Share";
+  }
+}
+
 interface PositionTablesProps {
   positions?: Position[];
   kind: Kind;
@@ -441,7 +452,7 @@ function PositionTables({ positions, kind }: PositionTablesProps): JSX.Element |
     useSortBy
   );
 
-  return positions && positions.length > 0 ? (
+  return rows && rows.length > 0 ? (
     <table {...table.getTableProps()} sx={{ width: "100%", borderSpacing: 0 }}>
       <thead sx={{ borderBottom: "0.1rem solid #E6E8EC" }}>
         {table.headerGroups.map((headerGroup: any, i: number) => (
@@ -485,7 +496,7 @@ function PositionTables({ positions, kind }: PositionTablesProps): JSX.Element |
         {table.rows.map((row: any) => {
           table.prepareRow(row);
           return (
-            <tr {...row.getRowProps()} key={row.original.id ?? row.original}>
+            <tr {...row.getRowProps()} key={row.original.maturity ?? row.original}>
               {row.cells.map((cell: any, i: number) => (
                 <td
                   {...cell.getCellProps()}
@@ -504,7 +515,7 @@ function PositionTables({ positions, kind }: PositionTablesProps): JSX.Element |
       </tbody>
     </table>
   ) : (
-    <div>You have no positions</div>
+    <div>You have no {getHumanReadableKind(kind)} positions</div>
   );
 }
 
