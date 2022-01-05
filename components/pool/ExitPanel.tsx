@@ -21,7 +21,7 @@ import useAccountsStore from "@/stores/accounts";
 import { Pool } from "@/types/models";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
-import { bnToEthers, ethersToBn } from "@/lib/bignumber";
+import { bnToEthers } from "@/lib/bignumber";
 import { bigNumberKFormat } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
 import globalLog from "@/lib/logger";
@@ -343,7 +343,7 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
       </Heading>
 
       <Grid columns={2} sx={{ pt: 3, columnGap: 7, rowGap: 3 }}>
-        <PoolStat title="TVL" value={`$${pool.tvl ? bigNumberKFormat(pool.tvl) : <Skeleton />}`} />
+        <PoolStat title="TVL" value={pool.tvl ? `$${bigNumberKFormat(pool.tvl)}` : <Skeleton />} />
         <PoolStat
           title={
             <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Zeros mature, after which Space LPs can exit their liquidity position with principal protection.">
@@ -380,7 +380,7 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
           }
           value="5%"
         />
-        <PoolStat title="Issuance Fee" value={`${issuanceFeeRate}%`} />
+        <PoolStat title="Issuance Fee" value={issuanceFeeRate ? `${issuanceFeeRate}%` : <Skeleton />} />
       </Grid>
 
       <Flex sx={{ mt: 7, justifyContent: "flex-end" }}>
