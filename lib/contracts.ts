@@ -78,7 +78,7 @@ export async function findAddress(name: string, network: SupportedNetworks): Pro
     address = mainnetCache["shared"][name];
   }
 
-  invariant(address !== undefined, `Failed to find address for ${name} on network ${network}`);
+  if (address === undefined) throw new Error(`Failed to find address for ${name} on network ${network}`);
   return address;
 }
 
