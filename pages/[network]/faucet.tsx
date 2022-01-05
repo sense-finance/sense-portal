@@ -1,14 +1,14 @@
 import { ReactNode, useReducer } from "react";
 import { toast } from "react-hot-toast";
-import { Text, Heading, Flex } from "theme-ui";
+import { Text, Heading, Flex, Spinner } from "theme-ui";
 import { useRouter } from "next/router";
 
-import Custom404 from "@/pages/404";
 import useAccountsStore from "@/stores/accounts";
 import { formatNetworkName } from "@/lib/network";
 import { SupportedNetworks } from "@/lib/constants";
 import Button from "@/components/Button";
 import PrimaryLayout from "@/components/Layouts/Primary";
+import Custom404 from "@/pages/404";
 
 const FAUCET_NETWORKS = ["eth-localhost", "eth-goerli", "eth-kovan"];
 
@@ -38,40 +38,52 @@ export default function Faucet(): ReactNode {
     toggleIsLoading();
   }
 
-  if (typeof network === "string" && FAUCET_NETWORKS.includes(network)) {
+  if (!router.isReady) {
     return (
-      <PrimaryLayout>
-        <Flex
+      <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100vh" }}>
+        <Spinner
+          size={80}
           sx={{
-            maxWidth: "100rem",
-            width: "100%",
-            mx: "auto",
-            mt: 3,
-            alignItems: "center",
-            flexDirection: "column",
+            alignSelf: "center",
+            mr: 2,
           }}
-        >
-          <Heading>{formatNetworkName(network as SupportedNetworks)} Faucet</Heading>
-
-          <Text sx={{ textAlign: "center", color: "mediumGray" }}>
-            Mint cDAI, cETH, cUSDT, cUSDC, f6-DAI, f8-DAI for testing purposes.
-            <br />
-            Can only be used once every 24 hours per account.
-          </Text>
-
-          <Button
-            variant="primaryLarge"
-            sx={{ maxWidth: "40rem", mt: 4 }}
-            disabled={isLoading}
-            loading={isLoading}
-            onClick={handleMint}
-          >
-            Mint
-          </Button>
-        </Flex>
-      </PrimaryLayout>
+        />
+      </Flex>
     );
-  } else {
-    return Custom404();
   }
+
+  return typeof network === "string" && FAUCET_NETWORKS.includes(network) ? (
+    <PrimaryLayout>
+      <Flex
+        sx={{
+          maxWidth: "100rem",
+          width: "100%",
+          mx: "auto",
+          mt: 3,
+          alignItems: "center",
+          flexDirection: "column",
+        }}
+      >
+        <Heading>{formatNetworkName(network as SupportedNetworks)} Faucet</Heading>
+
+        <Text sx={{ textAlign: "center", color: "mediumGray" }}>
+          Mint cDAI, cETH, cUSDT, cUSDC, f6-DAI, f8-DAI for testing purposes.
+          <br />
+          Can only be used once every 24 hours per account.
+        </Text>
+
+        <Button
+          variant="primaryLarge"
+          sx={{ maxWidth: "40rem", mt: 4 }}
+          disabled={isLoading}
+          loading={isLoading}
+          onClick={handleMint}
+        >
+          Mint
+        </Button>
+      </Flex>
+    </PrimaryLayout>
+  ) : (
+    <Custom404 />
+  );
 }
