@@ -60,7 +60,7 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
     new BigNumber(0)
   );
 
-  const { allowance } = useAllowance(pool.address, userAccount);
+  const { allowance, mutate: mutateAllowance } = useAllowance(pool.address, userAccount);
 
   const { balance: targetBalance, decimals: targetDecimals } = useBalance(pool.target.address, userAccount);
 
@@ -110,8 +110,7 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
       `Authorize Sense to spend LP Shares of pool z${pool.target.name} - ${pool.target.name}.`,
       `Unable to authorize Sense to spend LP Shares of z${pool.target.name} - ${pool.target.name}.`,
       {
-        // TODO: Check this revalidation!
-        mined: () => mutate(`${pool.address}/allowance/${userAccount?.address}`),
+        mined: () => mutateAllowance(),
         error: (error) => log.error(`Error on the approve tx: ${JSON.stringify(error)}`),
         finally: toggleIsPending,
       }

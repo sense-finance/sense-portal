@@ -81,7 +81,7 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
     userAccount
   );
   const { balance: claimBalance, decimals: claimDecimals } = useBalance(pool.series.claim, userAccount);
-  const { allowance } = useAllowance(selectedToken.address, userAccount);
+  const { allowance, mutate: mutateAllowance } = useAllowance(selectedToken.address, userAccount);
 
   const { balance: lpShareBalance, decimals: lpShareDecimals } = useBalance(pool.address, userAccount);
   const { totalSupply: lpShareTotalSupply } = useTotalSupply(pool.address);
@@ -125,8 +125,7 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
       `Authorize Sense to spend ${selectedToken.name}.`,
       `Unable to authorize Sense to spend ${selectedToken.name}.`,
       {
-        // TODO: Check this revalidation!
-        mined: () => mutate(`${selectedToken.name}/allowance/${userAccount?.address}`),
+        mined: () => mutateAllowance(),
         error: (error) => log.error(`Error on the approve tx: ${JSON.stringify(error)}`),
         finally: toggleIsPending,
       }
