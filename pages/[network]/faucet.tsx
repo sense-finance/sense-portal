@@ -28,6 +28,7 @@ export default function Faucet(): ReactNode {
       if (res.status === 200) {
         toast.success("Successfully minted targets!");
       } else {
+        console.log(res);
         const body = await res.json();
         toast.error(`Failed to mint targets: ${body.message}`);
       }
@@ -82,7 +83,11 @@ export default function Faucet(): ReactNode {
         >
           Mint
         </Button>
-        {isLoading && "It will show up in your wallet soon, feel free to leave the page."}
+        {isLoading && (
+          <Text sx={{ pt: 5, textAlign: "center", color: "mediumGray" }}>
+            It will show up in your wallet soon, feel free to leave the page.
+          </Text>
+        )}
       </Flex>
     </PrimaryLayout>
   ) : (
