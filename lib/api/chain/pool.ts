@@ -73,7 +73,7 @@ export async function getIssuanceFee(pool: Pool): Promise<BigNumber> {
     getContractByAddressAndAbi(pool.series.adapter, "BaseAdapter"),
     getContractByAddressAndAbi(pool.target.address, "Token"),
   ]);
-  const [issuanceFee, targetDecimals] = await Promise.all([adapter.getIssuanceFee(), target.decimals()]);
+  const [issuanceFee, targetDecimals] = await Promise.all([adapter.ifee(), target.decimals()]);
 
   return ethersToBn(issuanceFee, targetDecimals);
 }

@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import * as React from "react";
+import { ReactNode } from "react";
 import { Flex, Text, Heading } from "theme-ui";
 import { DialogOverlay, DialogContent } from "@reach/dialog";
 import { useBreakpointIndex } from "@theme-ui/match-media";
@@ -11,7 +11,7 @@ import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 
 interface PositionDialogProps extends GeneralPositionDialogProps {
   title: string;
-  description?: string;
+  description?: string | ReactNode;
   position: Zero | Claim;
 }
 

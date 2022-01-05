@@ -73,13 +73,7 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
   const { totalSupply: lpShareTotalSupply } = useTotalSupply(pool.address);
 
   const { data: issuanceFee } = useSWR(`${pool.target.name}/issuanceFee`, async () => {
-    const [adapter, target] = await Promise.all([
-      getContractByAddressAndAbi(pool.series.adapter, "BaseAdapter"),
-      getContractByAddressAndAbi(pool.target.address, "Token"),
-    ]);
-    const [issuanceFee, targetDecimals] = await Promise.all([adapter.getIssuanceFee(), target.decimals()]);
-
-    return ethersToBn(issuanceFee, targetDecimals);
+    return chainApi.getIssuanceFee(pool);
   });
 
   const { data: liquidityCallData } = useSWR(

@@ -171,7 +171,7 @@ async function calculatePurchasePriceZeros(
     .map((s) => s.args && ethersToBn(s.args.amountIn, decimals))
     .filter((s) => !!s) as BigNumber[];
   const amountsOut = sells
-    .map((s) => s.args && ethersToBn(s.args.amountOut.negated(), decimals))
+    .map((s) => s.args && ethersToBn(s.args.amountOut, decimals).negated())
     .filter((s) => !!s) as BigNumber[];
 
   const scales = await Promise.all(
@@ -504,7 +504,7 @@ export async function getPoolPosition(
   ]);
   const [tDecimals, issuanceFee, pool, tName, uAddr, currScale] = await Promise.all([
     target.decimals(),
-    adapter.getIssuanceFee().then((f: ethers.BigNumber) => ethersToBn(f, SENSE_FIXED_PRECISION)),
+    adapter.ifee().then((f: ethers.BigNumber) => ethersToBn(f, SENSE_FIXED_PRECISION)),
     spaceFactory
       .pools(series.adapter, series.maturity.unix())
       .then((addr: string) => getContractByAddressAndAbi(addr, "IBasePool")),
