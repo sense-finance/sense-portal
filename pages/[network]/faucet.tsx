@@ -1,0 +1,75 @@
+import { ReactNode, useReducer } from "react";
+import { toast } from "react-hot-toast";
+import { Text, Heading, Flex } from "theme-ui";
+import { useRouter } from "next/router";
+
+import Custom404 from "@/pages/404";
+import useAccountsStore from "@/stores/accounts";
+import { formatNetworkName } from "@/lib/network";
+import { SupportedNetworks } from "@/lib/constants";
+import Button from "@/components/Button";
+import PrimaryLayout from "@/components/Layouts/Primary";
+
+export default function Faucet(): ReactNode {
+  const router = useRouter();
+  const { currentAccount } = useAccountsStore();
+  const [isLoading, toggleIsLoading] = useReducer((prev) => !prev, false);
+  const { network } = router.query;
+
+  async function handleMint() {
+    toggleIsLoading();
+    try {
+      const res = await fetch(`/api/v0.1/faucet/${network}`, {
+        method: "post",
+        body: currentAccount?.address,
+      });
+      if (res.status === 200) {
+        toast.success("Successfully minted targets!");
+      } else {
+        const body = await res.json();
+        toast.error(`Failed to mint targets: ${body.message}`);
+      }
+    } catch (e) {
+      toast.error(`Failed to mint targets: ${e}`);
+    }
+
+    toggleIsLoading();
+  }
+
+  if (network === "eth-localhost") {
+    return (
+      <PrimaryLayout>
+        <Flex
+          sx={{
+            maxWidth: "100rem",
+            width: "100%",
+            mx: "auto",
+            mt: 3,
+            alignItems: "center",
+            flexDirection: "column",
+          }}
+        >
+          <Heading>{formatNetworkName(network as SupportedNetworks)} Faucet</Heading>
+
+          <Text sx={{ textAlign: "center", color: "mediumGray" }}>
+            Mint cDAI, cETH, cUSDT, f6-DAI, f8-DAI for testing purposes.
+            <br />
+            Can only be used once every 24 hours per account.
+          </Text>
+
+          <Button
+            variant="primaryLarge"
+            sx={{ maxWidth: "40rem", mt: 4 }}
+            disabled={isLoading}
+            loading={isLoading}
+            onClick={handleMint}
+          >
+            Mint
+          </Button>
+        </Flex>
+      </PrimaryLayout>
+    );
+  } else {
+    return Custom404();
+  }
+}
