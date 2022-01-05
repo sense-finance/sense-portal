@@ -95,7 +95,6 @@ export async function getClaimsIssuedPerTarget(
   opts: { blockTag?: number } = {}
 ): Promise<BigNumber> {
   const [adapter, target] = await Promise.all([
-    getContract("Divider"),
     getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
     getContractByAddressAndAbi(series.target, "Token"),
   ]);
