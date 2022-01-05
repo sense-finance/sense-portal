@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
-import { Box, Flex, Heading, Text, Link as InternalLink } from "theme-ui";
+import { Box, Flex, Heading, Text, Link as InternalLink, Spinner } from "theme-ui";
 import Head from "next/head";
 import dayjs from "dayjs";
 import { useRouter } from "next/router";
@@ -8,7 +8,6 @@ import { useBreakpointIndex } from "@theme-ui/match-media";
 import useSWR from "swr";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import invariant from "tiny-invariant";
 import { stringifyUrl } from "query-string";
 
 import protocolMeta from "@/lib/meta/protocol";
@@ -136,8 +135,7 @@ export default function Asset(): JSX.Element | null {
   const userAccount = useAccountsStore((state) => state.currentAccount);
   const isWalletConnected = !!userAccount;
 
-  invariant(query.ticker && typeof query.ticker === "string", "Asset needs a ticker");
-  const ticker = query.ticker;
+  const ticker = query.ticker?.toString() ?? "";
   const { positions } = usePositions(userAccount, ticker);
 
   const { rate: latestRate } = useRate(ticker);
@@ -191,6 +189,20 @@ export default function Asset(): JSX.Element | null {
   const heading = tickerMetadata
     ? `${tickerMetadata.title} ${latestRate?.underlying ? "– " + latestRate?.underlying : ""}`
     : ticker;
+
+  if (!router.isReady) {
+    return (
+      <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100vh" }}>
+        <Spinner
+          size={80}
+          sx={{
+            alignSelf: "center",
+            mr: 2,
+          }}
+        />
+      </Flex>
+    );
+  }
 
   return (
     <PrimaryLayout

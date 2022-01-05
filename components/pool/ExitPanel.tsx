@@ -21,7 +21,7 @@ import useAccountsStore from "@/stores/accounts";
 import { Pool } from "@/types/models";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
-import { bnToEthers, ethersToBn } from "@/lib/bignumber";
+import { bnToEthers } from "@/lib/bignumber";
 import { bigNumberKFormat } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
 import globalLog from "@/lib/logger";
@@ -60,7 +60,7 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
     new BigNumber(0)
   );
 
-  const { allowance } = useAllowance(pool.address, userAccount);
+  const { allowance, mutate: mutateAllowance } = useAllowance(pool.address, userAccount);
 
   const { balance: targetBalance, decimals: targetDecimals } = useBalance(pool.target.address, userAccount);
 
@@ -73,13 +73,7 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
   const { totalSupply: lpShareTotalSupply } = useTotalSupply(pool.address);
 
   const { data: issuanceFee } = useSWR(`${pool.target.name}/issuanceFee`, async () => {
-    const [adapter, target] = await Promise.all([
-      getContractByAddressAndAbi(pool.series.adapter, "BaseAdapter"),
-      getContractByAddressAndAbi(pool.target.address, "Token"),
-    ]);
-    const [issuanceFee, targetDecimals] = await Promise.all([adapter.getIssuanceFee(), target.decimals()]);
-
-    return ethersToBn(issuanceFee, targetDecimals);
+    return chainApi.getIssuanceFee(pool);
   });
 
   const { data: liquidityCallData } = useSWR(
@@ -116,8 +110,7 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
       `Authorize Sense to spend LP Shares of pool z${pool.target.name} - ${pool.target.name}.`,
       `Unable to authorize Sense to spend LP Shares of z${pool.target.name} - ${pool.target.name}.`,
       {
-        // TODO: Check this revalidation!
-        mined: () => mutate(`${pool.address}/allowance/${userAccount?.address}`),
+        mined: () => mutateAllowance(),
         error: (error) => log.error(`Error on the approve tx: ${JSON.stringify(error)}`),
         finally: toggleIsPending,
       }
@@ -349,7 +342,7 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
       </Heading>
 
       <Grid columns={2} sx={{ pt: 3, columnGap: 7, rowGap: 3 }}>
-        <PoolStat title="TVL" value={`$${pool.tvl ? bigNumberKFormat(pool.tvl) : <Skeleton />}`} />
+        <PoolStat title="TVL" value={pool.tvl ? `$${bigNumberKFormat(pool.tvl)}` : <Skeleton />} />
         <PoolStat
           title={
             <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Zeros mature, after which Space LPs can exit their liquidity position with principal protection.">
@@ -386,7 +379,7 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
           }
           value="5%"
         />
-        <PoolStat title="Issuance Fee" value={`${issuanceFeeRate}%`} />
+        <PoolStat title="Issuance Fee" value={issuanceFeeRate ? `${issuanceFeeRate}%` : <Skeleton />} />
       </Grid>
 
       <Flex sx={{ mt: 7, justifyContent: "flex-end" }}>

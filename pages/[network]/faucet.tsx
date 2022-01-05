@@ -1,0 +1,96 @@
+import { ReactNode, useReducer } from "react";
+import { toast } from "react-hot-toast";
+import { Text, Heading, Flex, Spinner } from "theme-ui";
+import { useRouter } from "next/router";
+
+import useAccountsStore from "@/stores/accounts";
+import { formatNetworkName } from "@/lib/network";
+import { SupportedNetworks } from "@/lib/constants";
+import Button from "@/components/Button";
+import PrimaryLayout from "@/components/Layouts/Primary";
+import Custom404 from "@/pages/404";
+
+const FAUCET_NETWORKS = ["eth-localhost", "eth-goerli", "eth-kovan"];
+
+export default function Faucet(): ReactNode {
+  const router = useRouter();
+  const { currentAccount } = useAccountsStore();
+  const [isLoading, toggleIsLoading] = useReducer((prev) => !prev, false);
+  const { network } = router.query;
+
+  async function handleMint() {
+    toggleIsLoading();
+    try {
+      const res = await fetch(`/api/v0.1/faucet/${network}`, {
+        method: "post",
+        body: currentAccount?.address,
+      });
+      if (res.status === 200) {
+        toast.success("Successfully minted targets!");
+      } else {
+        console.log(res);
+        const body = await res.json();
+        toast.error(`Failed to mint targets: ${body.message}`);
+      }
+    } catch (e) {
+      toast.error(`Failed to mint targets: ${e}`);
+    }
+
+    toggleIsLoading();
+  }
+
+  if (!router.isReady) {
+    return (
+      <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100vh" }}>
+        <Spinner
+          size={80}
+          sx={{
+            alignSelf: "center",
+            mr: 2,
+          }}
+        />
+      </Flex>
+    );
+  }
+
+  return typeof network === "string" && FAUCET_NETWORKS.includes(network) ? (
+    <PrimaryLayout>
+      <Flex
+        sx={{
+          maxWidth: "100rem",
+          width: "100%",
+          mx: "auto",
+          mt: 3,
+          alignItems: "center",
+          flexDirection: "column",
+        }}
+      >
+        <Heading>{formatNetworkName(network as SupportedNetworks)} Faucet</Heading>
+
+        <Text sx={{ textAlign: "center", color: "mediumGray" }}>
+          Fund your wallet with cDAI, cETH, cUSDT, cUSDC, f6-DAI, and f8-DAI for testing.
+          <br />
+          <br />
+          You can claim from the faucet once every 24 hours.
+        </Text>
+
+        <Button
+          variant="primaryLarge"
+          sx={{ maxWidth: "40rem", mt: 4 }}
+          disabled={isLoading}
+          loading={isLoading}
+          onClick={handleMint}
+        >
+          Mint
+        </Button>
+        {isLoading && (
+          <Text sx={{ pt: 5, textAlign: "center", color: "mediumGray" }}>
+            It will show up in your wallet soon, feel free to leave the page.
+          </Text>
+        )}
+      </Flex>
+    </PrimaryLayout>
+  ) : (
+    <Custom404 />
+  );
+}

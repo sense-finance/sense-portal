@@ -268,6 +268,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         adapter: adapter.address,
         maturity: selectedSeries.maturity.unix(),
         amount: bnToEthers(targetAmount, targetDecimals).toString(),
+        minAccepted: MIN_ACCEPTED,
       })
     );
 
@@ -276,7 +277,8 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         peripheryContract.swapTargetForClaims(
           adapter.address,
           selectedSeries.maturity.unix(),
-          bnToEthers(targetAmount, targetDecimals)
+          bnToEthers(targetAmount, targetDecimals),
+          MIN_ACCEPTED
         ),
       <NotificationMsg message={`Swap ${targetAmount} ${target} for claims.`} />,
       `Sense was unable to swap ${targetAmount} ${target} for claims.`,

@@ -179,7 +179,7 @@ export function range(start: number, end?: number, step = 1): number[] {
 
 export function getTickerMetadata(ticker: string): TickerMetadata | undefined {
   for (const meta of tickerMeta) {
-    const { exp, ...rest } = meta;
+    const { exp } = meta;
     if (exp.test(ticker)) {
       return meta;
     }

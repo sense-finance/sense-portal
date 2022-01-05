@@ -81,7 +81,7 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
     userAccount
   );
   const { balance: claimBalance, decimals: claimDecimals } = useBalance(pool.series.claim, userAccount);
-  const { allowance } = useAllowance(selectedToken.address, userAccount);
+  const { allowance, mutate: mutateAllowance } = useAllowance(selectedToken.address, userAccount);
 
   const { balance: lpShareBalance, decimals: lpShareDecimals } = useBalance(pool.address, userAccount);
   const { totalSupply: lpShareTotalSupply } = useTotalSupply(pool.address);
@@ -125,8 +125,7 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
       `Authorize Sense to spend ${selectedToken.name}.`,
       `Unable to authorize Sense to spend ${selectedToken.name}.`,
       {
-        // TODO: Check this revalidation!
-        mined: () => mutate(`${selectedToken.name}/allowance/${userAccount?.address}`),
+        mined: () => mutateAllowance(),
         error: (error) => log.error(`Error on the approve tx: ${JSON.stringify(error)}`),
         finally: toggleIsPending,
       }
@@ -398,7 +397,7 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
       </Heading>
 
       <Grid columns={2} sx={{ pt: 3, columnGap: 7, rowGap: 3 }}>
-        <PoolStat title="TVL" value={`$${pool.tvl ? bigNumberKFormat(pool.tvl) : <Skeleton />}`} />
+        <PoolStat title="TVL" value={pool.tvl ? `$${bigNumberKFormat(pool.tvl)}` : <Skeleton />} />
         <PoolStat
           title={
             <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Zeros mature, after which Space LPs can exit their liquidity position with principal protection.">
@@ -435,7 +434,7 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
           }
           value="5%"
         />
-        <PoolStat title="Issuance Fee" value={`${issuanceFeeRate}%`} />
+        <PoolStat title="Issuance Fee" value={issuanceFeeRate ? `${issuanceFeeRate}%` : <Skeleton />} />
       </Grid>
 
       <Flex sx={{ mt: 7, justifyContent: "flex-end" }}>

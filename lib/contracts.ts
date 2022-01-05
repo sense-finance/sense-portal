@@ -78,7 +78,7 @@ export async function findAddress(name: string, network: SupportedNetworks): Pro
     address = mainnetCache["shared"][name];
   }
 
-  invariant(address !== undefined, `Failed to find address for ${name} on network ${network}`);
+  if (address === undefined) throw new Error(`Failed to find address for ${name} on network ${network}`);
   return address;
 }
 
@@ -127,7 +127,7 @@ export async function getAdapter(symbol: string): Promise<ethers.Contract> {
     getVersion(network),
     getContract("MockFactory"),
   ]);
-  const eventFilter = factoryContract.filters.AdapterDeployed(null, tokenAddress);
+  const eventFilter = factoryContract.filters.AdapterAdded(null, tokenAddress);
   const addresses = await factoryContract.queryFilter(eventFilter);
   const decodedAddresses = addresses.map((a) => a.decode?.(a.data, a.topics));
   const adapterAbi = await findAbi("BaseAdapter", version);
