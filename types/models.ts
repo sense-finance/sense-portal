@@ -79,6 +79,7 @@ export interface LPShare extends FixedTermToken {
 }
 
 export type Position = Zero | Claim | LPShare;
+export type Kind = Position["kind"];
 
 export interface Pool {
   id: string;
