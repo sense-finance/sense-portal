@@ -14,19 +14,12 @@ const MINIMAL_TOKEN_ABI = ["function mint(address,uint256) external"];
 // a cache of account addresses -> the next time this account can use the faucet again
 const accountCache = {};
 
-function getMnemonic(network: SupportedNetworks) {
-  switch (network) {
-    case "eth-localhost":
-      return process.env.MNEMONIC;
-    default:
-      return null;
-  }
-}
-
 function getSupportedTargets(network: SupportedNetworks) {
   switch (network) {
     case "eth-localhost":
-      return ["cDAI", "cUSDT", "cETH", "f8-DAI", "f6-DAI"];
+    case "eth-kovan":
+    case "eth-goerli":
+      return ["cDAI", "cUSDT", "cUSDC", "cETH", "f8-DAI", "f6-DAI"];
     default:
       throw new Error("Trying to get supported targets from unsupported network");
   }
@@ -44,6 +37,8 @@ export default withApiHandler(
 
     switch (network) {
       case "eth-localhost":
+      case "eth-goerli":
+      case "eth-kovan":
         try {
           await mintTargets(network as SupportedNetworks, account);
           res.status(200).send("OK");
@@ -64,7 +59,7 @@ async function mintTargets(network: SupportedNetworks, account: string): Promise
     throw new Error(`Too soon: try again on ${dayjs.unix(nextTimestamp).format("DD MMM YYYY, HH:mm")}`);
   }
 
-  const mnemonic = getMnemonic(network);
+  const mnemonic = process.env.MNEMONIC;
   if (!mnemonic) throw new Error(`Missing mnemonic for network ${network}`);
   const wallet = ethers.Wallet.fromMnemonic(mnemonic).connect(getProvider(network));
   const targets = getSupportedTargets(network);

@@ -14,7 +14,6 @@ import "@reach/tabs/styles.css";
 
 import "../public/fonts/fonts.css";
 import theme from "../lib/theme";
-import ConnectWallet from "@/components/ConnectWallet";
 import NotificationsManager from "@/components/NotificationsManager";
 
 if (typeof window !== "undefined") {
@@ -68,18 +67,16 @@ export default function App({ Component, pageProps }: AppProps): JSX.Element {
           }}
         />
         <Web3ReactProvider getLibrary={(provider) => new Web3Provider(provider)}>
-          <ConnectWallet>
-            <NotificationsManager />
-            <Flex
-              sx={{
-                flexDirection: "column",
-                variant: "layout.root",
-                // px: [3, 4],
-              }}
-            >
-              <Component {...pageProps} />
-            </Flex>
-          </ConnectWallet>
+          <NotificationsManager />
+          <Flex
+            sx={{
+              flexDirection: "column",
+              variant: "layout.root",
+              // px: [3, 4],
+            }}
+          >
+            <Component {...pageProps} />
+          </Flex>
         </Web3ReactProvider>
       </ThemeProvider>
     </div>

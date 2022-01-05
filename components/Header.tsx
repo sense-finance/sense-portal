@@ -131,6 +131,9 @@ export default function Header(props: HeaderProps): JSX.Element {
                 <Link href={`/${network}/portfolio`}>
                   <Text sx={getTabStyles(router.pathname, "portfolio")}>Portfolio</Text>
                 </Link>
+                <Link href={`/${network}/faucet`}>
+                  <Text sx={getTabStyles(router.pathname, "faucet")}>Faucet</Text>
+                </Link>
               </Flex>
             )}
           </Flex>
@@ -194,6 +197,9 @@ const MobileMenu = ({ hide, router }) => {
         </Link>
         <Link href={{ pathname: `/${network}/portfolio` }}>
           <NavLink>Portfolio</NavLink>
+        </Link>
+        <Link href={{ pathname: `/${network}/faucet` }}>
+          <NavLink>Faucet</NavLink>
         </Link>
         <Divider sx={{ width: "100%" }} />
         <NavLink
