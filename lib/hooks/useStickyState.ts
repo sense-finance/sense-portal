@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 export default function useStickyState<T>(defaultValue: T, key: string): [T, (_: T) => void] {
   const [value, setValue] = useState(() => {
-    if (typeof window === "undefined") return defaultValue;
+    if (typeof window === "undefined") return null;
     const stickyValue = window.localStorage.getItem(key);
     return stickyValue !== null ? JSON.parse(stickyValue) : defaultValue;
   });
