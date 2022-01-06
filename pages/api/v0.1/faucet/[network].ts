@@ -11,9 +11,6 @@ import { dayjs } from "@/lib/dayjs";
 const MINT_AMOUNT = ethers.utils.parseEther("5");
 const redis = new Redis(process.env.REDIS_URL, { maxRetriesPerRequest: 5 });
 
-// a cache of account addresses -> the next time this account can use the faucet again
-const accountCache = {};
-
 function getSupportedTargets(network: SupportedNetworks) {
   switch (network) {
     case "eth-localhost":
@@ -73,7 +70,7 @@ async function mintTargets(network: SupportedNetworks, account: string): Promise
 
   const targets = getSupportedTargets(network);
   const targetAddresses = await Promise.all(targets.map((target) => findAddress(target, network)));
-  const amounts = targetAddresses.map((_) => MINT_AMOUNT);
+  const amounts = targetAddresses.map(() => MINT_AMOUNT);
   await multiMint.mint(targetAddresses, amounts, account);
 
   await redis.set(cacheKey, dayjs().add(24, "hour").unix().toString());
