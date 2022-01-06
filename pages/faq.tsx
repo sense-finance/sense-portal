@@ -40,7 +40,7 @@ const qas = [
   },
   {
     question: "Is Sense Protocol live on mainnet?",
-    answer: <p>No. It will launch in Q4 of this year.</p>,
+    answer: <p>No. It will launch in Q1 of this year.</p>,
   },
   {
     question: "What are yield-bearing assets?",
@@ -49,6 +49,14 @@ const qas = [
         Yield-bearing assets are tokens that represent a share of a yield-generating activity, such as
         lending, staking, and protocol dividends. Each carries a unique, floating cash flow realized in
         real-time, commonly measured as an annual percentage yield (APY).
+        <a
+          target="_blank"
+          href="https://medium.com/sensefinance/yield-in-the-defi-economy-3a83eb24ecba"
+          rel="noreferrer"
+          sx={{ variant: "links.primary" }}
+        >
+          Check out our blog post on this!
+        </a>{" "}
       </p>
     ),
   },
