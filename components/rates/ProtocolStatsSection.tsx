@@ -46,7 +46,7 @@ export function Stat({ title, children }: React.PropsWithChildren<StatProps>): J
       >
         {title}
       </Box>
-      <p sx={{ fontSize: 1, mt: 2, mb: 0, width: "100%" }}>{children}</p>
+      <p sx={{ fontSize: 1, mt: 2, mb: 0, width: "100%", whiteSpace: "nowrap" }}>{children}</p>
     </Box>
   );
 }
