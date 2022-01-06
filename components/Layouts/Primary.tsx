@@ -124,7 +124,7 @@ export default function PrimaryLayout({
                     width: "100%",
                     p: 5,
                     py: 6,
-                    mx: 9,
+                    mx: [2, 5, 5, 9],
                     mt: 5,
                   }}
                 >
