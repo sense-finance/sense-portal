@@ -394,7 +394,7 @@ export default function Asset(): JSX.Element | null {
           </Flex>
         )}
         {metadata ? (
-          <Heading sx={{ mt: metadata ? [8, 8, 8, 9] : 5 }}>About {latestRate.protocol}</Heading>
+          <Heading sx={{ mt: metadata ? [6, 6, 6, 7] : 5 }}>About {latestRate.protocol}</Heading>
         ) : null}
 
         {metadata ? (
