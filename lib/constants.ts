@@ -63,3 +63,5 @@ export const ONE_DAY_SECONDS = 24 * 60 * 60;
 export const ONE_DAY_MS = ONE_DAY_SECONDS * 1000;
 export const ONE_YEAR_SECONDS = (365 * ONE_DAY_MS) / 1000;
 export const TICKER_REFRESH_RATE_MS = 5000;
+
+export const BETA_BANNER_KEY = "BETA_BANNER_v0.4.1";
