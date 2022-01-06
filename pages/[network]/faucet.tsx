@@ -1,4 +1,4 @@
-import { ReactNode, useReducer } from "react";
+import { useReducer } from "react";
 import { toast } from "react-hot-toast";
 import { Text, Heading, Flex, Spinner } from "theme-ui";
 import { useRouter } from "next/router";
@@ -12,7 +12,7 @@ import Custom404 from "@/pages/404";
 
 const FAUCET_NETWORKS = ["eth-localhost", "eth-goerli", "eth-kovan"];
 
-export default function Faucet(): ReactNode {
+export default function Faucet(): JSX.Element {
   const router = useRouter();
   const { currentAccount } = useAccountsStore();
   const [isLoading, toggleIsLoading] = useReducer((prev) => !prev, false);
