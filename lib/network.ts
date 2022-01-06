@@ -116,9 +116,11 @@ function determineNetwork(): SupportedNetworks {
       return SupportedNetworks.ETH_MAINNET;
     } else if (window.location.pathname.includes("eth-kovan")) {
       return SupportedNetworks.ETH_KOVAN;
-    } else if (window.location.pathname.includes("eth-goerli")) {
-      return SupportedNetworks.ETH_GOERLI;
-    } else if (window.location.pathname.includes("eth-localhost")) {
+    }
+    // else if (window.location.pathname.includes("eth-goerli")) {
+    //   return SupportedNetworks.ETH_GOERLI;
+    // }
+    else if (window.location.pathname.includes("eth-localhost")) {
       return SupportedNetworks.ETH_LOCALHOST;
     } else if (window.location.pathname.includes("eth-obsidian")) {
       return SupportedNetworks.ETH_OBSIDIAN;

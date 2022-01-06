@@ -15,7 +15,6 @@ function getSupportedTargets(network: SupportedNetworks) {
   switch (network) {
     case "eth-localhost":
     case "eth-kovan":
-    case "eth-goerli":
       return ["cDAI", "cUSDT", "cUSDC", "cETH", "f8-DAI", "f6-DAI"];
     default:
       throw new Error("Trying to get supported targets from unsupported network");
@@ -34,7 +33,6 @@ export default withApiHandler(
 
     switch (network) {
       case "eth-localhost":
-      case "eth-goerli":
       case "eth-kovan":
         try {
           await mintTargets(network as SupportedNetworks, account);
