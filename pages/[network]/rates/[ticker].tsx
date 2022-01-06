@@ -249,87 +249,101 @@ export default function Asset(): JSX.Element | null {
 
             <Flex
               sx={{
-                variant: "tab.group",
-                flexDirection: "row",
-                justifyContent: "space-between",
-                alignItems: ["flex-start", "center"],
-                mt: 7,
-              }}
-            >
-              {bpi > 2 ? (
-                <Flex sx={{ fontSize: 2, fontWeight: "normal" }}>
-                  <Text
-                    sx={{
-                      textDecoration: "underline",
-                      cursor: "pointer",
-                      textDecorationStyle: "dotted",
-                      "&:hover": { textDecoration: "none" },
-                    }}
-                    onClick={() => exportRates("CSV")}
-                  >
-                    CSV
-                  </Text>
-                  {","}&nbsp;
-                  <Text
-                    sx={{
-                      textDecoration: "underline",
-                      cursor: "pointer",
-                      textDecorationStyle: "dotted",
-                      "&:hover": { textDecoration: "none" },
-                    }}
-                    onClick={() => exportRates("JSON")}
-                  >
-                    JSON
-                  </Text>
-                </Flex>
-              ) : null}
-
-              <Flex>
-                {timeframes.map((_timeframe) => (
-                  <TabHeader
-                    key={_timeframe.text}
-                    selected={_timeframe.text === timeframe}
-                    onClick={() => setTimeframe(_timeframe.text)}
-                    sx={{
-                      "&:last-of-type": {
-                        pr: 0,
-                      },
-                    }}
-                  >
-                    {_timeframe.text.toUpperCase()}
-                  </TabHeader>
-                ))}
-              </Flex>
-            </Flex>
-            <Box
-              sx={{
+                flex: "1 1 100%",
+                flexDirection: ["column", "column", "column", "row"],
                 position: "relative",
-                flex: "1 1 auto",
-                height: "50rem",
                 mx: (theme) => (theme.space ? [`-${theme.space[3]}`, 0] : "0.0rem"),
+                mt: 3,
                 mb: 3,
               }}
             >
-              <TVChartContainer
-                subNotifier={chartSubRef}
-                symbol={ticker as string}
-                timeframe={timeframe}
-                underlying={latestRate?.underlying}
-                noMktCap={!latestRate?.mktCap}
-              />
-              {positions && positions.length > 0 && (
+              <Box sx={{ width: "100%", height: "50rem" }}>
+                <Flex
+                  sx={{
+                    variant: "tab.group",
+                    flexDirection: "row",
+                    justifyContent: "space-between",
+                    alignItems: ["flex-start", "center"],
+                  }}
+                >
+                  {bpi > 2 ? (
+                    <Flex sx={{ fontSize: 2, fontWeight: "normal" }}>
+                      <Text
+                        sx={{
+                          textDecoration: "underline",
+                          cursor: "pointer",
+                          textDecorationStyle: "dotted",
+                          "&:hover": { textDecoration: "none" },
+                        }}
+                        onClick={() => exportRates("CSV")}
+                      >
+                        CSV
+                      </Text>
+                      {","}&nbsp;
+                      <Text
+                        sx={{
+                          textDecoration: "underline",
+                          cursor: "pointer",
+                          textDecorationStyle: "dotted",
+                          "&:hover": { textDecoration: "none" },
+                        }}
+                        onClick={() => exportRates("JSON")}
+                      >
+                        JSON
+                      </Text>
+                    </Flex>
+                  ) : null}
+
+                  <Flex>
+                    {timeframes.map((_timeframe) => (
+                      <TabHeader
+                        key={_timeframe.text}
+                        selected={_timeframe.text === timeframe}
+                        onClick={() => setTimeframe(_timeframe.text)}
+                        sx={{
+                          "&:last-of-type": {
+                            pr: 0,
+                          },
+                        }}
+                      >
+                        {_timeframe.text.toUpperCase()}
+                      </TabHeader>
+                    ))}
+                  </Flex>
+                </Flex>
+                <TVChartContainer
+                  subNotifier={chartSubRef}
+                  symbol={ticker as string}
+                  timeframe={timeframe}
+                  underlying={latestRate?.underlying}
+                  noMktCap={!latestRate?.mktCap}
+                />
+              </Box>
+              {isSupported && (
+                <TradeForm
+                  target={ticker}
+                  type={tradeType}
+                  maturity={maturity}
+                  sx={{
+                    maxWidth: ["unset", "unset", "unset", "40rem"],
+                    ml: [0, 0, 0, "8rem"],
+                    mt: [6, 6, 6, 0],
+                  }}
+                />
+              )}
+              {positions && positions.length > 0 && bpi > 2 && (
                 <Flex
                   py={3}
                   pl={3}
                   pr={4}
                   sx={{
+                    position: "absolute",
                     backgroundColor: "white",
                     boxShadow: "lightPrimary",
                     borderRadius: "medium",
-                    position: "absolute",
                     color: "primary",
-                    bottom: "-7.7rem",
-                    right: 0,
+                    bottom: 0,
+                    right: "40%",
                   }}
                 >
                   <Link passHref href={`/${getNetwork()}/rates/${ticker}#positions`}>
@@ -348,17 +362,8 @@ export default function Asset(): JSX.Element | null {
                   </Link>
                 </Flex>
               )}
-            </Box>
+            </Flex>
           </Box>
-
-          {isSupported && (
-            <TradeForm
-              target={ticker}
-              type={tradeType}
-              maturity={maturity}
-              sx={{ maxWidth: ["unset", "unset", "unset", "40rem"], ml: [0, 0, 0, "8rem"], mt: [6, 6, 6, 0] }}
-            />
-          )}
         </Flex>
 
         {isSupported && (
