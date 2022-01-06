@@ -20,7 +20,7 @@ interface PositionCardLayoutProps {
   title: string;
   maturity: dayjs.Dayjs;
   target: string;
-  assetType: "zero" | "claim";
+  assetType?: "zero" | "claim";
 }
 
 interface PositionCardProps {
@@ -367,7 +367,7 @@ export function PoolPositionCard({
   return (
     <PositionCardLayout
       target={position.target}
-      assetType="claim"
+      assetType="zero"
       title={`${position.target} Space LP Shares`}
       maturity={position.maturity}
       {...props}

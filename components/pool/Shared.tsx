@@ -64,6 +64,7 @@ export function SpaceName({ target }: { target: string }): JSX.Element {
       <TokenIcon
         token={getTargetUnderlying(target) ?? target}
         protocol={getTickerMetadata(target)?.icon}
+        assetType="zero"
         scale={3}
         sx={{ mr: 3, mt: -1 }}
       />
