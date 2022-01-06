@@ -369,7 +369,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                 position: "relative",
               }}
             >
-              Take directional long/short bets on the future yields of Sense-supported assets
+              Take long/short bets on the future yields of Sense-supported assets
             </Heading>
           </Box>
           <Box>
