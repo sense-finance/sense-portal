@@ -8,7 +8,6 @@ import { SupportedNetworks } from "@/lib/constants";
 import { dayjs } from "@/lib/dayjs";
 
 const MINT_AMOUNT = ethers.utils.parseEther("5");
-const GAS_LIMIT = 250000;
 
 // a cache of account addresses -> the next time this account can use the faucet again
 const accountCache = {};
