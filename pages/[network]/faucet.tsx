@@ -10,7 +10,7 @@ import Button from "@/components/Button";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Custom404 from "@/pages/404";
 
-const FAUCET_NETWORKS = ["eth-localhost", "eth-kovan"];
+const FAUCET_NETWORKS = ["eth-localhost", "eth-kovan", "eth-goerli"];
 
 export default function Faucet(): JSX.Element {
   const router = useRouter();
