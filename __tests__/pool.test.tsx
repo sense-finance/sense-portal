@@ -30,7 +30,7 @@ jest.mock("@/lib/api", () => {
           issuedClaimsAmount: mockBN(0),
           lpShareAmount: mockBN(0),
         }),
-      getRemoveLiquidityResult: () =>
+      previewRemoveLiquidity: () =>
         Promise.resolve({
           targetAmount: mockBN(0),
           underlyingAmount: mockBN(0),

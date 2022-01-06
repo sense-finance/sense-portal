@@ -174,14 +174,14 @@ type RemoveLiquidityResult = {
   targetAmount: BigNumber | undefined;
 };
 
-export async function getRemoveLiquidityResult({
+export async function previewRemoveLiquidity({
   pool,
   lpShare,
   targetDecimals,
   underlyingDecimals,
   liquidityToTarget,
 }: RemoveLiquidityParams): Promise<RemoveLiquidityResult> {
-  const peripheryContract = await getContract("Periphery");
+  const peripheryContract = await getContract("Periphery", true);
   const removeLiquidity = liquidityToTarget
     ? peripheryContract.callStatic.removeLiquidityToTarget
     : peripheryContract.callStatic.removeLiquidityToUnderlying;
