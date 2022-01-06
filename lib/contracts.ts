@@ -30,7 +30,7 @@ async function _findAbi(name: string, version: string): Promise<any> {
   }
 }
 
-async function findAbi(name: string, version: string): Promise<ethers.ContractInterface> {
+export async function findAbi(name: string, version: string): Promise<ethers.ContractInterface> {
   if (abiCache[version] && abiCache[version][name]) {
     return abiCache[version][name];
   }

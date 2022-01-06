@@ -2,14 +2,13 @@ import { NextApiRequest, NextApiResponse } from "next";
 import withApiHandler from "@/lib/api/withApiHandler";
 import { ethers } from "ethers";
 
-import { findAddress } from "@/lib/contracts";
-import { getProvider } from "@/lib/network";
+import { findAddress, findAbi } from "@/lib/contracts";
+import { getProvider, getVersion } from "@/lib/network";
 import { SupportedNetworks } from "@/lib/constants";
 import { dayjs } from "@/lib/dayjs";
 
 const MINT_AMOUNT = ethers.utils.parseEther("5");
 const GAS_LIMIT = 250000;
-const MINIMAL_TOKEN_ABI = ["function mint(address,uint256) external"];
 
 // a cache of account addresses -> the next time this account can use the faucet again
 const accountCache = {};
@@ -61,17 +60,18 @@ async function mintTargets(network: SupportedNetworks, account: string): Promise
 
   const mnemonic = process.env.MNEMONIC;
   if (!mnemonic) throw new Error(`Missing mnemonic for network ${network}`);
+  const version = await getVersion(network);
   const wallet = ethers.Wallet.fromMnemonic(mnemonic).connect(getProvider(network));
+  const [mmAddr, mmAbi] = await Promise.all([
+    findAddress("MultiMint", network),
+    findAbi("MultiMint", version),
+  ]);
+  const multiMint = new ethers.Contract(mmAddr, mmAbi, wallet);
+
   const targets = getSupportedTargets(network);
   const targetAddresses = await Promise.all(targets.map((target) => findAddress(target, network)));
-
-  for (const addr of targetAddresses) {
-    if (!addr) throw new Error("Could not find address for target token");
-    const contract = new ethers.Contract(addr, MINIMAL_TOKEN_ABI, wallet);
-    await contract
-      .mint(ethers.utils.getAddress(account), MINT_AMOUNT, { gasLimit: GAS_LIMIT })
-      .then((tx) => tx.wait());
-  }
+  const amounts = targetAddresses.map((_) => MINT_AMOUNT);
+  await multiMint.mint(targetAddresses, amounts, account);
 
   accountCache[account] = dayjs().add(24, "hour").unix();
 }
