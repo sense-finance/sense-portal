@@ -95,7 +95,7 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
       ? null
       : `${pool.address}/add-liquidity/${selectedTokenAmountStr}/${sellClaims}`,
     () =>
-      chainApi.getAddLiquidityResult({
+      chainApi.previewAddLiquidity({
         pool,
         token: {
           idx: selectedTokenIdx,

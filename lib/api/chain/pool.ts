@@ -91,22 +91,22 @@ type AddLiquidityParams = {
   mode: number;
 };
 
-type AddLiquidityResult = {
+type PreviewAddLiquidityResult = {
   underlyingAmount: BigNumber | undefined;
   targetAmount: BigNumber | undefined;
   issuedClaimsAmount: BigNumber;
   lpShareAmount: BigNumber;
 };
 
-export async function getAddLiquidityResult({
+export async function previewAddLiquidity({
   pool,
   token,
   mode,
   claimDecimals,
   lpShareDecimals,
-}: AddLiquidityParams): Promise<AddLiquidityResult> {
+}: AddLiquidityParams): Promise<PreviewAddLiquidityResult> {
   const [peripheryContract, adapterContract] = await Promise.all([
-    getContract("Periphery"),
+    getContract("Periphery", true),
     getContractByAddressAndAbi(pool.series.adapter, "BaseAdapter"),
   ]);
 
