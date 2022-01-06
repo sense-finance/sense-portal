@@ -187,7 +187,7 @@ export default function Fixed(): JSX.Element {
                 position: "relative",
               }}
             >
-              Buy and hold Zeros until maturity to earn a fixed APY on an underlying asset.
+              Buy and hold Zeros until maturity to earn a fixed APY on an underlying asset
             </Heading>
           </Box>
           <table {...table.getTableProps()} sx={{ width: "100%", borderSpacing: 0 }}>

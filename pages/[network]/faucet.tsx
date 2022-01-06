@@ -69,7 +69,6 @@ export default function Faucet(): ReactNode {
         <Text sx={{ textAlign: "center", color: "mediumGray" }}>
           Fund your wallet with cDAI, cETH, cUSDT, cUSDC, f6-DAI, and f8-DAI for testing.
           <br />
-          <br />
           You can claim from the faucet once every 24 hours.
         </Text>
 
