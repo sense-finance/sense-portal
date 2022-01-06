@@ -101,7 +101,7 @@ function PositionCardLayout({
       )}
       <Flex
         sx={{
-          flex: 1,
+          flex: "0 1 0%",
           flexDirection: "column",
           py: 4,
           px: 3,
@@ -412,7 +412,6 @@ export function PoolPositionCard({
 
       <Box sx={cardSectionStyle}>
         <HighlightData
-          sx={{ mt: 4 }}
           title={
             <WithTooltip
               content={`The instantaneous valuation of your ${position.target} Space LP liquidity share.`}

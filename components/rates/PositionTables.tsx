@@ -2,7 +2,7 @@
 import { useMemo } from "react";
 import Skeleton from "react-loading-skeleton";
 import { useTable, useSortBy } from "react-table";
-import { Text } from "theme-ui";
+import { Box, Text } from "theme-ui";
 
 import WithTooltip from "@/components/WithTooltip";
 import Icon from "@/components/Icon";
@@ -284,7 +284,7 @@ const lpShareColumns = [
   },
   {
     Header: () => (
-      <WithTooltip side="top" content={`Your relative liquidity contribution to the Space Pool`}>
+      <WithTooltip side="top" content={`Your relative liquidity contribution to the Space Pool.`}>
         Share
       </WithTooltip>
     ),
@@ -356,7 +356,7 @@ function getActionElement(position: Position) {
 const actionColumn = {
   Header: () => <div sx={{ textAlign: "center", cursor: "default" }}>Actions</div>,
   id: "actions",
-  Cell: ({ row }) => getActionElement(row.original),
+  Cell: ({ row }) => <Box mt={-5}>{getActionElement(row.original)}</Box>,
 };
 
 function getColumns(kind: Kind): any[] {

@@ -39,7 +39,7 @@ function PositionCards({ positions }: PositionCardsProps): JSX.Element {
               case "zero":
                 return <ZeroCard zero={p} {...props} hideBuy />;
               case "lpshare":
-                return <PoolPositionCard position={p} key={p.address} sx={{ flex: "0 0 auto" }} />;
+                return <PoolPositionCard position={p} key={p.address} />;
             }
           })}
         </Flex>
