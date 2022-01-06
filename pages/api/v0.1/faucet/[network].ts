@@ -1,13 +1,15 @@
 import { NextApiRequest, NextApiResponse } from "next";
 import withApiHandler from "@/lib/api/withApiHandler";
 import { ethers } from "ethers";
+import Redis from "ioredis";
 
 import { findAddress, findAbi } from "@/lib/contracts";
 import { getProvider, getVersion } from "@/lib/network";
-import { SupportedNetworks } from "@/lib/constants";
+import { SupportedNetworks, ONE_DAY_SECONDS } from "@/lib/constants";
 import { dayjs } from "@/lib/dayjs";
 
 const MINT_AMOUNT = ethers.utils.parseEther("5");
+const redis = new Redis(process.env.REDIS_URL, { maxRetriesPerRequest: 5 });
 
 // a cache of account addresses -> the next time this account can use the faucet again
 const accountCache = {};
@@ -52,7 +54,9 @@ export default withApiHandler(
 );
 
 async function mintTargets(network: SupportedNetworks, account: string): Promise<void> {
-  const nextTimestamp = accountCache[account];
+  const cacheKey = `faucet.${network}.${account}`;
+  const _ts = await redis.get(cacheKey);
+  const nextTimestamp = _ts !== null && Number.parseInt(_ts);
   if (nextTimestamp && dayjs().unix() < nextTimestamp) {
     throw new Error(`Too soon: try again on ${dayjs.unix(nextTimestamp).format("DD MMM YYYY, HH:mm")}`);
   }
@@ -72,5 +76,6 @@ async function mintTargets(network: SupportedNetworks, account: string): Promise
   const amounts = targetAddresses.map((_) => MINT_AMOUNT);
   await multiMint.mint(targetAddresses, amounts, account);
 
-  accountCache[account] = dayjs().add(24, "hour").unix();
+  await redis.set(cacheKey, dayjs().add(24, "hour").unix().toString());
+  await redis.expire(cacheKey, ONE_DAY_SECONDS);
 }

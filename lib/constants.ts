@@ -58,7 +58,8 @@ export const DEFAULT_TESTCHAIN_VERSION = "v0.2.1";
 
 export const TEN_SECONDS_MS = 10 * 1000;
 export const THIRTY_SECONDS = 3 * TEN_SECONDS_MS;
-export const ONE_MINUTE_MS = 2 * THIRTY_SECONDS;
-export const ONE_DAY_MS = 24 * 60 * ONE_MINUTE_MS;
+export const ONE_MINUTE_MS = 60 * 1000;
+export const ONE_DAY_SECONDS = 24 * 60 * 60;
+export const ONE_DAY_MS = ONE_DAY_SECONDS * 1000;
 export const ONE_YEAR_SECONDS = (365 * ONE_DAY_MS) / 1000;
 export const TICKER_REFRESH_RATE_MS = 5000;
