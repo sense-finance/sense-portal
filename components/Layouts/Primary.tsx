@@ -9,7 +9,7 @@ import Icon from "../Icon";
 import Header from "../Header";
 import { getNetwork } from "../../lib/network";
 import { SupportedNetworks, DEFAULT_NETWORK, BETA_BANNER_KEY } from "../../lib/constants";
-import useStickyState from "../../lib/hooks/useStickyState";
+import useStickyState from "@/lib/hooks/useStickyState";
 
 type Props = {
   home?: boolean;
