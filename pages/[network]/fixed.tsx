@@ -59,7 +59,7 @@ export default function Fixed(): JSX.Element {
   const columns = useMemo(() => {
     const unfiltered = [
       {
-        Header: "Principal Token",
+        Header: "Zeros",
         id: "target",
         accessor: "targetName",
         Cell: ({ value }) =>
@@ -174,6 +174,20 @@ export default function Fixed(): JSX.Element {
               sx={{ fontSize: ["2.8rem", "4.0rem", "4.8rem"], zIndex: 1, position: "relative" }}
             >
               Fixed Rates
+            </Heading>
+            <Heading
+              as="h2"
+              sx={{
+                pt: 2,
+                fontSize: [3, 4],
+                fontFamily: "body",
+                color: "headerGray",
+                fontWeight: "normal",
+                zIndex: 1,
+                position: "relative",
+              }}
+            >
+              Buy and hold Zeros until maturity to earn a fixed APY on an underlying asset.
             </Heading>
           </Box>
           <table {...table.getTableProps()} sx={{ width: "100%", borderSpacing: 0 }}>
