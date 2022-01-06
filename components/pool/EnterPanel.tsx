@@ -7,6 +7,7 @@ import { ListboxInput, ListboxButton, ListboxPopover, ListboxList, ListboxOption
 import useSWR, { mutate } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
+import { dayjs } from "@/lib/dayjs";
 import { ethers } from "ethers";
 
 import InfoBox from "@/components/InfoBox";
@@ -190,7 +191,7 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
 
   const isWalletConnected = !!userAccount;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
-  const [buttonText, buttonHandler, buttonDisabled] = showApprovalButton
+  const [buttonTextBeforeMaturity, buttonHandler, buttonDisabledBeforeMaturity] = showApprovalButton
     ? ["Approve", handleApprove, false]
     : [
         "Add Liquidity",
@@ -199,6 +200,11 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
           !selectedTokenBalance ||
           selectedTokenBalance.isLessThan(selectedTokenAmount),
       ];
+
+  const now = dayjs();
+  const isMatured = now.unix() >= pool.series.maturity.unix();
+  const buttonText = isMatured ? "Series Past Maturity" : buttonTextBeforeMaturity;
+  const buttonDisabled = isMatured || buttonDisabledBeforeMaturity;
 
   return (
     <TabPanel sx={{ pt: 5 }}>
