@@ -268,27 +268,11 @@ export default function Asset(): JSX.Element | null {
                 >
                   {bpi > 2 ? (
                     <Flex sx={{ fontSize: 2, fontWeight: "normal" }}>
-                      <Text
-                        sx={{
-                          textDecoration: "underline",
-                          cursor: "pointer",
-                          textDecorationStyle: "dotted",
-                          "&:hover": { textDecoration: "none" },
-                        }}
-                        onClick={() => exportRates("CSV")}
-                      >
+                      <Text sx={{ variant: "links.primary" }} onClick={() => exportRates("CSV")}>
                         CSV
                       </Text>
                       {","}&nbsp;
-                      <Text
-                        sx={{
-                          textDecoration: "underline",
-                          cursor: "pointer",
-                          textDecorationStyle: "dotted",
-                          "&:hover": { textDecoration: "none" },
-                        }}
-                        onClick={() => exportRates("JSON")}
-                      >
+                      <Text sx={{ variant: "links.primary" }} onClick={() => exportRates("JSON")}>
                         JSON
                       </Text>
                     </Flex>
