@@ -7,7 +7,7 @@ import { Flex, Text, Close, Spinner } from "theme-ui";
 import useTransactionsStore, { transactionsSelectors } from "@/stores/transactions";
 import { TxStatus } from "@/types/transaction";
 import { lighten } from "@theme-ui/color";
-import { THIRTY_SECONDS } from "@/lib/constants";
+import { TEN_SECONDS_MS, THIRTY_SECONDS } from "@/lib/constants";
 import globalLog from "@/lib/logger";
 import { motion } from "framer-motion";
 
@@ -151,7 +151,7 @@ export default function NotificationsManager(): JSX.Element {
       position="top-right"
       gutter={5}
       toastOptions={{
-        duration: THIRTY_SECONDS,
+        duration: TEN_SECONDS_MS,
         success: { icon: <SuccessIndicator /> },
         error: { icon: <ErrorIndicator /> },
         loading: { icon: <Spinner size={79} />, duration: Infinity },
