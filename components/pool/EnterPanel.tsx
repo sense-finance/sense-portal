@@ -257,10 +257,6 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
             Space LP shares, and any extra {pool.target.name}/Claims will be returned.
             <br />
             <br />
-            If you’re a relatively large LP, consider not selling Claims in the same transaction, and rather
-            sell Claims in chunks through numerous transactions.
-            <br />
-            <br />
             <span sx={{ display: "inline-flex", alignItems: "center" }}>
               How does it work under the hood?{" "}
               <Tooltip
@@ -293,6 +289,17 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
             </div>
             <Label htmlFor="sell-claims" sx={{ fontSize: 1 }}>
               Sell Claims in the same transaction?
+              <Tooltip
+                side="right"
+                content="If you’re a relatively large LP, consider not selling Claims in the same transaction, and rather sell Claims in chunks through numerous transactions."
+                sx={{
+                  width: 7,
+                  lineHeight: "default",
+                  borderRadius: "medium",
+                }}
+              >
+                <Icon name="info" sx={{ ml: 2, fill: "primary" }} />
+              </Tooltip>
             </Label>
           </Flex>
         </Flex>
