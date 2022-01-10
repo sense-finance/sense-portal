@@ -6,6 +6,7 @@ import { ThemeProvider, Flex } from "theme-ui";
 import { Web3ReactProvider } from "@web3-react/core";
 import { Global } from "@emotion/react";
 import Head from "next/head";
+import { SWRConfig } from "swr";
 
 import "@reach/combobox/styles.css";
 import "@reach/listbox/styles.css";
@@ -67,16 +68,18 @@ export default function App({ Component, pageProps }: AppProps): JSX.Element {
           }}
         />
         <Web3ReactProvider getLibrary={(provider) => new Web3Provider(provider)}>
-          <NotificationsManager />
-          <Flex
-            sx={{
-              flexDirection: "column",
-              variant: "layout.root",
-              // px: [3, 4],
-            }}
-          >
-            <Component {...pageProps} />
-          </Flex>
+          <SWRConfig value={{ fetcher: (url) => fetch(url).then((r) => r.json()) }}>
+            <NotificationsManager />
+            <Flex
+              sx={{
+                flexDirection: "column",
+                variant: "layout.root",
+                // px: [3, 4],
+              }}
+            >
+              <Component {...pageProps} />
+            </Flex>
+          </SWRConfig>
         </Web3ReactProvider>
       </ThemeProvider>
     </div>

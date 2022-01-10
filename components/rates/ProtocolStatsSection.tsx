@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { ReactNode, useMemo } from "react";
-import { Box, Flex, Grid, Heading, Text } from "theme-ui";
+import { Box, Grid, Text } from "theme-ui";
 import Skeleton from "react-loading-skeleton";
 import BigNumber from "bignumber.js";
 import round from "lodash/round";
