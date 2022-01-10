@@ -4,7 +4,7 @@ import { Link, Flex, Heading, Grid, Label, Switch } from "theme-ui";
 import NextLink from "next/link";
 import { TabPanel } from "@reach/tabs";
 import { ListboxInput, ListboxButton, ListboxPopover, ListboxList, ListboxOption } from "@reach/listbox";
-import useSWR, { mutate } from "swr";
+import useSWR, { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
 import { dayjs } from "@/lib/dayjs";
@@ -133,6 +133,7 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
     );
   };
 
+  const { mutate } = useSWRConfig();
   const handleAddingLiquidity = async () => {
     toggleIsPending();
 

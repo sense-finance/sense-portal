@@ -3,7 +3,7 @@ import * as React from "react";
 import Skeleton from "react-loading-skeleton";
 import { Box } from "theme-ui";
 import BigNumber from "bignumber.js";
-import { mutate } from "swr";
+import { useSWRConfig } from "swr";
 
 import { Zero } from "@/types/models";
 import Input from "@/components/Input";
@@ -77,6 +77,7 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
     );
   };
 
+  const { mutate } = useSWRConfig();
   const handleSell = async () => {
     toggleIsSwapPending();
     const periphery = await getContract("Periphery", true);

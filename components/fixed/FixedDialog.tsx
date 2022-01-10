@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useState, useReducer } from "react";
-import { mutate } from "swr";
+import { useSWRConfig } from "swr";
 import { Flex, Text, Heading, Grid, Close } from "theme-ui";
 import BigNumber from "bignumber.js";
 import { DialogOverlay, DialogContent } from "@reach/dialog";
@@ -97,6 +97,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
     );
   };
 
+  const { mutate } = useSWRConfig();
   const handleBuy = async () => {
     toggleIsPending();
 

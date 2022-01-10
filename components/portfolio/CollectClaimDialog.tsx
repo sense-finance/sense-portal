@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
 import { Box } from "theme-ui";
-import { mutate } from "swr";
+import { useSWRConfig } from "swr";
 
 import { dayjs } from "@/lib/dayjs";
 import useTransactionsStore from "@/stores/transactions";
@@ -23,6 +23,7 @@ export default function CollectClaimDialog({ claim, ...props }: CollectClaimDial
   const { target, address, maturity, underlying } = claim;
   const [isCollectPending, toggleIsCollectPending] = React.useReducer((prevPending) => !prevPending, false);
 
+  const { mutate } = useSWRConfig();
   const userAccount = useAccountsStore((state) => state.currentAccount);
   const track = useTransactionsStore((state) => state.track);
   const handleCollect = async () => {

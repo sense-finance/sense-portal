@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useEffect, useReducer, useState, ReactElement } from "react";
-import useSWR, { mutate } from "swr";
+import useSWR, { useSWRConfig } from "swr";
 import { Box, Flex, Spinner, ThemeUIStyleObject, Text } from "theme-ui";
 import BigNumber from "bignumber.js";
 import * as RadioGroup from "@radix-ui/react-radio-group";
@@ -194,6 +194,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const handleTradeTypeChange = (newType: TradeType) => setTradeType(newType);
   const handleMaxClick = () => setTargetAmount(targetBalance);
 
+  const { mutate } = useSWRConfig();
   const track = useTransactionsStore((state) => state.track);
   const handleApprove = async () => {
     toggleIsApprovalPending();
