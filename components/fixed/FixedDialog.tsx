@@ -125,7 +125,10 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
       `Swap ${amount.toFormat(3)} ${targetName} for zeros.`,
       `Sense was unable to swap ${amount.toFormat(3)} ${targetName} for zeros.`,
       {
-        mined: () => mutate(`${targetName}/series/positions`),
+        mined: () => {
+          mutate("positions");
+          mutate(`${userAccount?.address}/positions/${targetName}`);
+        },
         error: (error) => log.error(`Error on buy zero tx: ${JSON.stringify(error)}`),
         finally: toggleIsPending,
       }

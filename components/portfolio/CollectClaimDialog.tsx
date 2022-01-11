@@ -37,7 +37,10 @@ export default function CollectClaimDialog({ claim, ...props }: CollectClaimDial
       `Collect yield from ${target} Claims.`,
       `Unable to collect yield.`,
       {
-        mined: () => mutate(`${target}/series/positions`),
+        mined: () => {
+          mutate("positions");
+          mutate(`${userAccount?.address}/positions/${target}`);
+        },
         error: (error) =>
           log.error(`Error when trying to collect yield from claims: ${JSON.stringify(error)}`),
         finally: toggleIsCollectPending,
