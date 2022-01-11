@@ -13,8 +13,7 @@ import Icon from "@/components/Icon";
 
 export default function Portfolio(): JSX.Element {
   const account = useAccountsStore((state) => state.currentAccount);
-  const { positions, isPending } = usePositions(account);
-  console.log(isPending);
+  const { positions } = usePositions(account);
 
   return (
     <PrimaryLayout
