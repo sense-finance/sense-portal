@@ -3,7 +3,7 @@ import { useState, useReducer } from "react";
 import { Link, Flex, Heading, Grid, Label, Switch } from "theme-ui";
 import NextLink from "next/link";
 import { TabPanel } from "@reach/tabs";
-import useSWR, { mutate } from "swr";
+import useSWR, { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
 import { ethers } from "ethers";
@@ -117,6 +117,7 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
     );
   };
 
+  const { mutate } = useSWRConfig();
   const handleRemovingLiquidity = async () => {
     toggleIsPending();
 
