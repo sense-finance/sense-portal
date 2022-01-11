@@ -139,8 +139,12 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   // const tolerance = "2.00%";
 
   const userAccount = useAccountsStore((state) => state.currentAccount);
-  const { balance: targetBalance, decimals: targetDecimals } = useBalanceByName(target, userAccount);
-  const { allowance } = useAllowanceByName(target, userAccount);
+  const {
+    balance: targetBalance,
+    decimals: targetDecimals,
+    mutate: mutateTargetBalance,
+  } = useBalanceByName(target, userAccount);
+  const { allowance, mutate: mutateAllowance } = useAllowanceByName(target, userAccount);
 
   const selectedSeries = series && series[selectedSeriesIndex];
   const formattedMaturity = selectedSeries && selectedSeries.maturity.format("MMM Do");
@@ -194,25 +198,27 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const handleTradeTypeChange = (newType: TradeType) => setTradeType(newType);
   const handleMaxClick = () => setTargetAmount(targetBalance);
 
-  const { mutate } = useSWRConfig();
   const track = useTransactionsStore((state) => state.track);
   const handleApprove = async () => {
     toggleIsApprovalPending();
+
     const targetAddress = await findAddress(target, getNetwork());
     const targetContract = await getContractByAddressAndAbi(targetAddress, "Token", true);
     const peripheryContract = await getContract("Periphery", true);
+
     track(
       () => targetContract.approve(peripheryContract.address, ethers.constants.MaxUint256),
       `Authorize Sense to spend ${target}.`,
       `Unable to authorize Sense to spend ${target}.`,
       {
-        mined: () => mutate(`${target}/allowance/${userAccount?.address}`),
+        mined: () => mutateAllowance(),
         error: (error) => log.error(`Error on the approve tx: ${JSON.stringify(error)}`),
         finally: toggleIsApprovalPending,
       }
     );
   };
 
+  const { mutate } = useSWRConfig();
   const handleBuyingZeros = async () => {
     if (!selectedSeries) {
       const errorMsg = "Cannot buy zeros: no selected series";
@@ -245,7 +251,10 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
       <NotificationMsg message={`Swap ${targetAmount} ${target} for zeros.`} />,
       `Sense was unable to swap ${targetAmount} ${target} for zeros.`,
       {
-        mined: () => mutate(`${userAccount?.address}/positions/${target}`),
+        mined: () => {
+          mutate(`${userAccount?.address}/positions/${target}`);
+          mutateTargetBalance();
+        },
         error: (error) => log.error(`Error on buy zero tx: ${JSON.stringify(error)}`),
         finally: toggleIsPurchasePending,
       }
@@ -284,7 +293,10 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
       <NotificationMsg message={`Swap ${targetAmount} ${target} for claims.`} />,
       `Sense was unable to swap ${targetAmount} ${target} for claims.`,
       {
-        mined: () => mutate(`${userAccount?.address}/positions/${target}`),
+        mined: () => {
+          mutate(`${userAccount?.address}/positions/${target}`);
+          mutateTargetBalance();
+        },
         error: (error) => log.error(`Error on buy claim tx: ${JSON.stringify(error)}`),
         finally: toggleIsPurchasePending,
       }
