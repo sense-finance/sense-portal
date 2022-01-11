@@ -23,6 +23,7 @@ export const DEFAULT_NETWORK = SupportedNetworks.ETH_MAINNET;
 export const ETHERSCAN_PREFIXES = {
   [SupportedNetworks.ETH_MAINNET]: "",
   [SupportedNetworks.ETH_KOVAN]: "kovan.",
+  [SupportedNetworks.ETH_GOERLI]: "goerli.",
 };
 
 export enum SupportedResolutions {
