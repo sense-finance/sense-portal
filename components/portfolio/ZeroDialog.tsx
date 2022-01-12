@@ -12,7 +12,7 @@ import EtherscanLink from "@/components/EtherscanLink";
 import { PositionDialog, GeneralPositionDialogProps } from "@/components/portfolio/PositionDialog";
 
 import { getAdapter, getContract } from "@/lib/contracts";
-import { approveAllowance } from "@/lib/api/chain";
+import { approveAllowance, getImpreciseImpliedRate } from "@/lib/api/chain";
 import useBigNumberInput from "@/lib/hooks/useBigNumberInput";
 import useTransactionsStore from "@/stores/transactions";
 import useAccountsStore from "@/stores/accounts";
@@ -53,6 +53,16 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
   });
   const { scale: currentScale } = useScale(series);
   const { scaleAtMaturity } = useIsSeriesSettled(series);
+
+  const { price: targetPerZero } = useZeroPrice({
+    series: series,
+    direction: SwapDirection.ToTarget,
+  });
+
+  const impliedRate =
+    currentScale &&
+    targetPerZero &&
+    getImpreciseImpliedRate(targetPerZero.times(currentScale), new BigNumber(1), series.maturity);
 
   const targetAmount =
     action === "sell" ? price?.times(zeroAmount) : scaleAtMaturity && zeroAmount.dividedBy(scaleAtMaturity);
@@ -143,7 +153,7 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
           price ? price.toFixed(3) : <Skeleton />
         } per ${assetName}. If you choose not to sell ${target} Zeros and hold until ${maturity.format(
           "MMM Do"
-        )}, you'll earn a fixed rate of %.`
+        )}, you'll earn a fixed rate of ${impliedRate?.toFormat(2) ?? <Skeleton width={30} />}%.`
       : undefined;
 
   return (

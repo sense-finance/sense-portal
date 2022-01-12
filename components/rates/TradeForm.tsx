@@ -313,7 +313,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         color: "primary",
       }}
     >
-      {impliedRate === undefined ? <Skeleton width={30} /> : impliedRate.toFormat(2)}%
+      {impliedRate?.toFormat(2) ?? <Skeleton width={30} />}%
     </span>
   );
 
