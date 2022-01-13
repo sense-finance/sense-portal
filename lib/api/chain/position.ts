@@ -381,7 +381,9 @@ async function getZero(
       _redeemEvents.map(async (evt) => {
         if (!evt.args) return new BigNumber(0);
         const scale = await adapter.callStatic.scale({ blockTag: evt.blockNumber });
-        return ethersToBn(evt.args.redeemed, decimals).times(ethersToBn(scale, SENSE_FIXED_PRECISION));
+        return ethersToBn(evt.args.redeemed, decimals.toNumber()).times(
+          ethersToBn(scale, SENSE_FIXED_PRECISION)
+        );
       })
     )
   );
