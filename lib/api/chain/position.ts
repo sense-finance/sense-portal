@@ -436,7 +436,7 @@ async function getClaim(
   if (_balance.lte(0)) return undefined;
   const scale = ethersToBn(_scale, SENSE_FIXED_PRECISION);
   const underlyingContract = await getContractByAddressAndAbi(underlying, "Token");
-  const [underlyingName, rate, targetPerClaim, totalPricePurchasedInUnderlying, collectEvents] =
+  const [underlyingName, rate, targetPerClaim, totalPricePurchasedInUnderlying, collectEvents, accruedYield] =
     await Promise.all([
       underlyingContract.name(),
       rateResponse.json(),
@@ -446,17 +446,10 @@ async function getClaim(
         divider.queryFilter(divider.filters.Collected(series.adapter, series.maturity.unix(), null)),
         account.address
       ),
+      getAccruedYield(series.claim).catch(() => undefined),
     ]);
   const balance = ethersToBn(_balance, decimals);
   const apy = rate.earn;
-  let accruedYield: BigNumber | undefined;
-  try {
-    accruedYield = await getAccruedYield(series.claim);
-  } catch (e) {
-    // do nothing. this happens when a series is matured but not settled past
-    // the settlement window.
-  }
-
   const pastYieldCollected = await Promise.all(
     collectEvents.map(async (e) => {
       if (!e.args) return new BigNumber(0);
