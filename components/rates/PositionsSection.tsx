@@ -128,7 +128,7 @@ export default function PositionsSection({ positions }: PositionsSectionProps): 
           </Radio.Root>
         </Flex>
       </Flex>
-      <Box pt={5}>
+      <Box pt={5} sx={{ overflowX: "auto" }}>
         {isTableView ? (
           <PositionTables positions={positions} kind={kind} />
         ) : (
