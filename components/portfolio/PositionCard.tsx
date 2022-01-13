@@ -145,8 +145,16 @@ function PositionCardLayout({
   );
 }
 
+const CLAMP_LOWER_BOUND = new BigNumber(-1e6);
+const CLAMP_UPPER_BOUND = new BigNumber(1e6);
+
 export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCardProps>): JSX.Element {
-  const clampedBreakEvenApy = clamp(zero.breakEvenApy, new BigNumber(-1e6), new BigNumber(1e6)).toFormat(3);
+  const clampedBreakEvenApy = clamp(zero.breakEvenApy, CLAMP_LOWER_BOUND, CLAMP_UPPER_BOUND);
+  const breakEvenApyPrefix = clampedBreakEvenApy.isEqualTo(CLAMP_LOWER_BOUND)
+    ? "< "
+    : clampedBreakEvenApy.isEqualTo(CLAMP_UPPER_BOUND)
+    ? "> "
+    : "";
 
   return (
     <PositionCardLayout
@@ -197,7 +205,7 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
               Break-Even APY
             </WithTooltip>
           }
-          value={`${clampedBreakEvenApy}%`}
+          value={`${breakEvenApyPrefix}${clampedBreakEvenApy.toFormat(3)}%`}
         />
         <CardData title="Balance" value={zero.balance.toFormat(3)} />
       </Grid>
