@@ -54,6 +54,11 @@ export async function getPool(series: SeriesInitialized): Promise<Pool> {
     target: {
       name: targetName,
       address: target.address,
+      balance: targetBalance,
+    },
+    zero: {
+      address: series.zero,
+      balance: zeroBalance,
     },
     underlying: {
       name: underlyingName,

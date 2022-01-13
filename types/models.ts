@@ -87,6 +87,11 @@ export interface Pool {
   target: {
     name: string;
     address: string;
+    balance: BigNumber;
+  };
+  zero: {
+    address: string;
+    balance: BigNumber;
   };
   underlying: {
     name: string;
