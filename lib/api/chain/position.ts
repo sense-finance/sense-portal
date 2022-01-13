@@ -353,41 +353,38 @@ async function getZero(
   series: SeriesInitialized,
   targetName: string
 ): Promise<Zero | undefined> {
+  const [balance, decimals] = await getBalance(series.zero, account.address);
+  if (balance.lte(0)) return undefined;
   const [divider, zero, adapter] = await Promise.all([
     getContract("Divider"),
     getContractByAddressAndAbi(series.zero, "Token"),
     getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
   ]);
-  const [[balance, decimals], underlying, _scale, rateResponse] = await Promise.all([
-    getBalance(series.zero, account.address),
+  const [underlying, _scale, rateResponse, _redeemEvents] = await Promise.all([
     adapter.underlying(),
     adapter.callStatic.scale(),
     fetch(`/api/v0.1/rates/${targetName}/latest`),
+    divider.queryFilter(divider.filters.ZeroRedeemed(series.adapter, series.maturity.unix(), null)),
   ]);
-
-  if (balance.lte(0)) return undefined;
   const scale = ethersToBn(_scale, SENSE_FIXED_PRECISION);
   const underlyingContract = await getContractByAddressAndAbi(underlying, "Token");
-  const [underlyingName, rate, targetPerToken, totalPricePurchasedInUnderlying, _redeemEvents] =
+  const [underlyingName, rate, targetPerToken, totalPricePurchasedInUnderlying, _amountRedeemedUnderlying] =
     await Promise.all([
       underlyingContract.name(),
       rateResponse.json(),
       getTargetPerZero(series),
       calculatePurchasePriceZeros(series, account, decimals.toNumber()),
-      divider.queryFilter(divider.filters.ZeroRedeemed(series.adapter, series.maturity.unix(), null)),
+      Promise.all(
+        _redeemEvents.map(async (evt) => {
+          if (!evt.args) return new BigNumber(0);
+          const scale = await adapter.callStatic.scale({ blockTag: evt.blockNumber });
+          return ethersToBn(evt.args.redeemed, decimals.toNumber()).times(
+            ethersToBn(scale, SENSE_FIXED_PRECISION)
+          );
+        })
+      ),
     ]);
-  const amountRedeemedUnderlying = sum(
-    await Promise.all(
-      _redeemEvents.map(async (evt) => {
-        if (!evt.args) return new BigNumber(0);
-        const scale = await adapter.callStatic.scale({ blockTag: evt.blockNumber });
-        return ethersToBn(evt.args.redeemed, decimals.toNumber()).times(
-          ethersToBn(scale, SENSE_FIXED_PRECISION)
-        );
-      })
-    )
-  );
-
+  const amountRedeemedUnderlying = sum(_amountRedeemedUnderlying);
   const apy = rate.earn;
   const totalSellPriceInUnderlying = targetPerToken.times(balance).times(scale);
   const costBasis = totalPricePurchasedInUnderlying.minus(amountRedeemedUnderlying);
@@ -420,47 +417,49 @@ async function getClaim(
   series: SeriesInitialized,
   targetName: string
 ): Promise<Claim | undefined> {
-  const [claim, adapter, divider] = await Promise.all([
-    getContractByAddressAndAbi(series.claim, "Token"),
+  const [balance, decimals] = await getBalance(series.claim, account.address);
+  if (balance.lte(0)) return undefined;
+
+  const [adapter, divider] = await Promise.all([
     getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
     getContract("Divider"),
   ]);
-  const [decimals, _balance, underlying, _scale, rateResponse] = await Promise.all([
-    claim.decimals(),
-    claim.balanceOf(account.address),
+  const [underlying, _scale, rateResponse, collectEvents] = await Promise.all([
     adapter.underlying(),
     adapter.callStatic.scale(),
     fetch(`/api/v0.1/rates/${targetName}/latest`),
+    filterEventsBySender(
+      divider.queryFilter(divider.filters.Collected(series.adapter, series.maturity.unix(), null)),
+      account.address
+    ),
   ]);
-
-  if (_balance.lte(0)) return undefined;
   const scale = ethersToBn(_scale, SENSE_FIXED_PRECISION);
   const underlyingContract = await getContractByAddressAndAbi(underlying, "Token");
-  const [underlyingName, rate, targetPerClaim, totalPricePurchasedInUnderlying, collectEvents, accruedYield] =
-    await Promise.all([
-      underlyingContract.name(),
-      rateResponse.json(),
-      getTargetPerClaim(series),
-      calculatePurchasePriceClaims(series, account, decimals),
-      filterEventsBySender(
-        divider.queryFilter(divider.filters.Collected(series.adapter, series.maturity.unix(), null)),
-        account.address
-      ),
-      getAccruedYield(series.claim).catch(() => undefined),
-    ]);
-  const balance = ethersToBn(_balance, decimals);
+  const [
+    underlyingName,
+    rate,
+    targetPerClaim,
+    totalPricePurchasedInUnderlying,
+    accruedYield,
+    pastYieldCollected,
+  ] = await Promise.all([
+    underlyingContract.name(),
+    rateResponse.json(),
+    getTargetPerClaim(series),
+    calculatePurchasePriceClaims(series, account, decimals.toNumber()),
+    getAccruedYield(series.claim).catch(() => undefined),
+    Promise.all(
+      collectEvents.map(async (e) => {
+        if (!e.args) return new BigNumber(0);
+        const collected = ethersToBn(e.args?.collected, decimals.toNumber());
+        const scale = await adapter.callStatic.scale({ blockTag: e.blockNumber });
+        return collected.times(ethersToBn(scale, SENSE_FIXED_PRECISION));
+      })
+    ),
+  ]);
   const apy = rate.earn;
-  const pastYieldCollected = await Promise.all(
-    collectEvents.map(async (e) => {
-      if (!e.args) return new BigNumber(0);
-      const collected = ethersToBn(e.args?.collected, decimals);
-      const scale = await adapter.callStatic.scale({ blockTag: e.blockNumber });
-      return collected.times(ethersToBn(scale, SENSE_FIXED_PRECISION));
-    })
-  );
   const totalPastYieldCollected = sum(pastYieldCollected);
   const costBasis = totalPricePurchasedInUnderlying.minus(totalPastYieldCollected);
-
   const totalSellPriceInUnderlying = targetPerClaim.times(balance).times(scale);
   const position = targetPerClaim
     .times(balance)
@@ -492,7 +491,7 @@ async function getClaim(
     accruedYieldInTarget: accruedYield,
     accruedYieldInUnderlying: accruedYield && accruedYield.times(scale),
     balance,
-    address: claim.address,
+    address: series.claim,
   };
 }
 
