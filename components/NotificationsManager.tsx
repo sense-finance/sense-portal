@@ -133,7 +133,7 @@ export default function NotificationsManager(): JSX.Element {
       reverseOrder
       gutter={5}
       toastOptions={{
-        duration: TEN_SECONDS_MS,
+        duration: TEN_SECONDS_MS * 1000000,
         success: { icon: <SuccessIndicator /> },
         error: { icon: <ErrorIndicator /> },
         loading: { icon: <Spinner size={24} color="#FF6B00" />, duration: Infinity },
@@ -151,7 +151,7 @@ export default function NotificationsManager(): JSX.Element {
               alignItems: "center",
               backgroundColor: "background",
               boxShadow: "lightPrimary",
-              p: 5,
+              p: 3,
             }}
           >
             {t.icon}
@@ -165,26 +165,24 @@ export default function NotificationsManager(): JSX.Element {
                 height: "100%",
               }}
             >
-              <Text as="h4" sx={{ fontSize: 3 }}>
+              <Text as="h4" sx={{ fontSize: 2, fontFamily: "heading" }}>
                 {getToastTitle(t.type)}
               </Text>
               {typeof t.message === "string" ? <Text>{t.message}</Text> : t.message}
             </Flex>
-            {t.type !== "loading" && (
-              <div
-                sx={{
-                  position: "absolute",
-                  top: 0,
-                  right: 0,
-                }}
-              >
-                <Close
-                  aria-label="close"
-                  sx={{ m: 2, "&:hover": { color: lighten("text", 0.2), cursor: "pointer" } }}
-                  onClick={() => toast.dismiss(t.id)}
-                />
-              </div>
-            )}
+            <div
+              sx={{
+                position: "absolute",
+                top: 0,
+                right: 0,
+              }}
+            >
+              <Close
+                aria-label="close"
+                sx={{ m: 2, "&:hover": { color: "mediumGray", cursor: "pointer" } }}
+                onClick={() => toast.dismiss(t.id)}
+              />
+            </div>
           </Flex>
         );
       }}
