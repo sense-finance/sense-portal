@@ -2,6 +2,7 @@
 import { PropsWithChildren, ReactNode } from "react";
 import { Flex, Text, ThemeUIStyleObject, Image, Grid, Box } from "theme-ui";
 import Link from "next/link";
+import BigNumber from "bignumber.js";
 
 import TokenIcon from "@/components/TokenIcon";
 import {
@@ -15,8 +16,7 @@ import WithTooltip from "@/components/WithTooltip";
 import { dayjs } from "@/lib/dayjs";
 import { getNetwork } from "@/lib/network";
 import { getTargetUnderlying, getTickerMetadata, smallValueFormat, timeTil } from "@/lib/utils";
-import { clamp } from "../../lib/bignumber";
-import BigNumber from "bignumber.js";
+import { clamp } from "@/lib/bignumber";
 
 interface PositionCardLayoutProps {
   title: string;
