@@ -15,6 +15,8 @@ import WithTooltip from "@/components/WithTooltip";
 import { dayjs } from "@/lib/dayjs";
 import { getNetwork } from "@/lib/network";
 import { getTargetUnderlying, getTickerMetadata, smallValueFormat, timeTil } from "@/lib/utils";
+import { clamp } from "../../lib/bignumber";
+import BigNumber from "bignumber.js";
 
 interface PositionCardLayoutProps {
   title: string;
@@ -144,6 +146,8 @@ function PositionCardLayout({
 }
 
 export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCardProps>): JSX.Element {
+  const clampedBreakEvenApy = clamp(zero.breakEvenApy, new BigNumber(-1e6), new BigNumber(1e6)).toFormat(3);
+
   return (
     <PositionCardLayout
       target={zero.target}
@@ -193,7 +197,7 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
               Break-Even APY
             </WithTooltip>
           }
-          value={`${zero.breakEvenApy.toFormat(3)}%`}
+          value={`${clampedBreakEvenApy}%`}
         />
         <CardData title="Balance" value={zero.balance.toFormat(3)} />
       </Grid>
