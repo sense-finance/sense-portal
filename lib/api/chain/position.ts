@@ -518,6 +518,13 @@ export async function getPoolPosition(
   account: Account,
   series: SeriesInitialized
 ): Promise<LPShare | undefined> {
+  const [lpBalance, lpDecimals] = await getContract("PoolManager").then((pm) =>
+    pm
+      .sPools(series.adapter, series.maturity.unix())
+      .then((poolAddr: string) => getBalance(poolAddr, account.address))
+  );
+  if (lpBalance.lte(0)) return undefined;
+
   const [periphery, vault, target, adapter, pool, zeroSpotPrice] = await Promise.all([
     getContract("Periphery"),
     getContract("Vault"),
@@ -526,59 +533,55 @@ export async function getPoolPosition(
     getPool(series),
     getTargetPerZero(series),
   ]);
-  const [tDecimals, issuanceFee, tName, uAddr, currScale, [lpBalance, lpDecimals]] = await Promise.all([
+  const [
+    lpTotalSupply,
+    totalSellPriceInUnderlying,
+    tDecimals,
+    issuanceFee,
+    currScale,
+    targetsPurchasedInUnderlying,
+  ] = await Promise.all([
+    getTotalSupply(pool.address),
+    periphery.callStatic
+      .removeLiquidityToUnderlying(
+        series.adapter,
+        series.maturity.unix(),
+        bnToEthers(lpBalance, lpDecimals),
+        [0, 0],
+        0
+      )
+      .then((sellPrice) => ethersToBn(sellPrice, lpDecimals.toNumber()))
+      .catch(() => undefined), // occurs when we don't have approval
     target.decimals(),
     adapter.ifee().then((f: ethers.BigNumber) => ethersToBn(f, SENSE_FIXED_PRECISION)),
-    target.name(),
-    adapter.underlying(),
     adapter.callStatic.scale().then((s) => ethersToBn(s, SENSE_FIXED_PRECISION)),
-    getBalance(pool.address, account.address),
-  ]);
-  if (lpBalance.lte(0)) return undefined;
-
-  const [lpTotalSupply, uName, poolBalanceChanges] = await Promise.all([
-    getTotalSupply(pool.address),
-    getContractByAddressAndAbi(uAddr, "Token").then((t) => t.name()),
     filterEventsBySender(
       vault.queryFilter(vault.filters.PoolBalanceChanged(pool.id, periphery.address, null, null, null)),
       account.address
-    ),
+    ).then((changes) => {
+      return Promise.all(
+        changes.map(async (c) => {
+          if (!c.args) return new BigNumber(0);
+          const scale = await adapter.callStatic
+            .scale({ blockTag: c.blockNumber })
+            .then((s) => ethersToBn(s, SENSE_FIXED_PRECISION));
+          const targetIndex = c.args.tokens.findIndex((t: string) => t === series.target);
+          const targetDelta = ethersToBn(c.args.deltas[targetIndex], tDecimals);
+          const zeroDelta = ethersToBn(c.args.deltas[1 - targetIndex], tDecimals);
+          // We can calculate the number of target t used to issue zeros z, as follows:
+          // z = (t - (fee * t)) * scale
+          // z / scale = (1 - fee) * t
+          // t = z / scale * (1 / (1 - fee))
+          const zerosToTarget = zeroDelta
+            .div(scale)
+            .times(new BigNumber(1).div(new BigNumber(1).minus(issuanceFee)));
+          return targetDelta.plus(zerosToTarget).times(scale);
+        })
+      );
+    }),
   ]);
-  const scales = await Promise.all(
-    poolBalanceChanges.map((c) =>
-      adapter.callStatic.scale({ blockTag: c.blockNumber }).then((s) => ethersToBn(s, SENSE_FIXED_PRECISION))
-    )
-  );
 
-  const totalPricePurchasedInUnderlying = poolBalanceChanges.reduce((acc, c, i) => {
-    if (!c.args) return acc;
-    const targetIndex = c.args.tokens.findIndex((t: string) => t === series.target);
-    const targetDelta = ethersToBn(c.args.deltas[targetIndex], tDecimals);
-    const zeroDelta = ethersToBn(c.args.deltas[1 - targetIndex], tDecimals);
-    // We can calculate the number of target t used to issue zeros z, as follows:
-    // z = (t - (fee * t)) * scale
-    // z / scale = (1 - fee) * t
-    // t = z / scale * (1 / (1 - fee))
-    const zerosToTarget = zeroDelta
-      .div(scales[i])
-      .times(new BigNumber(1).div(new BigNumber(1).minus(issuanceFee)));
-    return acc.plus(targetDelta.plus(zerosToTarget).times(scales[i]));
-  }, new BigNumber(0));
-
-  let totalSellPriceInUnderlying: BigNumber | undefined;
-  try {
-    const sellPrice = await periphery.callStatic.removeLiquidityToUnderlying(
-      series.adapter,
-      series.maturity.unix(),
-      bnToEthers(lpBalance, lpDecimals),
-      [0, 0],
-      0
-    );
-    totalSellPriceInUnderlying = ethersToBn(sellPrice, lpDecimals.toNumber());
-  } catch (e) {
-    // do nothing - this is expected if they don't have approval
-  }
-
+  const totalPricePurchasedInUnderlying = sum(targetsPurchasedInUnderlying);
   const share = lpBalance.div(lpTotalSupply);
   const position = pool.target.balance
     .plus(pool.zero.balance.times(zeroSpotPrice))
@@ -599,8 +602,8 @@ export async function getPoolPosition(
     maturity: series.maturity,
     series: series,
     address: pool.address,
-    underlying: uName,
-    target: tName,
+    underlying: pool.underlying.name,
+    target: pool.target.name,
     costBasis,
     profitAndLoss,
     position,
