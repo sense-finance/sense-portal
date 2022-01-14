@@ -1,7 +1,8 @@
 /** @jsxImportSource theme-ui */
-import { useState, useReducer } from "react";
+import { useState } from "react";
 import Skeleton from "react-loading-skeleton";
 import { Box, Flex } from "theme-ui";
+import { useBreakpointIndex } from "@theme-ui/match-media";
 
 import { ZeroCard, ClaimCard, PoolPositionCard } from "@/components/portfolio/PositionCard";
 import { Kind, Position } from "@/types/models";
@@ -26,12 +27,9 @@ function PositionCards({ positions }: PositionCardsProps): JSX.Element {
       ) : positions.length === 0 ? (
         <div>You have no positions</div>
       ) : (
-        <Flex sx={{ flexWrap: "wrap", gap: "5rem" }}>
+        <Flex sx={{ justifyContent: "center", flexWrap: "wrap", gap: "5rem" }}>
           {positions.map((p) => {
-            const props = {
-              key: `${p.target}-${p.kind}-${p.maturity}`,
-              sx: { flex: "0 0 auto" },
-            };
+            const props = { key: `${p.target}-${p.kind}-${p.maturity}` };
 
             switch (p.kind) {
               case "claim":
@@ -66,7 +64,8 @@ interface PositionsSectionProps {
 }
 
 export default function PositionsSection({ positions }: PositionsSectionProps): JSX.Element {
-  const [isTableView, toggleIsTableView] = useReducer((prevIsTableView) => !prevIsTableView, false);
+  const bpi = useBreakpointIndex();
+  const isTableView = bpi > 1;
   const [kind, setKind] = useState<Kind>(DEFAULT_KIND);
 
   const handleKindChange = (newKind: Kind) => setKind(newKind);
@@ -104,29 +103,6 @@ export default function PositionsSection({ positions }: PositionsSectionProps): 
         ) : (
           <div />
         )}
-
-        <Flex
-          sx={{
-            border: "0.1rem solid",
-            borderColor: "border",
-            borderRadius: "small",
-            justifyContent: "space-between",
-          }}
-        >
-          <Radio.Root
-            value={isTableView ? "tables" : "cards"}
-            onValueChange={toggleIsTableView}
-            aria-label="Change Layout"
-            sx={{ variant: "tab.group", borderBottom: "none" }}
-          >
-            <Radio.Item value="cards" selected={!isTableView}>
-              Cards
-            </Radio.Item>
-            <Radio.Item value="tables" selected={isTableView}>
-              Table
-            </Radio.Item>
-          </Radio.Root>
-        </Flex>
       </Flex>
       <Box pt={5} sx={{ overflowX: "auto" }}>
         {isTableView ? (
