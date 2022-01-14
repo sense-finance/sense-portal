@@ -2,10 +2,10 @@
 import { useEffect, useReducer, useState, ReactElement } from "react";
 import useSWR, { useSWRConfig } from "swr";
 import { Box, Flex, Spinner, ThemeUIStyleObject, Text } from "theme-ui";
-import BigNumber from "bignumber.js";
 import * as RadioGroup from "@radix-ui/react-radio-group";
 import Skeleton from "react-loading-skeleton";
 import { ethers } from "ethers";
+import BigNumber from "bignumber.js";
 
 import Icon from "@/components/Icon";
 import InfoBox from "@/components/InfoBox";
@@ -29,6 +29,7 @@ import useTransactionsStore from "@/stores/transactions";
 import { SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { getContract, findAddress, getContractByAddressAndAbi } from "@/lib/contracts";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
+import { clamp } from "@/lib/bignumber";
 import globalLog from "@/lib/logger";
 
 const log = globalLog.getLogger("TradeForm.tsx");
@@ -40,6 +41,19 @@ export function isValidTradeType(action: string): boolean {
 }
 
 const MIN_ACCEPTED = 0;
+const CLAMP_LOWER_BOUND = new BigNumber(-1e6);
+const CLAMP_UPPER_BOUND = new BigNumber(1e6);
+
+function formatImpreciseNumber(value: BigNumber): string {
+  const clampedValue = clamp(value, CLAMP_LOWER_BOUND, CLAMP_UPPER_BOUND);
+  const prefix = clampedValue.isEqualTo(CLAMP_LOWER_BOUND)
+    ? "< "
+    : clampedValue.isEqualTo(CLAMP_UPPER_BOUND)
+    ? "> "
+    : "";
+
+  return `${prefix}${clampedValue.toFormat(3)}`;
+}
 
 const getFormCopy = (
   type: TradeType,
@@ -319,13 +333,15 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     selectedSeries &&
     selectedSeries.maturity &&
     getImpreciseImpliedRate(targetPerZero.times(scale), new BigNumber(1), selectedSeries.maturity);
+
+  const formattedImpliedRate = formatImpreciseNumber(impliedRate ?? new BigNumber(0));
   const impliedRateElement = (
     <span
       sx={{
         color: "primary",
       }}
     >
-      {impliedRate === undefined ? <Skeleton width={30} /> : impliedRate.toFormat(2)}%
+      {impliedRate === undefined ? <Skeleton width={30} /> : `${formattedImpliedRate}%`}
     </span>
   );
 
