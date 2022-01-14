@@ -92,7 +92,8 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
       {
         mined: () => {
           mutateZeroBalance();
-          mutate(`${target}/series/positions`);
+          mutate("positions");
+          mutate(`${userAccount?.address}/positions/${target}`);
         },
         error: (error) => log.error(`Error when trying to sell zeros: ${JSON.stringify(error)}`),
         finally: toggleIsSwapPending,
@@ -109,7 +110,11 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
       `Redeem ${zeroAmount.toFormat(3)} zeros 1-for-1 with ${zero.underlying} worth of ${target}`,
       `Sense was unable to redeem your zeros.`,
       {
-        mined: () => mutateZeroBalance(),
+        mined: () => {
+          mutateZeroBalance();
+          mutate("positions");
+          mutate(`${userAccount?.address}/positions/${target}`);
+        },
         error: (error) => log.error(`Error when trying to redeem zeros: ${JSON.stringify(error)}`),
         finally: toggleIsSwapPending,
       }

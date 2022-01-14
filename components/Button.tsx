@@ -10,7 +10,7 @@ interface CustomButtonProps extends ButtonProps {
 export default forwardRef<HTMLButtonElement, PropsWithChildren<CustomButtonProps>>(
   ({ children, loading, ...props }: PropsWithChildren<CustomButtonProps>, ref): JSX.Element => {
     return (
-      <Button ref={ref} {...props}>
+      <Button ref={ref} sx={{ display: "inline-flex", alignItems: "center" }} {...props}>
         {loading ? <Spinner size={16} sx={{ color: "currentColor" }} /> : children}
       </Button>
     );

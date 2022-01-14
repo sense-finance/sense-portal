@@ -1,12 +1,14 @@
 /** @jsxImportSource theme-ui */
 import { useMemo, useReducer } from "react";
-import { Box, Text, Button, Flex, Heading, Card } from "theme-ui";
+import { Box, Text, Button, Flex, Link as ThemeUILink, Heading, Card } from "theme-ui";
 import Image from "next/image";
 import Head from "next/head";
 import { useTable, useSortBy, usePagination } from "react-table";
 import { useHotkeys } from "react-hotkeys-hook";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import { Stack } from "raam";
+import Skeleton from "react-loading-skeleton";
+import Link from "next/link";
 
 import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
 import { useFixedRates } from "@/lib/hooks";
@@ -17,7 +19,7 @@ import FixedDialog from "@/components/fixed/FixedDialog";
 import TokenIcon from "@/components/TokenIcon";
 import KeyboardKey from "@/components/KeyboardKey";
 import Tooltip from "@/components/Tooltip";
-import Skeleton from "react-loading-skeleton";
+import { getNetwork } from "@/lib/network";
 
 const PAGE_SIZE = 10;
 
@@ -71,7 +73,18 @@ export default function Fixed(): JSX.Element {
                 scale={3}
                 sx={{ mr: 3, mt: -1 }}
               />{" "}
-              {value}
+              <Link href={`/${getNetwork()}/rates/${value}`} passHref>
+                <ThemeUILink
+                  sx={{
+                    variant: "links.nostyle",
+                    color: "primary",
+                    display: "inline-block",
+                    cursor: "pointer",
+                  }}
+                >
+                  {value}
+                </ThemeUILink>
+              </Link>
             </Flex>
           ) : (
             <Skeleton />

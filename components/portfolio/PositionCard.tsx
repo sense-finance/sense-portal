@@ -173,28 +173,6 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
           }
           value={`${zero.costBasis.toFormat(3)} ${zero.underlying}`}
         />
-        <CardData
-          title={
-            <WithTooltip
-              content={
-                <>
-                  The {zero.target} Zero implied future APY at which you&apos;d have to exit your balance to
-                  break even since you were last flat.
-                  <br />
-                  <br />
-                  Selling your balance when the position&apos;s implied future APY is above the Break-even APY
-                  will incur a loss.
-                  <br />
-                  <br />
-                  As yield accrues, the Break-even APY will automatically increase.
-                </>
-              }
-            >
-              Break-Even APY
-            </WithTooltip>
-          }
-          value={`${zero.breakEvenApy.toFormat(3)}%`}
-        />
         <CardData title="Balance" value={zero.balance.toFormat(3)} />
       </Grid>
 
@@ -269,28 +247,6 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
             </WithTooltip>
           }
           value={`${claim.costBasis.toFormat(3)} ${claim.underlying}`}
-        />
-        <CardData
-          title={
-            <WithTooltip
-              content={
-                <>
-                  The {claim.target} Claim implied future APY at which you&apos;d have to exit your balance to
-                  break even since you were last flat.
-                  <br />
-                  <br />
-                  Selling your balance when the position&apos;s implied future APY is below the Break-even APY
-                  will incur a loss.
-                  <br />
-                  <br />
-                  As yield accrues, the Break-even APY will automatically increase.
-                </>
-              }
-            >
-              Break-Even APY
-            </WithTooltip>
-          }
-          value={`${claim.breakEvenApy.toFormat(3)}%`}
         />
         <CardData title="Balance" value={claim.balance.toFixed(3)} />
         <CardData

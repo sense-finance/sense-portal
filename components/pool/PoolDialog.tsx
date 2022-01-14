@@ -73,12 +73,6 @@ export default function PoolDialog({
           <Flex sx={{ alignItems: "center" }}>
             <SpaceName target={pool.target.name} />
 
-            <Heading
-              as="h4"
-              variant="microHeading"
-              sx={{ fontSize: 3, textAlign: "center", fontWeight: "body" }}
-            ></Heading>
-
             <ExternalLink
               href={getEtherscanLink(getNetwork(), pool.address, "address")}
               sx={{ color: "primary", ml: 4 }}

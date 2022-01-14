@@ -52,31 +52,31 @@ const zeroColumns = [
         <Skeleton />
       ),
   },
-  {
-    Header: () => (
-      <WithTooltip
-        side="top"
-        content={
-          <>
-            The Zero implied future APY at which you&apos;d have to exit your balance to break even since you
-            were last flat.
-            <br />
-            <br />
-            Selling your balance when the position&apos;s implied future APY is above the Break-even APY will
-            incur a loss.
-            <br />
-            <br />
-            As yield accrues, the Break-even APY will automatically increase.
-          </>
-        }
-      >
-        Break-Even APY
-      </WithTooltip>
-    ),
-    accessor: "breakEvenApy",
-    Cell: ({ value }) =>
-      value ? <Text sx={{ fontWeight: "bold" }}>{`${value.toFormat(3)}%`}</Text> : <Skeleton />,
-  },
+  // {
+  //   Header: () => (
+  //     <WithTooltip
+  //       side="top"
+  //       content={
+  //         <>
+  //           The Zero implied future APY at which you&apos;d have to exit your balance to break even since you
+  //           were last flat.
+  //           <br />
+  //           <br />
+  //           Selling your balance when the position&apos;s implied future APY is above the Break-even APY will
+  //           incur a loss.
+  //           <br />
+  //           <br />
+  //           As yield accrues, the Break-even APY will automatically increase.
+  //         </>
+  //       }
+  //     >
+  //       Break-Even APY
+  //     </WithTooltip>
+  //   ),
+  //   accessor: "breakEvenApy",
+  //   Cell: ({ value }) =>
+  //     value ? <Text sx={{ fontWeight: "bold" }}>{`${value.toFormat(3)}%`}</Text> : <Skeleton />,
+  // },
   {
     Header: "Balance",
     accessor: "balance",
@@ -153,31 +153,31 @@ const claimColumns = [
         <Skeleton />
       ),
   },
-  {
-    Header: () => (
-      <WithTooltip
-        side="top"
-        content={
-          <>
-            The Claim implied future APY at which you&apos;d have to exit your balance to break even since you
-            were last flat.
-            <br />
-            <br />
-            Selling your balance when the position&apos;s implied future APY is below the Break-even APY will
-            incur a loss.
-            <br />
-            <br />
-            As yield accrues, the Break-even APY will automatically increase.
-          </>
-        }
-      >
-        Break-Even APY
-      </WithTooltip>
-    ),
-    accessor: "breakEvenApy",
-    Cell: ({ value }) =>
-      value ? <Text sx={{ fontWeight: "bold" }}>{`${value.toFormat(3)}%`}</Text> : <Skeleton />,
-  },
+  // {
+  //   Header: () => (
+  //     <WithTooltip
+  //       side="top"
+  //       content={
+  //         <>
+  //           The Claim implied future APY at which you&apos;d have to exit your balance to break even since you
+  //           were last flat.
+  //           <br />
+  //           <br />
+  //           Selling your balance when the position&apos;s implied future APY is below the Break-even APY will
+  //           incur a loss.
+  //           <br />
+  //           <br />
+  //           As yield accrues, the Break-even APY will automatically increase.
+  //         </>
+  //       }
+  //     >
+  //       Break-Even APY
+  //     </WithTooltip>
+  //   ),
+  //   accessor: "breakEvenApy",
+  //   Cell: ({ value }) =>
+  //     value ? <Text sx={{ fontWeight: "bold" }}>{`${value.toFormat(3)}%`}</Text> : <Skeleton />,
+  // },
   {
     Header: "Balance",
     accessor: "balance",

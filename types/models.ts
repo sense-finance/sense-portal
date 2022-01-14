@@ -57,14 +57,16 @@ export interface Zero extends FixedTermToken {
   kind: "zero";
   profitAndLoss: BigNumber;
   futurePosition: BigNumber;
-  breakEvenApy: BigNumber;
+  // This may be used again in the future.
+  // breakEvenApy: BigNumber;
 }
 
 export interface Claim extends FixedTermToken {
   kind: "claim";
   profitAndLoss: BigNumber;
   futurePosition: BigNumber;
-  breakEvenApy: BigNumber;
+  // This may be used again in the future.
+  // breakEvenApy: BigNumber;
   accruedPastYield: BigNumber;
   accruedYieldInTarget?: BigNumber;
   accruedYieldInUnderlying?: BigNumber;
@@ -87,6 +89,11 @@ export interface Pool {
   target: {
     name: string;
     address: string;
+    balance: BigNumber;
+  };
+  zero: {
+    address: string;
+    balance: BigNumber;
   };
   underlying: {
     name: string;

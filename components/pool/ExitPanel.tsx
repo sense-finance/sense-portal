@@ -149,8 +149,10 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
       />,
       `Sense was unable to remove liquidity from the pool z${pool.target.name} - ${pool.target.name}.`,
       {
-        // TODO: Check this revalidation!
-        mined: () => mutate(`${pool.address}/series/positions`),
+        mined: () => {
+          mutate("positions");
+          mutate(`${userAccount?.address}/positions/${pool.target.name}`);
+        },
         error: (error) => log.error(`Error on remove liquidity tx: ${JSON.stringify(error)}`),
         finally: toggleIsPending,
       }
