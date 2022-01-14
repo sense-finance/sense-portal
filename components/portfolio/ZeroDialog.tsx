@@ -59,10 +59,7 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
     direction: SwapDirection.ToTarget,
   });
 
-  const impliedRate =
-    currentScale &&
-    targetPerZero &&
-    getImpreciseImpliedRate(targetPerZero.times(currentScale), new BigNumber(1), series.maturity);
+  const impliedRate = zero.futurePosition.dividedBy(zero.costBasis);
 
   const targetAmount =
     action === "sell" ? price?.times(zeroAmount) : scaleAtMaturity && zeroAmount.dividedBy(scaleAtMaturity);
@@ -153,7 +150,7 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
           price ? price.toFixed(3) : <Skeleton />
         } per ${assetName}. If you choose not to sell ${target} Zeros and hold until ${maturity.format(
           "MMM Do"
-        )}, you'll earn a fixed rate of ${impliedRate?.toFormat(2) ?? <Skeleton width={30} />}%.`
+        )}, you'll earn a fixed rate of ${impliedRate?.toFormat(6) ?? <Skeleton width={30} />}%.`
       : undefined;
 
   return (
