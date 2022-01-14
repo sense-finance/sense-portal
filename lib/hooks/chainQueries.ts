@@ -351,12 +351,15 @@ interface FixedRatesResponse extends SWRResponse<FixedRate[]> {
 export function useFixedRates(targetName?: string): FixedRatesResponse {
   const response = useSWR<FixedRate[]>(`fixed-rates/${targetName}`, async () => {
     const series = await chainApi.getSeries({ onlyActive: true, target: targetName });
+
     return Promise.all(
       series.map(async (series) => {
-        const target = await getContractByAddressAndAbi(series.target, "Token");
+        const [targetPerZero, scale, target] = await Promise.all([
+          chainApi.getTargetPerZero(series),
+          chainApi.getScale(series),
+          getContractByAddressAndAbi(series.target, "Token"),
+        ]);
         const name = targetName || (await target.name());
-        const targetPerZero = await chainApi.getTargetPerZero(series);
-        const scale = await chainApi.getScale(series);
         return {
           series,
           targetName: name,
