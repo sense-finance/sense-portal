@@ -72,6 +72,7 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
     toggleIsSwapPending();
     const periphery = await getContract("Periphery", true);
     const adapter = await getAdapter(target);
+
     track(
       () =>
         periphery.swapClaimsForTarget(adapter.address, maturity.unix(), bnToEthers(claimAmount, decimals)),
@@ -80,7 +81,8 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
       {
         mined: () => {
           mutateTargetBalance();
-          mutate(`${target}/series/positions`);
+          mutate("positions");
+          mutate(`${userAccount?.address}/positions/${target}`);
         },
         error: (error) => log.error(`Error when selling claims: ${JSON.stringify(error)}`),
         finally: toggleIsSwapPending,

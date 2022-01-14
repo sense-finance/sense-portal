@@ -3,10 +3,10 @@ import { stringifyUrl } from "query-string";
 import BigNumber from "bignumber.js";
 
 import { chainApi } from "@/lib/api";
-import { Account, Position, Rate, SeriesInitialized, Pool, LPShare, FixedRate } from "@/types/models";
+import { Account, Position, Rate, SeriesInitialized, Pool, FixedRate } from "@/types/models";
 import { findAddress, getContractByAddressAndAbi } from "@/lib/contracts";
 import { SWRResponse } from "@/types/utils";
-import { TEN_SECONDS_MS, ONE_DAY_MS, TICKER_REFRESH_RATE_MS } from "@/lib/constants";
+import { TEN_SECONDS_MS, ONE_DAY_MS, TICKER_REFRESH_RATE_MS, FIVE_SECONDS_MS } from "@/lib/constants";
 import globalLog from "@/lib/logger";
 import { getNetwork } from "@/lib/network";
 
@@ -17,8 +17,10 @@ interface WalletBalanceResponse extends SWRResponse<{ [token: string]: BigNumber
 }
 
 export function useWalletBalances(tokens: string[], user?: string): WalletBalanceResponse {
-  const response = useSWR(user ? `${user}/balance/${tokens.join(",")}` : null, () =>
-    chainApi.getWalletBalance(tokens, user)
+  const response = useSWR(
+    user ? `${user}/balance/${tokens.join(",")}` : null,
+    () => chainApi.getWalletBalance(tokens, user),
+    { refreshInterval: TEN_SECONDS_MS }
   );
 
   if (response.error) log.error(response.error);
@@ -102,7 +104,8 @@ interface AllowanceResponse extends SWRResponse<[BigNumber, BigNumber]> {
 export function useAllowance(tokenAddress: string, user?: Account): AllowanceResponse {
   const response = useSWR<[BigNumber, BigNumber]>(
     user ? `${tokenAddress}/allowance/${user?.address}` : null,
-    async () => chainApi.getAllowance(user?.address || "", tokenAddress)
+    async () => chainApi.getAllowance(user?.address || "", tokenAddress),
+    { refreshInterval: (data) => (data?.[0].isZero() ? FIVE_SECONDS_MS : 0) }
   );
 
   if (response.error) log.error(response.error);

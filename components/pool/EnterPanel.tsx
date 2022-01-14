@@ -166,8 +166,10 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
       />,
       `Sense was unable to add liquidity to the pool z${pool.target.name} - ${pool.target.name} with ${selectedTokenAmount} of ${selectedToken.name}.`,
       {
-        // TODO: Check this revalidation!
-        mined: () => mutate(`${selectedToken.name}/series/positions`),
+        mined: () => {
+          mutate("positions");
+          mutate(`${userAccount?.address}/positions/${pool.target.name}`);
+        },
         error: (error) => log.error(`Error on add liquidity tx: ${JSON.stringify(error)}`),
         finally: toggleIsPending,
       }

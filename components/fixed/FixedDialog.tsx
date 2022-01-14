@@ -67,8 +67,8 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
   const [selectedRate, setSelectedRate] = useState(rate);
   const otherRates =
     (rates && rates.filter((r) => !r.series.maturity.isSame(selectedRate.series.maturity))) ?? [];
-  const { balance, decimals } = useBalance(rate.series.target, userAccount);
-  const { balance: zeroBalance } = useBalance(rate.series.zero, userAccount);
+  const { balance, decimals, mutate: mutateTargetBalance } = useBalance(rate.series.target, userAccount);
+  const { balance: zeroBalance, mutate: mutateZeroBalance } = useBalance(rate.series.zero, userAccount);
   const { allowance, mutate: mutateAllowance } = useAllowance(rate.series.target, userAccount);
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const { price } = useZeroPrice({ series: selectedRate.series, direction: SwapDirection.ToTarget });
@@ -125,7 +125,12 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
       `Swap ${amount.toFormat(3)} ${targetName} for zeros.`,
       `Sense was unable to swap ${amount.toFormat(3)} ${targetName} for zeros.`,
       {
-        mined: () => mutate(`${targetName}/series/positions`),
+        mined: () => {
+          mutateTargetBalance();
+          mutateZeroBalance();
+          mutate("positions");
+          mutate(`${userAccount?.address}/positions/${targetName}`);
+        },
         error: (error) => log.error(`Error on buy zero tx: ${JSON.stringify(error)}`),
         finally: toggleIsPending,
       }
