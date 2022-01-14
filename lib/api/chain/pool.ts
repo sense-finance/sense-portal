@@ -9,55 +9,57 @@ import globalLog from "@/lib/logger";
 const log = globalLog.getLogger("pool.ts");
 
 export async function getPool(series: SeriesInitialized): Promise<Pool> {
-  const [spaceFactory, vault] = await Promise.all([getContract("SpaceFactory"), getContract("Vault")]);
+  const [spaceFactory, vault, target, zero, adapter] = await Promise.all([
+    getContract("SpaceFactory"),
+    getContract("Vault"),
+    getContractByAddressAndAbi(series.target, "Token"),
+    getContractByAddressAndAbi(series.zero, "Token"),
+    getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
+  ]);
   const pool = await spaceFactory
     .pools(series.adapter, series.maturity.unix())
     .then((addr: string) => getContractByAddressAndAbi(addr, "IBasePool"));
-  const [id, adapter] = await Promise.all([
+  const [id, targetName, targetDecimals, zeroDecimals, underlyingAddr] = await Promise.all([
     pool.getPoolId(),
-    getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
+    target.name(),
+    target.decimals(),
+    zero.decimals(),
+    adapter.underlying(),
   ]);
-  const tokenBalances = await vault.getPoolTokens(id);
+  const [tokenBalances, price, underlying] = await Promise.all([
+    vault.getPoolTokens(id),
+    fetch(`/api/v0.1/rates/${targetName}/latest`),
+    getContractByAddressAndAbi(underlyingAddr, "Token"),
+  ]);
   const zIndex = tokenBalances.tokens.findIndex((t: string) => t.toLowerCase() === series.zero.toLowerCase());
   invariant(zIndex !== -1, "Could not find token that matches zero in pool");
 
   const tIndex = 1 - zIndex;
-  const [target, zero, underlyingAddress] = await Promise.all([
-    getContractByAddressAndAbi(series.target, "Token"),
-    getContractByAddressAndAbi(series.zero, "Token"),
-    adapter.underlying(),
-  ]);
-  const [underlyingContract, targetName, targetDecimals, zeroDecimals] = await Promise.all([
-    getContractByAddressAndAbi(underlyingAddress, "Token"),
-    target.name(),
-    target.decimals(),
-    zero.decimals(),
-  ]);
-
-  const [underlyingName, price] = await Promise.all([
-    underlyingContract.name(),
-    fetch(`/api/v0.1/rates/${targetName}/latest`),
+  const [underlyingName, priceRes] = await Promise.all([
+    underlying.name(),
+    price.ok ? price.json() : undefined,
   ]);
 
   const targetBalance = ethersToBn(tokenBalances.balances[tIndex], targetDecimals);
   const zeroBalance = ethersToBn(tokenBalances.balances[zIndex], zeroDecimals);
-  let tvl: BigNumber | undefined = undefined;
-  if (price.ok) {
-    const body = await price.json();
-    // FIXME: not correct, because we still need to multiply zeroBalance
-    // by the spot price.
-    tvl = zeroBalance.plus(targetBalance).times(body.price);
-  }
+  // FIXME: not correct, because we still need to multiply zeroBalance
+  // by the spot price.
+  const tvl: BigNumber | undefined = priceRes && zeroBalance.plus(targetBalance).times(priceRes.price);
   return {
     id,
     address: pool.address,
     target: {
       name: targetName,
       address: target.address,
+      balance: targetBalance,
+    },
+    zero: {
+      address: series.zero,
+      balance: zeroBalance,
     },
     underlying: {
       name: underlyingName,
-      address: underlyingAddress,
+      address: underlyingAddr,
     },
     series,
     tvl,
