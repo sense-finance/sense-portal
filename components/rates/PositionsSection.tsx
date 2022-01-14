@@ -65,7 +65,6 @@ interface PositionsSectionProps {
 
 export default function PositionsSection({ positions }: PositionsSectionProps): JSX.Element {
   const bpi = useBreakpointIndex();
-  console.log(bpi);
   const isTableView = bpi > 2;
   const [kind, setKind] = useState<Kind>(DEFAULT_KIND);
 

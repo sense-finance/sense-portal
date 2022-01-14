@@ -19,6 +19,7 @@ const menuItemStyles = { variant: "popover.item.primary" };
 
 const cardSectionStyle: ThemeUIStyleObject = {
   pt: 5,
+  flex: "1 1 auto",
   borderTop: "0.1rem solid",
   borderColor: "muted",
 };
@@ -234,6 +235,7 @@ export function LPPositionAction({ lpshare, ...props }: LPPositionActionProps): 
     <Flex
       sx={{
         ...cardSectionStyle,
+        alignItems: "flex-end",
         justifyContent: "center",
       }}
       {...props}

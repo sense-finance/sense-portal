@@ -82,9 +82,7 @@ export default function Portfolio(): JSX.Element {
                   }}
                 >
                   {positions.map((p) => {
-                    const props = {
-                      key: `${p.target}-${p.kind}-${p.maturity}`,
-                    };
+                    const props = { key: `${p.target}-${p.kind}-${p.maturity}` };
 
                     switch (p.kind) {
                       case "claim":
@@ -92,7 +90,7 @@ export default function Portfolio(): JSX.Element {
                       case "zero":
                         return <ZeroCard zero={p} {...props} hideBuy />;
                       case "lpshare":
-                        return <PoolPositionCard position={p} key={p.address} sx={{ flex: "0 0 auto" }} />;
+                        return <PoolPositionCard position={p} key={p.address} />;
                     }
                   })}
                 </Flex>

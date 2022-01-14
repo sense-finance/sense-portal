@@ -435,9 +435,8 @@ export function PoolPositionCard({
             ) : null
           }
         />
-
-        <LPPositionAction lpshare={position} />
       </Box>
+      <LPPositionAction lpshare={position} />
     </PositionCardLayout>
   );
 }
