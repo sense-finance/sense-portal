@@ -83,7 +83,7 @@ function PositionCardLayout({
   const isMatured = now.unix() >= maturity.unix();
 
   return (
-    <Flex sx={{ flexDirection: "column", flexBasis: "35rem" }} {...props}>
+    <Flex sx={{ flexDirection: "column", flexBasis: ["32rem", "34rem"] }} {...props}>
       {isMatured ? (
         <Flex sx={{ backgroundColor: "green", ...maturityIndicatorStyles }}>
           <Image sx={{ mr: 1 }} src="/images/icons/tada.svg" />
@@ -101,7 +101,7 @@ function PositionCardLayout({
       )}
       <Flex
         sx={{
-          flex: "0 1 0%",
+          flex: "1 1 0%",
           flexDirection: "column",
           py: 4,
           px: 3,
