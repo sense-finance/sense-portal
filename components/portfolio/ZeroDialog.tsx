@@ -12,7 +12,7 @@ import EtherscanLink from "@/components/EtherscanLink";
 import { PositionDialog, GeneralPositionDialogProps } from "@/components/portfolio/PositionDialog";
 
 import { getAdapter, getContract } from "@/lib/contracts";
-import { approveAllowance, getImpreciseImpliedRate } from "@/lib/api/chain";
+import { approveAllowance } from "@/lib/api/chain";
 import useBigNumberInput from "@/lib/hooks/useBigNumberInput";
 import useTransactionsStore from "@/stores/transactions";
 import useAccountsStore from "@/stores/accounts";
@@ -53,11 +53,6 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
   });
   const { scale: currentScale } = useScale(series);
   const { scaleAtMaturity } = useIsSeriesSettled(series);
-
-  const { price: targetPerZero } = useZeroPrice({
-    series: series,
-    direction: SwapDirection.ToTarget,
-  });
 
   const impliedRate = zero.futurePosition.dividedBy(zero.costBasis);
 
