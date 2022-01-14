@@ -368,8 +368,8 @@ async function getZero(
     )
   );
   const costBasis = totalPricePurchasedInUnderlying.minus(amountRedeemedUnderlying);
-  const breakEvenPrice = costBasis.div(balance);
-  const breakEvenApy = getImpreciseImpliedRate(breakEvenPrice, new BigNumber(1), series.maturity);
+  // const breakEvenPrice = costBasis.div(balance);
+  // const breakEvenApy = getImpreciseImpliedRate(breakEvenPrice, new BigNumber(1), series.maturity);
   const profitAndLoss = totalSellPriceInUnderlying
     .minus(totalPricePurchasedInUnderlying)
     .div(totalPricePurchasedInUnderlying)
@@ -381,7 +381,8 @@ async function getZero(
     futurePosition: balance,
     costBasis,
     profitAndLoss,
-    breakEvenApy,
+    // This may be used again in the future.
+    // breakEvenApy,
     apy,
     target: targetName,
     underlying: underlyingName,
@@ -453,8 +454,8 @@ async function getClaim(
   const _t = series.maturity.diff(dayjs(), "s") / ONE_YEAR_SECONDS;
   const _y = (1 + apy / 100) ** _t;
   const futurePosition = position.times(_y);
-  const breakEvenPrice = new BigNumber(1).minus(totalPricePurchasedInUnderlying.div(balance));
-  const breakEvenApy = getImpreciseImpliedRate(breakEvenPrice, new BigNumber(1), series.maturity);
+  // const breakEvenPrice = new BigNumber(1).minus(totalPricePurchasedInUnderlying.div(balance));
+  // const breakEvenApy = getImpreciseImpliedRate(breakEvenPrice, new BigNumber(1), series.maturity);
   const profitAndLoss = totalSellPriceInUnderlying
     .minus(totalPricePurchasedInUnderlying)
     .div(totalPricePurchasedInUnderlying)
@@ -466,7 +467,8 @@ async function getClaim(
     futurePosition,
     costBasis,
     profitAndLoss,
-    breakEvenApy,
+    // This may be used again in the future.
+    // breakEvenApy,
     accruedPastYield: totalPastYieldCollected,
     target: targetName,
     underlying: underlyingName,

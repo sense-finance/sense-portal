@@ -2,7 +2,6 @@
 import { PropsWithChildren, ReactNode } from "react";
 import { Flex, Text, ThemeUIStyleObject, Image, Grid, Box } from "theme-ui";
 import Link from "next/link";
-import BigNumber from "bignumber.js";
 
 import TokenIcon from "@/components/TokenIcon";
 import {
@@ -16,7 +15,6 @@ import WithTooltip from "@/components/WithTooltip";
 import { dayjs } from "@/lib/dayjs";
 import { getNetwork } from "@/lib/network";
 import { getTargetUnderlying, getTickerMetadata, smallValueFormat, timeTil } from "@/lib/utils";
-import { clamp } from "@/lib/bignumber";
 
 interface PositionCardLayoutProps {
   title: string;
@@ -145,17 +143,7 @@ function PositionCardLayout({
   );
 }
 
-const CLAMP_LOWER_BOUND = new BigNumber(-1e6);
-const CLAMP_UPPER_BOUND = new BigNumber(1e6);
-
 export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCardProps>): JSX.Element {
-  const clampedBreakEvenApy = clamp(zero.breakEvenApy, CLAMP_LOWER_BOUND, CLAMP_UPPER_BOUND);
-  const breakEvenApyPrefix = clampedBreakEvenApy.isEqualTo(CLAMP_LOWER_BOUND)
-    ? "< "
-    : clampedBreakEvenApy.isEqualTo(CLAMP_UPPER_BOUND)
-    ? "> "
-    : "";
-
   return (
     <PositionCardLayout
       target={zero.target}
@@ -184,28 +172,6 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
             </WithTooltip>
           }
           value={`${zero.costBasis.toFormat(3)} ${zero.underlying}`}
-        />
-        <CardData
-          title={
-            <WithTooltip
-              content={
-                <>
-                  The {zero.target} Zero implied future APY at which you&apos;d have to exit your balance to
-                  break even since you were last flat.
-                  <br />
-                  <br />
-                  Selling your balance when the position&apos;s implied future APY is above the Break-even APY
-                  will incur a loss.
-                  <br />
-                  <br />
-                  As yield accrues, the Break-even APY will automatically increase.
-                </>
-              }
-            >
-              Break-Even APY
-            </WithTooltip>
-          }
-          value={`${breakEvenApyPrefix}${clampedBreakEvenApy.toFormat(3)}%`}
         />
         <CardData title="Balance" value={zero.balance.toFormat(3)} />
       </Grid>
@@ -281,28 +247,6 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
             </WithTooltip>
           }
           value={`${claim.costBasis.toFormat(3)} ${claim.underlying}`}
-        />
-        <CardData
-          title={
-            <WithTooltip
-              content={
-                <>
-                  The {claim.target} Claim implied future APY at which you&apos;d have to exit your balance to
-                  break even since you were last flat.
-                  <br />
-                  <br />
-                  Selling your balance when the position&apos;s implied future APY is below the Break-even APY
-                  will incur a loss.
-                  <br />
-                  <br />
-                  As yield accrues, the Break-even APY will automatically increase.
-                </>
-              }
-            >
-              Break-Even APY
-            </WithTooltip>
-          }
-          value={`${claim.breakEvenApy.toFormat(3)}%`}
         />
         <CardData title="Balance" value={claim.balance.toFixed(3)} />
         <CardData
