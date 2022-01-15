@@ -7,7 +7,7 @@ import { Flex, Text, Close, Spinner } from "theme-ui";
 import useTransactionsStore, { transactionsSelectors } from "@/stores/transactions";
 import { TxStatus } from "@/types/transaction";
 import { lighten } from "@theme-ui/color";
-import { TEN_SECONDS_MS, THIRTY_SECONDS } from "@/lib/constants";
+import { TEN_SECONDS_MS } from "@/lib/constants";
 import globalLog from "@/lib/logger";
 import { motion } from "framer-motion";
 

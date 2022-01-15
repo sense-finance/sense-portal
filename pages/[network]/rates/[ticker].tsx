@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
-import { Box, Flex, Heading, Text, Link as InternalLink, Spinner } from "theme-ui";
+import { Box, Flex, Heading, Text, Link as InternalLink, IconButton, Spinner } from "theme-ui";
 import Head from "next/head";
 import dayjs from "dayjs";
 import { useRouter } from "next/router";
@@ -28,6 +28,8 @@ import TradeForm, { isValidTradeType, TradeType } from "@/components/rates/Trade
 import { URLParam } from "@/types/utils";
 import { ParsedUrlQuery } from "querystring";
 import PositionsSection from "@/components/rates/PositionsSection";
+import Icon from "@/components/Icon";
+import { addTargetToWallet } from "@/lib/api/wallet";
 
 const TVChartContainer = dynamic(() => import("@/components/rates/Chart/TVChart"), {
   ssr: false,
@@ -187,7 +189,7 @@ export default function Asset(): JSX.Element | null {
   const exportRates = useRatesExporter(ticker, Array.isArray(network) ? network[0] : network);
   const tickerMetadata = getTickerMetadata(ticker);
   const heading = tickerMetadata
-    ? `${tickerMetadata.title} ${latestRate?.underlying ? "– " + latestRate?.underlying : ""}`
+    ? `[${ticker}] ${tickerMetadata.title} ${latestRate?.underlying ? "– " + latestRate?.underlying : ""}`
     : ticker;
 
   if (!router.isReady) {
@@ -234,6 +236,21 @@ export default function Asset(): JSX.Element | null {
               {heading}
             </Flex>
             <Flex sx={{ alignItems: "center", mb: 3 }}>
+              {userAccount?.name === "metaMask" ? (
+                <Flex sx={{ alignContent: "center" }}>
+                  <IconButton
+                    aria-label="Plus Circle"
+                    sx={{ mr: 2, p: 0, width: "auto" }}
+                    onClick={() => addTargetToWallet(ticker)}
+                  >
+                    <Icon
+                      name="plusCircle"
+                      sx={{ fill: "text", opacity: 0.8, width: "1.8rem", height: "1.8rem" }}
+                    />
+                  </IconButton>
+                </Flex>
+              ) : null}
+
               <TokenIcon
                 protocol={tickerMetadata?.icon}
                 token={getTargetUnderlying(ticker) ?? ""}

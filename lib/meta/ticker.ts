@@ -7,9 +7,9 @@ export interface TickerMetadata {
 
 const metadata: TickerMetadata[] = [
   { title: "Compound", exp: /^c([A-Z]+)/, icon: "comp" },
-  { title: "Tetranode's Pool", exp: /^f6-([A-Z]+)/, icon: "fuse" },
-  { title: "Fei DAO Pool", exp: /^f8-([A-Z]+)/, icon: "fuse" },
-  { title: "Frax & Reflexer Pool", exp: /^f9-([A-Z]+)/, icon: "fuse" },
+  { title: "Tetranode's Locker", exp: /^f6-([A-Z]+)/, icon: "fuse" },
+  { title: "FeiRari (Fei DAO Pool)", exp: /^f8-([A-Z]+)/, icon: "fuse" },
+  { title: "Frax & Reflexer Stable Asset Pool", exp: /^f9-([A-Z]+)/, icon: "fuse" },
   { title: "Olympus Pool Party", exp: /^f18-([A-Z]+)/, icon: "fuse" },
   { title: "LiDO", exp: /^(stETH)/, icon: "steth" },
   { title: "Yearn Vault v2", exp: /^yv([A-Z]+)/, icon: "yfi" },

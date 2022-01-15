@@ -11,6 +11,7 @@ import { getNetwork, networkToRpc, formatNetworkName } from "@/lib/network";
 import { SupportedNetworks, DEFAULT_NETWORK } from "@/lib/constants";
 import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 import useAccountsStore from "@/stores/accounts";
+import { switchWalletNetwork } from "@/lib/api/wallet";
 
 export type NetworkError = null | "NETWORK_MISMATCH" | "UNSUPPORTED_NETWORK" | "CANT_CONNECT";
 
@@ -78,37 +79,7 @@ const NetworkAlertModal = ({
                   p: 3,
                   textAlign: "left",
                 }}
-                onClick={async () => {
-                  const rpcUrl = networkToRpc(getNetwork());
-                  const provider = new ethers.providers.JsonRpcProvider(rpcUrl);
-                  const { chainId } = await provider.getNetwork();
-                  try {
-                    // @ts-ignore
-                    await window.ethereum.request({
-                      method: "wallet_switchEthereumChain",
-                      params: [{ chainId: "0x" + chainId.toString(16) }],
-                    });
-                  } catch (switchError) {
-                    // This error code indicates that the chain has not been added to MetaMask
-                    if (switchError.code === 4902) {
-                      try {
-                        // @ts-ignore
-                        await window.ethereum.request({
-                          method: "wallet_addEthereumChain",
-                          params: [
-                            {
-                              chainId: "0x" + chainId.toString(16),
-                              rpcUrls: [rpcUrl],
-                              chainName: formatNetworkName(getNetwork()),
-                            },
-                          ],
-                        });
-                      } catch (addError) {
-                        console.error(`Failed to add network to ${account.name}`);
-                      }
-                    }
-                  }
-                }}
+                onClick={() => switchWalletNetwork(account)}
               >
                 <Text>Switch wallet to {formatNetworkName(getNetwork())}</Text>{" "}
                 <Icon name="chevronRight" size={"1.2rem"} sx={{ ml: 2 }} />
