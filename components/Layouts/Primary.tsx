@@ -111,46 +111,48 @@ export default function PrimaryLayout({
           >
             <Header sx={{ pb: [4, 5] }} />
 
-            {showBanner && ["/[network]/rates", "/[network]/fixed", "/[network]/pool"].includes(pathname) ? (
-              <Flex sx={{ justifyContent: "center", zIndex: 1, position: "relative" }}>
-                <Flex
-                  sx={{
-                    backgroundColor: "background",
-                    border: "0.1rem solid",
-                    borderColor: "border",
-                    boxShadow: "lightPrimary",
-                    position: "relative",
-                    borderRadius: "small",
-                    width: "100%",
-                    p: 5,
-                    py: 6,
-                    mx: [2, 5, 5, 9],
-                    mt: 5,
-                  }}
-                >
-                  <Close
+            <Box>
+              {true && ["/[network]/rates", "/[network]/fixed", "/[network]/pool"].includes(pathname) ? (
+                <Flex sx={{ justifyContent: "center", zIndex: 1, position: "relative" }}>
+                  <Flex
                     sx={{
-                      position: "absolute",
-                      color: "text",
-                      right: 2,
-                      top: 2,
-                      cursor: "pointer",
-                      "&:hover": { cursor: "pointer", backgroundColor: "muted" },
+                      backgroundColor: "background",
+                      border: "0.1rem solid",
+                      borderColor: "border",
+                      boxShadow: "lightPrimary",
+                      position: "relative",
+                      borderRadius: "small",
+                      width: "100%",
+                      p: 5,
+                      py: 6,
+                      mx: [2, 5, 5, 9],
+                      mt: 5,
                     }}
-                    aria-label="close"
-                    onClick={() => setShowBanner(false)}
-                  />
-                  <Text sx={{ fontSize: 3 }}>
-                    Welcome to the Sense Portal Beta! Please connect your MetaMask up to Kovan or Görli and
-                    head over to the{" "}
-                    <Link href={`/${getNetwork()}/faucet`}>
-                      <a onClick={() => setShowBanner(false)}>faucet</a>
-                    </Link>{" "}
-                    page to collect testnet tokens.
-                  </Text>
+                  >
+                    <Close
+                      sx={{
+                        position: "absolute",
+                        color: "text",
+                        right: 2,
+                        top: 2,
+                        cursor: "pointer",
+                        "&:hover": { cursor: "pointer", backgroundColor: "muted" },
+                      }}
+                      aria-label="close"
+                      onClick={() => setShowBanner(false)}
+                    />
+                    <Text sx={{ fontSize: 3 }}>
+                      Welcome to the Sense Portal Beta! Please connect your MetaMask up to Kovan or Görli and
+                      head over to the{" "}
+                      <Link href={`/${getNetwork()}/faucet`}>
+                        <a onClick={() => setShowBanner(false)}>faucet</a>
+                      </Link>{" "}
+                      page to collect testnet tokens.
+                    </Text>
+                  </Flex>
                 </Flex>
-              </Flex>
-            ) : null}
+              ) : null}
+            </Box>
 
             <Flex sx={{ minHeight: "87vh", flexDirection: "column" }}>
               <Box sx={{ width: "100%", flex: "1 1 auto", variant: "layout.main" }} {...props}>
