@@ -29,7 +29,7 @@ import { URLParam } from "@/types/utils";
 import { ParsedUrlQuery } from "querystring";
 import PositionsSection from "@/components/rates/PositionsSection";
 import Icon from "@/components/Icon";
-import { addTargetToWallet } from "@/lib/api/wallet";
+import { addTokenToWallet } from "@/lib/api/wallet";
 
 const TVChartContainer = dynamic(() => import("@/components/rates/Chart/TVChart"), {
   ssr: false,
@@ -188,8 +188,9 @@ export default function Asset(): JSX.Element | null {
   const bpi = useBreakpointIndex();
   const exportRates = useRatesExporter(ticker, Array.isArray(network) ? network[0] : network);
   const tickerMetadata = getTickerMetadata(ticker);
-  const heading = tickerMetadata
-    ? `[${ticker}] ${tickerMetadata.title} ${latestRate?.underlying ? "– " + latestRate?.underlying : ""}`
+  const tickerHasMetadata = tickerMetadata !== undefined;
+  const heading = tickerHasMetadata
+    ? `${tickerMetadata.title} ${latestRate?.underlying ? "– " + latestRate?.underlying : ""}`
     : ticker;
 
   if (!router.isReady) {
@@ -241,7 +242,7 @@ export default function Asset(): JSX.Element | null {
                   <IconButton
                     aria-label="Plus Circle"
                     sx={{ mr: 2, p: 0, width: "auto" }}
-                    onClick={() => addTargetToWallet(ticker)}
+                    onClick={() => addTokenToWallet(ticker)}
                   >
                     <Icon
                       name="plusCircle"
@@ -250,7 +251,6 @@ export default function Asset(): JSX.Element | null {
                   </IconButton>
                 </Flex>
               ) : null}
-
               <TokenIcon
                 protocol={tickerMetadata?.icon}
                 token={getTargetUnderlying(ticker) ?? ""}
@@ -258,7 +258,7 @@ export default function Asset(): JSX.Element | null {
                 sx={{ mr: 3, mt: -2 }}
               />
               <Heading as="h4" sx={{ fontWeight: "body", fontSize: [4, 4, 5] }}>
-                {heading}
+                {tickerHasMetadata ? `[${ticker}] ${heading}` : heading}
               </Heading>
             </Flex>
 

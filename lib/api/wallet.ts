@@ -6,9 +6,9 @@ import { Account } from "@/types/models";
 
 const log = globalLog.getLogger("wallet.ts");
 
-export async function addTargetToWallet(target: string) {
-  const targetAddress = await findAddress(target, getNetwork());
-  const targetContract = await getContractByAddressAndAbi(targetAddress, "Token");
+export async function addTokenToWallet(ticker: string) {
+  const tokenAddress = await findAddress(ticker, getNetwork());
+  const targetContract = await getContractByAddressAndAbi(tokenAddress, "Token");
   const symbol = await targetContract.symbol();
   const decimals = await targetContract.decimals();
 
@@ -19,17 +19,17 @@ export async function addTargetToWallet(target: string) {
       params: {
         type: "ERC20",
         options: {
-          address: targetAddress,
+          address: tokenAddress,
           symbol,
           decimals,
         },
       },
     });
     if (!wasAdded) {
-      log.debug(`Failed to add Target token ${target} to user's wallet`);
+      log.error(`Failed to add token ${ticker} to user's wallet`);
     }
   } catch (error) {
-    log.debug(`Failed to add Target token ${target} to user's wallet`);
+    log.error(`Failed to add token ${ticker} to user's wallet`);
   }
 }
 
@@ -60,7 +60,7 @@ export async function switchWalletNetwork(account: Account) {
           ],
         });
       } catch (addError) {
-        log.debug(`Failed to add network to ${account.name}`);
+        log.error(`Failed to add network to ${account.name}`);
       }
     }
   }
