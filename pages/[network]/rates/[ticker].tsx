@@ -237,7 +237,7 @@ export default function Asset(): JSX.Element | null {
               {heading}
             </Flex>
             <Flex sx={{ alignItems: "center", mb: 3 }}>
-              {userAccount?.name === "metaMask" ? (
+              {userAccount?.name === "metaMask" && isSupported ? (
                 <Flex sx={{ alignContent: "center" }}>
                   <IconButton
                     aria-label="Plus Circle"
