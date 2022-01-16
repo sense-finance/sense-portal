@@ -3,7 +3,7 @@ import { ethers } from "ethers";
 
 import { getBalance, getTotalSupply } from "@/lib/api/chain/token";
 import { dayjs } from "@/lib/dayjs";
-import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
+import { getContract, getContractBuilder, getContractByAddressAndAbi } from "@/lib/contracts";
 import { filterEventsBySender } from "@/lib/api/utils";
 import { SeriesInitialized, Position, Account, Claim, Zero, LPShare } from "@/types/models";
 import { ONE_YEAR_SECONDS, SENSE_FIXED_PRECISION } from "@/lib/constants";
@@ -61,9 +61,13 @@ export async function getZeroPrice(
   tokenOut: string,
   opts: { blockTag?: number } = {}
 ): Promise<BigNumber> {
-  const [spaceFactory, vault] = await Promise.all([getContract("SpaceFactory"), getContract("Vault")]);
+  const [spaceFactory, vault, spaceContractBuilder] = await Promise.all([
+    getContract("SpaceFactory"),
+    getContract("Vault"),
+    getContractBuilder("Space"),
+  ]);
   const spaceAddr = await spaceFactory.pools(series.adapter, series.maturity.unix());
-  const space = await getContractByAddressAndAbi(spaceAddr, "Space");
+  const space = spaceContractBuilder(spaceAddr);
   const poolId = await space.getPoolId();
   const { balances, tokens } = await vault.getPoolTokens(poolId, opts);
   const inIndex = tokens.findIndex((t: string) => t === tokenIn);
