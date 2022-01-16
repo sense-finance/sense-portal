@@ -188,21 +188,11 @@ export function getProvider(network: SupportedNetworks): zeroExSeqProviders.Mult
         new ethers.providers.JsonRpcProvider(networkToRpc(network))
       );
     } else {
-      // Number of providers that need to agree on the state for it to be considered valid
-      let quorum = 1;
-      const network = currentNetwork.replace(/^eth-/, "");
-
-      const providers = [
-        new ethers.providers.InfuraProvider(network, process.env.NEXT_PUBLIC_INFURA_KEY),
-        new ethers.providers.AlchemyProvider(network, process.env.NEXT_PUBLIC_ALCHEMY_KEY),
-      ];
-
-      if (currentNetwork === SupportedNetworks.ETH_MAINNET) {
-        quorum = 2;
-        providers.push(new ethers.providers.CloudflareProvider());
-      }
       provider = new zeroExSeqProviders.MulticallProvider(
-        new ethers.providers.FallbackProvider(providers, quorum)
+        new ethers.providers.AlchemyProvider(
+          currentNetwork.replace(/^eth-/, ""),
+          process.env.NEXT_PUBLIC_ALCHEMY_KEY
+        )
       );
     }
 
