@@ -112,7 +112,7 @@ export default function PrimaryLayout({
             <Header sx={{ pb: [4, 5] }} />
 
             <Box>
-              {true && ["/[network]/rates", "/[network]/fixed", "/[network]/pool"].includes(pathname) ? (
+              {showBanner && ["/[network]/rates", "/[network]/fixed", "/[network]/pool"].includes(pathname) ? (
                 <Flex sx={{ justifyContent: "center", zIndex: 1, position: "relative" }}>
                   <Flex
                     sx={{
