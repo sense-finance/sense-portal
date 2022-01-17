@@ -143,7 +143,7 @@ export default function NotificationsManager(): JSX.Element {
       gutter={36}
       reverseOrder
       toastOptions={{
-        duration: TEN_SECONDS_MS * 1000000,
+        duration: TEN_SECONDS_MS,
         success: { icon: <SuccessIndicator /> },
         error: { icon: <ErrorIndicator /> },
         loading: {
