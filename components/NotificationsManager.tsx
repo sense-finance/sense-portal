@@ -143,7 +143,7 @@ export default function NotificationsManager(): JSX.Element {
       gutter={36}
       reverseOrder
       toastOptions={{
-        duration: TEN_SECONDS_MS,
+        duration: TEN_SECONDS_MS * 1000000,
         success: { icon: <SuccessIndicator /> },
         error: { icon: <ErrorIndicator /> },
         loading: {
@@ -183,7 +183,7 @@ export default function NotificationsManager(): JSX.Element {
               />
             </Flex>
             {t.message && (
-              <Box pt={1} pl={6} pr={1}>
+              <Box pt={1} pl={6} pr={2}>
                 {typeof t.message === "string" ? (
                   <Text sx={{ color: "mediumGray" }}>{t.message}</Text>
                 ) : (
