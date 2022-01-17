@@ -15,7 +15,6 @@ import Icon from "@/components/Icon";
 import Button from "@/components/Button";
 import { UserStat, PoolStat } from "@/components/pool/Shared";
 import WithTooltip from "@/components/WithTooltip";
-import NotificationMsg from "@/components/NotificationMsg";
 import { useAllowance, useBalance, useBigNumberInput, useTotalSupply } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { Pool } from "@/types/models";
@@ -144,9 +143,7 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
           [0, 0],
           0
         ),
-      <NotificationMsg
-        message={`Remove liquidity from the pool z${pool.target.name} - ${pool.target.name}.`}
-      />,
+      `Remove liquidity from the pool z${pool.target.name} - ${pool.target.name}.`,
       `Sense was unable to remove liquidity from the pool z${pool.target.name} - ${pool.target.name}.`,
       {
         // TODO: Check this revalidation!

@@ -7,11 +7,13 @@ import Icon from "@/components/Icon";
 interface WithTooltipProps extends TooltipProps {
   content: ReactNode;
   sx?: ThemeUIStyleObject;
+  fill?: string;
 }
 
 export default function WithTooltip({
   children,
   content,
+  fill = "currentColor",
   ...props
 }: PropsWithChildren<WithTooltipProps>): JSX.Element {
   return (
@@ -27,7 +29,7 @@ export default function WithTooltip({
         }}
         {...props}
       >
-        <Icon name="info" sx={{ ml: 2, fill: "currentColor" }} />
+        <Icon name="info" sx={{ ml: 2, fill }} />
       </Tooltip>
     </Flex>
   );

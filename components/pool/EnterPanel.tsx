@@ -17,7 +17,6 @@ import Icon from "@/components/Icon";
 import Button from "@/components/Button";
 import { UserStat, PoolStat } from "@/components/pool/Shared";
 import WithTooltip from "@/components/WithTooltip";
-import NotificationMsg from "@/components/NotificationMsg";
 import { useAllowance, useBalance, useBigNumberInput, useTotalSupply } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { Pool } from "@/types/models";
@@ -161,9 +160,7 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
           bnToEthers(selectedTokenAmount, selectedTokenDecimals),
           sellClaims ? 0 : 1
         ),
-      <NotificationMsg
-        message={`Add liquidity to the pool z${pool.target.name} - ${pool.target.name} with ${selectedTokenAmount} of ${selectedToken.name}.`}
-      />,
+      `Add liquidity to the pool z${pool.target.name} - ${pool.target.name} with ${selectedTokenAmount} of ${selectedToken.name}.`,
       `Sense was unable to add liquidity to the pool z${pool.target.name} - ${pool.target.name} with ${selectedTokenAmount} of ${selectedToken.name}.`,
       {
         // TODO: Check this revalidation!
