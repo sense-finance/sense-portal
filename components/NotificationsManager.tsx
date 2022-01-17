@@ -2,7 +2,7 @@
 import { useEffect, useRef } from "react";
 import { Toaster, toast } from "react-hot-toast";
 import { ToastType } from "react-hot-toast/dist/core/types";
-import { Flex, Text, Close, Spinner } from "theme-ui";
+import { Box, Flex, Text, Close, Spinner } from "theme-ui";
 
 import useTransactionsStore, { transactionsSelectors } from "@/stores/transactions";
 import { TxStatus } from "@/types/transaction";
@@ -142,47 +142,42 @@ export default function NotificationsManager(): JSX.Element {
         log.debug("Toast received:", t);
 
         return (
-          <Flex
+          <Box
             sx={{
-              position: "relative",
               borderRadius: "roundish",
-              flexBasis: "57rem",
-              alignItems: "center",
               backgroundColor: "background",
               boxShadow: "lightPrimary",
               p: 3,
             }}
           >
-            {t.icon}
-
             <Flex
-              px={5}
               sx={{
-                flex: 1,
-                flexDirection: "column",
                 justifyContent: t.message ? "space-between" : "center",
-                height: "100%",
               }}
             >
-              <Text as="h4" sx={{ fontSize: 2, fontFamily: "heading" }}>
-                {getToastTitle(t.type)}
-              </Text>
-              {typeof t.message === "string" ? <Text>{t.message}</Text> : t.message}
-            </Flex>
-            <div
-              sx={{
-                position: "absolute",
-                top: 0,
-                right: 0,
-              }}
-            >
+              <Flex sx={{ alignItems: "center" }}>
+                {t.icon}
+                <Text
+                  as="h4"
+                  sx={{ pl: 3, fontSize: 2, fontFamily: "heading", color: "text", fontWeight: 500 }}
+                >
+                  {getToastTitle(t.type)}
+                </Text>
+              </Flex>
               <Close
                 aria-label="close"
-                sx={{ m: 2, "&:hover": { color: "mediumGray", cursor: "pointer" } }}
+                sx={{ color: "positionGray", "&:hover": { color: "mediumGray", cursor: "pointer" } }}
                 onClick={() => toast.dismiss(t.id)}
               />
-            </div>
-          </Flex>
+            </Flex>
+            <Box pt={2} pl={6}>
+              {typeof t.message === "string" ? (
+                <Text sx={{ color: "mediumGray" }}>{t.message}</Text>
+              ) : (
+                t.message
+              )}
+            </Box>
+          </Box>
         );
       }}
     </Toaster>
