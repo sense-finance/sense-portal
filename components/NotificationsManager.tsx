@@ -18,7 +18,7 @@ type ToastID = string;
 
 const PORTFOLIO_KEYWORDS = ["swap", "liquidity"];
 
-function isPositionChange(tx: TX): boolean {
+function shouldShowPortfolioLink(tx: TX): boolean {
   return PORTFOLIO_KEYWORDS.some((keyword) => tx?.message?.toLowerCase().includes(keyword));
 }
 
@@ -37,7 +37,9 @@ function useTxObserver(): void {
             const tx = transactionsSelectors.getTransaction(state, txId);
 
             if (tx.status === TxStatus.Mined) {
-              const message = isPositionChange(tx) ? renderMsgWithPortfolioLink(tx.message) : tx.message;
+              const message = shouldShowPortfolioLink(tx)
+                ? renderMsgWithPortfolioLink(tx.message)
+                : tx.message;
               toast.success(message, { id: toastId });
               pendingToastsRef.current.delete(txId);
             } else if (tx.status === TxStatus.Error) {
