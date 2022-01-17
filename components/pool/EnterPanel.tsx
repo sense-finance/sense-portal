@@ -351,10 +351,10 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
               </ListboxInput>
             }
             after={
-              selectedTokenBalance ? (
+              isWalletConnected ? (
                 <div>
-                  Balance: {selectedTokenBalance.toFixed(3)}{" "}
-                  <Button variant="link" onClick={handleMaxClick}>
+                  Balance: {selectedTokenBalance?.toFixed(6) ?? <Skeleton width={65} />}{" "}
+                  <Button variant="link" disabled={!!selectedTokenBalance} onClick={handleMaxClick}>
                     MAX
                   </Button>
                 </div>

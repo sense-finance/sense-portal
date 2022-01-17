@@ -348,6 +348,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const formCopy = getFormCopy(tradeType, target, impliedRateElement, date);
 
   const isWalletConnected = !!userAccount;
+  console.log(userAccount);
 
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
   const enoughBalance =
@@ -463,15 +464,15 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         placeholder="0.0"
         labelRight={target || <Skeleton width={30} />}
         after={
-          targetBalance ? (
+          isWalletConnected ? (
             <div>
-              Balance: {targetBalance.toFixed()}{" "}
-              <Button variant="link" onClick={handleMaxClick}>
+              Balance: {targetBalance?.toFixed(6) ?? <Skeleton width={65} />}{" "}
+              <Button variant="link" disabled={!!targetBalance} onClick={handleMaxClick}>
                 MAX
               </Button>
             </div>
           ) : (
-            "Connect your wallet."
+            "Connect your wallet"
           )
         }
         value={targetAmountStr}
@@ -505,7 +506,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         value={formattedYTAmount}
         readOnly
         sx={{
-          pr: "24rem",
+          pr: "16rem",
           backgroundColor: "transparent",
         }}
         labelRight={

@@ -287,10 +287,10 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
             labelRight="LP Shares"
             disabled={isPending && showApprovalButton}
             after={
-              lpShareBalance ? (
+              isWalletConnected ? (
                 <div>
-                  Balance: {lpShareBalance.toFixed(3)}{" "}
-                  <Button variant="link" onClick={handleMaxClick}>
+                  Balance: {lpShareBalance?.toFixed(6) ?? <Skeleton width={65} />}{" "}
+                  <Button variant="link" disabled={!!lpShareBalance} onClick={handleMaxClick}>
                     MAX
                   </Button>
                 </div>
