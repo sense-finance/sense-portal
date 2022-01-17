@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useMemo } from "react";
-import { Box, Text, Button, Flex, Heading, Card, Grid, Switch, Label } from "theme-ui";
+import { Box, Text, Button, Flex, Heading, Card, Grid, Switch, Label, IconButton } from "theme-ui";
 import { GetStaticPathsResult, GetStaticPropsResult, InferGetStaticPropsType } from "next";
 import { Menu, MenuItems, MenuButton, MenuItem, MenuPopover } from "@reach/menu-button";
 import Link from "next/link";
@@ -35,6 +35,7 @@ import KeyboardKey from "@/components/KeyboardKey";
 import { SupportedNetworks } from "@/lib/constants";
 import { useWalletBalances } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
+import GMTelescope from "@/components/rates/GMTelescope";
 
 type Row = {
   symbol: string;
@@ -580,7 +581,12 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
             </tbody>
           </table>
 
-          <Flex sx={{ mx: 3, mt: 4, justifyContent: ["center", "flex-end"] }}>
+          <Flex sx={{ mx: 3, mt: 4, justifyContent: ["center", "space-between"] }}>
+            {bpi > 0 ? (
+              <Flex sx={{ alignItems: "center" }}>
+                <GMTelescope />
+              </Flex>
+            ) : null}
             <Box>
               <Button
                 variant="secondary"
