@@ -191,7 +191,7 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
               Profit / Loss:{" "}
               <Text sx={{ color: "text", pl: 1 }}>
                 <WithTooltip
-                  content={`The amount of past yield that can be collected from your entire ${zero.target} Claim balance right now. In other words, it's the unrealized accrued past yield.`}
+                  content={`Performance of your ${zero.target} Zero balance since you were last flat.`}
                 >
                   {smallValueFormat(zero.profitAndLoss, 3)}%
                 </WithTooltip>
