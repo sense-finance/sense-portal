@@ -161,28 +161,36 @@ async function calculatePurchasePriceZeros(
   // the topic instead of left-aligning, which means that it fails to find any
   // events. Encoding it manually works, so this is a stop-gap solution
   // until a fix is implemented in ethers.
-  const buys = await periphery.queryFilter(
-    periphery.filters.Swapped(
-      account.address,
-      poolId,
-      null,
-      null,
-      null,
-      null,
-      ethers.utils.defaultAbiCoder.encode(["bytes4"], [periphery.interface.getSighash("swapTargetForZeros")])
-    )
-  );
-  const sells = await periphery.queryFilter(
-    periphery.filters.Swapped(
-      account.address,
-      poolId,
-      null,
-      null,
-      null,
-      null,
-      ethers.utils.defaultAbiCoder.encode(["bytes4"], [periphery.interface.getSighash("swapZerosForTarget")])
-    )
-  );
+  const [buys, sells] = await Promise.all([
+    periphery.queryFilter(
+      periphery.filters.Swapped(
+        account.address,
+        poolId,
+        null,
+        null,
+        null,
+        null,
+        ethers.utils.defaultAbiCoder.encode(
+          ["bytes4"],
+          [periphery.interface.getSighash("swapTargetForZeros")]
+        )
+      )
+    ),
+    periphery.queryFilter(
+      periphery.filters.Swapped(
+        account.address,
+        poolId,
+        null,
+        null,
+        null,
+        null,
+        ethers.utils.defaultAbiCoder.encode(
+          ["bytes4"],
+          [periphery.interface.getSighash("swapZerosForTarget")]
+        )
+      )
+    ),
+  ]);
 
   const amountsIn = buys
     .map((s) => s.args && ethersToBn(s.args.amountIn, decimals))
@@ -200,7 +208,6 @@ async function calculatePurchasePriceZeros(
           .then((s) => ethersToBn(s, SENSE_FIXED_PRECISION))
       )
   );
-
   return amountsIn
     .concat(amountsOut)
     .reduce((acc, amt, i) => acc.plus(amt.times(scales[i])), new BigNumber(0));

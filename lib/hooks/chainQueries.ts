@@ -6,7 +6,13 @@ import { chainApi } from "@/lib/api";
 import { Account, Position, Rate, SeriesInitialized, Pool, FixedRate } from "@/types/models";
 import { findAddress, getContractBuilder, getContractByAddressAndAbi } from "@/lib/contracts";
 import { SWRResponse } from "@/types/utils";
-import { TEN_SECONDS_MS, ONE_DAY_MS, TICKER_REFRESH_RATE_MS, FIVE_SECONDS_MS } from "@/lib/constants";
+import {
+  TEN_SECONDS_MS,
+  ONE_DAY_MS,
+  TICKER_REFRESH_RATE_MS,
+  FIVE_SECONDS_MS,
+  ONE_MINUTE_MS,
+} from "@/lib/constants";
 import globalLog from "@/lib/logger";
 import { getNetwork } from "@/lib/network";
 
@@ -247,13 +253,17 @@ export function usePositions(account?: Account, target?: string): PositionsRespo
   const key = account ? (target ? `${account.address}/positions/${target}` : `positions`) : null;
   const { series } = useSeries({ onlyActive: false, target });
 
-  const response = useSWR<Position[]>(series && series.length > 0 ? key : null, async () => {
-    if (!account || !series) return [];
-    const pos: Position[][] = await Promise.all(
-      series.map((series) => chainApi.getPositions(account, series))
-    );
-    return pos.flat();
-  });
+  const response = useSWR<Position[]>(
+    series && series.length > 0 ? key : null,
+    async () => {
+      if (!account || !series) return [];
+      const pos: Position[][] = await Promise.all(
+        series.map((series) => chainApi.getPositions(account, series))
+      );
+      return pos.flat();
+    },
+    { refreshInterval: ONE_MINUTE_MS }
+  );
 
   if (response.error) log.error(response.error);
 
