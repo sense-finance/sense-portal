@@ -18,7 +18,7 @@ export enum ColorModes {
   DARK = "dark",
 }
 
-export const DEFAULT_NETWORK = SupportedNetworks.ETH_MAINNET;
+export const DEFAULT_NETWORK = SupportedNetworks.ETH_GOERLI;
 
 export const ETHERSCAN_PREFIXES = {
   [SupportedNetworks.ETH_MAINNET]: "",
