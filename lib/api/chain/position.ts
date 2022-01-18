@@ -580,7 +580,7 @@ export async function getPoolPosition(
   );
 
   const totalPricePurchasedInUnderlying = sum(targetsPurchasedInUnderlying);
-  const share = lpBalance.div(lpTotalSupply);
+  const share = lpBalance.div(lpTotalSupply).times(100);
   const position = pool.target.balance
     .plus(pool.zero.balance.times(zeroSpotPrice))
     .div(lpTotalSupply)
