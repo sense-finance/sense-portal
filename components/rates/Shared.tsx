@@ -18,9 +18,8 @@ import { doNothing } from "@/lib/utils";
 const menuItemStyles = { variant: "popover.item.primary" };
 
 const cardSectionStyle: ThemeUIStyleObject = {
-  mt: 5,
-  borderTop: "0.1rem solid",
-  borderColor: "muted",
+  pt: 5,
+  flex: "1 1 auto",
 };
 
 interface HighlightDataProps {
@@ -234,6 +233,7 @@ export function LPPositionAction({ lpshare, ...props }: LPPositionActionProps): 
     <Flex
       sx={{
         ...cardSectionStyle,
+        alignItems: "flex-end",
         justifyContent: "center",
       }}
       {...props}

@@ -51,11 +51,7 @@ export default function AccountSelect(props): JSX.Element {
 
   const triedEager = useEagerConnect();
   const [networkError, setNetworkError] = useState<NetworkError>(null);
-  const [account, connectAccount, disconnectAccount] = useAccountsStore((state) => [
-    state.currentAccount,
-    state.connectAccount,
-    state.disconnectAccount,
-  ]);
+  const { currentAccount: account, connectAccount, disconnectAccount } = useAccountsStore((state) => state);
   const [showDialog, setShowDialog] = React.useState(false);
   const [changeWallet, setChangeWallet] = React.useState(false);
 
