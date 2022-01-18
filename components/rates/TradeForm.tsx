@@ -12,7 +12,6 @@ import InfoBox from "@/components/InfoBox";
 import Button from "@/components/Button";
 import Input from "@/components/Input";
 import TabHeader from "@/components/TabHeader";
-import NotificationMsg from "@/components/NotificationMsg";
 import useAccountsStore from "@/stores/accounts";
 import { getImpreciseImpliedRate, getClaimsIssuedPerTarget } from "@/lib/api/chain";
 import { getNetwork } from "@/lib/network";
@@ -262,7 +261,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           bnToEthers(targetAmount, targetDecimals),
           MIN_ACCEPTED
         ),
-      <NotificationMsg message={`Swap ${targetAmount} ${target} for zeros.`} />,
+      `Swap ${targetAmount} ${target} for zeros.`,
       `Sense was unable to swap ${targetAmount} ${target} for zeros.`,
       {
         mined: () => {
@@ -304,7 +303,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           bnToEthers(targetAmount, targetDecimals),
           MIN_ACCEPTED
         ),
-      <NotificationMsg message={`Swap ${targetAmount} ${target} for claims.`} />,
+      `Swap ${targetAmount} ${target} for claims.`,
       `Sense was unable to swap ${targetAmount} ${target} for claims.`,
       {
         mined: () => {

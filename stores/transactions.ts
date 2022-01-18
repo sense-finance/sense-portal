@@ -21,12 +21,12 @@ type Hooks = {
 
 type Store = {
   transactions: TX[];
-  initTx: (txId: string, from: string, message: string | null | React.ReactElement) => void;
+  initTx: (txId: string, from: string, message: string | null) => void;
   setMessage: (txId: string, message: string | null) => void;
   setPending: (txId: string, hash: string) => void;
   setMined: (txId: string) => void;
   setError: (txId: string, message: string | null, error?: { message: string }) => void;
-  track: (txCreator: () => any, message?: string | React.ReactElement, error?: string, hooks?: Hooks) => any;
+  track: (txCreator: () => any, message?: string, error?: string, hooks?: Hooks) => any;
 };
 
 const useTransactionsStore = create<Store>((set, get) => ({

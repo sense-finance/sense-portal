@@ -2,19 +2,25 @@
 import { useEffect, useRef } from "react";
 import { Toaster, toast } from "react-hot-toast";
 import { ToastType } from "react-hot-toast/dist/core/types";
-import { Flex, Text, Close, Spinner } from "theme-ui";
+import { Box, Flex, Text, Close, Spinner, useThemeUI } from "theme-ui";
 
 import useTransactionsStore, { transactionsSelectors } from "@/stores/transactions";
-import { TxStatus } from "@/types/transaction";
-import { lighten } from "@theme-ui/color";
-import { TEN_SECONDS_MS, THIRTY_SECONDS } from "@/lib/constants";
+import TX, { TxStatus } from "@/types/transaction";
+import { TEN_SECONDS_MS } from "@/lib/constants";
 import globalLog from "@/lib/logger";
 import { motion } from "framer-motion";
+import { renderMsgWithPortfolioLink, renderMsgWithTooltip } from "@/lib/notification-utils";
 
 const log = globalLog.getLogger("NotificationsManager.tsx");
 
 type TxID = string;
 type ToastID = string;
+
+const PORTFOLIO_KEYWORDS = ["swap", "liquidity"];
+
+function shouldShowPortfolioLink(tx: TX): boolean {
+  return PORTFOLIO_KEYWORDS.some((keyword) => tx?.message?.toLowerCase().includes(keyword));
+}
 
 function useTxObserver(): void {
   const pendingToastsRef = useRef(new Map<TxID, ToastID>());
@@ -31,10 +37,14 @@ function useTxObserver(): void {
             const tx = transactionsSelectors.getTransaction(state, txId);
 
             if (tx.status === TxStatus.Mined) {
-              toast.success(tx.message, { id: toastId });
+              const message = shouldShowPortfolioLink(tx)
+                ? renderMsgWithPortfolioLink(tx.message)
+                : tx.message;
+              toast.success(message, { id: toastId });
               pendingToastsRef.current.delete(txId);
             } else if (tx.status === TxStatus.Error) {
-              toast.error(tx.message, { id: toastId });
+              const error = renderMsgWithTooltip(tx.message, tx.error);
+              toast.error(error, { id: toastId });
               pendingToastsRef.current.delete(txId);
             }
           }
@@ -44,7 +54,7 @@ function useTxObserver(): void {
           if (tx.status === TxStatus.Error) {
             toast.error(tx.message);
           } else {
-            const toastId = toast.loading(null); // Trick to make the title center itself.
+            const toastId = toast.loading(""); // Trick to make the title center itself.
             pendingToastsRef.current.set(tx.id, toastId);
           }
         }
@@ -68,31 +78,27 @@ export function SuccessIndicator(): JSX.Element {
   return (
     <motion.svg
       initial={false}
-      width="79"
-      height="79"
-      viewBox="0 0 79 79"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
     >
       <motion.path
-        d="M39.7246 3.47656C19.9269 3.47656 3.72461 19.6789 3.72461 39.4766C3.72461 59.2735 19.9269 75.4766 39.7246 75.4766C59.5215 75.4766 75.7246 59.2735 75.7246 39.4766C75.7246 30.9031 72.6859 23.0033 67.632 16.802C61.0165 8.68456 50.9481 3.47656 39.7246 3.47656Z"
-        stroke="#45A6FF"
-        strokeWidth="6"
+        d="M16.3828 8.27344H15.2836C15.0445 8.27344 14.8172 8.38828 14.6766 8.58516L10.9922 13.6945L9.32343 11.3789C9.1828 11.1844 8.9578 11.0672 8.7164 11.0672H7.61718C7.46484 11.0672 7.37577 11.2406 7.46484 11.3648L10.3851 15.4148C10.4541 15.5111 10.5451 15.5896 10.6504 15.6437C10.7558 15.6978 10.8726 15.7261 10.991 15.7261C11.1095 15.7261 11.2262 15.6978 11.3316 15.6437C11.4369 15.5896 11.5279 15.5111 11.5969 15.4148L16.5328 8.57109C16.6242 8.44688 16.5351 8.27344 16.3828 8.27344V8.27344Z"
+        sx={{ fill: "green" }}
         initial={{ pathLength: 0 }}
         animate={{ pathLength: 1 }}
         exit={{ pathLength: 0 }}
-        transition={{ duration: 0.75 }}
+        transition={{ duration: 2 }}
       />
       <motion.path
-        d="M26.5645 41.0262L35.0806 49.5423L54.4354 30.1875"
-        stroke="#45A6FF"
-        strokeWidth="6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        d="M12 1.5C6.20156 1.5 1.5 6.20156 1.5 12C1.5 17.7984 6.20156 22.5 12 22.5C17.7984 22.5 22.5 17.7984 22.5 12C22.5 6.20156 17.7984 1.5 12 1.5ZM12 20.7188C7.18594 20.7188 3.28125 16.8141 3.28125 12C3.28125 7.18594 7.18594 3.28125 12 3.28125C16.8141 3.28125 20.7188 7.18594 20.7188 12C20.7188 16.8141 16.8141 20.7188 12 20.7188Z"
+        sx={{ fill: "green" }}
         initial={{ pathLength: 0 }}
         animate={{ pathLength: 1 }}
         exit={{ pathLength: 0 }}
-        transition={{ duration: 0.75 }}
+        transition={{ duration: 2 }}
       />
     </motion.svg>
   );
@@ -102,108 +108,92 @@ export function ErrorIndicator(): JSX.Element {
   return (
     <motion.svg
       initial={false}
-      width="79"
-      height="79"
-      viewBox="0 0 79 79"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
     >
       <motion.path
-        d="M39.2148 3.95312C19.4172 3.95312 3.21484 20.1554 3.21484 39.9531C3.21484 59.75 19.4172 75.9531 39.2148 75.9531C59.0117 75.9531 75.2148 59.75 75.2148 39.9531C75.2148 20.1554 59.0117 3.95312 39.2148 3.95312Z"
-        stroke="#45A6FF"
-        strokeWidth="6"
+        d="M12 20C7.589 20 4 16.411 4 12C4 7.589 7.589 4 12 4C16.411 4 20 7.589 20 12C20 16.411 16.411 20 12 20M12 2C6.477 2 2 6.477 2 12C2 17.523 6.477 22 12 22C17.522 22 22 17.523 22 12C22 6.477 17.522 2 12 2Z"
+        sx={{ fill: "error" }}
         initial={{ pathLength: 0 }}
         animate={{ pathLength: 1 }}
         exit={{ pathLength: 0 }}
-        transition={{ duration: 0.75 }}
+        transition={{ duration: 2 }}
       />
       <motion.path
-        d="M29.5371 50.4103L49.6661 30.2812"
-        stroke="#45A6FF"
-        strokeWidth="5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        d="M15.18 15.89L12 12.705L8.81999 15.89L8.10999 15.18L11.295 12L8.10999 8.81999L8.81999 8.10999L12 11.295L15.18 8.11499L15.885 8.81999L12.705 12L15.885 15.18L15.18 15.89Z"
+        sx={{ fill: "error" }}
         initial={{ pathLength: 0 }}
         animate={{ pathLength: 1 }}
         exit={{ pathLength: 0 }}
-        transition={{ duration: 0.75 }}
-      />
-      <motion.path
-        d="M49.6645 50.4068C49.6645 50.4068 39.2447 39.9483 29.6602 30.3281"
-        stroke="#45A6FF"
-        strokeWidth="6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        initial={{ pathLength: 0 }}
-        animate={{ pathLength: 1 }}
-        exit={{ pathLength: 0 }}
-        transition={{ duration: 0.75 }}
+        transition={{ duration: 2 }}
       />
     </motion.svg>
   );
 }
 
 export default function NotificationsManager(): JSX.Element {
+  const theme = useThemeUI().theme;
+
   useTxObserver();
 
   return (
     <Toaster
-      position="top-right"
-      gutter={5}
+      position="bottom-right"
+      gutter={36}
+      reverseOrder
       toastOptions={{
         duration: TEN_SECONDS_MS,
         success: { icon: <SuccessIndicator /> },
         error: { icon: <ErrorIndicator /> },
-        loading: { icon: <Spinner size={79} />, duration: Infinity },
+        loading: {
+          icon: <Spinner size={24} color={theme?.colors?.warning?.toString()} />,
+          duration: Infinity,
+        },
       }}
     >
       {(t) => {
         log.debug("Toast received:", t);
 
         return (
-          <Flex
+          <Box
             sx={{
-              position: "relative",
+              minWidth: "33rem",
               borderRadius: "roundish",
-              flexBasis: "57rem",
-              alignItems: "center",
               backgroundColor: "background",
               boxShadow: "lightPrimary",
-              p: 5,
+              px: 3,
+              py: 2,
             }}
           >
-            {t.icon}
-
-            <Flex
-              px={5}
-              sx={{
-                flex: 1,
-                flexDirection: "column",
-                justifyContent: t.message ? "space-between" : "center",
-                height: "100%",
-              }}
-            >
-              <Text as="h4" sx={{ fontSize: 3 }}>
-                {getToastTitle(t.type)}
-              </Text>
-              {typeof t.message === "string" ? <Text>{t.message}</Text> : t.message}
+            <Flex sx={{ justifyContent: "space-between" }}>
+              <Flex sx={{ alignItems: "center" }}>
+                {t.icon}
+                <Text
+                  as="h4"
+                  sx={{ pl: 3, fontSize: 2, fontFamily: "heading", color: "text", fontWeight: 500 }}
+                >
+                  {getToastTitle(t.type)}
+                </Text>
+              </Flex>
+              <Close
+                aria-label="close"
+                sx={{ p: 0, color: "positionGray", "&:hover": { color: "mediumGray", cursor: "pointer" } }}
+                onClick={() => toast.dismiss(t.id)}
+              />
             </Flex>
-            {t.type !== "loading" && (
-              <div
-                sx={{
-                  position: "absolute",
-                  top: 0,
-                  right: 0,
-                }}
-              >
-                <Close
-                  aria-label="close"
-                  sx={{ m: 2, "&:hover": { color: lighten("text", 0.2), cursor: "pointer" } }}
-                  onClick={() => toast.dismiss(t.id)}
-                />
-              </div>
+            {t.message && (
+              <Box pt={1} pl={6} pr={2}>
+                {typeof t.message === "string" ? (
+                  <Text sx={{ color: "mediumGray" }}>{t.message}</Text>
+                ) : (
+                  t.message
+                )}
+              </Box>
             )}
-          </Flex>
+          </Box>
         );
       }}
     </Toaster>
