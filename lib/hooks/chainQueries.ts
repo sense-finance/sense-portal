@@ -253,17 +253,13 @@ export function usePositions(account?: Account, target?: string): PositionsRespo
   const key = account ? (target ? `${account.address}/positions/${target}` : `positions`) : null;
   const { series } = useSeries({ onlyActive: false, target });
 
-  const response = useSWR<Position[]>(
-    series && series.length > 0 ? key : null,
-    async () => {
-      if (!account || !series) return [];
-      const pos: Position[][] = await Promise.all(
-        series.map((series) => chainApi.getPositions(account, series))
-      );
-      return pos.flat();
-    },
-    { refreshInterval: ONE_MINUTE_MS }
-  );
+  const response = useSWR<Position[]>(series && series.length > 0 ? key : null, async () => {
+    if (!account || !series) return [];
+    const pos: Position[][] = await Promise.all(
+      series.map((series) => chainApi.getPositions(account, series))
+    );
+    return pos.flat();
+  });
 
   if (response.error) log.error(response.error);
 
