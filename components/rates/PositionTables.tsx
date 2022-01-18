@@ -2,7 +2,7 @@
 import { useMemo } from "react";
 import Skeleton from "react-loading-skeleton";
 import { useTable, useSortBy } from "react-table";
-import { Box, Text } from "theme-ui";
+import { Box, Spinner, Text } from "theme-ui";
 
 import WithTooltip from "@/components/WithTooltip";
 import Icon from "@/components/Icon";
@@ -423,6 +423,10 @@ export default function PositionTables({ positions, kind }: PositionTablesProps)
     },
     useSortBy
   );
+
+  if (!positions) {
+    return <Spinner />;
+  }
 
   return rows && rows.length > 0 ? (
     <table {...table.getTableProps()} sx={{ width: "100%", borderSpacing: 0, borderCollapse: "separate" }}>
