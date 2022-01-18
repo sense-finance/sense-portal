@@ -127,10 +127,10 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
             pb: 5,
           }}
           after={
-            claimBalance ? (
+            isWalletConnected ? (
               <div>
-                Balance: {claimBalance.toFixed()}{" "}
-                <Button variant="link" onClick={handleMaxClick}>
+                Balance: {claimBalance?.toFixed() ?? <Skeleton />}{" "}
+                <Button variant="link" disabled={!claimBalance} onClick={handleMaxClick}>
                   MAX
                 </Button>
               </div>
