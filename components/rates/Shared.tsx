@@ -20,8 +20,6 @@ const menuItemStyles = { variant: "popover.item.primary" };
 const cardSectionStyle: ThemeUIStyleObject = {
   pt: 5,
   flex: "1 1 auto",
-  borderTop: "0.1rem solid",
-  borderColor: "muted",
 };
 
 interface HighlightDataProps {

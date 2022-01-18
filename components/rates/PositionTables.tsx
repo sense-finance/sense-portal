@@ -14,6 +14,8 @@ import {
   LPPositionAction,
 } from "@/components/rates/Shared";
 import { smallValueFormat } from "@/lib/utils";
+import { dayjs } from "@/lib/dayjs";
+import { darken, lighten } from "@theme-ui/color";
 
 function sortMaturity(rowA: any, rowB: any, columnId: string | number) {
   return rowA.values[columnId].unix() - rowB.values[columnId].unix();
@@ -29,8 +31,23 @@ const maturityColumn = {
     </WithTooltip>
   ),
   accessor: "maturity",
-  Cell: ({ value }) =>
-    value ? <Text sx={{ fontWeight: "bold" }}>{value.format("MMM Do, YYYY")}</Text> : <Skeleton />,
+  Cell: ({ value }) => {
+    const isMatured = dayjs().unix() >= value?.unix();
+
+    return value ? (
+      <HighlightData
+        title=""
+        body={<Text sx={{ fontWeight: "bold" }}>{value.format("MMM Do, YYYY")}</Text>}
+        info={
+          <Text sx={{ color: isMatured ? darken("green", 0.1) : "default" }}>
+            {isMatured ? "Matured" : value.fromNow()}
+          </Text>
+        }
+      />
+    ) : (
+      <Skeleton />
+    );
+  },
   sortType: sortMaturity,
 };
 
@@ -128,7 +145,7 @@ const zeroColumns = [
     accessor: "futurePosition",
     Cell: ({ value, row }) =>
       value ? (
-        <HighlightData sx={{ mt: 4 }} title="" body={`${value.toFormat(3)} ${row.original.underlying}`} />
+        <HighlightData title="" body={`${value.toFormat(3)} ${row.original.underlying}`} />
       ) : (
         <Skeleton />
       ),
@@ -408,7 +425,7 @@ export default function PositionTables({ positions, kind }: PositionTablesProps)
   );
 
   return rows && rows.length > 0 ? (
-    <table {...table.getTableProps()} sx={{ width: "100%", borderSpacing: 0 }}>
+    <table {...table.getTableProps()} sx={{ width: "100%", borderSpacing: 0, borderCollapse: "separate" }}>
       <thead sx={{ borderBottom: "0.1rem solid #E6E8EC" }}>
         {table.headerGroups.map((headerGroup: any, i: number) => (
           <tr {...headerGroup.getHeaderGroupProps()} key={i}>
@@ -450,12 +467,24 @@ export default function PositionTables({ positions, kind }: PositionTablesProps)
       <tbody {...table.getTableBodyProps()}>
         {table.rows.map((row: any) => {
           table.prepareRow(row);
+          const isMatured = dayjs().unix() >= row.original.maturity.unix();
+
           return (
-            <tr {...row.getRowProps()} key={row.original.maturity ?? row.original}>
+            <tr
+              {...row.getRowProps()}
+              key={row.original.maturity ?? row.original}
+              sx={{
+                backgroundColor: isMatured ? lighten("green", 0.4) : "transparent",
+              }}
+            >
               {row.cells.map((cell: any, i: number) => (
                 <td
                   {...cell.getCellProps()}
                   sx={{
+                    borderTopLeftRadius: i === 0 ? "medium" : 0,
+                    borderBottomLeftRadius: i === 0 ? "medium" : 0,
+                    borderTopRightRadius: i === row.cells.length - 1 ? "medium" : 0,
+                    borderBottomRightRadius: i === row.cells.length - 1 ? "medium" : 0,
                     p: 3,
                     px: [1, 2, 4],
                   }}
