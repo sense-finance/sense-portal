@@ -76,21 +76,30 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
     setSelectedTokenAmount,
   ] = useBigNumberInput(new BigNumber(0));
 
-  const { balance: selectedTokenBalance, decimals: selectedTokenDecimals } = useBalance(
-    selectedToken.address,
-    userAccount
-  );
-  const { balance: claimBalance, decimals: claimDecimals } = useBalance(pool.series.claim, userAccount);
+  const {
+    balance: selectedTokenBalance,
+    decimals: selectedTokenDecimals,
+    mutate: mutateSelectedTokenBalance,
+  } = useBalance(selectedToken.address, userAccount);
+  const {
+    balance: claimBalance,
+    decimals: claimDecimals,
+    mutate: mutateClaimsBalance,
+  } = useBalance(pool.series.claim, userAccount);
   const { allowance, mutate: mutateAllowance } = useAllowance(selectedToken.address, userAccount);
 
-  const { balance: lpShareBalance, decimals: lpShareDecimals } = useBalance(pool.address, userAccount);
+  const {
+    balance: lpShareBalance,
+    decimals: lpShareDecimals,
+    mutate: mutateLPShareBalance,
+  } = useBalance(pool.address, userAccount);
   const { totalSupply: lpShareTotalSupply } = useTotalSupply(pool.address);
 
   const { data: issuanceFee } = useSWR(`${pool.target.name}/issuanceFee`, () =>
     chainApi.getIssuanceFee(pool)
   );
 
-  const { data: liquidityCallData } = useSWR(
+  const { data: liquidityCallData, mutate: mutateLiquidityData } = useSWR(
     selectedTokenAmount.isZero() || allowance?.isZero()
       ? null
       : `${pool.address}/add-liquidity/${selectedTokenAmountStr}/${sellClaims}`,
@@ -166,6 +175,10 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
         mined: () => {
           mutate("positions");
           mutate(`${userAccount?.address}/positions/${pool.target.name}`);
+          mutateSelectedTokenBalance();
+          mutateClaimsBalance();
+          mutateLPShareBalance();
+          mutateLiquidityData();
         },
         error: (error) => log.error(`Error on add liquidity tx: ${JSON.stringify(error)}`),
         finally: toggleIsPending,
@@ -204,7 +217,7 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
   const now = dayjs();
   const isMatured = now.unix() >= pool.series.maturity.unix();
   const buttonText = isMatured ? "Series Past Maturity" : buttonTextBeforeMaturity;
-  const buttonDisabled = isMatured || buttonDisabledBeforeMaturity;
+  const buttonDisabled = isMatured || buttonDisabledBeforeMaturity || isPending;
 
   return (
     <TabPanel sx={{ pt: 5 }}>

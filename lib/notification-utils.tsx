@@ -1,7 +1,9 @@
 /** @jsxImportSource theme-ui */
+import { Flex } from "theme-ui";
+import Tooltip from "@/components/Tooltip";
+import Icon from "@/components/Icon";
 import Link from "next/link";
 
-import WithTooltip from "@/components/WithTooltip";
 import { getNetwork } from "@/lib/network";
 
 export function renderMsgWithPortfolioLink(message: string | null): JSX.Element {
@@ -29,8 +31,19 @@ export function renderMsgWithPortfolioLink(message: string | null): JSX.Element 
 
 export function renderMsgWithTooltip(message: string | null, content: string | null): JSX.Element {
   return (
-    <WithTooltip content={content} fill="#FB2F2F">
-      <p sx={{ m: 0, color: "positionGray" }}>{message}</p>
-    </WithTooltip>
+    <Flex sx={{ alignItems: "center" }}>
+      <span sx={{ color: "positionGray" }}>{message}</span>
+      <Tooltip
+        side="right"
+        content={content}
+        sx={{
+          width: "ctaCard",
+          lineHeight: "default",
+          borderRadius: "medium",
+        }}
+      >
+        <Icon name="info" sx={{ ml: 2, fill: "red" }} />
+      </Tooltip>
+    </Flex>
   );
 }

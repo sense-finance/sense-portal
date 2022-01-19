@@ -61,21 +61,30 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
 
   const { allowance, mutate: mutateAllowance } = useAllowance(pool.address, userAccount);
 
-  const { balance: targetBalance, decimals: targetDecimals } = useBalance(pool.target.address, userAccount);
+  const {
+    balance: targetBalance,
+    decimals: targetDecimals,
+    mutate: mutateTargetBalance,
+  } = useBalance(pool.target.address, userAccount);
 
-  const { balance: underlyingBalance, decimals: underlyingDecimals } = useBalance(
-    pool.underlying.address,
-    userAccount
-  );
+  const {
+    balance: underlyingBalance,
+    decimals: underlyingDecimals,
+    mutate: mutateUnderlyingBalance,
+  } = useBalance(pool.underlying.address, userAccount);
 
-  const { balance: lpShareBalance, decimals: lpShareDecimals } = useBalance(pool.address, userAccount);
+  const {
+    balance: lpShareBalance,
+    decimals: lpShareDecimals,
+    mutate: mutateLPShareBalance,
+  } = useBalance(pool.address, userAccount);
   const { totalSupply: lpShareTotalSupply } = useTotalSupply(pool.address);
 
   const { data: issuanceFee } = useSWR(`${pool.target.name}/issuanceFee`, async () => {
     return chainApi.getIssuanceFee(pool);
   });
 
-  const { data: liquidityCallData } = useSWR(
+  const { data: liquidityCallData, mutate: mutateLiquidityData } = useSWR(
     lpShareAmount.isZero() || lpShareBalance?.isZero() || allowance?.isZero()
       ? null
       : `${pool.address}/remove-liquidity/${lpShareAmountStr}/${liquidityToTarget}`,
@@ -149,6 +158,10 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
         mined: () => {
           mutate("positions");
           mutate(`${userAccount?.address}/positions/${pool.target.name}`);
+          mutateTargetBalance();
+          mutateUnderlyingBalance();
+          mutateLPShareBalance();
+          mutateLiquidityData();
         },
         error: (error) => log.error(`Error on remove liquidity tx: ${JSON.stringify(error)}`),
         finally: toggleIsPending,
@@ -176,13 +189,14 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
   const isWalletConnected = !!userAccount;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
   const [buttonText, buttonHandler, buttonDisabled] = showApprovalButton
-    ? ["Approve", handleApprove, false]
+    ? ["Approve", handleApprove, isPending]
     : [
         "Remove Liquidity",
         handleRemovingLiquidity,
         lpShareAmount.isZero() ||
           lpShareBalance?.isZero() ||
-          (lpShareBalance && lpShareAmount.isGreaterThan(lpShareBalance)),
+          (lpShareBalance && lpShareAmount.isGreaterThan(lpShareBalance)) ||
+          isPending,
       ];
 
   return (

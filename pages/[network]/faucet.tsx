@@ -9,6 +9,7 @@ import { SupportedNetworks } from "@/lib/constants";
 import Button from "@/components/Button";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Custom404 from "@/pages/404";
+import { renderMsgWithTooltip } from "@/lib/notification-utils";
 
 const FAUCET_NETWORKS = ["eth-localhost", "eth-kovan", "eth-goerli"];
 
@@ -29,10 +30,10 @@ export default function Faucet(): JSX.Element {
         toast.success("Successfully minted targets!");
       } else {
         const body = await res.json();
-        toast.error(`Failed to mint targets: ${body.message}`);
+        toast.error(renderMsgWithTooltip(`Failed to mint targets.`, body.message));
       }
     } catch (e) {
-      toast.error(`Failed to mint targets: ${e}`);
+      toast.error(renderMsgWithTooltip(`Failed to mint targets.`, e));
     }
 
     toggleIsLoading();
