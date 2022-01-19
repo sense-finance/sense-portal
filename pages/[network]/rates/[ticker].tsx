@@ -235,43 +235,45 @@ export default function Asset(): JSX.Element | null {
               <Box sx={{ mx: 2 }}>/</Box>
               {heading}
             </Flex>
-            <Flex
-              sx={{
-                alignItems: "center",
-                mb: 3,
-                "&:hover > .add-token":
-                  userAccount?.name === "metaMask" && isSupported
-                    ? {
-                        visibility: "visible",
-                        opacity: 1,
-                      }
-                    : {},
-              }}
-            >
-              <TokenIcon
-                protocol={tickerMetadata?.icon}
-                token={getTargetUnderlying(ticker) ?? ""}
-                scale={3.2}
-                sx={{ mr: 3, mt: -2 }}
-              />
-              <Heading as="h4" sx={{ fontWeight: "body", fontSize: [3, 4, 5], cursor: "default" }}>
-                {tickerHasMetadata ? `[${ticker}] ${heading}` : heading}
-              </Heading>
-              <Text
-                className="add-token"
-                onClick={() => addTokenToWallet(ticker)}
+            <Flex sx={{ mb: 3 }}>
+              <Flex
                 sx={{
-                  fontSize: 1,
-                  color: "primary",
-                  ml: 3,
-                  transition: "opacity 0.1s ease-in",
-                  cursor: "pointer",
-                  visibility: "hidden",
-                  opacity: 0,
+                  alignItems: "center",
+                  "&:hover > .add-token":
+                    userAccount?.name === "metaMask" && isSupported
+                      ? {
+                          visibility: "visible",
+                          opacity: 1,
+                        }
+                      : {},
                 }}
               >
-                Add Token
-              </Text>
+                <TokenIcon
+                  protocol={tickerMetadata?.icon}
+                  token={getTargetUnderlying(ticker) ?? ""}
+                  scale={3.2}
+                  sx={{ mr: 3, mt: -2 }}
+                />
+                <Heading as="h4" sx={{ fontWeight: "body", fontSize: [3, 4, 5], cursor: "default" }}>
+                  {tickerHasMetadata ? `[${ticker}] ${heading}` : heading}
+                </Heading>
+                <Text
+                  className="add-token"
+                  onClick={() => addTokenToWallet(ticker)}
+                  sx={{
+                    fontSize: 1,
+                    color: "primary",
+                    px: 3,
+                    py: 2,
+                    transition: "opacity 0.1s ease-in",
+                    cursor: "pointer",
+                    visibility: "hidden",
+                    opacity: 0,
+                  }}
+                >
+                  Add Token
+                </Text>
+              </Flex>
             </Flex>
 
             <ProtocolStatsSection rate={latestRate} />
