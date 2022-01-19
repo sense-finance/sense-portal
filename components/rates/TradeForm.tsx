@@ -12,7 +12,6 @@ import InfoBox from "@/components/InfoBox";
 import Button from "@/components/Button";
 import Input from "@/components/Input";
 import TabHeader from "@/components/TabHeader";
-import NotificationMsg from "@/components/NotificationMsg";
 import useAccountsStore from "@/stores/accounts";
 import { getImpreciseImpliedRate, getClaimsIssuedPerTarget } from "@/lib/api/chain";
 import { getNetwork } from "@/lib/network";
@@ -262,7 +261,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           bnToEthers(targetAmount, targetDecimals),
           MIN_ACCEPTED
         ),
-      <NotificationMsg message={`Swap ${targetAmount} ${target} for zeros.`} />,
+      `Swap ${targetAmount} ${target} for zeros.`,
       `Sense was unable to swap ${targetAmount} ${target} for zeros.`,
       {
         mined: () => {
@@ -304,7 +303,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           bnToEthers(targetAmount, targetDecimals),
           MIN_ACCEPTED
         ),
-      <NotificationMsg message={`Swap ${targetAmount} ${target} for claims.`} />,
+      `Swap ${targetAmount} ${target} for claims.`,
       `Sense was unable to swap ${targetAmount} ${target} for claims.`,
       {
         mined: () => {
@@ -463,15 +462,15 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         placeholder="0.0"
         labelRight={target || <Skeleton width={30} />}
         after={
-          targetBalance ? (
+          isWalletConnected ? (
             <div>
-              Balance: {targetBalance.toFixed()}{" "}
-              <Button variant="link" onClick={handleMaxClick}>
+              Balance: {targetBalance?.toFixed(6) ?? <Skeleton width={65} />}{" "}
+              <Button variant="link" disabled={!targetBalance} onClick={handleMaxClick}>
                 MAX
               </Button>
             </div>
           ) : (
-            "Connect your wallet."
+            "Connect your wallet"
           )
         }
         value={targetAmountStr}
@@ -505,7 +504,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         value={formattedYTAmount}
         readOnly
         sx={{
-          pr: "24rem",
+          pr: "16rem",
           backgroundColor: "transparent",
         }}
         labelRight={

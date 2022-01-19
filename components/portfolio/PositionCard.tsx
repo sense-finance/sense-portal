@@ -83,7 +83,7 @@ function PositionCardLayout({
   const isMatured = now.unix() >= maturity.unix();
 
   return (
-    <Flex sx={{ flexDirection: "column", minWidth: "27.8rem" }} {...props}>
+    <Flex sx={{ flexDirection: "column", flexBasis: ["32rem", "34rem"] }} {...props}>
       {isMatured ? (
         <Flex sx={{ backgroundColor: "green", ...maturityIndicatorStyles }}>
           <Image sx={{ mr: 1 }} src="/images/icons/tada.svg" />
@@ -101,7 +101,7 @@ function PositionCardLayout({
       )}
       <Flex
         sx={{
-          flex: "0 1 0%",
+          flex: "1 1 0%",
           flexDirection: "column",
           py: 4,
           px: 3,
@@ -152,7 +152,7 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
       maturity={zero.maturity}
       {...props}
     >
-      <Grid columns="1fr 1fr" sx={cardSectionStyle}>
+      <Grid columns={[1, 2]} sx={cardSectionStyle}>
         <CardData
           title={
             <WithTooltip
@@ -191,7 +191,7 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
               Profit / Loss:{" "}
               <Text sx={{ color: "text", pl: 1 }}>
                 <WithTooltip
-                  content={`The amount of past yield that can be collected from your entire ${zero.target} Claim balance right now. In other words, it's the unrealized accrued past yield.`}
+                  content={`Performance of your ${zero.target} Zero balance since you were last flat.`}
                 >
                   {smallValueFormat(zero.profitAndLoss, 3)}%
                 </WithTooltip>
@@ -229,7 +229,7 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
       maturity={claim.maturity}
       {...props}
     >
-      <Grid columns="auto auto" sx={cardSectionStyle}>
+      <Grid columns={[1, 2]} sx={cardSectionStyle}>
         <CardData
           title={
             <WithTooltip content="Maturity is the date (00:00 UTC) that a Claim matures, after which no more potential yield will accrue to the Claims. After this point, you'll be able to Collect any remaining accrued yield.">
@@ -328,7 +328,7 @@ export function PoolPositionCard({
       maturity={position.maturity}
       {...props}
     >
-      <Grid columns="auto auto" sx={{ mt: 3, pt: 3, borderTop: "0.1rem solid", borderColor: "muted" }}>
+      <Grid columns={[1, 2]} sx={cardSectionStyle}>
         <CardData
           title={
             <WithTooltip
@@ -391,9 +391,8 @@ export function PoolPositionCard({
             ) : null
           }
         />
-
-        <LPPositionAction lpshare={position} />
       </Box>
+      <LPPositionAction lpshare={position} />
     </PositionCardLayout>
   );
 }

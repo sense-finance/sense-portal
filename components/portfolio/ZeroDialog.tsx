@@ -166,10 +166,10 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
             pb: 5,
           }}
           after={
-            zeroBalance ? (
+            isWalletConnected ? (
               <div>
-                Balance: {zeroBalance.toFixed()}{" "}
-                <Button variant="link" onClick={handleMaxClick}>
+                Balance: {zeroBalance?.toFixed() ?? <Skeleton />}{" "}
+                <Button variant="link" disabled={!zeroBalance} onClick={handleMaxClick}>
                   MAX
                 </Button>
               </div>

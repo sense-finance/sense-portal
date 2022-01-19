@@ -74,12 +74,15 @@ export default function Portfolio(): JSX.Element {
               ) : positions.length === 0 ? (
                 <div>You have no positions</div>
               ) : (
-                <Flex sx={{ flexWrap: "wrap", gap: "5rem", alignItems: "flex-start" }}>
+                <Flex
+                  sx={{
+                    flexWrap: "wrap",
+                    gap: ["2rem", "2rem", "5rem"],
+                    justifyContent: ["center", "center", "center", "flex-start"],
+                  }}
+                >
                   {positions.map((p) => {
-                    const props = {
-                      key: `${p.target}-${p.kind}-${p.maturity}`,
-                      sx: { flex: "0 0 auto" },
-                    };
+                    const props = { key: `${p.target}-${p.kind}-${p.maturity}` };
 
                     switch (p.kind) {
                       case "claim":
@@ -87,7 +90,7 @@ export default function Portfolio(): JSX.Element {
                       case "zero":
                         return <ZeroCard zero={p} {...props} hideBuy />;
                       case "lpshare":
-                        return <PoolPositionCard position={p} key={p.address} sx={{ flex: "0 0 auto" }} />;
+                        return <PoolPositionCard position={p} key={p.address} />;
                     }
                   })}
                 </Flex>

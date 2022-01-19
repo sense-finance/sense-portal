@@ -137,6 +137,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
     );
   };
 
+  const isWalletConnected = !!userAccount;
   const canBuy = !isPending && allowance && allowance.gt(0) && amount.gt(0) && balance && amount.lte(balance);
 
   return (
@@ -252,10 +253,10 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
             value={amountStr}
             onChange={onAmountChange}
             after={
-              balance ? (
+              isWalletConnected ? (
                 <div>
-                  Balance: {balance.toFormat()}{" "}
-                  <Button variant="link" onClick={handleMaxClick}>
+                  Balance: {balance?.toFormat() ?? <Skeleton />}{" "}
+                  <Button variant="link" disabled={!balance} onClick={handleMaxClick}>
                     MAX
                   </Button>
                 </div>

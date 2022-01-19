@@ -5,14 +5,12 @@ export enum TxStatus {
   Error = "Error",
 }
 
-type Msg = null | string | React.ReactElement;
-
 export type TXInitialized = {
   from: string;
   status: TxStatus.Initialized;
   id: string;
   submittedAt: Date;
-  message: Msg;
+  message: string | null;
   hash: null;
   error: null;
   errorType: null;
@@ -23,7 +21,7 @@ export type TXPending = {
   status: TxStatus.Pending;
   id: string;
   submittedAt: Date;
-  message: Msg;
+  message: string | null;
   hash: string;
   error: null;
   errorType: null;
@@ -38,9 +36,9 @@ export type TXError = {
   status: TxStatus.Error;
   id: string;
   submittedAt: Date;
-  message: Msg;
-  hash: null | string;
-  error: null | string;
+  message: string | null;
+  hash: string | null;
+  error: string | null;
   errorType: string;
 };
 
