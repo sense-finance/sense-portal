@@ -17,7 +17,7 @@ import WithTooltip from "@/components/WithTooltip";
 const statColor = (stat?: number) => (!stat || stat === 0 ? "text" : stat > 0 ? "green" : "red");
 const formatStat = (stat: number) => {
   const absStat = Math.abs(stat);
-  return stat === 0 ? `${absStat}%` : stat > 0 ? `+${absStat}%` : `-${absStat}%`;
+  return stat === 0 ? `0.00%` : stat > 0 ? `+${absStat}%` : `-${absStat}%`;
 };
 
 const useRates = (ticker: URLParam, query: StringifiableRecord) =>

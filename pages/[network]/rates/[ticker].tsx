@@ -28,6 +28,7 @@ import TradeForm, { isValidTradeType, TradeType } from "@/components/rates/Trade
 import { URLParam } from "@/types/utils";
 import { ParsedUrlQuery } from "querystring";
 import PositionsSection from "@/components/rates/PositionsSection";
+import { addTokenToWallet } from "@/lib/api/wallet";
 
 const TVChartContainer = dynamic(() => import("@/components/rates/Chart/TVChart"), {
   ssr: false,
@@ -186,7 +187,8 @@ export default function Asset(): JSX.Element | null {
   const bpi = useBreakpointIndex();
   const exportRates = useRatesExporter(ticker, Array.isArray(network) ? network[0] : network);
   const tickerMetadata = getTickerMetadata(ticker);
-  const heading = tickerMetadata
+  const tickerHasMetadata = tickerMetadata !== undefined;
+  const heading = tickerHasMetadata
     ? `${tickerMetadata.title} ${latestRate?.underlying ? "– " + latestRate?.underlying : ""}`
     : ticker;
 
@@ -233,16 +235,45 @@ export default function Asset(): JSX.Element | null {
               <Box sx={{ mx: 2 }}>/</Box>
               {heading}
             </Flex>
-            <Flex sx={{ alignItems: "center", mb: 3 }}>
-              <TokenIcon
-                protocol={tickerMetadata?.icon}
-                token={getTargetUnderlying(ticker) ?? ""}
-                scale={3.2}
-                sx={{ mr: 3, mt: -2 }}
-              />
-              <Heading as="h4" sx={{ fontWeight: "body", fontSize: [4, 4, 5] }}>
-                {heading}
-              </Heading>
+            <Flex sx={{ mb: 3 }}>
+              <Flex
+                sx={{
+                  alignItems: "center",
+                  "&:hover > .add-token":
+                    userAccount?.name === "metaMask" && isSupported
+                      ? {
+                          visibility: "visible",
+                          opacity: 1,
+                        }
+                      : {},
+                }}
+              >
+                <TokenIcon
+                  protocol={tickerMetadata?.icon}
+                  token={getTargetUnderlying(ticker) ?? ""}
+                  scale={3.2}
+                  sx={{ mr: 3, mt: -2 }}
+                />
+                <Heading as="h4" sx={{ fontWeight: "body", fontSize: [3, 4, 5], cursor: "default" }}>
+                  {tickerHasMetadata ? `[${ticker}] ${heading}` : heading}
+                </Heading>
+                <Text
+                  className="add-token"
+                  onClick={() => addTokenToWallet(ticker)}
+                  sx={{
+                    fontSize: [0, 1],
+                    color: "primary",
+                    px: [2, 3],
+                    py: 2,
+                    transition: "opacity 0.1s ease-in",
+                    cursor: "pointer",
+                    visibility: "hidden",
+                    opacity: 0,
+                  }}
+                >
+                  Add Token
+                </Text>
+              </Flex>
             </Flex>
 
             <ProtocolStatsSection rate={latestRate} />
