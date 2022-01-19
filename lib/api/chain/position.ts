@@ -3,7 +3,7 @@ import { ethers } from "ethers";
 
 import { getBalance, getTotalSupply } from "@/lib/api/chain/token";
 import { dayjs } from "@/lib/dayjs";
-import { getContract, getContractBuilder, getContractByAddressAndAbi } from "@/lib/contracts";
+import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { filterEventsBySender } from "@/lib/api/utils";
 import { SeriesInitialized, Position, Account, Claim, Zero, LPShare } from "@/types/models";
 import { ONE_YEAR_SECONDS, SENSE_FIXED_PRECISION } from "@/lib/constants";
@@ -61,13 +61,9 @@ export async function getZeroPrice(
   tokenOut: string,
   opts: { blockTag?: number } = {}
 ): Promise<BigNumber> {
-  const [spaceFactory, vault, spaceContractBuilder] = await Promise.all([
-    getContract("SpaceFactory"),
-    getContract("Vault"),
-    getContractBuilder("Space"),
-  ]);
+  const [spaceFactory, vault] = await Promise.all([getContract("SpaceFactory"), getContract("Vault")]);
   const spaceAddr = await spaceFactory.pools(series.adapter, series.maturity.unix());
-  const space = spaceContractBuilder(spaceAddr);
+  const space = await getContractByAddressAndAbi(spaceAddr, "Space");
   const poolId = await space.getPoolId();
   const { balances, tokens } = await vault.getPoolTokens(poolId, opts);
   const inIndex = tokens.findIndex((t: string) => t === tokenIn);
@@ -161,36 +157,28 @@ async function calculatePurchasePriceZeros(
   // the topic instead of left-aligning, which means that it fails to find any
   // events. Encoding it manually works, so this is a stop-gap solution
   // until a fix is implemented in ethers.
-  const [buys, sells] = await Promise.all([
-    periphery.queryFilter(
-      periphery.filters.Swapped(
-        account.address,
-        poolId,
-        null,
-        null,
-        null,
-        null,
-        ethers.utils.defaultAbiCoder.encode(
-          ["bytes4"],
-          [periphery.interface.getSighash("swapTargetForZeros")]
-        )
-      )
-    ),
-    periphery.queryFilter(
-      periphery.filters.Swapped(
-        account.address,
-        poolId,
-        null,
-        null,
-        null,
-        null,
-        ethers.utils.defaultAbiCoder.encode(
-          ["bytes4"],
-          [periphery.interface.getSighash("swapZerosForTarget")]
-        )
-      )
-    ),
-  ]);
+  const buys = await periphery.queryFilter(
+    periphery.filters.Swapped(
+      account.address,
+      poolId,
+      null,
+      null,
+      null,
+      null,
+      ethers.utils.defaultAbiCoder.encode(["bytes4"], [periphery.interface.getSighash("swapTargetForZeros")])
+    )
+  );
+  const sells = await periphery.queryFilter(
+    periphery.filters.Swapped(
+      account.address,
+      poolId,
+      null,
+      null,
+      null,
+      null,
+      ethers.utils.defaultAbiCoder.encode(["bytes4"], [periphery.interface.getSighash("swapZerosForTarget")])
+    )
+  );
 
   const amountsIn = buys
     .map((s) => s.args && ethersToBn(s.args.amountIn, decimals))
@@ -208,6 +196,7 @@ async function calculatePurchasePriceZeros(
           .then((s) => ethersToBn(s, SENSE_FIXED_PRECISION))
       )
   );
+
   return amountsIn
     .concat(amountsOut)
     .reduce((acc, amt, i) => acc.plus(amt.times(scales[i])), new BigNumber(0));

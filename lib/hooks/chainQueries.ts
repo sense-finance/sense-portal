@@ -4,15 +4,9 @@ import BigNumber from "bignumber.js";
 
 import { chainApi } from "@/lib/api";
 import { Account, Position, Rate, SeriesInitialized, Pool, FixedRate } from "@/types/models";
-import { findAddress, getContractBuilder, getContractByAddressAndAbi } from "@/lib/contracts";
+import { findAddress, getContractByAddressAndAbi } from "@/lib/contracts";
 import { SWRResponse } from "@/types/utils";
-import {
-  TEN_SECONDS_MS,
-  ONE_DAY_MS,
-  TICKER_REFRESH_RATE_MS,
-  FIVE_SECONDS_MS,
-  ONE_MINUTE_MS,
-} from "@/lib/constants";
+import { TEN_SECONDS_MS, ONE_DAY_MS, TICKER_REFRESH_RATE_MS, FIVE_SECONDS_MS } from "@/lib/constants";
 import globalLog from "@/lib/logger";
 import { getNetwork } from "@/lib/network";
 
@@ -360,19 +354,18 @@ export function useFixedRates(targetName?: string): FixedRatesResponse {
   const shouldFetchRates = series !== undefined;
   const response = useSWR<FixedRate[]>(
     shouldFetchRates ? `fixed-rates${targetName ? `/${targetName}` : ""}` : null,
-    async () => {
-      const tokenContractBuilder = await getContractBuilder("Token");
-      return Promise.all(
+    () =>
+      Promise.all(
         (series as SeriesInitialized[]).map(async (series) => {
-          const target = tokenContractBuilder(series.target);
-          const [targetPerZero, scale, targetName] = await Promise.all([
+          const [targetPerZero, scale, target] = await Promise.all([
             chainApi.getTargetPerZero(series),
             chainApi.getScale(series),
-            target.name(),
+            getContractByAddressAndAbi(series.target, "Token"),
           ]);
+          const name = targetName || (await target.name());
           return {
             series,
-            targetName,
+            targetName: name,
             impliedRate: chainApi.getImpreciseImpliedRate(
               targetPerZero.times(scale),
               new BigNumber(1),
@@ -380,8 +373,7 @@ export function useFixedRates(targetName?: string): FixedRatesResponse {
             ),
           };
         })
-      );
-    }
+      )
   );
 
   return {

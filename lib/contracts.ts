@@ -105,22 +105,6 @@ export async function getContractByAddressAndAbi(
   }
 }
 
-type ContractBuilder = (address: string, tryConnected?: boolean) => ethers.Contract;
-export async function getContractBuilder(abiName: string): Promise<ContractBuilder> {
-  const version = await getVersion(getNetwork());
-  const abi = await findAbi(abiName, version);
-
-  return (address: string, tryConnected = false) => {
-    if (tryConnected) {
-      const { signer } = useAccountsStore.getState();
-      return new ethers.Contract(address, abi, signer);
-    } else {
-      const provider = getProvider(getNetwork());
-      return new ethers.Contract(address, abi, provider);
-    }
-  };
-}
-
 /**
  * Returns an ethers contract instance.
  * @param name - The name of the contract. An address and abi must exist in `chaindata/` for the current network.
