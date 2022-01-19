@@ -214,6 +214,7 @@ export default function Fixed(): JSX.Element {
                         p: 3,
                         px: [1, 2, 4],
                         textAlign: "left",
+                        pointerEvents: rates === undefined ? "none" : "auto",
                       }}
                       key={column.Header}
                     >

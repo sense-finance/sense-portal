@@ -13,7 +13,7 @@
     "testchain-task": "node ./scripts/testchain-task"
   },
   "dependencies": {
-    "@0xsequence/multicall": "^0.31.0",
+    "@0xsequence/multicall": "^0.35.5",
     "@emotion/core": "^11.0.0",
     "@fullstory/browser": "^1.4.9",
     "@metamask/jazzicon": "^2.0.0",
@@ -47,7 +47,7 @@
     "date-fns": "^2.11.1",
     "dayjs": "^1.10.6",
     "defi18n": "^0.0.13",
-    "ethers": "^5.0.29",
+    "ethers": "^5.5.3",
     "framer-motion": "4.1.17",
     "gray-matter": "^4.0.2",
     "ioredis": "^4.28.0",

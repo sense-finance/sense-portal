@@ -349,29 +349,32 @@ interface FixedRatesResponse extends SWRResponse<FixedRate[]> {
 }
 
 export function useFixedRates(targetName?: string): FixedRatesResponse {
-  const response = useSWR<FixedRate[]>(`fixed-rates/${targetName}`, async () => {
-    const series = await chainApi.getSeries({ onlyActive: true, target: targetName });
+  const { series } = useSeries({ onlyActive: true, target: targetName });
 
-    return Promise.all(
-      series.map(async (series) => {
-        const [targetPerZero, scale, target] = await Promise.all([
-          chainApi.getTargetPerZero(series),
-          chainApi.getScale(series),
-          getContractByAddressAndAbi(series.target, "Token"),
-        ]);
-        const name = targetName || (await target.name());
-        return {
-          series,
-          targetName: name,
-          impliedRate: chainApi.getImpreciseImpliedRate(
-            targetPerZero.times(scale),
-            new BigNumber(1),
-            series.maturity
-          ),
-        };
-      })
-    );
-  });
+  const shouldFetchRates = series !== undefined;
+  const response = useSWR<FixedRate[]>(
+    shouldFetchRates ? `fixed-rates${targetName ? `/${targetName}` : ""}` : null,
+    () =>
+      Promise.all(
+        (series as SeriesInitialized[]).map(async (series) => {
+          const [targetPerZero, scale, target] = await Promise.all([
+            chainApi.getTargetPerZero(series),
+            chainApi.getScale(series),
+            getContractByAddressAndAbi(series.target, "Token"),
+          ]);
+          const name = targetName || (await target.name());
+          return {
+            series,
+            targetName: name,
+            impliedRate: chainApi.getImpreciseImpliedRate(
+              targetPerZero.times(scale),
+              new BigNumber(1),
+              series.maturity
+            ),
+          };
+        })
+      )
+  );
 
   return {
     rates: response.data,
