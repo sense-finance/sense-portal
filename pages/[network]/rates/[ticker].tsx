@@ -261,9 +261,9 @@ export default function Asset(): JSX.Element | null {
                   className="add-token"
                   onClick={() => addTokenToWallet(ticker)}
                   sx={{
-                    fontSize: 1,
+                    fontSize: [0, 1],
                     color: "primary",
-                    px: 3,
+                    px: [2, 3],
                     py: 2,
                     transition: "opacity 0.1s ease-in",
                     cursor: "pointer",
