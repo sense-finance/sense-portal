@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
-import { Box, Flex, Heading, Text, Link as InternalLink, IconButton, Spinner } from "theme-ui";
+import { Box, Flex, Heading, Text, Link as InternalLink, Spinner } from "theme-ui";
 import Head from "next/head";
 import dayjs from "dayjs";
 import { useRouter } from "next/router";
@@ -28,7 +28,6 @@ import TradeForm, { isValidTradeType, TradeType } from "@/components/rates/Trade
 import { URLParam } from "@/types/utils";
 import { ParsedUrlQuery } from "querystring";
 import PositionsSection from "@/components/rates/PositionsSection";
-import Icon from "@/components/Icon";
 import { addTokenToWallet } from "@/lib/api/wallet";
 
 const TVChartContainer = dynamic(() => import("@/components/rates/Chart/TVChart"), {
@@ -236,30 +235,43 @@ export default function Asset(): JSX.Element | null {
               <Box sx={{ mx: 2 }}>/</Box>
               {heading}
             </Flex>
-            <Flex sx={{ alignItems: "center", mb: 3 }}>
-              {userAccount?.name === "metaMask" && isSupported ? (
-                <Flex sx={{ alignContent: "center" }}>
-                  <IconButton
-                    aria-label="Plus Circle"
-                    sx={{ mr: 2, p: 0, width: "auto" }}
-                    onClick={() => addTokenToWallet(ticker)}
-                  >
-                    <Icon
-                      name="plusCircle"
-                      sx={{ fill: "text", opacity: 0.8, width: "1.8rem", height: "1.8rem" }}
-                    />
-                  </IconButton>
-                </Flex>
-              ) : null}
+            <Flex
+              sx={{
+                alignItems: "center",
+                mb: 3,
+                "&:hover > .add-token":
+                  userAccount?.name === "metaMask" && isSupported
+                    ? {
+                        visibility: "visible",
+                        opacity: 1,
+                      }
+                    : {},
+              }}
+            >
               <TokenIcon
                 protocol={tickerMetadata?.icon}
                 token={getTargetUnderlying(ticker) ?? ""}
                 scale={3.2}
                 sx={{ mr: 3, mt: -2 }}
               />
-              <Heading as="h4" sx={{ fontWeight: "body", fontSize: [4, 4, 5] }}>
+              <Heading as="h4" sx={{ fontWeight: "body", fontSize: [3, 4, 5], cursor: "default" }}>
                 {tickerHasMetadata ? `[${ticker}] ${heading}` : heading}
               </Heading>
+              <Text
+                className="add-token"
+                onClick={() => addTokenToWallet(ticker)}
+                sx={{
+                  fontSize: 1,
+                  color: "primary",
+                  ml: 3,
+                  transition: "opacity 0.1s ease-in",
+                  cursor: "pointer",
+                  visibility: "hidden",
+                  opacity: 0,
+                }}
+              >
+                Add Token
+              </Text>
             </Flex>
 
             <ProtocolStatsSection rate={latestRate} />
