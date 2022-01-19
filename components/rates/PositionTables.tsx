@@ -269,23 +269,7 @@ const claimColumns = [
     accessor: "futurePosition",
     Cell: ({ value, row }) =>
       value ? (
-        <HighlightData
-          title=""
-          body={`${value.toFormat(3)} ${row.original.underlying}`}
-          info={
-            <>
-              Profit / Loss:{" "}
-              <Text sx={{ color: "text", pl: 1 }}>
-                <WithTooltip
-                  side="bottom"
-                  content={`Performance of your Claim balance since you were last flat.`}
-                >
-                  {smallValueFormat(row.original.profitAndLoss, 3)}%
-                </WithTooltip>
-              </Text>
-            </>
-          }
-        />
+        <Text sx={{ fontWeight: "bold" }}>{`${value.toFormat(3)} ${row.original.underlying}`}</Text>
       ) : (
         <Skeleton />
       ),
