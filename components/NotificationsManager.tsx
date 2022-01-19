@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Toaster, toast } from "react-hot-toast";
 import { Toast, ToastType } from "react-hot-toast/dist/core/types";
 import { Box, Flex, Text, Close, Spinner, useThemeUI } from "theme-ui";
