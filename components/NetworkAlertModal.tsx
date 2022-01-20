@@ -4,7 +4,6 @@ import { Flex, Text, Heading, Button } from "theme-ui";
 import { DialogOverlay, DialogContent } from "@reach/dialog";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import { useRouter } from "next/router";
-import { ethers } from "ethers";
 
 import Icon from "./Icon";
 import { getNetwork, networkToRpc, formatNetworkName } from "@/lib/network";
@@ -31,7 +30,7 @@ const NetworkAlertModal = ({
 
   if (networkError === "NETWORK_MISMATCH") {
     return (
-      <DialogOverlay isOpen={showDialog} onDismiss={() => setShowDialog(false)} sx={{ zIndex: 2 }} {...props}>
+      <DialogOverlay isOpen={showDialog} sx={{ zIndex: 2 }} {...props}>
         <DialogContent
           aria-label="Network Mismatch"
           sx={
