@@ -34,10 +34,7 @@ export function networkToRpc(
       }
       return `https://kovan.infura.io/v3/${process.env.NEXT_PUBLIC_INFURA_KEY}`;
     case SupportedNetworks.ETH_GOERLI:
-      if (nodeProvider === "alchemy") {
-        return `https://eth-goerli.alchemyapi.io/v2/${process.env.NEXT_PUBLIC_ALCHEMY_KEY}`;
-      }
-      return `https://goerli.infura.io/v3/${process.env.NEXT_PUBLIC_INFURA_KEY}`;
+      return "http://localhost:8545/";
     case SupportedNetworks.ETH_OBSIDIAN:
       return `https://testchains.sense.finance/XAZl9_pZUF`;
     case SupportedNetworks.ETH_OPAL:

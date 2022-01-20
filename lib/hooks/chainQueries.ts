@@ -245,14 +245,11 @@ interface PositionsResponse extends SWRResponse<Position[]> {
 
 export function usePositions(account?: Account, target?: string): PositionsResponse {
   const key = account ? (target ? `${account.address}/positions/${target}` : `positions`) : null;
-  const { series } = useSeries({ onlyActive: false, target });
+  // const { series } = useSeries({ onlyActive: false, target });
 
-  const response = useSWR<Position[]>(series && series.length > 0 ? key : null, async () => {
-    if (!account || !series) return [];
-    const pos: Position[][] = await Promise.all(
-      series.map((series) => chainApi.getPositions(account, series))
-    );
-    return pos.flat();
+  const response = useSWR<Position[]>(key, async () => {
+    if (!account) return [];
+    return chainApi.getAllPositions(account);
   });
 
   if (response.error) log.error(response.error);
