@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useMemo } from "react";
-import { Box, Text, Button, Flex, Heading, Card, Grid, Switch, Label } from "theme-ui";
+import { Box, Text, Button, Flex, Heading, Card, Grid, Switch, Label, IconButton } from "theme-ui";
 import { GetStaticPathsResult, GetStaticPropsResult, InferGetStaticPropsType } from "next";
 import { Menu, MenuItems, MenuButton, MenuItem, MenuPopover } from "@reach/menu-button";
 import Link from "next/link";
@@ -35,6 +35,7 @@ import KeyboardKey from "@/components/KeyboardKey";
 import { SupportedNetworks } from "@/lib/constants";
 import { useWalletBalances } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
+import GMTelescope from "@/components/rates/GMTelescope";
 
 type Row = {
   symbol: string;
@@ -348,6 +349,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
             py: [3, 8, 8, 8, 8],
             mx: [0, 0, 0, 7, 7],
             zIndex: 1,
+            position: "relative",
           }}
         >
           <Box sx={{ width: "100%", textAlign: "center", mt: 5, mb: [3, 5] }}>
@@ -579,6 +581,12 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
               })}
             </tbody>
           </table>
+
+          {bpi > 0 ? (
+            <Flex sx={{ position: "absolute", bottom: 4, left: [3, 3, 3, 4] }}>
+              <GMTelescope />
+            </Flex>
+          ) : null}
 
           <Flex sx={{ mx: 3, mt: 4, justifyContent: ["center", "flex-end"] }}>
             <Box>
