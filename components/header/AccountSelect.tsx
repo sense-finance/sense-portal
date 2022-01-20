@@ -4,13 +4,12 @@ import { useBreakpointIndex } from "@theme-ui/match-media";
 import { Stack } from "raam";
 import { Heading, Box, Flex, Text, Spinner, Button, Close, ThemeUICSSObject } from "theme-ui";
 import { DialogOverlay, DialogContent } from "@reach/dialog";
-
 import { useWeb3React, UnsupportedChainIdError } from "@web3-react/core";
 
 import { connectors } from "@/lib/connectors";
 import { useEagerConnect, useInactiveListener } from "@/lib/hooks";
 import { formatAddress } from "@/lib/utils";
-import { chainIdToNetworkName, getNetwork } from "@/lib/network";
+import { chainIdToNetworkName, formatNetworkName, getNetwork } from "@/lib/network";
 import useTransactionStore from "@/stores/transactions";
 import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 import AccountBox from "@/components/header/AccountBox";
@@ -118,7 +117,7 @@ export default function AccountSelect(props): JSX.Element {
   ));
 
   return (
-    <Box>
+    <Flex sx={{ alignItems: "center" }}>
       <NetworkAlertModal
         networkError={networkError}
         walletNetworkName={chainId ? chainIdToNetworkName(chainId) : null}
@@ -206,7 +205,7 @@ export default function AccountSelect(props): JSX.Element {
           )}
         </DialogContent>
       </DialogOverlay>
-    </Box>
+    </Flex>
   );
 }
 
@@ -232,6 +231,9 @@ const ConnectWalletButton = ({ openModal, address, pending, ...props }) => (
         </Flex>
       ) : (
         <Flex sx={{ alignItems: "center", mr: 2 }}>
+          <Text sx={{ pr: 3, fontFamily: "heading", color: "primary" }}>
+            {formatNetworkName(getNetwork())}
+          </Text>
           <Jazzicon address={address} sx={{ mr: 2 }} />
           <Text>{formatAddress(address)}</Text>
         </Flex>
