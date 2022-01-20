@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useState } from "react";
+import { useReducer } from "react";
 import { IconButton, Text } from "theme-ui";
 import useSound from "use-sound";
 
@@ -8,7 +8,7 @@ import Sparkles from "@/components/Sparkles";
 import { fadeIn } from "@/lib/animation/keyframes";
 
 export default function GMTelescope(): JSX.Element {
-  const [gm, setGm] = useState(false);
+  const [gm, toggleGm] = useReducer((gm) => !gm, false);
   const [playSparkles] = useSound("/audio/sparkles.mp3", { volume: 0.5 });
 
   const hours = new Date().getHours();
@@ -25,9 +25,9 @@ export default function GMTelescope(): JSX.Element {
       aria-label="Telescope"
       sx={{ animation: `${fadeIn} 1s ease-in-out` }}
       onClick={() => {
-        setGm(true);
+        toggleGm();
         playSparkles();
-        setTimeout(() => setGm(false), 6000);
+        setTimeout(toggleGm, 6000);
       }}
     >
       <Icon name="telescope" />
