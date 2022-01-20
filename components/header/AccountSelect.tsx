@@ -117,7 +117,7 @@ export default function AccountSelect(props): JSX.Element {
   ));
 
   return (
-    <Flex sx={{ alignItems: "center" }}>
+    <div>
       <NetworkAlertModal
         networkError={networkError}
         walletNetworkName={chainId ? chainIdToNetworkName(chainId) : null}
@@ -205,7 +205,7 @@ export default function AccountSelect(props): JSX.Element {
           )}
         </DialogContent>
       </DialogOverlay>
-    </Flex>
+    </div>
   );
 }
 
@@ -231,11 +231,9 @@ const ConnectWalletButton = ({ openModal, address, pending, ...props }) => (
         </Flex>
       ) : (
         <Flex sx={{ alignItems: "center", mr: 2 }}>
-          <Text sx={{ pr: 3, fontFamily: "heading", color: "primary" }}>
-            {formatNetworkName(getNetwork())}
-          </Text>
-          <Jazzicon address={address} sx={{ mr: 2 }} />
-          <Text>{formatAddress(address)}</Text>
+          <Text sx={{ fontFamily: "heading", color: "primary" }}>{formatNetworkName(getNetwork())}</Text>
+          <Jazzicon address={address} sx={{ pl: 2 }} />
+          <Text sx={{ pl: 2 }}>{formatAddress(address)}</Text>
         </Flex>
       )
     ) : (
