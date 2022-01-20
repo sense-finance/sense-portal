@@ -9,7 +9,7 @@ import { fadeIn } from "@/lib/animation/keyframes";
 
 export default function GMTelescope(): JSX.Element {
   const [gm, toggleGm] = useReducer((gm) => !gm, false);
-  const [playSparkles] = useSound("/audio/sparkles.mp3", { volume: 0.5 });
+  const [playSparkles] = useSound("/audio/sparkles.mp3", { volume: 0.25 });
 
   const hours = new Date().getHours();
   const isDayTime = hours > 6 && hours < 20;

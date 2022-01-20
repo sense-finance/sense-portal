@@ -349,6 +349,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
             py: [3, 8, 8, 8, 8],
             mx: [0, 0, 0, 7, 7],
             zIndex: 1,
+            position: "relative",
           }}
         >
           <Box sx={{ width: "100%", textAlign: "center", mt: 5, mb: [3, 5] }}>
@@ -581,12 +582,13 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
             </tbody>
           </table>
 
-          <Flex sx={{ mx: 3, mt: 4, justifyContent: ["center", "space-between"] }}>
-            {bpi > 0 ? (
-              <Flex sx={{ alignItems: "center" }}>
-                <GMTelescope />
-              </Flex>
-            ) : null}
+          {bpi > 0 ? (
+            <Flex sx={{ position: "absolute", bottom: 4, left: [3, 3, 3, 4] }}>
+              <GMTelescope />
+            </Flex>
+          ) : null}
+
+          <Flex sx={{ mx: 3, mt: 4, justifyContent: ["center", "flex-end"] }}>
             <Box>
               <Button
                 variant="secondary"
