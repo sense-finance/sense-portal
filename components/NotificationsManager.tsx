@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Toaster, toast } from "react-hot-toast";
 import { Toast, ToastType } from "react-hot-toast/dist/core/types";
 import { Box, Flex, Text, Close, Spinner, useThemeUI } from "theme-ui";
@@ -10,6 +10,7 @@ import { TEN_SECONDS_MS } from "@/lib/constants";
 import globalLog from "@/lib/logger";
 import { motion } from "framer-motion";
 import { renderMsgWithPortfolioLink, renderMsgWithTooltip } from "@/lib/notification-utils";
+import { dayjs } from "@/lib/dayjs";
 
 const log = globalLog.getLogger("NotificationsManager.tsx");
 
@@ -136,8 +137,33 @@ export function ErrorIndicator(): JSX.Element {
 }
 
 function ToastCard({ t }: { t: Toast }): JSX.Element {
+  // const [isPaused, setIsPaused] = useState(false);
+  const pRef = useRef(false);
+
+  const handleMouseEnter = () => {
+    // setIsPaused(true);
+    pRef.current = true;
+  };
+  const handleMouseLeave = () => {
+    // setIsPaused(false);
+    pRef.current = false;
+  };
+
+  const durationLeft =
+    (Number.isNaN(t.duration) ? 0 : t.duration ?? 0) + t.pauseDuration - (dayjs().valueOf() - t.createdAt);
+  const width = (durationLeft * 100) / (Number.isNaN(t.duration) ? 1 : t.duration ?? 1);
+  const w = Number.isNaN(width) ? 100 : width;
+
+  // console.log(createdAt, pausedAt, pauseDuration, durationLeft, pausedAt - createdAt);
+  // const widthPaused = (durationLeft * 100) / (NOTIFICATION_DURATION + timeControls.current.timePaused);
+  // const width =
+  //   (durationLeft * 100) /
+  //   (NOTIFICATION_DURATION + timeControls.current.timePaused + timeControls.current.pauseDuration);
+
   return (
     <Box
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
       sx={{
         position: "relative",
         overflow: "hidden",
@@ -167,20 +193,33 @@ function ToastCard({ t }: { t: Toast }): JSX.Element {
           {typeof t.message === "string" ? <Text sx={{ color: "mediumGray" }}>{t.message}</Text> : t.message}
         </Box>
       )}
-      {t.type !== "loading" && (
-        <motion.div
-          sx={{
-            position: "absolute",
-            bottom: 0,
-            left: 0,
-            right: 0,
-            backgroundColor: "mediumGray",
-            height: "0.3rem",
-          }}
-          animate={{ width: ["100%", "0%"] }}
-          transition={{ duration: NOTIFICATION_DURATION / 1000, type: "tween", ease: "linear" }}
-        />
-      )}
+      {t.type !== "loading" &&
+        (pRef.current ? (
+          <div
+            sx={{
+              position: "absolute",
+              bottom: 0,
+              left: 0,
+              right: 0,
+              backgroundColor: "green",
+              height: "0.5rem",
+              width: `${w}%`,
+            }}
+          />
+        ) : (
+          <motion.div
+            sx={{
+              position: "absolute",
+              bottom: 0,
+              left: 0,
+              right: 0,
+              backgroundColor: "mediumGray",
+              height: "0.5rem",
+            }}
+            animate={{ width: [`${w}%`, "0%"] }}
+            transition={{ duration: durationLeft / 1000, type: "tween", ease: "linear" }}
+          />
+        ))}
     </Box>
   );
 }
