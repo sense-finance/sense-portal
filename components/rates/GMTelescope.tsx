@@ -9,13 +9,16 @@ import { fadeIn } from "@/lib/animation/keyframes";
 
 export default function GMTelescope(): JSX.Element {
   const [gm, setGm] = useState(false);
-  const [playSparkles] = useSound("/audio/sparkles.mp3", { volume: 1 });
+  const [playSparkles] = useSound("/audio/sparkles.mp3", { volume: 0.5 });
 
-  // TODO: experiment with different colors & sounds
+  const hours = new Date().getHours();
+  const isDayTime = hours > 6 && hours < 20;
 
   return gm ? (
     <Sparkles>
-      <Text sx={{ fontWeight: 300, animation: `${fadeIn} 1s ease-in-out` }}>GM</Text>
+      <Text sx={{ fontWeight: "bold", animation: `${fadeIn} 1s ease-in-out` }}>
+        {isDayTime ? "GM" : "GN"}
+      </Text>
     </Sparkles>
   ) : (
     <IconButton
@@ -24,7 +27,7 @@ export default function GMTelescope(): JSX.Element {
       onClick={() => {
         setGm(true);
         playSparkles();
-        setTimeout(() => setGm(false), 5000);
+        setTimeout(() => setGm(false), 6000);
       }}
     >
       <Icon name="telescope" />
