@@ -11,7 +11,7 @@ import PrimaryLayout from "@/components/Layouts/Primary";
 import Custom404 from "@/pages/404";
 import { renderMsgWithTooltip } from "@/lib/notification-utils";
 
-const FAUCET_NETWORKS = ["eth-localhost", "eth-kovan", "eth-goerli"];
+const FAUCET_NETWORKS = ["eth-localhost", "eth-goerli"];
 
 export default function Faucet(): JSX.Element {
   const router = useRouter();

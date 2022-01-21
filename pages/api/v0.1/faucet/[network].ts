@@ -14,7 +14,6 @@ const redis = new Redis(process.env.REDIS_URL, { maxRetriesPerRequest: 5 });
 function getSupportedTargets(network: SupportedNetworks) {
   switch (network) {
     case "eth-localhost":
-    case "eth-kovan":
     case "eth-goerli":
       return ["cDAI", "cUSDT", "cUSDC", "cETH", "f8-DAI", "f6-DAI"];
     default:
@@ -34,7 +33,6 @@ export default withApiHandler(
 
     switch (network) {
       case "eth-localhost":
-      case "eth-kovan":
       case "eth-goerli":
         try {
           await mintTargets(network as SupportedNetworks, account);

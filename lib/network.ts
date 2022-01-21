@@ -13,9 +13,7 @@ import globalLog from "@/lib/logger";
 const log = globalLog.getLogger("network.ts");
 
 export function isTestchain(network: SupportedNetworks): boolean {
-  return ![SupportedNetworks.ETH_MAINNET, SupportedNetworks.ETH_KOVAN, SupportedNetworks.ETH_GOERLI].includes(
-    network
-  );
+  return ![SupportedNetworks.ETH_MAINNET, SupportedNetworks.ETH_GOERLI].includes(network);
 }
 
 export function networkToRpc(
@@ -114,8 +112,6 @@ function determineNetwork(): SupportedNetworks {
     // 1) check the URL
     if (window.location.pathname.includes("eth-mainnet")) {
       return SupportedNetworks.ETH_MAINNET;
-    } else if (window.location.pathname.includes("eth-kovan")) {
-      return SupportedNetworks.ETH_KOVAN;
     } else if (window.location.pathname.includes("eth-goerli")) {
       return SupportedNetworks.ETH_GOERLI;
     } else if (window.location.pathname.includes("eth-localhost")) {
