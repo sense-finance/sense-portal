@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Toaster, toast } from "react-hot-toast";
 import { Toast, ToastType } from "react-hot-toast/dist/core/types";
 import { Box, Flex, Text, Close, Spinner, useThemeUI } from "theme-ui";
@@ -137,28 +137,20 @@ export function ErrorIndicator(): JSX.Element {
 }
 
 function ToastCard({ t }: { t: Toast }): JSX.Element {
-  // const [isPaused, setIsPaused] = useState(false);
-  const pRef = useRef(false);
+  const [isPaused, setIsPaused] = useState(false);
+  const progressBar = useRef<HTMLDivElement>(null);
 
   const handleMouseEnter = () => {
-    // setIsPaused(true);
-    pRef.current = true;
+    setIsPaused(true);
   };
   const handleMouseLeave = () => {
-    // setIsPaused(false);
-    pRef.current = false;
+    setIsPaused(false);
   };
 
   const durationLeft =
     (Number.isNaN(t.duration) ? 0 : t.duration ?? 0) + t.pauseDuration - (dayjs().valueOf() - t.createdAt);
   const width = (durationLeft * 100) / (Number.isNaN(t.duration) ? 1 : t.duration ?? 1);
   const w = Number.isNaN(width) ? 100 : width;
-
-  // console.log(createdAt, pausedAt, pauseDuration, durationLeft, pausedAt - createdAt);
-  // const widthPaused = (durationLeft * 100) / (NOTIFICATION_DURATION + timeControls.current.timePaused);
-  // const width =
-  //   (durationLeft * 100) /
-  //   (NOTIFICATION_DURATION + timeControls.current.timePaused + timeControls.current.pauseDuration);
 
   return (
     <Box
@@ -194,7 +186,7 @@ function ToastCard({ t }: { t: Toast }): JSX.Element {
         </Box>
       )}
       {t.type !== "loading" &&
-        (pRef.current ? (
+        (isPaused ? (
           <div
             sx={{
               position: "absolute",
@@ -203,11 +195,12 @@ function ToastCard({ t }: { t: Toast }): JSX.Element {
               right: 0,
               backgroundColor: "green",
               height: "0.5rem",
-              width: `${w}%`,
+              width: progressBar.current?.style?.width,
             }}
           />
         ) : (
           <motion.div
+            ref={progressBar}
             sx={{
               position: "absolute",
               bottom: 0,
@@ -216,6 +209,7 @@ function ToastCard({ t }: { t: Toast }): JSX.Element {
               backgroundColor: "mediumGray",
               height: "0.5rem",
             }}
+            initial={{ width: `${w}%` }}
             animate={{ width: [`${w}%`, "0%"] }}
             transition={{ duration: durationLeft / 1000, type: "tween", ease: "linear" }}
           />
