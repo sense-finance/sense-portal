@@ -194,7 +194,7 @@ function ToastCard({ t }: { t: Toast }): JSX.Element {
               left: 0,
               right: 0,
               backgroundColor: "green",
-              height: "0.5rem",
+              height: "0.3rem",
               width: progressBar.current?.style?.width,
             }}
           />
@@ -207,10 +207,10 @@ function ToastCard({ t }: { t: Toast }): JSX.Element {
               left: 0,
               right: 0,
               backgroundColor: "mediumGray",
-              height: "0.5rem",
+              height: "0.3rem",
             }}
             initial={{ width: `${w}%` }}
-            animate={{ width: [`${w}%`, "0%"] }}
+            animate={{ width: "0%" }}
             transition={{ duration: durationLeft / 1000, type: "tween", ease: "linear" }}
           />
         ))}
