@@ -38,7 +38,7 @@ function exitCopy(pool: Pool): JSX.Element {
         <li value="2">(a) Sell Zeros for Target (if before maturity).</li>
         <li value="2">(b) Redeem Zeros for Target (if after maturity).</li>
         <li>
-          (Optional) Convert {pool.target.name} to {pool.underlying.name}
+          (Optional) Convert {pool.series.targetName} to {pool.series.underlyingName}
         </li>
       </ol>
     </>
@@ -65,13 +65,13 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
     balance: targetBalance,
     decimals: targetDecimals,
     mutate: mutateTargetBalance,
-  } = useBalance(pool.target.address, userAccount);
+  } = useBalance(pool.series.target, userAccount);
 
   const {
     balance: underlyingBalance,
     decimals: underlyingDecimals,
     mutate: mutateUnderlyingBalance,
-  } = useBalance(pool.underlying.address, userAccount);
+  } = useBalance(pool.series.underlying, userAccount);
 
   const {
     balance: lpShareBalance,
@@ -79,10 +79,6 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
     mutate: mutateLPShareBalance,
   } = useBalance(pool.address, userAccount);
   const { totalSupply: lpShareTotalSupply } = useTotalSupply(pool.address);
-
-  const { data: issuanceFee } = useSWR(`${pool.target.name}/issuanceFee`, async () => {
-    return chainApi.getIssuanceFee(pool);
-  });
 
   const { data: liquidityCallData, mutate: mutateLiquidityData } = useSWR(
     lpShareAmount.isZero() || lpShareBalance?.isZero() || allowance?.isZero()
@@ -115,8 +111,8 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
 
     track(
       () => poolContract.approve(peripheryContract.address, ethers.constants.MaxUint256),
-      `Authorize Sense to spend LP Shares of pool z${pool.target.name} - ${pool.target.name}.`,
-      `Unable to authorize Sense to spend LP Shares of z${pool.target.name} - ${pool.target.name}.`,
+      `Authorize Sense to spend LP Shares of pool z${pool.series.targetName} - ${pool.series.targetName}.`,
+      `Unable to authorize Sense to spend LP Shares of z${pool.series.targetName} - ${pool.series.targetName}.`,
       {
         mined: () => mutateAllowance(),
         error: (error) => log.error(`Error on the approve tx: ${JSON.stringify(error)}`),
@@ -152,12 +148,12 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
           [0, 0],
           0
         ),
-      `Remove liquidity from the pool z${pool.target.name} - ${pool.target.name}.`,
-      `Sense was unable to remove liquidity from the pool z${pool.target.name} - ${pool.target.name}.`,
+      `Remove liquidity from the pool z${pool.series.targetName} - ${pool.series.targetName}.`,
+      `Sense was unable to remove liquidity from the pool z${pool.series.targetName} - ${pool.series.targetName}.`,
       {
         mined: () => {
           mutate("positions");
-          mutate(`${userAccount?.address}/positions/${pool.target.name}`);
+          mutate(`${userAccount?.address}/positions/${pool.series.targetName}`);
           mutateTargetBalance();
           mutateUnderlyingBalance();
           mutateLPShareBalance();
@@ -184,7 +180,7 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
   const newTargetBalance = targetBalance?.plus(targetAmount ?? new BigNumber(0));
   const newUnderlyingBalance = underlyingBalance?.plus(underlyingAmount ?? new BigNumber(0));
 
-  const issuanceFeeRate = issuanceFee?.times(100).toFixed(2);
+  const issuanceFeeRate = pool.series.issuanceFee.times(100).toFixed(2);
 
   const isWalletConnected = !!userAccount;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
@@ -210,12 +206,12 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
           fontWeight: "body",
         }}
       >
-        Remove liquidity from the z{pool.target.name} -{" "}
-        <NextLink href={`/${getNetwork()}/rates/${pool.target.name}`} passHref>
+        Remove liquidity from the z{pool.series.targetName} -{" "}
+        <NextLink href={`/${getNetwork()}/rates/${pool.series.targetName}`} passHref>
           <Link
             sx={{ variant: "links.nostyle", color: "primary", display: "inline-block", cursor: "pointer" }}
           >
-            {pool.target.name}
+            {pool.series.targetName}
           </Link>
         </NextLink>{" "}
         Space AMM Pool.
@@ -232,7 +228,7 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
         }}
       >
         If you hold your LP position until series maturity you will be principally protected in{" "}
-        {pool.underlying.name} terms.
+        {pool.series.underlyingName} terms.
       </Heading>
       <Link
         href="https://medium.com/sensefinance/introducing-sense-space-85a949087209"
@@ -246,8 +242,8 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
       <Grid columns={2} gap={7} sx={{ py: 4, borderBottom: "0.1rem solid", borderBottomColor: "border" }}>
         <Flex sx={{ flexDirection: "column" }}>
           <InfoBox sx={{ fontSize: "1.2rem" }}>
-            In a single transaction, your Space LP shares will be converted into {pool.underlying.name} or{" "}
-            {pool.target.name}.
+            In a single transaction, your Space LP shares will be converted into {pool.series.underlyingName}{" "}
+            or {pool.series.targetName}.
             <br />
             <br />
             Consider holding your Space LP shares until series maturity to protect your principal investment
@@ -285,7 +281,7 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
               <Switch id="sell-claims" onChange={handleCheckboxChange} />
             </div>
             <Label htmlFor="sell-claims" sx={{ fontSize: 1 }}>
-              Get removed liquidity in {pool.target.name}?
+              Get removed liquidity in {pool.series.targetName}?
             </Label>
           </Flex>
         </Flex>
@@ -326,7 +322,7 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
             />
 
             <UserStat
-              title={`${liquidityToTarget ? pool.target.name : pool.underlying.name} Balance`}
+              title={`${liquidityToTarget ? pool.series.targetName : pool.series.underlyingName} Balance`}
               oldValue={
                 liquidityToTarget
                   ? targetBalance?.toFixed(6) ?? <Skeleton />
@@ -393,7 +389,7 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
           }
           value="5%"
         />
-        <PoolStat title="Issuance Fee" value={issuanceFeeRate ? `${issuanceFeeRate}%` : <Skeleton />} />
+        <PoolStat title="Issuance Fee" value={issuanceFeeRate} />
       </Grid>
 
       <Flex sx={{ mt: 7, justifyContent: "flex-end" }}>

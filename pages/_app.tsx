@@ -18,7 +18,7 @@ import theme from "../lib/theme";
 import NotificationsManager from "@/components/NotificationsManager";
 
 if (typeof window !== "undefined") {
-  FullStory.init({ orgId: "154XK9" });
+  // FullStory.init({ orgId: "154XK9" });
 }
 
 // FullStory.event('Subscribed', {
@@ -41,6 +41,8 @@ export default function App({ Component, pageProps }: AppProps): JSX.Element {
         <link rel="preload" href="/images/hero-gradient-2" crossOrigin="" />
         <link rel="preload" href="/images/hero-gradient-3" crossOrigin="" />
         <link rel="shortcut icon" href="/favicon.ico" />
+        <link rel="dns-prefetch" href="https://eth-goerli.alchemyapi.io" />
+        <link rel="dns-prefetch" href="https://api.thegraph.com" />
       </Head>
       {/* @ts-ignore */}
       <ThemeProvider theme={theme}>

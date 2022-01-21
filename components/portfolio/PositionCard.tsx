@@ -144,10 +144,11 @@ function PositionCardLayout({
 }
 
 export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCardProps>): JSX.Element {
+  const { targetName, underlyingName } = zero.series;
   return (
     <PositionCardLayout
-      target={zero.target}
-      title={`${zero.target} Zeros`}
+      target={targetName}
+      title={`${targetName} Zeros`}
       assetType="zero"
       maturity={zero.maturity}
       {...props}
@@ -156,7 +157,7 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
         <CardData
           title={
             <WithTooltip
-              content={`Maturity is the date (00:00 UTC) that a Zero matures. After this point, you'll be able to burn Zeros and redeem ${zero.target} from Sense.`}
+              content={`Maturity is the date (00:00 UTC) that a Zero matures. After this point, you'll be able to burn Zeros and redeem ${targetName} from Sense.`}
             >
               Maturity
             </WithTooltip>
@@ -166,12 +167,12 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
         <CardData
           title={
             <WithTooltip
-              content={`Cost basis is the amount of total ${zero.underlying} that was spent to acquire ${zero.balance} ${zero.target} Zeros.`}
+              content={`Cost basis is the amount of total ${underlyingName} that was spent to acquire ${zero.balance} ${targetName} Zeros.`}
             >
               Cost Basis
             </WithTooltip>
           }
-          value={`${zero.costBasis.toFormat(3)} ${zero.underlying}`}
+          value={`${zero.costBasis.toFormat(3)} ${underlyingName}`}
         />
         <CardData title="Balance" value={zero.balance.toFormat(3)} />
       </Grid>
@@ -180,18 +181,18 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
         <HighlightData
           title={
             <WithTooltip
-              content={`The instantaneous valuation of your ${zero.target} Zero balance. It may seem lower than usual when the series is mature but not yet settled.`}
+              content={`The instantaneous valuation of your ${targetName} Zero balance. It may seem lower than usual when the series is mature but not yet settled.`}
             >
               Current Position
             </WithTooltip>
           }
-          body={`${zero.position.toFormat(3)} ${zero.underlying}`}
+          body={`${zero.position.toFormat(3)} ${underlyingName}`}
           info={
             <>
               Profit / Loss:{" "}
               <Text sx={{ color: "text", pl: 1 }}>
                 <WithTooltip
-                  content={`Performance of your ${zero.target} Zero balance since you were last flat.`}
+                  content={`Performance of your ${targetName} Zero balance since you were last flat.`}
                 >
                   {smallValueFormat(zero.profitAndLoss, 3)}%
                 </WithTooltip>
@@ -204,14 +205,14 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
           sx={{ mt: 4 }}
           title={
             <WithTooltip
-              content={`The amount of value returned from redeeming ${
-                zero.target
-              } Zeros on or after its maturity ${zero.maturity.format("MMM Do, YYYY")}.`}
+              content={`The amount of value returned from redeeming ${targetName} Zeros on or after its maturity ${zero.maturity.format(
+                "MMM Do, YYYY"
+              )}.`}
             >
               Future Position
             </WithTooltip>
           }
-          body={`${zero.futurePosition.toFormat(3)} ${zero.underlying}`}
+          body={`${zero.futurePosition.toFormat(3)} ${underlyingName}`}
         />
       </Box>
 
@@ -221,10 +222,11 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
 }
 
 export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimCardProps>): JSX.Element {
+  const { targetName, underlyingName } = claim.series;
   return (
     <PositionCardLayout
-      target={claim.target}
-      title={`${claim.target} Claims`}
+      target={targetName}
+      title={`${targetName} Claims`}
       assetType="claim"
       maturity={claim.maturity}
       {...props}
@@ -241,22 +243,22 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
         <CardData
           title={
             <WithTooltip
-              content={`Cost basis is the amount of total ${claim.underlying} that was spent to acquire ${claim.balance} ${claim.target} Claims, minus any past yield collected from the position.`}
+              content={`Cost basis is the amount of total ${underlyingName} that was spent to acquire ${claim.balance} ${targetName} Claims, minus any past yield collected from the position.`}
             >
               Cost Basis
             </WithTooltip>
           }
-          value={`${claim.costBasis.toFormat(3)} ${claim.underlying}`}
+          value={`${claim.costBasis.toFormat(3)} ${underlyingName}`}
         />
         <CardData title="Balance" value={claim.balance.toFixed(3)} />
         <CardData
-          title={`${claim.target} Current APY`}
+          title={`${targetName} Current APY`}
           value={claim.apy ? `${claim.apy.toFixed(2)}%` : "N/A"}
         />
         <CardData
           title={
             <WithTooltip
-              content={`The amount of past yield that can be collected from your entire ${claim.target} Claim balance right now. In other words, it's the accrued yield since the last time you collected.`}
+              content={`The amount of past yield that can be collected from your entire ${targetName} Claim balance right now. In other words, it's the accrued yield since the last time you collected.`}
             >
               Accrued Past Yield
             </WithTooltip>
@@ -268,17 +270,17 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
       <Box sx={cardSectionStyle}>
         <HighlightData
           title={
-            <WithTooltip content={`The instantaneous valuation of your ${claim.target} Claim balance.`}>
+            <WithTooltip content={`The instantaneous valuation of your ${targetName} Claim balance.`}>
               Current Position
             </WithTooltip>
           }
-          body={`${claim.position.toFormat(3)} ${claim.underlying}`}
+          body={`${claim.position.toFormat(3)} ${underlyingName}`}
           info={
             <>
               Profit / Loss:{" "}
               <Text sx={{ color: "text", pl: 1 }}>
                 <WithTooltip
-                  content={`Performance of your ${claim.target} Claim balance since you were last flat.`}
+                  content={`Performance of your ${targetName} Claim balance since you were last flat.`}
                 >
                   {smallValueFormat(claim.profitAndLoss, 3)}%
                 </WithTooltip>
@@ -293,12 +295,12 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
             <WithTooltip
               content={
                 <>
-                  The amount of estimated future yield that can be collected from your entire {claim.target}{" "}
+                  The amount of estimated future yield that can be collected from your entire {targetName}{" "}
                   Claim balance on or after its maturity ({claim.maturity.format("MMM Do YYY")}), minus any
                   past yield collected from the position.
                   <br />
                   <br />
-                  NOTE: This is just an estimation. We assume that the {claim.target} APY is held constant at{" "}
+                  NOTE: This is just an estimation. We assume that the {targetName} APY is held constant at{" "}
                   {claim.apy?.toFixed(6)}% until the Claim’s maturity ({claim.maturity.format("MMM Do, YYYY")}
                   ).
                 </>
@@ -307,7 +309,7 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
               Future Position (Estimated)
             </WithTooltip>
           }
-          body={`${claim.futurePosition.toFixed(3)} ${claim.underlying}`}
+          body={`${claim.futurePosition.toFixed(3)} ${underlyingName}`}
         />
       </Box>
 
@@ -320,11 +322,12 @@ export function PoolPositionCard({
   position,
   ...props
 }: PropsWithChildren<PoolPositionCardProps>): JSX.Element {
+  const { targetName, underlyingName } = position.series;
   return (
     <PositionCardLayout
-      target={position.target}
+      target={targetName}
       assetType="zero"
-      title={`${position.target} Space LP Shares`}
+      title={`${targetName} Space LP Shares`}
       maturity={position.maturity}
       {...props}
     >
@@ -332,7 +335,7 @@ export function PoolPositionCard({
         <CardData
           title={
             <WithTooltip
-              content={`Maturity is the date (00:00 UTC) that Spaces' Zeros mature, after which Space LPs can exit their liquidity position with principal protection in ${position.underlying} terms.`}
+              content={`Maturity is the date (00:00 UTC) that Spaces' Zeros mature, after which Space LPs can exit their liquidity position with principal protection in ${underlyingName} terms.`}
             >
               Maturity
             </WithTooltip>
@@ -342,9 +345,7 @@ export function PoolPositionCard({
         <CardData title="Balance" value={position.balance.toFormat(3)} />
         <CardData
           title={
-            <WithTooltip
-              content={`Your relative liquidity contribution to the ${position.target} Space Pool`}
-            >
+            <WithTooltip content={`Your relative liquidity contribution to the ${targetName} Space Pool`}>
               Share
             </WithTooltip>
           }
@@ -353,16 +354,14 @@ export function PoolPositionCard({
         <CardData
           title={
             <WithTooltip
-              content={`Cost basis is the amount of total ${
-                position.underlying
-              } that was spent to acquire ${position.share.toFixed(6)}% of ${
-                position.target
-              } Space LP liquidity`}
+              content={`Cost basis is the amount of total ${underlyingName} that was spent to acquire ${position.share.toFixed(
+                6
+              )}% of ${targetName} Space LP liquidity`}
             >
               Cost Basis
             </WithTooltip>
           }
-          value={`${position.costBasis.toFormat(3)} ${position.underlying}`}
+          value={`${position.costBasis.toFormat(3)} ${underlyingName}`}
         />
       </Grid>
 
@@ -370,21 +369,21 @@ export function PoolPositionCard({
         <HighlightData
           title={
             <WithTooltip
-              content={`The instantaneous valuation of your ${position.target} Space LP liquidity share.`}
+              content={`The instantaneous valuation of your ${targetName} Space LP liquidity share.`}
             >
               Market Value
             </WithTooltip>
           }
-          body={`${position.position.toFormat(3)} ${position.underlying}`}
+          body={`${position.position.toFormat(3)} ${underlyingName}`}
           info={
             position.profitAndLoss ? (
               <>
                 Profit / Loss:{" "}
                 <Text sx={{ color: "text", pl: 1 }}>
                   <WithTooltip
-                    content={`Performance of your ${position.target} Space LP liquidity share since you were last flat.`}
+                    content={`Performance of your ${targetName} Space LP liquidity share since you were last flat.`}
                   >
-                    {smallValueFormat(position.profitAndLoss, 3)}% in {position.underlying} terms
+                    {smallValueFormat(position.profitAndLoss, 3)}% in {underlyingName} terms
                   </WithTooltip>
                 </Text>
               </>

@@ -200,10 +200,9 @@ interface SeriesResponse extends SWRResponse<SeriesInitialized[]> {
   series?: SeriesInitialized[];
 }
 
-export function useSeries(opts: { onlyActive: boolean; target?: string }): SeriesResponse {
-  const activeKey = opts.onlyActive ? `/active` : "/all";
-  const key = opts.target ? `${opts.target}/series${activeKey}` : `series${activeKey}`;
-  const response = useSWR<SeriesInitialized[]>(key, () => chainApi.getSeries(opts), {
+export function useActiveSeries(targetName?: string): SeriesResponse {
+  const key = targetName ? `${targetName}/series` : `series`;
+  const response = useSWR<SeriesInitialized[]>(key, () => chainApi.getActiveSeries(targetName), {
     refreshInterval: ONE_DAY_MS,
   });
 
@@ -243,13 +242,12 @@ interface PositionsResponse extends SWRResponse<Position[]> {
   positions?: Position[];
 }
 
-export function usePositions(account?: Account, target?: string): PositionsResponse {
-  const key = account ? (target ? `${account.address}/positions/${target}` : `positions`) : null;
-  // const { series } = useSeries({ onlyActive: false, target });
+export function usePositions(account?: Account, targetName?: string): PositionsResponse {
+  const key = account ? (targetName ? `${account.address}/positions/${targetName}` : `positions`) : null;
 
   const response = useSWR<Position[]>(key, async () => {
     if (!account) return [];
-    return chainApi.getAllPositions(account);
+    return chainApi.getAllPositions(account, targetName);
   });
 
   if (response.error) log.error(response.error);
@@ -261,36 +259,12 @@ export function usePositions(account?: Account, target?: string): PositionsRespo
   };
 }
 
-interface PoolResponse extends SWRResponse<Pool> {
-  pool?: Pool;
-}
-
-export function usePool(series: SeriesInitialized): PoolResponse {
-  const response = useSWR<Pool>(`/${series.adapter}/${series.maturity.unix()}/pool`, () =>
-    chainApi.getPool(series)
-  );
-
-  return {
-    pool: response.data,
-    isPending: !response.error && !response.data,
-    ...response,
-  };
-}
-
 interface PoolsResponse extends SWRResponse<Pool[]> {
   pools?: Pool[];
 }
 
 export function usePools(): PoolsResponse {
-  const { series } = useSeries({ onlyActive: true });
-  const response = useSWR<Pool[]>(
-    series ? `pools` : null,
-    async () => {
-      if (!series) return [];
-      return chainApi.getPools(series);
-    },
-    { refreshInterval: ONE_DAY_MS }
-  );
+  const response = useSWR<Pool[]>(`pools`, () => chainApi.getPools(), { refreshInterval: ONE_DAY_MS });
 
   return {
     pools: response.data,
@@ -346,7 +320,7 @@ interface FixedRatesResponse extends SWRResponse<FixedRate[]> {
 }
 
 export function useFixedRates(targetName?: string): FixedRatesResponse {
-  const { series } = useSeries({ onlyActive: true, target: targetName });
+  const { series } = useActiveSeries(targetName);
 
   const shouldFetchRates = series !== undefined;
   const response = useSWR<FixedRate[]>(

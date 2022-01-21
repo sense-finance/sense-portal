@@ -82,7 +82,7 @@ export default function Portfolio(): JSX.Element {
                   }}
                 >
                   {positions.map((p) => {
-                    const props = { key: `${p.target}-${p.kind}-${p.maturity}` };
+                    const props = { key: `${p.series.adapter}-${p.maturity}-${p.kind}` };
 
                     switch (p.kind) {
                       case "claim":

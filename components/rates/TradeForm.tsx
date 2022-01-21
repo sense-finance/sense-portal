@@ -18,7 +18,7 @@ import { getNetwork } from "@/lib/network";
 import {
   useZeroPrice,
   useClaimPrice,
-  useSeries,
+  useActiveSeries,
   SwapDirection,
   useBigNumberInput,
   useBalanceByName,
@@ -132,7 +132,7 @@ type TradeFormProps = {
 export default function TradeForm({ target, maturity, type, ...props }: TradeFormProps): JSX.Element {
   const [isPurchasePending, toggleIsPurchasePending] = useReducer((prevPending) => !prevPending, false);
   const [isApprovalPending, toggleIsApprovalPending] = useReducer((prevPending) => !prevPending, false);
-  const { series } = useSeries({ onlyActive: true, target });
+  const { series } = useActiveSeries(target);
   const [selectedSeriesIndex, setSelectedSeriesIndex] = useState(0);
   const [tradeType, setTradeType] = useState<TradeType>(type);
 
@@ -218,6 +218,10 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     const targetAddress = await findAddress(target, getNetwork());
     const targetContract = await getContractByAddressAndAbi(targetAddress, "Token", true);
     const peripheryContract = await getContract("Periphery", true);
+
+    console.log(
+      ethers.utils.defaultAbiCoder.encode(["bytes4"], [targetContract.interface.getSighash("approve")])
+    );
 
     track(
       () => targetContract.approve(peripheryContract.address, ethers.constants.MaxUint256),

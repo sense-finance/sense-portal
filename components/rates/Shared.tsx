@@ -92,7 +92,11 @@ export function ZeroPositionAction({ zero, hideBuy, ...props }: ZeroPositionActi
     >
       <ManageDropdown>
         {!isMatured && !hideBuy && (
-          <Link href={`/${getNetwork()}/rates/${zero.target}?action=short&maturity=${zero.maturity.unix()}`}>
+          <Link
+            href={`/${getNetwork()}/rates/${
+              zero.series.targetName
+            }?action=short&maturity=${zero.maturity.unix()}`}
+          >
             <MenuItem onSelect={doNothing} sx={menuItemStyles}>
               Buy
             </MenuItem>
@@ -105,7 +109,7 @@ export function ZeroPositionAction({ zero, hideBuy, ...props }: ZeroPositionActi
         {!isRedeemable ? (
           <Tooltip
             side="right"
-            content={`Once the series is settled, you'll be able to use your ${zero.target} Zeros to redeem ${zero.target}. Please check again in a few hours.`}
+            content={`Once the series is settled, you'll be able to use your ${zero.series.targetName} Zeros to redeem ${zero.series.targetName}. Please check again in a few hours.`}
             sx={{
               width: 7,
               lineHeight: "default",
@@ -170,7 +174,11 @@ export function ClaimPositionAction({ claim, hideBuy, ...props }: ClaimPositionA
     >
       <ManageDropdown>
         {!isMatured && !hideBuy && (
-          <Link href={`/${getNetwork()}/rates/${claim.target}?action=long&maturity=${claim.maturity.unix()}`}>
+          <Link
+            href={`/${getNetwork()}/rates/${
+              claim.series.targetName
+            }?action=long&maturity=${claim.maturity.unix()}`}
+          >
             {/* eslint-disable-next-line @typescript-eslint/no-empty-function */}
             <MenuItem onSelect={() => {}} sx={menuItemStyles}>
               Buy

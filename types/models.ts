@@ -33,6 +33,9 @@ export type SeriesInitialized = {
   claim: string;
   sponsor: string;
   target: string;
+  underlying: string;
+  targetName: string;
+  underlyingName: string;
 };
 
 export type Timeseries = [string, number, number | null][]; // [ISO date string, rate, market cap][]
@@ -43,8 +46,6 @@ export interface Token {
 }
 
 export interface FixedTermToken extends Token {
-  target: string;
-  underlying: string;
   maturity: dayjs.Dayjs;
   series: SeriesInitialized;
   apy?: number;
@@ -86,19 +87,8 @@ export type Kind = Position["kind"];
 export interface Pool {
   id: string;
   address: string;
-  target: {
-    name: string;
-    address: string;
-    balance: BigNumber;
-  };
-  zero: {
-    address: string;
-    balance: BigNumber;
-  };
-  underlying: {
-    name: string;
-    address: string;
-  };
-  series: SeriesInitialized;
+  targetBalance: BigNumber;
+  zeroBalance: BigNumber;
+  series: SeriesInitialized & { issuanceFee: BigNumber };
   tvl?: BigNumber;
 }

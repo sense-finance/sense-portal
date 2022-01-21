@@ -22,7 +22,6 @@ jest.mock("@/lib/api", () => {
     ...originalChainApi,
     chainApi: {
       ...originalChainApi.chainApi,
-      getIssuanceFee: () => Promise.resolve(mockBN(0)),
       previewAddLiquidity: () =>
         Promise.resolve({
           targetAmount: mockBN(0),

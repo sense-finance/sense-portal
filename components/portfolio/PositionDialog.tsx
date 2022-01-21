@@ -3,7 +3,7 @@ import { ReactNode } from "react";
 import { Flex, Text, Heading } from "theme-ui";
 import { DialogOverlay, DialogContent } from "@reach/dialog";
 import { useBreakpointIndex } from "@theme-ui/match-media";
-import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
+import { getTickerMetadata } from "@/lib/utils";
 
 import { Zero, Claim } from "@/types/models";
 import TokenIcon from "@/components/TokenIcon";
@@ -53,8 +53,8 @@ export function PositionDialog({
             }}
           >
             <TokenIcon
-              token={getTargetUnderlying(position.target) ?? position.target}
-              protocol={getTickerMetadata(position.target)?.icon}
+              token={position.series.underlyingName}
+              protocol={getTickerMetadata(position.series.targetName)?.icon}
               assetType={position.kind}
             />
 

@@ -71,7 +71,7 @@ export default function PoolDialog({
       >
         <div>
           <Flex sx={{ alignItems: "center" }}>
-            <SpaceName target={pool.target.name} />
+            <SpaceName target={pool.series.targetName} />
 
             <ExternalLink
               href={getEtherscanLink(getNetwork(), pool.address, "address")}
@@ -80,7 +80,7 @@ export default function PoolDialog({
               Pool
             </ExternalLink>
             <ExternalLink
-              href={getEtherscanLink(getNetwork(), pool.target.address, "address")}
+              href={getEtherscanLink(getNetwork(), pool.series.target, "address")}
               sx={{ color: "primary" }}
             >
               Target Token

@@ -60,7 +60,7 @@ const columns = [
       </WithTooltip>
     ),
     id: "space",
-    accessor: "target.name",
+    accessor: "series.targetName",
     Cell: ({ value }) => (value ? <SpaceName target={value} /> : <Skeleton />),
     disableSortBy: true,
   },

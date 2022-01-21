@@ -189,7 +189,11 @@ export function getProvider(network: SupportedNetworks): zeroExSeqProviders.Mult
         new ethers.providers.AlchemyProvider(
           currentNetwork.replace(/^eth-/, ""),
           process.env.NEXT_PUBLIC_ALCHEMY_KEY
-        )
+        ),
+        {
+          batchSize: 50,
+          timeWindow: 25,
+        }
       );
     }
 

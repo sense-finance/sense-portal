@@ -36,7 +36,8 @@ interface SellZeroDialogProps extends GeneralPositionDialogProps {
 }
 
 export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogProps): JSX.Element {
-  const { target, underlying, address, maturity, series } = zero;
+  const { address, maturity, series } = zero;
+  const { targetName: target, underlyingName: underlying } = series;
 
   const [isSwapPending, toggleIsSwapPending] = React.useReducer((prevPending) => !prevPending, false);
   const [isApprovalPending, toggleIsApprovalPending] = React.useReducer((prevPending) => !prevPending, false);
@@ -107,7 +108,7 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
     const adapter = await getAdapter(target);
     track(
       async () => divider.redeemZero(adapter.address, maturity.unix(), bnToEthers(zeroAmount, decimals)),
-      `Redeem ${zeroAmount.toFormat(3)} zeros 1-for-1 with ${zero.underlying} worth of ${target}`,
+      `Redeem ${zeroAmount.toFormat(3)} zeros 1-for-1 with ${underlying} worth of ${target}`,
       `Sense was unable to redeem your zeros.`,
       {
         mined: () => {
@@ -143,7 +144,7 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
   const title =
     action === "sell"
       ? `Sell ${target} Zeros`
-      : `Redeem ${target} Zeros 1-for-1 with ${zero.underlying} worth of ${target}`;
+      : `Redeem ${target} Zeros 1-for-1 with ${underlying} worth of ${target}`;
   const description =
     action === "sell"
       ? `Sell your ${target} Zeros at a rate of ~${
