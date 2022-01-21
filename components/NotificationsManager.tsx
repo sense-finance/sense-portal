@@ -177,7 +177,7 @@ function ToastCard({ t }: { t: Toast }): JSX.Element {
         <Close
           aria-label="close"
           sx={{ p: 0, color: "positionGray", "&:hover": { color: "mediumGray", cursor: "pointer" } }}
-          onClick={() => toast.dismiss(t.id)}
+          onClick={() => toast.remove(t.id)}
         />
       </Flex>
       {t.message && (
