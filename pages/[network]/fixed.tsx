@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useMemo, useReducer } from "react";
+import { useMemo, useState, useReducer } from "react";
 import {
   Box,
   Text,
@@ -19,9 +19,10 @@ import { useBreakpointIndex } from "@theme-ui/match-media";
 import { Stack } from "raam";
 import Skeleton from "react-loading-skeleton";
 import Link from "next/link";
+import { ListboxInput, ListboxButton, ListboxPopover, ListboxList, ListboxOption } from "@reach/listbox";
 
 import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
-import { useFixedRates } from "@/lib/hooks";
+import { useFixedRates, useWalletBalances } from "@/lib/hooks";
 import { fadeIn } from "@/lib/animation/keyframes";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
@@ -30,8 +31,74 @@ import TokenIcon from "@/components/TokenIcon";
 import KeyboardKey from "@/components/KeyboardKey";
 import Tooltip from "@/components/Tooltip";
 import { getNetwork } from "@/lib/network";
+import useAccountsStore from "@/stores/accounts";
 
 const PAGE_SIZE = 10;
+
+const columns = [
+  {
+    Header: "Zeros",
+    id: "target",
+    accessor: "targetName",
+    Cell: ({ value }) => (
+      <Flex sx={{ alignItems: "center" }}>
+        {value ? (
+          <>
+            <TokenIcon
+              token={getTargetUnderlying(value) ?? value}
+              protocol={getTickerMetadata(value)?.icon}
+              scale={3}
+              sx={{ mr: 3, mt: -1 }}
+            />{" "}
+            <Link href={`/${getNetwork()}/rates/${value}`} passHref>
+              <ThemeUILink
+                sx={{
+                  variant: "links.nostyle",
+                  color: "darkerPrimary",
+                  display: "block",
+                  cursor: "pointer",
+                }}
+              >
+                {value}
+              </ThemeUILink>
+            </Link>
+          </>
+        ) : (
+          <>
+            <Skeleton width={33} height={33} circle />
+            <Skeleton width={45} sx={{ ml: 3 }} />
+          </>
+        )}
+      </Flex>
+    ),
+  },
+  {
+    Header: "Maturity",
+    accessor: "series.maturity",
+    Cell: ({ value }) =>
+      value ? <Text>{value.format("MMM Do, YYYY")}</Text> : <Skeleton width={120} height={23} />,
+    sortType: sortMaturity,
+  },
+  {
+    Header: "Fixed APY",
+    accessor: "impliedRate",
+    sortType: sortRate,
+    Cell: ({ value }) =>
+      value ? <Text sx={{ fontSize: 4 }}>{value.toFormat(3)}%</Text> : <Skeleton width={100} height={34} />,
+  },
+  {
+    Header: () => <div sx={{ textAlign: "center", cursor: "default" }}>Actions</div>,
+    id: "actions",
+    Cell: ({ row }) =>
+      row.original.series !== undefined ? (
+        <ActionsCell row={row} />
+      ) : (
+        <Flex sx={{ justifyContent: "center" }}>
+          <Skeleton width={110} height={34} />
+        </Flex>
+      ),
+  },
+];
 
 function sortMaturity(rowA: any, rowB: any, columnId: string | number) {
   return rowA.values[columnId].unix() - rowB.values[columnId].unix();
@@ -96,63 +163,32 @@ export default function Fixed(): JSX.Element {
   const bpi = useBreakpointIndex();
   const { rates } = useFixedRates();
 
+  const underlyings =
+    rates?.map((r) => getTargetUnderlying(r.targetName))?.filter((u): u is string => !!u) ?? [];
+  const underlyingSet = new Set(underlyings);
+  const [underlyingFilter, setUnderlyingFilter] = useState("default");
+
+  const account = useAccountsStore((state) => state.currentAccount);
+  const { balances } = useWalletBalances(Array.from(underlyingSet), account?.address);
+
+  const maturities = new Set(rates?.map((rate) => rate.series.maturity.format("MMM Do, YYYY")) ?? []);
+  const [maturityFilter, setMaturityFilter] = useState("default");
+
   const rows = useMemo(() => {
-    return rates ?? [...Array(PAGE_SIZE).keys()];
-  }, [rates]);
+    if (rates === undefined) return [...Array(PAGE_SIZE).keys()];
 
-  const columns = useMemo(() => {
-    const unfiltered = [
-      {
-        Header: "Zeros",
-        id: "target",
-        accessor: "targetName",
-        Cell: ({ value }) =>
-          value ? (
-            <Flex sx={{ alignItems: "center" }}>
-              <TokenIcon
-                token={getTargetUnderlying(value) ?? value}
-                protocol={getTickerMetadata(value)?.icon}
-                scale={3}
-                sx={{ mr: 3, mt: -1 }}
-              />{" "}
-              <Link href={`/${getNetwork()}/rates/${value}`} passHref>
-                <ThemeUILink
-                  sx={{
-                    variant: "links.nostyle",
-                    color: "darkerPrimary",
-                    display: "block",
-                    cursor: "pointer",
-                  }}
-                >
-                  {value}
-                </ThemeUILink>
-              </Link>
-            </Flex>
-          ) : (
-            <Skeleton />
-          ),
-      },
-      {
-        Header: "Maturity",
-        accessor: "series.maturity",
-        Cell: ({ value }) => (value ? <Text>{value.format("MMM Do, YYYY")}</Text> : <Skeleton />),
-        sortType: sortMaturity,
-      },
-      {
-        Header: "Fixed APY",
-        accessor: "impliedRate",
-        sortType: sortRate,
-        Cell: ({ value }) => (value ? <Text sx={{ fontSize: 4 }}>{value.toFormat(3)}%</Text> : <Skeleton />),
-      },
-      {
-        Header: () => <div sx={{ textAlign: "center", cursor: "default" }}>Actions</div>,
-        id: "actions",
-        Cell: ({ row }) => (row.original.series !== undefined ? <ActionsCell row={row} /> : <Skeleton />),
-      },
-    ];
+    const filteredByMaturity =
+      maturityFilter === "default"
+        ? rates
+        : rates.filter((rate) => rate.series.maturity.format("MMM Do, YYYY") === maturityFilter);
 
-    return unfiltered;
-  }, []);
+    const filteredRates =
+      underlyingFilter === "default"
+        ? filteredByMaturity
+        : filteredByMaturity.filter((rate) => getTargetUnderlying(rate.targetName) === underlyingFilter);
+
+    return filteredRates;
+  }, [rates, maturityFilter, underlyingFilter]);
 
   const table = useTable(
     {
@@ -274,6 +310,128 @@ export default function Fixed(): JSX.Element {
               .
             </Step>
           </Flex>
+
+          <Flex
+            sx={{
+              flexDirection: ["column", "row"],
+              alignItems: "center",
+              justifyContent: "center",
+              width: "auto",
+              mt: 4,
+              mx: [4, 0],
+            }}
+          >
+            <Flex sx={{ alignItems: "center", ml: 2 }}>
+              <Text>Maturity</Text>
+              <ListboxInput defaultValue={maturityFilter} onChange={setMaturityFilter}>
+                <ListboxButton
+                  arrow={
+                    <Flex>
+                      <Icon
+                        name="chevronDown"
+                        size={"1.2rem"}
+                        sx={{
+                          color: "text",
+                          transition: "transform 0.2s",
+                          '[aria-expanded="true"] &': { transform: "rotate(180deg)" },
+                        }}
+                      />
+                    </Flex>
+                  }
+                  sx={{
+                    border: "none",
+                    cursor: "pointer",
+                    color: maturityFilter === "default" ? "headerGray" : "darkerPrimary",
+                    opacity: 0.75,
+                  }}
+                />
+                <ListboxPopover sx={{ zIndex: 1 }}>
+                  <ListboxList>
+                    {maturities ? (
+                      <>
+                        <ListboxOption
+                          value="default"
+                          sx={{ color: "headerGray", opacity: 0.75, fontWeight: "body" }}
+                        >
+                          Select
+                        </ListboxOption>
+                        {Array.from(maturities).map((maturity) => (
+                          <ListboxOption value={maturity} key={maturity}>
+                            {maturity}
+                          </ListboxOption>
+                        ))}
+                      </>
+                    ) : (
+                      <Skeleton width={80} />
+                    )}
+                  </ListboxList>
+                </ListboxPopover>
+              </ListboxInput>
+            </Flex>
+
+            <Flex sx={{ alignItems: "center", ml: 2 }}>
+              <Text>Underlying</Text>
+              <ListboxInput defaultValue={underlyingFilter} onChange={(value) => setUnderlyingFilter(value)}>
+                <ListboxButton
+                  arrow={
+                    <Flex>
+                      <Icon
+                        name="chevronDown"
+                        size={"1.2rem"}
+                        sx={{
+                          color: "text",
+                          transition: "transform 0.2s",
+                          '[aria-expanded="true"] &': { transform: "rotate(180deg)" },
+                        }}
+                      />
+                    </Flex>
+                  }
+                  sx={{
+                    border: "none",
+                    cursor: "pointer",
+                    color: underlyingFilter === "default" ? "headerGray" : "darkerPrimary",
+                    opacity: 0.75,
+                  }}
+                />
+                <ListboxPopover
+                  sx={{
+                    p: 0,
+                    zIndex: 1,
+                    borderRadius: "medium",
+                    border: "none",
+                    boxShadow: "lightPrimary",
+                  }}
+                >
+                  <ListboxList sx={{ width: "16rem" }}>
+                    {underlyingSet ? (
+                      <>
+                        <ListboxOption
+                          value="default"
+                          sx={{ color: "headerGray", opacity: 0.75, fontWeight: "body", p: 2 }}
+                        >
+                          Select
+                        </ListboxOption>
+                        {Array.from(underlyingSet).map((underlying) => (
+                          <ListboxOption value={underlying} label={underlying} key={underlying} sx={{ p: 2 }}>
+                            <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
+                              <Flex sx={{ alignItems: "center" }}>
+                                <TokenIcon token={underlying} scale={2} />
+                                <Text sx={{ pl: 2, fontSize: 2, fontWeight: "body" }}>{underlying}</Text>
+                              </Flex>
+                              <Text>{balances?.[underlying].toFormat(3) ?? <Skeleton />}</Text>
+                            </Flex>
+                          </ListboxOption>
+                        ))}
+                      </>
+                    ) : (
+                      <Skeleton width={80} />
+                    )}
+                  </ListboxList>
+                </ListboxPopover>
+              </ListboxInput>
+            </Flex>
+          </Flex>
+
           <table
             {...table.getTableProps()}
             sx={{ width: "100%", borderSpacing: 0, pt: 5, borderCollapse: "separate" }}

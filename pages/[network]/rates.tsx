@@ -199,8 +199,8 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
 
   const bpi = useBreakpointIndex();
   const { data: supportedTargets } = useSWR("sense-supported", chainApi.getSenseSupportedTargets);
-  const account = useAccountsStore((state) => state.currentAccount);
 
+  const account = useAccountsStore((state) => state.currentAccount);
   const tokens = useMemo(() => Object.keys(overview), [overview]);
   const { balances } = useWalletBalances(tokens, account?.address);
 
@@ -374,128 +374,146 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
               Take long/short bets on the future yields of Sense-supported assets
             </Heading>
           </Box>
-          <Box>
-            <Flex
-              sx={{
-                flexDirection: ["column", "row"],
-                alignItems: "center",
-                justifyContent: "center",
-                width: "auto",
-                mb: 3,
-                mx: [4, 0],
-              }}
-            >
-              <Flex sx={{ alignItems: "center", mr: 2 }}>
-                <Text>Protocol</Text>
-                <ListboxInput
-                  defaultValue={ratesTableFilters.protocol}
-                  onChange={(value) => setRatesTableFilter("protocol", value)}
-                >
-                  <ListboxButton
-                    arrow={
-                      <Flex>
-                        <Icon name="chevronDown" size={"1.2rem"} sx={{ color: "text" }} />
-                      </Flex>
-                    }
-                    sx={{
-                      border: "none",
-                      cursor: "pointer",
-                      color: ratesTableFilters.protocol === "default" ? "#777e90" : "text",
-                      opacity: ratesTableFilters.protocol === "default" ? 0.75 : 1,
-                    }}
-                  />
-                  <ListboxPopover sx={{ zIndex: 1 }}>
-                    <ListboxList>
-                      {protocols ? (
-                        <>
-                          <ListboxOption value="default">Select</ListboxOption>
-                          {protocols.map((protocol) => (
-                            <ListboxOption value={protocol} key={protocol}>
-                              {protocol}
-                            </ListboxOption>
-                          ))}
-                        </>
-                      ) : (
-                        <Skeleton width={80} />
-                      )}
-                    </ListboxList>
-                  </ListboxPopover>
-                </ListboxInput>
-              </Flex>
+          <Flex
+            sx={{
+              flexDirection: ["column", "row"],
+              alignItems: "center",
+              justifyContent: "center",
+              width: "auto",
+              mb: 3,
+              mx: [4, 0],
+            }}
+          >
+            <Flex sx={{ alignItems: "center", mr: 2 }}>
+              <Text>Protocol</Text>
+              <ListboxInput
+                defaultValue={ratesTableFilters.protocol}
+                onChange={(value) => setRatesTableFilter("protocol", value)}
+              >
+                <ListboxButton
+                  arrow={
+                    <Flex>
+                      <Icon
+                        name="chevronDown"
+                        size={"1.2rem"}
+                        sx={{
+                          color: "text",
+                          transition: "transform 0.2s",
+                          '[aria-expanded="true"] &': { transform: "rotate(180deg)" },
+                        }}
+                      />
+                    </Flex>
+                  }
+                  sx={{
+                    border: "none",
+                    cursor: "pointer",
+                    color: ratesTableFilters.protocol === "default" ? "headerGray" : "darkerPrimary",
+                    opacity: 0.75,
+                  }}
+                />
+                <ListboxPopover sx={{ zIndex: 1 }}>
+                  <ListboxList>
+                    {protocols ? (
+                      <>
+                        <ListboxOption value="default" sx={{ color: "headerGray", fontWeight: "body" }}>
+                          Select
+                        </ListboxOption>
+                        {protocols.map((protocol) => (
+                          <ListboxOption value={protocol} key={protocol}>
+                            {protocol}
+                          </ListboxOption>
+                        ))}
+                      </>
+                    ) : (
+                      <Skeleton width={80} />
+                    )}
+                  </ListboxList>
+                </ListboxPopover>
+              </ListboxInput>
+            </Flex>
 
-              <Flex sx={{ alignItems: "center", ml: 2 }}>
-                <Text>Underlying</Text>
-                <ListboxInput
-                  defaultValue={ratesTableFilters.underlying}
-                  onChange={(value) => setRatesTableFilter("underlying", value)}
-                >
-                  <ListboxButton
-                    arrow={
-                      <Flex>
-                        <Icon name="chevronDown" size={"1.2rem"} sx={{ color: "text" }} />
-                      </Flex>
-                    }
-                    sx={{
-                      border: "none",
-                      cursor: "pointer",
-                      color: ratesTableFilters.underlying === "default" ? "#777e90" : "text",
-                      opacity: ratesTableFilters.underlying === "default" ? 0.75 : 1,
-                    }}
-                  />
-                  <ListboxPopover sx={{ zIndex: 1 }}>
-                    <ListboxList>
-                      {underlyings ? (
-                        <>
-                          <ListboxOption value="default">Select</ListboxOption>
-                          {underlyings.map((underlying) => (
-                            <ListboxOption value={underlying} key={underlying}>
-                              {underlying}
-                            </ListboxOption>
-                          ))}
-                        </>
-                      ) : (
-                        <Skeleton width={80} />
-                      )}
-                    </ListboxList>
-                  </ListboxPopover>
-                </ListboxInput>
-              </Flex>
+            <Flex sx={{ alignItems: "center", ml: 2 }}>
+              <Text>Underlying</Text>
+              <ListboxInput
+                defaultValue={ratesTableFilters.underlying}
+                onChange={(value) => setRatesTableFilter("underlying", value)}
+              >
+                <ListboxButton
+                  arrow={
+                    <Flex>
+                      <Icon
+                        name="chevronDown"
+                        size={"1.2rem"}
+                        sx={{
+                          color: "text",
+                          transition: "transform 0.2s",
+                          '[aria-expanded="true"] &': { transform: "rotate(180deg)" },
+                        }}
+                      />
+                    </Flex>
+                  }
+                  sx={{
+                    border: "none",
+                    cursor: "pointer",
+                    color: ratesTableFilters.underlying === "default" ? "headerGray" : "text",
+                    opacity: ratesTableFilters.underlying === "default" ? 0.75 : 1,
+                  }}
+                />
+                <ListboxPopover sx={{ zIndex: 1 }}>
+                  <ListboxList>
+                    {underlyings ? (
+                      <>
+                        <ListboxOption value="default" sx={{ color: "headerGray", fontWeight: "body" }}>
+                          Select
+                        </ListboxOption>
+                        {underlyings.map((underlying) => (
+                          <ListboxOption value={underlying} key={underlying}>
+                            {underlying}
+                          </ListboxOption>
+                        ))}
+                      </>
+                    ) : (
+                      <Skeleton width={80} />
+                    )}
+                  </ListboxList>
+                </ListboxPopover>
+              </ListboxInput>
+            </Flex>
 
+            <Flex sx={{ alignItems: "center", justifyContent: "center", ml: 3 }}>
+              <Label htmlFor="sense-supported" sx={{ fontSize: 2, flex: 1, mr: 2 }}>
+                Sense-supported
+              </Label>
+              <Box>
+                <Switch
+                  id="sense-supported"
+                  disabled={!supportedTargets}
+                  defaultChecked={ratesTableFilters.senseOnly}
+                  onChange={(e) => {
+                    setSenseOnly(e.target.checked);
+                  }}
+                />
+              </Box>
+            </Flex>
+
+            {account && (
               <Flex sx={{ alignItems: "center", justifyContent: "center", ml: 3 }}>
-                <Label htmlFor="sense-supported" sx={{ fontSize: 2, flex: 1, mr: 2 }}>
-                  Sense-supported
+                <Label htmlFor="in-wallet" sx={{ fontSize: 2, flex: 1, mr: 2 }}>
+                  In-wallet
                 </Label>
                 <Box>
                   <Switch
-                    id="sense-supported"
-                    disabled={!supportedTargets}
-                    defaultChecked={ratesTableFilters.senseOnly}
+                    id="in-wallet"
+                    disabled={!balances}
+                    defaultChecked={ratesTableFilters.inWalletOnly}
                     onChange={(e) => {
-                      setSenseOnly(e.target.checked);
+                      setInWalletOnly(e.target.checked);
                     }}
                   />
                 </Box>
               </Flex>
-
-              {account && (
-                <Flex sx={{ alignItems: "center", justifyContent: "center", ml: 3 }}>
-                  <Label htmlFor="in-wallet" sx={{ fontSize: 2, flex: 1, mr: 2 }}>
-                    In-wallet
-                  </Label>
-                  <Box>
-                    <Switch
-                      id="in-wallet"
-                      disabled={!balances}
-                      defaultChecked={ratesTableFilters.inWalletOnly}
-                      onChange={(e) => {
-                        setInWalletOnly(e.target.checked);
-                      }}
-                    />
-                  </Box>
-                </Flex>
-              )}
-            </Flex>
-          </Box>
+            )}
+          </Flex>
           <table {...table.getTableProps()} sx={{ width: "100%", borderSpacing: 0 }}>
             <thead sx={{ borderBottom: "0.1rem solid #E6E8EC" }}>
               {table.headerGroups.map((headerGroup: any, i: number) => (
