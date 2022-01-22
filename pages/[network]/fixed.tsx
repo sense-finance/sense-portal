@@ -1,6 +1,16 @@
 /** @jsxImportSource theme-ui */
 import { useMemo, useReducer } from "react";
-import { Box, Text, Button, Flex, Link as ThemeUILink, Heading, Card } from "theme-ui";
+import {
+  Box,
+  Text,
+  Button,
+  Flex,
+  Link as ThemeUILink,
+  Heading,
+  Card,
+  Divider as ThemeUIDivider,
+  DividerProps,
+} from "theme-ui";
 import Image from "next/image";
 import Head from "next/head";
 import { useTable, useSortBy, usePagination } from "react-table";
@@ -50,6 +60,38 @@ function ActionsCell({ row }): JSX.Element {
   );
 }
 
+function Step({ number, children }): JSX.Element {
+  return (
+    <Flex
+      sx={{
+        fontFamily: "heading",
+        justifyContent: "center",
+        alignItems: "center",
+      }}
+    >
+      <Flex
+        sx={{
+          flexShrink: 0,
+          width: 4,
+          height: 4,
+          backgroundColor: "primary",
+          borderRadius: "100%",
+          color: "white",
+          justifyContent: "center",
+          alignItems: "center",
+        }}
+      >
+        {number}
+      </Flex>
+      <Box sx={{ maxWidth: "18rem", pl: 2, fontWeight: 500, fontSize: 1 }}>{children}</Box>
+    </Flex>
+  );
+}
+
+function Divider(props: DividerProps): JSX.Element {
+  return <ThemeUIDivider {...props} sx={{ borderColor: "primary", mx: 1, width: "5.1rem" }} />;
+}
+
 export default function Fixed(): JSX.Element {
   const bpi = useBreakpointIndex();
   const { rates } = useFixedRates();
@@ -77,8 +119,8 @@ export default function Fixed(): JSX.Element {
                 <ThemeUILink
                   sx={{
                     variant: "links.nostyle",
-                    color: "primary",
-                    display: "inline-block",
+                    color: "darkerPrimary",
+                    display: "block",
                     cursor: "pointer",
                   }}
                 >
@@ -91,18 +133,16 @@ export default function Fixed(): JSX.Element {
           ),
       },
       {
-        Header: "Fixed Rate",
-        accessor: "impliedRate",
-        sortType: sortRate,
-        Cell: ({ value }) =>
-          value ? <Text sx={{ fontWeight: "bold" }}>{value.toFormat(3)}%</Text> : <Skeleton />,
-      },
-      {
         Header: "Maturity",
         accessor: "series.maturity",
-        Cell: ({ value }) =>
-          value ? <Text sx={{ fontWeight: "bold" }}>{value.format("MMM Do, YYYY")}</Text> : <Skeleton />,
+        Cell: ({ value }) => (value ? <Text>{value.format("MMM Do, YYYY")}</Text> : <Skeleton />),
         sortType: sortMaturity,
+      },
+      {
+        Header: "Fixed APY",
+        accessor: "impliedRate",
+        sortType: sortRate,
+        Cell: ({ value }) => (value ? <Text sx={{ fontSize: 4 }}>{value.toFormat(3)}%</Text> : <Skeleton />),
       },
       {
         Header: () => <div sx={{ textAlign: "center", cursor: "default" }}>Actions</div>,
@@ -184,7 +224,12 @@ export default function Fixed(): JSX.Element {
           <Box sx={{ width: "100%", textAlign: "center", mt: 5, mb: [3, 5] }}>
             <Heading
               as="h1"
-              sx={{ fontSize: ["2.8rem", "4.0rem", "4.8rem"], zIndex: 1, position: "relative" }}
+              sx={{
+                fontSize: ["2.8rem", "4.0rem", "4.8rem"],
+                zIndex: 1,
+                position: "relative",
+                fontWeight: "body",
+              }}
             >
               Fixed Rates
             </Heading>
@@ -203,16 +248,44 @@ export default function Fixed(): JSX.Element {
               Buy and hold Zeros until maturity to earn a fixed APY on an underlying asset
             </Heading>
           </Box>
-          <table {...table.getTableProps()} sx={{ width: "100%", borderSpacing: 0 }}>
-            <thead sx={{ borderBottom: "0.1rem solid #E6E8EC" }}>
+          <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
+            <Step number="1">Filter the table below by preference.</Step>
+            <Divider />
+            <Step number="2">Click &quot;Fix Rate&quot; to lock up the position.</Step>
+            <Divider />
+            <Step number="3">Wait for maturity. The APY stops after maturity.</Step>
+            <Divider />
+            <Step number="4">
+              Redeem your yield after maturity or sell early. See your positions in your
+              <Link href={`/${getNetwork()}/portfolio`}>
+                <a
+                  sx={{
+                    pl: 1,
+                    color: "darkerPrimary",
+                    "&:hover": {
+                      color: "primary",
+                      cursor: "pointer",
+                    },
+                  }}
+                >
+                  Portfolio
+                </a>
+              </Link>
+              .
+            </Step>
+          </Flex>
+          <table
+            {...table.getTableProps()}
+            sx={{ width: "100%", borderSpacing: 0, pt: 5, borderCollapse: "separate" }}
+          >
+            <thead>
               {table.headerGroups.map((headerGroup: any, i: number) => (
                 <tr {...headerGroup.getHeaderGroupProps()} key={i}>
                   {headerGroup.headers.map((column: any) => (
                     <th
                       {...column.getHeaderProps(column.getSortByToggleProps())}
                       sx={{
-                        p: 3,
-                        px: [1, 2, 4],
+                        py: 2,
                         textAlign: "left",
                         pointerEvents: rates === undefined ? "none" : "auto",
                       }}
@@ -220,9 +293,11 @@ export default function Fixed(): JSX.Element {
                     >
                       <Text
                         sx={{
-                          color: "#777E90",
+                          color: "#838991",
+                          letterSpacing: "0.075rem",
+                          textTransform: "uppercase",
                           fontWeight: "body",
-                          fontSize: [1, 2],
+                          fontSize: 1,
                           cursor: column.disableSortBy ? "default" : "pointer",
                         }}
                       >
@@ -243,21 +318,42 @@ export default function Fixed(): JSX.Element {
               ))}
             </thead>
             <tbody {...table.getTableBodyProps()}>
-              {table.page.map((row: any, i: number) => {
+              {table.page.map((row: any, ridx: number) => {
                 const key = row.original.series
                   ? `${row.original.series.target}-${row.original.series.maturity}`
-                  : i;
+                  : ridx;
                 table.prepareRow(row);
+
                 return (
-                  <tr {...row.getRowProps()} key={key}>
-                    {row.cells.map((cell: any, i: number) => (
+                  <tr
+                    {...row.getRowProps()}
+                    key={key}
+                    sx={{
+                      transition: "box-shadow 0.1s ease-in-out",
+                      "&:hover": {
+                        backgroundColor: "transparent",
+                        // We have to leave this set, because even though `tr` elements
+                        // don't support border-radius, if we set a box-shadow to the
+                        // `tr` element, then the shadow does take the border-radius
+                        // into account.
+                        borderRadius: "roundish",
+                        boxShadow: "tableRow",
+                      },
+                    }}
+                  >
+                    {row.cells.map((cell: any, cidx: number) => (
                       <td
                         {...cell.getCellProps()}
                         sx={{
-                          p: 3,
-                          px: [1, 2, 4],
+                          py: [3, 3, 3, 4],
+                          px: cidx === 0 ? [3, 3, 3, 4] : 0,
+                          borderTopLeftRadius: cidx === 0 ? "roundish" : 0,
+                          borderBottomLeftRadius: cidx === 0 ? "roundish" : 0,
+                          borderTopRightRadius: cidx === row.cells.length - 1 ? "roundish" : 0,
+                          borderBottomRightRadius: cidx === row.cells.length - 1 ? "roundish" : 0,
+                          overflow: "hidden",
                         }}
-                        key={`${key}-${i}`}
+                        key={`${key}-${cidx}`}
                       >
                         {cell.render("Cell")}
                       </td>
