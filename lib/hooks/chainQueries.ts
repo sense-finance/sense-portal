@@ -285,7 +285,7 @@ interface PoolsResponse extends SWRResponse<Pool[]> {
 }
 
 export function usePools(): PoolsResponse {
-  const response = useSWR<Pool[]>(`pools`, () => chainApi.getPools(), { refreshInterval: ONE_DAY_MS });
+  const response = useSWR<Pool[]>(`pools`, chainApi.getPools, { refreshInterval: ONE_DAY_MS });
 
   return {
     pools: response.data,

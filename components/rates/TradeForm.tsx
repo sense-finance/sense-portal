@@ -219,10 +219,6 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     const targetContract = await getContractByAddressAndAbi(targetAddress, "Token", true);
     const peripheryContract = await getContract("Periphery", true);
 
-    console.log(
-      ethers.utils.defaultAbiCoder.encode(["bytes4"], [targetContract.interface.getSighash("approve")])
-    );
-
     track(
       () => targetContract.approve(peripheryContract.address, ethers.constants.MaxUint256),
       `Authorize Sense to spend ${target}.`,

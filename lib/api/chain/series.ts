@@ -6,8 +6,7 @@ import { SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { ethersToBn } from "@/lib/bignumber";
 import { getActiveSeries as graphGetSeries } from "@/lib/api/graph";
 
-// Function to get the initialized series from the `Divider` contract.
-// @param onlyActive - whether or not to only fetch series that have not yet matured.
+// Function to get all active series
 // @param target -  the name of the target token, or leave empty for all series
 //
 // @returns Promise<SeriesInitialized[]> - the initialized series
