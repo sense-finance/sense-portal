@@ -24,7 +24,7 @@ export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) 
     .groupBy("ticker")
     .where((builder) => tickers.reduce((builder, ticker) => builder.orWhere("rates.ticker", ticker), builder))
     .where("timestamp", ">", from);
-  // TODO: can't just use max timestamp, need max-timestamp for each ticker
+
   const rows = await knex("rates")
     .with("max_times", maxTimestampSubquery)
     .with("recent_prices", priceSubquery)
