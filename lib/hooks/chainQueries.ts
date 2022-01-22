@@ -349,15 +349,13 @@ export function useFixedRates(targetName?: string): FixedRatesResponse {
     () =>
       Promise.all(
         (series as SeriesInitialized[]).map(async (series) => {
-          const [targetPerZero, scale, target] = await Promise.all([
+          const [targetPerZero, scale] = await Promise.all([
             chainApi.getTargetPerZero(series),
             chainApi.getScale(series),
-            getContractByAddressAndAbi(series.target, "Token"),
           ]);
-          const name = targetName || (await target.name());
           return {
             series,
-            targetName: name,
+            targetName: series.targetName,
             impliedRate: chainApi.getImpreciseImpliedRate(
               targetPerZero.times(scale),
               new BigNumber(1),
