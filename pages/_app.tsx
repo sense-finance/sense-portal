@@ -18,7 +18,7 @@ import theme from "../lib/theme";
 import NotificationsManager from "@/components/NotificationsManager";
 
 if (typeof window !== "undefined") {
-  // FullStory.init({ orgId: "154XK9" });
+  FullStory.init({ orgId: "154XK9" });
 }
 
 // FullStory.event('Subscribed', {
