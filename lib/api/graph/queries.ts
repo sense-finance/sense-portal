@@ -3,17 +3,25 @@ import { SERIES_FRAGMENT, POOL_FRAGMENT } from "./fragments";
 export const SERIES_QUERY = `query($maturity: Int) {
   series(where: { maturity_gt: $maturity }) {
     ...SeriesData
+    pool {
+      ...PoolData
+    }
   }
 }
 ${SERIES_FRAGMENT}
+${POOL_FRAGMENT}
 `;
 
 export const SERIES_TARGET_QUERY = `query($maturity: Int, $targetName: String) {
   series(where: { maturity_gt: $maturity, targetName: $targetName }) {
     ...SeriesData
+    pool {
+      ...PoolData
+    }
   }
 }
 ${SERIES_FRAGMENT}
+${POOL_FRAGMENT}
 `;
 
 export const POOL_QUERY = `query {

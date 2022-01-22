@@ -3,11 +3,24 @@ import { ethers } from "ethers";
 
 import { dayjs } from "@/lib/dayjs";
 import { getContract, getContractByAddressAndAbi, getContractBuilder } from "@/lib/contracts";
-import { SeriesInitialized, Position, Account, Claim, Zero, LPShare } from "@/types/models";
+import { SeriesWithPool, SeriesInitialized, Position, Account, Claim, Zero, LPShare } from "@/types/models";
 import { ONE_YEAR_SECONDS, SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { ethersToBn } from "@/lib/bignumber";
 import { Position as GraphPosition, ZeroPosition, ClaimPosition, LpSharePosition } from "@/lib/api/graph";
 import { graphApi, backendApi } from "@/lib/api";
+
+// Returns the amount of claims issued per target, after fees
+export async function getClaimsIssuedPerTarget(
+  series: SeriesInitialized,
+  opts: { blockTag?: number } = {}
+): Promise<BigNumber> {
+  const adapter = await getContractByAddressAndAbi(series.adapter, "BaseAdapter");
+  const _scale = await adapter.callStatic.scale(opts);
+  const scale = ethersToBn(_scale, SENSE_FIXED_PRECISION);
+  const underlyingIn = new BigNumber(1).times(scale);
+  const claimsOut = underlyingIn.minus(underlyingIn.times(series.issuanceFee));
+  return claimsOut;
+}
 
 // Returns the amount of target after combining 1 claim and 1 zero, afer fees.
 async function getTargetPerZeroAndClaimCombined(
@@ -20,7 +33,7 @@ async function getTargetPerZeroAndClaimCombined(
 }
 
 export async function getClaimPerTarget(
-  series: SeriesInitialized,
+  series: SeriesWithPool,
   opts: { blockTag?: number } = {}
 ): Promise<BigNumber> {
   const [claimsIssuedPerTarget, targetPerZero] = await Promise.all([
@@ -40,7 +53,7 @@ export async function getClaimPerTarget(
 }
 
 export async function getTargetPerClaim(
-  series: SeriesInitialized,
+  series: SeriesWithPool,
   opts: { blockTag?: number } = {}
 ): Promise<BigNumber> {
   const [targetPerCombine, targetPerZero] = await Promise.all([
@@ -51,18 +64,18 @@ export async function getTargetPerClaim(
 }
 
 export async function getZeroPerTarget(
-  series: SeriesInitialized,
+  series: SeriesWithPool,
   opts: { blockTag?: number } = {}
 ): Promise<BigNumber> {
-  const [spaceFactory, vault] = await Promise.all([getContract("SpaceFactory"), getContract("Vault")]);
-  const spaceAddr = await spaceFactory.pools(series.adapter, series.maturity.unix());
-  const space = await getContractByAddressAndAbi(spaceAddr, "Space");
-  const poolId = await space.getPoolId();
-  const { balances, tokens } = await vault.getPoolTokens(poolId, opts);
+  const [vault, space] = await Promise.all([
+    getContract("Vault"),
+    getContractByAddressAndAbi(series.pool.address, "Space"),
+  ]);
+  const { balances, tokens } = await vault.getPoolTokens(series.pool.poolId, opts);
   const inIndex = tokens.findIndex((t: string) => t.toLowerCase() === series.target.toLowerCase());
   return getZeroPrice(
     space,
-    poolId,
+    series.pool.poolId,
     series.target,
     series.zero,
     balances[inIndex],
@@ -72,57 +85,24 @@ export async function getZeroPerTarget(
 }
 
 export async function getTargetPerZero(
-  series: SeriesInitialized,
+  series: SeriesWithPool,
   opts: { blockTag?: number } = {}
 ): Promise<BigNumber> {
-  const [spaceFactory, vault] = await Promise.all([getContract("SpaceFactory"), getContract("Vault")]);
-  const spaceAddr = await spaceFactory.pools(series.adapter, series.maturity.unix());
-  const space = await getContractByAddressAndAbi(spaceAddr, "Space");
-  const poolId = await space.getPoolId();
-  const { balances, tokens } = await vault.getPoolTokens(poolId, opts);
+  const [vault, space] = await Promise.all([
+    getContract("Vault"),
+    getContractByAddressAndAbi(series.pool.address, "Space"),
+  ]);
+  const { balances, tokens } = await vault.getPoolTokens(series.pool.poolId, opts);
   const inIndex = tokens.findIndex((t: string) => t.toLowerCase() === series.zero.toLowerCase());
   return getZeroPrice(
     space,
-    poolId,
+    series.pool.poolId,
     series.zero,
     series.target,
     balances[inIndex],
     balances[1 - inIndex],
     opts
   );
-}
-
-// Returns the amount of claims issued per target, after fees
-export async function getClaimsIssuedPerTarget(
-  series: SeriesInitialized,
-  opts: { blockTag?: number } = {}
-): Promise<BigNumber> {
-  const [adapter, target] = await Promise.all([
-    getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
-    getContractByAddressAndAbi(series.target, "Token"),
-  ]);
-  const [_scale, _fee, decimals] = await Promise.all([
-    adapter.callStatic.scale(opts),
-    adapter.ifee(),
-    target.decimals(),
-  ]);
-  const scale = ethersToBn(_scale, SENSE_FIXED_PRECISION);
-  const fee = ethersToBn(_fee, decimals);
-
-  const targetIn = new BigNumber(1);
-  const underlyingIn = targetIn.times(scale);
-  const claimsOut = underlyingIn.minus(underlyingIn.times(fee));
-  return claimsOut;
-}
-
-function getAnnualDiscountRate(pv: number, fv: number, t: number): number {
-  return (fv / pv) ** (1 / t) - 1;
-}
-
-export function getImpreciseImpliedRate(pv: BigNumber, fv: BigNumber, maturity: dayjs.Dayjs): BigNumber {
-  return new BigNumber(
-    getAnnualDiscountRate(pv.toNumber(), fv.toNumber(), (maturity.unix() - dayjs().unix()) / ONE_YEAR_SECONDS)
-  ).times(100);
 }
 
 async function getZeroPrice(
@@ -154,14 +134,24 @@ async function getZeroPrice(
   return ethersToBn(amountOut).div(ethersToBn(amountIn));
 }
 
-interface SeriesWithData extends SeriesInitialized {
+function getAnnualDiscountRate(pv: number, fv: number, t: number): number {
+  return (fv / pv) ** (1 / t) - 1;
+}
+
+export function getImpreciseImpliedRate(pv: BigNumber, fv: BigNumber, maturity: dayjs.Dayjs): BigNumber {
+  return new BigNumber(
+    getAnnualDiscountRate(pv.toNumber(), fv.toNumber(), (maturity.unix() - dayjs().unix()) / ONE_YEAR_SECONDS)
+  ).times(100);
+}
+
+interface SeriesWithData extends SeriesWithPool {
   scale: BigNumber;
   pool: {
     targetBalance: BigNumber;
     zeroBalance: BigNumber;
     targetPerZero: BigNumber;
     totalSupply: BigNumber;
-  };
+  } & SeriesWithPool["pool"];
 }
 
 export async function getAllPositions(account: Account, targetName?: string): Promise<Position[]> {

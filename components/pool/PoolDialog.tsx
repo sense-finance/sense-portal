@@ -7,7 +7,7 @@ import { useBreakpointIndex } from "@theme-ui/match-media";
 
 import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 import ExternalLink from "@/components/ExternalLink";
-import { Pool } from "@/types/models";
+import { PoolWithSeries } from "@/types/models";
 import { getEtherscanLink } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
 import EnterPanel from "@/components/pool/EnterPanel";
@@ -15,7 +15,7 @@ import ExitPanel from "@/components/pool/ExitPanel";
 import { SpaceName } from "@/components/pool/Shared";
 
 interface PoolDialogProps {
-  pool: Pool;
+  pool: PoolWithSeries;
   isOpen: boolean;
   onDismiss: () => void;
 }

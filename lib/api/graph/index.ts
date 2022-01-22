@@ -10,7 +10,7 @@ export * from "./types";
 
 export async function getActiveSeries(
   targetName?: string
-): Promise<(Series & { maturity: dayjs.Dayjs; issuanceFee: BigNumber })[]> {
+): Promise<(Series & { maturity: dayjs.Dayjs; issuanceFee: BigNumber; pool: Pool })[]> {
   const maturity = dayjs().unix();
   return fetch(API_ENDPOINT, {
     method: "post",

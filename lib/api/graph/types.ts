@@ -13,10 +13,6 @@ export interface Series {
   issuanceFee: string;
 }
 
-export interface WithPool {
-  pool: Pool;
-}
-
 export interface Pool {
   poolId: string;
   address: string;
@@ -28,7 +24,7 @@ export interface Position {
   kind: "claim" | "zero" | "lpshare";
   sellPriceInUnderlying: string;
   purchasePriceInUnderlying: string;
-  series: Series & WithPool;
+  series: Series & { pool: Pool };
 }
 
 export interface ClaimPosition extends Position {

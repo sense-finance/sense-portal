@@ -17,7 +17,7 @@ import { UserStat, PoolStat } from "@/components/pool/Shared";
 import WithTooltip from "@/components/WithTooltip";
 import { useAllowance, useBalance, useBigNumberInput, useTotalSupply } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
-import { Pool } from "@/types/models";
+import { PoolWithSeries } from "@/types/models";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers } from "@/lib/bignumber";
@@ -28,7 +28,7 @@ import { chainApi } from "@/lib/api";
 
 const log = globalLog.getLogger("ExitPanel.tsx");
 
-function exitCopy(pool: Pool): JSX.Element {
+function exitCopy(pool: PoolWithSeries): JSX.Element {
   return (
     <>
       <strong>This Zap will:</strong>
@@ -46,7 +46,7 @@ function exitCopy(pool: Pool): JSX.Element {
 }
 
 interface PanelProps {
-  pool: Pool;
+  pool: PoolWithSeries;
   onDismiss: () => void;
 }
 
@@ -61,11 +61,7 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
 
   const { allowance, mutate: mutateAllowance } = useAllowance(pool.address, userAccount);
 
-  const {
-    balance: targetBalance,
-    decimals: targetDecimals,
-    mutate: mutateTargetBalance,
-  } = useBalance(pool.series.target, userAccount);
+  const { balance: targetBalance, mutate: mutateTargetBalance } = useBalance(pool.series.target, userAccount);
 
   const {
     balance: underlyingBalance,
@@ -86,12 +82,11 @@ export default function ExitPanel({ pool, onDismiss }: PanelProps): JSX.Element 
       : `${pool.address}/remove-liquidity/${lpShareAmountStr}/${liquidityToTarget}`,
     () =>
       chainApi.previewRemoveLiquidity({
-        pool,
+        series: pool.series,
         lpShare: {
           amount: lpShareAmount,
           decimals: lpShareDecimals,
         },
-        targetDecimals,
         underlyingDecimals,
         liquidityToTarget,
       })

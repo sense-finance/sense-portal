@@ -19,7 +19,7 @@ import { UserStat, PoolStat } from "@/components/pool/Shared";
 import WithTooltip from "@/components/WithTooltip";
 import { useAllowance, useBalance, useBigNumberInput, useTotalSupply } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
-import { Pool } from "@/types/models";
+import { PoolWithSeries } from "@/types/models";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers } from "@/lib/bignumber";
@@ -31,7 +31,7 @@ import globalLog from "@/lib/logger";
 
 const log = globalLog.getLogger("EnterPanel.tsx");
 
-function enterCopy(pool: Pool): JSX.Element {
+function enterCopy(pool: PoolWithSeries): JSX.Element {
   return (
     <>
       <strong>This Zap will:</strong>
@@ -55,7 +55,7 @@ function enterCopy(pool: Pool): JSX.Element {
 }
 
 interface PanelProps {
-  pool: Pool;
+  pool: PoolWithSeries;
   onDismiss: () => void;
 }
 
@@ -84,11 +84,7 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
     decimals: selectedTokenDecimals,
     mutate: mutateSelectedTokenBalance,
   } = useBalance(selectedToken.address, userAccount);
-  const {
-    balance: claimBalance,
-    decimals: claimDecimals,
-    mutate: mutateClaimsBalance,
-  } = useBalance(pool.series.claim, userAccount);
+  const { balance: claimBalance, mutate: mutateClaimsBalance } = useBalance(pool.series.claim, userAccount);
   const { allowance, mutate: mutateAllowance } = useAllowance(selectedToken.address, userAccount);
 
   const {
@@ -104,14 +100,13 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
       : `${pool.address}/add-liquidity/${selectedTokenAmountStr}/${sellClaims}`,
     () =>
       chainApi.previewAddLiquidity({
-        pool,
+        series: pool.series,
         token: {
           idx: selectedTokenIdx,
           balance: selectedTokenBalance,
           amount: selectedTokenAmount,
           decimals: selectedTokenDecimals,
         },
-        claimDecimals,
         lpShareDecimals,
         mode: sellClaims ? 0 : 1,
       })

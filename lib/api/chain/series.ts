@@ -1,7 +1,7 @@
 import BigNumber from "bignumber.js";
 
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
-import { SeriesInitialized } from "@/types/models";
+import { SeriesWithPool, SeriesInitialized } from "@/types/models";
 import { SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { ethersToBn } from "@/lib/bignumber";
 import { getActiveSeries as graphGetSeries } from "@/lib/api/graph";
@@ -10,7 +10,7 @@ import { getActiveSeries as graphGetSeries } from "@/lib/api/graph";
 // @param target -  the name of the target token, or leave empty for all series
 //
 // @returns Promise<SeriesInitialized[]> - the initialized series
-export async function getActiveSeries(target?: string): Promise<SeriesInitialized[]> {
+export async function getActiveSeries(target?: string): Promise<SeriesWithPool[]> {
   return graphGetSeries(target);
 }
 

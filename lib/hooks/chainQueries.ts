@@ -4,8 +4,17 @@ import BigNumber from "bignumber.js";
 import { dayjs } from "@/lib/dayjs";
 import { chainApi, backendApi } from "@/lib/api";
 import { SupportedResolutions } from "@/lib/constants";
-import { Account, Position, Rate, SeriesInitialized, Pool, FixedRate, Timeseries } from "@/types/models";
-import { findAddress, getContractByAddressAndAbi } from "@/lib/contracts";
+import {
+  Account,
+  Position,
+  Rate,
+  SeriesInitialized,
+  SeriesWithPool,
+  PoolWithSeries,
+  FixedRate,
+  Timeseries,
+} from "@/types/models";
+import { findAddress } from "@/lib/contracts";
 import { SWRResponse } from "@/types/utils";
 import { TEN_SECONDS_MS, ONE_DAY_MS, TICKER_REFRESH_RATE_MS, FIVE_SECONDS_MS } from "@/lib/constants";
 import globalLog from "@/lib/logger";
@@ -148,7 +157,7 @@ export enum SwapDirection {
 }
 
 type SpotPriceParams = {
-  series: SeriesInitialized | undefined;
+  series: SeriesWithPool | undefined;
   direction: SwapDirection;
 };
 
@@ -198,12 +207,12 @@ export function useClaimPrice({ series, direction }: SpotPriceParams): SpotPrice
 }
 
 interface SeriesResponse extends SWRResponse<SeriesInitialized[]> {
-  series?: SeriesInitialized[];
+  series?: SeriesWithPool[];
 }
 
 export function useActiveSeries(targetName?: string): SeriesResponse {
   const key = targetName ? `${targetName}/series` : `series`;
-  const response = useSWR<SeriesInitialized[]>(key, () => chainApi.getActiveSeries(targetName), {
+  const response = useSWR<SeriesWithPool[]>(key, () => chainApi.getActiveSeries(targetName), {
     refreshInterval: ONE_DAY_MS,
   });
 
@@ -280,12 +289,12 @@ export function usePositions(account?: Account, targetName?: string): PositionsR
   };
 }
 
-interface PoolsResponse extends SWRResponse<Pool[]> {
-  pools?: Pool[];
+interface PoolsResponse extends SWRResponse<PoolWithSeries[]> {
+  pools?: PoolWithSeries[];
 }
 
 export function usePools(): PoolsResponse {
-  const response = useSWR<Pool[]>(`pools`, chainApi.getPools, { refreshInterval: ONE_DAY_MS });
+  const response = useSWR<PoolWithSeries[]>(`pools`, chainApi.getPools, { refreshInterval: ONE_DAY_MS });
 
   return {
     pools: response.data,
@@ -348,7 +357,7 @@ export function useFixedRates(targetName?: string): FixedRatesResponse {
     shouldFetchRates ? `fixed-rates${targetName ? `/${targetName}` : ""}` : null,
     () =>
       Promise.all(
-        (series as SeriesInitialized[]).map(async (series) => {
+        (series as SeriesWithPool[]).map(async (series) => {
           const [targetPerZero, scale] = await Promise.all([
             chainApi.getTargetPerZero(series),
             chainApi.getScale(series),
