@@ -1,10 +1,11 @@
-import { stringifyUrl } from "query-string";
 import invariant from "tiny-invariant";
 
 import { ChartSubscriptionNotifier } from "./Subscriptions";
 import { Timeseries } from "@/types/models";
 import { SupportedResolutions } from "@/lib/constants";
-import { fetchJson, resolutionToMins } from "@/lib/utils";
+import { resolutionToMins } from "@/lib/utils";
+import { backendApi } from "@/lib/api";
+import { dayjs } from "@/lib/dayjs";
 
 import {
   IDatafeedChartApi,
@@ -115,8 +116,8 @@ class TraderatorDataFeed implements IDatafeedChartApi, IExternalDatafeed {
       endTimeSeconds += candleSeconds;
     }
 
-    const startTime = new Date(startTimeSeconds * 1000);
-    const endTime = new Date(endTimeSeconds * 1000);
+    const startTime = dayjs.unix(startTimeSeconds);
+    const endTime = dayjs.unix(endTimeSeconds);
 
     if (startTime > endTime) {
       console.warn("Chart start time higher than end time");
@@ -135,16 +136,11 @@ class TraderatorDataFeed implements IDatafeedChartApi, IExternalDatafeed {
     const formattedResolutionStr = resolutionStrings[candleSeconds];
     invariant(formattedResolutionStr !== undefined, "Unsupported resolution");
 
-    const rates: Timeseries = await fetchJson(
-      stringifyUrl({
-        url: `/api/v0.1/rates/${symbolInfo.name}/series`,
-        query: {
-          from: startTime.toISOString(),
-          to: endTime.toISOString(),
-          network: "eth-mainnet",
-          resolution: formattedResolutionStr,
-        },
-      })
+    const rates: Timeseries = await backendApi.getTimeseries(
+      symbolInfo.name,
+      startTime,
+      endTime,
+      formattedResolutionStr
     );
 
     if (symbolInfo.ticker!.match(/MKT-CAP/gi)) {

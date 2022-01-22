@@ -29,7 +29,7 @@ function PositionCards({ positions }: PositionCardsProps): JSX.Element {
       ) : (
         <Flex sx={{ justifyContent: "center", flexWrap: "wrap", gap: "5rem" }}>
           {positions.map((p) => {
-            const props = { key: `${p.series.adapter}-${p.maturity}-${p.kind}` };
+            const props = { key: `${p.series.adapter}-${p.series.maturity.unix()}-${p.kind}` };
             switch (p.kind) {
               case "claim":
                 return <ClaimCard claim={p} {...props} hideBuy />;

@@ -9,6 +9,7 @@ export const SERIES_FRAGMENT = `fragment SeriesData on Serie {
   adapter
   maturity
   decimals
+  issuanceFee
 }`;
 
 export const POOL_FRAGMENT = `fragment PoolData on Pool {

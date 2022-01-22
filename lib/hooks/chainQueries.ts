@@ -1,9 +1,10 @@
 import useSWR from "swr";
-import { stringifyUrl } from "query-string";
 import BigNumber from "bignumber.js";
 
-import { chainApi } from "@/lib/api";
-import { Account, Position, Rate, SeriesInitialized, Pool, FixedRate } from "@/types/models";
+import { dayjs } from "@/lib/dayjs";
+import { chainApi, backendApi } from "@/lib/api";
+import { SupportedResolutions } from "@/lib/constants";
+import { Account, Position, Rate, SeriesInitialized, Pool, FixedRate, Timeseries } from "@/types/models";
 import { findAddress, getContractByAddressAndAbi } from "@/lib/contracts";
 import { SWRResponse } from "@/types/utils";
 import { TEN_SECONDS_MS, ONE_DAY_MS, TICKER_REFRESH_RATE_MS, FIVE_SECONDS_MS } from "@/lib/constants";
@@ -219,15 +220,10 @@ interface RateRequestResponse extends SWRResponse<Rate> {
   rate?: Rate;
 }
 
-export function useRate(target: string | undefined): RateRequestResponse {
-  const response = useSWR<Rate>(
-    target
-      ? stringifyUrl({
-          url: `/api/v0.1/rates/${target}/latest`,
-        })
-      : null,
-    { refreshInterval: TICKER_REFRESH_RATE_MS }
-  );
+export function useRate(target: string): RateRequestResponse {
+  const response = useSWR<Rate>(`/api/v0.1/rates/${target}/latest`, () => backendApi.getLatestRate(target), {
+    refreshInterval: TICKER_REFRESH_RATE_MS,
+  });
 
   if (response.error) log.error(response.error);
 
@@ -238,12 +234,37 @@ export function useRate(target: string | undefined): RateRequestResponse {
   };
 }
 
+interface TimeseriesResponse extends SWRResponse<Timeseries | undefined> {
+  timeseries?: Timeseries;
+}
+
+export function useTimeseries(
+  ticker: string | undefined,
+  from: dayjs.Dayjs,
+  to: dayjs.Dayjs,
+  resolution: SupportedResolutions
+): TimeseriesResponse {
+  const response = useSWR<Timeseries | undefined>(
+    ticker ? `/timeseries/${ticker}/${from.toISOString()}/${to.toISOString()}` : null,
+    () => {
+      if (!ticker) return;
+      return backendApi.getTimeseries(ticker, from, to, resolution);
+    }
+  );
+
+  return {
+    timeseries: response.data,
+    isPending: !response.error && !response.data,
+    ...response,
+  };
+}
+
 interface PositionsResponse extends SWRResponse<Position[]> {
   positions?: Position[];
 }
 
 export function usePositions(account?: Account, targetName?: string): PositionsResponse {
-  const key = account ? (targetName ? `${account.address}/positions/${targetName}` : `positions`) : null;
+  const key = account ? `${account.address}/positions/${targetName}` : null;
 
   const response = useSWR<Position[]>(key, async () => {
     if (!account) return [];

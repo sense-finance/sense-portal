@@ -22,7 +22,6 @@ export const POOL_QUERY = `query {
     address
     decimals
     series {
-      issuanceFee
       ...SeriesData
     }
   }

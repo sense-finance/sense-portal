@@ -1,4 +1,5 @@
 import dayjs from "dayjs";
+import BigNumber from "bignumber.js";
 
 import { POSITIONS_QUERY, SERIES_QUERY, SERIES_TARGET_QUERY, POOL_QUERY } from "./queries";
 import { Positions, Series, Pool } from "./types";
@@ -8,7 +9,9 @@ const API_ENDPOINT = "https://api.thegraph.com/subgraphs/id/QmRXr6ijbdRX2Y3Dua9z
 
 export * from "./types";
 
-export async function getActiveSeries(targetName?: string): Promise<(Series & { maturity: dayjs.Dayjs })[]> {
+export async function getActiveSeries(
+  targetName?: string
+): Promise<(Series & { maturity: dayjs.Dayjs; issuanceFee: BigNumber })[]> {
   const maturity = dayjs().unix();
   return fetch(API_ENDPOINT, {
     method: "post",
@@ -22,12 +25,16 @@ export async function getActiveSeries(targetName?: string): Promise<(Series & { 
       if (res.errors) {
         throw new Error("Failed to fetch series");
       } else {
-        return res.data.series.map((s) => ({ ...s, maturity: dayjs.unix(s.maturity) }));
+        return res.data.series.map((s) => ({
+          ...s,
+          maturity: dayjs.unix(s.maturity),
+          issuanceFee: new BigNumber(s.issuanceFee),
+        }));
       }
     });
 }
 
-export async function getPools(): Promise<(Pool & { series: Series & { issuanceFee: string } })[]> {
+export async function getPools(): Promise<Pool[]> {
   return fetch(API_ENDPOINT, { method: "post", body: JSON.stringify({ query: POOL_QUERY, variables: {} }) })
     .then((res) => res.json())
     .then((res) => {

@@ -5,8 +5,6 @@ export const mockPools = [
   {
     id: "0x7ac51548fd733301fcadff9ec40e5ec15403a84e000200000000000000000000",
     address: "0x7AC51548fD733301FCAdFF9Ec40e5eC15403a84E",
-    target: { name: "cDAI", address: "0x202A2bf5E3afB0D600f2A9AD3a00557334bF0c62" },
-    underlying: { name: "DAI", address: "0xEF5D6B3a75EaFD5c061070190214572e3B1e0004" },
     series: {
       "0": "0x9c24ab9F6FB9e221b9930b74Ef4DFd506868d0A3",
       "1": { type: "BigNumber", hex: "0x61b68d00" },
@@ -20,14 +18,15 @@ export const mockPools = [
       claim: "0x15B769905b6130faDabcA0dFd30eB6b36BF93436",
       sponsor: "0xF13519734649F7464E5BE4aa91987A35594b2B16",
       target: "0x202A2bf5E3afB0D600f2A9AD3a00557334bF0c62",
+      issuanceFee: "0.01",
+      targetName: "cDAI",
+      underlyingName: "DAI"
     },
     tvl: "1989347.7187564902187762618336566",
   },
   {
     id: "0x3900ba90a00c61e08bc58bd53bb2e894a6197a75000200000000000000000001",
     address: "0x3900bA90a00C61E08bC58BD53BB2e894A6197A75",
-    target: { name: "cDAI", address: "0x202A2bf5E3afB0D600f2A9AD3a00557334bF0c62" },
-    underlying: { name: "DAI", address: "0xEF5D6B3a75EaFD5c061070190214572e3B1e0004" },
     series: {
       "0": "0x9c24ab9F6FB9e221b9930b74Ef4DFd506868d0A3",
       "1": { type: "BigNumber", hex: "0x61bfc780" },
@@ -41,13 +40,15 @@ export const mockPools = [
       claim: "0x1Aadef59a1167a4b0ACBb5d27D0C942395bBe0a3",
       sponsor: "0xF13519734649F7464E5BE4aa91987A35594b2B16",
       target: "0x202A2bf5E3afB0D600f2A9AD3a00557334bF0c62",
+      issuanceFee: "0.01",
+      targetName: "cDAI",
+      underlyingName: "DAI"
     },
     tvl: "1990072.1003373665032297359478443",
   },
   {
     id: "0xd4af2901ef8a513e4bb4345546ac47bf2bf10eb8000200000000000000000002",
     address: "0xd4aF2901ef8A513E4BB4345546aC47Bf2bF10EB8",
-    target: { name: "cETH", address: "0xBF4Af7925E0c37AfDEDc9BeeE6b20c548E35f5b7" },
     underlying: { name: "ETH", address: "0xc3D1d4b0Fb0151ae098D28944021b6DE95827ce7" },
     series: {
       "0": "0x7d83D31760bf6bEcFE48e77b1fF59Bab7e59d110",
@@ -62,14 +63,15 @@ export const mockPools = [
       claim: "0x67Fb990D7D8632f634F2FE86b9e58be9E5c92342",
       sponsor: "0xF13519734649F7464E5BE4aa91987A35594b2B16",
       target: "0xBF4Af7925E0c37AfDEDc9BeeE6b20c548E35f5b7",
+      issuanceFee: "0.01",
+      targetName: "cETH",
+      underlyingName: "ETH"
     },
     tvl: "785898660.27846436150512345224075",
   },
   {
     id: "0x6387349a3c5d3e85a3492a5abf120ed6d96471e7000200000000000000000003",
     address: "0x6387349A3c5D3E85A3492a5AbF120Ed6D96471E7",
-    target: { name: "cETH", address: "0xBF4Af7925E0c37AfDEDc9BeeE6b20c548E35f5b7" },
-    underlying: { name: "ETH", address: "0xc3D1d4b0Fb0151ae098D28944021b6DE95827ce7" },
     series: {
       "0": "0x7d83D31760bf6bEcFE48e77b1fF59Bab7e59d110",
       "1": { type: "BigNumber", hex: "0x61bfc780" },
@@ -83,14 +85,15 @@ export const mockPools = [
       claim: "0xD4a3519562AdA75CbfE43215823F4e453d2e0117",
       sponsor: "0xF13519734649F7464E5BE4aa91987A35594b2B16",
       target: "0xBF4Af7925E0c37AfDEDc9BeeE6b20c548E35f5b7",
+      issuanceFee: "0.01",
+      targetName: "cETH",
+      underlyingName: "ETH"
     },
     tvl: "786310169.1610675074230485955265",
   },
   {
     id: "0x3606719b228a26922c7c65f92a5221967fa4c929000200000000000000000004",
     address: "0x3606719b228a26922C7c65F92a5221967FA4c929",
-    target: { name: "cUSDT", address: "0x44A61645842B9C89011711aAc56748b5829F887c" },
-    underlying: { name: "USDT", address: "0x9DeAE08FdcF748e01f37Bcd877dd4fEca656Ae82" },
     series: {
       "0": "0xe96d2423582797CfCb8939690100f5bda071a8f5",
       "1": { type: "BigNumber", hex: "0x61b68d00" },
@@ -104,14 +107,15 @@ export const mockPools = [
       claim: "0x11bACcBD0586c83191a77d634E0E9A0bf16acBA9",
       sponsor: "0xF13519734649F7464E5BE4aa91987A35594b2B16",
       target: "0x44A61645842B9C89011711aAc56748b5829F887c",
+      issuanceFee: "0.01",
+      targetName: "cUSDT",
+      underlyingName: "USDT"
     },
     tvl: "1972621.07084773558888671716720505",
   },
   {
     id: "0x0907363170a6ed268a6283830e916fa5a4d9be9a000200000000000000000005",
     address: "0x0907363170a6ED268A6283830E916fA5A4d9Be9A",
-    target: { name: "cUSDT", address: "0x44A61645842B9C89011711aAc56748b5829F887c" },
-    underlying: { name: "USDT", address: "0x9DeAE08FdcF748e01f37Bcd877dd4fEca656Ae82" },
     series: {
       "0": "0xe96d2423582797CfCb8939690100f5bda071a8f5",
       "1": { type: "BigNumber", hex: "0x61bfc780" },
@@ -125,14 +129,15 @@ export const mockPools = [
       claim: "0x67eA7808d1fd9B46728B4F4fA5BbfDa5dB3e5306",
       sponsor: "0xF13519734649F7464E5BE4aa91987A35594b2B16",
       target: "0x44A61645842B9C89011711aAc56748b5829F887c",
+      issuanceFee: "0.01",
+      targetName: "cUSDT",
+      underlyingName: "USDT"
     },
     tvl: "1973480.98145963573876808033252135",
   },
   {
     id: "0xbc726f8fc8a137101c86ffb646d2b8f62ed54159000200000000000000000006",
     address: "0xBC726f8Fc8A137101c86fFB646D2b8f62ED54159",
-    target: { name: "cUSDC", address: "0x00f891844978c5dF54791DDF47bd64b5bC277Ad9" },
-    underlying: { name: "USDC", address: "0x14A6E67659b333Dc96Dc909D2225E283215f0Df5" },
     series: {
       "0": "0xd6ef7BD66A62E1a4efEb05Bb6d2cD9b2ab97eb3A",
       "1": { type: "BigNumber", hex: "0x61b68d00" },
@@ -146,6 +151,9 @@ export const mockPools = [
       claim: "0x7CCfBd005FCa829c3AE600663eef254a38262BdB",
       sponsor: "0xF13519734649F7464E5BE4aa91987A35594b2B16",
       target: "0x00f891844978c5dF54791DDF47bd64b5bC277Ad9",
+      issuanceFee: "0.01",
+      targetName: "cUSDC",
+      underlyingName: "USDC"
     },
     tvl: "1999732.5338701529996517015695352",
   },
@@ -167,14 +175,15 @@ export const mockPools = [
       claim: "0x195F85cB1194131c03dEa48562Bd461E59562952",
       sponsor: "0xF13519734649F7464E5BE4aa91987A35594b2B16",
       target: "0x00f891844978c5dF54791DDF47bd64b5bC277Ad9",
+      issuanceFee: "0.01",
+      targetName: "cUSDC",
+      underlyingName: "USDC"
     },
     tvl: "2000485.3341728102881324148566896",
   },
   {
     id: "0x736fbe174553e4e2a52d1375b4d48ac38e0d31e3000200000000000000000008",
     address: "0x736fBE174553e4E2a52D1375b4d48AC38E0D31e3",
-    target: { name: "f6-DAI", address: "0xA1071Ac1e5307E706757b54E6Cfa005794AB077A" },
-    underlying: { name: "DAI", address: "0x7e1f17b0CD275c8Eea19a0c6E3Cf4B8fbB024675" },
     series: {
       "0": "0xFe79B5c8A9F5317a35D8683085586ADdFe330d00",
       "1": { type: "BigNumber", hex: "0x61b68d00" },
@@ -188,14 +197,15 @@ export const mockPools = [
       claim: "0xa7008aCCC0A102FDdF3A33959d6B80eC8343B3E8",
       sponsor: "0xF13519734649F7464E5BE4aa91987A35594b2B16",
       target: "0xA1071Ac1e5307E706757b54E6Cfa005794AB077A",
+      issuanceFee: "0.01",
+      targetName: "f6-DAI",
+      underlyingName: "DAI"
     },
     tvl: "1989345.6868706351785586904106275",
   },
   {
     id: "0x1fc6242295f46eb93694134f77598f7cb1a50e52000200000000000000000009",
     address: "0x1Fc6242295f46eb93694134f77598F7Cb1a50e52",
-    target: { name: "f6-DAI", address: "0xA1071Ac1e5307E706757b54E6Cfa005794AB077A" },
-    underlying: { name: "DAI", address: "0x7e1f17b0CD275c8Eea19a0c6E3Cf4B8fbB024675" },
     series: {
       "0": "0xFe79B5c8A9F5317a35D8683085586ADdFe330d00",
       "1": { type: "BigNumber", hex: "0x61bfc780" },
@@ -209,6 +219,9 @@ export const mockPools = [
       claim: "0xBDCC61C47569a81147Baaf292c484c8a685cd3A9",
       sponsor: "0xF13519734649F7464E5BE4aa91987A35594b2B16",
       target: "0xA1071Ac1e5307E706757b54E6Cfa005794AB077A",
+      issuanceFee: "0.01",
+      targetName: "f6-DAI",
+      underlyingName: "DAI"
     },
     tvl: "1990118.6448210315808837508297781",
   },
@@ -230,6 +243,9 @@ export const mockPools = [
       claim: "0x1afA02F6Ff6815787890F99fe52a3ef5054EBe09",
       sponsor: "0xF13519734649F7464E5BE4aa91987A35594b2B16",
       target: "0x52F5e4a43c6149B7BEc1cAce7fC40498fc2D75Ce",
+      issuanceFee: "0.01",
+      targetName: "f8-DAI",
+      underlyingName: "DAI"
     },
     tvl: "1989347.0071305531870896232182853",
   },
@@ -251,6 +267,9 @@ export const mockPools = [
       claim: "0xfbd046e48e77273FD18d66178C23E352A294d309",
       sponsor: "0xF13519734649F7464E5BE4aa91987A35594b2B16",
       target: "0x52F5e4a43c6149B7BEc1cAce7fC40498fc2D75Ce",
+      issuanceFee: "0.01",
+      targetName: "f8-DAI",
+      underlyingName: "DAI"
     },
     tvl: "1990406.2571076118626790242813048",
   },
@@ -258,6 +277,7 @@ export const mockPools = [
   ...pool,
   series: {
     ...pool.series,
+    issuanceFee: new BigNumber(pool.series.issuanceFee),
     maturity: dayjs(pool.series.maturity),
   },
   tvl: new BigNumber(pool.tvl),

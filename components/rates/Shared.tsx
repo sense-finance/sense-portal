@@ -71,7 +71,7 @@ export function ZeroPositionAction({ zero, hideBuy, ...props }: ZeroPositionActi
   const [dialogAction, setDialogAction] = useState<"sell" | "redeem" | undefined>(undefined);
 
   const now = dayjs();
-  const isMatured = now.unix() >= zero.maturity.unix();
+  const isMatured = now.unix() >= zero.series.maturity.unix();
 
   const { isSettled: isSeriesSettled } = useIsSeriesSettled(zero.series);
   const isRedeemable = isMatured && isSeriesSettled;
@@ -95,7 +95,7 @@ export function ZeroPositionAction({ zero, hideBuy, ...props }: ZeroPositionActi
           <Link
             href={`/${getNetwork()}/rates/${
               zero.series.targetName
-            }?action=short&maturity=${zero.maturity.unix()}`}
+            }?action=short&maturity=${zero.series.maturity.unix()}`}
           >
             <MenuItem onSelect={doNothing} sx={menuItemStyles}>
               Buy
@@ -155,7 +155,7 @@ interface ClaimPositionActionProps {
 export function ClaimPositionAction({ claim, hideBuy, ...props }: ClaimPositionActionProps): JSX.Element {
   const [dialogAction, setDialogAction] = useState<"sell" | "collect" | undefined>(undefined);
   const now = dayjs();
-  const isMatured = now.unix() >= claim.maturity.unix();
+  const isMatured = now.unix() >= claim.series.maturity.unix();
 
   const { isSettled: isSeriesSettled } = useIsSeriesSettled(claim.series);
   const isWaitingForSettlement = isMatured && !isSeriesSettled;
@@ -177,7 +177,7 @@ export function ClaimPositionAction({ claim, hideBuy, ...props }: ClaimPositionA
           <Link
             href={`/${getNetwork()}/rates/${
               claim.series.targetName
-            }?action=long&maturity=${claim.maturity.unix()}`}
+            }?action=long&maturity=${claim.series.maturity.unix()}`}
           >
             {/* eslint-disable-next-line @typescript-eslint/no-empty-function */}
             <MenuItem onSelect={() => {}} sx={menuItemStyles}>

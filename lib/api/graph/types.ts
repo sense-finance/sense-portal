@@ -10,6 +10,7 @@ export interface Series {
   underlyingName: string;
   adapter: string;
   maturity: number;
+  issuanceFee: string;
 }
 
 export interface WithPool {
@@ -20,6 +21,7 @@ export interface Pool {
   poolId: string;
   address: string;
   decimals: number;
+  series: Series;
 }
 
 export interface Position {

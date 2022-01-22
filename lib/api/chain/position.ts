@@ -6,13 +6,18 @@ import { getContract, getContractByAddressAndAbi, getContractBuilder } from "@/l
 import { SeriesInitialized, Position, Account, Claim, Zero, LPShare } from "@/types/models";
 import { ONE_YEAR_SECONDS, SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { ethersToBn } from "@/lib/bignumber";
-import {
-  getPositions,
-  Position as GraphPosition,
-  ZeroPosition,
-  ClaimPosition,
-  LpSharePosition,
-} from "@/lib/api/graph";
+import { Position as GraphPosition, ZeroPosition, ClaimPosition, LpSharePosition } from "@/lib/api/graph";
+import { graphApi, backendApi } from "@/lib/api";
+
+// Returns the amount of target after combining 1 claim and 1 zero, afer fees.
+async function getTargetPerZeroAndClaimCombined(
+  series: SeriesInitialized,
+  opts: { blockTag?: number } = {}
+): Promise<BigNumber> {
+  const adapter = await getContractByAddressAndAbi(series.adapter, "BaseAdapter");
+  const scale = await adapter.callStatic.scale(opts);
+  return new BigNumber(1).div(ethersToBn(scale, SENSE_FIXED_PRECISION));
+}
 
 export async function getClaimPerTarget(
   series: SeriesInitialized,
@@ -49,78 +54,42 @@ export async function getZeroPerTarget(
   series: SeriesInitialized,
   opts: { blockTag?: number } = {}
 ): Promise<BigNumber> {
-  return getZeroPrice(series.adapter, series.maturity.unix(), series.target, series.zero, opts);
+  const [spaceFactory, vault] = await Promise.all([getContract("SpaceFactory"), getContract("Vault")]);
+  const spaceAddr = await spaceFactory.pools(series.adapter, series.maturity.unix());
+  const space = await getContractByAddressAndAbi(spaceAddr, "Space");
+  const poolId = await space.getPoolId();
+  const { balances, tokens } = await vault.getPoolTokens(poolId, opts);
+  const inIndex = tokens.findIndex((t: string) => t.toLowerCase() === series.target.toLowerCase());
+  return getZeroPrice(
+    space,
+    poolId,
+    series.target,
+    series.zero,
+    balances[inIndex],
+    balances[1 - inIndex],
+    opts
+  );
 }
 
 export async function getTargetPerZero(
   series: SeriesInitialized,
   opts: { blockTag?: number } = {}
 ): Promise<BigNumber> {
-  return getZeroPrice(series.adapter, series.maturity.unix(), series.zero, series.target, opts);
-}
-
-export async function getZeroPriceForPool(
-  space,
-  poolId: string,
-  tokenIn: string,
-  tokenOut: string,
-  poolInBalance: ethers.BigNumber,
-  poolOutBalance: ethers.BigNumber
-): Promise<BigNumber> {
-  const amountIn = ethers.utils.parseEther("0.001");
-  const request = {
-    kind: 0, // 0 corresponds to the `GIVEN_IN` swap type
-    tokenIn: tokenIn,
-    tokenOut: tokenOut,
-    amount: amountIn,
-    poolId,
-    // Space doesn't directly use any of the following data from `SwapRequest`,
-    // so the values don't matter as much, but we need to fill them so that
-    // ethers can encode the params correctly
-    lastChangeBlock: 0,
-    from: ethers.constants.AddressZero,
-    to: ethers.constants.AddressZero,
-    userData: "0x",
-  };
-  const amountOut = await space.callStatic.onSwap(request, poolInBalance, poolOutBalance);
-
-  return ethersToBn(amountOut).div(ethersToBn(amountIn));
-}
-
-export async function getZeroPrice(
-  adapter: string,
-  maturity: number,
-  tokenIn: string,
-  tokenOut: string,
-  opts: { blockTag?: number } = {}
-): Promise<BigNumber> {
   const [spaceFactory, vault] = await Promise.all([getContract("SpaceFactory"), getContract("Vault")]);
-  const spaceAddr = await spaceFactory.pools(adapter, maturity);
+  const spaceAddr = await spaceFactory.pools(series.adapter, series.maturity.unix());
   const space = await getContractByAddressAndAbi(spaceAddr, "Space");
   const poolId = await space.getPoolId();
   const { balances, tokens } = await vault.getPoolTokens(poolId, opts);
-  const inIndex = tokens.findIndex((t: string) => t.toLowerCase() === tokenIn.toLowerCase());
-  const amountIn = ethers.utils.parseEther("0.001");
-  const request = {
-    kind: 0, // 0 corresponds to the `GIVEN_IN` swap type
-    tokenIn: tokenIn,
-    tokenOut: tokenOut,
-    amount: amountIn,
+  const inIndex = tokens.findIndex((t: string) => t.toLowerCase() === series.zero.toLowerCase());
+  return getZeroPrice(
+    space,
     poolId,
-    // Space doesn't directly use any of the following data from `SwapRequest`,
-    // so the values don't matter as much, but we need to fill them so that
-    // ethers can encode the params correctly
-    lastChangeBlock: 0,
-    from: ethers.constants.AddressZero,
-    to: ethers.constants.AddressZero,
-    userData: "0x",
-  };
-
-  const _reservesTokenIn = balances[inIndex];
-  const _reservesTokenOut = balances[1 - inIndex];
-  const amountOut = await space.callStatic.onSwap(request, _reservesTokenIn, _reservesTokenOut, opts);
-
-  return ethersToBn(amountOut).div(ethersToBn(amountIn));
+    series.zero,
+    series.target,
+    balances[inIndex],
+    balances[1 - inIndex],
+    opts
+  );
 }
 
 // Returns the amount of claims issued per target, after fees
@@ -146,16 +115,6 @@ export async function getClaimsIssuedPerTarget(
   return claimsOut;
 }
 
-// Returns the amount of target after combining 1 claim and 1 zero, afer fees.
-export async function getTargetPerZeroAndClaimCombined(
-  series: SeriesInitialized,
-  opts: { blockTag?: number } = {}
-): Promise<BigNumber> {
-  const adapter = await getContractByAddressAndAbi(series.adapter, "BaseAdapter");
-  const scale = await adapter.callStatic.scale(opts);
-  return new BigNumber(1).div(ethersToBn(scale, SENSE_FIXED_PRECISION));
-}
-
 function getAnnualDiscountRate(pv: number, fv: number, t: number): number {
   return (fv / pv) ** (1 / t) - 1;
 }
@@ -166,60 +125,42 @@ export function getImpreciseImpliedRate(pv: BigNumber, fv: BigNumber, maturity: 
   ).times(100);
 }
 
-interface PoolData {
-  targetBalance: BigNumber;
-  zeroBalance: BigNumber;
-  targetPerZero: BigNumber;
-}
-
-async function getPoolData(vault, spaceBuilder, series: GraphPosition["series"]): Promise<PoolData> {
-  const space = spaceBuilder(series.pool.address);
-  return vault.getPoolTokens(series.pool.poolId).then(async ([tokens, balances]) => {
-    const tIndex = tokens.findIndex((t) => t.toLowerCase() === series.target.toLowerCase());
-    const zeroBalance = balances[1 - tIndex];
-    const targetBalance = balances[tIndex];
-    const targetPerZero = await getZeroPriceForPool(
-      space,
-      series.pool.poolId,
-      series.zero,
-      series.target,
-      zeroBalance,
-      targetBalance
-    );
-    return {
-      zeroBalance: ethersToBn(zeroBalance, series.decimals),
-      targetBalance: ethersToBn(targetBalance, series.decimals),
-      targetPerZero,
-    };
-  });
-}
-
-interface WithData<P extends GraphPosition> {
-  apy: number;
-  series: P["series"] & {
-    scale: BigNumber;
-    pool: P["series"]["pool"] & PoolData & { totalSupply: BigNumber };
+async function getZeroPrice(
+  space,
+  poolId: string,
+  tokenIn: string,
+  tokenOut: string,
+  poolInBalance: ethers.BigNumber,
+  poolOutBalance: ethers.BigNumber,
+  opts: { blockTag?: number } = {}
+): Promise<BigNumber> {
+  const amountIn = ethers.utils.parseEther("0.001");
+  const request = {
+    kind: 0, // 0 corresponds to the `GIVEN_IN` swap type
+    tokenIn: tokenIn,
+    tokenOut: tokenOut,
+    amount: amountIn,
+    poolId,
+    // Space doesn't directly use any of the following data from `SwapRequest`,
+    // so the values don't matter as much, but we need to fill them so that
+    // ethers can encode the params correctly
+    lastChangeBlock: 0,
+    from: ethers.constants.AddressZero,
+    to: ethers.constants.AddressZero,
+    userData: "0x",
   };
+  const amountOut = await space.callStatic.onSwap(request, poolInBalance, poolOutBalance, opts);
+
+  return ethersToBn(amountOut).div(ethersToBn(amountIn));
 }
 
-type HasData<P extends GraphPosition> = WithData<P> & P;
-
-function addData<P extends GraphPosition>(
-  p: P,
-  apy: number,
-  data: { scale: BigNumber; pool: PoolData & { totalSupply: BigNumber } }
-): HasData<P> {
-  return {
-    ...p,
-    series: {
-      ...p.series,
-      scale: data.scale,
-      pool: {
-        ...p.series.pool,
-        ...data.pool,
-      },
-    },
-    apy: apy,
+interface SeriesWithData extends SeriesInitialized {
+  scale: BigNumber;
+  pool: {
+    targetBalance: BigNumber;
+    zeroBalance: BigNumber;
+    targetPerZero: BigNumber;
+    totalSupply: BigNumber;
   };
 }
 
@@ -232,38 +173,52 @@ export async function getAllPositions(account: Account, targetName?: string): Pr
       getContractBuilder("Space"),
       getContractBuilder("Token"),
       getContractBuilder("Claim"),
-      getPositions(account.address, targetName),
+      graphApi.getPositions(account.address, targetName),
     ]);
 
   const { lpsharePositions, zeroPositions, claimPositions } = cachedPositions;
-  const _allPositions = [...lpsharePositions, ...zeroPositions, ...claimPositions];
-  const series = _allPositions.reduce<{ [id: string]: GraphPosition["series"] }>(
-    (series, position) => ({ ...series, [position.series.id]: position.series }),
-    {}
-  );
-  const targets = Object.values(series).map((s) => s.targetName);
-  const _latestRates = fetch(
-    targets.reduce((q, t) => `${q}tickers=${t}&`, `/api/v0.1/rates/latest?`).slice(0, -1)
-  ).then(async (res) => {
-    if (!res.ok) return {};
-    const body = await res.json();
-    if (body.error) return {};
-    return body.reduce((acc, rate) => ({ ...acc, [rate.ticker]: rate.earn }), {});
-  });
-
+  const series = [...lpsharePositions, ...zeroPositions, ...claimPositions].reduce<{
+    [id: string]: GraphPosition["series"];
+  }>((series, position) => ({ ...series, [position.series.id]: position.series }), {});
+  const _latestRates = backendApi.getLatestRates(Object.values(series).map((s) => s.targetName));
   const _seriesData = Promise.all(
     Object.values(series).map(async (series) => {
       const scale = adapterBuilder(series.adapter)
         .callStatic.scale()
         .then((s) => ethersToBn(s, SENSE_FIXED_PRECISION));
-      const poolData = getPoolData(vault, spaceBuilder, series);
+      const poolData = vault
+        .getPoolTokens(series.pool.poolId)
+        .then(async ([tokens, balances]) => {
+          const tIdx = tokens.findIndex((t) => t.toLowerCase() === series.target.toLowerCase());
+          return {
+            targetBalance: balances[tIdx],
+            zeroBalance: balances[1 - tIdx],
+          };
+        })
+        .then(async (balances: { targetBalance: ethers.BigNumber; zeroBalance: ethers.BigNumber }) => {
+          const targetPerZero = await getZeroPrice(
+            spaceBuilder(series.pool.address),
+            series.pool.poolId,
+            series.zero,
+            series.target,
+            balances.zeroBalance,
+            balances.targetBalance
+          );
+          return {
+            targetBalance: ethersToBn(balances.targetBalance, series.decimals),
+            zeroBalance: ethersToBn(balances.zeroBalance, series.decimals),
+            targetPerZero,
+          };
+        });
       const totalSupply = tokenBuilder(series.pool.address)
         .totalSupply()
         .then((s: ethers.BigNumber) => ethersToBn(s, series.pool.decimals));
       return Promise.all([scale, poolData, totalSupply]).then(([scale, poolData, totalSupply]) => ({
-        id: series.id,
+        ...series,
+        maturity: dayjs.unix(series.maturity),
+        issuanceFee: new BigNumber(series.issuanceFee),
         scale,
-        pool: { ...poolData, totalSupply },
+        pool: { ...series.pool, ...poolData, totalSupply },
       }));
     })
   ).then((res) =>
@@ -319,25 +274,26 @@ export async function getAllPositions(account: Account, targetName?: string): Pr
     _seriesData,
   ]);
 
-  const c = claims
+  return [...claims, ...zeros, ...lpShares]
     .filter((p) => p.balance.gt(0))
-    .map((p) => toClaim(addData(p, latestRates[p.series.targetName], seriesData[p.series.id])));
-
-  const z = zeros
-    .filter((p) => p.balance.gt(0))
-    .map((p) => toZero(addData(p, latestRates[p.series.targetName], seriesData[p.series.id])));
-
-  const l = lpShares
-    .filter((p) => p.balance.gt(0))
-    .map((p) => toLPShare(addData(p, latestRates[p.series.targetName], seriesData[p.series.id])));
-
-  return [...c, ...z, ...l];
+    .map((p) => ({ ...p, apy: latestRates[p.series.targetName].earn }))
+    .map((p) => {
+      switch (p.kind) {
+        case "claim":
+          return toClaim(p, seriesData[p.series.id]);
+        case "zero":
+          return toZero(p, seriesData[p.series.id]);
+        case "lpshare":
+          return toLPShare(p, seriesData[p.series.id]);
+      }
+    });
 }
 
 function toClaim(
-  claim: HasData<ClaimPosition> & { accruedYield: BigNumber | undefined; balance: BigNumber }
+  claim: ClaimPosition & { accruedYield: BigNumber | undefined; balance: BigNumber; apy: number },
+  series: SeriesWithData
 ): Claim {
-  const { balance, accruedYield, series, apy } = claim;
+  const { balance, accruedYield, apy } = claim;
   const targetPerClaim = new BigNumber(1).div(series.scale).minus(series.pool.targetPerZero);
   const totalPastYieldCollected = new BigNumber(claim.collected);
   const totalPricePurchasedInUnderlying = new BigNumber(claim.purchasePriceInUnderlying).minus(
@@ -349,7 +305,7 @@ function toClaim(
     .times(balance)
     .plus(accruedYield ?? new BigNumber(0))
     .times(series.scale);
-  const _t = dayjs.unix(series.maturity).diff(dayjs(), "s") / ONE_YEAR_SECONDS;
+  const _t = series.maturity.diff(dayjs(), "s") / ONE_YEAR_SECONDS;
   const _y = (1 + apy / 100) ** _t;
   const futurePosition = position.times(_y);
   // const breakEvenPrice = new BigNumber(1).minus(totalPricePurchasedInUnderlying.div(balance));
@@ -368,8 +324,7 @@ function toClaim(
     // This may be used again in the future.
     // breakEvenApy,
     accruedPastYield: totalPastYieldCollected,
-    maturity: dayjs.unix(series.maturity),
-    series: { ...series, maturity: dayjs.unix(series.maturity) },
+    series,
     apy,
     accruedYieldInTarget: accruedYield,
     accruedYieldInUnderlying: accruedYield && accruedYield.times(series.scale),
@@ -378,8 +333,8 @@ function toClaim(
   };
 }
 
-function toZero(zero: HasData<ZeroPosition> & { balance: BigNumber }): Zero {
-  const { series, balance, apy } = zero;
+function toZero(zero: ZeroPosition & { balance: BigNumber; apy: number }, series: SeriesWithData): Zero {
+  const { balance, apy } = zero;
   const amountRedeemedUnderlying = new BigNumber(zero.redeemed);
   const totalPricePurchasedInUnderlying = new BigNumber(zero.purchasePriceInUnderlying).minus(
     new BigNumber(zero.sellPriceInUnderlying)
@@ -402,17 +357,17 @@ function toZero(zero: HasData<ZeroPosition> & { balance: BigNumber }): Zero {
     // This may be used again in the future.
     // breakEvenApy,
     apy,
-    maturity: dayjs.unix(series.maturity),
-    series: { ...series, maturity: dayjs.unix(series.maturity) },
+    series,
     balance,
     address: series.zero,
   };
 }
 
 function toLPShare(
-  lpShare: HasData<LpSharePosition> & { balance: BigNumber; sellPrice: BigNumber | undefined }
+  lpShare: LpSharePosition & { balance: BigNumber; sellPrice: BigNumber | undefined },
+  series: SeriesWithData
 ): LPShare {
-  const { series, balance, sellPrice } = lpShare;
+  const { balance, sellPrice, series: _series } = lpShare;
   const lpTotalSupply = series.pool.totalSupply;
 
   const totalPricePurchasedInUnderlying = new BigNumber(lpShare.purchasePriceInUnderlying).minus(
@@ -434,19 +389,18 @@ function toLPShare(
   return {
     kind: "lpshare",
     share,
-    maturity: dayjs.unix(series.maturity),
-    series: { ...series, maturity: dayjs.unix(series.maturity) },
-    address: series.pool.address,
+    series,
+    address: _series.pool.address,
     costBasis,
     profitAndLoss,
     position,
     balance,
     pool: {
-      id: series.pool.poolId,
-      address: series.pool.address,
+      id: _series.pool.poolId,
+      address: _series.pool.address,
       targetBalance: poolTargetBalance,
       zeroBalance: poolZeroBalance,
-      series: { ...series, maturity: dayjs.unix(series.maturity), issuanceFee: new BigNumber(0) },
+      series,
     },
   };
 }

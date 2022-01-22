@@ -5,42 +5,49 @@ import { dayjs } from "@/lib/dayjs";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { Pool } from "@/types/models";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
-import { getPools as graphGetPools, Pool as GraphPool } from "@/lib/api/graph";
+import { graphApi, backendApi } from "@/lib/api";
 import globalLog from "@/lib/logger";
 
 const log = globalLog.getLogger("pool.ts");
 
 export async function getPools(): Promise<Pool[]> {
-  const [pools, vault] = await Promise.all([graphGetPools(), getContract("Vault")]);
-  // TODO(andrea): filter by active series
-  return await Promise.all(
-    pools.map(async (pool) => {
-      const [tokenBalances, price] = await Promise.all([
-        vault.getPoolTokens(pool.poolId),
-        fetch(`/api/v0.1/rates/${pool.series.targetName}/latest`).then((p) => p.json()),
-      ]);
-      const zIndex = tokenBalances.tokens.findIndex(
-        (t: string) => t.toLowerCase() === pool.series.zero.toLowerCase()
-      );
-      invariant(zIndex !== -1, "Could not find token that matches zero in pool");
+  const now = dayjs().unix();
+  const [pools, vault] = await Promise.all([graphApi.getPools(), getContract("Vault")]);
+  const _prices = backendApi.getLatestRates(pools.map((p) => p.series.targetName));
+  const _pools = Promise.all(
+    // TODO(andrea): filter by active series on the backend
+    pools
+      .filter((p) => p.series.maturity > now)
+      .map(async (pool) => {
+        const tokenBalances = await vault.getPoolTokens(pool.poolId);
+        const zIndex = tokenBalances.tokens.findIndex(
+          (t: string) => t.toLowerCase() === pool.series.zero.toLowerCase()
+        );
+        invariant(zIndex !== -1, "Could not find token that matches zero in pool");
 
-      const tIndex = 1 - zIndex;
-      const targetBalance = ethersToBn(tokenBalances.balances[tIndex], pool.series.decimals);
-      const zeroBalance = ethersToBn(tokenBalances.balances[zIndex], pool.series.decimals);
-      const issuanceFee = new BigNumber(pool.series.issuanceFee);
-      // FIXME: not correct, because we still need to multiply zeroBalance
-      // by the spot price.
-      const tvl: BigNumber | undefined = price && zeroBalance.plus(targetBalance).times(price.price);
-      return {
-        id: pool.poolId,
-        address: pool.address,
-        targetBalance,
-        zeroBalance,
-        series: { ...pool.series, maturity: dayjs.unix(pool.series.maturity), issuanceFee },
-        tvl,
-      };
-    })
+        const tIndex = 1 - zIndex;
+        const targetBalance = ethersToBn(tokenBalances.balances[tIndex], pool.series.decimals);
+        const zeroBalance = ethersToBn(tokenBalances.balances[zIndex], pool.series.decimals);
+        const issuanceFee = new BigNumber(pool.series.issuanceFee);
+        return {
+          id: pool.poolId,
+          address: pool.address,
+          targetBalance,
+          zeroBalance,
+          series: { ...pool.series, maturity: dayjs.unix(pool.series.maturity), issuanceFee },
+        };
+      })
   );
+
+  const [poolsWithData, prices] = await Promise.all([_pools, _prices]);
+  // FIXME: not correct, because we still need to multiply zeroBalance
+  // by the spot price.
+  return poolsWithData.map((p) => ({
+    ...p,
+    tvl:
+      prices[p.series.targetName] &&
+      p.zeroBalance.plus(p.targetBalance).times(prices[p.series.targetName].price),
+  }));
 }
 
 type AddLiquidityParams = {

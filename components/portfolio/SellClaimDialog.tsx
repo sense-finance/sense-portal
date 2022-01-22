@@ -27,8 +27,8 @@ interface SellClaimDialogProps extends GeneralPositionDialogProps {
 }
 
 export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProps): JSX.Element {
-  const { address, maturity, series } = claim;
-  const { targetName: target, underlyingName: underlying } = series;
+  const { address, series } = claim;
+  const { targetName: target, underlyingName: underlying, maturity } = series;
 
   const [isSwapPending, toggleIsSwapPending] = React.useReducer((prevPending) => !prevPending, false);
   const [isApprovalPending, toggleIsApprovalPending] = React.useReducer((prevPending) => !prevPending, false);

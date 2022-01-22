@@ -150,7 +150,7 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
       target={targetName}
       title={`${targetName} Zeros`}
       assetType="zero"
-      maturity={zero.maturity}
+      maturity={zero.series.maturity}
       {...props}
     >
       <Grid columns={[1, 2]} sx={cardSectionStyle}>
@@ -162,7 +162,7 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
               Maturity
             </WithTooltip>
           }
-          value={zero.maturity.format("MMM Do, YYYY")}
+          value={zero.series.maturity.format("MMM Do, YYYY")}
         />
         <CardData
           title={
@@ -205,7 +205,7 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
           sx={{ mt: 4 }}
           title={
             <WithTooltip
-              content={`The amount of value returned from redeeming ${targetName} Zeros on or after its maturity ${zero.maturity.format(
+              content={`The amount of value returned from redeeming ${targetName} Zeros on or after its maturity ${zero.series.maturity.format(
                 "MMM Do, YYYY"
               )}.`}
             >
@@ -228,7 +228,7 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
       target={targetName}
       title={`${targetName} Claims`}
       assetType="claim"
-      maturity={claim.maturity}
+      maturity={claim.series.maturity}
       {...props}
     >
       <Grid columns={[1, 2]} sx={cardSectionStyle}>
@@ -238,7 +238,7 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
               Maturity
             </WithTooltip>
           }
-          value={claim.maturity.format("MMM Do, YYYY")}
+          value={claim.series.maturity.format("MMM Do, YYYY")}
         />
         <CardData
           title={
@@ -296,12 +296,13 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
               content={
                 <>
                   The amount of estimated future yield that can be collected from your entire {targetName}{" "}
-                  Claim balance on or after its maturity ({claim.maturity.format("MMM Do YYY")}), minus any
-                  past yield collected from the position.
+                  Claim balance on or after its maturity ({claim.series.maturity.format("MMM Do YYY")}), minus
+                  any past yield collected from the position.
                   <br />
                   <br />
                   NOTE: This is just an estimation. We assume that the {targetName} APY is held constant at{" "}
-                  {claim.apy?.toFixed(6)}% until the Claim’s maturity ({claim.maturity.format("MMM Do, YYYY")}
+                  {claim.apy?.toFixed(6)}% until the Claim’s maturity (
+                  {claim.series.maturity.format("MMM Do, YYYY")}
                   ).
                 </>
               }
@@ -328,7 +329,7 @@ export function PoolPositionCard({
       target={targetName}
       assetType="zero"
       title={`${targetName} Space LP Shares`}
-      maturity={position.maturity}
+      maturity={position.series.maturity}
       {...props}
     >
       <Grid columns={[1, 2]} sx={cardSectionStyle}>
@@ -340,7 +341,7 @@ export function PoolPositionCard({
               Maturity
             </WithTooltip>
           }
-          value={position.maturity.format("MMM Do, YYYY")}
+          value={position.series.maturity.format("MMM Do, YYYY")}
         />
         <CardData title="Balance" value={position.balance.toFormat(3)} />
         <CardData

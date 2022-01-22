@@ -36,6 +36,7 @@ export type SeriesInitialized = {
   underlying: string;
   targetName: string;
   underlyingName: string;
+  issuanceFee: BigNumber;
 };
 
 export type Timeseries = [string, number, number | null][]; // [ISO date string, rate, market cap][]
@@ -46,7 +47,6 @@ export interface Token {
 }
 
 export interface FixedTermToken extends Token {
-  maturity: dayjs.Dayjs;
   series: SeriesInitialized;
   apy?: number;
   costBasis: BigNumber;
@@ -89,6 +89,6 @@ export interface Pool {
   address: string;
   targetBalance: BigNumber;
   zeroBalance: BigNumber;
-  series: SeriesInitialized & { issuanceFee: BigNumber };
   tvl?: BigNumber;
+  series: SeriesInitialized;
 }

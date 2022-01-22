@@ -20,8 +20,8 @@ interface CollectClaimDialogProps extends GeneralPositionDialogProps {
 }
 
 export default function CollectClaimDialog({ claim, ...props }: CollectClaimDialogProps): JSX.Element {
-  const { address, maturity } = claim;
-  const { targetName: target, underlyingName: underlying } = claim.series;
+  const { address } = claim;
+  const { targetName: target, underlyingName: underlying, maturity } = claim.series;
   const [isCollectPending, toggleIsCollectPending] = React.useReducer((prevPending) => !prevPending, false);
 
   const { mutate } = useSWRConfig();

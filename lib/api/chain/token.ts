@@ -13,16 +13,10 @@ export async function getWalletBalance(
   if (!user) return {};
 
   const network = getNetwork();
+  const addresses = await Promise.all(tokens.map((t) => findAddress(t, network).catch((_) => undefined)));
   const balances = await Promise.all(
-    tokens.map(async (t) => {
-      // TODO(andrea): clean this up. not very happy with this solution, but it
-      // does work.
-      try {
-        const addr = await findAddress(t, network).then((a) => getBalance(a, user));
-        return addr;
-      } catch (_err) {
-        return [new BigNumber(0), new BigNumber(1)];
-      }
+    addresses.map(async (addr) => {
+      return addr ? getBalance(addr, user) : [new BigNumber(0), new BigNumber(1)];
     })
   );
   return balances.reduce((acc, [balance, _decimals], i) => {

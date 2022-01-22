@@ -8,24 +8,22 @@ import { useBreakpointIndex } from "@theme-ui/match-media";
 import useSWR from "swr";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { stringifyUrl } from "query-string";
 
 import protocolMeta from "@/lib/meta/protocol";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import TabHeader from "@/components/TabHeader";
 import ChartSubscriptions from "@/components/rates/Chart/Subscriptions";
 import { bounce, fadeIn } from "@/lib/animation/keyframes";
-import { SupportedNetworks, SupportedResolutions, timeframes } from "@/lib/constants";
-import { getTickerMetadata, fetchJson, exportAsCsv, exportAsJson, getTargetUnderlying } from "@/lib/utils";
+import { SupportedResolutions, timeframes } from "@/lib/constants";
+import { getTickerMetadata, exportAsCsv, exportAsJson, getTargetUnderlying } from "@/lib/utils";
 import { Timeseries } from "@/types/models";
 import { getNetwork } from "@/lib/network";
-import { usePositions, useRate } from "@/lib/hooks";
+import { usePositions, useRate, useTimeseries } from "@/lib/hooks";
 import ProtocolStatsSection from "@/components/rates/ProtocolStatsSection";
 import TokenIcon from "@/components/TokenIcon";
-import { chainApi } from "@/lib/api";
+import { chainApi, backendApi } from "@/lib/api";
 import useAccountsStore from "@/stores/accounts";
 import TradeForm, { isValidTradeType, TradeType } from "@/components/rates/TradeForm";
-import { URLParam } from "@/types/utils";
 import { ParsedUrlQuery } from "querystring";
 import PositionsSection from "@/components/rates/PositionsSection";
 import { addTokenToWallet } from "@/lib/api/wallet";
@@ -82,37 +80,29 @@ function ArrowDownIcon(): JSX.Element {
   );
 }
 
-const monthAgo = dayjs().subtract(1, "months").startOf("day").toISOString();
-const endOfToday = dayjs().add(1, "day").startOf("day").toISOString();
+const monthAgo = dayjs().subtract(1, "months").startOf("day");
+const endOfToday = dayjs().add(1, "day").startOf("day");
 
-const useRatesExporter = (ticker: URLParam, network: string) =>
+const useRatesExporter = (ticker: string) =>
   React.useCallback(
     (type: "JSON" | "CSV") => {
-      fetchJson(
-        stringifyUrl({
-          url: `/api/v0.1/rates/${ticker}/series`,
-          query: {
-            from: dayjs().subtract(1, "year").toISOString(),
-            to: dayjs().toISOString(),
-            network,
-            resolution: SupportedResolutions.DAILY,
-          },
-        })
-      ).then((rates: Timeseries) => {
-        const data = rates
-          .map(([date, rate]) => ({
-            date,
-            rate,
-          }))
-          .filter((d) => d.rate !== null);
+      backendApi
+        .getTimeseries(ticker, dayjs().subtract(1, "year"), dayjs(), SupportedResolutions.DAILY)
+        .then((rates: Timeseries) => {
+          const data = rates
+            .map(([date, rate]) => ({
+              date,
+              rate,
+            }))
+            .filter((d) => d.rate !== null);
 
-        const name = `${ticker}-daily-rates-${new Date().toISOString()}`;
-        if (type === "JSON") {
-          exportAsJson(data, name);
-        } else {
-          exportAsCsv(data, name);
-        }
-      });
+          const name = `${ticker}-daily-rates-${new Date().toISOString()}`;
+          if (type === "JSON") {
+            exportAsJson(data, name);
+          } else {
+            exportAsCsv(data, name);
+          }
+        });
     },
     [ticker]
   );
@@ -131,7 +121,6 @@ export default function Asset(): JSX.Element | null {
     typeof query.action === "string" && isValidTradeType(query.action)
       ? (query.action as TradeType)
       : "short";
-  const network = query.network ?? SupportedNetworks.ETH_MAINNET;
 
   const userAccount = useAccountsStore((state) => state.currentAccount);
   const isWalletConnected = !!userAccount;
@@ -144,18 +133,7 @@ export default function Asset(): JSX.Element | null {
   const isSupported = supportedTargets?.has(ticker?.toString() ?? "");
   const metadata = latestRate && protocolMeta[latestRate.protocol];
 
-  const { data: lastMonthDaily } = useSWR<Timeseries | { error: unknown }>(
-    ticker
-      ? stringifyUrl({
-          url: `/api/v0.1/rates/${ticker}/series`,
-          query: {
-            from: monthAgo,
-            to: endOfToday,
-            resolution: SupportedResolutions.DAILY,
-          },
-        })
-      : null
-  );
+  const { data: lastMonthDaily } = useTimeseries(ticker, monthAgo, endOfToday, SupportedResolutions.DAILY);
 
   React.useEffect(() => {
     if (
@@ -185,7 +163,7 @@ export default function Asset(): JSX.Element | null {
   const [timeframe, setTimeframe] = React.useState<typeof timeframes[number]["text"]>("7d");
 
   const bpi = useBreakpointIndex();
-  const exportRates = useRatesExporter(ticker, Array.isArray(network) ? network[0] : network);
+  const exportRates = useRatesExporter(ticker);
   const tickerMetadata = getTickerMetadata(ticker);
   const tickerHasMetadata = tickerMetadata !== undefined;
   const heading = tickerHasMetadata
