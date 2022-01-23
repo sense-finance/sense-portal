@@ -33,18 +33,17 @@ export default function TokenIcon({
         sx={{
           position: "relative",
           mx: "auto",
-          pl: protocol ? toRem(2.3 * scale) : 0,
-          pt: protocol ? toRem(2.3 * scale) : 0,
           pr: assetType ? toRem(4 * scale) : 0,
         }}
       >
         {protocol && (
           <div
             sx={{
+              display: "inline-flex",
               zIndex: 2,
               position: "absolute",
-              top: 0,
-              left: 0,
+              top: toRem(-1.3 * scale),
+              left: toRem(-1.3 * scale),
               width: toRem(5.3 * scale),
               height: toRem(5.3 * scale),
             }}

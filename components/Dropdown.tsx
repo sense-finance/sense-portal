@@ -34,18 +34,26 @@ interface DropdownOptionProps extends ListboxOptionProps {
 
 function DropdownOption({ children, ...props }: PropsWithChildren<DropdownOptionProps>): JSX.Element {
   return (
-    <ListboxOption sx={{ color: "headerGray", fontWeight: "body" }} {...props}>
+    <ListboxOption
+      sx={{
+        color: "headerGray",
+        fontWeight: "body",
+        "&[data-current-nav]": { backgroundColor: "border" },
+        "&[data-current-selected]": { backgroundColor: "border" },
+      }}
+      {...props}
+    >
       {children}
     </ListboxOption>
   );
 }
 
 interface DropdownProps extends ListboxButtonProps {
-  defaultSelected: boolean;
+  defaultSelected?: boolean;
   sx?: ThemeUIStyleObject;
 }
 
-function DropdownButton({ defaultSelected, ...props }: DropdownProps): JSX.Element {
+function DropdownButton({ defaultSelected = true, ...props }: DropdownProps): JSX.Element {
   return (
     <ListboxButton
       arrow={
@@ -72,7 +80,11 @@ function DropdownButton({ defaultSelected, ...props }: DropdownProps): JSX.Eleme
   );
 }
 
-function DropdownPopover({ children, ...props }: ListboxPopoverProps): JSX.Element {
+interface DropdownPopoverProps extends ListboxPopoverProps {
+  sx?: ThemeUIStyleObject;
+}
+
+function DropdownPopover({ children, ...props }: PropsWithChildren<DropdownPopoverProps>): JSX.Element {
   return (
     <ListboxPopover
       sx={{
@@ -89,7 +101,11 @@ function DropdownPopover({ children, ...props }: ListboxPopoverProps): JSX.Eleme
   );
 }
 
-function DropdownList({ children, ...props }: PropsWithChildren<ListboxListProps>): JSX.Element {
+interface DropdownListProps extends ListboxListProps {
+  sx?: ThemeUIStyleObject;
+}
+
+function DropdownList({ children, ...props }: PropsWithChildren<DropdownListProps>): JSX.Element {
   return <ListboxList {...props}>{children}</ListboxList>;
 }
 
