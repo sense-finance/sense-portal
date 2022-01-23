@@ -255,9 +255,8 @@ export default function Fixed(): JSX.Element {
   );
 
   const [minAPY, maxAPY] = useMemo(
-    () =>
-      getAPYRange(rates?.filter((rate) => rate.series.maturity.format("MMM Do, YYYY") === maturityFilter)),
-    [rates, maturityFilter]
+    () => getAPYRange(rates === undefined ? [] : (rows as FixedRate[])),
+    [rates, rows]
   );
 
   return (
@@ -386,7 +385,7 @@ export default function Fixed(): JSX.Element {
               <Dropdown.Input defaultValue={underlyingFilter} onChange={setUnderlyingFilter}>
                 <Dropdown.Button defaultSelected={underlyingFilter === "default"} />
                 <Dropdown.Popover>
-                  <Dropdown.List>
+                  <Dropdown.List sx={{ width: "16rem" }}>
                     {underlyingSet ? (
                       <>
                         <Dropdown.Option value="default">Select</Dropdown.Option>
