@@ -36,10 +36,13 @@ function DropdownOption({ children, ...props }: PropsWithChildren<DropdownOption
   return (
     <ListboxOption
       sx={{
+        px: 2,
+        py: 2,
         color: "headerGray",
         fontWeight: "body",
-        "&[data-current-nav]": { backgroundColor: "border" },
-        "&[data-current-selected]": { backgroundColor: "border" },
+        outline: "none",
+        "&[data-current-nav]": { backgroundColor: "border", color: "text" },
+        "&[data-current-selected]": { backgroundColor: "border", color: "text", fontWeight: "body" },
       }}
       {...props}
     >
@@ -60,7 +63,7 @@ function DropdownButton({ defaultSelected = true, ...props }: DropdownProps): JS
         <Flex>
           <Icon
             name="chevronDown"
-            size={"1.2rem"}
+            size="1.2rem"
             sx={{
               color: "text",
               transition: "transform 0.2s",
@@ -71,6 +74,7 @@ function DropdownButton({ defaultSelected = true, ...props }: DropdownProps): JS
       }
       sx={{
         border: "none",
+        outline: "none !important",
         cursor: "pointer",
         color: defaultSelected ? "headerGray" : "darkerPrimary",
         opacity: 0.75,
@@ -91,8 +95,11 @@ function DropdownPopover({ children, ...props }: PropsWithChildren<DropdownPopov
         p: 0,
         zIndex: 1,
         borderRadius: "medium",
-        border: "none",
+        border: "1px solid",
+        borderColor: "border",
         boxShadow: "lightPrimary",
+        overflow: "hidden",
+        outline: "none !important",
       }}
       {...props}
     >
