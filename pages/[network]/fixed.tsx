@@ -20,6 +20,7 @@ import { Stack } from "raam";
 import Skeleton from "react-loading-skeleton";
 import Link from "next/link";
 import { ListboxInput, ListboxButton, ListboxPopover, ListboxList, ListboxOption } from "@reach/listbox";
+import BigNumber from "bignumber.js";
 
 import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
 import { useFixedRates, useWalletBalances } from "@/lib/hooks";
@@ -32,6 +33,7 @@ import KeyboardKey from "@/components/KeyboardKey";
 import Tooltip from "@/components/Tooltip";
 import { getNetwork } from "@/lib/network";
 import useAccountsStore from "@/stores/accounts";
+import { FixedRate } from "@/types/models";
 
 const PAGE_SIZE = 10;
 
@@ -159,6 +161,19 @@ function Divider(props: DividerProps): JSX.Element {
   return <ThemeUIDivider {...props} sx={{ borderColor: "primary", mx: 1, width: "5.1rem" }} />;
 }
 
+function getAPYRange(rates?: FixedRate[]): [BigNumber, BigNumber] {
+  if (rates === undefined || rates.length === 0) return [new BigNumber(0), new BigNumber(0)];
+
+  let min = rates[0];
+  let max = rates[0];
+  for (let i = 1; i < rates.length; i++) {
+    if (rates[i].impliedRate.isLessThan(min.impliedRate)) min = rates[i];
+    if (rates[i].impliedRate.isGreaterThan(max.impliedRate)) max = rates[i];
+  }
+
+  return [min.impliedRate, max.impliedRate];
+}
+
 export default function Fixed(): JSX.Element {
   const bpi = useBreakpointIndex();
   const { rates } = useFixedRates();
@@ -224,6 +239,12 @@ export default function Fixed(): JSX.Element {
     },
     {},
     [table.canNextPage, table.nextPage, table.pageIndex]
+  );
+
+  const [minAPY, maxAPY] = useMemo(
+    () =>
+      getAPYRange(rates?.filter((rate) => rate.series.maturity.format("MMM Do, YYYY") === maturityFilter)),
+    [rates, maturityFilter]
   );
 
   return (
@@ -356,7 +377,11 @@ export default function Fixed(): JSX.Element {
                           Select
                         </ListboxOption>
                         {Array.from(maturities).map((maturity) => (
-                          <ListboxOption value={maturity} key={maturity}>
+                          <ListboxOption
+                            value={maturity}
+                            key={maturity}
+                            label={`${maturity} (${minAPY.toFormat(2)}% - ${maxAPY.toFormat(2)}%)`}
+                          >
                             {maturity}
                           </ListboxOption>
                         ))}
