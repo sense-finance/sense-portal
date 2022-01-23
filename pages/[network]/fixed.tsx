@@ -19,7 +19,6 @@ import { useBreakpointIndex } from "@theme-ui/match-media";
 import { Stack } from "raam";
 import Skeleton from "react-loading-skeleton";
 import Link from "next/link";
-import { ListboxInput, ListboxButton, ListboxPopover, ListboxList, ListboxOption } from "@reach/listbox";
 import BigNumber from "bignumber.js";
 
 import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
@@ -34,6 +33,7 @@ import Tooltip from "@/components/Tooltip";
 import { getNetwork } from "@/lib/network";
 import useAccountsStore from "@/stores/accounts";
 import { FixedRate } from "@/types/models";
+import * as Dropdown from "@/components/Dropdown";
 
 const PAGE_SIZE = 10;
 
@@ -355,102 +355,48 @@ export default function Fixed(): JSX.Element {
               mx: [4, 0],
             }}
           >
-            <Flex sx={{ alignItems: "center", ml: 2 }}>
-              <Text>Maturity</Text>
-              <ListboxInput defaultValue={maturityFilter} onChange={setMaturityFilter}>
-                <ListboxButton
-                  arrow={
-                    <Flex>
-                      <Icon
-                        name="chevronDown"
-                        size={"1.2rem"}
-                        sx={{
-                          color: "text",
-                          transition: "transform 0.2s",
-                          '[aria-expanded="true"] &': { transform: "rotate(180deg)" },
-                        }}
-                      />
-                    </Flex>
-                  }
-                  sx={{
-                    border: "none",
-                    cursor: "pointer",
-                    color: maturityFilter === "default" ? "headerGray" : "darkerPrimary",
-                    opacity: 0.75,
-                  }}
-                />
-                <ListboxPopover sx={{ zIndex: 1 }}>
-                  <ListboxList>
+            <Dropdown.Root title="Maturity">
+              <Dropdown.Input defaultValue={maturityFilter} onChange={setMaturityFilter}>
+                <Dropdown.Button defaultSelected={maturityFilter === "default"} />
+                <Dropdown.Popover>
+                  <Dropdown.List>
                     {maturities ? (
                       <>
-                        <ListboxOption
-                          value="default"
-                          sx={{ color: "headerGray", opacity: 0.75, fontWeight: "body" }}
-                        >
-                          Select
-                        </ListboxOption>
+                        <Dropdown.Option value="default">Select</Dropdown.Option>
                         {Array.from(maturities).map((maturity) => (
-                          <ListboxOption
+                          <Dropdown.Option
                             value={maturity}
                             key={maturity}
                             label={`${maturity} (${minAPY.toFormat(2)}% - ${maxAPY.toFormat(2)}%)`}
+                            sx={{ color: "text" }}
                           >
                             {maturity}
-                          </ListboxOption>
+                          </Dropdown.Option>
                         ))}
                       </>
                     ) : (
                       <Skeleton width={80} />
                     )}
-                  </ListboxList>
-                </ListboxPopover>
-              </ListboxInput>
-            </Flex>
+                  </Dropdown.List>
+                </Dropdown.Popover>
+              </Dropdown.Input>
+            </Dropdown.Root>
 
-            <Flex sx={{ alignItems: "center", ml: 2 }}>
-              <Text>Underlying</Text>
-              <ListboxInput defaultValue={underlyingFilter} onChange={(value) => setUnderlyingFilter(value)}>
-                <ListboxButton
-                  arrow={
-                    <Flex>
-                      <Icon
-                        name="chevronDown"
-                        size={"1.2rem"}
-                        sx={{
-                          color: "text",
-                          transition: "transform 0.2s",
-                          '[aria-expanded="true"] &': { transform: "rotate(180deg)" },
-                        }}
-                      />
-                    </Flex>
-                  }
-                  sx={{
-                    border: "none",
-                    cursor: "pointer",
-                    color: underlyingFilter === "default" ? "headerGray" : "darkerPrimary",
-                    opacity: 0.75,
-                  }}
-                />
-                <ListboxPopover
-                  sx={{
-                    p: 0,
-                    zIndex: 1,
-                    borderRadius: "medium",
-                    border: "none",
-                    boxShadow: "lightPrimary",
-                  }}
-                >
-                  <ListboxList sx={{ width: "16rem" }}>
+            <Dropdown.Root title="Underlying">
+              <Dropdown.Input defaultValue={underlyingFilter} onChange={setUnderlyingFilter}>
+                <Dropdown.Button defaultSelected={underlyingFilter === "default"} />
+                <Dropdown.Popover>
+                  <Dropdown.List>
                     {underlyingSet ? (
                       <>
-                        <ListboxOption
-                          value="default"
-                          sx={{ color: "headerGray", opacity: 0.75, fontWeight: "body", p: 2 }}
-                        >
-                          Select
-                        </ListboxOption>
+                        <Dropdown.Option value="default">Select</Dropdown.Option>
                         {Array.from(underlyingSet).map((underlying) => (
-                          <ListboxOption value={underlying} label={underlying} key={underlying} sx={{ p: 2 }}>
+                          <Dropdown.Option
+                            value={underlying}
+                            label={underlying}
+                            key={underlying}
+                            sx={{ p: 2 }}
+                          >
                             <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
                               <Flex sx={{ alignItems: "center" }}>
                                 <TokenIcon token={underlying} scale={2} />
@@ -458,16 +404,16 @@ export default function Fixed(): JSX.Element {
                               </Flex>
                               <Text>{balances?.[underlying].toFormat(3) ?? <Skeleton />}</Text>
                             </Flex>
-                          </ListboxOption>
+                          </Dropdown.Option>
                         ))}
                       </>
                     ) : (
                       <Skeleton width={80} />
                     )}
-                  </ListboxList>
-                </ListboxPopover>
-              </ListboxInput>
-            </Flex>
+                  </Dropdown.List>
+                </Dropdown.Popover>
+              </Dropdown.Input>
+            </Dropdown.Root>
           </Flex>
 
           <table

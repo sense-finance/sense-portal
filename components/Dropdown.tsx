@@ -1,0 +1,103 @@
+/** @jsxImportSource theme-ui */
+import { PropsWithChildren, ReactNode } from "react";
+import {
+  ListboxInput,
+  ListboxButton,
+  ListboxPopover,
+  ListboxList,
+  ListboxOption,
+  ListboxButtonProps,
+  ListboxPopoverProps,
+  ListboxOptionProps,
+  ListboxListProps,
+} from "@reach/listbox";
+import { Text, Flex, ThemeUIStyleObject } from "theme-ui";
+
+import Icon from "@/components/Icon";
+
+interface DropdownRootProps {
+  title: string | ReactNode;
+  sx?: ThemeUIStyleObject;
+}
+function DropdownRoot({ title, children, ...props }: PropsWithChildren<DropdownRootProps>): JSX.Element {
+  return (
+    <Flex sx={{ alignItems: "center", ml: 2 }} {...props}>
+      <Text>{title}</Text>
+      {children}
+    </Flex>
+  );
+}
+
+interface DropdownOptionProps extends ListboxOptionProps {
+  sx?: ThemeUIStyleObject;
+}
+
+function DropdownOption({ children, ...props }: PropsWithChildren<DropdownOptionProps>): JSX.Element {
+  return (
+    <ListboxOption sx={{ color: "headerGray", fontWeight: "body" }} {...props}>
+      {children}
+    </ListboxOption>
+  );
+}
+
+interface DropdownProps extends ListboxButtonProps {
+  defaultSelected: boolean;
+  sx?: ThemeUIStyleObject;
+}
+
+function DropdownButton({ defaultSelected, ...props }: DropdownProps): JSX.Element {
+  return (
+    <ListboxButton
+      arrow={
+        <Flex>
+          <Icon
+            name="chevronDown"
+            size={"1.2rem"}
+            sx={{
+              color: "text",
+              transition: "transform 0.2s",
+              '[aria-expanded="true"] &': { transform: "rotate(180deg)" },
+            }}
+          />
+        </Flex>
+      }
+      sx={{
+        border: "none",
+        cursor: "pointer",
+        color: defaultSelected ? "headerGray" : "darkerPrimary",
+        opacity: 0.75,
+      }}
+      {...props}
+    />
+  );
+}
+
+function DropdownPopover({ children, ...props }: ListboxPopoverProps): JSX.Element {
+  return (
+    <ListboxPopover
+      sx={{
+        p: 0,
+        zIndex: 1,
+        borderRadius: "medium",
+        border: "none",
+        boxShadow: "lightPrimary",
+      }}
+      {...props}
+    >
+      {children}
+    </ListboxPopover>
+  );
+}
+
+function DropdownList({ children, ...props }: PropsWithChildren<ListboxListProps>): JSX.Element {
+  return <ListboxList {...props}>{children}</ListboxList>;
+}
+
+const Input = ListboxInput;
+const Root = DropdownRoot;
+const Popover = DropdownPopover;
+const List = DropdownList;
+const Button = DropdownButton;
+const Option = DropdownOption;
+
+export { Root, Input, Popover, List, Button, Option };
