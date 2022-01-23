@@ -50,20 +50,25 @@ const columns = [
               token={getTargetUnderlying(value) ?? value}
               protocol={getTickerMetadata(value)?.icon}
               scale={3}
-              sx={{ mr: 3, mt: -1 }}
+              sx={{ mb: 1 }}
             />{" "}
-            <Link href={`/${getNetwork()}/rates/${value}`} passHref>
-              <ThemeUILink
-                sx={{
-                  variant: "links.nostyle",
-                  color: "darkerPrimary",
-                  display: "block",
-                  cursor: "pointer",
-                }}
-              >
-                {value}
-              </ThemeUILink>
-            </Link>
+            <Box sx={{ pl: 2 }}>
+              <Link href={`/${getNetwork()}/rates/${value}`} passHref>
+                <ThemeUILink
+                  sx={{
+                    variant: "links.nostyle",
+                    color: "darkerPrimary",
+                    display: "block",
+                    cursor: "pointer",
+                  }}
+                >
+                  {value}
+                </ThemeUILink>
+              </Link>
+              <Text sx={{ fontSize: 1, color: "headerGray" }}>
+                {getTickerMetadata(value)?.protocol ?? null}
+              </Text>
+            </Box>
           </>
         ) : (
           <>
@@ -73,6 +78,14 @@ const columns = [
         )}
       </Flex>
     ),
+  },
+  {
+    Header: "Yield Source",
+    accessor: "targetName",
+    id: "source",
+    Cell: ({ value }) =>
+      value ? <Text>{getTickerMetadata(value)?.yieldSource}</Text> : <Skeleton width={120} height={23} />,
+    sortType: sortMaturity,
   },
   {
     Header: "Maturity",

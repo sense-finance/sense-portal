@@ -3,16 +3,42 @@ export interface TickerMetadata {
   title: string;
   // The name of the icon file in public/images/tokens.
   icon: string;
+  protocol: string;
+  yieldSource: string;
 }
 
 const metadata: TickerMetadata[] = [
-  { title: "Compound", exp: /^c([A-Z]+)/, icon: "comp" },
-  { title: "Tetranode's Locker", exp: /^f6-([A-Z]+)/, icon: "fuse" },
-  { title: "FeiRari (Fei DAO Pool)", exp: /^f8-([A-Z]+)/, icon: "fuse" },
-  { title: "Frax & Reflexer Stable Asset Pool", exp: /^f9-([A-Z]+)/, icon: "fuse" },
-  { title: "Olympus Pool Party", exp: /^f18-([A-Z]+)/, icon: "fuse" },
-  { title: "LiDO", exp: /^(stETH)/, icon: "steth" },
-  { title: "Yearn Vault v2", exp: /^yv([A-Z]+)/, icon: "yfi" },
+  { title: "Compound", exp: /^c([A-Z]+)/, icon: "comp", protocol: "Compound", yieldSource: "Lending" },
+  {
+    title: "Tetranode's Locker",
+    exp: /^f6-([A-Z]+)/,
+    icon: "fuse",
+    protocol: "Fuse",
+    yieldSource: "Lending",
+  },
+  {
+    title: "FeiRari (Fei DAO Pool)",
+    exp: /^f8-([A-Z]+)/,
+    icon: "fuse",
+    protocol: "Fuse",
+    yieldSource: "Lending",
+  },
+  {
+    title: "Frax & Reflexer Stable Asset Pool",
+    exp: /^f9-([A-Z]+)/,
+    icon: "fuse",
+    protocol: "Fuse",
+    yieldSource: "Lending",
+  },
+  {
+    title: "Olympus Pool Party",
+    exp: /^f18-([A-Z]+)/,
+    icon: "fuse",
+    protocol: "Fuse",
+    yieldSource: "Lending",
+  },
+  { title: "LiDO", exp: /^(stETH)/, icon: "steth", protocol: "Lido", yieldSource: "Staking" },
+  { title: "Yearn Vault v2", exp: /^yv([A-Z]+)/, icon: "yfi", protocol: "Yearn V2", yieldSource: "Hybrid" },
 ];
 
 export default metadata;
