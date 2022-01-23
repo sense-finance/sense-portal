@@ -42,7 +42,7 @@ function DropdownOption({ children, ...props }: PropsWithChildren<DropdownOption
         fontWeight: "body",
         outline: "none",
         "&[data-current-nav]": { backgroundColor: "border", color: "text" },
-        "&[data-current-selected]": { backgroundColor: "border", color: "text", fontWeight: "body" },
+        "&[data-current-selected]": { color: "primary", fontWeight: "body" },
       }}
       {...props}
     >
@@ -113,7 +113,11 @@ interface DropdownListProps extends ListboxListProps {
 }
 
 function DropdownList({ children, ...props }: PropsWithChildren<DropdownListProps>): JSX.Element {
-  return <ListboxList {...props}>{children}</ListboxList>;
+  return (
+    <ListboxList sx={{ maxHeight: "24rem", overflowY: "auto" }} {...props}>
+      {children}
+    </ListboxList>
+  );
 }
 
 const Input = ListboxInput;

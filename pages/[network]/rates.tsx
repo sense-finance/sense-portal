@@ -12,7 +12,6 @@ import { Area } from "@visx/shape";
 import { curveMonotoneX } from "@visx/curve";
 import { max, extent, min } from "d3-array";
 import { scaleTime, scaleLinear } from "@visx/scale";
-import { ListboxInput, ListboxButton, ListboxPopover, ListboxList, ListboxOption } from "@reach/listbox";
 import { useHotkeys } from "react-hotkeys-hook";
 import Skeleton from "react-loading-skeleton";
 import { useBreakpointIndex } from "@theme-ui/match-media";
@@ -30,12 +29,14 @@ import { getSymbolOverview } from "@/lib/api/db";
 import { chainApi } from "@/lib/api";
 import { getTickerMetadata, doNothing } from "@/lib/utils";
 import useUiStore from "@/stores/ui";
+import TokenIcon from "@/components/TokenIcon";
 import Tooltip from "@/components/Tooltip";
 import KeyboardKey from "@/components/KeyboardKey";
 import { SupportedNetworks } from "@/lib/constants";
 import { useWalletBalances } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import GMTelescope from "@/components/rates/GMTelescope";
+import * as Dropdown from "@/components/Dropdown";
 
 type Row = {
   symbol: string;
@@ -315,10 +316,11 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
     [overview]
   );
 
-  const underlyings = useMemo(
+  const underlyings = useMemo<string[] | undefined>(
     () => (overview ? [...new Set(Object.values(overview).map((d: any) => d.underlying))].sort() : undefined),
     [overview]
   );
+  const { balances: underlyingBalances } = useWalletBalances(underlyings ?? [], account?.address);
 
   return (
     <PrimaryLayout showFooter={false} showHeader={false}>
@@ -384,101 +386,64 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
               mx: [4, 0],
             }}
           >
-            <Flex sx={{ alignItems: "center", mr: 2 }}>
-              <Text>Protocol</Text>
-              <ListboxInput
+            <Dropdown.Root title="Protocol">
+              <Dropdown.Input
                 defaultValue={ratesTableFilters.protocol}
                 onChange={(value) => setRatesTableFilter("protocol", value)}
               >
-                <ListboxButton
-                  arrow={
-                    <Flex>
-                      <Icon
-                        name="chevronDown"
-                        size={"1.2rem"}
-                        sx={{
-                          color: "text",
-                          transition: "transform 0.2s",
-                          '[aria-expanded="true"] &': { transform: "rotate(180deg)" },
-                        }}
-                      />
-                    </Flex>
-                  }
-                  sx={{
-                    border: "none",
-                    cursor: "pointer",
-                    color: ratesTableFilters.protocol === "default" ? "headerGray" : "darkerPrimary",
-                    opacity: 0.75,
-                  }}
-                />
-                <ListboxPopover sx={{ zIndex: 1 }}>
-                  <ListboxList>
+                <Dropdown.Button defaultSelected={ratesTableFilters.protocol === "default"} />
+                <Dropdown.Popover>
+                  <Dropdown.List>
                     {protocols ? (
                       <>
-                        <ListboxOption value="default" sx={{ color: "headerGray", fontWeight: "body" }}>
-                          Select
-                        </ListboxOption>
+                        <Dropdown.Option value="default">Select</Dropdown.Option>
                         {protocols.map((protocol) => (
-                          <ListboxOption value={protocol} key={protocol}>
+                          <Dropdown.Option value={protocol} key={protocol}>
                             {protocol}
-                          </ListboxOption>
+                          </Dropdown.Option>
                         ))}
                       </>
                     ) : (
                       <Skeleton width={80} />
                     )}
-                  </ListboxList>
-                </ListboxPopover>
-              </ListboxInput>
-            </Flex>
+                  </Dropdown.List>
+                </Dropdown.Popover>
+              </Dropdown.Input>
+            </Dropdown.Root>
 
-            <Flex sx={{ alignItems: "center", ml: 2 }}>
-              <Text>Underlying</Text>
-              <ListboxInput
+            <Dropdown.Root title="Underlying">
+              <Dropdown.Input
                 defaultValue={ratesTableFilters.underlying}
                 onChange={(value) => setRatesTableFilter("underlying", value)}
               >
-                <ListboxButton
-                  arrow={
-                    <Flex>
-                      <Icon
-                        name="chevronDown"
-                        size={"1.2rem"}
-                        sx={{
-                          color: "text",
-                          transition: "transform 0.2s",
-                          '[aria-expanded="true"] &': { transform: "rotate(180deg)" },
-                        }}
-                      />
-                    </Flex>
-                  }
-                  sx={{
-                    border: "none",
-                    cursor: "pointer",
-                    color: ratesTableFilters.underlying === "default" ? "headerGray" : "text",
-                    opacity: ratesTableFilters.underlying === "default" ? 0.75 : 1,
-                  }}
-                />
-                <ListboxPopover sx={{ zIndex: 1 }}>
-                  <ListboxList>
+                <Dropdown.Button defaultSelected={ratesTableFilters.underlying === "default"} />
+                <Dropdown.Popover>
+                  <Dropdown.List sx={{ width: "16rem" }}>
                     {underlyings ? (
                       <>
-                        <ListboxOption value="default" sx={{ color: "headerGray", fontWeight: "body" }}>
-                          Select
-                        </ListboxOption>
+                        <Dropdown.Option value="default">Select</Dropdown.Option>
                         {underlyings.map((underlying) => (
-                          <ListboxOption value={underlying} key={underlying}>
-                            {underlying}
-                          </ListboxOption>
+                          <Dropdown.Option value={underlying} key={underlying} label={underlying}>
+                            <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
+                              <Text sx={{ fontSize: 2, fontWeight: "body" }}>{underlying}</Text>
+                              <Text>
+                                {underlyingBalances !== undefined ? (
+                                  underlyingBalances[underlying]?.toFormat(3) ?? "0.00"
+                                ) : (
+                                  <Skeleton />
+                                )}
+                              </Text>
+                            </Flex>
+                          </Dropdown.Option>
                         ))}
                       </>
                     ) : (
                       <Skeleton width={80} />
                     )}
-                  </ListboxList>
-                </ListboxPopover>
-              </ListboxInput>
-            </Flex>
+                  </Dropdown.List>
+                </Dropdown.Popover>
+              </Dropdown.Input>
+            </Dropdown.Root>
 
             <Flex sx={{ alignItems: "center", justifyContent: "center", ml: 3 }}>
               <Label htmlFor="sense-supported" sx={{ fontSize: 2, flex: 1, mr: 2 }}>

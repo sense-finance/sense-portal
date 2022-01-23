@@ -401,7 +401,13 @@ export default function Fixed(): JSX.Element {
                                 <TokenIcon token={underlying} scale={2} />
                                 <Text sx={{ pl: 2, fontSize: 2, fontWeight: "body" }}>{underlying}</Text>
                               </Flex>
-                              <Text>{balances?.[underlying].toFormat(3) ?? <Skeleton />}</Text>
+                              <Text>
+                                {balances !== undefined ? (
+                                  balances[underlying]?.toFormat(3) ?? "0.00"
+                                ) : (
+                                  <Skeleton />
+                                )}
+                              </Text>
                             </Flex>
                           </Dropdown.Option>
                         ))}
