@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
-import { useState, useReducer } from "react";
+import { useState, useReducer, ReactNode } from "react";
 import { useSWRConfig } from "swr";
-import { Flex, Text, Heading, Grid, Close } from "theme-ui";
+import { Flex, Text, Heading, Grid, Close, ThemeUIStyleObject } from "theme-ui";
 import BigNumber from "bignumber.js";
 import { DialogOverlay, DialogContent } from "@reach/dialog";
 import { useBreakpointIndex } from "@theme-ui/match-media";
@@ -57,6 +57,29 @@ const menuItemStyle = {
 };
 
 const MIN_ACCEPTED = 0;
+
+interface ZeroStatProps {
+  title: string;
+  oldValue: string | ReactNode;
+  newValue: string | ReactNode;
+}
+
+function ZeroStat({ title, oldValue, newValue }: ZeroStatProps): JSX.Element {
+  return (
+    <>
+      <Text variant="caps" sx={{ color: "lighterGray" }}>
+        {title}
+      </Text>
+      <Flex sx={{ alignItems: "center", justifyContent: "flex-end", fontSize: 1 }}>
+        <Text sx={{ lineHeight: "1" }}>{oldValue}</Text>
+
+        <Icon name="arrowRight" sx={{ mx: 2 }} />
+
+        <Text sx={{ lineHeight: "1" }}>{newValue}</Text>
+      </Flex>
+    </>
+  );
+}
 
 export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProps): JSX.Element {
   const bpi = useBreakpointIndex();
@@ -293,37 +316,46 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
                 pb: 2,
               }}
             >
-              Review Order
+              Review Transaction
             </Heading>
 
             <Grid columns={2} sx={{ alignItems: "center", rowGap: 3, mt: 2 }}>
-              <Text variant="caps" sx={{ color: "lighterGray" }}>
-                Total Rate Earned
-              </Text>
-              <Text sx={{ color: "green", fontSize: 1, textAlign: "right" }}>
-                {selectedRate.impliedRate.toFormat(3)}% APY
-              </Text>
+              <ZeroStat
+                title="Zero Balance"
+                oldValue={zeroBalance ? `${zeroBalance.toFormat(3)} z${targetName}` : <Skeleton width={40} />}
+                newValue={
+                  newZeroBalance ? (
+                    <Text sx={{ color: newZeroBalance.gt(zeroBalance) ? "green" : undefined }}>
+                      {`${newZeroBalance.toFormat(3)} z${targetName}`}
+                    </Text>
+                  ) : (
+                    <Skeleton width={40} />
+                  )
+                }
+              />
 
-              <Text variant="caps" sx={{ color: "lighterGray" }}>
-                Total Balance
-              </Text>
-              <Text sx={{ fontSize: 1, textAlign: "right" }}>
-                {zeroBalance ? zeroBalance.toFormat(3) : <Skeleton width={40} />} {targetName} zeros
-              </Text>
+              <ZeroStat title="Avg Fixed Rate" oldValue="0" newValue="0" />
+              <ZeroStat title="Yield" oldValue="0" newValue="0" />
 
-              <Text variant="caps" sx={{ color: "lighterGray" }}>
-                New Balance
-              </Text>
-              <Text sx={{ fontSize: 1, textAlign: "right" }}>
-                {newZeroBalance ? (
-                  <Text sx={{ color: newZeroBalance.gt(zeroBalance) ? "green" : undefined }}>
-                    {newZeroBalance.toFormat(3)}
-                  </Text>
-                ) : (
-                  <Skeleton width={40} />
-                )}{" "}
-                {targetName} zeros
-              </Text>
+              <ZeroStat
+                title="Position At Maturity"
+                oldValue={
+                  zeroBalance ? (
+                    `${zeroBalance.toFormat(3)} ${getTargetUnderlying(targetName)}`
+                  ) : (
+                    <Skeleton width={40} />
+                  )
+                }
+                newValue={
+                  newZeroBalance ? (
+                    <Text sx={{ color: newZeroBalance.gt(zeroBalance) ? "green" : undefined }}>
+                      {`${newZeroBalance.toFormat(3)} ${getTargetUnderlying(targetName)}`}
+                    </Text>
+                  ) : (
+                    <Skeleton width={40} />
+                  )
+                }
+              />
             </Grid>
           </div>
 
