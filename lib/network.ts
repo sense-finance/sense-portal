@@ -194,7 +194,6 @@ export function getProvider(network: SupportedNetworks): zeroExSeqProviders.Mult
           process.env.NEXT_PUBLIC_ALCHEMY_KEY
         ),
         {
-          batchSize: 50,
           timeWindow: 25,
         }
       );
