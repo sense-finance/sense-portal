@@ -37,7 +37,7 @@ import * as Dropdown from "@/components/Dropdown";
 
 const PAGE_SIZE = 10;
 
-const columns = [
+const _columns = [
   {
     Header: "Zeros",
     id: "target",
@@ -101,18 +101,6 @@ const columns = [
     Cell: ({ value }) =>
       value ? <Text sx={{ fontSize: 4 }}>{value.toFormat(3)}%</Text> : <Skeleton width={100} height={34} />,
   },
-  {
-    Header: () => <div sx={{ textAlign: "center", cursor: "default" }}>Actions</div>,
-    id: "actions",
-    Cell: ({ row }) =>
-      row.original.series !== undefined ? (
-        <ActionsCell row={row} />
-      ) : (
-        <Flex sx={{ justifyContent: "center" }}>
-          <Skeleton width={110} height={34} />
-        </Flex>
-      ),
-  },
 ];
 
 function sortMaturity(rowA: any, rowB: any, columnId: string | number) {
@@ -124,7 +112,7 @@ function sortRate(rowA: any, rowB: any, columnId: string | number) {
   return rowA.values[columnId].minus(rowB.values[columnId]).toNumber();
 }
 
-function ActionsCell({ row }): JSX.Element {
+function ActionsCell({ row, disabled }): JSX.Element {
   const [isOpen, toggleIsOpen] = useReducer((prevIsOpen) => !prevIsOpen, false);
 
   const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -133,12 +121,28 @@ function ActionsCell({ row }): JSX.Element {
   };
 
   return (
-    <>
-      <Button variant="primaryOutline" sx={{ px: 4, py: 1, m: "0 auto" }} onClick={handleClick}>
-        Fix Rate
+    <div sx={{ width: "16rem", m: "0 auto" }}>
+      <Button
+        variant="primaryOutline"
+        disabled={disabled}
+        sx={{
+          px: 3,
+          py: 1,
+          m: "0 auto",
+          "&:disabled": {
+            borderColor: "border",
+            color: "headerGray",
+            "&:hover": {
+              backgroundColor: "transparent",
+            },
+          },
+        }}
+        onClick={handleClick}
+      >
+        {disabled ? "Select Maturity" : "Fix Rate"}
       </Button>
       {isOpen && <FixedDialog isOpen={isOpen} onDismiss={toggleIsOpen} rate={row.original} />}
-    </>
+    </div>
   );
 }
 
@@ -217,6 +221,24 @@ export default function Fixed(): JSX.Element {
 
     return filteredRates;
   }, [rates, maturityFilter, underlyingFilter]);
+
+  const columns = useMemo(() => {
+    return [
+      ..._columns,
+      {
+        Header: () => <div sx={{ textAlign: "center", cursor: "default" }}>Actions</div>,
+        id: "actions",
+        Cell: ({ row }) =>
+          row.original.series !== undefined ? (
+            <ActionsCell row={row} disabled={maturityFilter === "default"} />
+          ) : (
+            <Flex sx={{ justifyContent: "center" }}>
+              <Skeleton width={110} height={34} />
+            </Flex>
+          ),
+      },
+    ];
+  }, [maturityFilter]);
 
   const table = useTable(
     {
