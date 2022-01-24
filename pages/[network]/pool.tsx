@@ -227,10 +227,10 @@ export default function Pool(): JSX.Element {
               ))}
             </thead>
             <tbody {...table.getTableBodyProps()}>
-              {table.page.map((row: any) => {
+              {table.page.map((row: any, i) => {
                 table.prepareRow(row);
                 return (
-                  <tr {...row.getRowProps()} key={row.original.poolId ?? row.original}>
+                  <tr {...row.getRowProps()} key={row.original.poolId ?? i}>
                     {row.cells.map((cell: any, i: number) => (
                       <td
                         {...cell.getCellProps()}
