@@ -2,17 +2,21 @@ import BigNumber from "bignumber.js";
 import invariant from "tiny-invariant";
 
 import { dayjs } from "@/lib/dayjs";
-import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
+import { getContract, getContractByAddressAndAbi, getContractBuilder } from "@/lib/contracts";
 import { Pool, SeriesInitialized } from "@/types/models";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
-import { graphApi, backendApi } from "@/lib/api";
+import { graphApi, backendApi, chainApi } from "@/lib/api";
 import globalLog from "@/lib/logger";
 
 const log = globalLog.getLogger("pool.ts");
 
 export async function getPools(): Promise<(Pool & { series: SeriesInitialized; tvl?: BigNumber })[]> {
   const now = dayjs().unix();
-  const [pools, vault] = await Promise.all([graphApi.getPools(), getContract("Vault")]);
+  const [pools, vault, spaceBuilder] = await Promise.all([
+    graphApi.getPools(),
+    getContract("Vault"),
+    getContractBuilder("Space"),
+  ]);
   const _prices = backendApi.getLatestRates(pools.map((p) => p.series.targetName));
   const _pools = Promise.all(
     // TODO(andrea): filter by active series on the backend
@@ -24,30 +28,34 @@ export async function getPools(): Promise<(Pool & { series: SeriesInitialized; t
           (t: string) => t.toLowerCase() === pool.series.zero.toLowerCase()
         );
         invariant(zIndex !== -1, "Could not find token that matches zero in pool");
-
-        const tIndex = 1 - zIndex;
-        const targetBalance = ethersToBn(tokenBalances.balances[tIndex], pool.series.decimals);
+        const targetBalance = ethersToBn(tokenBalances.balances[1 - zIndex], pool.series.decimals);
         const zeroBalance = ethersToBn(tokenBalances.balances[zIndex], pool.series.decimals);
+        const targetPerZero = await chainApi.getZeroPrice(
+          spaceBuilder(pool.address),
+          pool.poolId,
+          pool.series.zero,
+          pool.series.target,
+          tokenBalances.balances[zIndex],
+          tokenBalances.balances[1 - zIndex]
+        );
         const issuanceFee = new BigNumber(pool.series.issuanceFee);
         return {
           poolId: pool.poolId,
           address: pool.address,
           decimals: pool.decimals,
+          targetPerZero,
           targetBalance,
           zeroBalance,
           series: { ...pool.series, maturity: dayjs.unix(pool.series.maturity), issuanceFee },
         };
       })
   );
-
   const [poolsWithData, prices] = await Promise.all([_pools, _prices]);
-  // FIXME: not correct, because we still need to multiply zeroBalance
-  // by the spot price.
   return poolsWithData.map((p) => ({
     ...p,
     tvl:
       prices[p.series.targetName] &&
-      p.zeroBalance.plus(p.targetBalance).times(prices[p.series.targetName].price),
+      p.zeroBalance.times(p.targetPerZero).plus(p.targetBalance).times(prices[p.series.targetName].price),
   }));
 }
 

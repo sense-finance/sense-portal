@@ -105,7 +105,7 @@ export async function getTargetPerZero(
   );
 }
 
-async function getZeroPrice(
+export async function getZeroPrice(
   space,
   poolId: string,
   tokenIn: string,
