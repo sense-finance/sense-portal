@@ -96,7 +96,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
   const { balance: zeroBalance, mutate: mutateZeroBalance } = useBalance(rate.series.zero, userAccount);
   const { allowance, mutate: mutateAllowance } = useAllowance(rate.series.target, userAccount);
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
-  const { price } = useZeroPrice({ series: selectedRate.series, direction: SwapDirection.ToTarget });
+  const { price } = useZeroPrice({ series: selectedRate.series, direction: SwapDirection.FromTarget });
   const [amount, amountStr, onAmountChange, setAmount] = useBigNumberInput(new BigNumber(0));
   const newZeroBalance = zeroBalance && price && zeroBalance.plus(price.times(amount));
 
@@ -333,7 +333,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
                   )
                 }
               />
-              <ZeroStat title="Avg Fixed Rate" oldValue="0" newValue="0" />
+              <ZeroStat title="Avg ROI" oldValue="0" newValue="0" />
               <ZeroStat
                 title="Yield"
                 oldValue={
