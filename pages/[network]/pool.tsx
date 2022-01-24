@@ -31,7 +31,7 @@ function ActionsCell({ row }): JSX.Element {
   };
 
   return (
-    <>
+    <div sx={{ width: "14rem", m: "0 auto" }}>
       <Button variant="primaryOutline" sx={{ px: 4, py: 1, m: "0 auto" }} onClick={handleClick}>
         Open Position
       </Button>
@@ -43,7 +43,7 @@ function ActionsCell({ row }): JSX.Element {
           series={row.original.series}
         />
       )}
-    </>
+    </div>
   );
 }
 
@@ -69,13 +69,12 @@ const columns = [
     id: "space",
     accessor: "series.targetName",
     Cell: ({ value }) => (value ? <SpaceName target={value} /> : <Skeleton />),
-    disableSortBy: true,
   },
   {
     Header: "TVL",
     accessor: "tvl",
     Cell: ({ value }) =>
-      value ? <Text sx={{ fontWeight: "bold" }}>${bigNumberKFormat(value)}</Text> : <Skeleton />,
+      value ? <Text sx={{ fontWeight: "normal" }}>${bigNumberKFormat(value)}</Text> : <Skeleton />,
     sortType: sortTvl,
   },
   {
@@ -86,12 +85,13 @@ const columns = [
     ),
     accessor: "series.maturity",
     Cell: ({ value }) =>
-      value ? <Text sx={{ fontWeight: "bold" }}>{value.format("MMM Do, YYYY")}</Text> : <Skeleton />,
+      value ? <Text sx={{ fontWeight: "normal" }}>{value.format("MMM Do, YYYY")}</Text> : <Skeleton />,
     sortType: sortMaturity,
   },
   {
     Header: () => <div sx={{ textAlign: "center", cursor: "default" }}>Actions</div>,
     id: "actions",
+    disableSortBy: true,
     Cell: ({ row }) => (row.original.poolId !== undefined ? <ActionsCell row={row} /> : <Skeleton />),
   },
 ];
@@ -165,59 +165,52 @@ export default function Pool(): JSX.Element {
             zIndex: 1,
           }}
         >
-          <Box sx={{ width: "100%", textAlign: "center", mt: 5, mb: [3, 5] }}>
-            <Heading
-              as="h1"
-              sx={{ fontSize: ["2.8rem", "4.0rem", "4.8rem"], zIndex: 1, position: "relative" }}
-            >
+          <Box sx={{ width: "100%", mt: 5, mb: [3, 5] }}>
+            <Heading as="h1" sx={{ fontSize: ["2.8rem", "4.0rem", "4.8rem"], fontWeight: "body" }}>
               Overview of active Spaces
             </Heading>
             <Heading
               as="h2"
               sx={{
                 pt: 2,
-                fontSize: [3, 4],
-                fontFamily: "body",
+                fontSize: [3, 3, 3, 3],
                 color: "headerGray",
-                fontWeight: "normal",
-                zIndex: 1,
-                position: "relative",
+                fontWeight: "body",
               }}
             >
               Earn additional yield by adding liquidity to Sense Space AMM pools.
             </Heading>
           </Box>
-          <table {...table.getTableProps()} sx={{ width: "100%", borderSpacing: 0 }}>
-            <thead sx={{ borderBottom: "0.1rem solid #E6E8EC" }}>
+          <table
+            {...table.getTableProps()}
+            sx={{ width: "100%", borderSpacing: 0, borderCollapse: "separate" }}
+          >
+            <thead>
               {table.headerGroups.map((headerGroup: any, i: number) => (
                 <tr {...headerGroup.getHeaderGroupProps()} key={i}>
                   {headerGroup.headers.map((column: any) => (
                     <th
                       {...column.getHeaderProps(column.getSortByToggleProps())}
-                      sx={{
-                        p: 3,
-                        px: [1, 2, 4],
-                        textAlign: "left",
-                        cursor: "default !important",
-                      }}
                       key={column.Header}
+                      sx={{
+                        py: 2,
+                        textAlign: "left",
+                      }}
                     >
                       <Text
                         sx={{
-                          color: "headerGray",
+                          color: "#838991",
+                          letterSpacing: "0.075rem",
+                          textTransform: "uppercase",
                           fontWeight: "body",
-                          fontSize: [1, 2],
+                          fontSize: 1,
                           cursor: column.disableSortBy ? "default" : "pointer",
                         }}
                       >
                         {column.render("Header")}
                         {column.isSorted ? (
                           <span sx={{ alignItems: "center", ml: 2 }}>
-                            {column.isSortedDesc ? (
-                              <Icon name="chevronDown" size={"1.2rem"} />
-                            ) : (
-                              <Icon name="chevronUp" size={"1.2rem"} />
-                            )}
+                            <Icon name={column.isSortedDesc ? "chevronDown" : "chevronUp"} size={"1.2rem"} />
                           </span>
                         ) : null}
                       </Text>
@@ -227,18 +220,35 @@ export default function Pool(): JSX.Element {
               ))}
             </thead>
             <tbody {...table.getTableBodyProps()}>
-              {table.page.map((row: any, i) => {
+              {table.page.map((row: any, i: number) => {
                 table.prepareRow(row);
+
                 return (
-                  <tr {...row.getRowProps()} key={row.original.poolId ?? i}>
-                    {row.cells.map((cell: any, i: number) => (
+                  <tr
+                    {...row.getRowProps()}
+                    key={row.original.poolId ?? i}
+                    sx={{
+                      transition: "background 0.15s ease",
+                      "&:hover": { bg: "muted" },
+                      "td:first-of-type": {
+                        borderTopLeftRadius: "medium",
+                        borderBottomLeftRadius: "medium",
+                      },
+                      "td:last-of-type": {
+                        borderTopRightRadius: "medium",
+                        borderBottomRightRadius: "medium",
+                      },
+                    }}
+                  >
+                    {row.cells.map((cell: any, cidx: number) => (
                       <td
                         {...cell.getCellProps()}
                         sx={{
-                          p: 3,
-                          px: [1, 2, 4],
+                          py: [3, 3, 3, 4],
+                          px: cidx === 0 ? [3, 3, 3, 4] : 0,
+                          overflow: "hidden",
                         }}
-                        key={`${row.original.poolId}-${i}`}
+                        key={`${row.original.poolId}-${cidx}`}
                       >
                         {cell.render("Cell")}
                       </td>

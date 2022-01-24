@@ -324,8 +324,6 @@ export default function Fixed(): JSX.Element {
               as="h1"
               sx={{
                 fontSize: ["2.8rem", "4.0rem", "4.8rem"],
-                zIndex: 1,
-                position: "relative",
                 fontWeight: "body",
               }}
             >
@@ -335,12 +333,9 @@ export default function Fixed(): JSX.Element {
               as="h2"
               sx={{
                 pt: 2,
-                fontSize: [3, 4],
-                fontFamily: "body",
+                fontSize: [3, 3, 3, 3],
                 color: "headerGray",
-                fontWeight: "normal",
-                zIndex: 1,
-                position: "relative",
+                fontWeight: "body",
               }}
             >
               Buy and hold Zeros until maturity to earn a fixed APY on an underlying asset
@@ -474,12 +469,12 @@ export default function Fixed(): JSX.Element {
                   {headerGroup.headers.map((column: any) => (
                     <th
                       {...column.getHeaderProps(column.getSortByToggleProps())}
+                      key={column.Header}
                       sx={{
                         py: 2,
                         textAlign: "left",
                         pointerEvents: rates === undefined ? "none" : "auto",
                       }}
-                      key={column.Header}
                     >
                       <Text
                         sx={{
@@ -494,10 +489,7 @@ export default function Fixed(): JSX.Element {
                         {column.render("Header")}
                         {column.isSorted ? (
                           <span sx={{ alignItems: "center", ml: 2 }}>
-                            <Icon
-                              name={column.isSortedDesc ? "chevronDown" : "chevronLeft"}
-                              size={"1.2rem"}
-                            />
+                            <Icon name={column.isSortedDesc ? "chevronDown" : "chevronUp"} size={"1.2rem"} />
                           </span>
                         ) : null}
                       </Text>

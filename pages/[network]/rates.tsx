@@ -100,7 +100,7 @@ function PercentageCell({ value }): JSX.Element {
 }
 
 function SuspenseCell({ value }): JSX.Element {
-  return value ? <Text>{value}</Text> : <Skeleton />;
+  return value ? <Text>{value}</Text> : <Skeleton width={35} />;
 }
 
 function HistoricalGraphCell({ value }): JSX.Element | null {
@@ -372,12 +372,9 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
               as="h2"
               sx={{
                 pt: 2,
-                fontSize: [3, 4],
-                fontFamily: "body",
+                fontSize: [3, 3, 3, 3],
                 color: "headerGray",
-                fontWeight: "normal",
-                zIndex: 1,
-                position: "relative",
+                fontWeight: "body",
               }}
             >
               Take long/short bets on the future yields of Sense-supported assets
@@ -514,10 +511,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                         {column.render("Header")}
                         {column.isSorted ? (
                           <span sx={{ alignItems: "center", ml: 2 }}>
-                            <Icon
-                              name={column.isSortedDesc ? "chevronDown" : "chevronLeft"}
-                              size={"1.2rem"}
-                            />
+                            <Icon name={column.isSortedDesc ? "chevronDown" : "chevronUp"} size={"1.2rem"} />
                           </span>
                         ) : null}
                       </Text>
