@@ -23,7 +23,7 @@ export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) 
     .max("timestamp")
     .groupBy("ticker")
     .where((builder) => tickers.reduce((builder, ticker) => builder.orWhere("rates.ticker", ticker), builder))
-    .where("timestamp", ">", from);
+    .andWhere("timestamp", ">", from);
 
   const rows = await knex("rates")
     .with("max_times", maxTimestampSubquery)
