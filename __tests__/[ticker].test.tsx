@@ -24,7 +24,7 @@ jest.mock("@/stores/accounts", () => {
 
 jest.mock("@theme-ui/match-media", () => {
   return {
-    useBreakpointIndex: () => 3,
+    useBreakpointIndex: () => 4,
   };
 });
 
