@@ -1,7 +1,13 @@
+import BigNumber from "bignumber.js";
+import { ethers } from "ethers";
+
+import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
+import { SeriesInitialized, Account } from "@/types/models";
+import { SENSE_FIXED_PRECISION } from "@/lib/constants";
+import { ethersToBn } from "@/lib/bignumber";
+
 // Temporary dumping grounds for old position logic
 // It may be needed in the future if we want to ensure our data is kept up to date
-
-export {};
 
 // export async function getAccruedYield(claimAddress: string): Promise<BigNumber> {
 //   const claim = await getContractByAddressAndAbi(claimAddress, "Claim", true);
@@ -9,77 +15,77 @@ export {};
 //
 //   return ethersToBn(accruedYield, SENSE_FIXED_PRECISION);
 // }
-//
-// async function calculatePurchasePriceZeros(
-//   series: SeriesInitialized,
-//   account: Account,
-//   decimals: number
-// ): Promise<BigNumber> {
-//   const [periphery, spaceFactory, adapter] = await Promise.all([
-//     getContract("Periphery"),
-//     getContract("SpaceFactory"),
-//     getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
-//   ]);
-//   const spaceAddr = await spaceFactory.pools(series.adapter, series.maturity.unix());
-//   const space = await getContractByAddressAndAbi(spaceAddr, "Space");
-//   const poolId = await space.getPoolId();
-//   // ethers seems to encode Swapped.sig incorrectly by right-aligning
-//   // the topic instead of left-aligning, which means that it fails to find any
-//   // events. Encoding it manually works, so this is a stop-gap solution
-//   // until a fix is implemented in ethers.
-//   const [buys, sells] = await Promise.all([
-//     periphery.queryFilter(
-//       periphery.filters.Swapped(
-//         account.address,
-//         poolId,
-//         null,
-//         null,
-//         null,
-//         null,
-//         ethers.utils.defaultAbiCoder.encode(
-//           ["bytes4"],
-//           [periphery.interface.getSighash("swapTargetForZeros")]
-//         )
-//       )
-//     ),
-//     periphery.queryFilter(
-//       periphery.filters.Swapped(
-//         account.address,
-//         poolId,
-//         null,
-//         null,
-//         null,
-//         null,
-//         ethers.utils.defaultAbiCoder.encode(
-//           ["bytes4"],
-//           [periphery.interface.getSighash("swapZerosForTarget")]
-//         )
-//       )
-//     ),
-//   ]);
-//
-//   const amountsIn = buys
-//     .map((s) => s.args && ethersToBn(s.args.amountIn, decimals))
-//     .filter((s) => !!s) as BigNumber[];
-//   const amountsOut = sells
-//     .map((s) => s.args && ethersToBn(s.args.amountOut, decimals).negated())
-//     .filter((s) => !!s) as BigNumber[];
-//
-//   const scales = await Promise.all(
-//     buys
-//       .concat(sells)
-//       .map((s) =>
-//         adapter.callStatic
-//           .scale({ blockTag: s.blockNumber })
-//           .then((s) => ethersToBn(s, SENSE_FIXED_PRECISION))
-//       )
-//   );
-//
-//   return amountsIn
-//     .concat(amountsOut)
-//     .reduce((acc, amt, i) => acc.plus(amt.times(scales[i])), new BigNumber(0));
-// }
-//
+
+export async function calculatePurchasePriceZeros(
+  series: SeriesInitialized,
+  account: Account,
+  decimals: number
+): Promise<BigNumber> {
+  const [periphery, spaceFactory, adapter] = await Promise.all([
+    getContract("Periphery"),
+    getContract("SpaceFactory"),
+    getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
+  ]);
+  const spaceAddr = await spaceFactory.pools(series.adapter, series.maturity.unix());
+  const space = await getContractByAddressAndAbi(spaceAddr, "Space");
+  const poolId = await space.getPoolId();
+  // ethers seems to encode Swapped.sig incorrectly by right-aligning
+  // the topic instead of left-aligning, which means that it fails to find any
+  // events. Encoding it manually works, so this is a stop-gap solution
+  // until a fix is implemented in ethers.
+  const [buys, sells] = await Promise.all([
+    periphery.queryFilter(
+      periphery.filters.Swapped(
+        account.address,
+        poolId,
+        null,
+        null,
+        null,
+        null,
+        ethers.utils.defaultAbiCoder.encode(
+          ["bytes4"],
+          [periphery.interface.getSighash("swapTargetForZeros")]
+        )
+      )
+    ),
+    periphery.queryFilter(
+      periphery.filters.Swapped(
+        account.address,
+        poolId,
+        null,
+        null,
+        null,
+        null,
+        ethers.utils.defaultAbiCoder.encode(
+          ["bytes4"],
+          [periphery.interface.getSighash("swapZerosForTarget")]
+        )
+      )
+    ),
+  ]);
+
+  const amountsIn = buys
+    .map((s) => s.args && ethersToBn(s.args.amountIn, decimals))
+    .filter((s) => !!s) as BigNumber[];
+  const amountsOut = sells
+    .map((s) => s.args && ethersToBn(s.args.amountOut, decimals).negated())
+    .filter((s) => !!s) as BigNumber[];
+
+  const scales = await Promise.all(
+    buys
+      .concat(sells)
+      .map((s) =>
+        adapter.callStatic
+          .scale({ blockTag: s.blockNumber })
+          .then((s) => ethersToBn(s, SENSE_FIXED_PRECISION))
+      )
+  );
+
+  return amountsIn
+    .concat(amountsOut)
+    .reduce((acc, amt, i) => acc.plus(amt.times(scales[i])), new BigNumber(0));
+}
+
 // async function calculatePurchasePriceClaims(
 //   series: SeriesInitialized,
 //   account: Account,

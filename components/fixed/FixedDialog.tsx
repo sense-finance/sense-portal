@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
 import { useState, useReducer, ReactNode } from "react";
 import { useSWRConfig } from "swr";
-import { Flex, Text, Heading, Grid, Close, ThemeUIStyleObject } from "theme-ui";
+import { Flex, Text, Heading, Close } from "theme-ui";
 import BigNumber from "bignumber.js";
 import { DialogOverlay, DialogContent } from "@reach/dialog";
 import { useBreakpointIndex } from "@theme-ui/match-media";
@@ -23,6 +23,8 @@ import {
   useBalance,
   useAllowance,
   useFixedRates,
+  useZeroCostBasis,
+  useScale,
 } from "@/lib/hooks";
 import { approveAllowance } from "@/lib/api/chain";
 import { bnToEthers } from "@/lib/bignumber";
@@ -66,7 +68,7 @@ interface ZeroStatProps {
 
 function ZeroStat({ title, oldValue, newValue }: ZeroStatProps): JSX.Element {
   return (
-    <>
+    <Flex sx={{ mt: 3, justifyContent: "space-between", alignItems: "center" }}>
       <Text variant="caps" sx={{ color: "lighterGray" }}>
         {title}
       </Text>
@@ -77,7 +79,7 @@ function ZeroStat({ title, oldValue, newValue }: ZeroStatProps): JSX.Element {
 
         <Text sx={{ lineHeight: "1" }}>{newValue}</Text>
       </Flex>
-    </>
+    </Flex>
   );
 }
 
@@ -97,6 +99,11 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
   const { price } = useZeroPrice({ series: selectedRate.series, direction: SwapDirection.ToTarget });
   const [amount, amountStr, onAmountChange, setAmount] = useBigNumberInput(new BigNumber(0));
   const newZeroBalance = zeroBalance && price && zeroBalance.plus(price.times(amount));
+
+  const underlying = selectedRate.series.underlyingName;
+  const { costBasis } = useZeroCostBasis(userAccount, selectedRate.series);
+  const { scale } = useScale(selectedRate.series);
+  const underlyingAmount = scale && amount?.times(scale);
 
   const handleMaxClick = () => {
     setAmount(balance);
@@ -197,7 +204,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
               </Heading>
               <Flex sx={{ alignItems: "center", mt: 4 }}>
                 <TokenIcon
-                  token={rate.series.underlyingName}
+                  token={underlying}
                   protocol={getTickerMetadata(targetName)?.icon}
                   scale={4}
                   sx={{ mr: 3, mt: -1 }}
@@ -278,7 +285,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
             after={
               isWalletConnected ? (
                 <div>
-                  Balance: {balance?.toFormat() ?? <Skeleton />}{" "}
+                  Balance: {balance?.toFormat() ?? <Skeleton width={65} />}{" "}
                   <Button variant="link" disabled={!balance} onClick={handleMaxClick}>
                     MAX
                   </Button>
@@ -308,55 +315,58 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
           </Flex>
 
           <div sx={{ py: 4, borderTop: "0.1rem solid", borderBottom: "0.1rem solid", borderColor: "border" }}>
-            <Heading
-              as="h4"
-              variant="default"
-              sx={{
-                ...headingStyle,
-                pb: 2,
-              }}
-            >
+            <Heading as="h4" variant="default" sx={headingStyle}>
               Review Transaction
             </Heading>
 
-            <Grid columns={2} sx={{ alignItems: "center", rowGap: 3, mt: 2 }}>
+            <div>
               <ZeroStat
                 title="Zero Balance"
-                oldValue={zeroBalance ? `${zeroBalance.toFormat(3)} z${targetName}` : <Skeleton width={40} />}
+                oldValue={zeroBalance ? `${zeroBalance.toFormat(5)}` : <Skeleton width={40} />}
                 newValue={
                   newZeroBalance ? (
                     <Text sx={{ color: newZeroBalance.gt(zeroBalance) ? "green" : undefined }}>
-                      {`${newZeroBalance.toFormat(3)} z${targetName}`}
+                      {`${newZeroBalance.toFormat(5)} z${targetName}`}
                     </Text>
                   ) : (
                     <Skeleton width={40} />
                   )
                 }
               />
-
               <ZeroStat title="Avg Fixed Rate" oldValue="0" newValue="0" />
-              <ZeroStat title="Yield" oldValue="0" newValue="0" />
-
+              <ZeroStat
+                title="Yield"
+                oldValue={
+                  costBasis && zeroBalance ? (
+                    `${zeroBalance.minus(costBasis).toFormat(5)}`
+                  ) : (
+                    <Skeleton width={30} />
+                  )
+                }
+                newValue={
+                  costBasis && newZeroBalance ? (
+                    `${newZeroBalance
+                      .minus(costBasis.plus(underlyingAmount ?? new BigNumber(0)))
+                      .toFormat(5)} ${underlying}`
+                  ) : (
+                    <Skeleton width={30} />
+                  )
+                }
+              />
               <ZeroStat
                 title="Position At Maturity"
-                oldValue={
-                  zeroBalance ? (
-                    `${zeroBalance.toFormat(3)} ${getTargetUnderlying(targetName)}`
-                  ) : (
-                    <Skeleton width={40} />
-                  )
-                }
+                oldValue={zeroBalance ? `${zeroBalance.toFormat(5)}` : <Skeleton width={40} />}
                 newValue={
                   newZeroBalance ? (
                     <Text sx={{ color: newZeroBalance.gt(zeroBalance) ? "green" : undefined }}>
-                      {`${newZeroBalance.toFormat(3)} ${getTargetUnderlying(targetName)}`}
+                      {`${newZeroBalance.toFormat(5)} ${underlying}`}
                     </Text>
                   ) : (
                     <Skeleton width={40} />
                   )
                 }
               />
-            </Grid>
+            </div>
           </div>
 
           <Button

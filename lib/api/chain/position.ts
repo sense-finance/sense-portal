@@ -8,6 +8,8 @@ import { ONE_YEAR_SECONDS, SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { ethersToBn } from "@/lib/bignumber";
 import { Position as GraphPosition, ZeroPosition, ClaimPosition, LpSharePosition } from "@/lib/api/graph";
 import { graphApi, backendApi } from "@/lib/api";
+import { calculatePurchasePriceZeros } from "@/lib/api/chain/deprecated";
+import { getBalance } from "@/lib/api/chain/token";
 
 // Returns the amount of claims issued per target, after fees
 export async function getClaimsIssuedPerTarget(
@@ -106,7 +108,7 @@ export async function getTargetPerZero(
 }
 
 export async function getZeroPrice(
-  space,
+  space: ethers.Contract,
   poolId: string,
   tokenIn: string,
   tokenOut: string,
@@ -154,6 +156,37 @@ interface SeriesWithData extends SeriesWithPool {
   } & SeriesWithPool["pool"];
 }
 
+export async function getZeroCostBasis(account: Account, series: SeriesInitialized): Promise<BigNumber> {
+  const [balance, decimals] = await getBalance(series.zero, account.address);
+  if (balance.lte(0)) return new BigNumber(0);
+  const [divider, adapter] = await Promise.all([
+    getContract("Divider"),
+    getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
+  ]);
+  const [_redeemEvents] = await Promise.all([
+    divider.queryFilter(divider.filters.ZeroRedeemed(series.adapter, series.maturity.unix(), null)),
+  ]);
+  const [totalPricePurchasedInUnderlying, _amountRedeemedUnderlying] = await Promise.all([
+    calculatePurchasePriceZeros(series, account, decimals.toNumber()),
+    Promise.all(
+      _redeemEvents.map(async (evt) => {
+        if (!evt.args) return new BigNumber(0);
+        const scale = await adapter.callStatic.scale({ blockTag: evt.blockNumber });
+        return ethersToBn(evt.args.redeemed, decimals.toNumber()).times(
+          ethersToBn(scale, SENSE_FIXED_PRECISION)
+        );
+      })
+    ),
+  ]);
+  const amountRedeemedUnderlying = _amountRedeemedUnderlying.reduce(
+    (acc, curr) => acc.plus(curr),
+    new BigNumber(0)
+  );
+  const costBasis = totalPricePurchasedInUnderlying.minus(amountRedeemedUnderlying);
+
+  return costBasis;
+}
+
 export async function getAllPositions(account: Account, targetName?: string): Promise<Position[]> {
   const [vault, periphery, adapterBuilder, spaceBuilder, tokenBuilder, claimBuilder, cachedPositions] =
     await Promise.all([
@@ -179,7 +212,7 @@ export async function getAllPositions(account: Account, targetName?: string): Pr
       const poolData = vault
         .getPoolTokens(series.pool.poolId)
         .then(async ([tokens, balances]) => {
-          const tIdx = tokens.findIndex((t) => t.toLowerCase() === series.target.toLowerCase());
+          const tIdx = tokens.findIndex((t: string) => t.toLowerCase() === series.target.toLowerCase());
           return {
             targetBalance: balances[tIdx],
             zeroBalance: balances[1 - tIdx],

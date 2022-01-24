@@ -308,3 +308,19 @@ export function useFixedRates(targetName?: string) {
     ...response,
   };
 }
+
+export function useZeroCostBasis(account?: Account, series?: SeriesInitialized) {
+  const response = useSWR<BigNumber>(
+    account && series ? `/zero-cost-basis/${account.address}/${series.adapter}/${series.maturity}` : null,
+    () => {
+      if (!account || !series) return new BigNumber(0);
+
+      return chainApi.getZeroCostBasis(account, series);
+    }
+  );
+
+  return {
+    costBasis: response.data,
+    ...response,
+  };
+}
