@@ -1,3 +1,4 @@
 [submodule ".contracts"]
 	path = .contracts
 	url = https://github.com/sense-finance/sense-v1
+	ignore = all
