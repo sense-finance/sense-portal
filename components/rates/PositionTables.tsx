@@ -30,7 +30,7 @@ const maturityColumn = {
       Maturity
     </WithTooltip>
   ),
-  accessor: "maturity",
+  accessor: "series.maturity",
   Cell: ({ value }) => {
     const isMatured = dayjs().unix() >= value?.unix();
 
@@ -64,7 +64,9 @@ const zeroColumns = [
     accessor: "costBasis",
     Cell: ({ value, row }) =>
       value ? (
-        <Text sx={{ fontWeight: "bold" }}>{`${value.toFormat(3)} ${row.original.underlying}`}</Text>
+        <Text sx={{ fontWeight: "bold" }}>{`${value.toFormat(3)} ${
+          row.original.series.underlyingName
+        }`}</Text>
       ) : (
         <Skeleton />
       ),
@@ -114,14 +116,14 @@ const zeroColumns = [
       value ? (
         <HighlightData
           title=""
-          body={`${value.toFormat(3)} ${row.original.underlying}`}
+          body={`${value.toFormat(3)} ${row.original.series.underlyingName}`}
           info={
             <>
               Profit / Loss:{" "}
               <Text sx={{ color: "text", pl: 1 }}>
                 <WithTooltip
                   side="bottom"
-                  content={`The amount of past yield that can be collected from your entire ${row.original.target} Claim balance right now. In other words, it's the unrealized accrued past yield.`}
+                  content={`The amount of past yield that can be collected from your entire ${row.original.series.targetName} Claim balance right now. In other words, it's the unrealized accrued past yield.`}
                 >
                   {smallValueFormat(row.original.profitAndLoss, 3)}%
                 </WithTooltip>
@@ -145,7 +147,7 @@ const zeroColumns = [
     accessor: "futurePosition",
     Cell: ({ value, row }) =>
       value ? (
-        <HighlightData title="" body={`${value.toFormat(3)} ${row.original.underlying}`} />
+        <HighlightData title="" body={`${value.toFormat(3)} ${row.original.series.underlyingName}`} />
       ) : (
         <Skeleton />
       ),
@@ -165,7 +167,9 @@ const claimColumns = [
     accessor: "costBasis",
     Cell: ({ value, row }) =>
       value ? (
-        <Text sx={{ fontWeight: "bold" }}>{`${value.toFormat(3)} ${row.original.underlying}`}</Text>
+        <Text sx={{ fontWeight: "bold" }}>{`${value.toFormat(3)} ${
+          row.original.series.underlyingName
+        }`}</Text>
       ) : (
         <Skeleton />
       ),
@@ -231,7 +235,7 @@ const claimColumns = [
       value ? (
         <HighlightData
           title=""
-          body={`${value.toFormat(3)} ${row.original.underlying}`}
+          body={`${value.toFormat(3)} ${row.original.series.underlyingName}`}
           info={
             <>
               Profit / Loss:{" "}
@@ -269,7 +273,9 @@ const claimColumns = [
     accessor: "futurePosition",
     Cell: ({ value, row }) =>
       value ? (
-        <Text sx={{ fontWeight: "bold" }}>{`${value.toFormat(3)} ${row.original.underlying}`}</Text>
+        <Text sx={{ fontWeight: "bold" }}>{`${value.toFormat(3)} ${
+          row.original.series.underlyingName
+        }`}</Text>
       ) : (
         <Skeleton />
       ),
@@ -305,7 +311,9 @@ const lpShareColumns = [
     accessor: "costBasis",
     Cell: ({ value, row }) =>
       value ? (
-        <Text sx={{ fontWeight: "bold" }}>{`${value.toFormat(3)} ${row.original.underlying}`}</Text>
+        <Text sx={{ fontWeight: "bold" }}>{`${value.toFormat(3)} ${
+          row.original.series.underlyingName
+        }`}</Text>
       ) : (
         <Skeleton />
       ),
@@ -321,16 +329,17 @@ const lpShareColumns = [
       value ? (
         <HighlightData
           title=""
-          body={`${value.toFormat(3)} ${row.original.underlying}`}
+          body={`${value.toFormat(3)} ${row.original.series.underlyingName}`}
           info={
             row.original.profitAndLoss ? (
               <>
                 Profit / Loss:{" "}
                 <Text sx={{ color: "text", pl: 1 }}>
                   <WithTooltip
-                    content={`Performance of your ${row.original.target} Space LP liquidity share since you were last flat.`}
+                    content={`Performance of your ${row.original.series.targetName} Space LP liquidity share since you were last flat.`}
                   >
-                    {smallValueFormat(row.original.profitAndLoss, 3)}% in {row.original.underlying} terms
+                    {smallValueFormat(row.original.profitAndLoss, 3)}% in {row.original.series.underlyingName}{" "}
+                    terms
                   </WithTooltip>
                 </Text>
               </>
@@ -455,12 +464,12 @@ export default function PositionTables({ positions, kind }: PositionTablesProps)
       <tbody {...table.getTableBodyProps()}>
         {table.rows.map((row: any) => {
           table.prepareRow(row);
-          const isMatured = dayjs().unix() >= row.original.maturity.unix();
+          const isMatured = dayjs().unix() >= row.original.series.maturity.unix();
 
           return (
             <tr
               {...row.getRowProps()}
-              key={row.original.maturity ?? row.original}
+              key={row.original.series.maturity}
               sx={{
                 backgroundColor: isMatured ? lighten("green", 0.4) : "transparent",
               }}
@@ -476,7 +485,7 @@ export default function PositionTables({ positions, kind }: PositionTablesProps)
                     p: 3,
                     px: [1, 2, 4],
                   }}
-                  key={`${row.original.id}-${i}`}
+                  key={`${row.original.poolId}-${i}`}
                 >
                   {cell.render("Cell")}
                 </td>

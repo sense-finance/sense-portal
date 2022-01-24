@@ -27,14 +27,6 @@ export function getEtherscanLink(
   }
 }
 
-export async function fetchJson(url: RequestInfo, init?: RequestInit): Promise<any> {
-  const response = await fetch(url, init);
-  const json = await response.json();
-
-  if (!response.ok) throw new Error(`${response.statusText}: ${json.error?.message || JSON.stringify(json)}`);
-  return json;
-}
-
 export function daysIntoYear(date: Date): number {
   return (
     (Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - Date.UTC(date.getFullYear(), 0, 0)) /

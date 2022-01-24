@@ -21,7 +21,7 @@ export type Rate = {
 };
 
 export interface FixedRate {
-  series: SeriesInitialized;
+  series: SeriesWithPool;
   targetName: string;
   impliedRate: BigNumber;
 }
@@ -33,6 +33,21 @@ export type SeriesInitialized = {
   claim: string;
   sponsor: string;
   target: string;
+  underlying: string;
+  targetName: string;
+  underlyingName: string;
+  decimals: number;
+  issuanceFee: BigNumber;
+};
+
+export interface Pool {
+  poolId: string;
+  address: string;
+  decimals: number;
+}
+
+export type SeriesWithPool = SeriesInitialized & {
+  pool: Pool;
 };
 
 export type Timeseries = [string, number, number | null][]; // [ISO date string, rate, market cap][]
@@ -43,10 +58,7 @@ export interface Token {
 }
 
 export interface FixedTermToken extends Token {
-  target: string;
-  underlying: string;
-  maturity: dayjs.Dayjs;
-  series: SeriesInitialized;
+  series: SeriesWithPool;
   apy?: number;
   costBasis: BigNumber;
   // The current worth of FixedTermToken in underlying
@@ -77,28 +89,7 @@ export interface LPShare extends FixedTermToken {
   // Relative contribution to Space liquidity
   share: BigNumber;
   profitAndLoss: BigNumber | undefined;
-  pool: Pool;
 }
 
 export type Position = Zero | Claim | LPShare;
 export type Kind = Position["kind"];
-
-export interface Pool {
-  id: string;
-  address: string;
-  target: {
-    name: string;
-    address: string;
-    balance: BigNumber;
-  };
-  zero: {
-    address: string;
-    balance: BigNumber;
-  };
-  underlying: {
-    name: string;
-    address: string;
-  };
-  series: SeriesInitialized;
-  tvl?: BigNumber;
-}

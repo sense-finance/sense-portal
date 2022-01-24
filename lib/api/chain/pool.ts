@@ -1,94 +1,72 @@
 import BigNumber from "bignumber.js";
 import invariant from "tiny-invariant";
 
-import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
-import { SeriesInitialized, Pool } from "@/types/models";
+import { dayjs } from "@/lib/dayjs";
+import { getContract, getContractByAddressAndAbi, getContractBuilder } from "@/lib/contracts";
+import { Pool, SeriesInitialized } from "@/types/models";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
+import { graphApi, backendApi, chainApi } from "@/lib/api";
 import globalLog from "@/lib/logger";
 
 const log = globalLog.getLogger("pool.ts");
 
-export async function getPool(series: SeriesInitialized): Promise<Pool> {
-  const [spaceFactory, vault, target, zero, adapter] = await Promise.all([
-    getContract("SpaceFactory"),
+export async function getPools(): Promise<(Pool & { series: SeriesInitialized; tvl?: BigNumber })[]> {
+  const now = dayjs().unix();
+  const [pools, vault, spaceBuilder] = await Promise.all([
+    graphApi.getPools(),
     getContract("Vault"),
-    getContractByAddressAndAbi(series.target, "Token"),
-    getContractByAddressAndAbi(series.zero, "Token"),
-    getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
+    getContractBuilder("Space"),
   ]);
-  const pool = await spaceFactory
-    .pools(series.adapter, series.maturity.unix())
-    .then((addr: string) => getContractByAddressAndAbi(addr, "IBasePool"));
-  const [id, targetName, targetDecimals, zeroDecimals, underlyingAddr] = await Promise.all([
-    pool.getPoolId(),
-    target.name(),
-    target.decimals(),
-    zero.decimals(),
-    adapter.underlying(),
-  ]);
-  const [tokenBalances, price, underlying] = await Promise.all([
-    vault.getPoolTokens(id),
-    fetch(`/api/v0.1/rates/${targetName}/latest`),
-    getContractByAddressAndAbi(underlyingAddr, "Token"),
-  ]);
-  const zIndex = tokenBalances.tokens.findIndex((t: string) => t.toLowerCase() === series.zero.toLowerCase());
-  invariant(zIndex !== -1, "Could not find token that matches zero in pool");
-
-  const tIndex = 1 - zIndex;
-  const [underlyingName, priceRes] = await Promise.all([
-    underlying.name(),
-    price.ok ? price.json() : undefined,
-  ]);
-
-  const targetBalance = ethersToBn(tokenBalances.balances[tIndex], targetDecimals);
-  const zeroBalance = ethersToBn(tokenBalances.balances[zIndex], zeroDecimals);
-  // FIXME: not correct, because we still need to multiply zeroBalance
-  // by the spot price.
-  const tvl: BigNumber | undefined = priceRes && zeroBalance.plus(targetBalance).times(priceRes.price);
-  return {
-    id,
-    address: pool.address,
-    target: {
-      name: targetName,
-      address: target.address,
-      balance: targetBalance,
-    },
-    zero: {
-      address: series.zero,
-      balance: zeroBalance,
-    },
-    underlying: {
-      name: underlyingName,
-      address: underlyingAddr,
-    },
-    series,
-    tvl,
-  };
-}
-
-export async function getPools(series: SeriesInitialized[]): Promise<Pool[]> {
-  return Promise.all(series.map(getPool));
-}
-
-export async function getIssuanceFee(pool: Pool): Promise<BigNumber> {
-  const [adapter, target] = await Promise.all([
-    getContractByAddressAndAbi(pool.series.adapter, "BaseAdapter"),
-    getContractByAddressAndAbi(pool.target.address, "Token"),
-  ]);
-  const [issuanceFee, targetDecimals] = await Promise.all([adapter.ifee(), target.decimals()]);
-
-  return ethersToBn(issuanceFee, targetDecimals);
+  const _prices = backendApi.getLatestRates(pools.map((p) => p.series.targetName));
+  const _pools = Promise.all(
+    // TODO(andrea): filter by active series on the backend
+    pools
+      .filter((p) => p.series.maturity > now)
+      .map(async (pool) => {
+        const tokenBalances = await vault.getPoolTokens(pool.poolId);
+        const zIndex = tokenBalances.tokens.findIndex(
+          (t: string) => t.toLowerCase() === pool.series.zero.toLowerCase()
+        );
+        invariant(zIndex !== -1, "Could not find token that matches zero in pool");
+        const targetBalance = ethersToBn(tokenBalances.balances[1 - zIndex], pool.series.decimals);
+        const zeroBalance = ethersToBn(tokenBalances.balances[zIndex], pool.series.decimals);
+        const targetPerZero = await chainApi.getZeroPrice(
+          spaceBuilder(pool.address),
+          pool.poolId,
+          pool.series.zero,
+          pool.series.target,
+          tokenBalances.balances[zIndex],
+          tokenBalances.balances[1 - zIndex]
+        );
+        const issuanceFee = new BigNumber(pool.series.issuanceFee);
+        return {
+          poolId: pool.poolId,
+          address: pool.address,
+          decimals: pool.decimals,
+          targetPerZero,
+          targetBalance,
+          zeroBalance,
+          series: { ...pool.series, maturity: dayjs.unix(pool.series.maturity), issuanceFee },
+        };
+      })
+  );
+  const [poolsWithData, prices] = await Promise.all([_pools, _prices]);
+  return poolsWithData.map((p) => ({
+    ...p,
+    tvl:
+      prices[p.series.targetName] &&
+      p.zeroBalance.times(p.targetPerZero).plus(p.targetBalance).times(prices[p.series.targetName].price),
+  }));
 }
 
 type AddLiquidityParams = {
-  pool: Pool;
+  series: SeriesInitialized;
   token: {
     idx: number;
     balance: BigNumber | undefined;
     amount: BigNumber;
     decimals: BigNumber | undefined;
   };
-  claimDecimals: BigNumber | undefined;
   lpShareDecimals: BigNumber | undefined;
   mode: number;
 };
@@ -101,15 +79,14 @@ type PreviewAddLiquidityResult = {
 };
 
 export async function previewAddLiquidity({
-  pool,
+  series,
   token,
   mode,
-  claimDecimals,
   lpShareDecimals,
 }: AddLiquidityParams): Promise<PreviewAddLiquidityResult> {
   const [peripheryContract, adapterContract] = await Promise.all([
     getContract("Periphery", true),
-    getContractByAddressAndAbi(pool.series.adapter, "BaseAdapter"),
+    getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
   ]);
 
   const addLiquidity =
@@ -120,22 +97,22 @@ export async function previewAddLiquidity({
   log.debug(
     "Calling `Periphery.addLiquidity*` with:",
     JSON.stringify({
-      adapter: pool.series.adapter,
-      maturity: pool.series.maturity.unix(),
+      adapter: series.adapter,
+      maturity: series.maturity.unix(),
       amount: bnToEthers(token.amount, token.decimals).toString(),
       mode: mode ? "sell claims" : "hodl claims",
     })
   );
 
   const [targetAmount, issuedClaimsAmount, lpShareAmount] = await addLiquidity(
-    pool.series.adapter,
-    pool.series.maturity.unix(),
+    series.adapter,
+    series.maturity.unix(),
     bnToEthers(token.amount, token.decimals),
     mode
   );
 
   const bnTargetAmount = token.balance?.minus(ethersToBn(targetAmount, token.decimals?.toNumber()));
-  const bnIssuedClaimsAmount = ethersToBn(issuedClaimsAmount, claimDecimals?.toNumber());
+  const bnIssuedClaimsAmount = ethersToBn(issuedClaimsAmount, series.decimals);
   const bnLPSharesAmount = ethersToBn(lpShareAmount, lpShareDecimals?.toNumber());
 
   const scale = await adapterContract.callStatic.scale();
@@ -161,12 +138,11 @@ export async function previewAddLiquidity({
 }
 
 type RemoveLiquidityParams = {
-  pool: Pool;
+  series: SeriesInitialized;
   lpShare: {
     amount: BigNumber;
     decimals: BigNumber | undefined;
   };
-  targetDecimals: BigNumber | undefined;
   underlyingDecimals: BigNumber | undefined;
   liquidityToTarget: boolean;
 };
@@ -177,9 +153,8 @@ type RemoveLiquidityResult = {
 };
 
 export async function previewRemoveLiquidity({
-  pool,
+  series,
   lpShare,
-  targetDecimals,
   underlyingDecimals,
   liquidityToTarget,
 }: RemoveLiquidityParams): Promise<RemoveLiquidityResult> {
@@ -191,8 +166,8 @@ export async function previewRemoveLiquidity({
   log.debug(
     "Calling `Periphery.removeLiquidity*` with:",
     JSON.stringify({
-      adapter: pool.series.adapter,
-      maturity: pool.series.maturity.unix(),
+      adapter: series.adapter,
+      maturity: series.maturity.unix(),
       amount: bnToEthers(lpShare.amount, lpShare.decimals).toString(),
       minAmountsOut: [0, 0],
       minAccepted: 0,
@@ -200,8 +175,8 @@ export async function previewRemoveLiquidity({
   );
 
   const targetOrUnderlyingFromSpace = await removeLiquidity(
-    pool.series.adapter,
-    pool.series.maturity.unix(),
+    series.adapter,
+    series.maturity.unix(),
     bnToEthers(lpShare.amount, lpShare.decimals).toString(),
     // Since we are using this to know the amount we're getting, this can be dummy values.
     // More info here:
@@ -210,10 +185,7 @@ export async function previewRemoveLiquidity({
     0
   );
 
-  const targetAmount = ethersToBn(
-    liquidityToTarget ? targetOrUnderlyingFromSpace : 0,
-    targetDecimals?.toNumber()
-  );
+  const targetAmount = ethersToBn(liquidityToTarget ? targetOrUnderlyingFromSpace : 0, series.decimals);
   const underlyingAmount = ethersToBn(
     liquidityToTarget ? 0 : targetOrUnderlyingFromSpace,
     underlyingDecimals?.toNumber()

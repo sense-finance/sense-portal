@@ -8,7 +8,7 @@ import { useBreakpointIndex } from "@theme-ui/match-media";
 import Skeleton from "react-loading-skeleton";
 import { Menu, MenuList, MenuButton, MenuItem } from "@reach/menu-button";
 
-import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
+import { getTickerMetadata } from "@/lib/utils";
 import { FixedRate } from "@/types/models";
 import Button from "@/components/Button";
 import Input from "@/components/Input";
@@ -174,7 +174,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
               </Heading>
               <Flex sx={{ alignItems: "center", mt: 4 }}>
                 <TokenIcon
-                  token={getTargetUnderlying(targetName) ?? targetName}
+                  token={rate.series.underlyingName}
                   protocol={getTickerMetadata(targetName)?.icon}
                   scale={4}
                   sx={{ mr: 3, mt: -1 }}

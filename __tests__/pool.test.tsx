@@ -22,7 +22,6 @@ jest.mock("@/lib/api", () => {
     ...originalChainApi,
     chainApi: {
       ...originalChainApi.chainApi,
-      getIssuanceFee: () => Promise.resolve(mockBN(0)),
       previewAddLiquidity: () =>
         Promise.resolve({
           targetAmount: mockBN(0),
@@ -81,7 +80,7 @@ describe("Pool Page", () => {
     const [, ...rows] = await screen.findAllByRole("row");
     expect(rows).not.toHaveLength(0);
 
-    const targetName = mockPools[0].target.name;
+    const targetName = mockPools[0].series.targetName;
     expect(within(rows[0]).getByText(new RegExp(targetName, "gi"))).toBeInTheDocument();
   });
 
@@ -90,7 +89,7 @@ describe("Pool Page", () => {
 
     // First row is the header.
     const [, firstRow] = await screen.findAllByRole("row");
-    const targetName = mockPools[0].target.name;
+    const targetName = mockPools[0].series.targetName;
     const nameRegExp = new RegExp(targetName, "gi");
 
     expect(within(firstRow).getByText(nameRegExp)).toBeInTheDocument();

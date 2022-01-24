@@ -6,12 +6,10 @@ import BigNumber from "bignumber.js";
 import round from "lodash/round";
 import dayjs from "dayjs";
 import { useRouter } from "next/router";
-import useSWR from "swr";
-import { StringifiableRecord, stringifyUrl } from "query-string";
 
 import { Rate, Timeseries } from "@/types/models";
-import { SupportedNetworks, SupportedResolutions } from "@/lib/constants";
-import { URLParam } from "@/types/utils";
+import { useTimeseries } from "@/lib/hooks";
+import { SupportedResolutions } from "@/lib/constants";
 import WithTooltip from "@/components/WithTooltip";
 
 const statColor = (stat?: number) => (!stat || stat === 0 ? "text" : stat > 0 ? "green" : "red");
@@ -19,16 +17,6 @@ const formatStat = (stat: number) => {
   const absStat = Math.abs(stat);
   return stat === 0 ? `0.00%` : stat > 0 ? `+${absStat}%` : `-${absStat}%`;
 };
-
-const useRates = (ticker: URLParam, query: StringifiableRecord) =>
-  useSWR<Timeseries>(
-    ticker
-      ? stringifyUrl({
-          url: `/api/v0.1/rates/${ticker}/series`,
-          query,
-        })
-      : null
-  );
 
 type StatProps = {
   title: ReactNode;
@@ -74,20 +62,17 @@ type ProtocolStatsSectionProps = {
   rate?: Rate;
 };
 
-const twoMonthsAgo = dayjs().subtract(2, "months").startOf("day").toISOString();
-const endOfToday = dayjs().add(1, "day").startOf("day").toISOString();
+const twoMonthsAgo = dayjs().subtract(2, "months").startOf("day");
+const endOfToday = dayjs().add(1, "day").startOf("day");
 
 export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps): JSX.Element | null {
-  const router = useRouter();
-  const ticker = router.query.ticker;
-  const network = router.query?.network ?? SupportedNetworks.ETH_MAINNET;
-
-  const { data: lastTwoMonthsDaily } = useRates(ticker, {
-    from: twoMonthsAgo,
-    to: endOfToday,
-    network,
-    resolution: SupportedResolutions.DAILY,
-  });
+  const ticker = rate?.ticker;
+  const { timeseries: lastTwoMonthsDaily } = useTimeseries(
+    ticker,
+    twoMonthsAgo,
+    endOfToday,
+    SupportedResolutions.DAILY
+  );
 
   const [avg1D, diff1D] = useTimeframeDiff(lastTwoMonthsDaily);
   const [avg7D, diff7D] = useTimeframeDiff(lastTwoMonthsDaily, 7);

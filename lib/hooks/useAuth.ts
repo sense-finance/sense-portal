@@ -1,12 +1,6 @@
 import useSWR from "swr";
 
-import { SWRResponse } from "@/types/utils";
-
-interface BetaUserAddressesResponse extends SWRResponse<{ isAuthenticated: boolean }> {
-  isBetaUser: boolean | undefined;
-}
-
-export default function useAuth(userAddress?: string): BetaUserAddressesResponse {
+export default function useAuth(userAddress?: string) {
   const response = useSWR<{ isAuthenticated: boolean }>(
     userAddress ? `auth/${userAddress}` : `auth`,
     async () => {
@@ -19,7 +13,6 @@ export default function useAuth(userAddress?: string): BetaUserAddressesResponse
 
   return {
     isBetaUser: response.data?.isAuthenticated,
-    isPending: !response.error && !response.data,
     ...response,
   };
 }

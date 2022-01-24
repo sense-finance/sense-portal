@@ -1,5 +1,6 @@
 import { NextApiRequest, NextApiResponse } from "next";
 import invariant from "tiny-invariant";
+import { dayjs } from "@/lib/dayjs";
 
 import { getKnex } from "@/lib/api/knex";
 import withApiHandler from "@/lib/api/withApiHandler";
@@ -8,12 +9,17 @@ export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) 
   const symbol = req.query.symbol as string;
 
   invariant(symbol, "Missing query param(s)");
+  const from = dayjs().subtract(1, "hour").toISOString();
 
   const knex = getKnex();
-
+  const priceSubquery = knex("prices")
+    .select("ticker", knex.raw("max(price) + min(price) / 2 as price"))
+    .groupBy("ticker")
+    .where("timestamp", ">", from);
   const row = await knex("rates")
-    .join("prices", "prices.ticker", "=", "rates.underlying")
-    .select("rates.*", "prices.price")
+    .with("avg_prices", priceSubquery)
+    .join("avg_prices", "avg_prices.ticker", "=", "rates.underlying")
+    .select("rates.*", "avg_prices.price")
     .where("rates.ticker", symbol)
     .orderBy("rates.timestamp", "desc")
     .first();

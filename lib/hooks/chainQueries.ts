@@ -1,22 +1,26 @@
 import useSWR from "swr";
-import { stringifyUrl } from "query-string";
 import BigNumber from "bignumber.js";
 
-import { chainApi } from "@/lib/api";
-import { Account, Position, Rate, SeriesInitialized, Pool, FixedRate } from "@/types/models";
-import { findAddress, getContractByAddressAndAbi } from "@/lib/contracts";
-import { SWRResponse } from "@/types/utils";
+import { dayjs } from "@/lib/dayjs";
+import { chainApi, backendApi } from "@/lib/api";
+import { SupportedResolutions } from "@/lib/constants";
+import {
+  Account,
+  Position,
+  Rate,
+  SeriesInitialized,
+  SeriesWithPool,
+  FixedRate,
+  Timeseries,
+} from "@/types/models";
+import { findAddress } from "@/lib/contracts";
 import { TEN_SECONDS_MS, ONE_DAY_MS, TICKER_REFRESH_RATE_MS, FIVE_SECONDS_MS } from "@/lib/constants";
 import globalLog from "@/lib/logger";
 import { getNetwork } from "@/lib/network";
 
 const log = globalLog.getLogger("chainQueries.ts");
 
-interface WalletBalanceResponse extends SWRResponse<{ [token: string]: BigNumber }> {
-  balances: { [token: string]: BigNumber } | undefined;
-}
-
-export function useWalletBalances(tokens: string[], user?: string): WalletBalanceResponse {
+export function useWalletBalances(tokens: string[], user?: string) {
   const response = useSWR(
     user ? `${user}/balance/${tokens.join(",")}` : null,
     () => chainApi.getWalletBalance(tokens, user),
@@ -27,19 +31,13 @@ export function useWalletBalances(tokens: string[], user?: string): WalletBalanc
 
   return {
     balances: response.data,
-    isPending: !response.error && !response.data,
     ...response,
   };
 }
 
 type BalanceTuple = [BigNumber, BigNumber];
 
-interface BalanceResponse extends SWRResponse<BalanceTuple> {
-  balance?: BigNumber;
-  decimals?: BigNumber;
-}
-
-export function useBalanceByName(tokenName?: string, user?: Account): BalanceResponse {
+export function useBalanceByName(tokenName?: string, user?: Account) {
   const response = useSWR<BalanceTuple>(
     user && tokenName ? `${user}/balance/${tokenName}` : null,
     async () => {
@@ -57,12 +55,11 @@ export function useBalanceByName(tokenName?: string, user?: Account): BalanceRes
   return {
     balance,
     decimals,
-    isPending: !response.error && !response.data,
     ...response,
   };
 }
 
-export function useBalance(tokenAddress: string, user?: Account): BalanceResponse {
+export function useBalance(tokenAddress: string, user?: Account) {
   const response = useSWR<BalanceTuple>(
     user && tokenAddress ? `${user}/balance/${tokenAddress}` : null,
     async () => chainApi.getBalance(tokenAddress, user?.address)
@@ -75,33 +72,22 @@ export function useBalance(tokenAddress: string, user?: Account): BalanceRespons
   return {
     balance,
     decimals,
-    isPending: !response.error && !response.data,
     ...response,
   };
 }
 
-interface TotalSupplyResponse extends SWRResponse<BigNumber> {
-  totalSupply?: BigNumber;
-}
-
-export function useTotalSupply(tokenAddress: string): TotalSupplyResponse {
+export function useTotalSupply(tokenAddress: string) {
   const response = useSWR<BigNumber>(tokenAddress, async () => chainApi.getTotalSupply(tokenAddress));
 
   if (response.error) log.error(response.error);
 
   return {
     totalSupply: response.data,
-    isPending: !response.error && !response.data,
     ...response,
   };
 }
 
-interface AllowanceResponse extends SWRResponse<[BigNumber, BigNumber]> {
-  allowance?: BigNumber;
-  decimals?: BigNumber;
-}
-
-export function useAllowance(tokenAddress: string, user?: Account): AllowanceResponse {
+export function useAllowance(tokenAddress: string, user?: Account) {
   const response = useSWR<[BigNumber, BigNumber]>(
     user ? `${tokenAddress}/allowance/${user?.address}` : null,
     async () => chainApi.getAllowance(user?.address || "", tokenAddress),
@@ -115,12 +101,11 @@ export function useAllowance(tokenAddress: string, user?: Account): AllowanceRes
   return {
     allowance,
     decimals,
-    isPending: !response.error && !response.data,
     ...response,
   };
 }
 
-export function useAllowanceByName(tokenName: string, user?: Account): AllowanceResponse {
+export function useAllowanceByName(tokenName: string, user?: Account) {
   const response = useSWR<[BigNumber, BigNumber]>(
     user ? `${tokenName}/allowance/${user?.address}` : null,
     async () => {
@@ -136,7 +121,6 @@ export function useAllowanceByName(tokenName: string, user?: Account): Allowance
   return {
     allowance,
     decimals,
-    isPending: !response.error && !response.data,
     ...response,
   };
 }
@@ -147,15 +131,11 @@ export enum SwapDirection {
 }
 
 type SpotPriceParams = {
-  series: SeriesInitialized | undefined;
+  series: SeriesWithPool | undefined;
   direction: SwapDirection;
 };
 
-interface SpotPriceResponse extends SWRResponse<BigNumber> {
-  price?: BigNumber;
-}
-
-export function useZeroPrice({ series, direction }: SpotPriceParams): SpotPriceResponse {
+export function useZeroPrice({ series, direction }: SpotPriceParams) {
   const response = useSWR<BigNumber>(
     series ? `/price/zero/series/${series.adapter}/${series.maturity.unix()}/${direction}` : null,
     () => {
@@ -171,12 +151,11 @@ export function useZeroPrice({ series, direction }: SpotPriceParams): SpotPriceR
 
   return {
     price,
-    isPending: !response.error && !response.data,
     ...response,
   };
 }
 
-export function useClaimPrice({ series, direction }: SpotPriceParams): SpotPriceResponse {
+export function useClaimPrice({ series, direction }: SpotPriceParams) {
   const response = useSWR<BigNumber>(
     series ? `/price/claim/series/${series.adapter}/${series.maturity.unix()}/${direction}` : null,
     () => {
@@ -191,19 +170,13 @@ export function useClaimPrice({ series, direction }: SpotPriceParams): SpotPrice
 
   return {
     price: response.data,
-    isPending: !response.error && !response.data,
     ...response,
   };
 }
 
-interface SeriesResponse extends SWRResponse<SeriesInitialized[]> {
-  series?: SeriesInitialized[];
-}
-
-export function useSeries(opts: { onlyActive: boolean; target?: string }): SeriesResponse {
-  const activeKey = opts.onlyActive ? `/active` : "/all";
-  const key = opts.target ? `${opts.target}/series${activeKey}` : `series${activeKey}`;
-  const response = useSWR<SeriesInitialized[]>(key, () => chainApi.getSeries(opts), {
+export function useActiveSeries(targetName?: string) {
+  const key = targetName ? `${targetName}/series` : `series`;
+  const response = useSWR<SeriesWithPool[]>(key, () => chainApi.getActiveSeries(targetName), {
     refreshInterval: ONE_DAY_MS,
   });
 
@@ -211,103 +184,69 @@ export function useSeries(opts: { onlyActive: boolean; target?: string }): Serie
 
   return {
     series: response.data,
-    isPending: !response.error && !response.data,
     ...response,
   };
 }
 
-interface RateRequestResponse extends SWRResponse<Rate> {
-  rate?: Rate;
-}
-
-export function useRate(target: string | undefined): RateRequestResponse {
-  const response = useSWR<Rate>(
-    target
-      ? stringifyUrl({
-          url: `/api/v0.1/rates/${target}/latest`,
-        })
-      : null,
-    { refreshInterval: TICKER_REFRESH_RATE_MS }
-  );
+export function useRate(target: string) {
+  const response = useSWR<Rate>(`/api/v0.1/rates/${target}/latest`, () => backendApi.getLatestRate(target), {
+    refreshInterval: TICKER_REFRESH_RATE_MS,
+  });
 
   if (response.error) log.error(response.error);
 
   return {
     rate: response.data,
-    isPending: !response.error && !response.data,
     ...response,
   };
 }
 
-interface PositionsResponse extends SWRResponse<Position[]> {
-  positions?: Position[];
+export function useTimeseries(
+  ticker: string | undefined,
+  from: dayjs.Dayjs,
+  to: dayjs.Dayjs,
+  resolution: SupportedResolutions
+) {
+  const response = useSWR<Timeseries | undefined>(
+    ticker ? `/timeseries/${ticker}/${from.toISOString()}/${to.toISOString()}` : null,
+    () => {
+      if (!ticker) return;
+      return backendApi.getTimeseries(ticker, from, to, resolution);
+    }
+  );
+
+  return {
+    timeseries: response.data,
+    ...response,
+  };
 }
 
-export function usePositions(account?: Account, target?: string): PositionsResponse {
-  const key = account ? (target ? `${account.address}/positions/${target}` : `positions`) : null;
-  const { series } = useSeries({ onlyActive: false, target });
+export function usePositions(account?: Account, targetName?: string) {
+  const key = account ? `${account.address}/positions/${targetName}` : null;
 
-  const response = useSWR<Position[]>(series && series.length > 0 ? key : null, async () => {
-    if (!account || !series) return [];
-    const pos: Position[][] = await Promise.all(
-      series.map((series) => chainApi.getPositions(account, series))
-    );
-    return pos.flat();
+  const response = useSWR<Position[]>(key, async () => {
+    if (!account) return [];
+    return chainApi.getAllPositions(account, targetName);
   });
 
   if (response.error) log.error(response.error);
 
   return {
     positions: response.data,
-    isPending: !response.error && !response.data,
     ...response,
   };
 }
 
-interface PoolResponse extends SWRResponse<Pool> {
-  pool?: Pool;
-}
-
-export function usePool(series: SeriesInitialized): PoolResponse {
-  const response = useSWR<Pool>(`/${series.adapter}/${series.maturity.unix()}/pool`, () =>
-    chainApi.getPool(series)
-  );
-
-  return {
-    pool: response.data,
-    isPending: !response.error && !response.data,
-    ...response,
-  };
-}
-
-interface PoolsResponse extends SWRResponse<Pool[]> {
-  pools?: Pool[];
-}
-
-export function usePools(): PoolsResponse {
-  const { series } = useSeries({ onlyActive: true });
-  const response = useSWR<Pool[]>(
-    series ? `pools` : null,
-    async () => {
-      if (!series) return [];
-      return chainApi.getPools(series);
-    },
-    { refreshInterval: ONE_DAY_MS }
-  );
+export function usePools() {
+  const response = useSWR(`pools`, chainApi.getPools, { refreshInterval: ONE_DAY_MS });
 
   return {
     pools: response.data,
-    isPending: !response.error && !response.data,
     ...response,
   };
 }
 
-interface IsSeriesSettledResponse extends SWRResponse<BigNumber> {
-  isSettled?: boolean;
-  scaleAtMaturity?: BigNumber;
-}
-
-export function useIsSeriesSettled(series: SeriesInitialized): IsSeriesSettledResponse {
+export function useIsSeriesSettled(series: SeriesInitialized) {
   const response = useSWR<BigNumber>(
     series ? `/series/${series.adapter}/${series.maturity}/settledSeries` : null,
     async () => {
@@ -319,16 +258,11 @@ export function useIsSeriesSettled(series: SeriesInitialized): IsSeriesSettledRe
   return {
     isSettled: response.data && !response.data.isZero(),
     scaleAtMaturity: response.data,
-    isPending: !response.error && !response.data,
     ...response,
   };
 }
 
-interface ScaleResponse extends SWRResponse<BigNumber> {
-  scale?: BigNumber;
-}
-
-export function useScale(series: SeriesInitialized): ScaleResponse {
+export function useScale(series: SeriesInitialized) {
   const response = useSWR<BigNumber>(
     series ? `/series/${series.adapter}/${series.maturity}/scale` : null,
     () => {
@@ -339,33 +273,26 @@ export function useScale(series: SeriesInitialized): ScaleResponse {
 
   return {
     scale: response.data,
-    isPending: !response.error && !response.data,
     ...response,
   };
 }
 
-interface FixedRatesResponse extends SWRResponse<FixedRate[]> {
-  rates?: FixedRate[];
-}
-
-export function useFixedRates(targetName?: string): FixedRatesResponse {
-  const { series } = useSeries({ onlyActive: true, target: targetName });
+export function useFixedRates(targetName?: string) {
+  const { series } = useActiveSeries(targetName);
 
   const shouldFetchRates = series !== undefined;
   const response = useSWR<FixedRate[]>(
     shouldFetchRates ? `fixed-rates${targetName ? `/${targetName}` : ""}` : null,
     () =>
       Promise.all(
-        (series as SeriesInitialized[]).map(async (series) => {
-          const [targetPerZero, scale, target] = await Promise.all([
+        (series as SeriesWithPool[]).map(async (series) => {
+          const [targetPerZero, scale] = await Promise.all([
             chainApi.getTargetPerZero(series),
             chainApi.getScale(series),
-            getContractByAddressAndAbi(series.target, "Token"),
           ]);
-          const name = targetName || (await target.name());
           return {
             series,
-            targetName: name,
+            targetName: series.targetName,
             impliedRate: chainApi.getImpreciseImpliedRate(
               targetPerZero.times(scale),
               new BigNumber(1),
@@ -378,7 +305,6 @@ export function useFixedRates(targetName?: string): FixedRatesResponse {
 
   return {
     rates: response.data,
-    isPending: !response.error && !response.data,
     ...response,
   };
 }

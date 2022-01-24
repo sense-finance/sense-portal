@@ -71,7 +71,7 @@ export function ZeroPositionAction({ zero, hideBuy, ...props }: ZeroPositionActi
   const [dialogAction, setDialogAction] = useState<"sell" | "redeem" | undefined>(undefined);
 
   const now = dayjs();
-  const isMatured = now.unix() >= zero.maturity.unix();
+  const isMatured = now.unix() >= zero.series.maturity.unix();
 
   const { isSettled: isSeriesSettled } = useIsSeriesSettled(zero.series);
   const isRedeemable = isMatured && isSeriesSettled;
@@ -92,7 +92,11 @@ export function ZeroPositionAction({ zero, hideBuy, ...props }: ZeroPositionActi
     >
       <ManageDropdown>
         {!isMatured && !hideBuy && (
-          <Link href={`/${getNetwork()}/rates/${zero.target}?action=short&maturity=${zero.maturity.unix()}`}>
+          <Link
+            href={`/${getNetwork()}/rates/${
+              zero.series.targetName
+            }?action=short&maturity=${zero.series.maturity.unix()}`}
+          >
             <MenuItem onSelect={doNothing} sx={menuItemStyles}>
               Buy
             </MenuItem>
@@ -105,7 +109,7 @@ export function ZeroPositionAction({ zero, hideBuy, ...props }: ZeroPositionActi
         {!isRedeemable ? (
           <Tooltip
             side="right"
-            content={`Once the series is settled, you'll be able to use your ${zero.target} Zeros to redeem ${zero.target}. Please check again in a few hours.`}
+            content={`Once the series is settled, you'll be able to use your ${zero.series.targetName} Zeros to redeem ${zero.series.targetName}. Please check again in a few hours.`}
             sx={{
               width: 7,
               lineHeight: "default",
@@ -151,7 +155,7 @@ interface ClaimPositionActionProps {
 export function ClaimPositionAction({ claim, hideBuy, ...props }: ClaimPositionActionProps): JSX.Element {
   const [dialogAction, setDialogAction] = useState<"sell" | "collect" | undefined>(undefined);
   const now = dayjs();
-  const isMatured = now.unix() >= claim.maturity.unix();
+  const isMatured = now.unix() >= claim.series.maturity.unix();
 
   const { isSettled: isSeriesSettled } = useIsSeriesSettled(claim.series);
   const isWaitingForSettlement = isMatured && !isSeriesSettled;
@@ -170,7 +174,11 @@ export function ClaimPositionAction({ claim, hideBuy, ...props }: ClaimPositionA
     >
       <ManageDropdown>
         {!isMatured && !hideBuy && (
-          <Link href={`/${getNetwork()}/rates/${claim.target}?action=long&maturity=${claim.maturity.unix()}`}>
+          <Link
+            href={`/${getNetwork()}/rates/${
+              claim.series.targetName
+            }?action=long&maturity=${claim.series.maturity.unix()}`}
+          >
             {/* eslint-disable-next-line @typescript-eslint/no-empty-function */}
             <MenuItem onSelect={() => {}} sx={menuItemStyles}>
               Buy
@@ -248,8 +256,13 @@ export function LPPositionAction({ lpshare, ...props }: LPPositionActionProps): 
       >
         Manage
       </Button>
-      {isDialogOpen && lpshare.pool && (
-        <PoolDialog isOpen={isDialogOpen} onDismiss={toggleIsDialogOpen} pool={lpshare.pool} />
+      {isDialogOpen && lpshare.series.pool && (
+        <PoolDialog
+          isOpen={isDialogOpen}
+          onDismiss={toggleIsDialogOpen}
+          pool={lpshare.series.pool}
+          series={lpshare.series}
+        />
       )}
     </Flex>
   );
