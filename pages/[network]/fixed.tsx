@@ -43,6 +43,7 @@ const _columns = [
     Header: "Zeros",
     id: "target",
     accessor: "targetName",
+    disableSortBy: true,
     Cell: ({ value }) => (
       <Flex sx={{ alignItems: "center" }}>
         {value ? (
@@ -84,16 +85,16 @@ const _columns = [
     Header: "Yield Source",
     accessor: "targetName",
     id: "source",
+    disableSortBy: true,
     Cell: ({ value }) =>
       value ? <Text>{getTickerMetadata(value)?.yieldSource}</Text> : <Skeleton width={120} height={23} />,
-    sortType: sortMaturity,
   },
   {
     Header: "Maturity",
     accessor: "series.maturity",
+    sortType: sortMaturity,
     Cell: ({ value }) =>
       value ? <Text>{value.format("MMM Do, YYYY")}</Text> : <Skeleton width={120} height={23} />,
-    sortType: sortMaturity,
   },
   {
     Header: "Fixed APY",
