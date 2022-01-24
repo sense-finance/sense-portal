@@ -4,7 +4,7 @@ import BigNumber from "bignumber.js";
 import { POSITIONS_QUERY, SERIES_QUERY, SERIES_TARGET_QUERY, POOL_QUERY } from "./queries";
 import { Positions, Series, Pool } from "./types";
 
-const API_ENDPOINT = "https://api.thegraph.com/subgraphs/name/abylaw/fake-sense";
+const API_ENDPOINT = "https://api.thegraph.com/subgraphs/name/sense-finance/sense-v1";
 
 export * from "./types";
 
