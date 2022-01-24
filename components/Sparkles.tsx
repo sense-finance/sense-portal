@@ -30,8 +30,8 @@ function generateSparkle(color: string = DEFAULT_COLOR): Sparkle {
     color,
     size: random(10, 20),
     positionStyles: {
-      top: `${random(-50, 60)}%`,
-      left: `${random(-50, 60)}%`,
+      top: `${random(-50, 70)}%`,
+      left: `${random(-50, 70)}%`,
       zIndex: 2,
     },
   };
