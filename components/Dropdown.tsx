@@ -41,7 +41,7 @@ function DropdownOption({ children, ...props }: PropsWithChildren<DropdownOption
         color: "headerGray",
         fontWeight: "body",
         outline: "none",
-        "&[data-current-nav]": { backgroundColor: "border", color: "text" },
+        "&[data-current-nav]": { backgroundColor: "muted", color: "text" },
         "&[data-current-selected]": { color: "primary", fontWeight: "body" },
       }}
       {...props}

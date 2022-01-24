@@ -252,11 +252,13 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
       {
         Header: "Last 30 Days",
         accessor: "rawDaily",
+        disableSortBy: true,
         Cell: HistoricalGraphCell,
       },
       {
         Header: "Extra Yield",
         accessor: "extraYield",
+        disableSortBy: true,
         Cell: ({ row }) =>
           supportedTargets && supportedTargets.has(row.values.symbol) ? (
             <ExtraYieldCell symbol={row.values.symbol} />
@@ -354,10 +356,15 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
             position: "relative",
           }}
         >
-          <Box sx={{ width: "100%", textAlign: "center", mt: 5, mb: [3, 5] }}>
+          <Box sx={{ width: "100%", mt: 5, mb: [3, 5] }}>
             <Heading
               as="h1"
-              sx={{ fontSize: ["2.8rem", "4.0rem", "4.8rem"], zIndex: 1, position: "relative" }}
+              sx={{
+                fontSize: ["2.8rem", "4.0rem", "4.8rem"],
+                zIndex: 1,
+                position: "relative",
+                fontWeight: "body",
+              }}
             >
               Explore DeFi Yields
             </Heading>
@@ -380,7 +387,6 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
             sx={{
               flexDirection: ["column", "row"],
               alignItems: "center",
-              justifyContent: "center",
               width: "auto",
               mb: 3,
               mx: [4, 0],
@@ -479,37 +485,39 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
               </Flex>
             )}
           </Flex>
-          <table {...table.getTableProps()} sx={{ width: "100%", borderSpacing: 0 }}>
-            <thead sx={{ borderBottom: "0.1rem solid #E6E8EC" }}>
+          <table
+            {...table.getTableProps()}
+            sx={{ width: "100%", borderSpacing: 0, borderCollapse: "separate" }}
+          >
+            <thead>
               {table.headerGroups.map((headerGroup: any, i: number) => (
                 <tr {...headerGroup.getHeaderGroupProps()} key={i}>
                   {headerGroup.headers.map((column: any, j: number) => (
                     <th
-                      {...column.getHeaderProps(
-                        column.id !== "rawDaily" && column.id !== "extraYield"
-                          ? column.getSortByToggleProps()
-                          : undefined
-                      )}
+                      {...column.getHeaderProps(column.getSortByToggleProps())}
                       sx={{
-                        p: 3,
-                        px: [1, 2, 4],
-                        pr: j === 0 ? [4, 4] : null,
+                        py: 2,
                         textAlign: j === 6 ? "center" : "left",
-                        cursor: "default !important",
                       }}
                       key={`${i}${j}`}
                     >
                       <Text
-                        sx={{ color: "headerGray", fontWeight: "body", fontSize: [1, 2], cursor: "pointer" }}
+                        sx={{
+                          color: "#838991",
+                          letterSpacing: "0.075rem",
+                          textTransform: "uppercase",
+                          fontWeight: "body",
+                          fontSize: 1,
+                          cursor: column.disableSortBy ? "default" : "pointer",
+                        }}
                       >
                         {column.render("Header")}
                         {column.isSorted ? (
                           <span sx={{ alignItems: "center", ml: 2 }}>
-                            {column.isSortedDesc ? (
-                              <Icon name="chevronDown" size={"1.2rem"} />
-                            ) : (
-                              <Icon name="chevronUp" size={"1.2rem"} />
-                            )}
+                            <Icon
+                              name={column.isSortedDesc ? "chevronDown" : "chevronLeft"}
+                              size={"1.2rem"}
+                            />
                           </span>
                         ) : null}
                       </Text>
@@ -543,17 +551,23 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                         },
                       }}
                     >
-                      {row.cells.map((cell: any, i: number) => (
+                      {row.cells.map((cell: any, cidx: number) => (
                         <td
                           {...cell.getCellProps()}
+                          key={cidx}
                           sx={{
-                            p: 3,
-                            px: [1, 2, 4],
-                            width: i === row.cells.length - 2 ? "1%" : null, // don't stretch the second last cell (the graph) of each row
+                            py: [3, 3, 3, 4],
+                            px: cidx === 0 ? [3, 3, 3, 4] : 0,
+                            overflow: "hidden",
+                            width:
+                              cidx === row.cells.length - 2
+                                ? "1%"
+                                : cidx === row.cells.length - 1
+                                ? "10rem"
+                                : null, // don't stretch the second last cell (the graph) of each row
                             transition: "opacity 0.2s ease",
                             opacity: cell.column.id === "extraYield" && !supportedTargets ? 0 : 1,
                           }}
-                          key={i}
                         >
                           {cell.render("Cell")}
                         </td>

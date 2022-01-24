@@ -34,7 +34,7 @@ import { getNetwork } from "@/lib/network";
 import useAccountsStore from "@/stores/accounts";
 import { FixedRate } from "@/types/models";
 import * as Dropdown from "@/components/Dropdown";
-import WithTooltip from "../../components/WithTooltip";
+import WithTooltip from "@/components/WithTooltip";
 
 const PAGE_SIZE = 10;
 
@@ -43,7 +43,6 @@ const _columns = [
     Header: "Zeros",
     id: "target",
     accessor: "targetName",
-    disableSortBy: true,
     Cell: ({ value }) => (
       <Flex sx={{ alignItems: "center" }}>
         {value ? (
@@ -495,11 +494,10 @@ export default function Fixed(): JSX.Element {
                         {column.render("Header")}
                         {column.isSorted ? (
                           <span sx={{ alignItems: "center", ml: 2 }}>
-                            {column.isSortedDesc ? (
-                              <Icon name="chevronDown" size={"1.2rem"} />
-                            ) : (
-                              <Icon name="chevronUp" size={"1.2rem"} />
-                            )}
+                            <Icon
+                              name={column.isSortedDesc ? "chevronDown" : "chevronLeft"}
+                              size={"1.2rem"}
+                            />
                           </span>
                         ) : null}
                       </Text>
@@ -520,15 +518,18 @@ export default function Fixed(): JSX.Element {
                     {...row.getRowProps()}
                     key={key}
                     sx={{
-                      transition: "box-shadow 0.1s ease-in-out",
+                      transition: "background 0.15s ease",
                       "&:hover": {
-                        backgroundColor: "transparent",
-                        // We have to leave this set, because even though `tr` elements
-                        // don't support border-radius, if we set a box-shadow to the
-                        // `tr` element, then the shadow does take the border-radius
-                        // into account.
-                        borderRadius: "roundish",
-                        boxShadow: "tableRow",
+                        bg: "muted",
+                        cursor: "pointer",
+                      },
+                      "td:first-of-type": {
+                        borderTopLeftRadius: "medium",
+                        borderBottomLeftRadius: "medium",
+                      },
+                      "td:last-of-type": {
+                        borderTopRightRadius: "medium",
+                        borderBottomRightRadius: "medium",
                       },
                     }}
                   >
@@ -538,10 +539,6 @@ export default function Fixed(): JSX.Element {
                         sx={{
                           py: [3, 3, 3, 4],
                           px: cidx === 0 ? [3, 3, 3, 4] : 0,
-                          borderTopLeftRadius: cidx === 0 ? "roundish" : 0,
-                          borderBottomLeftRadius: cidx === 0 ? "roundish" : 0,
-                          borderTopRightRadius: cidx === row.cells.length - 1 ? "roundish" : 0,
-                          borderBottomRightRadius: cidx === row.cells.length - 1 ? "roundish" : 0,
                           overflow: "hidden",
                         }}
                         key={`${key}-${cidx}`}
