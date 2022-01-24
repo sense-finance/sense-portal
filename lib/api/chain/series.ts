@@ -25,8 +25,3 @@ export async function getSeriesMScale(series: SeriesInitialized): Promise<BigNum
   const seriesFromMapping = await divider.series(series.adapter, series.maturity.unix());
   return ethersToBn(seriesFromMapping.mscale, SENSE_FIXED_PRECISION);
 }
-
-export async function getSenseSupportedTargets(): Promise<Set<string>> {
-  const series = await getActiveSeries();
-  return new Set(series.map((s) => s.targetName));
-}

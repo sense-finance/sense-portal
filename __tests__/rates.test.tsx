@@ -2,7 +2,8 @@ import userEvent from "@testing-library/user-event";
 
 import { render, screen, within, waitFor } from "@/test/test-utils";
 import Rates from "@/pages/[network]/rates";
-import { mockOverview, mockSenseSupported } from "@/test/__fixtures__/rates";
+import { mockOverview } from "@/test/__fixtures__/rates";
+import { mockSeries } from "@/test/__fixtures__/series";
 
 jest.mock("next/router", () => ({
   useRouter() {
@@ -22,7 +23,7 @@ jest.mock("@/lib/api", () => {
     ...originalChainApi,
     chainApi: {
       ...originalChainApi.chainApi,
-      getSenseSupportedTargets: () => Promise.resolve(new Set(mockSenseSupported)),
+      getActiveSeries: () => Promise.resolve(mockSeries),
     },
   };
 });

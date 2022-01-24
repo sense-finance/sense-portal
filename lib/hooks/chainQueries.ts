@@ -1,4 +1,5 @@
 import useSWR from "swr";
+import { useMemo } from "react";
 import BigNumber from "bignumber.js";
 
 import { dayjs } from "@/lib/dayjs";
@@ -184,6 +185,19 @@ export function useActiveSeries(targetName?: string) {
 
   return {
     series: response.data,
+    ...response,
+  };
+}
+
+export function useSenseSupported() {
+  const response = useActiveSeries();
+  const supportedTargets = useMemo(
+    () => response.series && new Set(response.series.map((s) => s.targetName)),
+    [response.series]
+  );
+
+  return {
+    supportedTargets,
     ...response,
   };
 }

@@ -18,7 +18,6 @@ import Skeleton from "react-loading-skeleton";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import Image from "next/image";
 import { Stack } from "raam";
-import useSWR from "swr";
 import BigNumber from "bignumber.js";
 
 import cache from "@/lib/api/cache";
@@ -27,13 +26,12 @@ import PrimaryLayout from "@/components/Layouts/Primary";
 import { getNetwork } from "@/lib/network";
 import Icon from "@/components/Icon";
 import { getSymbolOverview } from "@/lib/api/db";
-import { chainApi } from "@/lib/api";
 import { getTickerMetadata, doNothing } from "@/lib/utils";
 import useUiStore from "@/stores/ui";
 import Tooltip from "@/components/Tooltip";
 import KeyboardKey from "@/components/KeyboardKey";
 import { SupportedNetworks } from "@/lib/constants";
-import { useWalletBalances } from "@/lib/hooks";
+import { useWalletBalances, useSenseSupported } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import GMTelescope from "@/components/rates/GMTelescope";
 
@@ -198,7 +196,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
   ]);
 
   const bpi = useBreakpointIndex();
-  const { data: supportedTargets } = useSWR("sense-supported", chainApi.getSenseSupportedTargets);
+  const { supportedTargets } = useSenseSupported();
   const account = useAccountsStore((state) => state.currentAccount);
 
   const tokens = useMemo(() => Object.keys(overview), [overview]);
@@ -217,7 +215,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
     return Object.entries(overview)
       .map((entry) => getRow(entry, supportedTargets, balances))
       .filter(filter);
-  }, [overview, balances, ratesTableFilters]);
+  }, [overview, balances, ratesTableFilters, supportedTargets]);
 
   const columns = useMemo(() => {
     const bigScreen = bpi >= 3;
