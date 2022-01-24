@@ -3,14 +3,14 @@ import invariant from "tiny-invariant";
 
 import { dayjs } from "@/lib/dayjs";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
-import { PoolWithSeries, SeriesInitialized } from "@/types/models";
+import { Pool, SeriesInitialized } from "@/types/models";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { graphApi, backendApi } from "@/lib/api";
 import globalLog from "@/lib/logger";
 
 const log = globalLog.getLogger("pool.ts");
 
-export async function getPools(): Promise<PoolWithSeries[]> {
+export async function getPools(): Promise<(Pool & { series: SeriesInitialized; tvl?: BigNumber })[]> {
   const now = dayjs().unix();
   const [pools, vault] = await Promise.all([graphApi.getPools(), getContract("Vault")]);
   const _prices = backendApi.getLatestRates(pools.map((p) => p.series.targetName));
@@ -30,8 +30,9 @@ export async function getPools(): Promise<PoolWithSeries[]> {
         const zeroBalance = ethersToBn(tokenBalances.balances[zIndex], pool.series.decimals);
         const issuanceFee = new BigNumber(pool.series.issuanceFee);
         return {
-          id: pool.poolId,
+          poolId: pool.poolId,
           address: pool.address,
+          decimals: pool.decimals,
           targetBalance,
           zeroBalance,
           series: { ...pool.series, maturity: dayjs.unix(pool.series.maturity), issuanceFee },

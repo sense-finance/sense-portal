@@ -1,5 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useState } from "react";
+import BigNumber from "bignumber.js";
 import { Close, Flex, Heading, Text } from "theme-ui";
 import { Tabs, TabList, Tab as ReachTab, TabPanels, TabPanel } from "@reach/tabs";
 import { DialogOverlay, DialogContent } from "@reach/dialog";
@@ -7,7 +8,7 @@ import { useBreakpointIndex } from "@theme-ui/match-media";
 
 import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 import ExternalLink from "@/components/ExternalLink";
-import { PoolWithSeries } from "@/types/models";
+import { Pool, SeriesInitialized } from "@/types/models";
 import { getEtherscanLink } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
 import EnterPanel from "@/components/pool/EnterPanel";
@@ -15,7 +16,8 @@ import ExitPanel from "@/components/pool/ExitPanel";
 import { SpaceName } from "@/components/pool/Shared";
 
 interface PoolDialogProps {
-  pool: PoolWithSeries;
+  pool: Pool & { tvl?: BigNumber };
+  series: SeriesInitialized;
   isOpen: boolean;
   onDismiss: () => void;
 }
@@ -48,6 +50,7 @@ function Tab({ active, children, ...props }): JSX.Element {
 
 export default function PoolDialog({
   pool,
+  series,
   isOpen,
   onDismiss,
 }: React.PropsWithChildren<PoolDialogProps>): JSX.Element | null {
@@ -71,7 +74,7 @@ export default function PoolDialog({
       >
         <div>
           <Flex sx={{ alignItems: "center" }}>
-            <SpaceName target={pool.series.targetName} />
+            <SpaceName target={series.targetName} />
 
             <ExternalLink
               href={getEtherscanLink(getNetwork(), pool.address, "address")}
@@ -80,13 +83,13 @@ export default function PoolDialog({
               Pool
             </ExternalLink>
             <ExternalLink
-              href={getEtherscanLink(getNetwork(), pool.series.target, "address")}
+              href={getEtherscanLink(getNetwork(), series.target, "address")}
               sx={{ color: "primary" }}
             >
               Target Token
             </ExternalLink>
             <ExternalLink
-              href={getEtherscanLink(getNetwork(), pool.series.zero, "address")}
+              href={getEtherscanLink(getNetwork(), series.zero, "address")}
               sx={{ color: "primary" }}
             >
               Zero Token
@@ -117,8 +120,8 @@ export default function PoolDialog({
             </TabList>
 
             <TabPanels>
-              <EnterPanel pool={pool} onDismiss={onDismiss} />
-              <ExitPanel pool={pool} onDismiss={onDismiss} />
+              <EnterPanel pool={pool} series={series} onDismiss={onDismiss} />
+              <ExitPanel pool={pool} series={series} onDismiss={onDismiss} />
               <TabPanel>
                 <Flex sx={{ height: 8, justifyContent: "center", alignItems: "center" }}>
                   <div sx={{ maxWidth: 7 }}>

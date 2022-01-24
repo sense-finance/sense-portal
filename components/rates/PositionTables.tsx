@@ -485,7 +485,7 @@ export default function PositionTables({ positions, kind }: PositionTablesProps)
                     p: 3,
                     px: [1, 2, 4],
                   }}
-                  key={`${row.original.id}-${i}`}
+                  key={`${row.original.poolId}-${i}`}
                 >
                   {cell.render("Cell")}
                 </td>

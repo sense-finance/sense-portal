@@ -385,12 +385,5 @@ function toLPShare(
     profitAndLoss,
     position,
     balance,
-    pool: {
-      id: _series.pool.poolId,
-      address: _series.pool.address,
-      targetBalance: poolTargetBalance,
-      zeroBalance: poolZeroBalance,
-      series,
-    },
   };
 }

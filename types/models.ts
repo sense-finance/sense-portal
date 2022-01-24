@@ -40,17 +40,15 @@ export type SeriesInitialized = {
   issuanceFee: BigNumber;
 };
 
-export type SeriesWithPool = SeriesInitialized & {
-  pool: {
-    address: string;
-    poolId: string;
-    decimals: number;
-  };
-};
-
-export interface WithSeries {
-  series: SeriesInitialized;
+export interface Pool {
+  poolId: string;
+  address: string;
+  decimals: number;
 }
+
+export type SeriesWithPool = SeriesInitialized & {
+  pool: Pool;
+};
 
 export type Timeseries = [string, number, number | null][]; // [ISO date string, rate, market cap][]
 
@@ -91,18 +89,7 @@ export interface LPShare extends FixedTermToken {
   // Relative contribution to Space liquidity
   share: BigNumber;
   profitAndLoss: BigNumber | undefined;
-  pool: Pool & WithSeries;
 }
 
 export type Position = Zero | Claim | LPShare;
 export type Kind = Position["kind"];
-
-export interface Pool {
-  id: string;
-  address: string;
-  targetBalance: BigNumber;
-  zeroBalance: BigNumber;
-  tvl?: BigNumber;
-}
-
-export type PoolWithSeries = Pool & { series: SeriesInitialized };

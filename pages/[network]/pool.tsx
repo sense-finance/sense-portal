@@ -35,7 +35,14 @@ function ActionsCell({ row }): JSX.Element {
       <Button variant="primaryOutline" sx={{ px: 4, py: 1, m: "0 auto" }} onClick={handleClick}>
         Open Position
       </Button>
-      {isOpen && <PoolDialog isOpen={isOpen} onDismiss={toggleIsOpen} pool={row.original} />}
+      {isOpen && (
+        <PoolDialog
+          isOpen={isOpen}
+          onDismiss={toggleIsOpen}
+          pool={row.original}
+          series={row.original.series}
+        />
+      )}
     </>
   );
 }
@@ -85,7 +92,7 @@ const columns = [
   {
     Header: () => <div sx={{ textAlign: "center", cursor: "default" }}>Actions</div>,
     id: "actions",
-    Cell: ({ row }) => (row.original.id !== undefined ? <ActionsCell row={row} /> : <Skeleton />),
+    Cell: ({ row }) => (row.original.poolId !== undefined ? <ActionsCell row={row} /> : <Skeleton />),
   },
 ];
 
@@ -223,7 +230,7 @@ export default function Pool(): JSX.Element {
               {table.page.map((row: any) => {
                 table.prepareRow(row);
                 return (
-                  <tr {...row.getRowProps()} key={row.original.id ?? row.original}>
+                  <tr {...row.getRowProps()} key={row.original.poolId ?? row.original}>
                     {row.cells.map((cell: any, i: number) => (
                       <td
                         {...cell.getCellProps()}
@@ -231,7 +238,7 @@ export default function Pool(): JSX.Element {
                           p: 3,
                           px: [1, 2, 4],
                         }}
-                        key={`${row.original.id}-${i}`}
+                        key={`${row.original.poolId}-${i}`}
                       >
                         {cell.render("Cell")}
                       </td>

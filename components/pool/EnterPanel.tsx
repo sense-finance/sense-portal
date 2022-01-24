@@ -19,7 +19,7 @@ import { UserStat, PoolStat } from "@/components/pool/Shared";
 import WithTooltip from "@/components/WithTooltip";
 import { useAllowance, useBalance, useBigNumberInput, useTotalSupply } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
-import { PoolWithSeries } from "@/types/models";
+import { Pool, SeriesInitialized } from "@/types/models";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers } from "@/lib/bignumber";
@@ -31,22 +31,22 @@ import globalLog from "@/lib/logger";
 
 const log = globalLog.getLogger("EnterPanel.tsx");
 
-function enterCopy(pool: PoolWithSeries): JSX.Element {
+function enterCopy(series: SeriesInitialized): JSX.Element {
   return (
     <>
       <strong>This Zap will:</strong>
       <br />
       <ol sx={{ pl: 3, my: 0, "& li": { my: 2 } }}>
         <li>
-          Split up your {pool.series.targetName} or {pool.series.underlyingName} into two parts.
+          Split up your {series.targetName} or {series.underlyingName} into two parts.
         </li>
         <li>
-          Deposit one part of {pool.series.targetName} or {pool.series.underlyingName} into Sense and issue
-          Zeros & Claims.
+          Deposit one part of {series.targetName} or {series.underlyingName} into Sense and issue Zeros &
+          Claims.
         </li>
         <li>
-          Deposit another part of {pool.series.targetName} or {pool.series.underlyingName} and freshly minted
-          Zeros into Space.
+          Deposit another part of {series.targetName} or {series.underlyingName} and freshly minted Zeros into
+          Space.
         </li>
         <li>(Optional) Sell Claims.</li>
       </ol>
@@ -55,16 +55,17 @@ function enterCopy(pool: PoolWithSeries): JSX.Element {
 }
 
 interface PanelProps {
-  pool: PoolWithSeries;
+  pool: Pool & { tvl?: BigNumber };
+  series: SeriesInitialized;
   onDismiss: () => void;
 }
 
-export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element {
+export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX.Element {
   // The possible options for tokens are always a tuple of [target, underlying].
   // Rationale: we want to easily switch between them.
   const tokens = [
-    { name: pool.series.targetName, address: pool.series.target },
-    { name: pool.series.underlyingName, address: pool.series.underlying },
+    { name: series.targetName, address: series.target },
+    { name: series.underlyingName, address: series.underlying },
   ];
   const [sellClaims, setSellClaims] = useState(false);
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
@@ -84,7 +85,7 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
     decimals: selectedTokenDecimals,
     mutate: mutateSelectedTokenBalance,
   } = useBalance(selectedToken.address, userAccount);
-  const { balance: claimBalance, mutate: mutateClaimsBalance } = useBalance(pool.series.claim, userAccount);
+  const { balance: claimBalance, mutate: mutateClaimsBalance } = useBalance(series.claim, userAccount);
   const { allowance, mutate: mutateAllowance } = useAllowance(selectedToken.address, userAccount);
 
   const {
@@ -100,7 +101,7 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
       : `${pool.address}/add-liquidity/${selectedTokenAmountStr}/${sellClaims}`,
     () =>
       chainApi.previewAddLiquidity({
-        series: pool.series,
+        series,
         token: {
           idx: selectedTokenIdx,
           balance: selectedTokenBalance,
@@ -142,8 +143,8 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
     log.debug(
       "Calling `Periphery.addLiquidity*` with:",
       JSON.stringify({
-        adapter: pool.series.adapter,
-        maturity: pool.series.maturity.unix(),
+        adapter: series.adapter,
+        maturity: series.maturity.unix(),
         amount: bnToEthers(selectedTokenAmount, selectedTokenDecimals).toString(),
         mode: sellClaims ? "sell claims" : "hodl claims",
       })
@@ -158,17 +159,17 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
     track(
       () =>
         addLiquidity(
-          pool.series.adapter,
-          pool.series.maturity.unix(),
+          series.adapter,
+          series.maturity.unix(),
           bnToEthers(selectedTokenAmount, selectedTokenDecimals),
           sellClaims ? 0 : 1
         ),
-      `Add liquidity to the pool z${pool.series.targetName} - ${pool.series.targetName} with ${selectedTokenAmount} of ${selectedToken.name}.`,
-      `Sense was unable to add liquidity to the pool z${pool.series.targetName} - ${pool.series.targetName} with ${selectedTokenAmount} of ${selectedToken.name}.`,
+      `Add liquidity to the pool z${series.targetName} - ${series.targetName} with ${selectedTokenAmount} of ${selectedToken.name}.`,
+      `Sense was unable to add liquidity to the pool z${series.targetName} - ${series.targetName} with ${selectedTokenAmount} of ${selectedToken.name}.`,
       {
         mined: () => {
           mutate("positions");
-          mutate(`${userAccount?.address}/positions/${pool.series.targetName}`);
+          mutate(`${userAccount?.address}/positions/${series.targetName}`);
           mutateSelectedTokenBalance();
           mutateClaimsBalance();
           mutateLPShareBalance();
@@ -194,7 +195,7 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
   const newSelectedTokenAmount =
     (selectedTokenIdx === 0 ? targetAmount : underlyingAmount) ?? new BigNumber(0);
 
-  const issuanceFeeRate = pool.series.issuanceFee.times(100).toFixed(2);
+  const issuanceFeeRate = series.issuanceFee.times(100).toFixed(2);
 
   const isWalletConnected = !!userAccount;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
@@ -209,7 +210,7 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
       ];
 
   const now = dayjs();
-  const isMatured = now.unix() >= pool.series.maturity.unix();
+  const isMatured = now.unix() >= series.maturity.unix();
   const buttonText = isMatured ? "Series Past Maturity" : buttonTextBeforeMaturity;
   const buttonDisabled = isMatured || buttonDisabledBeforeMaturity || isPending;
 
@@ -224,12 +225,12 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
           fontWeight: "body",
         }}
       >
-        Earn yield by providing liquidity in the z{pool.series.targetName} -{" "}
-        <NextLink href={`/${getNetwork()}/rates/${pool.series.targetName}`} passHref>
+        Earn yield by providing liquidity in the z{series.targetName} -{" "}
+        <NextLink href={`/${getNetwork()}/rates/${series.targetName}`} passHref>
           <Link
             sx={{ variant: "links.nostyle", color: "primary", display: "inline-block", cursor: "pointer" }}
           >
-            {pool.series.targetName}
+            {series.targetName}
           </Link>
         </NextLink>{" "}
         Space AMM Pool.
@@ -245,8 +246,8 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
           display: "inline-block",
         }}
       >
-        Hold your LP position until series maturity to be principally protected in{" "}
-        {pool.series.underlyingName} terms.
+        Hold your LP position until series maturity to be principally protected in {series.underlyingName}{" "}
+        terms.
       </Heading>
       <Link
         href="https://medium.com/sensefinance/introducing-sense-space-85a949087209"
@@ -260,15 +261,15 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
       <Grid columns={2} gap={7} sx={{ py: 4, borderBottom: "0.1rem solid", borderBottomColor: "border" }}>
         <Flex sx={{ flexDirection: "column" }}>
           <InfoBox sx={{ fontSize: "1.2rem" }}>
-            In a single transaction, your {pool.series.underlyingName} or {pool.series.targetName} will be
-            converted into Space LP shares, and any extra {pool.series.targetName}/Claims will be returned.
+            In a single transaction, your {series.underlyingName} or {series.targetName} will be converted
+            into Space LP shares, and any extra {series.targetName}/Claims will be returned.
             <br />
             <br />
             <span sx={{ display: "inline-flex", alignItems: "center" }}>
               How does it work under the hood?{" "}
               <Tooltip
                 side="right"
-                content={enterCopy(pool)}
+                content={enterCopy(series)}
                 sx={{
                   width: 7,
                   lineHeight: "default",
@@ -325,10 +326,8 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
               >
                 <Flex sx={{ alignItems: "center" }}>
                   <TokenIcon
-                    token={pool.series.underlyingName}
-                    protocol={
-                      selectedTokenIdx === 0 ? getTickerMetadata(pool.series.targetName)?.icon : undefined
-                    }
+                    token={series.underlyingName}
+                    protocol={selectedTokenIdx === 0 ? getTickerMetadata(series.targetName)?.icon : undefined}
                     scale={3}
                     sx={{ mr: 2, mt: -1 }}
                   />
@@ -426,7 +425,7 @@ export default function EnterPanel({ pool, onDismiss }: PanelProps): JSX.Element
               Maturity
             </WithTooltip>
           }
-          value={pool.series.maturity.format("MMM Do, YYYY")}
+          value={series.maturity.format("MMM Do, YYYY")}
         />
         <PoolStat
           title={

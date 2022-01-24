@@ -256,8 +256,13 @@ export function LPPositionAction({ lpshare, ...props }: LPPositionActionProps): 
       >
         Manage
       </Button>
-      {isDialogOpen && lpshare.pool && (
-        <PoolDialog isOpen={isDialogOpen} onDismiss={toggleIsDialogOpen} pool={lpshare.pool} />
+      {isDialogOpen && lpshare.series.pool && (
+        <PoolDialog
+          isOpen={isDialogOpen}
+          onDismiss={toggleIsDialogOpen}
+          pool={lpshare.series.pool}
+          series={lpshare.series}
+        />
       )}
     </Flex>
   );
