@@ -156,6 +156,7 @@ function ExtraYieldCell({ symbol }): JSX.Element {
         <Icon name="threeDots" size="1.4rem" />
       </MenuButton>
       <MenuPopover
+        role="menu"
         sx={{ variant: "popover.primary", minWidth: "15.2rem" }}
         onClick={(e) => e.stopPropagation()}
       >
