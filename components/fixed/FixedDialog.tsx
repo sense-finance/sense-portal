@@ -1,12 +1,11 @@
 /** @jsxImportSource theme-ui */
-import { useState, useReducer, ReactNode } from "react";
+import { useReducer, ReactNode } from "react";
 import { useSWRConfig } from "swr";
-import { Flex, Text, Heading, Close } from "theme-ui";
+import { Box, Flex, Text, Heading, Close } from "theme-ui";
 import BigNumber from "bignumber.js";
 import { DialogOverlay, DialogContent } from "@reach/dialog";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import Skeleton from "react-loading-skeleton";
-import { Menu, MenuList, MenuButton, MenuItem } from "@reach/menu-button";
 
 import { getTickerMetadata } from "@/lib/utils";
 import { FixedRate } from "@/types/models";
@@ -23,7 +22,6 @@ import {
   useBigNumberInput,
   useBalance,
   useAllowance,
-  useFixedRates,
   useZeroCostBasis,
   useScale,
 } from "@/lib/hooks";
@@ -45,18 +43,6 @@ const headingStyle = {
   color: "mediumGray",
   fontSize: 3,
   fontWeight: "300",
-};
-
-const menuItemStyle = {
-  width: "16rem",
-  fontWeight: "bold",
-  fontFamily: "body",
-  color: "text",
-  bg: "white",
-  p: 3,
-  fontSize: 0,
-  boxShadow: "0 2rem 1.6rem 0rem rgba(125, 176, 254, 0.1)",
-  cursor: "pointer",
 };
 
 const MIN_ACCEPTED = 0;
@@ -88,29 +74,23 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
   const bpi = useBreakpointIndex();
   const targetName = rate.targetName;
   const userAccount = useAccountsStore((state) => state.currentAccount);
-  const { rates } = useFixedRates(rate.targetName);
 
-  const [selectedRate, setSelectedRate] = useState(rate);
-  const otherRates =
-    (rates && rates.filter((r) => !r.series.maturity.isSame(selectedRate.series.maturity))) ?? [];
   const { balance, decimals, mutate: mutateTargetBalance } = useBalance(rate.series.target, userAccount);
   const { balance: zeroBalance, mutate: mutateZeroBalance } = useBalance(rate.series.zero, userAccount);
   const { allowance, mutate: mutateAllowance } = useAllowance(rate.series.target, userAccount);
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
-  const { price } = useZeroPrice({ series: selectedRate.series, direction: SwapDirection.FromTarget });
+  const { price } = useZeroPrice({ series: rate.series, direction: SwapDirection.FromTarget });
   const [amount, amountStr, onAmountChange, setAmount] = useBigNumberInput(new BigNumber(0));
   const newZeroBalance = zeroBalance && price && zeroBalance.plus(price.times(amount));
 
-  const underlying = selectedRate.series.underlyingName;
-  const { costBasis } = useZeroCostBasis(userAccount, selectedRate.series);
-  const { scale } = useScale(selectedRate.series);
+  const underlying = rate.series.underlyingName;
+  const { costBasis } = useZeroCostBasis(userAccount, rate.series);
+  const { scale } = useScale(rate.series);
   const underlyingAmount = scale && amount?.times(scale);
+  const formattedZeroAmount = price && !amount.isZero() ? price.times(amount).toFormat() : "0.0";
 
   const handleMaxClick = () => {
     setAmount(balance);
-  };
-  const handleSelectRate = (rate: FixedRate) => {
-    setSelectedRate(rate);
   };
 
   const track = useTransactionsStore((state) => state.track);
@@ -133,13 +113,13 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
     toggleIsPending();
 
     const peripheryContract = await getContract("Periphery", true);
-    const adapter = await getContractByAddressAndAbi(selectedRate.series.adapter, "BaseAdapter");
+    const adapter = await getContractByAddressAndAbi(rate.series.adapter, "BaseAdapter");
 
     log.debug(
       "Calling `Periphery.swapTargetForZeros` with:",
       JSON.stringify({
         adapter: adapter.address,
-        maturity: selectedRate.series.maturity.unix(),
+        maturity: rate.series.maturity.unix(),
         amount: bnToEthers(amount, decimals).toString(),
         minAccepted: MIN_ACCEPTED,
       })
@@ -149,7 +129,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
       () =>
         peripheryContract.swapTargetForZeros(
           adapter.address,
-          selectedRate.series.maturity.unix(),
+          rate.series.maturity.unix(),
           bnToEthers(amount, decimals),
           MIN_ACCEPTED
         ),
@@ -192,78 +172,29 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
             onClick={onDismiss}
           />
         </Flex>
-        <Flex sx={{ flexDirection: "column", px: 3, py: 3 }}>
+        <Flex sx={{ flexDirection: "column", px: 3, pb: 3 }}>
+          <Heading as="h4" variant="microHeading" sx={{ ...headingStyle }}>
+            Selected Term
+          </Heading>
           <Flex
             sx={{
-              width: "100%",
+              mt: 3,
+              p: 3,
               justifyContent: "space-between",
+              alignItems: "center",
+              borderRadius: "medium",
+              borderStyle: "solid",
+              borderWidth: "0.1rem",
+              borderColor: "border",
             }}
           >
-            <div sx={{ flexGrow: 1 }}>
-              <Heading as="h4" variant="microHeading" sx={headingStyle}>
-                Chosen Token
-              </Heading>
-              <Flex sx={{ alignItems: "center", mt: 4 }}>
-                <TokenIcon
-                  token={underlying}
-                  protocol={getTickerMetadata(targetName)?.icon}
-                  scale={4}
-                  sx={{ mr: 3, mt: -1 }}
-                />
-                <Text sx={{ fontWeight: "bold" }}>{targetName}</Text>
-              </Flex>
-            </div>
             <div>
-              <Heading as="h4" variant="microHeading" sx={headingStyle}>
-                Select Term
-              </Heading>
-              <Menu>
-                <MenuButton sx={{ mt: 2, border: "0", p: 0, borderRadius: "medium" }}>
-                  <Flex
-                    sx={{
-                      ...menuItemStyle,
-                      cursor: otherRates.length > 0 ? "pointer" : undefined,
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                    }}
-                  >
-                    <div>
-                      <div>{selectedRate.series.maturity.format("MMM Do YYYY")}</div>
-                      <div sx={{ mt: 2, textAlign: "left" }}>{selectedRate.impliedRate.toFormat(3)}% APY</div>
-                    </div>
-                    <Icon
-                      name="chevronDown"
-                      sx={{
-                        opacity: otherRates.length > 0 ? 1 : 0,
-                        ml: 3,
-                        transition: "transform 0.2s, opacity 0.2s",
-                        '[aria-expanded="true"] &': { transform: "rotate(180deg)" },
-                      }}
-                    />
-                  </Flex>
-                </MenuButton>
-                <MenuList sx={{ border: "none", pt: 0, mt: -1, position: "relative", zIndex: 2 }}>
-                  {otherRates.map((rate) => (
-                    <MenuItem
-                      key={`${targetName}-${rate.series.maturity.unix()}`}
-                      sx={{
-                        ...menuItemStyle,
-                        ":last-child": {
-                          borderBottomLeftRadius: "medium",
-                          borderBottomRightRadius: "medium",
-                        },
-                        ":hover": { bg: "lighterPrimary" },
-                        transition: "0.2s ease",
-                      }}
-                      onSelect={() => handleSelectRate(rate)}
-                    >
-                      <div>{rate.series.maturity.format("MMM Do YYYY")}</div>
-                      <div sx={{ mt: 2, textAlign: "left" }}>{rate.impliedRate.toFormat(3)}% APY</div>
-                    </MenuItem>
-                  ))}
-                </MenuList>
-              </Menu>
+              <Text sx={{ display: "block", fontWeight: "bold" }}>
+                {rate.series.maturity.format("MMM DD, YYYY")}
+              </Text>
+              <Text sx={{ color: "headerGray" }}>{rate.series.maturity.fromNow(true)}</Text>
             </div>
+            <Text sx={{ fontSize: 4 }}>{rate.impliedRate.toFormat(3)}%</Text>
           </Flex>
 
           <Heading
@@ -271,31 +202,43 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
             variant="microHeading"
             sx={{
               ...headingStyle,
-              mt: 6,
+              mt: 4,
             }}
           >
-            You spend
+            Enter Amount
           </Heading>
-          <Input
-            sx={{ mt: 3, pr: "7rem", pb: 5 }}
-            variant="large"
-            placeholder="0.0"
-            labelRight={targetName}
-            value={amountStr}
-            onChange={onAmountChange}
-            after={
-              isWalletConnected ? (
-                <div>
-                  Balance: {balance?.toFormat() ?? <Skeleton width={65} />}{" "}
-                  <Button variant="link" disabled={!balance} onClick={handleMaxClick}>
-                    MAX
-                  </Button>
-                </div>
-              ) : (
-                "Connect your wallet."
-              )
-            }
-          />
+          <Box mt={3}>
+            <Input
+              sx={{ pr: "9rem", pb: 5 }}
+              variant="large"
+              placeholder="0.0"
+              labelRight={
+                <>
+                  <TokenIcon
+                    token={rate.series.underlyingName}
+                    protocol={getTickerMetadata(targetName)?.icon}
+                    scale={3}
+                    sx={{ mr: 2 }}
+                  />
+                  <Text sx={{ fontSize: 1, color: "headerGray" }}>{targetName}</Text>
+                </>
+              }
+              value={amountStr}
+              onChange={onAmountChange}
+              after={
+                isWalletConnected ? (
+                  <div>
+                    Balance: {balance?.toFormat() ?? <Skeleton width={65} />}{" "}
+                    <Button variant="link" disabled={!balance} onClick={handleMaxClick}>
+                      MAX
+                    </Button>
+                  </div>
+                ) : (
+                  "Connect your wallet."
+                )
+              }
+            />
+          </Box>
           <Flex
             sx={{
               justifyContent: "center",
@@ -315,7 +258,27 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
             </span>
           </Flex>
 
-          <div sx={{ py: 4, borderTop: "0.1rem solid", borderBottom: "0.1rem solid", borderColor: "border" }}>
+          <Input
+            id="token-input"
+            variant="large"
+            value={formattedZeroAmount}
+            readOnly
+            sx={{
+              pr: "16rem",
+              backgroundColor: "transparent",
+            }}
+            labelRight="Zeros to purchase"
+          />
+
+          <div
+            sx={{
+              mt: 4,
+              py: 4,
+              borderTop: "0.1rem solid",
+              borderBottom: "0.1rem solid",
+              borderColor: "border",
+            }}
+          >
             <Heading as="h4" variant="default" sx={headingStyle}>
               Review Transaction
             </Heading>
@@ -357,7 +320,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
               <ZeroStat
                 title={
                   <WithTooltip
-                    content={`The amount of value returned from redeeming ${targetName} Zeros on or after its maturity ${selectedRate.series.maturity.format(
+                    content={`The amount of value returned from redeeming ${targetName} Zeros on or after its maturity ${rate.series.maturity.format(
                       "MMM Do, YYYY"
                     )}.`}
                   >
