@@ -13,8 +13,7 @@ export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) 
 
   const knex = getKnex();
   const priceSubquery = knex("prices")
-    .select("ticker")
-    .avg("price as price")
+    .select("ticker", knex.raw("max(price) + min(price) / 2 as price"))
     .groupBy("ticker")
     .where("timestamp", ">", from);
   const row = await knex("rates")
