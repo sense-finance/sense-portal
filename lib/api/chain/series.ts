@@ -9,7 +9,7 @@ import { getActiveSeries as graphGetSeries } from "@/lib/api/graph";
 // Function to get all active series
 // @param target -  the name of the target token, or leave empty for all series
 //
-// @returns Promise<SeriesInitialized[]> - the initialized series
+// @returns Promise<SeriesWithPool[]> - the initialized series
 export async function getActiveSeries(target?: string): Promise<SeriesWithPool[]> {
   return graphGetSeries(target);
 }
