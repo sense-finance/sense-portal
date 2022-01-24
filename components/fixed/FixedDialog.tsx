@@ -14,6 +14,7 @@ import Button from "@/components/Button";
 import Input from "@/components/Input";
 import Icon from "@/components/Icon";
 import TokenIcon from "@/components/TokenIcon";
+import WithTooltip from "@/components/WithTooltip";
 import useAccountsStore from "@/stores/accounts";
 import useTransactionsStore from "@/stores/transactions";
 import {
@@ -61,7 +62,7 @@ const menuItemStyle = {
 const MIN_ACCEPTED = 0;
 
 interface ZeroStatProps {
-  title: string;
+  title: string | ReactNode;
   oldValue: string | ReactNode;
   newValue: string | ReactNode;
 }
@@ -354,7 +355,15 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
                 }
               />
               <ZeroStat
-                title="Position At Maturity"
+                title={
+                  <WithTooltip
+                    content={`The amount of value returned from redeeming ${targetName} Zeros on or after its maturity ${selectedRate.series.maturity.format(
+                      "MMM Do, YYYY"
+                    )}.`}
+                  >
+                    Position At Maturity
+                  </WithTooltip>
+                }
                 oldValue={zeroBalance ? `${zeroBalance.toFormat(5)}` : <Skeleton width={40} />}
                 newValue={
                   newZeroBalance ? (
