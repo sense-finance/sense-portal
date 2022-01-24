@@ -7,7 +7,7 @@ import { useBreakpointIndex } from "@theme-ui/match-media";
 import { ZeroCard, ClaimCard, PoolPositionCard } from "@/components/portfolio/PositionCard";
 import { Kind, Position } from "@/types/models";
 import * as Radio from "@/components/RadioGroup";
-import PositionTables from "@/components/rates/PositionTables";
+import PositionTables from "@/components/portfolio/PositionTables";
 
 const DEFAULT_KIND: Kind = "claim";
 
@@ -59,12 +59,13 @@ function KindRadioItem({ kind, children, ...props }: Omit<RadioItem, "value">): 
 }
 
 interface PositionsSectionProps {
+  showName?: boolean;
   positions?: Position[];
 }
 
-export default function PositionsSection({ positions }: PositionsSectionProps): JSX.Element {
+export default function PositionsSection({ positions, showName }: PositionsSectionProps): JSX.Element {
   const bpi = useBreakpointIndex();
-  const isTableView = bpi > 2;
+  const isTableView = bpi > 3;
   const [kind, setKind] = useState<Kind>(DEFAULT_KIND);
 
   const handleKindChange = (newKind: Kind) => setKind(newKind);
@@ -103,13 +104,13 @@ export default function PositionsSection({ positions }: PositionsSectionProps): 
           <div />
         )}
       </Flex>
-      <Box pt={5} sx={{ overflowX: "auto" }}>
+      <div sx={{ mt: 4 }}>
         {isTableView ? (
-          <PositionTables positions={positions} kind={kind} />
+          <PositionTables positions={positions} kind={kind} showName={showName} />
         ) : (
           <PositionCards positions={positions} />
         )}
-      </Box>
+      </div>
     </>
   );
 }

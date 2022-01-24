@@ -33,9 +33,17 @@ export function HighlightData({ title, body, info, ...props }: HighlightDataProp
   return (
     <Flex sx={{ flexDirection: "column" }} {...props}>
       <Text variant="caps">{title}</Text>
-      <Text sx={{ fontSize: "1.8rem", lineHeight: 2, fontWeight: "bold" }}>{body}</Text>
+      <Text sx={{ fontSize: 2, lineHeight: 1.5, fontWeight: "bold", whiteSpace: "nowrap" }}>{body}</Text>
       {info && (
-        <Text sx={{ display: "inline-flex", fontSize: 0, color: "positionGray", fontWeight: "bold" }}>
+        <Text
+          sx={{
+            display: "inline-flex",
+            fontSize: 0,
+            color: "positionGray",
+            fontWeight: "bold",
+            whiteSpace: "nowrap",
+          }}
+        >
           {info}
         </Text>
       )}
