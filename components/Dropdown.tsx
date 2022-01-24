@@ -36,8 +36,7 @@ function DropdownOption({ children, ...props }: PropsWithChildren<DropdownOption
   return (
     <ListboxOption
       sx={{
-        px: 2,
-        py: 2,
+        p: 2,
         color: "headerGray",
         fontWeight: "body",
         outline: "none",
