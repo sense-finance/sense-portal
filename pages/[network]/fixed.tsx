@@ -320,7 +320,7 @@ export default function Fixed(): JSX.Element {
             zIndex: 1,
           }}
         >
-          <Box sx={{ width: "100%", textAlign: "center", mt: 5, mb: [3, 5] }}>
+          <Box sx={{ width: "100%", mt: 5, mb: [3, 5] }}>
             <Heading
               as="h1"
               sx={{
@@ -394,7 +394,6 @@ export default function Fixed(): JSX.Element {
             sx={{
               flexDirection: ["column", "row"],
               alignItems: "center",
-              justifyContent: "center",
               width: "auto",
               mt: 6,
               mx: [4, 0],
