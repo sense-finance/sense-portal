@@ -34,6 +34,7 @@ import { getNetwork } from "@/lib/network";
 import useAccountsStore from "@/stores/accounts";
 import { FixedRate } from "@/types/models";
 import * as Dropdown from "@/components/Dropdown";
+import WithTooltip from "../../components/WithTooltip";
 
 const PAGE_SIZE = 10;
 
@@ -139,7 +140,13 @@ function ActionsCell({ row, disabled }): JSX.Element {
         }}
         onClick={handleClick}
       >
-        {disabled ? "Select Maturity" : "Fix Rate"}
+        {disabled ? (
+          <WithTooltip side="top" content="You’ll need to select a maturity before getting a fixed rate.">
+            Select Maturity
+          </WithTooltip>
+        ) : (
+          "Fix Rate"
+        )}
       </Button>
       {isOpen && <FixedDialog isOpen={isOpen} onDismiss={toggleIsOpen} rate={row.original} />}
     </div>
@@ -340,18 +347,17 @@ export default function Fixed(): JSX.Element {
             </Heading>
           </Box>
           <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
-            <Step number="1">Filter the table below by preference.</Step>
+            <Step number="1">Filter the table by maturity and underlying token.</Step>
             <Divider />
-            <Step number="2">Click &quot;Fix Rate&quot; to lock up the position.</Step>
+            <Step number="2">
+              Click &quot;Fix Rate&quot; to buy Zeros and earn a fixed APY in the underlying token.
+            </Step>
             <Divider />
-            <Step number="3">Wait for maturity. The APY stops after maturity.</Step>
-            <Divider />
-            <Step number="4">
-              Redeem your yield after maturity or sell early. See your positions in your
+            <Step number="3">
+              Wait for maturity or sell your Zeros early. See your Zeros in your{" "}
               <Link href={`/${getNetwork()}/portfolio`}>
                 <a
                   sx={{
-                    pl: 1,
                     color: "darkerPrimary",
                     "&:hover": {
                       color: "primary",
@@ -364,15 +370,32 @@ export default function Fixed(): JSX.Element {
               </Link>
               .
             </Step>
+            <Divider />
+            <Step number="4">
+              Return to your{" "}
+              <Link href={`/${getNetwork()}/portfolio`}>
+                <a
+                  sx={{
+                    color: "darkerPrimary",
+                    "&:hover": {
+                      color: "primary",
+                      cursor: "pointer",
+                    },
+                  }}
+                >
+                  Portfolio
+                </a>
+              </Link>{" "}
+              to redeem your Zeros for your principal and yield.
+            </Step>
           </Flex>
-
           <Flex
             sx={{
               flexDirection: ["column", "row"],
               alignItems: "center",
               justifyContent: "center",
               width: "auto",
-              mt: 4,
+              mt: 6,
               mx: [4, 0],
             }}
           >
@@ -442,7 +465,6 @@ export default function Fixed(): JSX.Element {
               </Dropdown.Input>
             </Dropdown.Root>
           </Flex>
-
           <table
             {...table.getTableProps()}
             sx={{ width: "100%", borderSpacing: 0, pt: 5, borderCollapse: "separate" }}
@@ -532,7 +554,6 @@ export default function Fixed(): JSX.Element {
               })}
             </tbody>
           </table>
-
           <Flex sx={{ mx: 3, mt: 4, justifyContent: ["center", "flex-end"] }}>
             <Box>
               <Button
