@@ -186,6 +186,7 @@ function ToastCard({ t }: { t: Toast }): JSX.Element {
         </Box>
       )}
       {t.type !== "loading" &&
+        durationLeft > 0 &&
         (isPaused ? (
           <div
             sx={{
