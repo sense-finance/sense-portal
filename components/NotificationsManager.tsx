@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Toaster, toast } from "react-hot-toast";
 import { Toast, ToastType } from "react-hot-toast/dist/core/types";
 import { Box, Flex, Text, Close, Spinner, useThemeUI } from "theme-ui";
@@ -10,6 +10,7 @@ import { TEN_SECONDS_MS } from "@/lib/constants";
 import globalLog from "@/lib/logger";
 import { motion } from "framer-motion";
 import { renderMsgWithPortfolioLink, renderMsgWithTooltip } from "@/lib/notification-utils";
+import { dayjs } from "@/lib/dayjs";
 
 const log = globalLog.getLogger("NotificationsManager.tsx");
 
@@ -136,8 +137,25 @@ export function ErrorIndicator(): JSX.Element {
 }
 
 function ToastCard({ t }: { t: Toast }): JSX.Element {
+  const [isPaused, setIsPaused] = useState(false);
+  const progressBar = useRef<HTMLDivElement>(null);
+
+  const handleMouseEnter = () => {
+    setIsPaused(true);
+  };
+  const handleMouseLeave = () => {
+    setIsPaused(false);
+  };
+
+  const durationLeft =
+    (Number.isNaN(t.duration) ? 0 : t.duration ?? 0) + t.pauseDuration - (dayjs().valueOf() - t.createdAt);
+  const width = (durationLeft * 100) / (Number.isNaN(t.duration) ? 1 : t.duration ?? 1);
+  const w = Number.isNaN(width) ? 100 : width;
+
   return (
     <Box
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
       sx={{
         position: "relative",
         overflow: "hidden",
@@ -159,7 +177,7 @@ function ToastCard({ t }: { t: Toast }): JSX.Element {
         <Close
           aria-label="close"
           sx={{ p: 0, color: "positionGray", "&:hover": { color: "mediumGray", cursor: "pointer" } }}
-          onClick={() => toast.dismiss(t.id)}
+          onClick={() => toast.remove(t.id)}
         />
       </Flex>
       {t.message && (
@@ -167,20 +185,35 @@ function ToastCard({ t }: { t: Toast }): JSX.Element {
           {typeof t.message === "string" ? <Text sx={{ color: "mediumGray" }}>{t.message}</Text> : t.message}
         </Box>
       )}
-      {t.type !== "loading" && (
-        <motion.div
-          sx={{
-            position: "absolute",
-            bottom: 0,
-            left: 0,
-            right: 0,
-            backgroundColor: "mediumGray",
-            height: "0.3rem",
-          }}
-          animate={{ width: ["100%", "0%"] }}
-          transition={{ duration: NOTIFICATION_DURATION / 1000, type: "tween", ease: "linear" }}
-        />
-      )}
+      {t.type !== "loading" &&
+        (isPaused ? (
+          <div
+            sx={{
+              position: "absolute",
+              bottom: 0,
+              left: 0,
+              right: 0,
+              backgroundColor: "green",
+              height: "0.3rem",
+              width: progressBar.current?.style?.width,
+            }}
+          />
+        ) : (
+          <motion.div
+            ref={progressBar}
+            sx={{
+              position: "absolute",
+              bottom: 0,
+              left: 0,
+              right: 0,
+              backgroundColor: "mediumGray",
+              height: "0.3rem",
+            }}
+            initial={{ width: `${w}%` }}
+            animate={{ width: "0%" }}
+            transition={{ duration: durationLeft / 1000, type: "tween", ease: "linear" }}
+          />
+        ))}
     </Box>
   );
 }
