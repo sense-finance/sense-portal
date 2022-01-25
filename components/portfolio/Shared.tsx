@@ -1,5 +1,6 @@
 /** @jsxImportSource theme-ui */
-import { useState, useReducer, ReactNode } from "react";
+import { useState, useReducer, ReactNode, PropsWithChildren } from "react";
+import BigNumber from "bignumber.js";
 import { Menu, MenuList, MenuButton, MenuItem } from "@reach/menu-button";
 import { Flex, Text, ThemeUIStyleObject, Button } from "theme-ui";
 import Link from "next/link";
@@ -32,8 +33,10 @@ interface HighlightDataProps {
 export function HighlightData({ title, body, info, ...props }: HighlightDataProps): JSX.Element {
   return (
     <Flex sx={{ flexDirection: "column" }} {...props}>
-      <Text variant="caps">{title}</Text>
-      <Text sx={{ fontSize: 2, lineHeight: 1.5, fontWeight: "bold", whiteSpace: "nowrap" }}>{body}</Text>
+      <Text variant="caps" sx={{ color: "positionGray", fontSize: 1 }}>
+        {title}
+      </Text>
+      <div sx={{ fontSize: 2, lineHeight: 1.5, fontWeight: "bold", whiteSpace: "nowrap", mt: 1 }}>{body}</div>
       {info && (
         <Text
           sx={{
@@ -42,6 +45,7 @@ export function HighlightData({ title, body, info, ...props }: HighlightDataProp
             color: "positionGray",
             fontWeight: "bold",
             whiteSpace: "nowrap",
+            mt: 1,
           }}
         >
           {info}
@@ -118,11 +122,6 @@ export function ZeroPositionAction({ zero, hideBuy, ...props }: ZeroPositionActi
           <Tooltip
             side="right"
             content={`Once the series is settled, you'll be able to use your ${zero.series.targetName} Zeros to redeem ${zero.series.targetName}. Please check again in a few hours.`}
-            sx={{
-              width: 7,
-              lineHeight: "default",
-              borderRadius: "medium",
-            }}
           >
             <MenuItem
               disabled
@@ -202,11 +201,6 @@ export function ClaimPositionAction({ claim, hideBuy, ...props }: ClaimPositionA
           <Tooltip
             side="right"
             content={`Once the series is settled, you'll be able to collect your Claim balance. Please check again in a few hours.`}
-            sx={{
-              width: 7,
-              lineHeight: "default",
-              borderRadius: "medium",
-            }}
           >
             <MenuItem
               disabled
@@ -273,5 +267,13 @@ export function LPPositionAction({ lpshare, ...props }: LPPositionActionProps): 
         />
       )}
     </Flex>
+  );
+}
+
+export function FullValueTooltip({ value, children }: PropsWithChildren<{ value: BigNumber }>): JSX.Element {
+  return (
+    <Tooltip sx={{ variant: "tooltips.small" }} content={value.toFormat(16)}>
+      {children}
+    </Tooltip>
   );
 }

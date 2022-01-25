@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import Skeleton from "react-loading-skeleton";
 import Link from "next/link";
 import { useTable, useSortBy } from "react-table";
-import { Box, Spinner, Text, Flex } from "theme-ui";
+import { Box, Spinner, Text, Flex, ThemeUIStyleObject } from "theme-ui";
 
 import WithTooltip from "@/components/WithTooltip";
 import TokenIcon from "@/components/TokenIcon";
@@ -14,6 +14,7 @@ import {
   HighlightData,
   ZeroPositionAction,
   LPPositionAction,
+  FullValueTooltip,
 } from "@/components/portfolio/Shared";
 import { smallValueFormat, getTickerMetadata } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
@@ -24,10 +25,11 @@ function sortMaturity(rowA: any, rowB: any, columnId: string | number) {
   return rowA.values[columnId].unix() - rowB.values[columnId].unix();
 }
 
-const cellText = {
+const cellText: ThemeUIStyleObject = {
   fontSize: 1,
   fontWeight: "bold",
   lineHeight: 1.2,
+  whiteSpace: "nowrap",
 };
 
 const nameColumn = {
@@ -35,7 +37,7 @@ const nameColumn = {
   Cell: ({ row }) => {
     const series = row.original.series;
     const kind = row.original.kind;
-    return row ? (
+    return (
       <Link href={`/${getNetwork()}/rates/${series.targetName}`}>
         <Flex sx={{ display: "flex", alignItems: "center", cursor: "pointer" }}>
           <TokenIcon
@@ -48,8 +50,6 @@ const nameColumn = {
           <Text sx={{ fontSize: 2, ml: 2, fontWeight: "bold" }}>{series.targetName}</Text>
         </Flex>
       </Link>
-    ) : (
-      <Skeleton />
     );
   },
 };
@@ -67,7 +67,7 @@ const maturityColumn = {
   Cell: ({ value }) => {
     const isMatured = dayjs().unix() >= value?.unix();
 
-    return value ? (
+    return (
       <HighlightData
         title=""
         body={<Text sx={cellText}>{value.format("MMM Do, YYYY")}</Text>}
@@ -77,8 +77,6 @@ const maturityColumn = {
           </Text>
         }
       />
-    ) : (
-      <Skeleton />
     );
   },
   sortType: sortMaturity,
@@ -95,12 +93,11 @@ const zeroColumns = [
       </WithTooltip>
     ),
     accessor: "costBasis",
-    Cell: ({ value, row }) =>
-      value ? (
+    Cell: ({ value, row }) => (
+      <FullValueTooltip value={value}>
         <Text sx={cellText}>{`${value.toFormat(3)} ${row.original.series.underlyingName}`}</Text>
-      ) : (
-        <Skeleton />
-      ),
+      </FullValueTooltip>
+    ),
   },
   // {
   //   Header: () => (
@@ -130,7 +127,11 @@ const zeroColumns = [
   {
     Header: "Balance",
     accessor: "balance",
-    Cell: ({ value }) => (value ? <Text sx={cellText}>{value.toFormat(3)}</Text> : <Skeleton />),
+    Cell: ({ value }) => (
+      <FullValueTooltip value={value}>
+        <Text sx={cellText}>{value.toFormat(3)}</Text>
+      </FullValueTooltip>
+    ),
   },
   {
     Header: () => (
@@ -142,28 +143,31 @@ const zeroColumns = [
       </WithTooltip>
     ),
     accessor: "position",
-    Cell: ({ value, row }) =>
-      value ? (
-        <HighlightData
-          title=""
-          body={`${value.toFormat(3)} ${row.original.series.underlyingName}`}
-          info={
-            <>
-              Profit / Loss:{" "}
-              <Text sx={{ color: "text", pl: 1 }}>
-                <WithTooltip
-                  side="bottom"
-                  content={`The amount of past yield that can be collected from your entire ${row.original.series.targetName} Claim balance right now. In other words, it's the unrealized accrued past yield.`}
-                >
-                  {smallValueFormat(row.original.profitAndLoss, 3)}%
-                </WithTooltip>
-              </Text>
-            </>
-          }
-        />
-      ) : (
-        <Skeleton />
-      ),
+    Cell: ({ value, row }) => (
+      <HighlightData
+        title=""
+        body={
+          <FullValueTooltip value={value}>
+            <span>
+              {value.toFormat(3)} {row.original.series.underlyingName}
+            </span>
+          </FullValueTooltip>
+        }
+        info={
+          <>
+            Profit / Loss:{" "}
+            <Text sx={{ color: "text", pl: 1 }}>
+              <WithTooltip
+                side="bottom"
+                content={`The amount of past yield that can be collected from your entire ${row.original.series.targetName} Claim balance right now. In other words, it's the unrealized accrued past yield.`}
+              >
+                {smallValueFormat(row.original.profitAndLoss, 3)}%
+              </WithTooltip>
+            </Text>
+          </>
+        }
+      />
+    ),
   },
   {
     Header: () => (
@@ -175,12 +179,18 @@ const zeroColumns = [
       </WithTooltip>
     ),
     accessor: "futurePosition",
-    Cell: ({ value, row }) =>
-      value ? (
-        <HighlightData title="" body={`${value.toFormat(3)} ${row.original.series.underlyingName}`} />
-      ) : (
-        <Skeleton />
-      ),
+    Cell: ({ value, row }) => (
+      <HighlightData
+        title=""
+        body={
+          <FullValueTooltip value={value}>
+            <span>
+              {value.toFormat(3)} {row.original.series.underlyingName}
+            </span>
+          </FullValueTooltip>
+        }
+      />
+    ),
   },
 ];
 
@@ -195,12 +205,13 @@ const claimColumns = [
       </WithTooltip>
     ),
     accessor: "costBasis",
-    Cell: ({ value, row }) =>
-      value ? (
-        <Text sx={cellText}>{`${value.toFormat(3)} ${row.original.series.underlyingName}`}</Text>
-      ) : (
-        <Skeleton />
-      ),
+    Cell: ({ value, row }) => (
+      <FullValueTooltip value={value}>
+        <Text sx={cellText}>
+          {value.toFormat(3)} {row.original.series.underlyingName}
+        </Text>
+      </FullValueTooltip>
+    ),
   },
   // {
   //   Header: () => (
@@ -230,12 +241,16 @@ const claimColumns = [
   {
     Header: "Balance",
     accessor: "balance",
-    Cell: ({ value }) => (value ? <Text sx={cellText}>{value.toFormat(3)}</Text> : <Skeleton />),
+    Cell: ({ value }) => (
+      <FullValueTooltip value={value}>
+        <Text sx={cellText}>{value.toFormat(3)}</Text>
+      </FullValueTooltip>
+    ),
   },
   {
     Header: "Target Current APY",
     accessor: "apy",
-    Cell: ({ value }) => (value ? <Text sx={cellText}>{`${value.toFixed(2)}%`}</Text> : <Skeleton />),
+    Cell: ({ value }) => <Text sx={cellText}>{value.toFixed(2)}%</Text>,
   },
   {
     Header: () => (
@@ -247,7 +262,11 @@ const claimColumns = [
       </WithTooltip>
     ),
     accessor: "accruedPastYield",
-    Cell: ({ value }) => (value ? <Text sx={cellText}>{value.toFormat(3)}</Text> : <Skeleton />),
+    Cell: ({ value }) => (
+      <FullValueTooltip value={value}>
+        <Text sx={cellText}>{value.toFormat(3)}</Text>
+      </FullValueTooltip>
+    ),
   },
   {
     Header: () => (
@@ -260,7 +279,13 @@ const claimColumns = [
       value ? (
         <HighlightData
           title=""
-          body={`${value.toFormat(3)} ${row.original.series.underlyingName}`}
+          body={
+            <FullValueTooltip value={value}>
+              <span>
+                {value.toFormat(3)} {row.original.series.underlyingName}
+              </span>
+            </FullValueTooltip>
+          }
           info={
             <>
               Profit / Loss:{" "}
@@ -296,12 +321,11 @@ const claimColumns = [
       </WithTooltip>
     ),
     accessor: "futurePosition",
-    Cell: ({ value, row }) =>
-      value ? (
+    Cell: ({ value, row }) => (
+      <FullValueTooltip value={value}>
         <Text sx={cellText}>{`${value.toFormat(3)} ${row.original.series.underlyingName}`}</Text>
-      ) : (
-        <Skeleton />
-      ),
+      </FullValueTooltip>
+    ),
   },
 ];
 
@@ -309,7 +333,11 @@ const lpShareColumns = [
   {
     Header: "Balance",
     accessor: "balance",
-    Cell: ({ value }) => (value ? <Text sx={cellText}>{value.toFormat(3)}</Text> : <Skeleton />),
+    Cell: ({ value }) => (
+      <FullValueTooltip value={value}>
+        <Text sx={cellText}>{value.toFormat(3)}</Text>
+      </FullValueTooltip>
+    ),
   },
   {
     Header: () => (
@@ -318,7 +346,11 @@ const lpShareColumns = [
       </WithTooltip>
     ),
     accessor: "share",
-    Cell: ({ value }) => (value ? <Text sx={cellText}>{`${value.toFormat(6)}%`}</Text> : <Skeleton />),
+    Cell: ({ value }) => (
+      <FullValueTooltip value={value}>
+        <Text sx={cellText}>{`${value.toFormat(6)}%`}</Text>
+      </FullValueTooltip>
+    ),
   },
   {
     Header: () => (
@@ -330,12 +362,11 @@ const lpShareColumns = [
       </WithTooltip>
     ),
     accessor: "costBasis",
-    Cell: ({ value, row }) =>
-      value ? (
+    Cell: ({ value, row }) => (
+      <FullValueTooltip value={value}>
         <Text sx={cellText}>{`${value.toFormat(3)} ${row.original.series.underlyingName}`}</Text>
-      ) : (
-        <Skeleton />
-      ),
+      </FullValueTooltip>
+    ),
   },
   {
     Header: () => (
@@ -344,30 +375,33 @@ const lpShareColumns = [
       </WithTooltip>
     ),
     accessor: "position",
-    Cell: ({ value, row }) =>
-      value ? (
-        <HighlightData
-          title=""
-          body={`${value.toFormat(3)} ${row.original.series.underlyingName}`}
-          info={
-            row.original.profitAndLoss ? (
-              <>
-                Profit / Loss:{" "}
-                <Text sx={{ color: "text", pl: 1 }}>
-                  <WithTooltip
-                    content={`Performance of your ${row.original.series.targetName} Space LP liquidity share since you were last flat.`}
-                  >
-                    {smallValueFormat(row.original.profitAndLoss, 3)}% in {row.original.series.underlyingName}{" "}
-                    terms
-                  </WithTooltip>
-                </Text>
-              </>
-            ) : null
-          }
-        />
-      ) : (
-        <Skeleton />
-      ),
+    Cell: ({ value, row }) => (
+      <HighlightData
+        title=""
+        body={
+          <FullValueTooltip value={value}>
+            <span>
+              {value.toFormat(3)} {row.original.series.underlyingName}
+            </span>
+          </FullValueTooltip>
+        }
+        info={
+          row.original.profitAndLoss ? (
+            <>
+              Profit / Loss:{" "}
+              <Text sx={{ color: "text", pl: 1 }}>
+                <WithTooltip
+                  content={`Performance of your ${row.original.series.targetName} Space LP liquidity share since you were last flat.`}
+                >
+                  {smallValueFormat(row.original.profitAndLoss, 3)}% in {row.original.series.underlyingName}{" "}
+                  terms
+                </WithTooltip>
+              </Text>
+            </>
+          ) : null
+        }
+      />
+    ),
   },
 ];
 

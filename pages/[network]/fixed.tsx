@@ -298,7 +298,6 @@ export default function Fixed(): JSX.Element {
                     <Tooltip
                       sx={{
                         width: "18rem",
-                        borderRadius: "medium",
                       }}
                       content={
                         <Stack gap={2}>

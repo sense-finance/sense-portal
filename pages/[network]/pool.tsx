@@ -283,7 +283,6 @@ export default function Pool(): JSX.Element {
                     <Tooltip
                       sx={{
                         width: "18rem",
-                        borderRadius: "medium",
                       }}
                       content={
                         <Stack gap={2}>
