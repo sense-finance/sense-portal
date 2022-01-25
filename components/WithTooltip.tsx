@@ -17,16 +17,7 @@ export default function WithTooltip({
   return (
     <Flex sx={{ alignItems: "center" }}>
       {children}
-      <Tooltip
-        side="right"
-        content={content}
-        sx={{
-          width: 7,
-          lineHeight: "default",
-          borderRadius: "medium",
-        }}
-        {...props}
-      >
+      <Tooltip side="right" content={content} {...props}>
         <Icon name="info" sx={{ ml: 2, fill: "currentColor" }} />
       </Tooltip>
     </Flex>

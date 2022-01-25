@@ -118,11 +118,6 @@ export function ZeroPositionAction({ zero, hideBuy, ...props }: ZeroPositionActi
           <Tooltip
             side="right"
             content={`Once the series is settled, you'll be able to use your ${zero.series.targetName} Zeros to redeem ${zero.series.targetName}. Please check again in a few hours.`}
-            sx={{
-              width: 7,
-              lineHeight: "default",
-              borderRadius: "medium",
-            }}
           >
             <MenuItem
               disabled
@@ -202,11 +197,6 @@ export function ClaimPositionAction({ claim, hideBuy, ...props }: ClaimPositionA
           <Tooltip
             side="right"
             content={`Once the series is settled, you'll be able to collect your Claim balance. Please check again in a few hours.`}
-            sx={{
-              width: 7,
-              lineHeight: "default",
-              borderRadius: "medium",
-            }}
           >
             <MenuItem
               disabled
