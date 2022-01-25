@@ -206,7 +206,9 @@ const claimColumns = [
     accessor: "costBasis",
     Cell: ({ value, row }) => (
       <FullValueTooltip value={value}>
-        <Text sx={cellText}>{`${value.toFormat(3)} ${row.original.series.underlyingName}`}</Text>
+        <Text sx={cellText}>
+          {value.toFormat(3)} {row.original.series.underlyingName}
+        </Text>
       </FullValueTooltip>
     ),
   },
@@ -247,7 +249,7 @@ const claimColumns = [
   {
     Header: "Target Current APY",
     accessor: "apy",
-    Cell: ({ value }) => <Text sx={cellText}>{`${value.toFixed(2)}%`}</Text>,
+    Cell: ({ value }) => <Text sx={cellText}>{value.toFixed(2)}%</Text>,
   },
   {
     Header: () => (
@@ -279,7 +281,7 @@ const claimColumns = [
           body={
             <FullValueTooltip value={value}>
               <span>
-                {value.toFormat(3)} ${row.original.series.underlyingName}
+                {value.toFormat(3)} {row.original.series.underlyingName}
               </span>
             </FullValueTooltip>
           }
