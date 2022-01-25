@@ -5,7 +5,6 @@ import Head from "next/head";
 import dayjs from "dayjs";
 import { useRouter } from "next/router";
 import { useBreakpointIndex } from "@theme-ui/match-media";
-import useSWR from "swr";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 
@@ -18,10 +17,10 @@ import { SupportedResolutions, timeframes } from "@/lib/constants";
 import { getTickerMetadata, exportAsCsv, exportAsJson, getTargetUnderlying } from "@/lib/utils";
 import { Timeseries } from "@/types/models";
 import { getNetwork } from "@/lib/network";
-import { usePositions, useRate, useTimeseries } from "@/lib/hooks";
+import { usePositions, useRate, useTimeseries, useSenseSupported } from "@/lib/hooks";
 import ProtocolStatsSection from "@/components/rates/ProtocolStatsSection";
 import TokenIcon from "@/components/TokenIcon";
-import { chainApi, backendApi } from "@/lib/api";
+import { backendApi } from "@/lib/api";
 import useAccountsStore from "@/stores/accounts";
 import TradeForm, { isValidTradeType, TradeType } from "@/components/rates/TradeForm";
 import { ParsedUrlQuery } from "querystring";
@@ -129,7 +128,7 @@ export default function Asset(): JSX.Element | null {
   const { positions } = usePositions(userAccount, ticker);
 
   const { rate: latestRate } = useRate(ticker);
-  const { data: supportedTargets } = useSWR("sense-supported", chainApi.getSenseSupportedTargets);
+  const { supportedTargets } = useSenseSupported();
   const isSupported = supportedTargets?.has(ticker?.toString() ?? "");
   const metadata = latestRate && protocolMeta[latestRate.protocol];
 

@@ -375,7 +375,6 @@ function toLPShare(
   const profitAndLoss =
     sellPrice &&
     sellPrice.minus(totalPricePurchasedInUnderlying).div(totalPricePurchasedInUnderlying).times(100);
-
   return {
     kind: "lpshare",
     share,

@@ -1,7 +1,7 @@
 import { render, screen } from "@/test/test-utils";
 import Asset from "@/pages/[network]/rates/[ticker]";
 import { mockRate } from "@/test/__fixtures__/ticker";
-import { mockSenseSupported } from "@/test/__fixtures__/rates";
+import { mockSeries } from "@/test/__fixtures__/series";
 import { mockPositions } from "@/test/__fixtures__/positions";
 
 const TICKER = "f6-DAI";
@@ -35,7 +35,7 @@ jest.mock("@/lib/api", () => {
     ...originalChainApi,
     chainApi: {
       ...originalChainApi.chainApi,
-      getSenseSupportedTargets: () => Promise.resolve(new Set(mockSenseSupported)),
+      getActiveSeries: () => Promise.resolve(mockSeries)
     },
   };
 });
