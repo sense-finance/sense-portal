@@ -88,14 +88,18 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
   const { scale } = useScale(rate.series);
   const underlyingAmount = scale && amount?.times(scale);
   const formattedZeroAmount = price && !amount.isZero() ? price.times(amount).toFormat() : "0.0";
-  const oldROI = zeroBalance && costBasis && zeroBalance.div(costBasis).minus(1).times(100);
+  const oldROI =
+    zeroBalance && costBasis && !costBasis.isZero()
+      ? zeroBalance.div(costBasis).minus(1).times(100).toFormat(5)
+      : "0.00";
   const newROI =
-    newZeroBalance &&
-    costBasis &&
-    newZeroBalance
-      .div(costBasis.plus(underlyingAmount ?? new BigNumber(0)))
-      .minus(1)
-      .times(100);
+    newZeroBalance && costBasis && !costBasis.isZero()
+      ? newZeroBalance
+          .div(costBasis.plus(underlyingAmount ?? new BigNumber(0)))
+          .minus(1)
+          .times(100)
+          .toString(5)
+      : "0.00";
 
   const handleMaxClick = () => {
     setAmount(balance);
@@ -307,8 +311,8 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
               />
               <ZeroStat
                 title="Avg ROI"
-                oldValue={oldROI ? `${oldROI.toFormat(5)}%` : <Skeleton width={40} />}
-                newValue={newROI ? `${newROI.toFormat(5)}%` : <Skeleton width={40} />}
+                oldValue={zeroBalance && costBasis ? `${oldROI}%` : <Skeleton width={40} />}
+                newValue={newZeroBalance && costBasis ? `${newROI}%` : <Skeleton width={40} />}
               />
               <ZeroStat
                 title="Yield"
