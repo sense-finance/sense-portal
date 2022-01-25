@@ -291,7 +291,7 @@ export default function Fixed(): JSX.Element {
           position: "absolute",
         }}
       >
-        <Image src="/images/hero-gradient-3.png" layout="fill" loading="eager" quality={50} />
+        <Image src="/images/hero-gradient-4.jpg" layout="fill" loading="eager" quality={50} />
       </div>
 
       <Flex sx={{ my: 8, mt: [3, 8], pt: 5, zIndex: 1, justifyContent: "center" }}>
@@ -560,7 +560,6 @@ export default function Fixed(): JSX.Element {
                     <Tooltip
                       sx={{
                         width: "18rem",
-                        borderRadius: "medium",
                       }}
                       content={
                         <Stack gap={2}>

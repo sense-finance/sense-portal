@@ -38,6 +38,7 @@ export type SeriesInitialized = {
   underlyingName: string;
   decimals: number;
   issuanceFee: BigNumber;
+  scaleAtMaturity?: BigNumber;
 };
 
 export interface Pool {

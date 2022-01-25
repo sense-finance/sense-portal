@@ -38,8 +38,6 @@ export function renderMsgWithTooltip(message: string | null, content: string | n
         content={content}
         sx={{
           width: "ctaCard",
-          lineHeight: "default",
-          borderRadius: "medium",
         }}
       >
         <Icon name="info" sx={{ ml: 2, fill: "red" }} />

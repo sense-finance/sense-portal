@@ -606,7 +606,6 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                     <Tooltip
                       sx={{
                         width: "18rem",
-                        borderRadius: "medium",
                       }}
                       content={
                         <Stack gap={2}>

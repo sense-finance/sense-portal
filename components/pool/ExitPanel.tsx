@@ -8,6 +8,7 @@ import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
 import { ethers } from "ethers";
 
+import { dayjs } from "@/lib/dayjs";
 import InfoBox from "@/components/InfoBox";
 import Input from "@/components/Input";
 import Tooltip from "@/components/Tooltip";
@@ -61,15 +62,12 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
   );
 
   const { allowance, mutate: mutateAllowance } = useAllowance(pool.address, userAccount);
-
   const { balance: targetBalance, mutate: mutateTargetBalance } = useBalance(series.target, userAccount);
-
   const {
     balance: underlyingBalance,
     decimals: underlyingDecimals,
     mutate: mutateUnderlyingBalance,
   } = useBalance(series.underlying, userAccount);
-
   const {
     balance: lpShareBalance,
     decimals: lpShareDecimals,
@@ -177,6 +175,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
   const newUnderlyingBalance = underlyingBalance?.plus(underlyingAmount ?? new BigNumber(0));
 
   const issuanceFeeRate = series.issuanceFee.times(100).toFixed(2);
+  const seriesMatureButUnsettled = series.maturity.isBefore(dayjs()) && !series.scaleAtMaturity;
 
   const isWalletConnected = !!userAccount;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
@@ -185,7 +184,8 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
     : [
         "Remove Liquidity",
         handleRemovingLiquidity,
-        lpShareAmount.isZero() ||
+        seriesMatureButUnsettled ||
+          lpShareAmount.isZero() ||
           lpShareBalance?.isZero() ||
           (lpShareBalance && lpShareAmount.isGreaterThan(lpShareBalance)) ||
           isPending,
@@ -393,19 +393,26 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
           Close
         </Button>
 
-        <Button
-          variant="primary"
-          onClick={buttonHandler}
-          disabled={buttonDisabled}
-          loading={isPending}
-          sx={{
-            ml: 7,
-            py: 1,
-            px: 4,
-          }}
+        <Tooltip
+          open={seriesMatureButUnsettled ? undefined : false}
+          side="right"
+          sx={{ width: 7, lineHeight: "default" }}
+          content={`Once the series is settled, you'll be able to remove your liquidity. Please check again in a few hours.`}
         >
-          {buttonText}
-        </Button>
+          <Button
+            variant="primary"
+            onClick={buttonHandler}
+            disabled={buttonDisabled}
+            loading={isPending}
+            sx={{
+              ml: 7,
+              py: 1,
+              px: 4,
+            }}
+          >
+            {buttonText}
+          </Button>
+        </Tooltip>
       </Flex>
     </TabPanel>
   );

@@ -277,15 +277,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
             <br />
             <span sx={{ display: "inline-flex", alignItems: "center" }}>
               How does it work under the hood?{" "}
-              <Tooltip
-                side="right"
-                content={enterCopy(series)}
-                sx={{
-                  width: 7,
-                  lineHeight: "default",
-                  borderRadius: "medium",
-                }}
-              >
+              <Tooltip side="right" content={enterCopy(series)}>
                 <Icon name="info" sx={{ ml: 2, fill: "primary" }} />
               </Tooltip>
             </span>
@@ -310,11 +302,6 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
               <Tooltip
                 side="right"
                 content="If you’re a relatively large LP, consider not selling Claims in the same transaction, and rather sell Claims in chunks through numerous transactions."
-                sx={{
-                  width: 7,
-                  lineHeight: "default",
-                  borderRadius: "medium",
-                }}
               >
                 <Icon name="info" sx={{ ml: 2, fill: "primary" }} />
               </Tooltip>
