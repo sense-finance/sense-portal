@@ -43,7 +43,7 @@ jest.mock("@/lib/hooks", () => {
   };
 });
 
-fdescribe("Rates Page", () => {
+describe("Rates Page", () => {
   it("should render", async () => {
     render(<Rates overview={{}} />);
 
