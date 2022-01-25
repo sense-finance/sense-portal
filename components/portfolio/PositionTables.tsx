@@ -29,6 +29,7 @@ const cellText = {
   fontSize: 1,
   fontWeight: "bold",
   lineHeight: 1.2,
+  whiteSpace: "nowrap",
 };
 
 const nameColumn = {
