@@ -15,7 +15,7 @@ export default function WithTooltip({
   ...props
 }: PropsWithChildren<WithTooltipProps>): JSX.Element {
   return (
-    <Flex sx={{ alignItems: "center" }}>
+    <Flex sx={{ display: "inline-flex", alignItems: "center" }}>
       {children}
       <Tooltip side="right" content={content} {...props}>
         <Icon name="info" sx={{ ml: 2, fill: "currentColor" }} />

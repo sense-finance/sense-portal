@@ -1,6 +1,16 @@
 /** @jsxImportSource theme-ui */
-import { useMemo, useReducer } from "react";
-import { Box, Text, Button, Flex, Link as ThemeUILink, Heading, Card } from "theme-ui";
+import { useMemo, useState, useReducer } from "react";
+import {
+  Box,
+  Text,
+  Button,
+  Flex,
+  Link as ThemeUILink,
+  Heading,
+  Card,
+  Divider as ThemeUIDivider,
+  DividerProps,
+} from "theme-ui";
 import Image from "next/image";
 import Head from "next/head";
 import { useTable, useSortBy, usePagination } from "react-table";
@@ -9,9 +19,10 @@ import { useBreakpointIndex } from "@theme-ui/match-media";
 import { Stack } from "raam";
 import Skeleton from "react-loading-skeleton";
 import Link from "next/link";
+import BigNumber from "bignumber.js";
 
 import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
-import { useFixedRates } from "@/lib/hooks";
+import { useFixedRates, useWalletBalances } from "@/lib/hooks";
 import { fadeIn } from "@/lib/animation/keyframes";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
@@ -20,8 +31,90 @@ import TokenIcon from "@/components/TokenIcon";
 import KeyboardKey from "@/components/KeyboardKey";
 import Tooltip from "@/components/Tooltip";
 import { getNetwork } from "@/lib/network";
+import useAccountsStore from "@/stores/accounts";
+import { FixedRate } from "@/types/models";
+import * as Dropdown from "@/components/Dropdown";
 
 const PAGE_SIZE = 10;
+
+const columns = [
+  {
+    Header: "Zeros",
+    id: "target",
+    accessor: "targetName",
+    Cell: ({ value }) => (
+      <Flex sx={{ alignItems: "center" }}>
+        {value ? (
+          <>
+            <TokenIcon
+              token={getTargetUnderlying(value) ?? value}
+              protocol={getTickerMetadata(value)?.icon}
+              scale={3}
+              sx={{ mb: 1 }}
+            />{" "}
+            <Box sx={{ pl: 2 }}>
+              <Link href={`/${getNetwork()}/rates/${value}`} passHref>
+                <ThemeUILink
+                  sx={{
+                    variant: "links.nostyle",
+                    color: "darkerPrimary",
+                    display: "block",
+                    cursor: "pointer",
+                    lineHeight: 1,
+                  }}
+                >
+                  {value}
+                </ThemeUILink>
+              </Link>
+              <Text sx={{ fontSize: 1, color: "headerGray", lineHeight: 1 }}>
+                {getTickerMetadata(value)?.protocol ?? null}
+              </Text>
+            </Box>
+          </>
+        ) : (
+          <>
+            <Skeleton width={33} height={33} circle />
+            <Skeleton width={45} sx={{ ml: 3 }} />
+          </>
+        )}
+      </Flex>
+    ),
+  },
+  {
+    Header: "Yield Source",
+    accessor: "targetName",
+    id: "source",
+    disableSortBy: true,
+    Cell: ({ value }) =>
+      value ? <Text>{getTickerMetadata(value)?.yieldSource}</Text> : <Skeleton width={120} height={23} />,
+  },
+  {
+    Header: "Maturity",
+    accessor: "series.maturity",
+    sortType: sortMaturity,
+    Cell: ({ value }) =>
+      value ? <Text>{value.format("MMM Do, YYYY")}</Text> : <Skeleton width={120} height={23} />,
+  },
+  {
+    Header: "Fixed APY",
+    accessor: "impliedRate",
+    sortType: sortRate,
+    Cell: ({ value }) =>
+      value ? <Text sx={{ fontSize: 4 }}>{value.toFormat(3)}%</Text> : <Skeleton width={100} height={34} />,
+  },
+  {
+    Header: () => <div sx={{ textAlign: "center", cursor: "default" }}>Actions</div>,
+    id: "actions",
+    Cell: ({ row }) =>
+      row.original.series !== undefined ? (
+        <ActionsCell row={row} />
+      ) : (
+        <Flex sx={{ justifyContent: "center" }}>
+          <Skeleton width={110} height={34} />
+        </Flex>
+      ),
+  },
+];
 
 function sortMaturity(rowA: any, rowB: any, columnId: string | number) {
   return rowA.values[columnId].unix() - rowB.values[columnId].unix();
@@ -41,78 +134,106 @@ function ActionsCell({ row }): JSX.Element {
   };
 
   return (
-    <>
-      <Button variant="primaryOutline" sx={{ px: 4, py: 1, m: "0 auto" }} onClick={handleClick}>
+    <div sx={{ width: "16rem", m: "0 auto" }}>
+      <Button
+        variant="primaryOutline"
+        sx={{
+          px: 3,
+          py: 1,
+          m: "0 auto",
+        }}
+        onClick={handleClick}
+      >
         Fix Rate
       </Button>
       {isOpen && <FixedDialog isOpen={isOpen} onDismiss={toggleIsOpen} rate={row.original} />}
-    </>
+    </div>
   );
+}
+
+function Step({ number, children }): JSX.Element {
+  return (
+    <Flex
+      sx={{
+        fontFamily: "heading",
+        justifyContent: "center",
+        alignItems: "center",
+      }}
+    >
+      <Flex
+        sx={{
+          flexShrink: 0,
+          width: 4,
+          height: 4,
+          backgroundColor: "primary",
+          borderRadius: "100%",
+          color: "white",
+          justifyContent: "center",
+          alignItems: "center",
+        }}
+      >
+        {number}
+      </Flex>
+      <Box sx={{ maxWidth: "18rem", pl: 2, fontWeight: 400, fontSize: 1 }}>{children}</Box>
+    </Flex>
+  );
+}
+
+function Divider(props: DividerProps): JSX.Element {
+  return <ThemeUIDivider {...props} sx={{ borderColor: "primary", mx: 1, width: "5.1rem" }} />;
+}
+
+function getAPYRange(rates?: FixedRate[]): [BigNumber, BigNumber] {
+  if (rates === undefined || rates.length === 0) return [new BigNumber(0), new BigNumber(0)];
+
+  let min = rates[0];
+  let max = rates[0];
+  for (let i = 1; i < rates.length; i++) {
+    if (rates[i].impliedRate.isLessThan(min.impliedRate)) min = rates[i];
+    if (rates[i].impliedRate.isGreaterThan(max.impliedRate)) max = rates[i];
+  }
+
+  return [min.impliedRate, max.impliedRate];
 }
 
 export default function Fixed(): JSX.Element {
   const bpi = useBreakpointIndex();
   const { rates } = useFixedRates();
 
+  const underlyings = rates?.map((r) => r.series.underlyingName) ?? [];
+  const underlyingSet = new Set(underlyings);
+  const [underlyingFilter, setUnderlyingFilter] = useState("default");
+
+  const account = useAccountsStore((state) => state.currentAccount);
+  const { balances } = useWalletBalances(Array.from(underlyingSet), account?.address);
+
+  const _maturities = useMemo(
+    () => rates?.map((rate) => rate.series.maturity.format("MMM Do, YYYY")) ?? [],
+    [rates]
+  );
+
+  const frequency = useMemo(
+    () => _maturities.reduce((acc, e) => acc.set(e, (acc.get(e) || 0) + 1), new Map()),
+    [_maturities]
+  );
+  const maturities = frequency.keys();
+  const [maturityFilter, setMaturityFilter] = useState("default");
+
   const rows = useMemo(() => {
-    return rates ?? [...Array(PAGE_SIZE).keys()];
-  }, [rates]);
+    if (rates === undefined) return [...Array(PAGE_SIZE).keys()];
 
-  const columns = useMemo(() => {
-    const unfiltered = [
-      {
-        Header: "Zeros",
-        id: "target",
-        accessor: "targetName",
-        Cell: ({ value }) =>
-          value ? (
-            <Flex sx={{ alignItems: "center" }}>
-              <TokenIcon
-                token={getTargetUnderlying(value) ?? value}
-                protocol={getTickerMetadata(value)?.icon}
-                scale={3}
-                sx={{ mr: 3, mt: -1 }}
-              />{" "}
-              <Link href={`/${getNetwork()}/rates/${value}`} passHref>
-                <ThemeUILink
-                  sx={{
-                    variant: "links.nostyle",
-                    color: "primary",
-                    display: "inline-block",
-                    cursor: "pointer",
-                  }}
-                >
-                  {value}
-                </ThemeUILink>
-              </Link>
-            </Flex>
-          ) : (
-            <Skeleton />
-          ),
-      },
-      {
-        Header: "Fixed Rate",
-        accessor: "impliedRate",
-        sortType: sortRate,
-        Cell: ({ value }) =>
-          value ? <Text sx={{ fontWeight: "bold" }}>{value.toFormat(3)}%</Text> : <Skeleton />,
-      },
-      {
-        Header: "Maturity",
-        accessor: "series.maturity",
-        Cell: ({ value }) =>
-          value ? <Text sx={{ fontWeight: "bold" }}>{value.format("MMM Do, YYYY")}</Text> : <Skeleton />,
-        sortType: sortMaturity,
-      },
-      {
-        Header: () => <div sx={{ textAlign: "center", cursor: "default" }}>Actions</div>,
-        id: "actions",
-        Cell: ({ row }) => (row.original.series !== undefined ? <ActionsCell row={row} /> : <Skeleton />),
-      },
-    ];
+    const filteredByMaturity =
+      maturityFilter === "default"
+        ? rates
+        : rates.filter((rate) => rate.series.maturity.format("MMM Do, YYYY") === maturityFilter);
 
-    return unfiltered;
-  }, []);
+    const filteredRates =
+      underlyingFilter === "default"
+        ? filteredByMaturity
+        : filteredByMaturity.filter((rate) => getTargetUnderlying(rate.targetName) === underlyingFilter);
+
+    return filteredRates;
+  }, [rates, maturityFilter, underlyingFilter]);
 
   const table = useTable(
     {
@@ -150,6 +271,11 @@ export default function Fixed(): JSX.Element {
     [table.canNextPage, table.nextPage, table.pageIndex]
   );
 
+  const [minAPY, maxAPY] = useMemo(
+    () => getAPYRange(rates === undefined ? [] : (rows as FixedRate[])),
+    [rates, rows]
+  );
+
   return (
     <PrimaryLayout showFooter={false} showHeader={false}>
       <Head>
@@ -181,59 +307,179 @@ export default function Fixed(): JSX.Element {
             zIndex: 1,
           }}
         >
-          <Box sx={{ width: "100%", textAlign: "center", mt: 5, mb: [3, 5] }}>
+          <Box sx={{ width: "100%", pt: 3 }}>
             <Heading
               as="h1"
-              sx={{ fontSize: ["2.8rem", "4.0rem", "4.8rem"], zIndex: 1, position: "relative" }}
+              sx={{
+                fontSize: ["2.8rem", "4.0rem", "4.8rem"],
+                fontWeight: "body",
+                lineHeight: 1,
+              }}
             >
               Fixed Rates
             </Heading>
-            <Heading
+            <Text
               as="h2"
               sx={{
-                pt: 2,
-                fontSize: [3, 4],
-                fontFamily: "body",
+                pt: 3,
+                fontSize: 2,
+                fontFamily: "heading",
                 color: "headerGray",
-                fontWeight: "normal",
-                zIndex: 1,
-                position: "relative",
+                fontWeight: "body",
               }}
             >
               Buy and hold Zeros until maturity to earn a fixed APY on an underlying asset
-            </Heading>
+            </Text>
           </Box>
-          <table {...table.getTableProps()} sx={{ width: "100%", borderSpacing: 0 }}>
-            <thead sx={{ borderBottom: "0.1rem solid #E6E8EC" }}>
+          <Flex sx={{ mt: 8, justifyContent: "space-between", alignItems: "center" }}>
+            <Step number="1">Filter the table by maturity and underlying token.</Step>
+            <Divider />
+            <Step number="2">
+              Click &quot;Fix Rate&quot; to buy Zeros and earn a fixed APY in the underlying token.
+            </Step>
+            <Divider />
+            <Step number="3">
+              Wait for maturity or sell your Zeros early. See your Zeros in your{" "}
+              <Link href={`/${getNetwork()}/portfolio`}>
+                <a
+                  sx={{
+                    color: "darkerPrimary",
+                    "&:hover": {
+                      color: "primary",
+                      cursor: "pointer",
+                    },
+                  }}
+                >
+                  Portfolio
+                </a>
+              </Link>
+              .
+            </Step>
+            <Divider />
+            <Step number="4">
+              Return to your{" "}
+              <Link href={`/${getNetwork()}/portfolio`}>
+                <a
+                  sx={{
+                    color: "darkerPrimary",
+                    "&:hover": {
+                      color: "primary",
+                      cursor: "pointer",
+                    },
+                  }}
+                >
+                  Portfolio
+                </a>
+              </Link>{" "}
+              to redeem your Zeros for your principal and yield.
+            </Step>
+          </Flex>
+          <Flex
+            sx={{
+              flexDirection: ["column", "row"],
+              alignItems: "center",
+              width: "auto",
+              mt: [3, 7],
+              mx: [4, 0],
+            }}
+          >
+            <Dropdown.Root title="Maturity" sx={{ ml: -0 }}>
+              <Dropdown.Input defaultValue={maturityFilter} onChange={setMaturityFilter}>
+                <Dropdown.Button defaultSelected={maturityFilter === "default"} />
+                <Dropdown.Popover>
+                  <Dropdown.List>
+                    {maturities ? (
+                      <>
+                        <Dropdown.Option value="default">Select</Dropdown.Option>
+                        {Array.from(maturities).map((maturity) => (
+                          <Dropdown.Option
+                            value={maturity}
+                            key={maturity}
+                            label={`${maturity} (${minAPY.toFormat(2)}% - ${maxAPY.toFormat(2)}%)`}
+                            sx={{ color: "text" }}
+                          >
+                            {`${maturity} (${frequency.get(maturity)})`}
+                          </Dropdown.Option>
+                        ))}
+                      </>
+                    ) : (
+                      <Skeleton width={80} />
+                    )}
+                  </Dropdown.List>
+                </Dropdown.Popover>
+              </Dropdown.Input>
+            </Dropdown.Root>
+
+            <Dropdown.Root title="Underlying">
+              <Dropdown.Input defaultValue={underlyingFilter} onChange={setUnderlyingFilter}>
+                <Dropdown.Button defaultSelected={underlyingFilter === "default"} />
+                <Dropdown.Popover>
+                  <Dropdown.List sx={{ width: "16rem" }}>
+                    {underlyingSet ? (
+                      <>
+                        <Dropdown.Option value="default">Select</Dropdown.Option>
+                        {Array.from(underlyingSet).map((underlying) => (
+                          <Dropdown.Option
+                            value={underlying}
+                            label={underlying}
+                            key={underlying}
+                            sx={{ p: 2 }}
+                          >
+                            <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
+                              <Flex sx={{ alignItems: "center" }}>
+                                <TokenIcon token={underlying} scale={2} />
+                                <Text sx={{ pl: 2, fontSize: 2, fontWeight: "body" }}>{underlying}</Text>
+                              </Flex>
+                              <Text>
+                                {balances !== undefined ? (
+                                  balances[underlying]?.toFormat(3) ?? "0.00"
+                                ) : (
+                                  <Skeleton />
+                                )}
+                              </Text>
+                            </Flex>
+                          </Dropdown.Option>
+                        ))}
+                      </>
+                    ) : (
+                      <Skeleton width={80} />
+                    )}
+                  </Dropdown.List>
+                </Dropdown.Popover>
+              </Dropdown.Input>
+            </Dropdown.Root>
+          </Flex>
+          <table
+            {...table.getTableProps()}
+            sx={{ width: "100%", borderSpacing: 0, borderCollapse: "separate", mt: 3 }}
+          >
+            <thead>
               {table.headerGroups.map((headerGroup: any, i: number) => (
                 <tr {...headerGroup.getHeaderGroupProps()} key={i}>
                   {headerGroup.headers.map((column: any) => (
                     <th
                       {...column.getHeaderProps(column.getSortByToggleProps())}
+                      key={column.Header}
                       sx={{
-                        p: 3,
-                        px: [1, 2, 4],
+                        py: 2,
                         textAlign: "left",
                         pointerEvents: rates === undefined ? "none" : "auto",
                       }}
-                      key={column.Header}
                     >
                       <Text
                         sx={{
-                          color: "#777E90",
+                          color: "#838991",
+                          letterSpacing: "0.075rem",
+                          textTransform: "uppercase",
                           fontWeight: "body",
-                          fontSize: [1, 2],
+                          fontSize: 0,
                           cursor: column.disableSortBy ? "default" : "pointer",
                         }}
                       >
                         {column.render("Header")}
                         {column.isSorted ? (
                           <span sx={{ alignItems: "center", ml: 2 }}>
-                            {column.isSortedDesc ? (
-                              <Icon name="chevronDown" size={"1.2rem"} />
-                            ) : (
-                              <Icon name="chevronUp" size={"1.2rem"} />
-                            )}
+                            <Icon name={column.isSortedDesc ? "chevronDown" : "chevronUp"} size={"1.2rem"} />
                           </span>
                         ) : null}
                       </Text>
@@ -243,21 +489,38 @@ export default function Fixed(): JSX.Element {
               ))}
             </thead>
             <tbody {...table.getTableBodyProps()}>
-              {table.page.map((row: any, i: number) => {
+              {table.page.map((row: any, ridx: number) => {
                 const key = row.original.series
                   ? `${row.original.series.target}-${row.original.series.maturity}`
-                  : i;
+                  : ridx;
                 table.prepareRow(row);
+
                 return (
-                  <tr {...row.getRowProps()} key={key}>
-                    {row.cells.map((cell: any, i: number) => (
+                  <tr
+                    {...row.getRowProps()}
+                    key={key}
+                    sx={{
+                      transition: "background 0.15s ease",
+                      "&:hover": { bg: "muted" },
+                      "td:first-of-type": {
+                        borderTopLeftRadius: "medium",
+                        borderBottomLeftRadius: "medium",
+                      },
+                      "td:last-of-type": {
+                        borderTopRightRadius: "medium",
+                        borderBottomRightRadius: "medium",
+                      },
+                    }}
+                  >
+                    {row.cells.map((cell: any, cidx: number) => (
                       <td
                         {...cell.getCellProps()}
                         sx={{
-                          p: 3,
-                          px: [1, 2, 4],
+                          py: [3, 3, 3, 4],
+                          px: cidx === 0 ? [3, 3, 3, 4] : 0,
+                          overflow: "hidden",
                         }}
-                        key={`${key}-${i}`}
+                        key={`${key}-${cidx}`}
                       >
                         {cell.render("Cell")}
                       </td>
@@ -267,7 +530,6 @@ export default function Fixed(): JSX.Element {
               })}
             </tbody>
           </table>
-
           <Flex sx={{ mx: 3, mt: 4, justifyContent: ["center", "flex-end"] }}>
             <Box>
               <Button

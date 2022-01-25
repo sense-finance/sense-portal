@@ -483,7 +483,7 @@ export default function PositionTables({
 
   return rows && rows.length > 0 ? (
     <table {...table.getTableProps()} sx={{ width: "100%", borderSpacing: 0, borderCollapse: "separate" }}>
-      <thead sx={{ borderBottom: "0.1rem solid #E6E8EC" }}>
+      <thead>
         {table.headerGroups.map((headerGroup: any, i: number) => (
           <tr {...headerGroup.getHeaderGroupProps()} key={i}>
             {headerGroup.headers.map((column: any) => (
@@ -542,7 +542,7 @@ export default function PositionTables({
                     borderBottomLeftRadius: i === 0 ? "medium" : 0,
                     borderTopRightRadius: i === row.cells.length - 1 ? "medium" : 0,
                     borderBottomRightRadius: i === row.cells.length - 1 ? "medium" : 0,
-                    p: 3,
+                    py: 3,
                     px: [1, 2, 4],
                   }}
                   key={`${row.original.poolId}-${i}`}

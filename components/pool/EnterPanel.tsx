@@ -1,9 +1,8 @@
 /** @jsxImportSource theme-ui */
 import { useState, useReducer } from "react";
-import { Link, Flex, Heading, Grid, Label, Switch } from "theme-ui";
+import { Link, Flex, Heading, Text, Grid, Label, Switch } from "theme-ui";
 import NextLink from "next/link";
 import { TabPanel } from "@reach/tabs";
-import { ListboxInput, ListboxButton, ListboxPopover, ListboxList, ListboxOption } from "@reach/listbox";
 import useSWR, { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
@@ -16,6 +15,7 @@ import Tooltip from "@/components/Tooltip";
 import Icon from "@/components/Icon";
 import Button from "@/components/Button";
 import { UserStat, PoolStat } from "@/components/pool/Shared";
+import * as Dropdown from "@/components/Dropdown";
 import WithTooltip from "@/components/WithTooltip";
 import { useAllowance, useBalance, useBigNumberInput, useTotalSupply } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
@@ -81,10 +81,20 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
   ] = useBigNumberInput(new BigNumber(0));
 
   const {
-    balance: selectedTokenBalance,
-    decimals: selectedTokenDecimals,
-    mutate: mutateSelectedTokenBalance,
-  } = useBalance(selectedToken.address, userAccount);
+    balance: targetBalance,
+    decimals: targetDecimals,
+    mutate: mutateTargetBalance,
+  } = useBalance(series.target, userAccount);
+
+  const {
+    balance: underlyingBalance,
+    decimals: underlyingDecimals,
+    mutate: mutateUnderlyingBalance,
+  } = useBalance(series.underlying, userAccount);
+  const selectedTokenBalance = selectedTokenIdx === 0 ? targetBalance : underlyingBalance;
+  const selectedTokenDecimals = selectedTokenIdx === 0 ? targetDecimals : underlyingDecimals;
+  const mutateSelectedTokenBalance = selectedTokenIdx === 0 ? mutateTargetBalance : mutateUnderlyingBalance;
+
   const { balance: claimBalance, mutate: mutateClaimsBalance } = useBalance(series.claim, userAccount);
   const { allowance, mutate: mutateAllowance } = useAllowance(selectedToken.address, userAccount);
 
@@ -306,7 +316,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
             placeholder="0.0"
             disabled={isPending && showApprovalButton}
             labelRight={
-              <ListboxInput
+              <Dropdown.Input
                 value={selectedToken.name}
                 defaultValue={selectedToken.name}
                 onChange={(newValue) => setSelectedTokenIdx(+newValue)}
@@ -319,7 +329,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
                     sx={{ mr: 2, mt: -1 }}
                   />
                   {selectedToken.name}
-                  <ListboxButton
+                  <Dropdown.Button
                     arrow={
                       <Flex>
                         <Icon name="chevronDown" size={"1.2rem"} sx={{ color: "text" }} />
@@ -331,16 +341,35 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
                     }}
                   />
                 </Flex>
-                <ListboxPopover sx={{ zIndex: 2 }}>
-                  <ListboxList>
+                <Dropdown.Popover sx={{ zIndex: 2 }}>
+                  <Dropdown.List sx={{ py: 2, width: "17rem" }}>
                     {tokens.map((token, idx) => (
-                      <ListboxOption key={token.name} value={idx.toString()}>
-                        {token.name}
-                      </ListboxOption>
+                      <Dropdown.Option
+                        key={token.name}
+                        value={idx.toString()}
+                        sx={{
+                          borderRadius: "small",
+                          p: 2,
+                        }}
+                      >
+                        <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
+                          <Flex sx={{ alignItems: "center" }}>
+                            <TokenIcon
+                              token={series.underlyingName}
+                              protocol={idx === 0 ? getTickerMetadata(series.targetName)?.icon : undefined}
+                              scale={2}
+                            />
+                            <Text sx={{ pl: 2, fontSize: 2, fontWeight: "body" }}>{token.name}</Text>
+                          </Flex>
+                          <Text>
+                            {(idx === 0 ? targetBalance : underlyingBalance)?.toFormat(3) ?? <Skeleton />}
+                          </Text>
+                        </Flex>
+                      </Dropdown.Option>
                     ))}
-                  </ListboxList>
-                </ListboxPopover>
-              </ListboxInput>
+                  </Dropdown.List>
+                </Dropdown.Popover>
+              </Dropdown.Input>
             }
             after={
               isWalletConnected ? (

@@ -1,12 +1,11 @@
 /** @jsxImportSource theme-ui */
-import { useState, useReducer } from "react";
+import { useReducer, ReactNode } from "react";
 import { useSWRConfig } from "swr";
-import { Flex, Text, Heading, Grid, Close } from "theme-ui";
+import { Box, Flex, Text, Heading, Close } from "theme-ui";
 import BigNumber from "bignumber.js";
 import { DialogOverlay, DialogContent } from "@reach/dialog";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import Skeleton from "react-loading-skeleton";
-import { Menu, MenuList, MenuButton, MenuItem } from "@reach/menu-button";
 
 import { getTickerMetadata } from "@/lib/utils";
 import { FixedRate } from "@/types/models";
@@ -14,6 +13,7 @@ import Button from "@/components/Button";
 import Input from "@/components/Input";
 import Icon from "@/components/Icon";
 import TokenIcon from "@/components/TokenIcon";
+import WithTooltip from "@/components/WithTooltip";
 import useAccountsStore from "@/stores/accounts";
 import useTransactionsStore from "@/stores/transactions";
 import {
@@ -22,7 +22,8 @@ import {
   useBigNumberInput,
   useBalance,
   useAllowance,
-  useFixedRates,
+  useZeroCostBasis,
+  useScale,
 } from "@/lib/hooks";
 import { approveAllowance } from "@/lib/api/chain";
 import { bnToEthers } from "@/lib/bignumber";
@@ -30,6 +31,7 @@ import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 
 import globalLog from "@/lib/logger";
+import { FullValueTooltip } from "../portfolio/Shared";
 const log = globalLog.getLogger("FixedDialog.tsx");
 
 interface FixedDialogProps {
@@ -44,42 +46,63 @@ const headingStyle = {
   fontWeight: "300",
 };
 
-const menuItemStyle = {
-  width: "16rem",
-  fontWeight: "bold",
-  fontFamily: "body",
-  color: "text",
-  bg: "white",
-  p: 3,
-  fontSize: 0,
-  boxShadow: "0 2rem 1.6rem 0rem rgba(125, 176, 254, 0.1)",
-  cursor: "pointer",
-};
-
 const MIN_ACCEPTED = 0;
+
+interface ZeroStatProps {
+  title: string | ReactNode;
+  oldValue: string | ReactNode;
+  newValue: string | ReactNode;
+}
+
+function ZeroStat({ title, oldValue, newValue }: ZeroStatProps): JSX.Element {
+  return (
+    <Flex sx={{ mt: 3, justifyContent: "space-between", alignItems: "center" }}>
+      <Text variant="caps" sx={{ color: "lighterGray" }}>
+        {title}
+      </Text>
+      <Flex sx={{ alignItems: "center", justifyContent: "flex-end", fontSize: 1 }}>
+        <Text sx={{ lineHeight: "1" }}>{oldValue}</Text>
+
+        <Icon name="arrowRight" sx={{ mx: 2 }} />
+
+        <Text sx={{ lineHeight: "1" }}>{newValue}</Text>
+      </Flex>
+    </Flex>
+  );
+}
 
 export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProps): JSX.Element {
   const bpi = useBreakpointIndex();
   const targetName = rate.targetName;
   const userAccount = useAccountsStore((state) => state.currentAccount);
-  const { rates } = useFixedRates(rate.targetName);
 
-  const [selectedRate, setSelectedRate] = useState(rate);
-  const otherRates =
-    (rates && rates.filter((r) => !r.series.maturity.isSame(selectedRate.series.maturity))) ?? [];
   const { balance, decimals, mutate: mutateTargetBalance } = useBalance(rate.series.target, userAccount);
   const { balance: zeroBalance, mutate: mutateZeroBalance } = useBalance(rate.series.zero, userAccount);
   const { allowance, mutate: mutateAllowance } = useAllowance(rate.series.target, userAccount);
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
-  const { price } = useZeroPrice({ series: selectedRate.series, direction: SwapDirection.ToTarget });
+  const { price } = useZeroPrice({ series: rate.series, direction: SwapDirection.FromTarget });
   const [amount, amountStr, onAmountChange, setAmount] = useBigNumberInput(new BigNumber(0));
   const newZeroBalance = zeroBalance && price && zeroBalance.plus(price.times(amount));
 
+  const underlying = rate.series.underlyingName;
+  const { costBasis } = useZeroCostBasis(userAccount, rate.series);
+  const { scale } = useScale(rate.series);
+  const underlyingAmount = scale && amount?.times(scale);
+  const formattedZeroAmount = price && !amount.isZero() ? price.times(amount).toFormat() : "0.0";
+  const oldROI =
+    zeroBalance && costBasis && !costBasis.isZero()
+      ? zeroBalance.div(costBasis).minus(1).times(100)
+      : new BigNumber(0);
+  const newROI =
+    newZeroBalance && costBasis && !costBasis.plus(underlyingAmount ?? new BigNumber(0)).isZero()
+      ? newZeroBalance
+          .div(costBasis.plus(underlyingAmount ?? new BigNumber(0)))
+          .minus(1)
+          .times(100)
+      : new BigNumber(0);
+
   const handleMaxClick = () => {
     setAmount(balance);
-  };
-  const handleSelectRate = (rate: FixedRate) => {
-    setSelectedRate(rate);
   };
 
   const track = useTransactionsStore((state) => state.track);
@@ -102,13 +125,13 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
     toggleIsPending();
 
     const peripheryContract = await getContract("Periphery", true);
-    const adapter = await getContractByAddressAndAbi(selectedRate.series.adapter, "BaseAdapter");
+    const adapter = await getContractByAddressAndAbi(rate.series.adapter, "BaseAdapter");
 
     log.debug(
       "Calling `Periphery.swapTargetForZeros` with:",
       JSON.stringify({
         adapter: adapter.address,
-        maturity: selectedRate.series.maturity.unix(),
+        maturity: rate.series.maturity.unix(),
         amount: bnToEthers(amount, decimals).toString(),
         minAccepted: MIN_ACCEPTED,
       })
@@ -118,7 +141,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
       () =>
         peripheryContract.swapTargetForZeros(
           adapter.address,
-          selectedRate.series.maturity.unix(),
+          rate.series.maturity.unix(),
           bnToEthers(amount, decimals),
           MIN_ACCEPTED
         ),
@@ -161,78 +184,29 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
             onClick={onDismiss}
           />
         </Flex>
-        <Flex sx={{ flexDirection: "column", px: 3, py: 3 }}>
+        <Flex sx={{ flexDirection: "column", px: 3, pb: 3 }}>
+          <Heading as="h4" variant="microHeading" sx={{ ...headingStyle }}>
+            Selected Term
+          </Heading>
           <Flex
             sx={{
-              width: "100%",
+              mt: 3,
+              p: 3,
               justifyContent: "space-between",
+              alignItems: "center",
+              borderRadius: "medium",
+              borderStyle: "solid",
+              borderWidth: "0.1rem",
+              borderColor: "border",
             }}
           >
-            <div sx={{ flexGrow: 1 }}>
-              <Heading as="h4" variant="microHeading" sx={headingStyle}>
-                Chosen Token
-              </Heading>
-              <Flex sx={{ alignItems: "center", mt: 4 }}>
-                <TokenIcon
-                  token={rate.series.underlyingName}
-                  protocol={getTickerMetadata(targetName)?.icon}
-                  scale={4}
-                  sx={{ mr: 3, mt: -1 }}
-                />
-                <Text sx={{ fontWeight: "bold" }}>{targetName}</Text>
-              </Flex>
-            </div>
             <div>
-              <Heading as="h4" variant="microHeading" sx={headingStyle}>
-                Select Term
-              </Heading>
-              <Menu>
-                <MenuButton sx={{ mt: 2, border: "0", p: 0, borderRadius: "medium" }}>
-                  <Flex
-                    sx={{
-                      ...menuItemStyle,
-                      cursor: otherRates.length > 0 ? "pointer" : undefined,
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                    }}
-                  >
-                    <div>
-                      <div>{selectedRate.series.maturity.format("MMM Do YYYY")}</div>
-                      <div sx={{ mt: 2, textAlign: "left" }}>{selectedRate.impliedRate.toFormat(3)}% APY</div>
-                    </div>
-                    <Icon
-                      name="chevronDown"
-                      sx={{
-                        opacity: otherRates.length > 0 ? 1 : 0,
-                        ml: 3,
-                        transition: "transform 0.2s, opacity 0.2s",
-                        '[aria-expanded="true"] &': { transform: "rotate(180deg)" },
-                      }}
-                    />
-                  </Flex>
-                </MenuButton>
-                <MenuList sx={{ border: "none", pt: 0, mt: -1, position: "relative", zIndex: 2 }}>
-                  {otherRates.map((rate) => (
-                    <MenuItem
-                      key={`${targetName}-${rate.series.maturity.unix()}`}
-                      sx={{
-                        ...menuItemStyle,
-                        ":last-child": {
-                          borderBottomLeftRadius: "medium",
-                          borderBottomRightRadius: "medium",
-                        },
-                        ":hover": { bg: "lighterPrimary" },
-                        transition: "0.2s ease",
-                      }}
-                      onSelect={() => handleSelectRate(rate)}
-                    >
-                      <div>{rate.series.maturity.format("MMM Do YYYY")}</div>
-                      <div sx={{ mt: 2, textAlign: "left" }}>{rate.impliedRate.toFormat(3)}% APY</div>
-                    </MenuItem>
-                  ))}
-                </MenuList>
-              </Menu>
+              <Text sx={{ display: "block", fontWeight: "bold" }}>
+                {rate.series.maturity.format("MMM DD, YYYY")}
+              </Text>
+              <Text sx={{ color: "headerGray" }}>{rate.series.maturity.fromNow(true)}</Text>
             </div>
+            <Text sx={{ fontSize: 4 }}>{rate.impliedRate.toFormat(3)}% APY</Text>
           </Flex>
 
           <Heading
@@ -240,31 +214,43 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
             variant="microHeading"
             sx={{
               ...headingStyle,
-              mt: 6,
+              mt: 4,
             }}
           >
-            You spend
+            Enter Amount
           </Heading>
-          <Input
-            sx={{ mt: 3, pr: "7rem", pb: 5 }}
-            variant="large"
-            placeholder="0.0"
-            labelRight={targetName}
-            value={amountStr}
-            onChange={onAmountChange}
-            after={
-              isWalletConnected ? (
-                <div>
-                  Balance: {balance?.toFormat() ?? <Skeleton />}{" "}
-                  <Button variant="link" disabled={!balance} onClick={handleMaxClick}>
-                    MAX
-                  </Button>
-                </div>
-              ) : (
-                "Connect your wallet."
-              )
-            }
-          />
+          <Box mt={3}>
+            <Input
+              sx={{ pr: "9rem", pb: 5 }}
+              variant="large"
+              placeholder="0.0"
+              labelRight={
+                <>
+                  <TokenIcon
+                    token={underlying}
+                    protocol={getTickerMetadata(targetName)?.icon}
+                    scale={3}
+                    sx={{ mr: 2 }}
+                  />
+                  <Text sx={{ fontSize: 1, color: "headerGray" }}>{targetName}</Text>
+                </>
+              }
+              value={amountStr}
+              onChange={onAmountChange}
+              after={
+                isWalletConnected ? (
+                  <div>
+                    Balance: {balance?.toFormat() ?? <Skeleton width={65} />}{" "}
+                    <Button variant="link" disabled={!balance} onClick={handleMaxClick}>
+                      MAX
+                    </Button>
+                  </div>
+                ) : (
+                  "Connect your wallet."
+                )
+              }
+            />
+          </Box>
           <Flex
             sx={{
               justifyContent: "center",
@@ -284,47 +270,103 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
             </span>
           </Flex>
 
-          <div sx={{ py: 4, borderTop: "0.1rem solid", borderBottom: "0.1rem solid", borderColor: "border" }}>
-            <Heading
-              as="h4"
-              variant="default"
-              sx={{
-                ...headingStyle,
-                pb: 2,
-              }}
-            >
-              Review Order
+          <Input
+            id="token-input"
+            variant="large"
+            value={formattedZeroAmount}
+            readOnly
+            sx={{
+              pr: "16rem",
+              backgroundColor: "transparent",
+            }}
+            labelRight="Zeros to purchase"
+          />
+
+          <div
+            sx={{
+              mt: 4,
+              py: 4,
+              borderTop: "0.1rem solid",
+              borderBottom: "0.1rem solid",
+              borderColor: "border",
+            }}
+          >
+            <Heading as="h4" variant="default" sx={headingStyle}>
+              Review Transaction
             </Heading>
 
-            <Grid columns={2} sx={{ alignItems: "center", rowGap: 3, mt: 2 }}>
-              <Text variant="caps" sx={{ color: "lighterGray" }}>
-                Total Rate Earned
-              </Text>
-              <Text sx={{ color: "green", fontSize: 1, textAlign: "right" }}>
-                {selectedRate.impliedRate.toFormat(3)}% APY
-              </Text>
-
-              <Text variant="caps" sx={{ color: "lighterGray" }}>
-                Total Balance
-              </Text>
-              <Text sx={{ fontSize: 1, textAlign: "right" }}>
-                {zeroBalance ? zeroBalance.toFormat(3) : <Skeleton width={40} />} {targetName} zeros
-              </Text>
-
-              <Text variant="caps" sx={{ color: "lighterGray" }}>
-                New Balance
-              </Text>
-              <Text sx={{ fontSize: 1, textAlign: "right" }}>
-                {newZeroBalance ? (
-                  <Text sx={{ color: newZeroBalance.gt(zeroBalance) ? "green" : undefined }}>
-                    {newZeroBalance.toFormat(3)}
-                  </Text>
-                ) : (
-                  <Skeleton width={40} />
-                )}{" "}
-                {targetName} zeros
-              </Text>
-            </Grid>
+            <div>
+              <ZeroStat
+                title="Zero Balance"
+                oldValue={zeroBalance ? `${zeroBalance.toFormat(5)}` : <Skeleton width={40} />}
+                newValue={
+                  newZeroBalance ? (
+                    <Text sx={{ color: newZeroBalance.gt(zeroBalance) ? "green" : undefined }}>
+                      {`${newZeroBalance.toFormat(5)} z${targetName}`}
+                    </Text>
+                  ) : (
+                    <Skeleton width={40} />
+                  )
+                }
+              />
+              <ZeroStat
+                title="Avg ROI"
+                oldValue={
+                  zeroBalance && costBasis ? (
+                    <FullValueTooltip value={oldROI}>{oldROI.toFormat(5)}%</FullValueTooltip>
+                  ) : (
+                    <Skeleton width={40} />
+                  )
+                }
+                newValue={
+                  newZeroBalance && costBasis ? (
+                    <FullValueTooltip value={newROI}>{newROI.toFormat(5)}%</FullValueTooltip>
+                  ) : (
+                    <Skeleton width={40} />
+                  )
+                }
+              />
+              <ZeroStat
+                title="Yield"
+                oldValue={
+                  costBasis && zeroBalance ? (
+                    `${zeroBalance.minus(costBasis).toFormat(5)}`
+                  ) : (
+                    <Skeleton width={30} />
+                  )
+                }
+                newValue={
+                  costBasis && newZeroBalance ? (
+                    `${newZeroBalance
+                      .minus(costBasis.plus(underlyingAmount ?? new BigNumber(0)))
+                      .toFormat(5)} ${underlying}`
+                  ) : (
+                    <Skeleton width={30} />
+                  )
+                }
+              />
+              <ZeroStat
+                title={
+                  <WithTooltip
+                    content={`The amount of value returned from redeeming ${targetName} Zeros on or after its maturity ${rate.series.maturity.format(
+                      "MMM Do, YYYY"
+                    )}.`}
+                  >
+                    Position At Maturity
+                  </WithTooltip>
+                }
+                oldValue={zeroBalance ? `${zeroBalance.toFormat(5)}` : <Skeleton width={40} />}
+                newValue={
+                  newZeroBalance ? (
+                    <Text sx={{ color: newZeroBalance.gt(zeroBalance) ? "green" : undefined }}>
+                      {`${newZeroBalance.toFormat(5)} ${underlying}`}
+                    </Text>
+                  ) : (
+                    <Skeleton width={40} />
+                  )
+                }
+              />
+            </div>
           </div>
 
           <Button

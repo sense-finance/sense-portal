@@ -289,34 +289,48 @@ export function useScale(series: SeriesInitialized) {
   };
 }
 
-export function useFixedRates(targetName?: string) {
-  const { series } = useActiveSeries(targetName);
+export function useFixedRates() {
+  const { series } = useActiveSeries();
 
   const shouldFetchRates = series !== undefined;
-  const response = useSWR<FixedRate[]>(
-    shouldFetchRates ? `fixed-rates${targetName ? `/${targetName}` : ""}` : null,
-    () =>
-      Promise.all(
-        (series as SeriesWithPool[]).map(async (series) => {
-          const [targetPerZero, scale] = await Promise.all([
-            chainApi.getTargetPerZero(series),
-            chainApi.getScale(series),
-          ]);
-          return {
-            series,
-            targetName: series.targetName,
-            impliedRate: chainApi.getImpreciseImpliedRate(
-              targetPerZero.times(scale),
-              new BigNumber(1),
-              series.maturity
-            ),
-          };
-        })
-      )
+  const response = useSWR<FixedRate[]>(shouldFetchRates ? "fixed-rates" : null, () =>
+    Promise.all(
+      (series as SeriesWithPool[]).map(async (series) => {
+        const [targetPerZero, scale] = await Promise.all([
+          chainApi.getTargetPerZero(series),
+          chainApi.getScale(series),
+        ]);
+        return {
+          series,
+          targetName: series.targetName,
+          impliedRate: chainApi.getImpreciseImpliedRate(
+            targetPerZero.times(scale),
+            new BigNumber(1),
+            series.maturity
+          ),
+        };
+      })
+    )
   );
 
   return {
     rates: response.data,
+    ...response,
+  };
+}
+
+export function useZeroCostBasis(account?: Account, series?: SeriesInitialized) {
+  const response = useSWR<BigNumber>(
+    account && series ? `/zero-cost-basis/${account.address}/${series.adapter}/${series.maturity}` : null,
+    () => {
+      if (!account || !series) return new BigNumber(0);
+
+      return chainApi.getZeroCostBasis(account, series);
+    }
+  );
+
+  return {
+    costBasis: response.data,
     ...response,
   };
 }
