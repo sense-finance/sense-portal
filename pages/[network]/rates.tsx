@@ -216,7 +216,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
     return Object.entries(overview)
       .map((entry) => getRow(entry, supportedTargets, balances))
       .filter(filter);
-  }, [overview, balances, ratesTableFilters, supportedTargets]);
+  }, [overview, balances, ratesTableFilters, JSON.stringify(supportedTargets)]);
 
   const columns = useMemo(() => {
     const bigScreen = bpi >= 3;

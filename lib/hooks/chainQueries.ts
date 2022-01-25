@@ -191,10 +191,8 @@ export function useActiveSeries(targetName?: string) {
 
 export function useSenseSupported() {
   const response = useActiveSeries();
-  const supportedTargets = useMemo(
-    () => response.series && new Set(response.series.map((s) => s.targetName)),
-    [response.series]
-  );
+  const _targets = (response.series ?? []).map((s) => s.targetName);
+  const supportedTargets = useMemo(() => new Set(_targets), [JSON.stringify(_targets)]);
 
   return {
     supportedTargets,
