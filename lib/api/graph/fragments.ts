@@ -9,6 +9,7 @@ export const SERIES_FRAGMENT = `fragment SeriesData on Serie {
   adapter
   maturity
   decimals
+  mscale
   issuanceFee
 }`;
 

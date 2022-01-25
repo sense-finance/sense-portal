@@ -28,6 +28,7 @@ export async function getActiveSeries(
           ...s,
           maturity: dayjs.unix(s.maturity),
           issuanceFee: new BigNumber(s.issuanceFee),
+          scaleAtMaturity: new BigNumber(s.mscale),
         }));
       }
     });
