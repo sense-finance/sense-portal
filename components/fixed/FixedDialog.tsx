@@ -206,7 +206,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
               </Text>
               <Text sx={{ color: "headerGray" }}>{rate.series.maturity.fromNow(true)}</Text>
             </div>
-            <Text sx={{ fontSize: 4 }}>{rate.impliedRate.toFormat(3)}%</Text>
+            <Text sx={{ fontSize: 4 }}>{rate.impliedRate.toFormat(3)}% APY</Text>
           </Flex>
 
           <Heading
