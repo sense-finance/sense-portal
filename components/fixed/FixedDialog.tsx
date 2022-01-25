@@ -215,7 +215,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
               labelRight={
                 <>
                   <TokenIcon
-                    token={rate.series.underlyingName}
+                    token={underlying}
                     protocol={getTickerMetadata(targetName)?.icon}
                     scale={3}
                     sx={{ mr: 2 }}

@@ -34,11 +34,10 @@ import { getNetwork } from "@/lib/network";
 import useAccountsStore from "@/stores/accounts";
 import { FixedRate } from "@/types/models";
 import * as Dropdown from "@/components/Dropdown";
-import WithTooltip from "@/components/WithTooltip";
 
 const PAGE_SIZE = 10;
 
-const _columns = [
+const columns = [
   {
     Header: "Zeros",
     id: "target",
@@ -61,12 +60,13 @@ const _columns = [
                     color: "darkerPrimary",
                     display: "block",
                     cursor: "pointer",
+                    lineHeight: 1,
                   }}
                 >
                   {value}
                 </ThemeUILink>
               </Link>
-              <Text sx={{ fontSize: 1, color: "headerGray" }}>
+              <Text sx={{ fontSize: 1, color: "headerGray", lineHeight: 1 }}>
                 {getTickerMetadata(value)?.protocol ?? null}
               </Text>
             </Box>
@@ -102,6 +102,18 @@ const _columns = [
     Cell: ({ value }) =>
       value ? <Text sx={{ fontSize: 4 }}>{value.toFormat(3)}%</Text> : <Skeleton width={100} height={34} />,
   },
+  {
+    Header: () => <div sx={{ textAlign: "center", cursor: "default" }}>Actions</div>,
+    id: "actions",
+    Cell: ({ row }) =>
+      row.original.series !== undefined ? (
+        <ActionsCell row={row} />
+      ) : (
+        <Flex sx={{ justifyContent: "center" }}>
+          <Skeleton width={110} height={34} />
+        </Flex>
+      ),
+  },
 ];
 
 function sortMaturity(rowA: any, rowB: any, columnId: string | number) {
@@ -113,7 +125,7 @@ function sortRate(rowA: any, rowB: any, columnId: string | number) {
   return rowA.values[columnId].minus(rowB.values[columnId]).toNumber();
 }
 
-function ActionsCell({ row, disabled }): JSX.Element {
+function ActionsCell({ row }): JSX.Element {
   const [isOpen, toggleIsOpen] = useReducer((prevIsOpen) => !prevIsOpen, false);
 
   const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -125,28 +137,14 @@ function ActionsCell({ row, disabled }): JSX.Element {
     <div sx={{ width: "16rem", m: "0 auto" }}>
       <Button
         variant="primaryOutline"
-        disabled={disabled}
         sx={{
           px: 3,
           py: 1,
           m: "0 auto",
-          "&:disabled": {
-            borderColor: "border",
-            color: "headerGray",
-            "&:hover": {
-              backgroundColor: "transparent",
-            },
-          },
         }}
         onClick={handleClick}
       >
-        {disabled ? (
-          <WithTooltip side="top" content="You’ll need to select a maturity before getting a fixed rate.">
-            Select Maturity
-          </WithTooltip>
-        ) : (
-          "Fix Rate"
-        )}
+        Fix Rate
       </Button>
       {isOpen && <FixedDialog isOpen={isOpen} onDismiss={toggleIsOpen} rate={row.original} />}
     </div>
@@ -176,7 +174,7 @@ function Step({ number, children }): JSX.Element {
       >
         {number}
       </Flex>
-      <Box sx={{ maxWidth: "18rem", pl: 2, fontWeight: 500, fontSize: 1 }}>{children}</Box>
+      <Box sx={{ maxWidth: "18rem", pl: 2, fontWeight: 400, fontSize: 1 }}>{children}</Box>
     </Flex>
   );
 }
@@ -202,8 +200,7 @@ export default function Fixed(): JSX.Element {
   const bpi = useBreakpointIndex();
   const { rates } = useFixedRates();
 
-  const underlyings =
-    rates?.map((r) => getTargetUnderlying(r.targetName))?.filter((u): u is string => !!u) ?? [];
+  const underlyings = rates?.map((r) => r.series.underlyingName) ?? [];
   const underlyingSet = new Set(underlyings);
   const [underlyingFilter, setUnderlyingFilter] = useState("default");
 
@@ -228,24 +225,6 @@ export default function Fixed(): JSX.Element {
 
     return filteredRates;
   }, [rates, maturityFilter, underlyingFilter]);
-
-  const columns = useMemo(() => {
-    return [
-      ..._columns,
-      {
-        Header: () => <div sx={{ textAlign: "center", cursor: "default" }}>Actions</div>,
-        id: "actions",
-        Cell: ({ row }) =>
-          row.original.series !== undefined ? (
-            <ActionsCell row={row} disabled={maturityFilter === "default"} />
-          ) : (
-            <Flex sx={{ justifyContent: "center" }}>
-              <Skeleton width={110} height={34} />
-            </Flex>
-          ),
-      },
-    ];
-  }, [maturityFilter]);
 
   const table = useTable(
     {
@@ -319,29 +298,31 @@ export default function Fixed(): JSX.Element {
             zIndex: 1,
           }}
         >
-          <Box sx={{ width: "100%", mt: 5, mb: [3, 5] }}>
+          <Box sx={{ width: "100%", pt: 3 }}>
             <Heading
               as="h1"
               sx={{
                 fontSize: ["2.8rem", "4.0rem", "4.8rem"],
                 fontWeight: "body",
+                lineHeight: 1,
               }}
             >
               Fixed Rates
             </Heading>
-            <Heading
+            <Text
               as="h2"
               sx={{
-                pt: 2,
-                fontSize: [3, 3, 3, 3],
+                pt: 3,
+                fontSize: 2,
+                fontFamily: "heading",
                 color: "headerGray",
                 fontWeight: "body",
               }}
             >
               Buy and hold Zeros until maturity to earn a fixed APY on an underlying asset
-            </Heading>
+            </Text>
           </Box>
-          <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
+          <Flex sx={{ mt: 8, justifyContent: "space-between", alignItems: "center" }}>
             <Step number="1">Filter the table by maturity and underlying token.</Step>
             <Divider />
             <Step number="2">
@@ -389,11 +370,11 @@ export default function Fixed(): JSX.Element {
               flexDirection: ["column", "row"],
               alignItems: "center",
               width: "auto",
-              mt: 6,
+              mt: [3, 7],
               mx: [4, 0],
             }}
           >
-            <Dropdown.Root title="Maturity">
+            <Dropdown.Root title="Maturity" sx={{ ml: -0 }}>
               <Dropdown.Input defaultValue={maturityFilter} onChange={setMaturityFilter}>
                 <Dropdown.Button defaultSelected={maturityFilter === "default"} />
                 <Dropdown.Popover>
@@ -461,7 +442,7 @@ export default function Fixed(): JSX.Element {
           </Flex>
           <table
             {...table.getTableProps()}
-            sx={{ width: "100%", borderSpacing: 0, pt: 5, borderCollapse: "separate" }}
+            sx={{ width: "100%", borderSpacing: 0, borderCollapse: "separate", mt: 3 }}
           >
             <thead>
               {table.headerGroups.map((headerGroup: any, i: number) => (
@@ -482,7 +463,7 @@ export default function Fixed(): JSX.Element {
                           letterSpacing: "0.075rem",
                           textTransform: "uppercase",
                           fontWeight: "body",
-                          fontSize: 1,
+                          fontSize: 0,
                           cursor: column.disableSortBy ? "default" : "pointer",
                         }}
                       >
@@ -511,10 +492,7 @@ export default function Fixed(): JSX.Element {
                     key={key}
                     sx={{
                       transition: "background 0.15s ease",
-                      "&:hover": {
-                        bg: "muted",
-                        cursor: "pointer",
-                      },
+                      "&:hover": { bg: "muted" },
                       "td:first-of-type": {
                         borderTopLeftRadius: "medium",
                         borderBottomLeftRadius: "medium",

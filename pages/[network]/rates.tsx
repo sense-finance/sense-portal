@@ -353,40 +353,40 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
             position: "relative",
           }}
         >
-          <Box sx={{ width: "100%", mt: 5, mb: [3, 5] }}>
+          <Box sx={{ width: "100%", pt: 3 }}>
             <Heading
               as="h1"
               sx={{
                 fontSize: ["2.8rem", "4.0rem", "4.8rem"],
-                zIndex: 1,
-                position: "relative",
                 fontWeight: "body",
+                lineHeight: 1,
               }}
             >
               Explore DeFi Yields
             </Heading>
-            <Heading
+            <Text
               as="h2"
               sx={{
-                pt: 2,
-                fontSize: [3, 3, 3, 3],
+                pt: 3,
+                fontSize: 2,
+                fontFamily: "heading",
                 color: "headerGray",
                 fontWeight: "body",
               }}
             >
               Take long/short bets on the future yields of Sense-supported assets
-            </Heading>
+            </Text>
           </Box>
           <Flex
             sx={{
               flexDirection: ["column", "row"],
               alignItems: "center",
               width: "auto",
-              mb: 3,
+              mt: [3, 5],
               mx: [4, 0],
             }}
           >
-            <Dropdown.Root title="Protocol">
+            <Dropdown.Root title="Protocol" sx={{ ml: -0 }}>
               <Dropdown.Input
                 defaultValue={ratesTableFilters.protocol}
                 onChange={(value) => setRatesTableFilter("protocol", value)}
@@ -481,7 +481,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
           </Flex>
           <table
             {...table.getTableProps()}
-            sx={{ width: "100%", borderSpacing: 0, borderCollapse: "separate" }}
+            sx={{ width: "100%", borderSpacing: 0, borderCollapse: "separate", mt: 3 }}
           >
             <thead>
               {table.headerGroups.map((headerGroup: any, i: number) => (
@@ -501,7 +501,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                           letterSpacing: "0.075rem",
                           textTransform: "uppercase",
                           fontWeight: "body",
-                          fontSize: 1,
+                          fontSize: 0,
                           cursor: column.disableSortBy ? "default" : "pointer",
                         }}
                       >
@@ -547,7 +547,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                           {...cell.getCellProps()}
                           key={cidx}
                           sx={{
-                            py: [3, 3, 3, 4],
+                            py: 3,
                             px: cidx === 0 ? [3, 3, 3, 4] : 0,
                             overflow: "hidden",
                             width:

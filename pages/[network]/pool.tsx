@@ -165,25 +165,29 @@ export default function Pool(): JSX.Element {
             zIndex: 1,
           }}
         >
-          <Box sx={{ width: "100%", mt: 5, mb: [3, 5] }}>
-            <Heading as="h1" sx={{ fontSize: ["2.8rem", "4.0rem", "4.8rem"], fontWeight: "body" }}>
+          <Box sx={{ width: "100%", pt: 3 }}>
+            <Heading
+              as="h1"
+              sx={{ fontSize: ["2.8rem", "4.0rem", "4.8rem"], fontWeight: "body", lineHeight: 1 }}
+            >
               Overview of active Spaces
             </Heading>
-            <Heading
+            <Text
               as="h2"
               sx={{
-                pt: 2,
-                fontSize: [3, 3, 3, 3],
+                pt: 3,
+                fontSize: 2,
+                fontFamily: "heading",
                 color: "headerGray",
                 fontWeight: "body",
               }}
             >
               Earn additional yield by adding liquidity to Sense Space AMM pools.
-            </Heading>
+            </Text>
           </Box>
           <table
             {...table.getTableProps()}
-            sx={{ width: "100%", borderSpacing: 0, borderCollapse: "separate" }}
+            sx={{ width: "100%", borderSpacing: 0, borderCollapse: "separate", mt: 5 }}
           >
             <thead>
               {table.headerGroups.map((headerGroup: any, i: number) => (
@@ -203,7 +207,7 @@ export default function Pool(): JSX.Element {
                           letterSpacing: "0.075rem",
                           textTransform: "uppercase",
                           fontWeight: "body",
-                          fontSize: 1,
+                          fontSize: 0,
                           cursor: column.disableSortBy ? "default" : "pointer",
                         }}
                       >
@@ -245,7 +249,8 @@ export default function Pool(): JSX.Element {
                         {...cell.getCellProps()}
                         sx={{
                           py: [3, 3, 3, 4],
-                          px: cidx === 0 ? [3, 3, 3, 4] : 0,
+                          pl: cidx === 0 ? [3, 3, 3, 4] : 0,
+                          minWidth: "16rem",
                           overflow: "hidden",
                         }}
                         key={`${row.original.poolId}-${cidx}`}
