@@ -120,7 +120,7 @@ export default function Header(props: HeaderProps): JSX.Element {
             {bpi > 1 && (
               <Flex sx={{ alignItems: "center" }}>
                 <Link href={`/${network}/rates`}>
-                  <Text sx={getTabStyles(router.pathname, "rates")}>Explore</Text>
+                  <Text sx={getTabStyles(router.pathname, "rates")}>Yields</Text>
                 </Link>
                 <Link href={`/${network}/fixed`}>
                   <Text sx={getTabStyles(router.pathname, "fixed")}>Fixed Rates</Text>
@@ -190,7 +190,10 @@ const MobileMenu = ({ hide, router }) => {
           <NavLink>FAQ</NavLink>
         </Link>
         <Link href={{ pathname: `/${network}/rates` }}>
-          <NavLink>Rates</NavLink>
+          <NavLink>Yields</NavLink>
+        </Link>
+        <Link href={{ pathname: `/${network}/fixed` }}>
+          <NavLink>Fixed Rates</NavLink>
         </Link>
         <Link href={{ pathname: `/${network}/pool` }}>
           <NavLink>Pool</NavLink>
