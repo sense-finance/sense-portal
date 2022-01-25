@@ -1,10 +1,12 @@
 /** @jsxImportSource theme-ui */
 import { useMemo } from "react";
 import Skeleton from "react-loading-skeleton";
+import Link from "next/link";
 import { useTable, useSortBy } from "react-table";
-import { Box, Spinner, Text } from "theme-ui";
+import { Box, Spinner, Text, Flex } from "theme-ui";
 
 import WithTooltip from "@/components/WithTooltip";
+import TokenIcon from "@/components/TokenIcon";
 import Icon from "@/components/Icon";
 import { Kind, Position } from "@/types/models";
 import {
@@ -12,14 +14,45 @@ import {
   HighlightData,
   ZeroPositionAction,
   LPPositionAction,
-} from "@/components/rates/Shared";
-import { smallValueFormat } from "@/lib/utils";
+} from "@/components/portfolio/Shared";
+import { smallValueFormat, getTickerMetadata } from "@/lib/utils";
+import { getNetwork } from "@/lib/network";
 import { dayjs } from "@/lib/dayjs";
 import { darken, lighten } from "@theme-ui/color";
 
 function sortMaturity(rowA: any, rowB: any, columnId: string | number) {
   return rowA.values[columnId].unix() - rowB.values[columnId].unix();
 }
+
+const cellText = {
+  fontSize: 1,
+  fontWeight: "bold",
+  lineHeight: 1.2,
+};
+
+const nameColumn = {
+  Header: "Name",
+  Cell: ({ row }) => {
+    const series = row.original.series;
+    const kind = row.original.kind;
+    return row ? (
+      <Link href={`/${getNetwork()}/rates/${series.targetName}`}>
+        <Flex sx={{ display: "flex", alignItems: "center", cursor: "pointer" }}>
+          <TokenIcon
+            token={series.underlyingName}
+            protocol={getTickerMetadata(series.targetName)?.icon}
+            assetType={kind}
+            scale={2.8}
+            sx={{ mt: -2 }}
+          />
+          <Text sx={{ fontSize: 2, ml: 2, fontWeight: "bold" }}>{series.targetName}</Text>
+        </Flex>
+      </Link>
+    ) : (
+      <Skeleton />
+    );
+  },
+};
 
 const maturityColumn = {
   Header: () => (
@@ -37,9 +70,9 @@ const maturityColumn = {
     return value ? (
       <HighlightData
         title=""
-        body={<Text sx={{ fontWeight: "bold" }}>{value.format("MMM Do, YYYY")}</Text>}
+        body={<Text sx={cellText}>{value.format("MMM Do, YYYY")}</Text>}
         info={
-          <Text sx={{ color: isMatured ? darken("green", 0.1) : "default" }}>
+          <Text sx={{ color: isMatured ? darken("green", 0.1) : "primary" }}>
             {isMatured ? "Matured" : value.fromNow()}
           </Text>
         }
@@ -64,9 +97,7 @@ const zeroColumns = [
     accessor: "costBasis",
     Cell: ({ value, row }) =>
       value ? (
-        <Text sx={{ fontWeight: "bold" }}>{`${value.toFormat(3)} ${
-          row.original.series.underlyingName
-        }`}</Text>
+        <Text sx={cellText}>{`${value.toFormat(3)} ${row.original.series.underlyingName}`}</Text>
       ) : (
         <Skeleton />
       ),
@@ -94,13 +125,12 @@ const zeroColumns = [
   //   ),
   //   accessor: "breakEvenApy",
   //   Cell: ({ value }) =>
-  //     value ? <Text sx={{ fontWeight: "bold" }}>{`${value.toFormat(3)}%`}</Text> : <Skeleton />,
+  //     value ? <Text sx={cellText}>{`${value.toFormat(3)}%`}</Text> : <Skeleton />,
   // },
   {
     Header: "Balance",
     accessor: "balance",
-    Cell: ({ value }) =>
-      value ? <Text sx={{ fontWeight: "bold" }}>{value.toFormat(3)}</Text> : <Skeleton />,
+    Cell: ({ value }) => (value ? <Text sx={cellText}>{value.toFormat(3)}</Text> : <Skeleton />),
   },
   {
     Header: () => (
@@ -167,9 +197,7 @@ const claimColumns = [
     accessor: "costBasis",
     Cell: ({ value, row }) =>
       value ? (
-        <Text sx={{ fontWeight: "bold" }}>{`${value.toFormat(3)} ${
-          row.original.series.underlyingName
-        }`}</Text>
+        <Text sx={cellText}>{`${value.toFormat(3)} ${row.original.series.underlyingName}`}</Text>
       ) : (
         <Skeleton />
       ),
@@ -197,19 +225,17 @@ const claimColumns = [
   //   ),
   //   accessor: "breakEvenApy",
   //   Cell: ({ value }) =>
-  //     value ? <Text sx={{ fontWeight: "bold" }}>{`${value.toFormat(3)}%`}</Text> : <Skeleton />,
+  //     value ? <Text sx={cellText}>{`${value.toFormat(3)}%`}</Text> : <Skeleton />,
   // },
   {
     Header: "Balance",
     accessor: "balance",
-    Cell: ({ value }) =>
-      value ? <Text sx={{ fontWeight: "bold" }}>{value.toFormat(3)}</Text> : <Skeleton />,
+    Cell: ({ value }) => (value ? <Text sx={cellText}>{value.toFormat(3)}</Text> : <Skeleton />),
   },
   {
     Header: "Target Current APY",
     accessor: "apy",
-    Cell: ({ value }) =>
-      value ? <Text sx={{ fontWeight: "bold" }}>{`${value.toFixed(2)}%`}</Text> : <Skeleton />,
+    Cell: ({ value }) => (value ? <Text sx={cellText}>{`${value.toFixed(2)}%`}</Text> : <Skeleton />),
   },
   {
     Header: () => (
@@ -221,8 +247,7 @@ const claimColumns = [
       </WithTooltip>
     ),
     accessor: "accruedPastYield",
-    Cell: ({ value }) =>
-      value ? <Text sx={{ fontWeight: "bold" }}>{value.toFormat(3)}</Text> : <Skeleton />,
+    Cell: ({ value }) => (value ? <Text sx={cellText}>{value.toFormat(3)}</Text> : <Skeleton />),
   },
   {
     Header: () => (
@@ -273,9 +298,7 @@ const claimColumns = [
     accessor: "futurePosition",
     Cell: ({ value, row }) =>
       value ? (
-        <Text sx={{ fontWeight: "bold" }}>{`${value.toFormat(3)} ${
-          row.original.series.underlyingName
-        }`}</Text>
+        <Text sx={cellText}>{`${value.toFormat(3)} ${row.original.series.underlyingName}`}</Text>
       ) : (
         <Skeleton />
       ),
@@ -286,8 +309,7 @@ const lpShareColumns = [
   {
     Header: "Balance",
     accessor: "balance",
-    Cell: ({ value }) =>
-      value ? <Text sx={{ fontWeight: "bold" }}>{value.toFormat(3)}</Text> : <Skeleton />,
+    Cell: ({ value }) => (value ? <Text sx={cellText}>{value.toFormat(3)}</Text> : <Skeleton />),
   },
   {
     Header: () => (
@@ -296,8 +318,7 @@ const lpShareColumns = [
       </WithTooltip>
     ),
     accessor: "share",
-    Cell: ({ value }) =>
-      value ? <Text sx={{ fontWeight: "bold" }}>{`${value.toFormat(6)}%`}</Text> : <Skeleton />,
+    Cell: ({ value }) => (value ? <Text sx={cellText}>{`${value.toFormat(6)}%`}</Text> : <Skeleton />),
   },
   {
     Header: () => (
@@ -311,9 +332,7 @@ const lpShareColumns = [
     accessor: "costBasis",
     Cell: ({ value, row }) =>
       value ? (
-        <Text sx={{ fontWeight: "bold" }}>{`${value.toFormat(3)} ${
-          row.original.series.underlyingName
-        }`}</Text>
+        <Text sx={cellText}>{`${value.toFormat(3)} ${row.original.series.underlyingName}`}</Text>
       ) : (
         <Skeleton />
       ),
@@ -394,19 +413,26 @@ function getHumanReadableKind(kind: Kind): string {
 interface PositionTablesProps {
   positions?: Position[];
   kind: Kind;
+  showName?: boolean;
 }
 
 const DEFAULT_ROWS = [];
 
-export default function PositionTables({ positions, kind }: PositionTablesProps): JSX.Element | null {
+export default function PositionTables({
+  positions,
+  kind,
+  showName,
+}: PositionTablesProps): JSX.Element | null {
   const rows = useMemo(
     (): Position[] => positions?.filter((p) => p.kind === kind) ?? DEFAULT_ROWS,
     [positions, kind]
   );
 
   const columns = useMemo(() => {
-    return [maturityColumn, ...getColumns(kind), actionColumn];
-  }, [kind]);
+    const cols = [maturityColumn, ...getColumns(kind), actionColumn];
+    if (showName) cols.unshift(nameColumn);
+    return cols;
+  }, [kind, showName]);
 
   const table = useTable(
     {
@@ -430,30 +456,30 @@ export default function PositionTables({ positions, kind }: PositionTablesProps)
               <th
                 {...column.getHeaderProps(column.getSortByToggleProps())}
                 sx={{
-                  p: 3,
-                  px: [1, 2, 4],
+                  pl: [1, 2, 4],
+                  pb: 4,
                   textAlign: "left",
                   cursor: "default !important",
                 }}
                 key={column.Header}
               >
                 <Text
+                  variant="caps"
                   sx={{
-                    color: "headerGray",
-                    fontWeight: "body",
-                    fontSize: [1, 2],
-                    cursor: column.disableSortBy ? "default" : "pointer",
+                    display: "inline-flex",
+                    color: "positionGray",
+                    cursor: column.canSort ? "pointer" : "default",
                   }}
                 >
                   {column.render("Header")}
                   {column.isSorted ? (
-                    <span sx={{ alignItems: "center", ml: 2 }}>
+                    <Flex sx={{ alignItems: "center", ml: 2 }}>
                       {column.isSortedDesc ? (
                         <Icon name="chevronDown" size={"1.2rem"} />
                       ) : (
                         <Icon name="chevronUp" size={"1.2rem"} />
                       )}
-                    </span>
+                    </Flex>
                   ) : null}
                 </Text>
               </th>
@@ -469,7 +495,7 @@ export default function PositionTables({ positions, kind }: PositionTablesProps)
           return (
             <tr
               {...row.getRowProps()}
-              key={row.original.series.maturity}
+              key={`${row.original.series.adapter}-${row.original.series.maturity}-${row.original.kind}`}
               sx={{
                 backgroundColor: isMatured ? lighten("green", 0.4) : "transparent",
               }}

@@ -2,7 +2,8 @@ import userEvent from "@testing-library/user-event";
 
 import { render, screen, within, waitFor } from "@/test/test-utils";
 import Rates from "@/pages/[network]/rates";
-import { mockOverview, mockSenseSupported } from "@/test/__fixtures__/rates";
+import { mockOverview } from "@/test/__fixtures__/rates";
+import { mockSeries } from "@/test/__fixtures__/series";
 
 jest.mock("next/router", () => ({
   useRouter() {
@@ -22,7 +23,7 @@ jest.mock("@/lib/api", () => {
     ...originalChainApi,
     chainApi: {
       ...originalChainApi.chainApi,
-      getSenseSupportedTargets: () => Promise.resolve(new Set(mockSenseSupported)),
+      getActiveSeries: () => Promise.resolve(mockSeries),
     },
   };
 });
@@ -72,17 +73,15 @@ describe("Rates Page", () => {
 
     // First row is the header.
     const [, ...rows] = await screen.findAllByRole("row");
+    expect(rows).toHaveLength(2);
 
     rows.forEach((row) => {
       expect(within(row).getByRole("button")).toBeInTheDocument();
     });
   });
 
-  it("should render a dropdown when clicking the extra yield button", async () => {
+  fit("should render a dropdown when clicking the extra yield button", async () => {
     render(<Rates overview={mockOverview} />);
-
-    // First row is the header.
-    const [, ...rows] = await screen.findAllByRole("row");
 
     const toggle = await screen.findByLabelText(/sense-supported/i);
     expect(toggle).toBeInTheDocument();
@@ -93,11 +92,13 @@ describe("Rates Page", () => {
     const listItems = screen.queryByRole("menuitem");
     expect(listItems).not.toBeInTheDocument();
 
-    const extraYieldButton = within(rows[0]).getByRole("button");
+    const [, ...rows] = await screen.findAllByRole("row");
+
+    const extraYieldButton = within(rows[0]).getByRole("button")
     userEvent.click(extraYieldButton);
 
-    const dropdown = await screen.findByRole("menu");
-    expect(dropdown).toBeInTheDocument();
+    const dropdowns = await screen.findAllByRole("menu")
+    expect(dropdowns[0]).toBeInTheDocument();
 
     const listItemsAfterClick = screen.queryAllByRole("menuitem");
     expect(listItemsAfterClick).not.toHaveLength(0);

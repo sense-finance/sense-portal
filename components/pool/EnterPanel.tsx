@@ -484,7 +484,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
           }
           value="5%"
         />
-        <PoolStat title="Issuance Fee" value={issuanceFeeRate ? `${issuanceFeeRate}%` : <Skeleton />} />
+        <PoolStat title="Issuance Fee" value={`${issuanceFeeRate}%`} />
       </Grid>
 
       <Flex sx={{ mt: 7, justifyContent: "flex-end" }}>
