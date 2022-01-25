@@ -207,7 +207,16 @@ export default function Fixed(): JSX.Element {
   const account = useAccountsStore((state) => state.currentAccount);
   const { balances } = useWalletBalances(Array.from(underlyingSet), account?.address);
 
-  const maturities = new Set(rates?.map((rate) => rate.series.maturity.format("MMM Do, YYYY")) ?? []);
+  const _maturities = useMemo(
+    () => rates?.map((rate) => rate.series.maturity.format("MMM Do, YYYY")) ?? [],
+    [rates]
+  );
+
+  const frequency = useMemo(
+    () => _maturities.reduce((acc, e) => acc.set(e, (acc.get(e) || 0) + 1), new Map()),
+    [_maturities]
+  );
+  const maturities = frequency.keys();
   const [maturityFilter, setMaturityFilter] = useState("default");
 
   const rows = useMemo(() => {
@@ -389,7 +398,7 @@ export default function Fixed(): JSX.Element {
                             label={`${maturity} (${minAPY.toFormat(2)}% - ${maxAPY.toFormat(2)}%)`}
                             sx={{ color: "text" }}
                           >
-                            {maturity}
+                            {`${maturity} (${frequency.get(maturity)})`}
                           </Dropdown.Option>
                         ))}
                       </>
