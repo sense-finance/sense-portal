@@ -11,6 +11,7 @@ export interface Series {
   adapter: string;
   maturity: number;
   issuanceFee: string;
+  mscale: string;
 }
 
 export interface Pool {

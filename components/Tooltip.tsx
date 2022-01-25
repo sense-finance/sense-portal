@@ -32,7 +32,9 @@ export default function Tooltip({
       onOpenChange={onOpenChange}
       skipDelayDuration={skipDelayDuration}
     >
-      <RadixTooltip.Trigger asChild>{children}</RadixTooltip.Trigger>
+      <RadixTooltip.Trigger asChild>
+        <div>{children}</div>
+      </RadixTooltip.Trigger>
       <RadixTooltip.Content
         sideOffset={8}
         sx={{
