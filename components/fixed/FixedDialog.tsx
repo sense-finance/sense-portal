@@ -31,6 +31,7 @@ import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 
 import globalLog from "@/lib/logger";
+import { FullValueTooltip } from "../portfolio/Shared";
 const log = globalLog.getLogger("FixedDialog.tsx");
 
 interface FixedDialogProps {
@@ -90,16 +91,15 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
   const formattedZeroAmount = price && !amount.isZero() ? price.times(amount).toFormat() : "0.0";
   const oldROI =
     zeroBalance && costBasis && !costBasis.isZero()
-      ? zeroBalance.div(costBasis).minus(1).times(100).toFormat(5)
-      : "0.00";
+      ? zeroBalance.div(costBasis).minus(1).times(100)
+      : new BigNumber(0);
   const newROI =
-    newZeroBalance && costBasis && !costBasis.isZero()
+    newZeroBalance && costBasis && !costBasis.plus(underlyingAmount ?? new BigNumber(0)).isZero()
       ? newZeroBalance
           .div(costBasis.plus(underlyingAmount ?? new BigNumber(0)))
           .minus(1)
           .times(100)
-          .toString(5)
-      : "0.00";
+      : new BigNumber(0);
 
   const handleMaxClick = () => {
     setAmount(balance);
@@ -311,8 +311,20 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
               />
               <ZeroStat
                 title="Avg ROI"
-                oldValue={zeroBalance && costBasis ? `${oldROI}%` : <Skeleton width={40} />}
-                newValue={newZeroBalance && costBasis ? `${newROI}%` : <Skeleton width={40} />}
+                oldValue={
+                  zeroBalance && costBasis ? (
+                    <FullValueTooltip value={oldROI}>{oldROI.toFormat(5)}%</FullValueTooltip>
+                  ) : (
+                    <Skeleton width={40} />
+                  )
+                }
+                newValue={
+                  newZeroBalance && costBasis ? (
+                    <FullValueTooltip value={newROI}>{newROI.toFormat(5)}%</FullValueTooltip>
+                  ) : (
+                    <Skeleton width={40} />
+                  )
+                }
               />
               <ZeroStat
                 title="Yield"
