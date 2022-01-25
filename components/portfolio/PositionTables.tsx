@@ -43,7 +43,7 @@ const nameColumn = {
           <TokenIcon
             token={series.underlyingName}
             protocol={getTickerMetadata(series.targetName)?.icon}
-            assetType={kind}
+            assetType={kind !== "lpshare" ? kind : undefined}
             scale={2.8}
             sx={{ mt: -2 }}
           />
