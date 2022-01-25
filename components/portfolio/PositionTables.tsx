@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import Skeleton from "react-loading-skeleton";
 import Link from "next/link";
 import { useTable, useSortBy } from "react-table";
-import { Box, Spinner, Text, Flex } from "theme-ui";
+import { Box, Spinner, Text, Flex, ThemeUIStyleObject } from "theme-ui";
 
 import WithTooltip from "@/components/WithTooltip";
 import TokenIcon from "@/components/TokenIcon";
@@ -25,7 +25,7 @@ function sortMaturity(rowA: any, rowB: any, columnId: string | number) {
   return rowA.values[columnId].unix() - rowB.values[columnId].unix();
 }
 
-const cellText = {
+const cellText: ThemeUIStyleObject = {
   fontSize: 1,
   fontWeight: "bold",
   lineHeight: 1.2,
