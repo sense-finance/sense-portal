@@ -9,7 +9,7 @@ import {
   LPPositionAction,
   ZeroPositionAction,
   HighlightData,
-} from "@/components/rates/Shared";
+} from "@/components/portfolio/Shared";
 import { Zero, Claim, LPShare } from "@/types/models";
 import WithTooltip from "@/components/WithTooltip";
 import { dayjs } from "@/lib/dayjs";

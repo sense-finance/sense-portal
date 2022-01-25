@@ -25,7 +25,7 @@ import { chainApi, backendApi } from "@/lib/api";
 import useAccountsStore from "@/stores/accounts";
 import TradeForm, { isValidTradeType, TradeType } from "@/components/rates/TradeForm";
 import { ParsedUrlQuery } from "querystring";
-import PositionsSection from "@/components/rates/PositionsSection";
+import PositionsSection from "@/components/portfolio/PositionsSection";
 import { addTokenToWallet } from "@/lib/api/wallet";
 
 const TVChartContainer = dynamic(() => import("@/components/rates/Chart/TVChart"), {
