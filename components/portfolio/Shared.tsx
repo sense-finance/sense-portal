@@ -1,5 +1,6 @@
 /** @jsxImportSource theme-ui */
-import { useState, useReducer, ReactNode } from "react";
+import { useState, useReducer, ReactNode, PropsWithChildren } from "react";
+import BigNumber from "bignumber.js";
 import { Menu, MenuList, MenuButton, MenuItem } from "@reach/menu-button";
 import { Flex, Text, ThemeUIStyleObject, Button } from "theme-ui";
 import Link from "next/link";
@@ -32,8 +33,10 @@ interface HighlightDataProps {
 export function HighlightData({ title, body, info, ...props }: HighlightDataProps): JSX.Element {
   return (
     <Flex sx={{ flexDirection: "column" }} {...props}>
-      <Text variant="caps">{title}</Text>
-      <Text sx={{ fontSize: 2, lineHeight: 1.5, fontWeight: "bold", whiteSpace: "nowrap" }}>{body}</Text>
+      <Text variant="caps" sx={{ color: "gray" }}>
+        {title}
+      </Text>
+      <div sx={{ fontSize: 2, lineHeight: 1.5, fontWeight: "bold", whiteSpace: "nowrap" }}>{body}</div>
       {info && (
         <Text
           sx={{
@@ -263,5 +266,13 @@ export function LPPositionAction({ lpshare, ...props }: LPPositionActionProps): 
         />
       )}
     </Flex>
+  );
+}
+
+export function FullValueTooltip({ value, children }: PropsWithChildren<{ value: BigNumber }>): JSX.Element {
+  return (
+    <Tooltip sx={{ variant: "tooltips.small" }} content={value.toFormat(16)}>
+      {children}
+    </Tooltip>
   );
 }

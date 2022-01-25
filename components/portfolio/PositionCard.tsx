@@ -9,6 +9,7 @@ import {
   LPPositionAction,
   ZeroPositionAction,
   HighlightData,
+  FullValueTooltip,
 } from "@/components/portfolio/Shared";
 import { Zero, Claim, LPShare } from "@/types/models";
 import WithTooltip from "@/components/WithTooltip";
@@ -50,7 +51,7 @@ const cardSectionStyle: ThemeUIStyleObject = {
 
 interface CardDataProps {
   title: ReactNode;
-  value: string | number;
+  value: ReactNode;
   sx?: ThemeUIStyleObject;
 }
 
@@ -172,9 +173,18 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
               Cost Basis
             </WithTooltip>
           }
-          value={`${zero.costBasis.toFormat(3)} ${underlyingName}`}
+          value={
+            <FullValueTooltip value={zero.costBasis}>
+              <span>
+                {zero.costBasis.toFormat(3)} {underlyingName}
+              </span>
+            </FullValueTooltip>
+          }
         />
-        <CardData title="Balance" value={zero.balance.toFormat(3)} />
+        <CardData
+          title="Balance"
+          value={<FullValueTooltip value={zero.balance}>{zero.balance.toFormat(3)}</FullValueTooltip>}
+        />
       </Grid>
 
       <Box sx={cardSectionStyle}>
@@ -186,7 +196,13 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
               Current Position
             </WithTooltip>
           }
-          body={`${zero.position.toFormat(3)} ${underlyingName}`}
+          body={
+            <FullValueTooltip value={zero.position}>
+              <span>
+                {zero.position.toFormat(3)} {underlyingName}
+              </span>
+            </FullValueTooltip>
+          }
           info={
             <>
               Profit / Loss:{" "}
@@ -212,7 +228,13 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
               Future Position
             </WithTooltip>
           }
-          body={`${zero.futurePosition.toFormat(3)} ${underlyingName}`}
+          body={
+            <FullValueTooltip value={zero.futurePosition}>
+              <span>
+                {zero.futurePosition.toFormat(3)} {underlyingName}
+              </span>
+            </FullValueTooltip>
+          }
         />
       </Box>
 
@@ -248,9 +270,18 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
               Cost Basis
             </WithTooltip>
           }
-          value={`${claim.costBasis.toFormat(3)} ${underlyingName}`}
+          value={
+            <FullValueTooltip value={claim.costBasis}>
+              <span>
+                {claim.costBasis.toFormat(3)} {underlyingName}
+              </span>
+            </FullValueTooltip>
+          }
         />
-        <CardData title="Balance" value={claim.balance.toFixed(3)} />
+        <CardData
+          title="Balance"
+          value={<FullValueTooltip value={claim.balance}>{claim.balance.toFixed(3)}</FullValueTooltip>}
+        />
         <CardData
           title={`${targetName} Current APY`}
           value={claim.apy ? `${claim.apy.toFixed(2)}%` : "N/A"}
@@ -263,7 +294,11 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
               Accrued Past Yield
             </WithTooltip>
           }
-          value={claim.accruedPastYield.toFormat(3)}
+          value={
+            <FullValueTooltip value={claim.accruedPastYield}>
+              {claim.accruedPastYield.toFormat(3)}
+            </FullValueTooltip>
+          }
         />
       </Grid>
 
@@ -274,7 +309,13 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
               Current Position
             </WithTooltip>
           }
-          body={`${claim.position.toFormat(3)} ${underlyingName}`}
+          body={
+            <FullValueTooltip value={claim.accruedPastYield}>
+              <span>
+                {claim.position.toFormat(3)} {underlyingName}
+              </span>
+            </FullValueTooltip>
+          }
           info={
             <>
               Profit / Loss:{" "}
@@ -310,7 +351,13 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
               Future Position (Estimated)
             </WithTooltip>
           }
-          body={`${claim.futurePosition.toFixed(3)} ${underlyingName}`}
+          body={
+            <FullValueTooltip value={claim.accruedPastYield}>
+              <span>
+                {claim.futurePosition.toFixed(3)} {underlyingName}
+              </span>
+            </FullValueTooltip>
+          }
         />
       </Box>
 
@@ -343,14 +390,17 @@ export function PoolPositionCard({
           }
           value={position.series.maturity.format("MMM Do, YYYY")}
         />
-        <CardData title="Balance" value={position.balance.toFormat(3)} />
+        <CardData
+          title="Balance"
+          value={<FullValueTooltip value={position.balance}>{position.balance.toFormat(3)}</FullValueTooltip>}
+        />
         <CardData
           title={
             <WithTooltip content={`Your relative liquidity contribution to the ${targetName} Space Pool`}>
               Share
             </WithTooltip>
           }
-          value={`${position.share.toFixed(6)}%`}
+          value={<FullValueTooltip value={position.share}>{position.share.toFixed(6)}%</FullValueTooltip>}
         />
         <CardData
           title={
@@ -362,7 +412,11 @@ export function PoolPositionCard({
               Cost Basis
             </WithTooltip>
           }
-          value={`${position.costBasis.toFormat(3)} ${underlyingName}`}
+          value={
+            <FullValueTooltip value={position.costBasis}>
+              {position.costBasis.toFormat(3)} {underlyingName}
+            </FullValueTooltip>
+          }
         />
       </Grid>
 
@@ -375,7 +429,11 @@ export function PoolPositionCard({
               Market Value
             </WithTooltip>
           }
-          body={`${position.position.toFormat(3)} ${underlyingName}`}
+          body={
+            <FullValueTooltip value={position.position}>
+              {position.position.toFormat(3)} {underlyingName}
+            </FullValueTooltip>
+          }
           info={
             position.profitAndLoss ? (
               <>

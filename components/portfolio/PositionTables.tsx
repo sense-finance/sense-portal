@@ -1,12 +1,10 @@
 /** @jsxImportSource theme-ui */
-import { useMemo, PropsWithChildren, ReactElement } from "react";
-import { BigNumber } from "bignumber.js";
+import { useMemo } from "react";
 import Skeleton from "react-loading-skeleton";
 import Link from "next/link";
 import { useTable, useSortBy } from "react-table";
 import { Box, Spinner, Text, Flex } from "theme-ui";
 
-import Tooltip from "@/components/Tooltip";
 import WithTooltip from "@/components/WithTooltip";
 import TokenIcon from "@/components/TokenIcon";
 import Icon from "@/components/Icon";
@@ -16,19 +14,12 @@ import {
   HighlightData,
   ZeroPositionAction,
   LPPositionAction,
+  FullValueTooltip,
 } from "@/components/portfolio/Shared";
 import { smallValueFormat, getTickerMetadata } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
 import { dayjs } from "@/lib/dayjs";
 import { darken, lighten } from "@theme-ui/color";
-
-function FullValueTooltip({ value, children }: PropsWithChildren<{ value: BigNumber }>): ReactElement {
-  return (
-    <Tooltip sx={{ variant: "tooltips.small" }} content={value.toFormat(16)}>
-      {children}
-    </Tooltip>
-  );
-}
 
 function sortMaturity(rowA: any, rowB: any, columnId: string | number) {
   return rowA.values[columnId].unix() - rowB.values[columnId].unix();
@@ -157,7 +148,7 @@ const zeroColumns = [
         body={
           <FullValueTooltip value={value}>
             <span>
-              ${value.toFormat(3)} ${row.original.series.underlyingName}
+              {value.toFormat(3)} {row.original.series.underlyingName}
             </span>
           </FullValueTooltip>
         }
