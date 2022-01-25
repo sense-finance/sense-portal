@@ -1,6 +1,6 @@
 import { useReducer } from "react";
 import { toast } from "react-hot-toast";
-import { Text, Heading, Flex, Spinner } from "theme-ui";
+import { Link, Text, Heading, Flex, Spinner } from "theme-ui";
 import { useRouter } from "next/router";
 
 import useAccountsStore from "@/stores/accounts";
@@ -68,6 +68,26 @@ export default function Faucet(): JSX.Element {
         <Heading>{formatNetworkName(network as SupportedNetworks)} Faucet</Heading>
 
         <Text sx={{ textAlign: "center", color: "mediumGray" }}>
+          Get some {formatNetworkName(network as SupportedNetworks)} ETH from faucets. (
+          <Link
+            href="https://faucet.paradigm.xyz/"
+            target="_blank"
+            rel="noreferrer"
+            sx={{ variant: "links.nostyle", color: "primary", display: "inline-block" }}
+          >
+            https://faucet.paradigm.xyz/
+          </Link>{" "}
+          or{" "}
+          <Link
+            href="https://faucets.chain.link/"
+            target="_blank"
+            rel="noreferrer"
+            sx={{ variant: "links.nostyle", color: "primary", display: "inline-block" }}
+          >
+            https://faucets.chain.link/
+          </Link>
+          )
+          <br />
           Fund your wallet with cDAI, cETH, cUSDT, cUSDC, f6-DAI, and f8-DAI for testing.
           <br />
           You can claim from the faucet once every 24 hours.
