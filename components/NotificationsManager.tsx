@@ -181,7 +181,7 @@ function ToastCard({ t }: { t: Toast }): JSX.Element {
         />
       </Flex>
       {t.message && (
-        <Box pt={1} pl={6} pr={2}>
+        <Box pt={1} pl={6} pr={4}>
           {typeof t.message === "string" ? <Text sx={{ color: "mediumGray" }}>{t.message}</Text> : t.message}
         </Box>
       )}
