@@ -324,7 +324,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
   return (
     <PrimaryLayout showFooter={false} showHeader={false}>
       <Head>
-        <title>Explore and Trade Yields</title>
+        <title>Explore and Trade DeFi Yields</title>
       </Head>
       <div
         sx={{
@@ -362,7 +362,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                 lineHeight: 1,
               }}
             >
-              Explore and Trade Yields
+              Explore and Trade DeFi Yields
             </Heading>
             <Text
               as="h2"
