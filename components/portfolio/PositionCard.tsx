@@ -127,7 +127,7 @@ function PositionCardLayout({
         </Flex>
 
         <Link href={`/${getNetwork()}/rates/${target}`}>
-          <Flex sx={{ justifyContent: "center" }}>
+          <Flex sx={{ justifyContent: "center", pt: 2 }}>
             <TokenIcon
               sx={{ cursor: "pointer" }}
               token={getTargetUnderlying(target) ?? target}
