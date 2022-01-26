@@ -310,7 +310,13 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
                 }
               />
               <ZeroStat
-                title="Avg ROI"
+                title={
+                  <WithTooltip
+                    content={`The average return on investment (ROI) from holding all your Zeros until maturity. The ROI is denominated in % and is in terms of the Zero's underyling. E.g. for cDAI Zeros, the underlying is DAI.`}
+                  >
+                    Avg ROI
+                  </WithTooltip>
+                }
                 oldValue={
                   zeroBalance && costBasis ? (
                     <FullValueTooltip value={oldROI}>{oldROI.toFormat(5)}%</FullValueTooltip>
