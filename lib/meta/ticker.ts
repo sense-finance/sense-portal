@@ -8,38 +8,44 @@ export interface TickerMetadata {
 }
 
 const metadata: TickerMetadata[] = [
-  { title: "Compound", exp: /^c([A-Z]+)/, icon: "comp", protocol: "Compound", yieldSource: "Lending" },
+  { title: "Compound", exp: /^c([A-Z|1-9]+)/, icon: "comp", protocol: "Compound", yieldSource: "Lending" },
   {
     title: "Tetranode's Locker",
-    exp: /^f6-([A-Z|s]+)/,
+    exp: /^f6-([A-Z|1-9|s]+)/,
     icon: "fuse",
     protocol: "Fuse",
     yieldSource: "Lending",
   },
   {
     title: "FeiRari (Fei DAO Pool)",
-    exp: /^f8-([A-Z]+)/,
+    exp: /^f8-([A-Z|1-9]+)/,
     icon: "fuse",
     protocol: "Fuse",
     yieldSource: "Lending",
   },
   {
     title: "Frax & Reflexer Stable Asset Pool",
-    exp: /^f9-([A-Z]+)/,
+    exp: /^f9-([A-Z|1-9]+)/,
     icon: "fuse",
     protocol: "Fuse",
     yieldSource: "Lending",
   },
   {
     title: "Olympus Pool Party",
-    exp: /^f18-([A-Z|s]+)/,
+    exp: /^f18-([A-Z|1-9|s]+)/,
     icon: "fuse",
     protocol: "Fuse",
     yieldSource: "Lending",
   },
   { title: "LiDO", exp: /^(stETH)/, icon: "steth", protocol: "Lido", yieldSource: "Staking" },
-  { title: "Yearn Vault v2", exp: /^yv([A-Z]+)/, icon: "yfi", protocol: "Yearn V2", yieldSource: "Hybrid" },
-  { title: "Euler", exp: /^e([A-Z|1|oS]+)/, icon: "euler", protocol: "Euler", yieldSource: "Lending" },
+  {
+    title: "Yearn Vault v2",
+    exp: /^yv([A-Z|1-9]+)/,
+    icon: "yfi",
+    protocol: "Yearn V2",
+    yieldSource: "Hybrid",
+  },
+  { title: "Euler", exp: /^e([A-Z|1-9|oS]+)/, icon: "euler", protocol: "Euler", yieldSource: "Lending" },
 ];
 
 export default metadata;
