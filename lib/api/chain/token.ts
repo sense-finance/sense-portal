@@ -9,7 +9,7 @@ import { ethersToBn } from "@/lib/bignumber";
 export async function getWalletBalance(
   tokens: string[],
   user?: string
-): Promise<{ [token: string]: BigNumber }> {
+): Promise<{ [token: string]: { balance: BigNumber; decimals: number } }> {
   if (!user) return {};
 
   const network = getNetwork();
@@ -19,9 +19,9 @@ export async function getWalletBalance(
       return addr ? getBalance(addr, user) : [new BigNumber(0), new BigNumber(1)];
     })
   );
-  return balances.reduce((acc, [balance, _decimals], i) => {
+  return balances.reduce((acc, [balance, decimals], i) => {
     const symbol = tokens[i];
-    acc[symbol] = balance;
+    acc[symbol] = { balance, decimals: decimals.toNumber() };
     return acc;
   }, {});
 }

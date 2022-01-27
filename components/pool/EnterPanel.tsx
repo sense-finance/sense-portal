@@ -9,13 +9,14 @@ import Skeleton from "react-loading-skeleton";
 import { dayjs } from "@/lib/dayjs";
 import { ethers } from "ethers";
 
+import TokenSelector from "@/components/TokenSelector";
 import InfoBox from "@/components/InfoBox";
 import Input from "@/components/Input";
 import Tooltip from "@/components/Tooltip";
 import Icon from "@/components/Icon";
 import Button from "@/components/Button";
 import { UserStat, PoolStat } from "@/components/pool/Shared";
-import * as Dropdown from "@/components/Dropdown";
+import { Root as DropdownRoot } from "@/components/Dropdown";
 import WithTooltip from "@/components/WithTooltip";
 import { useAllowance, useBalance, useBigNumberInput, useTotalSupply } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
@@ -61,16 +62,14 @@ interface PanelProps {
 }
 
 export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX.Element {
-  // The possible options for tokens are always a tuple of [target, underlying].
-  // Rationale: we want to easily switch between them.
-  const tokens = [
-    { name: series.targetName, address: series.target },
-    { name: series.underlyingName, address: series.underlying },
-  ];
   const [sellClaims, setSellClaims] = useState(false);
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const [selectedTokenIdx, setSelectedTokenIdx] = useState(0);
-  const selectedToken = tokens[selectedTokenIdx];
+
+  function onTokenChange(token: string) {
+    const i = tokens.findIndex((t) => t.value === token);
+    if (i !== -1) setSelectedTokenIdx(i);
+  }
 
   const userAccount = useAccountsStore((state) => state.currentAccount);
   const [
@@ -91,9 +90,27 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
     decimals: underlyingDecimals,
     mutate: mutateUnderlyingBalance,
   } = useBalance(series.underlying, userAccount);
-  const selectedTokenBalance = selectedTokenIdx === 0 ? targetBalance : underlyingBalance;
-  const selectedTokenDecimals = selectedTokenIdx === 0 ? targetDecimals : underlyingDecimals;
-  const mutateSelectedTokenBalance = selectedTokenIdx === 0 ? mutateTargetBalance : mutateUnderlyingBalance;
+  // The possible options for tokens are always a tuple of [target, underlying].
+  // Rationale: we want to easily switch between them.
+  const tokens = [
+    {
+      name: series.targetName,
+      address: series.target,
+      value: series.target,
+      balance: targetBalance,
+      decimals: targetDecimals,
+      mutateBalance: mutateTargetBalance,
+    },
+    {
+      name: series.underlyingName,
+      address: series.underlying,
+      value: series.underlying,
+      balance: underlyingBalance,
+      decimals: underlyingDecimals,
+      mutateBalance: mutateUnderlyingBalance,
+    },
+  ];
+  const selectedToken = tokens[selectedTokenIdx];
 
   const { balance: claimBalance, mutate: mutateClaimsBalance } = useBalance(series.claim, userAccount);
   const { allowance, mutate: mutateAllowance } = useAllowance(selectedToken.address, userAccount);
@@ -114,9 +131,9 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
         series,
         token: {
           idx: selectedTokenIdx,
-          balance: selectedTokenBalance,
+          balance: selectedToken.balance,
           amount: selectedTokenAmount,
-          decimals: selectedTokenDecimals,
+          decimals: selectedToken.decimals,
         },
         lpShareDecimals,
         mode: sellClaims ? 0 : 1,
@@ -124,7 +141,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
   );
   const { targetAmount, underlyingAmount, issuedClaimsAmount, lpShareAmount } = liquidityCallData || {};
 
-  const handleMaxClick = () => setSelectedTokenAmount(selectedTokenBalance);
+  const handleMaxClick = () => setSelectedTokenAmount(selectedToken.balance);
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => setSellClaims(e.target.checked);
 
   const track = useTransactionsStore((state) => state.track);
@@ -155,7 +172,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
       JSON.stringify({
         adapter: series.adapter,
         maturity: series.maturity.unix(),
-        amount: bnToEthers(selectedTokenAmount, selectedTokenDecimals).toString(),
+        amount: bnToEthers(selectedTokenAmount, selectedToken.decimals).toString(),
         mode: sellClaims ? "sell claims" : "hodl claims",
       })
     );
@@ -171,7 +188,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
         addLiquidity(
           series.adapter,
           series.maturity.unix(),
-          bnToEthers(selectedTokenAmount, selectedTokenDecimals),
+          bnToEthers(selectedTokenAmount, selectedToken.decimals),
           sellClaims ? 0 : 1
         ),
       `Add liquidity to the pool z${series.targetName} - ${series.targetName} with ${selectedTokenAmount} of ${selectedToken.name}.`,
@@ -180,7 +197,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
         mined: () => {
           mutate("positions");
           mutate(`${userAccount?.address}/positions/${series.targetName}`);
-          mutateSelectedTokenBalance();
+          selectedToken.mutateBalance();
           mutateClaimsBalance();
           mutateLPShareBalance();
           mutateLiquidityData();
@@ -215,8 +232,8 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
         "Add Liquidity",
         handleAddingLiquidity,
         selectedTokenAmount.isZero() ||
-          !selectedTokenBalance ||
-          selectedTokenBalance.isLessThan(selectedTokenAmount),
+          !selectedToken.balance ||
+          selectedToken.balance.isLessThan(selectedTokenAmount),
       ];
 
   const now = dayjs();
@@ -316,66 +333,18 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
             placeholder="0.0"
             disabled={isPending && showApprovalButton}
             labelRight={
-              <Dropdown.Input
-                value={selectedToken.name}
-                defaultValue={selectedToken.name}
-                onChange={(newValue) => setSelectedTokenIdx(+newValue)}
-              >
-                <Flex sx={{ alignItems: "center" }}>
-                  <TokenIcon
-                    token={series.underlyingName}
-                    protocol={selectedTokenIdx === 0 ? getTickerMetadata(series.targetName)?.icon : undefined}
-                    scale={3}
-                    sx={{ mr: 2, mt: -1 }}
-                  />
-                  {selectedToken.name}
-                  <Dropdown.Button
-                    arrow={
-                      <Flex>
-                        <Icon name="chevronDown" size={"1.2rem"} sx={{ color: "text" }} />
-                      </Flex>
-                    }
-                    sx={{
-                      border: "none",
-                      cursor: "pointer",
-                    }}
-                  />
-                </Flex>
-                <Dropdown.Popover sx={{ zIndex: 2 }}>
-                  <Dropdown.List sx={{ py: 2, width: "17rem" }}>
-                    {tokens.map((token, idx) => (
-                      <Dropdown.Option
-                        key={token.name}
-                        value={idx.toString()}
-                        sx={{
-                          borderRadius: "small",
-                          p: 2,
-                        }}
-                      >
-                        <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-                          <Flex sx={{ alignItems: "center" }}>
-                            <TokenIcon
-                              token={series.underlyingName}
-                              protocol={idx === 0 ? getTickerMetadata(series.targetName)?.icon : undefined}
-                              scale={2}
-                            />
-                            <Text sx={{ pl: 2, fontSize: 2, fontWeight: "body" }}>{token.name}</Text>
-                          </Flex>
-                          <Text>
-                            {(idx === 0 ? targetBalance : underlyingBalance)?.toFormat(3) ?? <Skeleton />}
-                          </Text>
-                        </Flex>
-                      </Dropdown.Option>
-                    ))}
-                  </Dropdown.List>
-                </Dropdown.Popover>
-              </Dropdown.Input>
+              <TokenSelector
+                value={selectedToken.value}
+                tokens={tokens}
+                onChange={onTokenChange}
+                sx={{ zIndex: 3 }}
+              />
             }
             after={
               isWalletConnected ? (
                 <div>
-                  Balance: {selectedTokenBalance?.toFixed(6) ?? <Skeleton width={65} />}{" "}
-                  <Button variant="link" disabled={!selectedTokenBalance} onClick={handleMaxClick}>
+                  Balance: {selectedToken.balance?.toFixed(6) ?? <Skeleton width={65} />}{" "}
+                  <Button variant="link" disabled={!selectedToken.balance} onClick={handleMaxClick}>
                     MAX
                   </Button>
                 </div>
@@ -403,7 +372,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
               <>
                 <UserStat
                   title="Token Balance"
-                  oldValue={selectedTokenBalance?.toFixed(6) ?? <Skeleton />}
+                  oldValue={selectedToken.balance?.toFixed(6) ?? <Skeleton />}
                   newValue={newSelectedTokenAmount?.toFixed(6) ?? <Skeleton />}
                 />
               </>
