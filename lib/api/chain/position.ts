@@ -172,7 +172,7 @@ export async function calculatePurchasePriceZeros(
   // the topic instead of left-aligning, which means that it fails to find any
   // events. Encoding it manually works, so this is a stop-gap solution
   // until a fix is implemented in ethers.
-  const [buys, sells] = await Promise.all([
+  const [buys, buysUnderlying, sells, sellsUnderlying] = await Promise.all([
     periphery.queryFilter(
       periphery.filters.Swapped(
         account.address,
@@ -197,22 +197,58 @@ export async function calculatePurchasePriceZeros(
         null,
         ethers.utils.defaultAbiCoder.encode(
           ["bytes4"],
+          [periphery.interface.getSighash("swapUnderlyingForZeros")]
+        )
+      )
+    ),
+    periphery.queryFilter(
+      periphery.filters.Swapped(
+        account.address,
+        poolId,
+        null,
+        null,
+        null,
+        null,
+        ethers.utils.defaultAbiCoder.encode(
+          ["bytes4"],
           [periphery.interface.getSighash("swapZerosForTarget")]
+        )
+      )
+    ),
+    periphery.queryFilter(
+      periphery.filters.Swapped(
+        account.address,
+        poolId,
+        null,
+        null,
+        null,
+        null,
+        ethers.utils.defaultAbiCoder.encode(
+          ["bytes4"],
+          [periphery.interface.getSighash("swapZerosForUnderlying")]
         )
       )
     ),
   ]);
 
-  const amountsIn = buys
+  const amountsTargetIn = buys
     .map((s) => s.args && ethersToBn(s.args.amountIn, decimals))
     .filter((s) => !!s) as BigNumber[];
-  const amountsOut = sells
+  const amountsTargetOut = sells
+    .map((s) => s.args && ethersToBn(s.args.amountOut, decimals).negated())
+    .filter((s) => !!s) as BigNumber[];
+  const amountsUnderlyingIn = buysUnderlying
+    .map((s) => s.args && ethersToBn(s.args.amountIn, decimals))
+    .filter((s) => !!s) as BigNumber[];
+  const amountsUnderlyingOut = sellsUnderlying
     .map((s) => s.args && ethersToBn(s.args.amountOut, decimals).negated())
     .filter((s) => !!s) as BigNumber[];
 
   const scales = await Promise.all(
     buys
       .concat(sells)
+      .concat(buysUnderlying)
+      .concat(sellsUnderlying)
       .map((s) =>
         adapter.callStatic
           .scale({ blockTag: s.blockNumber })
@@ -220,9 +256,13 @@ export async function calculatePurchasePriceZeros(
       )
   );
 
-  return amountsIn
-    .concat(amountsOut)
+  const totalTargetAsUnderlying = amountsTargetIn
+    .concat(amountsTargetOut)
+    .concat(amountsUnderlyingIn)
+    .concat(amountsUnderlyingOut)
     .reduce((acc, amt, i) => acc.plus(amt.times(scales[i])), new BigNumber(0));
+
+  return totalTargetAsUnderlying;
 }
 
 export async function getZeroCostBasis(account: Account, series: SeriesInitialized): Promise<BigNumber> {
