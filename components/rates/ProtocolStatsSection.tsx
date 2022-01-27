@@ -75,8 +75,8 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
   );
 
   const [avg1D, diff1D] = useTimeframeDiff(lastTwoMonthsDaily);
-  const [avg7D, diff7D] = useTimeframeDiff(lastTwoMonthsDaily, 7);
-  const [avg30D, diff30D] = useTimeframeDiff(lastTwoMonthsDaily, 30);
+  const [avg7D] = useTimeframeDiff(lastTwoMonthsDaily, 7);
+  const [avg30D] = useTimeframeDiff(lastTwoMonthsDaily, 30);
 
   const [yesterday, today] = useMemo(
     () => lastTwoMonthsDaily?.map(([, , marketCap]) => (marketCap === null ? 0 : marketCap)).slice(-2) ?? [],
@@ -121,17 +121,11 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
       <Stat title="7D AVG APY %">
         <>
           <Text>{avg7D !== undefined ? `${avg7D}%` : <Skeleton width={60} />}</Text>
-          <Text sx={{ color: statColor(diff7D), ml: 4 }}>
-            {avg7D !== undefined ? formatStat(diff7D) : <Skeleton width={60} />}
-          </Text>
         </>
       </Stat>
       <Stat title="30D AVG APY %">
         <>
           <Text>{avg30D !== undefined ? `${avg30D}%` : <Skeleton width={60} />}</Text>
-          <Text sx={{ color: statColor(diff30D), ml: 4 }}>
-            {avg30D !== undefined ? formatStat(diff30D) : <Skeleton width={60} />}
-          </Text>
         </>
       </Stat>
     </Grid>
