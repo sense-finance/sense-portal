@@ -143,8 +143,8 @@ export default function PrimaryLayout({
                       onClick={() => setShowBanner(false)}
                     />
                     <Text sx={{ fontSize: 3 }}>
-                      Welcome to the Sense Portal Beta! Please connect your MetaMask up to Kovan or Görli and
-                      head over to the{" "}
+                      Welcome to the Sense Portal Beta! Please connect your MetaMask up to Görli and head over
+                      to the{" "}
                       <Link href={`/${getNetwork()}/faucet`}>
                         <a onClick={() => setShowBanner(false)}>faucet</a>
                       </Link>{" "}
