@@ -33,13 +33,7 @@ export function renderMsgWithTooltip(message: string | null, content: string | n
   return (
     <Flex sx={{ alignItems: "center" }}>
       <span sx={{ color: "positionGray" }}>{message}</span>
-      <Tooltip
-        side="right"
-        content={content}
-        sx={{
-          width: "ctaCard",
-        }}
-      >
+      <Tooltip side="top" content={content}>
         <Icon name="info" sx={{ ml: 2, fill: "red" }} />
       </Tooltip>
     </Flex>
