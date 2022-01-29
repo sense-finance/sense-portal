@@ -194,7 +194,7 @@ function ToastCard({ t }: { t: Toast }): JSX.Element {
               bottom: 0,
               left: 0,
               right: 0,
-              backgroundColor: "green",
+              backgroundColor: "mediumGray",
               height: "0.3rem",
               width: progressBar.current?.style?.width,
             }}
