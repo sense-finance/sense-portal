@@ -14,8 +14,8 @@ export enum SupportedNetworks {
 }
 
 export enum ColorModes {
-  DEFAULT = "default",
   DARK = "dark",
+  LIGHT = "light",
 }
 
 export const DEFAULT_NETWORK = SupportedNetworks.ETH_GOERLI;
