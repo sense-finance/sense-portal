@@ -55,17 +55,23 @@ interface ZeroStatProps {
 }
 
 function ZeroStat({ title, oldValue, newValue }: ZeroStatProps): JSX.Element {
+  const isWalletConnected = useAccountsStore((state) => !!state.currentAccount);
+
   return (
     <Flex sx={{ mt: 3, justifyContent: "space-between", alignItems: "center" }}>
       <Text variant="caps" sx={{ color: "lighterGray" }}>
         {title}
       </Text>
       <Flex sx={{ alignItems: "center", justifyContent: "flex-end", fontSize: 1 }}>
-        <Text sx={{ lineHeight: "1" }}>{oldValue}</Text>
-
-        <Icon name="arrowRight" sx={{ mx: 2 }} />
-
-        <Text sx={{ lineHeight: "1" }}>{newValue}</Text>
+        {isWalletConnected ? (
+          <>
+            <Text sx={{ lineHeight: "1" }}>{oldValue}</Text>
+            <Icon name="arrowRight" sx={{ mx: 2 }} />
+            <Text sx={{ lineHeight: "1" }}>{newValue}</Text>
+          </>
+        ) : (
+          <Text sx={{ lineHeight: "1", color: "lighterGray" }}>Connect your wallet</Text>
+        )}
       </Flex>
     </Flex>
   );
