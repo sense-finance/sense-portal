@@ -309,115 +309,115 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
           </Flex>
         </Flex>
 
-        <div>
-          <Input
-            sx={{ pr: "9rem", pb: 5 }}
-            variant="large"
-            placeholder="0.0"
-            disabled={isPending && showApprovalButton}
-            labelRight={
-              <Dropdown.Input
-                value={selectedToken.name}
-                defaultValue={selectedToken.name}
-                onChange={(newValue) => setSelectedTokenIdx(+newValue)}
-              >
-                <Flex sx={{ alignItems: "center" }}>
-                  <TokenIcon
-                    token={series.underlyingName}
-                    protocol={selectedTokenIdx === 0 ? getTickerMetadata(series.targetName)?.icon : undefined}
-                    scale={3}
-                    sx={{ mr: 2, mt: -1 }}
-                  />
-                  {selectedToken.name}
-                  <Dropdown.Button
-                    arrow={
-                      <Flex>
-                        <Icon name="chevronDown" size={"1.2rem"} sx={{ color: "text" }} />
-                      </Flex>
-                    }
-                    sx={{
-                      border: "none",
-                      cursor: "pointer",
-                    }}
-                  />
-                </Flex>
-                <Dropdown.Popover sx={{ zIndex: 2 }}>
-                  <Dropdown.List sx={{ py: 2, width: "17rem" }}>
-                    {tokens.map((token, idx) => (
-                      <Dropdown.Option
-                        key={token.name}
-                        value={idx.toString()}
-                        sx={{
-                          borderRadius: "small",
-                          p: 2,
-                        }}
-                      >
-                        <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-                          <Flex sx={{ alignItems: "center" }}>
-                            <TokenIcon
-                              token={series.underlyingName}
-                              protocol={idx === 0 ? getTickerMetadata(series.targetName)?.icon : undefined}
-                              scale={2}
-                            />
-                            <Text sx={{ pl: 2, fontSize: 2, fontWeight: "body" }}>{token.name}</Text>
+        <Flex sx={{ flexDirection: "column" }}>
+          <div>
+            <Input
+              sx={{ pr: "9rem", pb: 5 }}
+              variant="large"
+              placeholder="0.0"
+              disabled={isPending && showApprovalButton}
+              labelRight={
+                <Dropdown.Input
+                  value={selectedToken.name}
+                  defaultValue={selectedToken.name}
+                  onChange={(newValue) => setSelectedTokenIdx(+newValue)}
+                >
+                  <Flex sx={{ alignItems: "center" }}>
+                    <TokenIcon
+                      token={series.underlyingName}
+                      protocol={
+                        selectedTokenIdx === 0 ? getTickerMetadata(series.targetName)?.icon : undefined
+                      }
+                      scale={3}
+                      sx={{ mr: 2, mt: -1 }}
+                    />
+                    {selectedToken.name}
+                    <Dropdown.Button />
+                  </Flex>
+                  <Dropdown.Popover sx={{ zIndex: 2 }}>
+                    <Dropdown.List sx={{ py: 2, width: "17rem" }}>
+                      {tokens.map((token, idx) => (
+                        <Dropdown.Option
+                          key={token.name}
+                          value={idx.toString()}
+                          sx={{
+                            borderRadius: "small",
+                            p: 2,
+                          }}
+                        >
+                          <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
+                            <Flex sx={{ alignItems: "center" }}>
+                              <TokenIcon
+                                token={series.underlyingName}
+                                protocol={idx === 0 ? getTickerMetadata(series.targetName)?.icon : undefined}
+                                scale={2}
+                              />
+                              <Text sx={{ pl: 2, fontSize: 2, fontWeight: "body" }}>{token.name}</Text>
+                            </Flex>
+                            <Text>
+                              {(idx === 0 ? targetBalance : underlyingBalance)?.toFormat(3) ?? <Skeleton />}
+                            </Text>
                           </Flex>
-                          <Text>
-                            {(idx === 0 ? targetBalance : underlyingBalance)?.toFormat(3) ?? <Skeleton />}
-                          </Text>
-                        </Flex>
-                      </Dropdown.Option>
-                    ))}
-                  </Dropdown.List>
-                </Dropdown.Popover>
-              </Dropdown.Input>
-            }
-            after={
-              isWalletConnected ? (
-                <div>
-                  Balance: {selectedTokenBalance?.toFixed(6) ?? <Skeleton width={65} />}{" "}
-                  <Button variant="link" disabled={!selectedTokenBalance} onClick={handleMaxClick}>
-                    MAX
-                  </Button>
-                </div>
+                        </Dropdown.Option>
+                      ))}
+                    </Dropdown.List>
+                  </Dropdown.Popover>
+                </Dropdown.Input>
+              }
+              after={
+                isWalletConnected ? (
+                  <div>
+                    Balance: {selectedTokenBalance?.toFixed(6) ?? <Skeleton width={65} />}{" "}
+                    <Button variant="link" disabled={!selectedTokenBalance} onClick={handleMaxClick}>
+                      MAX
+                    </Button>
+                  </div>
+                ) : (
+                  "Connect your wallet."
+                )
+              }
+              value={selectedTokenAmountStr}
+              onChange={handleSelectedTokenAmountChange}
+            />
+          </div>
+
+          {isWalletConnected ? (
+            <Flex sx={{ pt: 4, gap: 2, flexWrap: "wrap" }}>
+              <UserStat
+                title="LP Share Balance"
+                oldValue={lpShareBalance?.toFixed(6) ?? <Skeleton />}
+                newValue={newLPShareBalance?.toFixed(6) ?? <Skeleton />}
+              />
+              <UserStat
+                title="Relative Share"
+                oldValue={`${oldRelativeShare.toFixed(6)}%`}
+                newValue={`${newRelativeShare.toFixed(6)}%`}
+              />
+
+              {sellClaims ? (
+                <>
+                  <UserStat
+                    title="Token Balance"
+                    oldValue={selectedTokenBalance?.toFixed(6) ?? <Skeleton />}
+                    newValue={newSelectedTokenAmount?.toFixed(6) ?? <Skeleton />}
+                  />
+                </>
               ) : (
-                "Connect your wallet."
-              )
-            }
-            value={selectedTokenAmountStr}
-            onChange={handleSelectedTokenAmountChange}
-          />
-
-          <Flex sx={{ pt: 4, gap: 2, flexWrap: "wrap" }}>
-            <UserStat
-              title="LP Share Balance"
-              oldValue={lpShareBalance?.toFixed(6) ?? <Skeleton />}
-              newValue={newLPShareBalance?.toFixed(6) ?? <Skeleton />}
-            />
-            <UserStat
-              title="Relative Share"
-              oldValue={`${oldRelativeShare.toFixed(6)}%`}
-              newValue={`${newRelativeShare.toFixed(6)}%`}
-            />
-
-            {sellClaims ? (
-              <>
-                <UserStat
-                  title="Token Balance"
-                  oldValue={selectedTokenBalance?.toFixed(6) ?? <Skeleton />}
-                  newValue={newSelectedTokenAmount?.toFixed(6) ?? <Skeleton />}
-                />
-              </>
-            ) : (
-              <>
-                <UserStat
-                  title="Claim Balance"
-                  oldValue={claimBalance?.toFixed(6) ?? <Skeleton />}
-                  newValue={newClaimBalance?.toFixed(6) ?? <Skeleton />}
-                />
-              </>
-            )}
-          </Flex>
-        </div>
+                <>
+                  <UserStat
+                    title="Claim Balance"
+                    oldValue={claimBalance?.toFixed(6) ?? <Skeleton />}
+                    newValue={newClaimBalance?.toFixed(6) ?? <Skeleton />}
+                  />
+                </>
+              )}
+            </Flex>
+          ) : (
+            <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100%" }}>
+              <Text sx={{ fontSize: 2, color: "gray" }}>Connect your wallet</Text>
+            </Flex>
+          )}
+        </Flex>
       </Grid>
 
       <Heading
