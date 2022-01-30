@@ -50,24 +50,28 @@ const MIN_ACCEPTED = 0;
 
 interface ZeroStatProps {
   title: string | ReactNode;
+  unit?: string | ReactNode;
   oldValue: string | ReactNode;
   newValue: string | ReactNode;
 }
 
-function ZeroStat({ title, oldValue, newValue }: ZeroStatProps): JSX.Element {
+function ZeroStat({ title, unit, oldValue, newValue }: ZeroStatProps): JSX.Element {
   const isWalletConnected = useAccountsStore((state) => !!state.currentAccount);
 
   return (
     <Flex sx={{ mt: 3, justifyContent: "space-between", alignItems: "center" }}>
-      <Text variant="caps" sx={{ color: "lighterGray" }}>
-        {title}
-      </Text>
+      <Flex sx={{ alignItems: "center" }}>
+        <Text variant="caps" sx={{ color: "lighterGray" }}>
+          {title}
+        </Text>
+      </Flex>
       <Flex sx={{ alignItems: "center", justifyContent: "flex-end", fontSize: 1 }}>
         {isWalletConnected ? (
           <>
             <Text sx={{ lineHeight: "1" }}>{oldValue}</Text>
             <Icon name="arrowRight" sx={{ mx: 2 }} />
-            <Text sx={{ lineHeight: "1" }}>{newValue}</Text>
+            <Text sx={{ width: "4rem", textAlign: "right", lineHeight: "1" }}>{newValue}</Text>
+            <Text sx={{ pl: 1, width: "6rem", fontSize: 0, lineHeight: "1" }}>({unit})</Text>
           </>
         ) : (
           <Text sx={{ lineHeight: "1", color: "lighterGray" }}>Connect your wallet</Text>
@@ -304,18 +308,28 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
             <div>
               <ZeroStat
                 title="Zero Balance"
-                oldValue={zeroBalance ? `${zeroBalance.toFormat(5)}` : <Skeleton width={40} />}
+                unit={`z${targetName}`}
+                oldValue={
+                  zeroBalance ? (
+                    <FullValueTooltip value={zeroBalance}>{zeroBalance.toFormat(3)}</FullValueTooltip>
+                  ) : (
+                    <Skeleton width={40} />
+                  )
+                }
                 newValue={
                   newZeroBalance ? (
-                    <Text sx={{ color: newZeroBalance.gt(zeroBalance) ? "green" : undefined }}>
-                      {`${newZeroBalance.toFormat(5)} z${targetName}`}
-                    </Text>
+                    <FullValueTooltip value={newZeroBalance}>
+                      <Text sx={{ color: newZeroBalance.gt(zeroBalance) ? "green" : undefined }}>
+                        {newZeroBalance.toFormat(3)}
+                      </Text>
+                    </FullValueTooltip>
                   ) : (
                     <Skeleton width={40} />
                   )
                 }
               />
               <ZeroStat
+                unit="%"
                 title={
                   <WithTooltip
                     content={`The average return on investment (ROI) from holding all your Zeros until maturity. The ROI is denominated in % and is in terms of the Zero's underyling. E.g. for cDAI Zeros, the underlying is DAI.`}
@@ -325,20 +339,21 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
                 }
                 oldValue={
                   zeroBalance && costBasis ? (
-                    <FullValueTooltip value={oldROI}>{oldROI.toFormat(5)}%</FullValueTooltip>
+                    <FullValueTooltip value={oldROI}>{oldROI.toFormat(3)}</FullValueTooltip>
                   ) : (
                     <Skeleton width={40} />
                   )
                 }
                 newValue={
                   newZeroBalance && costBasis ? (
-                    <FullValueTooltip value={newROI}>{newROI.toFormat(5)}%</FullValueTooltip>
+                    <FullValueTooltip value={newROI}>{newROI.toFormat(3)}</FullValueTooltip>
                   ) : (
                     <Skeleton width={40} />
                   )
                 }
               />
               <ZeroStat
+                unit={underlying}
                 title={
                   <WithTooltip
                     content={`The amount of yield to earn if your Zeros are held until maturity. (${rate.series.maturity.format(
@@ -350,22 +365,27 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
                 }
                 oldValue={
                   costBasis && zeroBalance ? (
-                    `${zeroBalance.minus(costBasis).toFormat(5)}`
+                    <FullValueTooltip value={zeroBalance.minus(costBasis)}>
+                      {zeroBalance.minus(costBasis).toFormat(3)}
+                    </FullValueTooltip>
                   ) : (
                     <Skeleton width={30} />
                   )
                 }
                 newValue={
                   costBasis && newZeroBalance ? (
-                    `${newZeroBalance
-                      .minus(costBasis.plus(underlyingAmount ?? new BigNumber(0)))
-                      .toFormat(5)} ${underlying}`
+                    <FullValueTooltip
+                      value={newZeroBalance.minus(costBasis.plus(underlyingAmount ?? new BigNumber(0)))}
+                    >
+                      {newZeroBalance.minus(costBasis.plus(underlyingAmount ?? new BigNumber(0))).toFormat(3)}
+                    </FullValueTooltip>
                   ) : (
                     <Skeleton width={30} />
                   )
                 }
               />
               <ZeroStat
+                unit={underlying}
                 title={
                   <WithTooltip
                     content={`The amount of value returned from redeeming ${targetName} Zeros on or after its maturity. (${rate.series.maturity.format(
@@ -375,12 +395,20 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
                     Position At Maturity
                   </WithTooltip>
                 }
-                oldValue={zeroBalance ? `${zeroBalance.toFormat(5)}` : <Skeleton width={40} />}
+                oldValue={
+                  zeroBalance ? (
+                    <FullValueTooltip value={zeroBalance}>{zeroBalance.toFormat(3)}</FullValueTooltip>
+                  ) : (
+                    <Skeleton width={40} />
+                  )
+                }
                 newValue={
                   newZeroBalance ? (
-                    <Text sx={{ color: newZeroBalance.gt(zeroBalance) ? "green" : undefined }}>
-                      {`${newZeroBalance.toFormat(5)} ${underlying}`}
-                    </Text>
+                    <FullValueTooltip value={newZeroBalance}>
+                      <Text sx={{ color: newZeroBalance.gt(zeroBalance) ? "green" : undefined }}>
+                        {newZeroBalance.toFormat(3)}
+                      </Text>
+                    </FullValueTooltip>
                   ) : (
                     <Skeleton width={40} />
                   )
