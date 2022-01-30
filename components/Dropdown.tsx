@@ -91,6 +91,8 @@ function DropdownPopover({ children, ...props }: PropsWithChildren<DropdownPopov
   return (
     <ListboxPopover
       sx={{
+        my: 2,
+        mx: 1,
         p: 0,
         zIndex: 1,
         borderRadius: "medium",
