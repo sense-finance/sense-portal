@@ -12,12 +12,13 @@ import {
   Text,
   Divider,
   ThemeUIStyleObject,
+  useColorMode,
 } from "theme-ui";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 
 import Icon from "@/components/Icon";
 import AccountSelect from "@/components/header/AccountSelect";
-import { SupportedNetworks } from "@/lib/constants";
+import { ColorModes, SupportedNetworks } from "@/lib/constants";
 import ExternalLink from "@/components/ExternalLink";
 
 const linkStyles = {
@@ -38,8 +39,8 @@ const topNavLinkStyles = {
   "&:hover": { backgroundColor: "border", color: "primary" },
 };
 
-const getTabStyles = (pathname: string, name: string) =>
-  pathname.includes(name)
+function getTabStyles(pathname: string, name: string): ThemeUIStyleObject {
+  return pathname.includes(name)
     ? {
         ...linkStyles,
         backgroundColor: "lighterPrimary",
@@ -56,6 +57,49 @@ const getTabStyles = (pathname: string, name: string) =>
           color: "primary",
         },
       };
+}
+
+function ThemeToggler(): JSX.Element {
+  const [colorMode, setColorMode] = useColorMode();
+  const isDarkTheme = colorMode === ColorModes.DARK;
+
+  return (
+    <IconButton
+      aria-label="Toggle Dark Mode"
+      onClick={() => setColorMode(isDarkTheme ? ColorModes.LIGHT : ColorModes.DARK)}
+    >
+      <span
+        sx={{
+          // Screen-reader only text
+          position: "absolute",
+          width: "1rem",
+          height: "1rem",
+          padding: 0,
+          margin: "-1rem",
+          overflow: "hidden",
+          clip: "rect(0,0,0,0)",
+          whiteSpace: "nowrap",
+          borderWidth: 0,
+        }}
+      >
+        Toggle theme
+      </span>
+      <Icon
+        name={isDarkTheme ? "moon" : "sun"}
+        sx={{
+          mt: "-0.2rem",
+          width: 3,
+          height: 3,
+          color: "text",
+          backgroundColor: "transparent",
+          "&:hover": {
+            transform: "scale(1.1)",
+          },
+        }}
+      />
+    </IconButton>
+  );
+}
 
 interface HeaderProps {
   sx?: ThemeUIStyleObject;
@@ -79,7 +123,15 @@ export default function Header(props: HeaderProps): JSX.Element {
     >
       {bpi > 1 && (
         <Flex sx={{ backgroundColor: "border" }}>
-          <Flex sx={{ width: "100%", maxWidth: "90%", mx: "auto", justifyContent: "flex-end" }}>
+          <Flex
+            sx={{
+              width: "100%",
+              maxWidth: "90%",
+              mx: "auto",
+              justifyContent: "flex-end",
+              alignItems: "center",
+            }}
+          >
             <ExternalLink
               href="https://sensefinance.notion.site/Sense-is-Hiring-46803aea92234788b8a4621fa3b46ac2"
               sx={topNavLinkStyles}
@@ -92,6 +144,7 @@ export default function Header(props: HeaderProps): JSX.Element {
             <Link href="/faq">
               <Text sx={{ ...topNavLinkStyles, mr: "-0.8rem" }}>FAQ</Text>
             </Link>
+            <ThemeToggler />
           </Flex>
         </Flex>
       )}
