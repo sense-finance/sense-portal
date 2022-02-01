@@ -468,7 +468,7 @@ export default function Fixed(): JSX.Element {
                     >
                       <Text
                         sx={{
-                          color: "#838991",
+                          color: "lighterGray",
                           letterSpacing: "0.075rem",
                           textTransform: "uppercase",
                           fontWeight: "body",
@@ -534,20 +534,20 @@ export default function Fixed(): JSX.Element {
             <Box>
               <Button
                 variant="secondary"
-                sx={{ border: "none" }}
+                sx={{ border: "none", transition: "none" }}
                 onClick={table.previousPage}
                 disabled={!table.canPreviousPage}
               >
                 <Icon name="chevronLeft" size={["1.6rem", "1.2rem"]} />
-              </Button>{" "}
+              </Button>
               <Button
                 variant="secondary"
-                sx={{ border: "none" }}
+                sx={{ border: "none", transition: "none" }}
                 onClick={table.nextPage}
                 disabled={!table.canNextPage}
               >
                 <Icon name="chevronRight" size={["1.6rem", "1.2rem"]} />
-              </Button>{" "}
+              </Button>
               <Flex
                 sx={{ display: "inline-flex", alignItems: "center", color: "text", fontSize: ["1.8rem", 2] }}
               >
@@ -558,9 +558,7 @@ export default function Fixed(): JSX.Element {
                 {bpi > 0 ? (
                   <Flex sx={{ ml: 2 }}>
                     <Tooltip
-                      sx={{
-                        width: "18rem",
-                      }}
+                      sx={{ width: "18rem" }}
                       content={
                         <Stack gap={2}>
                           <strong sx={{ fontSize: 2 }}>Shortcuts</strong>

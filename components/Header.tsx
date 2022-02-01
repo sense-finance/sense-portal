@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useReducer, useEffect } from "react";
+import { useReducer, useEffect, PropsWithChildren } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import {
@@ -18,8 +18,9 @@ import { useBreakpointIndex } from "@theme-ui/match-media";
 
 import Icon from "@/components/Icon";
 import AccountSelect from "@/components/header/AccountSelect";
-import { ColorModes, SupportedNetworks } from "@/lib/constants";
+import { SupportedNetworks } from "@/lib/constants";
 import ExternalLink from "@/components/ExternalLink";
+import { ColorModes } from "@/lib/theme/palette";
 
 const linkStyles = {
   mt: "0.1rem",
@@ -27,8 +28,7 @@ const linkStyles = {
   px: 4,
   py: 2,
   borderRadius: "medium",
-  transition: "background-color 0.2s ease",
-  fontFamily: "TT Hoves",
+  fontFamily: "heading",
   "&:hover": {
     backgroundColor: "muted",
   },
@@ -39,24 +39,42 @@ const topNavLinkStyles = {
   "&:hover": { backgroundColor: "border", color: "primary" },
 };
 
-function getTabStyles(pathname: string, name: string): ThemeUIStyleObject {
-  return pathname.includes(name)
-    ? {
-        ...linkStyles,
-        backgroundColor: "lighterPrimary",
-        "&:hover": {
-          backgroundColor: "lighterPrimary",
-          color: "text",
-        },
-      }
-    : {
-        ...linkStyles,
-        backgroundColor: "white",
-        "&:hover": {
-          backgroundColor: "white",
-          color: "primary",
-        },
-      };
+interface HeaderTabProps {
+  href: string;
+  active: boolean;
+}
+
+function HeaderTab({ children, active, href }: PropsWithChildren<HeaderTabProps>): JSX.Element {
+  const [colorMode] = useColorMode();
+  const isDarkTheme = colorMode === ColorModes.DARK;
+
+  return (
+    <Link href={href}>
+      <Text
+        sx={
+          active
+            ? {
+                ...linkStyles,
+                backgroundColor: isDarkTheme ? "muted" : "lighterPrimary",
+                "&:hover": {
+                  backgroundColor: isDarkTheme ? "muted" : "lighterPrimary",
+                  color: "text",
+                },
+              }
+            : {
+                ...linkStyles,
+                backgroundColor: "background",
+                "&:hover": {
+                  backgroundColor: "background",
+                  color: "primary",
+                },
+              }
+        }
+      >
+        {children}
+      </Text>
+    </Link>
+  );
 }
 
 function ThemeToggler(): JSX.Element {
@@ -100,6 +118,29 @@ function ThemeToggler(): JSX.Element {
     </IconButton>
   );
 }
+
+const TABS = [
+  {
+    path: "rates",
+    title: "Yields",
+  },
+  {
+    path: "fixed",
+    title: "Fixed Rates",
+  },
+  {
+    path: "pool",
+    title: "Pool",
+  },
+  {
+    path: "portfolio",
+    title: "Portfolio",
+  },
+  {
+    path: "faucet",
+    title: "Faucet",
+  },
+];
 
 interface HeaderProps {
   sx?: ThemeUIStyleObject;
@@ -152,9 +193,9 @@ export default function Header(props: HeaderProps): JSX.Element {
         sx={{
           width: "100%",
           alignItems: "center",
-          backgroundColor: "white",
+          backgroundColor: "background",
           borderBottom: "0.1rem solid",
-          borderColor: "#dee2e4",
+          borderColor: "border",
           py: 3,
         }}
       >
@@ -172,21 +213,15 @@ export default function Header(props: HeaderProps): JSX.Element {
             </Link>
             {bpi > 1 && (
               <Flex sx={{ alignItems: "center" }}>
-                <Link href={`/${network}/rates`}>
-                  <Text sx={getTabStyles(router.pathname, "rates")}>Yields</Text>
-                </Link>
-                <Link href={`/${network}/fixed`}>
-                  <Text sx={getTabStyles(router.pathname, "fixed")}>Fixed Rates</Text>
-                </Link>
-                <Link href={`/${network}/pool`}>
-                  <Text sx={getTabStyles(router.pathname, "pool")}>Pool</Text>
-                </Link>
-                <Link href={`/${network}/portfolio`}>
-                  <Text sx={getTabStyles(router.pathname, "portfolio")}>Portfolio</Text>
-                </Link>
-                <Link href={`/${network}/faucet`}>
-                  <Text sx={getTabStyles(router.pathname, "faucet")}>Faucet</Text>
-                </Link>
+                {TABS.map((tab) => (
+                  <HeaderTab
+                    key={tab.path}
+                    href={`/${network}/${tab.path}`}
+                    active={router.pathname.includes(tab.path)}
+                  >
+                    {tab.title}
+                  </HeaderTab>
+                ))}
               </Flex>
             )}
           </Flex>

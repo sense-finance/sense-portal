@@ -1,7 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { PropsWithChildren } from "react";
 import * as RadixRadio from "@radix-ui/react-radio-group";
-import { Flex } from "theme-ui";
 
 interface RadioItemProps extends RadixRadio.RadioGroupItemProps {
   value: string;
@@ -23,9 +22,9 @@ function RadioItem({ value, selected, children, ...props }: ItemProps): JSX.Elem
         fontSize: 0,
         ...(selected
           ? {
-              backgroundColor: "#D6EBFF",
+              backgroundColor: "lighterPrimary",
               "&:hover": {
-                backgroundColor: "#D6EBFF",
+                backgroundColor: "lighterPrimary",
               },
             }
           : {
@@ -51,18 +50,9 @@ type RootProps = PropsWithChildren<RadixRadio.RadioGroupProps>;
 
 function RadioRoot({ children, ...props }: RootProps): JSX.Element {
   return (
-    <Flex
-      sx={{
-        border: "0.1rem solid",
-        borderColor: "border",
-        borderRadius: "small",
-        justifyContent: "space-between",
-      }}
-    >
-      <RadixRadio.Root sx={{ variant: "tab.group", borderBottom: "none" }} {...props}>
-        {children}
-      </RadixRadio.Root>
-    </Flex>
+    <RadixRadio.Root sx={{ variant: "tab.group" }} {...props}>
+      {children}
+    </RadixRadio.Root>
   );
 }
 

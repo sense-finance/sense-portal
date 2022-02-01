@@ -428,9 +428,9 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
                 fontSize: 0,
                 ...(i === selectedSeriesIndex
                   ? {
-                      backgroundColor: "#D6EBFF",
+                      backgroundColor: "#ECF6FF",
                       "&:hover": {
-                        backgroundColor: "#D6EBFF",
+                        backgroundColor: "#ECF6FF",
                       },
                     }
                   : {

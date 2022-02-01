@@ -13,11 +13,6 @@ export enum SupportedNetworks {
   ETH_HELENITE = "eth-helenite",
 }
 
-export enum ColorModes {
-  DARK = "dark",
-  LIGHT = "light",
-}
-
 export const DEFAULT_NETWORK = SupportedNetworks.ETH_GOERLI;
 
 export const ETHERSCAN_PREFIXES = {
