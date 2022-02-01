@@ -78,7 +78,7 @@ export const light = {
   secondary: "",
   accent: palette.purple5,
   background: "white",
-  muted: "#f8f8f9",
+  muted: "#f7f8f9",
   text: palette.coolGray6,
 
   secondaryBackground: "#f7fafc",
@@ -119,6 +119,6 @@ export const dark = {
   gray: "#B2B4BF",
   mediumGray: "#5A616C",
   positionGray: "#ADB0B5",
-  lighterGray: "gray2",
-  headerGray: "#777E90",
+  lighterGray: palette.gray2,
+  headerGray: palette.gray3,
 };

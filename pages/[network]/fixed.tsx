@@ -305,6 +305,7 @@ export default function Fixed(): JSX.Element {
             py: [3, 8, 8, 8, 8],
             mx: [0, 0, 0, 7, 7],
             zIndex: 1,
+            borderColor: "background",
           }}
         >
           <Box sx={{ width: "100%", pt: 3 }}>

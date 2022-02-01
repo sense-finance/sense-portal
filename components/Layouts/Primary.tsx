@@ -61,9 +61,9 @@ export default function PrimaryLayout({
   home = false,
   showFooter = true,
   showHeader = true,
-  pageBackground = "#f7f8f9",
+  pageBackground = "muted",
   ...props
-}: React.PropsWithChildren<Props> & { sx?: any }) {
+}: React.PropsWithChildren<Props> & { sx?: any }): JSX.Element {
   const router = useRouter();
   const bpi = useBreakpointIndex();
 
@@ -95,7 +95,6 @@ export default function PrimaryLayout({
           sx={{
             width: "100%",
             flex: "1 1 auto",
-            variant: "layout.main",
             position: "relative",
           }}
         >
