@@ -30,7 +30,7 @@ export default function Faucet(): JSX.Element {
         toast.success("Successfully minted tokens!");
       } else {
         const body = await res.json();
-        toast.error(renderMsgWithTooltip(`Failed to mint targets.`, body.message));
+        toast.error(renderMsgWithTooltip(`Failed to mint tokens.`, body.message));
       }
     } catch (e) {
       toast.error(renderMsgWithTooltip(`Failed to mint targets.`, e));
