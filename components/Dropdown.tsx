@@ -101,6 +101,9 @@ function DropdownPopover({ children, ...props }: PropsWithChildren<DropdownPopov
         boxShadow: "lightPrimary",
         overflow: "hidden",
         outline: "none !important",
+        "&:focus-within": {
+          boxShadow: "lightPrimary",
+        },
       }}
       {...props}
     >
