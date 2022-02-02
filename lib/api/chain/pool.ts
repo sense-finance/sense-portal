@@ -65,7 +65,7 @@ type AddLiquidityParams = {
     idx: number;
     balance: BigNumber | undefined;
     amount: BigNumber;
-    decimals: BigNumber | undefined;
+    decimals: number | undefined;
   };
   lpShareDecimals: BigNumber | undefined;
   mode: number;
@@ -111,7 +111,7 @@ export async function previewAddLiquidity({
     mode
   );
 
-  const bnTargetAmount = token.balance?.minus(ethersToBn(targetAmount, token.decimals?.toNumber()));
+  const bnTargetAmount = token.balance?.minus(ethersToBn(targetAmount, token.decimals));
   const bnIssuedClaimsAmount = ethersToBn(issuedClaimsAmount, series.decimals);
   const bnLPSharesAmount = ethersToBn(lpShareAmount, lpShareDecimals?.toNumber());
 

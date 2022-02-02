@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useState, useReducer } from "react";
-import { Link, Flex, Heading, Text, Grid, Label, Switch } from "theme-ui";
+import { Link, Flex, Heading, Grid, Label, Switch } from "theme-ui";
 import NextLink from "next/link";
 import { TabPanel } from "@reach/tabs";
 import useSWR, { useSWRConfig } from "swr";
@@ -16,17 +16,15 @@ import Tooltip from "@/components/Tooltip";
 import Icon from "@/components/Icon";
 import Button from "@/components/Button";
 import { UserStat, PoolStat } from "@/components/pool/Shared";
-import { Root as DropdownRoot } from "@/components/Dropdown";
 import WithTooltip from "@/components/WithTooltip";
-import { useAllowance, useBalance, useBigNumberInput, useTotalSupply } from "@/lib/hooks";
+import { useAllowance, useBalance, useBigNumberInput, useTotalSupply, useWalletBalances } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { Pool, SeriesInitialized } from "@/types/models";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers } from "@/lib/bignumber";
-import TokenIcon from "@/components/TokenIcon";
 import { getNetwork } from "@/lib/network";
-import { getTickerMetadata, bigNumberKFormat } from "@/lib/utils";
+import { bigNumberKFormat } from "@/lib/utils";
 import { chainApi } from "@/lib/api";
 import globalLog from "@/lib/logger";
 
@@ -78,40 +76,30 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
     handleSelectedTokenAmountChange,
     setSelectedTokenAmount,
   ] = useBigNumberInput(new BigNumber(0));
-
-  const {
-    balance: targetBalance,
-    decimals: targetDecimals,
-    mutate: mutateTargetBalance,
-  } = useBalance(series.target, userAccount);
-
-  const {
-    balance: underlyingBalance,
-    decimals: underlyingDecimals,
-    mutate: mutateUnderlyingBalance,
-  } = useBalance(series.underlying, userAccount);
   // The possible options for tokens are always a tuple of [target, underlying].
   // Rationale: we want to easily switch between them.
+  const { balances, mutate: mutateBalances } = useWalletBalances(
+    [series.targetName, series.underlyingName],
+    userAccount?.address
+  );
+
   const tokens = [
     {
       name: series.targetName,
       address: series.target,
       value: series.target,
-      balance: targetBalance,
-      decimals: targetDecimals,
-      mutateBalance: mutateTargetBalance,
+      balance: balances?.[series.targetName].balance,
+      decimals: balances?.[series.targetName].decimals,
     },
     {
       name: series.underlyingName,
       address: series.underlying,
       value: series.underlying,
-      balance: underlyingBalance,
-      decimals: underlyingDecimals,
-      mutateBalance: mutateUnderlyingBalance,
+      balance: balances?.[series.underlyingName].balance,
+      decimals: balances?.[series.underlyingName].decimals,
     },
   ];
   const selectedToken = tokens[selectedTokenIdx];
-
   const { balance: claimBalance, mutate: mutateClaimsBalance } = useBalance(series.claim, userAccount);
   const { allowance, mutate: mutateAllowance } = useAllowance(selectedToken.address, userAccount);
 
@@ -197,7 +185,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
         mined: () => {
           mutate("positions");
           mutate(`${userAccount?.address}/positions/${series.targetName}`);
-          selectedToken.mutateBalance();
+          mutateBalances();
           mutateClaimsBalance();
           mutateLPShareBalance();
           mutateLiquidityData();
