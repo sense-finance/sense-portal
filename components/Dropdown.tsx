@@ -91,6 +91,8 @@ function DropdownPopover({ children, ...props }: PropsWithChildren<DropdownPopov
   return (
     <ListboxPopover
       sx={{
+        my: 2,
+        mx: 1,
         p: 0,
         zIndex: 1,
         borderRadius: "medium",
@@ -99,6 +101,9 @@ function DropdownPopover({ children, ...props }: PropsWithChildren<DropdownPopov
         boxShadow: "lightPrimary",
         overflow: "hidden",
         outline: "none !important",
+        "&:focus-within": {
+          boxShadow: "lightPrimary",
+        },
       }}
       {...props}
     >

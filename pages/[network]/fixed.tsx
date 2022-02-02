@@ -235,9 +235,12 @@ export default function Fixed(): JSX.Element {
     return filteredRates;
   }, [rates, maturityFilter, underlyingFilter]);
 
+  const isWalletConnected = !!account;
+  const _columns = useMemo(() => (isWalletConnected ? columns : columns.slice(0, -1)), [isWalletConnected]);
+
   const table = useTable(
     {
-      columns,
+      columns: _columns,
       data: rows,
       initialState: {
         pageSize: PAGE_SIZE,
