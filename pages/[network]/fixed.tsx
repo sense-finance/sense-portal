@@ -416,6 +416,7 @@ export default function Fixed(): JSX.Element {
             {underlyings ? (
               <Dropdown.Root title="Underlying">
                 <TokenSelector
+                  hideIcon
                   hasDefault
                   tokens={underlyings.map((t) => ({
                     name: t,

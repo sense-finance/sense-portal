@@ -10,6 +10,7 @@ interface TokenSelectorProps {
   tokens: { name: string; balance?: BigNumber; value: string }[];
   onChange: (value: string) => any;
   hasDefault?: boolean;
+  hideIcon?: boolean; // hide the icon on the dropdown button
   sx?: ThemeUIStyleObject;
 }
 
@@ -18,6 +19,7 @@ export default function TokenSelector({
   value,
   hasDefault,
   onChange,
+  hideIcon,
   ...props
 }: TokenSelectorProps): JSX.Element {
   const selectedToken = tokens.find((t) => t.value === value);
@@ -28,11 +30,13 @@ export default function TokenSelector({
         {selectedToken ? (
           <>
             <Flex sx={{ alignItems: "center" }}>
-              <TokenIcon
-                token={getTargetUnderlying(selectedToken.name) || selectedToken.name}
-                protocol={getTickerMetadata(selectedToken.name)?.icon}
-                scale={2}
-              />
+              {hideIcon ? undefined : (
+                <TokenIcon
+                  token={getTargetUnderlying(selectedToken.name) || selectedToken.name}
+                  protocol={getTickerMetadata(selectedToken.name)?.icon}
+                  scale={2}
+                />
+              )}
               <Text sx={{ pl: 2, fontSize: 2, fontWeight: "body" }}>{selectedToken.name}</Text>
             </Flex>
           </>
