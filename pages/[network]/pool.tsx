@@ -105,7 +105,13 @@ const columns = [
     id: "actions",
     disableSortBy: true,
     Cell: ({ row }) =>
-      row.original.poolId !== undefined ? <ActionsCell row={row} /> : <Skeleton width={160} height={34} />,
+      row.original.poolId !== undefined ? (
+        <ActionsCell row={row} />
+      ) : (
+        <div sx={{ width: "14rem", m: "0 auto" }}>
+          <Skeleton width={160} height={34} />
+        </div>
+      ),
   },
 ];
 
