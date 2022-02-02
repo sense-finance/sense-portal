@@ -10,12 +10,13 @@ import { dayjs } from "@/lib/dayjs";
 
 const MINT_AMOUNT = ethers.utils.parseEther("5");
 const redis = new Redis(process.env.REDIS_URL, { maxRetriesPerRequest: 5 });
+const TOKENS = ["cDAI", "cUSDT", "cUSDC", "cETH", "f8-DAI", "f6-DAI", "DAI", "USDC", "USDT", "WETH"];
 
-function getSupportedTargets(network: SupportedNetworks) {
+function getSupportedTokens(network: SupportedNetworks) {
   switch (network) {
     case "eth-localhost":
     case "eth-goerli":
-      return ["cDAI", "cUSDT", "cUSDC", "cETH", "f8-DAI", "f6-DAI"];
+      return TOKENS;
     default:
       throw new Error("Trying to get supported targets from unsupported network");
   }
@@ -29,7 +30,7 @@ export default withApiHandler(
     if (req.method !== "POST")
       res.status(404).send({ message: "Only POST requests are supported for this endpoint." });
     if (!account || !ethers.utils.isAddress(account))
-      return res.status(400).json({ message: "Missing account address or invalid account address" });
+      return res.status(400).json({ message: "Missing account address or invalid account address." });
 
     switch (network) {
       case "eth-localhost":
@@ -66,7 +67,7 @@ async function mintTargets(network: SupportedNetworks, account: string): Promise
   ]);
   const multiMint = new ethers.Contract(mmAddr, mmAbi, wallet);
 
-  const targets = getSupportedTargets(network);
+  const targets = getSupportedTokens(network);
   const targetAddresses = await Promise.all(targets.map((target) => findAddress(target, network)));
   const amounts = targetAddresses.map(() => MINT_AMOUNT);
   await multiMint.mint(targetAddresses, amounts, account);

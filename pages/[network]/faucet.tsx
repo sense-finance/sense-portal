@@ -88,7 +88,8 @@ export default function Faucet(): JSX.Element {
           </Link>
           )
           <br />
-          Fund your wallet with cDAI, cETH, cUSDT, cUSDC, f6-DAI, and f8-DAI for testing.
+          Fund your wallet with DAI, WETH, USDT, USDC, cDAI, cETH, cUSDT, cUSDC, f6-DAI, and f8-DAI for
+          testing.
           <br />
           You can claim from the faucet once every 24 hours.
         </Text>
