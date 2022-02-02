@@ -27,10 +27,10 @@ export default function Faucet(): JSX.Element {
         body: currentAccount?.address,
       });
       if (res.status === 200) {
-        toast.success("Successfully minted targets!");
+        toast.success("Successfully minted tokens!");
       } else {
         const body = await res.json();
-        toast.error(renderMsgWithTooltip(`Failed to mint targets.`, body.message));
+        toast.error(renderMsgWithTooltip(`Failed to mint tokens.`, body.message));
       }
     } catch (e) {
       toast.error(renderMsgWithTooltip(`Failed to mint targets.`, e));
@@ -68,7 +68,7 @@ export default function Faucet(): JSX.Element {
         <Heading>{formatNetworkName(network as SupportedNetworks)} Faucet</Heading>
 
         <Text sx={{ textAlign: "center", color: "mediumGray" }}>
-          Get some {formatNetworkName(network as SupportedNetworks)} ETH from faucets. (
+          Get some {formatNetworkName(network as SupportedNetworks)} ETH from faucets (
           <Link
             href="https://faucet.paradigm.xyz/"
             target="_blank"
@@ -86,9 +86,10 @@ export default function Faucet(): JSX.Element {
           >
             https://faucets.chain.link/
           </Link>
-          )
+          ).
           <br />
-          Fund your wallet with cDAI, cETH, cUSDT, cUSDC, f6-DAI, and f8-DAI for testing.
+          Fund your wallet with DAI, WETH, USDT, USDC, cDAI, cETH, cUSDT, cUSDC, f6-DAI, and f8-DAI for
+          testing.
           <br />
           You can claim from the faucet once every 24 hours.
         </Text>
