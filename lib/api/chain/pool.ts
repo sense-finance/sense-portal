@@ -175,7 +175,7 @@ export async function previewRemoveLiquidity({
   );
 
   // TODO: handle `removeLiquidity` when it return a `zBal` (Zero balance) as well,
-  // which occurs when the Series is past maturity and the Periphery is unable to redeem the Zeros it removes frmo the pool.
+  // which occurs when the Series is past maturity and the Periphery is unable to redeem the Zeros it removes from the pool.
   // This is an edge case and will only happen when zero redemption is "restricted".
   const { uBal, tBal } = await removeLiquidity(
     series.adapter,
