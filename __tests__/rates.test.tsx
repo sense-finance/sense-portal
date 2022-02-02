@@ -4,6 +4,7 @@ import { render, screen, within, waitFor } from "@/test/test-utils";
 import Rates from "@/pages/[network]/rates";
 import { mockOverview } from "@/test/__fixtures__/rates";
 import { mockSeries } from "@/test/__fixtures__/series";
+import { mockBalances } from "@/test/__fixtures__/balances";
 
 jest.mock("next/router", () => ({
   useRouter() {
@@ -28,8 +29,6 @@ jest.mock("@/lib/api", () => {
   };
 });
 
-const mockWalletBalances = Object.keys(mockOverview).reduce((acc, symbol) => ({ ...acc, [symbol]: 0 }), {});
-
 jest.mock("@/lib/hooks", () => {
   const originalHooks = jest.requireActual("@/lib/hooks");
 
@@ -37,7 +36,7 @@ jest.mock("@/lib/hooks", () => {
     ...originalHooks,
     useWalletBalances() {
       return {
-        balances: mockWalletBalances,
+        balances: mockBalances,
       };
     },
   };

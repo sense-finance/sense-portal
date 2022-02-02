@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { render, screen, within, mockBN } from "@/test/test-utils";
 import Pool from "@/pages/[network]/pool";
 import { mockPools } from "@/test/__fixtures__/pools";
+import { mockBalances } from "@/test/__fixtures__/balances";
 
 jest.mock("next/router", () => ({
   useRouter() {
@@ -48,11 +49,8 @@ jest.mock("@/lib/hooks/chainQueries", () => {
         allowance: mockBN(0),
       };
     },
-    useBalance() {
-      return {
-        balance: mockBN(0),
-        decimals: mockBN(18),
-      };
+    useBalances() {
+      return { balances: mockBalances }
     },
     usePools() {
       return { pools: mockPools };
