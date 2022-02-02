@@ -472,7 +472,11 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         placeholder="0.0"
         labelRight={
           selectedSeries ? (
-            <TokenSelector value={selectedToken.value} tokens={tokens} onChange={onTokenChange} />
+            process.env.UNDERLYING_SWAP ? (
+              <TokenSelector value={selectedToken.value} tokens={tokens} onChange={onTokenChange} />
+            ) : (
+              target
+            )
           ) : (
             <Skeleton width={30} />
           )

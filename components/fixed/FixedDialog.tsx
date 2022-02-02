@@ -260,12 +260,16 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
               variant="large"
               placeholder="0.0"
               labelRight={
-                <TokenSelector
-                  value={selectedToken.value}
-                  tokens={tokens}
-                  onChange={onTokenChange}
-                  sx={{ zIndex: 3 }}
-                />
+                process.env.UNDERLYING_SWAP ? (
+                  <TokenSelector
+                    value={selectedToken.value}
+                    tokens={tokens}
+                    onChange={onTokenChange}
+                    sx={{ zIndex: 3 }}
+                  />
+                ) : (
+                  targetName
+                )
               }
               value={amountStr}
               onChange={onAmountChange}
