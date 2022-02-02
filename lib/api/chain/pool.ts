@@ -174,7 +174,10 @@ export async function previewRemoveLiquidity({
     })
   );
 
-  const targetOrUnderlyingFromSpace = await removeLiquidity(
+  // TODO: handle `removeLiquidity` when it return a `zBal` (Zero balance) as well,
+  // which occurs when the Series is past maturity and the Periphery is unable to redeem the Zeros it removes from the pool.
+  // This is an edge case and will only happen when zero redemption is "restricted".
+  const { uBal, tBal } = await removeLiquidity(
     series.adapter,
     series.maturity.unix(),
     bnToEthers(lpShare.amount, lpShare.decimals).toString(),
@@ -185,11 +188,8 @@ export async function previewRemoveLiquidity({
     0
   );
 
-  const targetAmount = ethersToBn(liquidityToTarget ? targetOrUnderlyingFromSpace : 0, series.decimals);
-  const underlyingAmount = ethersToBn(
-    liquidityToTarget ? 0 : targetOrUnderlyingFromSpace,
-    underlyingDecimals?.toNumber()
-  );
+  const targetAmount = ethersToBn(liquidityToTarget ? tBal : 0, series.decimals);
+  const underlyingAmount = ethersToBn(liquidityToTarget ? 0 : uBal, underlyingDecimals?.toNumber());
 
   log.debug(
     "`Periphery.removeLiquidity*` returned:",

@@ -36,7 +36,7 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
     new BigNumber(0)
   );
   const userAccount = useAccountsStore((state) => state.currentAccount);
-  const { balance: claimBalance, decimals, mutate: mutateTargetBalance } = useBalance(address, userAccount);
+  const { balance: claimBalance, decimals, mutate: mutateClaimBalance } = useBalance(address, userAccount);
   const { allowance, mutate: mutateAllowance } = useAllowance(address, userAccount);
 
   const { price } = useClaimPrice({
@@ -81,7 +81,7 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
       `Sense was unable to swap claims for ${claimAmount} ${target}.`,
       {
         mined: () => {
-          mutateTargetBalance();
+          mutateClaimBalance();
           mutate("positions");
           mutate(`${userAccount?.address}/positions/${target}`);
         },
