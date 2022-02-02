@@ -36,7 +36,7 @@ export default withApiHandler(
       case "eth-localhost":
       case "eth-goerli":
         try {
-          await mintTargets(network as SupportedNetworks, account);
+          await mintTokens(network as SupportedNetworks, account);
           res.status(200).send("OK");
         } catch (e) {
           res.status(500).send({ message: `Error occurred while minting target: ${e.toString()}` });
@@ -49,7 +49,7 @@ export default withApiHandler(
   { allowPost: true }
 );
 
-async function mintTargets(network: SupportedNetworks, account: string): Promise<void> {
+async function mintTokens(network: SupportedNetworks, account: string): Promise<void> {
   const cacheKey = `faucet.${network}.${account}`;
   const _ts = await redis.get(cacheKey);
   const nextTimestamp = _ts !== null && Number.parseInt(_ts);
