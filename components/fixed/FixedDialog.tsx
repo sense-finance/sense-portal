@@ -88,7 +88,7 @@ function ZeroStat({ title, unit, oldValue, newValue }: ZeroStatProps): JSX.Eleme
         ) : (
           <Skeleton width={40} />
         )}
-        <Text sx={{ pl: 1, width: "6rem", fontSize: 0, lineHeight: "1" }}>{unit}</Text>
+        <Text sx={{ pl: 1, width: "6rem", lineHeight: "1" }}>{unit}</Text>
       </Flex>
     </Flex>
   );
