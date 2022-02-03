@@ -460,7 +460,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
                     }),
               }}
             >
-              {!series ? <Skeleton width={60} /> : date}
+              {!series ? <Skeleton width={60} /> : <Text sx={{ width: "100%" }}>{date}</Text>}
             </Button>
           );
         })}

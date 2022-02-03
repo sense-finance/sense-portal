@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useState, useReducer } from "react";
-import { Link, Flex, Heading, Grid, Label, Switch } from "theme-ui";
+import { Link, Flex, Heading, Grid, Label, Switch, Text } from "theme-ui";
 import NextLink from "next/link";
 import { TabPanel } from "@reach/tabs";
 import useSWR, { useSWRConfig } from "swr";
@@ -314,67 +314,75 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
           </Flex>
         </Flex>
 
-        <div>
-          <Input
-            sx={{ pr: "9rem", pb: 5 }}
-            variant="large"
-            placeholder="0.0"
-            disabled={isPending && showApprovalButton}
-            labelRight={
-              <TokenSelector
-                value={selectedToken.value}
-                tokens={tokens}
-                onChange={onTokenChange}
-                sx={{ zIndex: 3 }}
+        <Flex sx={{ flexDirection: "column" }}>
+          <div>
+            <Input
+              sx={{ pr: "9rem", pb: 5 }}
+              variant="large"
+              placeholder="0.0"
+              disabled={isPending && showApprovalButton}
+              labelRight={
+                <TokenSelector
+                  value={selectedToken.value}
+                  tokens={tokens}
+                  onChange={onTokenChange}
+                  sx={{ zIndex: 3 }}
+                />
+              }
+              after={
+                isWalletConnected ? (
+                  <div>
+                    Balance: {selectedToken.balance?.toFixed(6) ?? <Skeleton width={65} />}{" "}
+                    <Button variant="link" disabled={!selectedToken.balance} onClick={handleMaxClick}>
+                      MAX
+                    </Button>
+                  </div>
+                ) : (
+                  "Connect your wallet."
+                )
+              }
+              value={selectedTokenAmountStr}
+              onChange={handleSelectedTokenAmountChange}
+            />
+          </div>
+
+          {isWalletConnected ? (
+            <Flex sx={{ pt: 4, gap: 2, flexWrap: "wrap" }}>
+              <UserStat
+                title="LP Share Balance"
+                oldValue={lpShareBalance?.toFixed(6) ?? <Skeleton />}
+                newValue={newLPShareBalance?.toFixed(6) ?? <Skeleton />}
               />
-            }
-            after={
-              isWalletConnected ? (
-                <div>
-                  Balance: {selectedToken.balance?.toFixed(6) ?? <Skeleton width={65} />}{" "}
-                  <Button variant="link" disabled={!selectedToken.balance} onClick={handleMaxClick}>
-                    MAX
-                  </Button>
-                </div>
+              <UserStat
+                title="Relative Share"
+                oldValue={`${oldRelativeShare.toFixed(6)}%`}
+                newValue={`${newRelativeShare.toFixed(6)}%`}
+              />
+
+              {sellClaims ? (
+                <>
+                  <UserStat
+                    title="Token Balance"
+                    oldValue={selectedToken.balance?.toFixed(6) ?? <Skeleton />}
+                    newValue={newSelectedTokenAmount?.toFixed(6) ?? <Skeleton />}
+                  />
+                </>
               ) : (
-                "Connect your wallet."
-              )
-            }
-            value={selectedTokenAmountStr}
-            onChange={handleSelectedTokenAmountChange}
-          />
-
-          <Flex sx={{ pt: 4, gap: 2, flexWrap: "wrap" }}>
-            <UserStat
-              title="LP Share Balance"
-              oldValue={lpShareBalance?.toFixed(6) ?? <Skeleton />}
-              newValue={newLPShareBalance?.toFixed(6) ?? <Skeleton />}
-            />
-            <UserStat
-              title="Relative Share"
-              oldValue={`${oldRelativeShare.toFixed(6)}%`}
-              newValue={`${newRelativeShare.toFixed(6)}%`}
-            />
-
-            {sellClaims ? (
-              <>
-                <UserStat
-                  title="Token Balance"
-                  oldValue={selectedToken.balance?.toFixed(6) ?? <Skeleton />}
-                  newValue={newSelectedTokenAmount?.toFixed(6) ?? <Skeleton />}
-                />
-              </>
-            ) : (
-              <>
-                <UserStat
-                  title="Claim Balance"
-                  oldValue={claimBalance?.toFixed(6) ?? <Skeleton />}
-                  newValue={newClaimBalance?.toFixed(6) ?? <Skeleton />}
-                />
-              </>
-            )}
-          </Flex>
-        </div>
+                <>
+                  <UserStat
+                    title="Claim Balance"
+                    oldValue={claimBalance?.toFixed(6) ?? <Skeleton />}
+                    newValue={newClaimBalance?.toFixed(6) ?? <Skeleton />}
+                  />
+                </>
+              )}
+            </Flex>
+          ) : (
+            <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100%" }}>
+              <Text sx={{ fontSize: 2, color: "gray" }}>Connect your wallet</Text>
+            </Flex>
+          )}
+        </Flex>
       </Grid>
 
       <Heading

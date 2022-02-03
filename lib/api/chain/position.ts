@@ -375,7 +375,7 @@ export async function getAllPositions(account: Account, targetName?: string): Pr
   const _claims = Promise.all(
     claimPositions.map(async (position) => {
       const [balance, accruedYield] = await Promise.all([
-        tokenBuilder(position.series.pool.address).balanceOf(account.address),
+        tokenBuilder(position.series.claim).balanceOf(account.address),
         claimBuilder(position.series.claim, true)
           .callStatic.collect()
           .catch(() => undefined),

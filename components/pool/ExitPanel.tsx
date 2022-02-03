@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useState, useReducer } from "react";
-import { Link, Flex, Heading, Grid, Label, Switch } from "theme-ui";
+import { Link, Flex, Heading, Text, Grid, Label, Switch } from "theme-ui";
 import NextLink from "next/link";
 import { TabPanel } from "@reach/tabs";
 import useSWR, { useSWRConfig } from "swr";
@@ -282,56 +282,64 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
           </Flex>
         </Flex>
 
-        <div>
-          <Input
-            sx={{ pr: "9rem", pb: 5 }}
-            variant="large"
-            placeholder="0.0"
-            labelRight="LP Shares"
-            disabled={isPending && showApprovalButton}
-            after={
-              isWalletConnected ? (
-                <div>
-                  Balance: {lpShareBalance?.toFixed(6) ?? <Skeleton width={65} />}{" "}
-                  <Button variant="link" disabled={!lpShareBalance} onClick={handleMaxClick}>
-                    MAX
-                  </Button>
-                </div>
-              ) : (
-                "Connect your wallet."
-              )
-            }
-            value={lpShareAmountStr}
-            onChange={handleLPShareAmountShare}
-          />
-
-          <Flex sx={{ pt: 4, gap: 2, flexWrap: "wrap" }}>
-            <UserStat
-              title="LP Share Balance"
-              oldValue={lpShareBalance?.toFixed(6) ?? <Skeleton />}
-              newValue={newLPShareBalance?.toFixed(6) ?? <Skeleton />}
-            />
-            <UserStat
-              title="Relative Share"
-              oldValue={`${oldRelativeShare.toFixed(6)}%`}
-              newValue={`${newRelativeShare.toFixed(6)}%`}
-            />
-
-            <UserStat
-              title={`${liquidityToTarget ? series.targetName : series.underlyingName} Balance`}
-              oldValue={
-                liquidityToTarget
-                  ? targetBalance?.toFixed(6) ?? <Skeleton />
-                  : underlyingBalance?.toFixed(6) ?? <Skeleton />
+        <Flex sx={{ flexDirection: "column" }}>
+          <div>
+            <Input
+              sx={{ pr: "9rem", pb: 5 }}
+              variant="large"
+              placeholder="0.0"
+              labelRight="LP Shares"
+              disabled={isPending && showApprovalButton}
+              after={
+                isWalletConnected ? (
+                  <div>
+                    Balance: {lpShareBalance?.toFixed(6) ?? <Skeleton width={65} />}{" "}
+                    <Button variant="link" disabled={!lpShareBalance} onClick={handleMaxClick}>
+                      MAX
+                    </Button>
+                  </div>
+                ) : (
+                  "Connect your wallet."
+                )
               }
-              newValue={
-                liquidityToTarget
-                  ? newTargetBalance?.toFixed(6) ?? <Skeleton />
-                  : newUnderlyingBalance?.toFixed(6) ?? <Skeleton />
-              }
+              value={lpShareAmountStr}
+              onChange={handleLPShareAmountShare}
             />
-          </Flex>
-        </div>
+          </div>
+
+          {isWalletConnected ? (
+            <Flex sx={{ pt: 4, gap: 2, flexWrap: "wrap" }}>
+              <UserStat
+                title="LP Share Balance"
+                oldValue={lpShareBalance?.toFixed(6) ?? <Skeleton />}
+                newValue={newLPShareBalance?.toFixed(6) ?? <Skeleton />}
+              />
+              <UserStat
+                title="Relative Share"
+                oldValue={`${oldRelativeShare.toFixed(6)}%`}
+                newValue={`${newRelativeShare.toFixed(6)}%`}
+              />
+
+              <UserStat
+                title={`${liquidityToTarget ? series.targetName : series.underlyingName} Balance`}
+                oldValue={
+                  liquidityToTarget
+                    ? targetBalance?.toFixed(6) ?? <Skeleton />
+                    : underlyingBalance?.toFixed(6) ?? <Skeleton />
+                }
+                newValue={
+                  liquidityToTarget
+                    ? newTargetBalance?.toFixed(6) ?? <Skeleton />
+                    : newUnderlyingBalance?.toFixed(6) ?? <Skeleton />
+                }
+              />
+            </Flex>
+          ) : (
+            <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100%" }}>
+              <Text sx={{ fontSize: 2, color: "gray" }}>Connect your wallet</Text>
+            </Flex>
+          )}
+        </Flex>
       </Grid>
 
       <Heading
