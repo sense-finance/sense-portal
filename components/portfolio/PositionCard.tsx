@@ -188,6 +188,23 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
           title="Balance"
           value={<FullValueTooltip value={zero.balance}>{zero.balance.toFormat(3)}</FullValueTooltip>}
         />
+        <CardData
+          title={
+            <WithTooltip
+              content={
+                <>
+                  This is the APY implied by the current market price of the zero.{" "}
+                  <ExternalLink href="https://docs.sense.finance/litepaper/#zeros-valuation">
+                    Learn more about implied APYs.
+                  </ExternalLink>
+                </>
+              }
+            >
+              {targetName} Future Implied APY
+            </WithTooltip>
+          }
+          value={`${zero.impliedApy.toFixed(2)}%`}
+        />
       </Grid>
 
       <Box sx={cardSectionStyle}>
@@ -288,6 +305,23 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
         <CardData
           title={`${targetName} Current APY`}
           value={claim.apy ? `${claim.apy.toFixed(2)}%` : "N/A"}
+        />
+        <CardData
+          title={
+            <WithTooltip
+              content={
+                <>
+                  This is the APY implied by the current market price of the zero.{" "}
+                  <ExternalLink href="https://docs.sense.finance/litepaper/#zeros-valuation">
+                    Learn more about implied APYs.
+                  </ExternalLink>
+                </>
+              }
+            >
+              {targetName} Future Implied APY
+            </WithTooltip>
+          }
+          value={`${claim.impliedApy.toFixed(2)}%`}
         />
         <CardData
           title={

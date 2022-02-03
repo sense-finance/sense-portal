@@ -27,12 +27,15 @@ export default function Tooltip({
       skipDelayDuration={skipDelayDuration}
     >
       <RadixTooltip.Trigger asChild>
-        <div sx={{ display: "inline-flex" }}>{children}</div>
+        <div tabIndex={0} sx={{ display: "inline-flex" }}>
+          {children}
+        </div>
       </RadixTooltip.Trigger>
       <RadixTooltip.Content
         sideOffset={8}
         sx={{
           variant: "tooltips.default",
+          maxWidth: "30rem",
         }}
         {...props}
       >
