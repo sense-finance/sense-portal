@@ -13,6 +13,7 @@ import {
 } from "@/components/portfolio/Shared";
 import { Zero, Claim, LPShare } from "@/types/models";
 import WithTooltip from "@/components/WithTooltip";
+import ExternalLink from "@/components/ExternalLink";
 import { dayjs } from "@/lib/dayjs";
 import { getNetwork } from "@/lib/network";
 import { getTargetUnderlying, getTickerMetadata, smallValueFormat, timeTil } from "@/lib/utils";
