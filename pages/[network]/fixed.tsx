@@ -30,6 +30,7 @@ import FixedDialog from "@/components/fixed/FixedDialog";
 import TokenIcon from "@/components/TokenIcon";
 import KeyboardKey from "@/components/KeyboardKey";
 import Tooltip from "@/components/Tooltip";
+import TokenSelector from "@/components/TokenSelector";
 import { getNetwork } from "@/lib/network";
 import useAccountsStore from "@/stores/accounts";
 import { FixedRate } from "@/types/models";
@@ -200,12 +201,14 @@ export default function Fixed(): JSX.Element {
   const bpi = useBreakpointIndex();
   const { rates } = useFixedRates();
 
-  const underlyings = rates?.map((r) => r.series.underlyingName) ?? [];
-  const underlyingSet = new Set(underlyings);
+  const underlyings = useMemo(() => {
+    const underlyings = rates?.map((r) => r.series.underlyingName) ?? [];
+    return [...new Set(underlyings)];
+  }, [rates]);
   const [underlyingFilter, setUnderlyingFilter] = useState("default");
 
   const account = useAccountsStore((state) => state.currentAccount);
-  const { balances } = useWalletBalances(Array.from(underlyingSet), account?.address);
+  const { balances } = useWalletBalances(underlyings, account?.address);
 
   const _maturities = useMemo(
     () => rates?.map((rate) => rate.series.maturity.format("MMM Do, YYYY")) ?? [],
@@ -413,44 +416,23 @@ export default function Fixed(): JSX.Element {
               </Dropdown.Input>
             </Dropdown.Root>
 
-            <Dropdown.Root title="Underlying">
-              <Dropdown.Input defaultValue={underlyingFilter} onChange={setUnderlyingFilter}>
-                <Dropdown.Button defaultSelected={underlyingFilter === "default"} />
-                <Dropdown.Popover>
-                  <Dropdown.List sx={{ width: "16rem" }}>
-                    {underlyingSet ? (
-                      <>
-                        <Dropdown.Option value="default">Select</Dropdown.Option>
-                        {Array.from(underlyingSet).map((underlying) => (
-                          <Dropdown.Option
-                            value={underlying}
-                            label={underlying}
-                            key={underlying}
-                            sx={{ p: 2 }}
-                          >
-                            <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-                              <Flex sx={{ alignItems: "center" }}>
-                                <TokenIcon token={underlying} scale={2} />
-                                <Text sx={{ pl: 2, fontSize: 2, fontWeight: "body" }}>{underlying}</Text>
-                              </Flex>
-                              <Text>
-                                {balances !== undefined ? (
-                                  balances[underlying]?.toFormat(3) ?? "0.00"
-                                ) : (
-                                  <Skeleton />
-                                )}
-                              </Text>
-                            </Flex>
-                          </Dropdown.Option>
-                        ))}
-                      </>
-                    ) : (
-                      <Skeleton width={80} />
-                    )}
-                  </Dropdown.List>
-                </Dropdown.Popover>
-              </Dropdown.Input>
-            </Dropdown.Root>
+            {underlyings ? (
+              <Dropdown.Root title="Underlying">
+                <TokenSelector
+                  hideIcon
+                  hasDefault
+                  tokens={underlyings.map((t) => ({
+                    name: t,
+                    value: t,
+                    balance: balances && balances[t].balance,
+                  }))}
+                  value={underlyingFilter}
+                  onChange={setUnderlyingFilter}
+                />
+              </Dropdown.Root>
+            ) : (
+              <Skeleton />
+            )}
           </Flex>
           <table
             {...table.getTableProps()}

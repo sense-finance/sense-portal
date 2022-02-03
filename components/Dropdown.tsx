@@ -32,7 +32,7 @@ interface DropdownOptionProps extends ListboxOptionProps {
   sx?: ThemeUIStyleObject;
 }
 
-function DropdownOption({ children, ...props }: PropsWithChildren<DropdownOptionProps>): JSX.Element {
+function DropdownOption({ children, sx, ...props }: PropsWithChildren<DropdownOptionProps>): JSX.Element {
   return (
     <ListboxOption
       sx={{
@@ -42,6 +42,7 @@ function DropdownOption({ children, ...props }: PropsWithChildren<DropdownOption
         outline: "none",
         "&[data-current-nav]": { backgroundColor: "muted", color: "text" },
         "&[data-current-selected]": { color: "primary", fontWeight: "body" },
+        ...sx,
       }}
       {...props}
     >
@@ -87,7 +88,7 @@ interface DropdownPopoverProps extends ListboxPopoverProps {
   sx?: ThemeUIStyleObject;
 }
 
-function DropdownPopover({ children, ...props }: PropsWithChildren<DropdownPopoverProps>): JSX.Element {
+function DropdownPopover({ children, sx, ...props }: PropsWithChildren<DropdownPopoverProps>): JSX.Element {
   return (
     <ListboxPopover
       sx={{
@@ -104,6 +105,7 @@ function DropdownPopover({ children, ...props }: PropsWithChildren<DropdownPopov
         "&:focus-within": {
           boxShadow: "lightPrimary",
         },
+        ...sx,
       }}
       {...props}
     >

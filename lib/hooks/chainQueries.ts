@@ -274,7 +274,7 @@ export function useIsSeriesSettled(series: SeriesInitialized) {
   };
 }
 
-export function useScale(series: SeriesInitialized) {
+export function useScale(series?: SeriesInitialized) {
   const response = useSWR<BigNumber>(
     series ? `/series/${series.adapter}/${series.maturity}/scale` : null,
     () => {
