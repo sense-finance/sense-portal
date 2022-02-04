@@ -88,6 +88,16 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
         ? peripheryContract.callStatic.removeLiquidityToTarget
         : peripheryContract.callStatic.removeLiquidityToUnderlying;
 
+      log.debug(
+        "Calling `Periphery.removeLiquidity*` with:",
+        JSON.stringify({
+          adapter: series.adapter,
+          maturity: series.maturity.unix(),
+          amount: bnToEthers(lpShareAmount, lpShareDecimals).toString(),
+          minAmountsOut: [0, 0],
+          minAccepted: 0,
+        })
+      );
       // TODO: handle `removeLiquidity` when it return a `zBal` (Zero balance) as well,
       // which occurs when the Series is past maturity and the Periphery is unable to redeem the Zeros it removes from the pool.
       // This is an edge case and will only happen when zero redemption is "restricted".
@@ -102,10 +112,18 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
         0
       );
 
-      return {
+      const res = {
         targetAmount: ethersToBn(liquidityToTarget ? tBal : 0, series.decimals),
         underlyingAmount: ethersToBn(liquidityToTarget ? 0 : uBal, underlyingDecimals?.toNumber()),
       };
+      log.debug(
+        "`Periphery.removeLiquidity*` returned:",
+        JSON.stringify({
+          underlyingAmount: res.underlyingAmount.toString(),
+          targetAmount: res.targetAmount.toString(),
+        })
+      );
+      return res;
     }
   );
   const { targetAmount, underlyingAmount } = liquidityCallData || {};

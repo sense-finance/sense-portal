@@ -132,17 +132,38 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
           ? periphery.callStatic.addLiquidityFromTarget
           : periphery.callStatic.addLiquidityFromUnderlying;
       const decimals = selectedToken.decimals;
+
+      log.debug(
+        "Calling `Periphery.addLiquidity*` with:",
+        JSON.stringify({
+          adapter: series.adapter,
+          maturity: series.maturity.unix(),
+          amount: bnToEthers(selectedTokenAmount, decimals).toString(),
+          mode: sellClaims ? "sell claims" : "hodl claims",
+        })
+      );
+
       const [targetAmount, issuedClaimsAmount, lpShareAmount] = await addLiquidity(
         series.adapter,
         series.maturity.unix(),
         bnToEthers(selectedTokenAmount, decimals),
         sellClaims ? 0 : 1
       );
-      return {
+
+      const res = {
         targetAmount: ethersToBn(targetAmount, series.decimals),
         issuedClaimsAmount: ethersToBn(issuedClaimsAmount, series.decimals),
         lpShareAmount: ethersToBn(lpShareAmount, lpShareDecimals?.toNumber()),
       };
+      log.debug(
+        "`Periphery.addLiquidity*` returned:",
+        JSON.stringify({
+          targetAmount: res.targetAmount.toString(),
+          issuedClaimsAmount: res.issuedClaimsAmount.toString(),
+          lpShareAmount: res.lpShareAmount.toString(),
+        })
+      );
+      return res;
     }
   );
   const { targetAmount, issuedClaimsAmount, lpShareAmount } = liquidityCallData || {};
