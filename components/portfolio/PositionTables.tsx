@@ -127,17 +127,7 @@ const zeroColumns = [
   // },
   {
     Header: () => (
-      <WithTooltip
-        side="top"
-        content={
-          <>
-            This is the APY implied by the current market price of the zero.{" "}
-            <ExternalLink href="https://docs.sense.finance/litepaper/#zeros-valuation">
-              Learn more about implied APYs.
-            </ExternalLink>
-          </>
-        }
-      >
+      <WithTooltip side="top" content="This is the APY implied by the current market price of the Zero.">
         Future Implied APY
       </WithTooltip>
     ),
@@ -274,17 +264,7 @@ const claimColumns = [
   },
   {
     Header: () => (
-      <WithTooltip
-        side="top"
-        content={
-          <>
-            This is the APY implied by the current market price of the zero.{" "}
-            <ExternalLink href="https://docs.sense.finance/litepaper/#zeros-valuation">
-              Learn more about implied APYs.
-            </ExternalLink>
-          </>
-        }
-      >
+      <WithTooltip side="top" content="This is the APY implied by the current market price of the Zero.">
         Future Implied APY
       </WithTooltip>
     ),

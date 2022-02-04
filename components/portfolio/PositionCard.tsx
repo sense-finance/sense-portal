@@ -190,16 +190,7 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
         />
         <CardData
           title={
-            <WithTooltip
-              content={
-                <>
-                  This is the APY implied by the current market price of the zero.{" "}
-                  <ExternalLink href="https://docs.sense.finance/litepaper/#zeros-valuation">
-                    Learn more about implied APYs.
-                  </ExternalLink>
-                </>
-              }
-            >
+            <WithTooltip content="This is the APY implied by the current market price of the Zero.">
               {targetName} Future Implied APY
             </WithTooltip>
           }
@@ -308,16 +299,7 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
         />
         <CardData
           title={
-            <WithTooltip
-              content={
-                <>
-                  This is the APY implied by the current market price of the zero.{" "}
-                  <ExternalLink href="https://docs.sense.finance/litepaper/#zeros-valuation">
-                    Learn more about implied APYs.
-                  </ExternalLink>
-                </>
-              }
-            >
+            <WithTooltip content="This is the APY implied by the current market price of the Zero.">
               {targetName} Future Implied APY
             </WithTooltip>
           }
