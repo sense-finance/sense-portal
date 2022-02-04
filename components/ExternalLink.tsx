@@ -23,7 +23,6 @@ export default function ExternalLink({
         fontFamily: "TT Hoves",
         display: "inline-flex",
         alignItems: "center",
-        ...sx,
       }}
       {...props}
     >
