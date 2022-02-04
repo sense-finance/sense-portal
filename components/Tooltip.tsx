@@ -27,7 +27,9 @@ export default function Tooltip({
       skipDelayDuration={skipDelayDuration}
     >
       <RadixTooltip.Trigger asChild>
-        <div tabIndex={0} sx={{ display: "inline-flex" }}>
+        {/* This div was added as RadixTooltip.Trigger does not seem to work
+          when the trigger element is a button, or a text node. */}
+        <div tabIndex={0} sx={{ display: "inline-block" }}>
           {children}
         </div>
       </RadixTooltip.Trigger>
