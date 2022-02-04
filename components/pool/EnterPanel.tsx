@@ -17,15 +17,21 @@ import Icon from "@/components/Icon";
 import Button from "@/components/Button";
 import { UserStat, PoolStat } from "@/components/pool/Shared";
 import WithTooltip from "@/components/WithTooltip";
-import { useAllowance, useBalance, useBigNumberInput, useTotalSupply, useWalletBalances } from "@/lib/hooks";
+import {
+  useAllowance,
+  useBalance,
+  useBigNumberInput,
+  useTotalSupply,
+  useWalletBalances,
+  useScale,
+} from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { Pool, SeriesInitialized } from "@/types/models";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
-import { bnToEthers } from "@/lib/bignumber";
+import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { getNetwork } from "@/lib/network";
 import { bigNumberKFormat } from "@/lib/utils";
-import { chainApi } from "@/lib/api";
 import globalLog from "@/lib/logger";
 
 const log = globalLog.getLogger("EnterPanel.tsx");
@@ -100,7 +106,11 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
     },
   ];
   const selectedToken = tokens[selectedTokenIdx];
-  const { balance: claimBalance, mutate: mutateClaimsBalance } = useBalance(series.claim, userAccount);
+  const {
+    balance: claimBalance,
+    decimals: claimDecimals,
+    mutate: mutateClaimsBalance,
+  } = useBalance(series.claim, userAccount);
   const { allowance, mutate: mutateAllowance } = useAllowance(selectedToken.address, userAccount);
 
   const {
@@ -108,26 +118,47 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
     decimals: lpShareDecimals,
     mutate: mutateLPShareBalance,
   } = useBalance(pool.address, userAccount);
+  const { scale } = useScale(series);
   const { totalSupply: lpShareTotalSupply } = useTotalSupply(pool.address);
 
   const { data: liquidityCallData, mutate: mutateLiquidityData } = useSWR(
-    selectedTokenAmount.isZero() || allowance?.isZero()
+    selectedTokenAmount.isZero() || allowance?.isZero() || lpShareDecimals === undefined
       ? null
       : `${pool.address}/add-liquidity/${selectedTokenAmountStr}/${sellClaims}`,
-    () =>
-      chainApi.previewAddLiquidity({
-        series,
-        token: {
-          idx: selectedTokenIdx,
-          balance: selectedToken.balance,
-          amount: selectedTokenAmount,
-          decimals: selectedToken.decimals,
-        },
-        lpShareDecimals,
-        mode: sellClaims ? 0 : 1,
-      })
+    async () => {
+      const periphery = await getContract("Periphery", true);
+      const addLiquidity =
+        selectedToken.address === series.target
+          ? periphery.callStatic.addLiquidityFromTarget
+          : periphery.callStatic.addLiquidityFromUnderlying;
+      const decimals = selectedToken.decimals;
+      const [targetAmount, issuedClaimsAmount, lpShareAmount] = await addLiquidity(
+        series.adapter,
+        series.maturity.unix(),
+        bnToEthers(selectedTokenAmount, decimals),
+        sellClaims ? 0 : 1
+      );
+      return {
+        targetAmount: ethersToBn(targetAmount, series.decimals),
+        issuedClaimsAmount: ethersToBn(issuedClaimsAmount, series.decimals),
+        lpShareAmount: ethersToBn(lpShareAmount, lpShareDecimals?.toNumber()),
+      };
+    }
   );
-  const { targetAmount, underlyingAmount, issuedClaimsAmount, lpShareAmount } = liquidityCallData || {};
+  const { targetAmount, issuedClaimsAmount, lpShareAmount } = liquidityCallData || {};
+  const underlyingAmount = scale && targetAmount?.times(scale);
+  const oldRelativeShare =
+    lpShareBalance && lpShareTotalSupply
+      ? lpShareBalance.div(lpShareTotalSupply).times(100)
+      : new BigNumber(0);
+  const relativeShareDelta =
+    lpShareAmount && lpShareTotalSupply ? lpShareAmount.div(lpShareTotalSupply).times(100) : new BigNumber(0);
+  const newRelativeShare = oldRelativeShare.plus(relativeShareDelta);
+  const newLPShareBalance = lpShareBalance?.plus(lpShareAmount ?? new BigNumber(0));
+  const newClaimBalance = claimBalance?.plus(issuedClaimsAmount ?? new BigNumber(0));
+  const newSelectedTokenAmount =
+    (selectedTokenIdx === 0 ? targetAmount : underlyingAmount) ?? new BigNumber(0);
+  const issuanceFeeRate = series.issuanceFee.times(100).toFixed(2);
 
   const handleMaxClick = () => setSelectedTokenAmount(selectedToken.balance);
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => setSellClaims(e.target.checked);
@@ -186,8 +217,8 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
           mutate("positions");
           mutate(`${userAccount?.address}/positions/${series.targetName}`);
           mutateBalances();
-          mutateClaimsBalance();
-          mutateLPShareBalance();
+          mutateClaimsBalance(newClaimBalance && claimDecimals && [newClaimBalance, claimDecimals]);
+          mutateLPShareBalance(newLPShareBalance && lpShareDecimals && [newLPShareBalance, lpShareDecimals]);
           mutateLiquidityData();
         },
         error: (error) => log.error(`Error on add liquidity tx: ${JSON.stringify(error)}`),
@@ -195,22 +226,6 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
       }
     );
   };
-
-  const oldRelativeShare =
-    lpShareBalance && lpShareTotalSupply
-      ? lpShareBalance.div(lpShareTotalSupply).times(100)
-      : new BigNumber(0);
-
-  const relativeShareDelta =
-    lpShareAmount && lpShareTotalSupply ? lpShareAmount.div(lpShareTotalSupply).times(100) : new BigNumber(0);
-
-  const newRelativeShare = oldRelativeShare.plus(relativeShareDelta);
-  const newLPShareBalance = lpShareBalance?.plus(lpShareAmount ?? new BigNumber(0));
-  const newClaimBalance = claimBalance?.plus(issuedClaimsAmount ?? new BigNumber(0));
-  const newSelectedTokenAmount =
-    (selectedTokenIdx === 0 ? targetAmount : underlyingAmount) ?? new BigNumber(0);
-
-  const issuanceFeeRate = series.issuanceFee.times(100).toFixed(2);
 
   const isWalletConnected = !!userAccount;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
