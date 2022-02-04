@@ -7,6 +7,7 @@ import { Box, Spinner, Text, Flex, ThemeUIStyleObject } from "theme-ui";
 
 import WithTooltip from "@/components/WithTooltip";
 import TokenIcon from "@/components/TokenIcon";
+import ExternalLink from "@/components/ExternalLink";
 import Icon from "@/components/Icon";
 import { Kind, Position } from "@/types/models";
 import {
@@ -124,6 +125,15 @@ const zeroColumns = [
   //   Cell: ({ value }) =>
   //     value ? <Text sx={cellText}>{`${value.toFormat(3)}%`}</Text> : <Skeleton />,
   // },
+  {
+    Header: () => (
+      <WithTooltip side="top" content="This is the APY implied by the current market price of the Zero.">
+        Future Implied APY
+      </WithTooltip>
+    ),
+    accessor: "impliedApy",
+    Cell: ({ value }) => <Text sx={cellText}>{value.toFixed(2)}%</Text>,
+  },
   {
     Header: "Balance",
     accessor: "balance",
@@ -250,6 +260,15 @@ const claimColumns = [
   {
     Header: "Target Current APY",
     accessor: "apy",
+    Cell: ({ value }) => <Text sx={cellText}>{value.toFixed(2)}%</Text>,
+  },
+  {
+    Header: () => (
+      <WithTooltip side="top" content="This is the APY implied by the current market price of the Zero.">
+        Future Implied APY
+      </WithTooltip>
+    ),
+    accessor: "impliedApy",
     Cell: ({ value }) => <Text sx={cellText}>{value.toFixed(2)}%</Text>,
   },
   {
@@ -486,11 +505,11 @@ export default function PositionTables({
       <thead>
         {table.headerGroups.map((headerGroup: any, i: number) => (
           <tr {...headerGroup.getHeaderGroupProps()} key={i}>
-            {headerGroup.headers.map((column: any) => (
+            {headerGroup.headers.map((column: any, ci: number) => (
               <th
                 {...column.getHeaderProps(column.getSortByToggleProps())}
                 sx={{
-                  pl: [1, 2, 4],
+                  pl: ci === 0 ? 0 : [1, 2, 4],
                   pb: 4,
                   textAlign: "left",
                   cursor: "default !important",
@@ -543,7 +562,7 @@ export default function PositionTables({
                     borderTopRightRadius: i === row.cells.length - 1 ? "medium" : 0,
                     borderBottomRightRadius: i === row.cells.length - 1 ? "medium" : 0,
                     py: 3,
-                    px: [1, 2, 4],
+                    pl: i === 0 ? 0 : [1, 2, 4],
                   }}
                   key={`${row.original.poolId}-${i}`}
                 >

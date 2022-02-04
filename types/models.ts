@@ -68,6 +68,7 @@ export interface FixedTermToken extends Token {
 
 export interface Zero extends FixedTermToken {
   kind: "zero";
+  impliedApy: BigNumber;
   profitAndLoss: BigNumber;
   futurePosition: BigNumber;
   // This may be used again in the future.
@@ -76,6 +77,7 @@ export interface Zero extends FixedTermToken {
 
 export interface Claim extends FixedTermToken {
   kind: "claim";
+  impliedApy: BigNumber;
   profitAndLoss: BigNumber;
   futurePosition: BigNumber;
   // This may be used again in the future.
