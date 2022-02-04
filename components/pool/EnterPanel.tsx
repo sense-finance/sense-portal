@@ -106,6 +106,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
     },
   ];
   const selectedToken = tokens[selectedTokenIdx];
+  const liquidityFromTarget = selectedToken.address === series.target;
   const {
     balance: claimBalance,
     decimals: claimDecimals,
@@ -127,18 +128,16 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
       : `${pool.address}/add-liquidity/${selectedTokenAmountStr}/${sellClaims}`,
     async () => {
       const periphery = await getContract("Periphery", true);
-      const addLiquidity =
-        selectedToken.address === series.target
-          ? periphery.callStatic.addLiquidityFromTarget
-          : periphery.callStatic.addLiquidityFromUnderlying;
-      const decimals = selectedToken.decimals;
+      const addLiquidity = liquidityFromTarget
+        ? periphery.callStatic.addLiquidityFromTarget
+        : periphery.callStatic.addLiquidityFromUnderlying;
 
       log.debug(
         "Calling `Periphery.addLiquidity*` with:",
         JSON.stringify({
           adapter: series.adapter,
           maturity: series.maturity.unix(),
-          amount: bnToEthers(selectedTokenAmount, decimals).toString(),
+          amount: bnToEthers(selectedTokenAmount, selectedToken.decimals).toString(),
           mode: sellClaims ? "sell claims" : "hodl claims",
         })
       );
@@ -146,7 +145,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
       const [targetAmount, issuedClaimsAmount, lpShareAmount] = await addLiquidity(
         series.adapter,
         series.maturity.unix(),
-        bnToEthers(selectedTokenAmount, decimals),
+        bnToEthers(selectedTokenAmount, selectedToken.decimals),
         sellClaims ? 0 : 1
       );
 
@@ -218,10 +217,9 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
     );
 
     const peripheryContract = await getContract("Periphery", true);
-    const addLiquidity =
-      selectedTokenIdx === 0
-        ? peripheryContract.addLiquidityFromTarget
-        : peripheryContract.addLiquidityFromUnderlying;
+    const addLiquidity = liquidityFromTarget
+      ? peripheryContract.addLiquidityFromTarget
+      : peripheryContract.addLiquidityFromUnderlying;
 
     track(
       () =>
