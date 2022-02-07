@@ -114,7 +114,7 @@ export default function Header(props: HeaderProps): JSX.Element {
           }}
         >
           <Flex sx={{ m: 0, p: 0, gap: 7 }}>
-            <Link href={`/${network}/rates`}>
+            <Link href={`/${network}/`}>
               <Icon name="logoWithText" sx={{ width: "11.0rem", height: "100%", cursor: "pointer" }} />
             </Link>
             {bpi > 1 && (
@@ -182,7 +182,7 @@ const MobileMenu = ({ hide, router }) => {
           },
         }}
       >
-        <Link href={{ pathname: "/" }}>
+        <Link href={{ pathname: `/${network}/` }}>
           <NavLink>Home</NavLink>
         </Link>
         <Divider sx={{ width: "100%" }} />
