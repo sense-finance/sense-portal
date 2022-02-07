@@ -87,6 +87,16 @@ const columns = [
   },
   {
     Header: () => (
+      <WithTooltip content="The APY is calculated using the weighted average of the target APY, Zero implied rate, and Space swap fees.">
+        Current APY (24H)
+      </WithTooltip>
+    ),
+    accessor: "apy",
+    Cell: ({ value }) =>
+      value ? <Text sx={{ fontWeight: "normal" }}>{value.toFixed(2)}%</Text> : <Skeleton width={80} />,
+  },
+  {
+    Header: () => (
       <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Zeros mature, after which Space LPs can exit their liquidity position with principal protection in underlying terms.">
         Maturity
       </WithTooltip>
