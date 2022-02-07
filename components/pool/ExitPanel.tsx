@@ -105,7 +105,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
         series.adapter,
         series.maturity.unix(),
         bnToEthers(lpShareAmount, lpShareDecimals).toString(),
-        // Since we are using this to know the amount we're getting, this can be dummy values.
+        // Since we are using this to know the amount we're getting, these can be dummy values.
         // More info here:
         // https://github.com/balancer-labs/docs-developers/blob/main/resources/joins-and-exits/pool-exits.md#minamountsout
         [0, 0],
