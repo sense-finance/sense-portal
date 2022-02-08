@@ -265,7 +265,7 @@ export async function calculatePurchasePriceZeros(
   return totalTargetAsUnderlying;
 }
 
-export async function getZeroCostBasis(account: Account, series: SeriesInitialized): Promise<BigNumber> {
+export async function getZeroCostBasis(series: SeriesInitialized, account: Account): Promise<BigNumber> {
   const [balance, decimals] = await getBalance(series.zero, account.address);
   if (balance.lte(0)) return new BigNumber(0);
   const [divider, adapter] = await Promise.all([

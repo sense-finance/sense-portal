@@ -319,18 +319,28 @@ export function useFixedRates() {
   };
 }
 
-export function useZeroCostBasis(account?: Account, series?: SeriesInitialized) {
-  const response = useSWR<BigNumber>(
-    account && series ? `/zero-cost-basis/${account.address}/${series.adapter}/${series.maturity}` : null,
+export function useZeroCostBasis(series?: SeriesInitialized, account?: Account) {
+  const response = useSWR<[BigNumber, BalanceTuple]>(
+    series ? `/fixed-info/${series.adapter}/${series.maturity}` : null,
     () => {
-      if (!account || !series) return new BigNumber(0);
+      if (!account || !series) return [new BigNumber(0), [new BigNumber(0), new BigNumber(0)]];
 
-      return chainApi.getZeroCostBasis(account, series);
+      return Promise.all([
+        chainApi.getZeroCostBasis(series, account),
+        chainApi.getBalance(series.zero, account.address),
+      ]);
     }
   );
 
+  if (response.error) log.error(response.error);
+
+  const [costBasis, balanceInfo] = response.data ?? [];
+  const [balance, decimals] = balanceInfo ?? [];
+
   return {
-    costBasis: response.data,
+    costBasis,
+    balance,
+    decimals,
     ...response,
   };
 }
