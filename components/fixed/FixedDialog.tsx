@@ -75,7 +75,8 @@ function ZeroStat({ title, unit, oldValue, newValue }: ZeroStatProps): JSX.Eleme
           <FullValueTooltip value={newValue}>
             <Text
               sx={{
-                width: "4rem",
+                display: "inline-block",
+                width: "3.7rem",
                 textAlign: "right",
                 lineHeight: "1",
                 color: newValue.gt(oldValue) ? "green" : undefined,
@@ -87,7 +88,7 @@ function ZeroStat({ title, unit, oldValue, newValue }: ZeroStatProps): JSX.Eleme
         ) : (
           <Skeleton width={40} />
         )}
-        <Text sx={{ pl: 1, width: "6rem", lineHeight: "1" }}>{unit}</Text>
+        <Text sx={{ pl: 1, width: "6rem" }}>{unit}</Text>
       </Flex>
     </Flex>
   );
