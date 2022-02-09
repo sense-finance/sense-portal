@@ -31,6 +31,7 @@ import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 
 import globalLog from "@/lib/logger";
 import { FullValueTooltip } from "../portfolio/Shared";
+import { bigNumberKFormat } from "../../lib/utils";
 const log = globalLog.getLogger("FixedDialog.tsx");
 
 interface FixedDialogProps {
@@ -65,7 +66,7 @@ function ZeroStat({ title, unit, oldValue, newValue }: ZeroStatProps): JSX.Eleme
       <Flex sx={{ alignItems: "center", justifyContent: "flex-end", fontSize: 1 }}>
         {oldValue ? (
           <FullValueTooltip value={oldValue}>
-            <Text sx={{ lineHeight: "1" }}>{oldValue.toFormat(3)}</Text>
+            <Text sx={{ lineHeight: "1" }}>{bigNumberKFormat(oldValue)}</Text>
           </FullValueTooltip>
         ) : (
           <Skeleton width={40} />
@@ -81,7 +82,7 @@ function ZeroStat({ title, unit, oldValue, newValue }: ZeroStatProps): JSX.Eleme
                 color: newValue.gt(oldValue) ? "green" : undefined,
               }}
             >
-              {newValue.toFormat(3)}
+              {bigNumberKFormat(newValue)}
             </Text>
           </FullValueTooltip>
         ) : (
