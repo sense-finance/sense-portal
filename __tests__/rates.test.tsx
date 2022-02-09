@@ -79,7 +79,7 @@ describe("Rates Page", () => {
     });
   });
 
-  fit("should render a dropdown when clicking the extra yield button", async () => {
+  it("should render a dropdown when clicking the extra yield button", async () => {
     render(<Rates overview={mockOverview} />);
 
     const toggle = await screen.findByLabelText(/sense-supported/i);
@@ -93,10 +93,10 @@ describe("Rates Page", () => {
 
     const [, ...rows] = await screen.findAllByRole("row");
 
-    const extraYieldButton = within(rows[0]).getByRole("button")
+    const extraYieldButton = within(rows[0]).getByRole("button");
     userEvent.click(extraYieldButton);
 
-    const dropdowns = await screen.findAllByRole("menu")
+    const dropdowns = await screen.findAllByRole("menu");
     expect(dropdowns[0]).toBeInTheDocument();
 
     const listItemsAfterClick = screen.queryAllByRole("menuitem");
