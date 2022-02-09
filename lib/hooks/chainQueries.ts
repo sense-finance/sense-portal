@@ -320,27 +320,21 @@ export function useFixedRates() {
 }
 
 export function useZeroCostBasis(series?: SeriesInitialized, account?: Account) {
-  const response = useSWR<[BigNumber, BalanceTuple]>(
-    series ? `/fixed-info/${series.adapter}/${series.maturity}` : null,
+  const response = useSWR<[BigNumber, BigNumber, BigNumber]>(
+    account && series ? `/zero-cost-basis/${account.address}/${series.adapter}/${series.maturity}` : null,
     () => {
-      if (!account || !series) return [new BigNumber(0), [new BigNumber(0), new BigNumber(0)]];
+      if (!account || !series) return [new BigNumber(0), new BigNumber(0), new BigNumber(0)];
 
-      return Promise.all([
-        chainApi.getZeroCostBasis(series, account),
-        chainApi.getBalance(series.zero, account.address),
-      ]);
+      return chainApi.getZeroCostBasis(series, account);
     }
   );
 
-  if (response.error) log.error(response.error);
-
-  const [costBasis, balanceInfo] = response.data ?? [];
-  const [balance, decimals] = balanceInfo ?? [];
+  const [balance, decimals, costBasis] = response.data ?? [];
 
   return {
-    costBasis,
     balance,
     decimals,
+    costBasis,
     ...response,
   };
 }
