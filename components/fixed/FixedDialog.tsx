@@ -77,7 +77,6 @@ function ZeroStat({ title, unit, oldValue, newValue }: ZeroStatProps): JSX.Eleme
             <Text
               sx={{
                 display: "inline-block",
-                textAlign: "right",
                 lineHeight: "1",
                 color: newValue.gt(oldValue) ? "green" : undefined,
               }}
