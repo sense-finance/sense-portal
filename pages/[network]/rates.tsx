@@ -267,12 +267,8 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
       ? unfiltered
       : unfiltered.filter((column) => column.Header !== "30d APY");
 
-    const columns = account
-      ? bigScreenColumns
-      : bigScreenColumns.filter((column) => column.Header !== "Balance");
-
-    return columns;
-  }, [rows, account, bpi, supportedTargets]);
+    return account ? bigScreenColumns : bigScreenColumns.filter((column) => column.Header !== "Balance");
+  }, [rows, account?.address, bpi, JSON.stringify(supportedTargets)]);
 
   const table = useTable(
     {
