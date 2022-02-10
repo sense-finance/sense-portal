@@ -4,6 +4,7 @@ export enum ColorModes {
 }
 
 export const palette = {
+  gray0: "#FCFCFD",
   gray1: "#EAEBED",
   gray2: "#D6D8DA",
   gray3: "#ADB0B5",
@@ -26,6 +27,8 @@ export const palette = {
   blue4: "#8FCAFF",
   blue5: "#45A6FF",
   blue6: "#3785CC",
+  blue7: "#002E58",
+  blue8: "#00111A",
 
   green1: "#E7FBF5",
   green2: "#D0F8EC",
@@ -69,6 +72,7 @@ export const palette = {
   navy4: "#7DA1FF",
   navy5: "#2662FF",
   navy6: "#1E4ECC",
+  navy7: "#002218",
 };
 
 export const light = {
@@ -78,23 +82,23 @@ export const light = {
   secondary: "",
   accent: palette.purple5,
   background: "white",
-  muted: "#f7f8f9",
+  muted: palette.gray0,
   text: palette.coolGray6,
 
-  secondaryBackground: "#f7fafc",
-  red: "#D44619",
+  secondaryBackground: palette.gray0,
+  red: palette.orange6,
   error: palette.red5,
   warning: palette.orange5,
-  lighterRed: "#FBE2DA",
-  green: "#58BD7D",
-  darkerPrimary: "#007cff",
-  lighterPrimary: "#EBF5FF",
-  border: "#EAEBED",
-  gray: "#B2B4BF",
-  mediumGray: "#5A616C",
-  positionGray: "#ADB0B5",
-  lighterGray: "#A4A4A4",
-  headerGray: "#777E90",
+  lighterRed: palette.red1,
+  green: palette.green6,
+  darkerPrimary: palette.navy5,
+  lighterPrimary: palette.blue1,
+  border: palette.gray1,
+  gray: palette.gray3,
+  mediumGray: palette.gray5,
+  positionGray: palette.gray3,
+  lighterGray: palette.gray4,
+  headerGray: palette.gray4,
 };
 
 export const dark = {
@@ -107,18 +111,18 @@ export const dark = {
   muted: palette.gray6,
   text: palette.navy1,
 
-  secondaryBackground: "#f7fafc",
-  red: "#D44619",
+  secondaryBackground: palette.gray0,
+  red: palette.orange6,
   error: palette.red5,
   warning: palette.orange5,
-  lighterRed: "#FBE2DA",
-  green: "#58BD7D",
-  darkerPrimary: "#007cff",
-  lighterPrimary: "#EBF5FF",
+  lighterRed: palette.red1,
+  green: palette.green6,
+  darkerPrimary: palette.navy5,
+  lighterPrimary: palette.blue1,
   border: palette.gray5,
-  gray: "#B2B4BF",
-  mediumGray: "#5A616C",
-  positionGray: "#ADB0B5",
+  gray: palette.gray3,
+  mediumGray: palette.gray5,
+  positionGray: palette.gray3,
   lighterGray: palette.gray2,
   headerGray: palette.gray3,
 };
