@@ -61,7 +61,7 @@ export default function PrimaryLayout({
   home = false,
   showFooter = true,
   showHeader = true,
-  pageBackground = "muted",
+  pageBackground,
   ...props
 }: React.PropsWithChildren<Props> & { sx?: any }): JSX.Element {
   const router = useRouter();
@@ -80,7 +80,7 @@ export default function PrimaryLayout({
   const { pathname } = router;
 
   return (
-    <div sx={{ background: pageBackground }}>
+    <div sx={{ background: pageBackground, backgroundColor: pageBackground ? undefined : "muted" }}>
       {/* Body */}
       <Flex
         sx={{
