@@ -501,7 +501,7 @@ export default function PositionTables({
                   variant="caps"
                   sx={{
                     display: "inline-flex",
-                    color: "positionGray",
+                    color: "gray",
                     cursor: column.canSort ? "pointer" : "default",
                   }}
                 >

@@ -85,7 +85,6 @@ export const light = {
   muted: palette.gray0,
   text: palette.coolGray6,
 
-  secondaryBackground: palette.gray0,
   red: palette.orange6,
   error: palette.red5,
   warning: palette.orange5,
@@ -96,9 +95,7 @@ export const light = {
   border: palette.gray1,
   gray: palette.gray3,
   mediumGray: palette.gray5,
-  positionGray: palette.gray3,
   lighterGray: palette.gray4,
-  headerGray: palette.gray4,
 };
 
 export const dark = {
@@ -111,7 +108,6 @@ export const dark = {
   muted: palette.gray6,
   text: palette.navy1,
 
-  secondaryBackground: palette.gray0,
   red: palette.orange6,
   error: palette.red5,
   warning: palette.orange5,
@@ -122,7 +118,5 @@ export const dark = {
   border: palette.gray5,
   gray: palette.gray3,
   mediumGray: palette.gray5,
-  positionGray: palette.gray3,
   lighterGray: palette.gray2,
-  headerGray: palette.gray3,
 };

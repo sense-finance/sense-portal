@@ -204,7 +204,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
               <Text sx={{ display: "block", fontWeight: "bold" }}>
                 {rate.series.maturity.format("MMM DD, YYYY")}
               </Text>
-              <Text sx={{ color: "headerGray" }}>{rate.series.maturity.fromNow(true)}</Text>
+              <Text sx={{ color: "lighterGray" }}>{rate.series.maturity.fromNow(true)}</Text>
             </div>
             <Text sx={{ fontSize: 4 }}>{rate.impliedRate.toFormat(3)}% APY</Text>
           </Flex>
@@ -232,7 +232,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
                     scale={3}
                     sx={{ mr: 2 }}
                   />
-                  <Text sx={{ fontSize: 1, color: "headerGray" }}>{targetName}</Text>
+                  <Text sx={{ fontSize: 1, color: "lighterGray" }}>{targetName}</Text>
                 </>
               }
               value={amountStr}

@@ -58,7 +58,7 @@ interface CardDataProps {
 function CardData({ title, value, ...props }: CardDataProps): JSX.Element {
   return (
     <Flex sx={{ flexDirection: "column" }} {...props}>
-      <Text variant="caps" sx={{ fontSize: 1, color: "positionGray" }}>
+      <Text variant="caps" sx={{ fontSize: 1, color: "gray" }}>
         {title}
       </Text>
       <Text sx={{ fontSize: 2, display: "block", mt: 1, fontWeight: "bold" }}>{value}</Text>
