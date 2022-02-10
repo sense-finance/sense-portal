@@ -28,7 +28,7 @@ export const palette = {
   blue5: "#45A6FF",
   blue6: "#3785CC",
   blue7: "#002E58",
-  blue8: "#00111A",
+  blue8: "#002218",
 
   green1: "#E7FBF5",
   green2: "#D0F8EC",
@@ -72,7 +72,6 @@ export const palette = {
   navy4: "#7DA1FF",
   navy5: "#2662FF",
   navy6: "#1E4ECC",
-  navy7: "#002218",
 };
 
 export const light = {
@@ -104,7 +103,7 @@ export const dark = {
   primary: palette.blue5,
   secondary: "",
   accent: palette.purple5,
-  background: palette.gray7,
+  background: palette.coolGray7,
   muted: palette.gray6,
   text: palette.navy1,
 
