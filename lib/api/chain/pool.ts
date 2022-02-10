@@ -9,7 +9,6 @@ import { getBlockFinder } from "@/lib/chain/utils";
 import { getNetwork } from "@/lib/network";
 import { ONE_YEAR_DAYS, SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { getImpreciseImpliedRate } from "./position";
-
 interface GetPoolResult extends Pool {
   series: SeriesInitialized;
   tvl?: BigNumber;
