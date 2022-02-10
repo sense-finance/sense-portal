@@ -172,7 +172,7 @@ export async function calculatePurchasePriceZeros(
   // the topic instead of left-aligning, which means that it fails to find any
   // events. Encoding it manually works, so this is a stop-gap solution
   // until a fix is implemented in ethers.
-  const [buys, sells] = await Promise.all([
+  const [buys, buysUnderlying, sells, sellsUnderlying] = await Promise.all([
     periphery.queryFilter(
       periphery.filters.Swapped(
         account.address,
@@ -197,22 +197,58 @@ export async function calculatePurchasePriceZeros(
         null,
         ethers.utils.defaultAbiCoder.encode(
           ["bytes4"],
+          [periphery.interface.getSighash("swapUnderlyingForZeros")]
+        )
+      )
+    ),
+    periphery.queryFilter(
+      periphery.filters.Swapped(
+        account.address,
+        poolId,
+        null,
+        null,
+        null,
+        null,
+        ethers.utils.defaultAbiCoder.encode(
+          ["bytes4"],
           [periphery.interface.getSighash("swapZerosForTarget")]
+        )
+      )
+    ),
+    periphery.queryFilter(
+      periphery.filters.Swapped(
+        account.address,
+        poolId,
+        null,
+        null,
+        null,
+        null,
+        ethers.utils.defaultAbiCoder.encode(
+          ["bytes4"],
+          [periphery.interface.getSighash("swapZerosForUnderlying")]
         )
       )
     ),
   ]);
 
-  const amountsIn = buys
+  const amountsTargetIn = buys
     .map((s) => s.args && ethersToBn(s.args.amountIn, decimals))
     .filter((s) => !!s) as BigNumber[];
-  const amountsOut = sells
+  const amountsTargetOut = sells
+    .map((s) => s.args && ethersToBn(s.args.amountOut, decimals).negated())
+    .filter((s) => !!s) as BigNumber[];
+  const amountsUnderlyingIn = buysUnderlying
+    .map((s) => s.args && ethersToBn(s.args.amountIn, decimals))
+    .filter((s) => !!s) as BigNumber[];
+  const amountsUnderlyingOut = sellsUnderlying
     .map((s) => s.args && ethersToBn(s.args.amountOut, decimals).negated())
     .filter((s) => !!s) as BigNumber[];
 
   const scales = await Promise.all(
     buys
       .concat(sells)
+      .concat(buysUnderlying)
+      .concat(sellsUnderlying)
       .map((s) =>
         adapter.callStatic
           .scale({ blockTag: s.blockNumber })
@@ -220,14 +256,21 @@ export async function calculatePurchasePriceZeros(
       )
   );
 
-  return amountsIn
-    .concat(amountsOut)
+  const totalTargetAsUnderlying = amountsTargetIn
+    .concat(amountsTargetOut)
+    .concat(amountsUnderlyingIn)
+    .concat(amountsUnderlyingOut)
     .reduce((acc, amt, i) => acc.plus(amt.times(scales[i])), new BigNumber(0));
+
+  return totalTargetAsUnderlying;
 }
 
-export async function getZeroCostBasis(account: Account, series: SeriesInitialized): Promise<BigNumber> {
+export async function getZeroCostBasis(
+  series: SeriesInitialized,
+  account: Account
+): Promise<[BigNumber, BigNumber, BigNumber]> {
   const [balance, decimals] = await getBalance(series.zero, account.address);
-  if (balance.lte(0)) return new BigNumber(0);
+  if (balance.lte(0)) return [balance, decimals, new BigNumber(0)];
   const [divider, adapter] = await Promise.all([
     getContract("Divider"),
     getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
@@ -253,7 +296,7 @@ export async function getZeroCostBasis(account: Account, series: SeriesInitializ
   );
   const costBasis = totalPricePurchasedInUnderlying.minus(amountRedeemedUnderlying);
 
-  return costBasis;
+  return [balance, decimals, costBasis];
 }
 
 export async function getAllPositions(account: Account, targetName?: string): Promise<Position[]> {
@@ -335,7 +378,7 @@ export async function getAllPositions(account: Account, targetName?: string): Pr
   const _claims = Promise.all(
     claimPositions.map(async (position) => {
       const [balance, accruedYield] = await Promise.all([
-        tokenBuilder(position.series.pool.address).balanceOf(account.address),
+        tokenBuilder(position.series.claim).balanceOf(account.address),
         claimBuilder(position.series.claim, true)
           .callStatic.collect()
           .catch(() => undefined),
@@ -400,6 +443,11 @@ function toClaim(
   const _t = series.maturity.diff(dayjs(), "s") / ONE_YEAR_SECONDS;
   const _y = (1 + apy / 100) ** _t;
   const futurePosition = position.times(_y);
+  const impliedApy = getImpreciseImpliedRate(
+    series.pool.targetPerZero.times(series.scale),
+    new BigNumber(1),
+    series.maturity
+  );
   // const breakEvenPrice = new BigNumber(1).minus(totalPricePurchasedInUnderlying.div(balance));
   // const breakEvenApy = getImpreciseImpliedRate(breakEvenPrice, new BigNumber(1), series.maturity);
   const profitAndLoss = totalSellPriceInUnderlying
@@ -417,6 +465,7 @@ function toClaim(
     // breakEvenApy,
     accruedPastYield: totalPastYieldCollected,
     series,
+    impliedApy,
     apy,
     accruedYieldInTarget: accruedYield,
     accruedYieldInUnderlying: accruedYield && accruedYield.times(series.scale),
@@ -433,6 +482,11 @@ function toZero(zero: ZeroPosition & { balance: BigNumber; apy: number }, series
   );
   const totalSellPriceInUnderlying = series.pool.targetPerZero.times(balance).times(series.scale);
   const costBasis = totalPricePurchasedInUnderlying.minus(amountRedeemedUnderlying);
+  const impliedApy = getImpreciseImpliedRate(
+    series.pool.targetPerZero.times(series.scale),
+    new BigNumber(1),
+    series.maturity
+  );
   // const breakEvenPrice = costBasis.div(balance);
   // const breakEvenApy = getImpreciseImpliedRate(breakEvenPrice, new BigNumber(1), series.maturity);
   const profitAndLoss = totalSellPriceInUnderlying
@@ -444,6 +498,7 @@ function toZero(zero: ZeroPosition & { balance: BigNumber; apy: number }, series
     kind: "zero",
     position: totalSellPriceInUnderlying,
     futurePosition: balance,
+    impliedApy,
     costBasis,
     profitAndLoss,
     // This may be used again in the future.

@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useState, useReducer } from "react";
-import { Link, Flex, Heading, Text, Grid, Label, Switch } from "theme-ui";
+import { Link, Flex, Heading, Grid, Label, Switch, Text } from "theme-ui";
 import NextLink from "next/link";
 import { TabPanel } from "@reach/tabs";
 import useSWR, { useSWRConfig } from "swr";
@@ -9,24 +9,29 @@ import Skeleton from "react-loading-skeleton";
 import { dayjs } from "@/lib/dayjs";
 import { ethers } from "ethers";
 
+import TokenSelector from "@/components/TokenSelector";
 import InfoBox from "@/components/InfoBox";
 import Input from "@/components/Input";
 import Tooltip from "@/components/Tooltip";
 import Icon from "@/components/Icon";
 import Button from "@/components/Button";
 import { UserStat, PoolStat } from "@/components/pool/Shared";
-import * as Dropdown from "@/components/Dropdown";
 import WithTooltip from "@/components/WithTooltip";
-import { useAllowance, useBalance, useBigNumberInput, useTotalSupply } from "@/lib/hooks";
+import {
+  useAllowance,
+  useBalance,
+  useBigNumberInput,
+  useTotalSupply,
+  useWalletBalances,
+  useScale,
+} from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { Pool, SeriesInitialized } from "@/types/models";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
-import { bnToEthers } from "@/lib/bignumber";
-import TokenIcon from "@/components/TokenIcon";
+import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { getNetwork } from "@/lib/network";
-import { getTickerMetadata, bigNumberKFormat } from "@/lib/utils";
-import { chainApi } from "@/lib/api";
+import { bigNumberKFormat } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 
 const log = globalLog.getLogger("EnterPanel.tsx");
@@ -61,16 +66,14 @@ interface PanelProps {
 }
 
 export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX.Element {
-  // The possible options for tokens are always a tuple of [target, underlying].
-  // Rationale: we want to easily switch between them.
-  const tokens = [
-    { name: series.targetName, address: series.target },
-    { name: series.underlyingName, address: series.underlying },
-  ];
   const [sellClaims, setSellClaims] = useState(false);
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const [selectedTokenIdx, setSelectedTokenIdx] = useState(0);
-  const selectedToken = tokens[selectedTokenIdx];
+
+  function onTokenChange(token: string) {
+    const i = tokens.findIndex((t) => t.value === token);
+    if (i !== -1) setSelectedTokenIdx(i);
+  }
 
   const userAccount = useAccountsStore((state) => state.currentAccount);
   const [
@@ -79,23 +82,36 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
     handleSelectedTokenAmountChange,
     setSelectedTokenAmount,
   ] = useBigNumberInput(new BigNumber(0));
+  // The possible options for tokens are always a tuple of [target, underlying].
+  // Rationale: we want to easily switch between them.
+  const { balances, mutate: mutateBalances } = useWalletBalances(
+    [series.targetName, series.underlyingName],
+    userAccount?.address
+  );
 
+  const tokens = [
+    {
+      name: series.targetName,
+      address: series.target,
+      value: series.target,
+      balance: balances?.[series.targetName].balance,
+      decimals: balances?.[series.targetName].decimals,
+    },
+    {
+      name: series.underlyingName,
+      address: series.underlying,
+      value: series.underlying,
+      balance: balances?.[series.underlyingName].balance,
+      decimals: balances?.[series.underlyingName].decimals,
+    },
+  ];
+  const selectedToken = tokens[selectedTokenIdx];
+  const liquidityFromTarget = selectedToken.address === series.target;
   const {
-    balance: targetBalance,
-    decimals: targetDecimals,
-    mutate: mutateTargetBalance,
-  } = useBalance(series.target, userAccount);
-
-  const {
-    balance: underlyingBalance,
-    decimals: underlyingDecimals,
-    mutate: mutateUnderlyingBalance,
-  } = useBalance(series.underlying, userAccount);
-  const selectedTokenBalance = selectedTokenIdx === 0 ? targetBalance : underlyingBalance;
-  const selectedTokenDecimals = selectedTokenIdx === 0 ? targetDecimals : underlyingDecimals;
-  const mutateSelectedTokenBalance = selectedTokenIdx === 0 ? mutateTargetBalance : mutateUnderlyingBalance;
-
-  const { balance: claimBalance, mutate: mutateClaimsBalance } = useBalance(series.claim, userAccount);
+    balance: claimBalance,
+    decimals: claimDecimals,
+    mutate: mutateClaimsBalance,
+  } = useBalance(series.claim, userAccount);
   const { allowance, mutate: mutateAllowance } = useAllowance(selectedToken.address, userAccount);
 
   const {
@@ -103,28 +119,68 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
     decimals: lpShareDecimals,
     mutate: mutateLPShareBalance,
   } = useBalance(pool.address, userAccount);
+  const { scale } = useScale(series);
   const { totalSupply: lpShareTotalSupply } = useTotalSupply(pool.address);
 
   const { data: liquidityCallData, mutate: mutateLiquidityData } = useSWR(
-    selectedTokenAmount.isZero() || allowance?.isZero()
+    selectedTokenAmount.isZero() || allowance?.isZero() || lpShareDecimals === undefined
       ? null
       : `${pool.address}/add-liquidity/${selectedTokenAmountStr}/${sellClaims}`,
-    () =>
-      chainApi.previewAddLiquidity({
-        series,
-        token: {
-          idx: selectedTokenIdx,
-          balance: selectedTokenBalance,
-          amount: selectedTokenAmount,
-          decimals: selectedTokenDecimals,
-        },
-        lpShareDecimals,
-        mode: sellClaims ? 0 : 1,
-      })
-  );
-  const { targetAmount, underlyingAmount, issuedClaimsAmount, lpShareAmount } = liquidityCallData || {};
+    async () => {
+      const periphery = await getContract("Periphery", true);
+      const addLiquidity = liquidityFromTarget
+        ? periphery.callStatic.addLiquidityFromTarget
+        : periphery.callStatic.addLiquidityFromUnderlying;
 
-  const handleMaxClick = () => setSelectedTokenAmount(selectedTokenBalance);
+      log.debug(
+        "Calling `Periphery.addLiquidity*` with:",
+        JSON.stringify({
+          adapter: series.adapter,
+          maturity: series.maturity.unix(),
+          amount: bnToEthers(selectedTokenAmount, selectedToken.decimals).toString(),
+          mode: sellClaims ? "sell claims" : "hodl claims",
+        })
+      );
+
+      const [targetAmount, issuedClaimsAmount, lpShareAmount] = await addLiquidity(
+        series.adapter,
+        series.maturity.unix(),
+        bnToEthers(selectedTokenAmount, selectedToken.decimals),
+        sellClaims ? 0 : 1
+      );
+
+      const res = {
+        targetAmount: ethersToBn(targetAmount, series.decimals),
+        issuedClaimsAmount: ethersToBn(issuedClaimsAmount, series.decimals),
+        lpShareAmount: ethersToBn(lpShareAmount, lpShareDecimals?.toNumber()),
+      };
+      log.debug(
+        "`Periphery.addLiquidity*` returned:",
+        JSON.stringify({
+          targetAmount: res.targetAmount.toString(),
+          issuedClaimsAmount: res.issuedClaimsAmount.toString(),
+          lpShareAmount: res.lpShareAmount.toString(),
+        })
+      );
+      return res;
+    }
+  );
+  const { targetAmount, issuedClaimsAmount, lpShareAmount } = liquidityCallData || {};
+  const underlyingAmount = scale && targetAmount?.times(scale);
+  const oldRelativeShare =
+    lpShareBalance && lpShareTotalSupply
+      ? lpShareBalance.div(lpShareTotalSupply).times(100)
+      : new BigNumber(0);
+  const relativeShareDelta =
+    lpShareAmount && lpShareTotalSupply ? lpShareAmount.div(lpShareTotalSupply).times(100) : new BigNumber(0);
+  const newRelativeShare = oldRelativeShare.plus(relativeShareDelta);
+  const newLPShareBalance = lpShareBalance?.plus(lpShareAmount ?? new BigNumber(0));
+  const newClaimBalance = claimBalance?.plus(issuedClaimsAmount ?? new BigNumber(0));
+  const newSelectedTokenAmount =
+    (selectedTokenIdx === 0 ? targetAmount : underlyingAmount) ?? new BigNumber(0);
+  const issuanceFeeRate = series.issuanceFee.times(100).toFixed(2);
+
+  const handleMaxClick = () => setSelectedTokenAmount(selectedToken.balance);
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => setSellClaims(e.target.checked);
 
   const track = useTransactionsStore((state) => state.track);
@@ -155,23 +211,22 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
       JSON.stringify({
         adapter: series.adapter,
         maturity: series.maturity.unix(),
-        amount: bnToEthers(selectedTokenAmount, selectedTokenDecimals).toString(),
+        amount: bnToEthers(selectedTokenAmount, selectedToken.decimals).toString(),
         mode: sellClaims ? "sell claims" : "hodl claims",
       })
     );
 
     const peripheryContract = await getContract("Periphery", true);
-    const addLiquidity =
-      selectedTokenIdx === 0
-        ? peripheryContract.addLiquidityFromTarget
-        : peripheryContract.addLiquidityFromUnderlying;
+    const addLiquidity = liquidityFromTarget
+      ? peripheryContract.addLiquidityFromTarget
+      : peripheryContract.addLiquidityFromUnderlying;
 
     track(
       () =>
         addLiquidity(
           series.adapter,
           series.maturity.unix(),
-          bnToEthers(selectedTokenAmount, selectedTokenDecimals),
+          bnToEthers(selectedTokenAmount, selectedToken.decimals),
           sellClaims ? 0 : 1
         ),
       `Add liquidity to the pool z${series.targetName} - ${series.targetName} with ${selectedTokenAmount} of ${selectedToken.name}.`,
@@ -180,9 +235,9 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
         mined: () => {
           mutate("positions");
           mutate(`${userAccount?.address}/positions/${series.targetName}`);
-          mutateSelectedTokenBalance();
-          mutateClaimsBalance();
-          mutateLPShareBalance();
+          mutateBalances();
+          mutateClaimsBalance(newClaimBalance && claimDecimals && [newClaimBalance, claimDecimals]);
+          mutateLPShareBalance(newLPShareBalance && lpShareDecimals && [newLPShareBalance, lpShareDecimals]);
           mutateLiquidityData();
         },
         error: (error) => log.error(`Error on add liquidity tx: ${JSON.stringify(error)}`),
@@ -190,22 +245,6 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
       }
     );
   };
-
-  const oldRelativeShare =
-    lpShareBalance && lpShareTotalSupply
-      ? lpShareBalance.div(lpShareTotalSupply).times(100)
-      : new BigNumber(0);
-
-  const relativeShareDelta =
-    lpShareAmount && lpShareTotalSupply ? lpShareAmount.div(lpShareTotalSupply).times(100) : new BigNumber(0);
-
-  const newRelativeShare = oldRelativeShare.plus(relativeShareDelta);
-  const newLPShareBalance = lpShareBalance?.plus(lpShareAmount ?? new BigNumber(0));
-  const newClaimBalance = claimBalance?.plus(issuedClaimsAmount ?? new BigNumber(0));
-  const newSelectedTokenAmount =
-    (selectedTokenIdx === 0 ? targetAmount : underlyingAmount) ?? new BigNumber(0);
-
-  const issuanceFeeRate = series.issuanceFee.times(100).toFixed(2);
 
   const isWalletConnected = !!userAccount;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
@@ -215,8 +254,8 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
         "Add Liquidity",
         handleAddingLiquidity,
         selectedTokenAmount.isZero() ||
-          !selectedTokenBalance ||
-          selectedTokenBalance.isLessThan(selectedTokenAmount),
+          !selectedToken.balance ||
+          selectedToken.balance.isLessThan(selectedTokenAmount),
       ];
 
   const now = dayjs();
@@ -309,115 +348,75 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
           </Flex>
         </Flex>
 
-        <div>
-          <Input
-            sx={{ pr: "9rem", pb: 5 }}
-            variant="large"
-            placeholder="0.0"
-            disabled={isPending && showApprovalButton}
-            labelRight={
-              <Dropdown.Input
-                value={selectedToken.name}
-                defaultValue={selectedToken.name}
-                onChange={(newValue) => setSelectedTokenIdx(+newValue)}
-              >
-                <Flex sx={{ alignItems: "center" }}>
-                  <TokenIcon
-                    token={series.underlyingName}
-                    protocol={selectedTokenIdx === 0 ? getTickerMetadata(series.targetName)?.icon : undefined}
-                    scale={3}
-                    sx={{ mr: 2, mt: -1 }}
+        <Flex sx={{ flexDirection: "column" }}>
+          <div>
+            <Input
+              sx={{ pr: "9rem", pb: 5 }}
+              variant="large"
+              placeholder="0.0"
+              disabled={isPending && showApprovalButton}
+              labelRight={
+                <TokenSelector
+                  value={selectedToken.value}
+                  tokens={tokens}
+                  onChange={onTokenChange}
+                  sx={{ zIndex: 3 }}
+                />
+              }
+              after={
+                isWalletConnected ? (
+                  <div>
+                    Balance: {selectedToken.balance?.toFixed(6) ?? <Skeleton width={65} />}{" "}
+                    <Button variant="link" disabled={!selectedToken.balance} onClick={handleMaxClick}>
+                      MAX
+                    </Button>
+                  </div>
+                ) : (
+                  "Connect your wallet."
+                )
+              }
+              value={selectedTokenAmountStr}
+              onChange={handleSelectedTokenAmountChange}
+            />
+          </div>
+
+          {isWalletConnected ? (
+            <Flex sx={{ pt: 4, gap: 2, flexWrap: "wrap" }}>
+              <UserStat
+                title="LP Share Balance"
+                oldValue={lpShareBalance?.toFixed(6) ?? <Skeleton />}
+                newValue={newLPShareBalance?.toFixed(6) ?? <Skeleton />}
+              />
+              <UserStat
+                title="Relative Share"
+                oldValue={`${oldRelativeShare.toFixed(6)}%`}
+                newValue={`${newRelativeShare.toFixed(6)}%`}
+              />
+
+              {sellClaims ? (
+                <>
+                  <UserStat
+                    title="Token Balance"
+                    oldValue={selectedToken.balance?.toFixed(6) ?? <Skeleton />}
+                    newValue={newSelectedTokenAmount?.toFixed(6) ?? <Skeleton />}
                   />
-                  {selectedToken.name}
-                  <Dropdown.Button
-                    arrow={
-                      <Flex>
-                        <Icon name="chevronDown" size={"1.2rem"} sx={{ color: "text" }} />
-                      </Flex>
-                    }
-                    sx={{
-                      border: "none",
-                      cursor: "pointer",
-                    }}
-                  />
-                </Flex>
-                <Dropdown.Popover sx={{ zIndex: 2 }}>
-                  <Dropdown.List sx={{ py: 2, width: "17rem" }}>
-                    {tokens.map((token, idx) => (
-                      <Dropdown.Option
-                        key={token.name}
-                        value={idx.toString()}
-                        sx={{
-                          borderRadius: "small",
-                          p: 2,
-                        }}
-                      >
-                        <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-                          <Flex sx={{ alignItems: "center" }}>
-                            <TokenIcon
-                              token={series.underlyingName}
-                              protocol={idx === 0 ? getTickerMetadata(series.targetName)?.icon : undefined}
-                              scale={2}
-                            />
-                            <Text sx={{ pl: 2, fontSize: 2, fontWeight: "body" }}>{token.name}</Text>
-                          </Flex>
-                          <Text>
-                            {(idx === 0 ? targetBalance : underlyingBalance)?.toFormat(3) ?? <Skeleton />}
-                          </Text>
-                        </Flex>
-                      </Dropdown.Option>
-                    ))}
-                  </Dropdown.List>
-                </Dropdown.Popover>
-              </Dropdown.Input>
-            }
-            after={
-              isWalletConnected ? (
-                <div>
-                  Balance: {selectedTokenBalance?.toFixed(6) ?? <Skeleton width={65} />}{" "}
-                  <Button variant="link" disabled={!selectedTokenBalance} onClick={handleMaxClick}>
-                    MAX
-                  </Button>
-                </div>
+                </>
               ) : (
-                "Connect your wallet."
-              )
-            }
-            value={selectedTokenAmountStr}
-            onChange={handleSelectedTokenAmountChange}
-          />
-
-          <Flex sx={{ pt: 4, gap: 2, flexWrap: "wrap" }}>
-            <UserStat
-              title="LP Share Balance"
-              oldValue={lpShareBalance?.toFixed(6) ?? <Skeleton />}
-              newValue={newLPShareBalance?.toFixed(6) ?? <Skeleton />}
-            />
-            <UserStat
-              title="Relative Share"
-              oldValue={`${oldRelativeShare.toFixed(6)}%`}
-              newValue={`${newRelativeShare.toFixed(6)}%`}
-            />
-
-            {sellClaims ? (
-              <>
-                <UserStat
-                  title="Token Balance"
-                  oldValue={selectedTokenBalance?.toFixed(6) ?? <Skeleton />}
-                  newValue={newSelectedTokenAmount?.toFixed(6) ?? <Skeleton />}
-                />
-              </>
-            ) : (
-              <>
-                <UserStat
-                  title="Claim Balance"
-                  oldValue={claimBalance?.toFixed(6) ?? <Skeleton />}
-                  newValue={newClaimBalance?.toFixed(6) ?? <Skeleton />}
-                />
-              </>
-            )}
-          </Flex>
-        </div>
+                <>
+                  <UserStat
+                    title="Claim Balance"
+                    oldValue={claimBalance?.toFixed(6) ?? <Skeleton />}
+                    newValue={newClaimBalance?.toFixed(6) ?? <Skeleton />}
+                  />
+                </>
+              )}
+            </Flex>
+          ) : (
+            <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100%" }}>
+              <Text sx={{ fontSize: 2, color: "gray" }}>Connect your wallet</Text>
+            </Flex>
+          )}
+        </Flex>
       </Grid>
 
       <Heading

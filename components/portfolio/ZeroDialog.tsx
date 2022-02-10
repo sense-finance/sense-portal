@@ -129,11 +129,11 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
   const isWalletConnected = !!userAccount;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
   const enoughBalance = zeroBalance && !zeroAmount.isZero() && zeroBalance.isGreaterThanOrEqualTo(zeroAmount);
-  const coDoAction = isWalletConnected && !showApprovalButton && enoughBalance && !isSwapPending;
+  const canDoAction = isWalletConnected && !showApprovalButton && enoughBalance && !isSwapPending;
 
   const approveButtonText = `Approve spending your ${target} Zeros from this series`;
 
-  const buttonDisabled = !coDoAction;
+  const buttonDisabled = !canDoAction;
 
   const defaultButtonText = `${capitalizeFirst(action)} Zeros for ${target}`;
   const balanceAwareButtonText = !enoughBalance ? `Not enough ${assetName} balance` : defaultButtonText;

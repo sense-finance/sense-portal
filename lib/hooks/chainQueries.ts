@@ -274,7 +274,7 @@ export function useIsSeriesSettled(series: SeriesInitialized) {
   };
 }
 
-export function useScale(series: SeriesInitialized) {
+export function useScale(series?: SeriesInitialized) {
   const response = useSWR<BigNumber>(
     series ? `/series/${series.adapter}/${series.maturity}/scale` : null,
     () => {
@@ -319,18 +319,22 @@ export function useFixedRates() {
   };
 }
 
-export function useZeroCostBasis(account?: Account, series?: SeriesInitialized) {
-  const response = useSWR<BigNumber>(
+export function useZeroCostBasis(series?: SeriesInitialized, account?: Account) {
+  const response = useSWR<[BigNumber, BigNumber, BigNumber]>(
     account && series ? `/zero-cost-basis/${account.address}/${series.adapter}/${series.maturity}` : null,
     () => {
-      if (!account || !series) return new BigNumber(0);
+      if (!account || !series) return [new BigNumber(0), new BigNumber(0), new BigNumber(0)];
 
-      return chainApi.getZeroCostBasis(account, series);
+      return chainApi.getZeroCostBasis(series, account);
     }
   );
 
+  const [balance, decimals, costBasis] = response.data ?? [];
+
   return {
-    costBasis: response.data,
+    balance,
+    decimals,
+    costBasis,
     ...response,
   };
 }

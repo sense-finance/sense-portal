@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useEffect, useReducer, useState, ReactElement } from "react";
+import { useEffect, useReducer, useState, useMemo, ReactElement } from "react";
 import useSWR, { useSWRConfig } from "swr";
 import { Box, Flex, Spinner, ThemeUIStyleObject, Text } from "theme-ui";
 import * as RadioGroup from "@radix-ui/react-radio-group";
@@ -7,6 +7,7 @@ import Skeleton from "react-loading-skeleton";
 import { ethers } from "ethers";
 import BigNumber from "bignumber.js";
 
+import TokenSelector from "@/components/TokenSelector";
 import Icon from "@/components/Icon";
 import InfoBox from "@/components/InfoBox";
 import Button from "@/components/Button";
@@ -14,20 +15,19 @@ import Input from "@/components/Input";
 import TabHeader from "@/components/TabHeader";
 import useAccountsStore from "@/stores/accounts";
 import { getImpreciseImpliedRate, getClaimsIssuedPerTarget } from "@/lib/api/chain";
-import { getNetwork } from "@/lib/network";
 import {
+  useAllowance,
   useZeroPrice,
   useClaimPrice,
   useActiveSeries,
   SwapDirection,
   useBigNumberInput,
-  useBalanceByName,
-  useAllowanceByName,
+  useWalletBalances,
+  useScale,
 } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
-import { SENSE_FIXED_PRECISION } from "@/lib/constants";
-import { getContract, findAddress, getContractByAddressAndAbi } from "@/lib/contracts";
-import { bnToEthers, ethersToBn } from "@/lib/bignumber";
+import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
+import { bnToEthers } from "@/lib/bignumber";
 import { clamp } from "@/lib/bignumber";
 import globalLog from "@/lib/logger";
 
@@ -132,9 +132,42 @@ type TradeFormProps = {
 export default function TradeForm({ target, maturity, type, ...props }: TradeFormProps): JSX.Element {
   const [isPurchasePending, toggleIsPurchasePending] = useReducer((prevPending) => !prevPending, false);
   const [isApprovalPending, toggleIsApprovalPending] = useReducer((prevPending) => !prevPending, false);
+  const userAccount = useAccountsStore((state) => state.currentAccount);
   const { series } = useActiveSeries(target);
   const [selectedSeriesIndex, setSelectedSeriesIndex] = useState(0);
+  const selectedSeries = series && series[selectedSeriesIndex];
+
   const [tradeType, setTradeType] = useState<TradeType>(type);
+  const { balances, mutate: mutateBalances } = useWalletBalances(
+    selectedSeries ? [selectedSeries.targetName, selectedSeries.underlyingName] : [],
+    userAccount?.address
+  );
+  const tokens = selectedSeries
+    ? [
+        {
+          name: selectedSeries.targetName,
+          value: selectedSeries.targetName,
+          address: selectedSeries.target,
+          balance: balances?.[selectedSeries.targetName].balance,
+          decimals: balances?.[selectedSeries.targetName].decimals,
+        },
+        {
+          name: selectedSeries.underlyingName,
+          value: selectedSeries.underlyingName,
+          address: selectedSeries.underlying,
+          balance: balances?.[selectedSeries.underlyingName].balance,
+          decimals: balances?.[selectedSeries.underlyingName].decimals,
+        },
+      ]
+    : [];
+  function onTokenChange(val: string) {
+    const idx = tokens.findIndex((t) => t.name === val);
+    if (idx >= 0) setSelectedTokenIdx(idx);
+  }
+  const [selectedTokenIdx, setSelectedTokenIdx] = useState(0);
+  const selectedToken = tokens[selectedTokenIdx] || {};
+  const isSwappingTarget = selectedSeries && selectedToken.name === selectedSeries.targetName;
+  const { allowance, mutate: mutateAllowance } = useAllowance(selectedToken.address, userAccount);
 
   useEffect(() => {
     if (!series || !maturity) return;
@@ -145,21 +178,10 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     // TODO: show some kind of notification if the selected maturity is invalid
   }, [series, maturity]);
 
-  const [targetAmount, targetAmountStr, onTargetAmountChange, setTargetAmount] = useBigNumberInput(
-    new BigNumber(0)
-  );
+  const [amount, amountStr, onAmountChange, setAmount] = useBigNumberInput(new BigNumber(0));
   // FIXME: https://linear.app/sense-finance/issue/ENG-84#comment-6536d384
   // const tolerance = "2.00%";
 
-  const userAccount = useAccountsStore((state) => state.currentAccount);
-  const {
-    balance: targetBalance,
-    decimals: targetDecimals,
-    mutate: mutateTargetBalance,
-  } = useBalanceByName(target, userAccount);
-  const { allowance, mutate: mutateAllowance } = useAllowanceByName(target, userAccount);
-
-  const selectedSeries = series && series[selectedSeriesIndex];
   const formattedMaturity = selectedSeries && selectedSeries.maturity.format("MMM Do");
 
   const wantsClaims = tradeType === "long";
@@ -188,41 +210,28 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     }
   );
 
-  const { data: scale } = useSWR(
-    selectedSeries ? `/series/${selectedSeries.adapter}/${selectedSeries.maturity.unix()}/scale` : null,
-    async () => {
-      if (!selectedSeries) return new BigNumber(0);
-      const adapter = await getContractByAddressAndAbi(selectedSeries.adapter, "BaseAdapter");
-      const scale = await adapter.callStatic.scale();
-
-      return ethersToBn(scale, SENSE_FIXED_PRECISION);
-    }
-  );
-
-  const price = wantsClaims ? claimPrice : zeroPrice;
-  const yieldTokenAmount = wantsClaims
-    ? claimsIssuedPerTarget?.times(targetAmount)
-    : price?.times(targetAmount);
+  const { data: scale } = useScale(selectedSeries);
+  const tokenPrice = wantsClaims ? claimPrice : zeroPrice;
+  const price = isSwappingTarget ? tokenPrice : scale && tokenPrice && tokenPrice.div(scale);
+  const yieldTokenAmount = wantsClaims ? claimsIssuedPerTarget?.times(amount) : price?.times(amount);
   const formattedYTAmount =
     yieldTokenAmount && !yieldTokenAmount.isZero() ? yieldTokenAmount.toString() : "0.0";
   const targetRefunded = yieldTokenAmount && targetPerZero?.times(yieldTokenAmount);
 
   const handleDateChange = setSelectedSeriesIndex;
   const handleTradeTypeChange = (newType: TradeType) => setTradeType(newType);
-  const handleMaxClick = () => setTargetAmount(targetBalance);
+  const handleMaxClick = () => setAmount(selectedToken.balance);
 
   const track = useTransactionsStore((state) => state.track);
   const handleApprove = async () => {
     toggleIsApprovalPending();
-
-    const targetAddress = await findAddress(target, getNetwork());
-    const targetContract = await getContractByAddressAndAbi(targetAddress, "Token", true);
+    const token = await getContractByAddressAndAbi(selectedToken.address, "Token", true);
     const peripheryContract = await getContract("Periphery", true);
 
     track(
-      () => targetContract.approve(peripheryContract.address, ethers.constants.MaxUint256),
-      `Authorize Sense to spend ${target}.`,
-      `Unable to authorize Sense to spend ${target}.`,
+      () => token.approve(peripheryContract.address, ethers.constants.MaxUint256),
+      `Authorize Sense to spend ${selectedToken.name}.`,
+      `Unable to authorize Sense to spend ${selectedToken.name}.`,
       {
         mined: () => mutateAllowance(),
         error: (error) => log.error(`Error on the approve tx: ${JSON.stringify(error)}`),
@@ -240,33 +249,33 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     }
     toggleIsPurchasePending();
 
-    const peripheryContract = await getContract("Periphery", true);
-    const adapter = await getContractByAddressAndAbi(selectedSeries.adapter, "BaseAdapter");
+    const periphery = await getContract("Periphery", true);
+    const swapZeros = isSwappingTarget ? periphery.swapTargetForZeros : periphery.swapUnderlyingForZeros;
 
     log.debug(
-      "Calling `Periphery.swapTargetForZeros` with:",
+      `Calling \`Periphery.swap${isSwappingTarget ? "Target" : "Underlying"}ForZeros\` with:`,
       JSON.stringify({
-        adapter: adapter.address,
+        adapter: selectedSeries.adapter,
         maturity: selectedSeries.maturity.unix(),
-        amount: bnToEthers(targetAmount, targetDecimals).toString(),
+        amount: bnToEthers(amount, selectedToken.decimals).toString(),
         minAccepted: MIN_ACCEPTED,
       })
     );
 
     track(
       () =>
-        peripheryContract.swapTargetForZeros(
-          adapter.address,
+        swapZeros(
+          selectedSeries.adapter,
           selectedSeries.maturity.unix(),
-          bnToEthers(targetAmount, targetDecimals),
+          bnToEthers(amount, selectedToken.decimals),
           MIN_ACCEPTED
         ),
-      `Swap ${targetAmount} ${target} for zeros.`,
-      `Sense was unable to swap ${targetAmount} ${target} for zeros.`,
+      `Swap ${amount} ${selectedToken.name} for zeros.`,
+      `Sense was unable to swap ${amount} ${selectedToken.name} for zeros.`,
       {
         mined: () => {
           mutate(`${userAccount?.address}/positions/${target}`);
-          mutateTargetBalance();
+          mutateBalances();
         },
         error: (error) => log.error(`Error on buy zero tx: ${JSON.stringify(error)}`),
         finally: toggleIsPurchasePending,
@@ -282,33 +291,32 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     }
     toggleIsPurchasePending();
 
-    const peripheryContract = await getContract("Periphery", true);
-    const adapter = await getContractByAddressAndAbi(selectedSeries.adapter, "BaseAdapter");
-
+    const periphery = await getContract("Periphery", true);
+    const swapClaims = isSwappingTarget ? periphery.swapTargetForClaims : periphery.swapUnderlyingForClaims;
     log.debug(
-      "Calling `Periphery.swapTargetForClaims` with:",
+      `Calling \`Periphery.swap${isSwappingTarget ? "Target" : "Underlying"}ForClaims\` with:`,
       JSON.stringify({
-        adapter: adapter.address,
+        adapter: selectedSeries.adapter,
         maturity: selectedSeries.maturity.unix(),
-        amount: bnToEthers(targetAmount, targetDecimals).toString(),
+        amount: bnToEthers(amount, selectedToken.decimals).toString(),
         minAccepted: MIN_ACCEPTED,
       })
     );
 
     track(
       () =>
-        peripheryContract.swapTargetForClaims(
-          adapter.address,
+        swapClaims(
+          selectedSeries.adapter,
           selectedSeries.maturity.unix(),
-          bnToEthers(targetAmount, targetDecimals),
+          bnToEthers(amount, selectedToken.decimals),
           MIN_ACCEPTED
         ),
-      `Swap ${targetAmount} ${target} for claims.`,
-      `Sense was unable to swap ${targetAmount} ${target} for claims.`,
+      `Swap ${amount} ${selectedToken.name} for claims.`,
+      `Sense was unable to swap ${amount} ${selectedToken.name} for claims.`,
       {
         mined: () => {
           mutate(`${userAccount?.address}/positions/${target}`);
-          mutateTargetBalance();
+          mutateBalances();
         },
         error: (error) => log.error(`Error on buy claim tx: ${JSON.stringify(error)}`),
         finally: toggleIsPurchasePending,
@@ -345,24 +353,26 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   );
 
   const formCopy = getFormCopy(tradeType, target, impliedRateElement, date);
-
   const isWalletConnected = !!userAccount;
-
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
   const enoughBalance =
-    targetBalance && !targetAmount.isZero() && targetBalance.isGreaterThanOrEqualTo(targetAmount);
+    selectedToken.balance && !amount.isZero() && selectedToken.balance.isGreaterThanOrEqualTo(amount);
   const canBuy = isWalletConnected && !showApprovalButton && enoughBalance && !isPurchasePending;
 
-  const approveButtonText = isApprovalPending ? "Pending..." : `Approve Sense to spend your ${target}`;
+  const approveButtonText = isApprovalPending
+    ? "Pending..."
+    : `Approve Sense to spend your ${selectedToken.name}`;
 
   const buyButtonDisabled = !canBuy;
   const buyButtonHandler = wantsClaims ? handleBuyingClaims : handleBuyingZeros;
 
-  const defaultBuyButtonText = `Buy ${wantsClaims ? "Claims" : "Zeros"} with ${target}`;
-  const balanceAwareBuyButtonText = !enoughBalance ? `Not enough ${target} balance` : defaultBuyButtonText;
+  const defaultBuyButtonText = `Buy ${wantsClaims ? "Claims" : "Zeros"} with ${selectedToken.name}`;
+  const balanceAwareBuyButtonText = !enoughBalance
+    ? `Not enough ${selectedToken.name} balance`
+    : defaultBuyButtonText;
 
-  const zeroAmountButtonText = targetAmount.isZero()
-    ? `Select a ${target} amount`
+  const zeroAmountButtonText = amount.isZero()
+    ? `Select a ${selectedToken.name} amount`
     : balanceAwareBuyButtonText;
 
   const buyButtonText = !isWalletConnected
@@ -450,7 +460,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
                     }),
               }}
             >
-              {!series ? <Skeleton width={60} /> : date}
+              {!series ? <Skeleton width={60} /> : <Text sx={{ width: "100%" }}>{date}</Text>}
             </Button>
           );
         })}
@@ -460,12 +470,18 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         sx={{ mt: 3, pr: "9rem", pb: 5 }}
         variant="large"
         placeholder="0.0"
-        labelRight={target || <Skeleton width={30} />}
+        labelRight={
+          selectedSeries ? (
+            <TokenSelector value={selectedToken.value} tokens={tokens} onChange={onTokenChange} />
+          ) : (
+            <Skeleton width={30} />
+          )
+        }
         after={
           isWalletConnected ? (
             <div>
-              Balance: {targetBalance?.toFixed(6) ?? <Skeleton width={65} />}{" "}
-              <Button variant="link" disabled={!targetBalance} onClick={handleMaxClick}>
+              Balance: {selectedToken.balance?.toFixed(6) ?? <Skeleton width={65} />}{" "}
+              <Button variant="link" disabled={!selectedToken.balance} onClick={handleMaxClick}>
                 MAX
               </Button>
             </div>
@@ -473,8 +489,8 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
             "Connect your wallet"
           )
         }
-        value={targetAmountStr}
-        onChange={onTargetAmountChange}
+        value={amountStr}
+        onChange={onAmountChange}
       />
       <Flex
         sx={{
@@ -492,7 +508,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           }}
         >
           {price ? (
-            `1 ${target} = ${price.toFixed()} ${target} ${wantsClaims ? "claims" : "zeros"}`
+            `1 ${selectedToken.name} = ${price.toFixed()} ${target} ${wantsClaims ? "claims" : "zeros"}`
           ) : (
             <Skeleton width={60} />
           )}
@@ -509,8 +525,8 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         }}
         labelRight={
           <>
-            {target ? `${wantsClaims ? "c" : "z"}${target}` : <Skeleton width={30} />}:
-            {formattedMaturity ? formattedMaturity : <Skeleton width={60} />}
+            {wantsClaims ? "c" : "z"}
+            {target}:{formattedMaturity ? formattedMaturity : <Skeleton width={60} />}
           </>
         }
       />

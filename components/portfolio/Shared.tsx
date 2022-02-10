@@ -33,7 +33,7 @@ interface HighlightDataProps {
 export function HighlightData({ title, body, info, ...props }: HighlightDataProps): JSX.Element {
   return (
     <Flex sx={{ flexDirection: "column" }} {...props}>
-      <Text variant="caps" sx={{ color: "gray", fontSize: 1 }}>
+      <Text variant="caps" sx={{ color: "gray", fontSize: 0 }}>
         {title}
       </Text>
       <div sx={{ fontSize: 2, lineHeight: 1.5, fontWeight: "bold", whiteSpace: "nowrap", mt: 1 }}>{body}</div>

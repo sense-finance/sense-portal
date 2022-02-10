@@ -58,7 +58,7 @@ interface CardDataProps {
 function CardData({ title, value, ...props }: CardDataProps): JSX.Element {
   return (
     <Flex sx={{ flexDirection: "column" }} {...props}>
-      <Text variant="caps" sx={{ fontSize: 1, color: "gray" }}>
+      <Text variant="caps" sx={{ fontSize: 0, color: "gray" }}>
         {title}
       </Text>
       <Text sx={{ fontSize: 2, display: "block", mt: 1, fontWeight: "bold" }}>{value}</Text>
@@ -187,6 +187,14 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
           title="Balance"
           value={<FullValueTooltip value={zero.balance}>{zero.balance.toFormat(3)}</FullValueTooltip>}
         />
+        <CardData
+          title={
+            <WithTooltip content="This is the APY implied by the current market price of the Zero.">
+              {targetName} Future Implied APY
+            </WithTooltip>
+          }
+          value={`${zero.impliedApy.toFixed(2)}%`}
+        />
       </Grid>
 
       <Box sx={cardSectionStyle}>
@@ -287,6 +295,14 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
         <CardData
           title={`${targetName} Current APY`}
           value={claim.apy ? `${claim.apy.toFixed(2)}%` : "N/A"}
+        />
+        <CardData
+          title={
+            <WithTooltip content="This is the APY implied by the current market price of the Zero.">
+              {targetName} Future Implied APY
+            </WithTooltip>
+          }
+          value={`${claim.impliedApy.toFixed(2)}%`}
         />
         <CardData
           title={

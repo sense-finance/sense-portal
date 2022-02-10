@@ -48,6 +48,18 @@ function Tab({ active, children, ...props }): JSX.Element {
   );
 }
 
+const externalLinkStyles = {
+  px: 3,
+  py: 2,
+  mt: "0.1rem",
+  color: "primary",
+  borderRadius: "medium",
+  transition: "background-color 0.2s ease",
+  "&:hover": {
+    backgroundColor: "muted",
+  },
+};
+
 export default function PoolDialog({
   pool,
   series,
@@ -78,19 +90,19 @@ export default function PoolDialog({
 
             <ExternalLink
               href={getEtherscanLink(getNetwork(), pool.address, "address")}
-              sx={{ color: "primary", ml: 4 }}
+              sx={{ ...externalLinkStyles, ml: 4 }}
             >
               Pool
             </ExternalLink>
             <ExternalLink
               href={getEtherscanLink(getNetwork(), series.target, "address")}
-              sx={{ color: "primary" }}
+              sx={externalLinkStyles}
             >
               Target Token
             </ExternalLink>
             <ExternalLink
               href={getEtherscanLink(getNetwork(), series.zero, "address")}
-              sx={{ color: "primary" }}
+              sx={externalLinkStyles}
             >
               Zero Token
             </ExternalLink>

@@ -20,7 +20,8 @@ export const mockPools = [
       target: "0x202A2bf5E3afB0D600f2A9AD3a00557334bF0c62",
       issuanceFee: "0.01",
       targetName: "cDAI",
-      underlyingName: "DAI"
+      underlyingName: "DAI",
+      underlying: "0x587f44291d8be9828c239297e2c7ef7d3fed8edd",
     },
     tvl: "1989347.7187564902187762618336566",
   },
@@ -42,7 +43,8 @@ export const mockPools = [
       target: "0x202A2bf5E3afB0D600f2A9AD3a00557334bF0c62",
       issuanceFee: "0.01",
       targetName: "cDAI",
-      underlyingName: "DAI"
+      underlyingName: "DAI",
+      underlying: "0x587f44291d8be9828c239297e2c7ef7d3fed8edd"
     },
     tvl: "1990072.1003373665032297359478443",
   },
@@ -65,7 +67,8 @@ export const mockPools = [
       target: "0xBF4Af7925E0c37AfDEDc9BeeE6b20c548E35f5b7",
       issuanceFee: "0.01",
       targetName: "cETH",
-      underlyingName: "ETH"
+      underlyingName: "ETH",
+      underlying: "0x5032a8191022383a2fd41db3328fa09723baa3a4"
     },
     tvl: "785898660.27846436150512345224075",
   },
@@ -87,7 +90,8 @@ export const mockPools = [
       target: "0xBF4Af7925E0c37AfDEDc9BeeE6b20c548E35f5b7",
       issuanceFee: "0.01",
       targetName: "cETH",
-      underlyingName: "ETH"
+      underlyingName: "ETH",
+      underlying: "0x5032a8191022383a2fd41db3328fa09723baa3a4"
     },
     tvl: "786310169.1610675074230485955265",
   },
@@ -109,7 +113,8 @@ export const mockPools = [
       target: "0x44A61645842B9C89011711aAc56748b5829F887c",
       issuanceFee: "0.01",
       targetName: "cUSDT",
-      underlyingName: "USDT"
+      underlyingName: "USDT",
+      underlying: "0x8142419874ffac6d2d9cc2973092c1fe910646a6"
     },
     tvl: "1972621.07084773558888671716720505",
   },
@@ -131,7 +136,8 @@ export const mockPools = [
       target: "0x44A61645842B9C89011711aAc56748b5829F887c",
       issuanceFee: "0.01",
       targetName: "cUSDT",
-      underlyingName: "USDT"
+      underlyingName: "USDT",
+      underlying: "0x8142419874ffac6d2d9cc2973092c1fe910646a6"
     },
     tvl: "1973480.98145963573876808033252135",
   },
@@ -153,7 +159,8 @@ export const mockPools = [
       target: "0x00f891844978c5dF54791DDF47bd64b5bC277Ad9",
       issuanceFee: "0.01",
       targetName: "cUSDC",
-      underlyingName: "USDC"
+      underlyingName: "USDC",
+      underlying: "0x219c21a474fa85ba4f81e6fb882e5de5fcc5995a"
     },
     tvl: "1999732.5338701529996517015695352",
   },
@@ -177,7 +184,8 @@ export const mockPools = [
       target: "0x00f891844978c5dF54791DDF47bd64b5bC277Ad9",
       issuanceFee: "0.01",
       targetName: "cUSDC",
-      underlyingName: "USDC"
+      underlyingName: "USDC",
+      underlying: "0x219c21a474fa85ba4f81e6fb882e5de5fcc5995a"
     },
     tvl: "2000485.3341728102881324148566896",
   },
@@ -199,7 +207,8 @@ export const mockPools = [
       target: "0xA1071Ac1e5307E706757b54E6Cfa005794AB077A",
       issuanceFee: "0.01",
       targetName: "f6-DAI",
-      underlyingName: "DAI"
+      underlyingName: "DAI",
+      underlying: "0x587f44291d8be9828c239297e2c7ef7d3fed8edd"
     },
     tvl: "1989345.6868706351785586904106275",
   },
@@ -221,7 +230,8 @@ export const mockPools = [
       target: "0xA1071Ac1e5307E706757b54E6Cfa005794AB077A",
       issuanceFee: "0.01",
       targetName: "f6-DAI",
-      underlyingName: "DAI"
+      underlyingName: "DAI",
+      underlying: "0x587f44291d8be9828c239297e2c7ef7d3fed8edd"
     },
     tvl: "1990118.6448210315808837508297781",
   },
@@ -245,7 +255,8 @@ export const mockPools = [
       target: "0x52F5e4a43c6149B7BEc1cAce7fC40498fc2D75Ce",
       issuanceFee: "0.01",
       targetName: "f8-DAI",
-      underlyingName: "DAI"
+      underlyingName: "DAI",
+      underlying: "0x587f44291d8be9828c239297e2c7ef7d3fed8edd"
     },
     tvl: "1989347.0071305531870896232182853",
   },
@@ -269,7 +280,8 @@ export const mockPools = [
       target: "0x52F5e4a43c6149B7BEc1cAce7fC40498fc2D75Ce",
       issuanceFee: "0.01",
       targetName: "f8-DAI",
-      underlyingName: "DAI"
+      underlyingName: "DAI",
+      underlying: "0x587f44291d8be9828c239297e2c7ef7d3fed8edd"
     },
     tvl: "1990406.2571076118626790242813048",
   },

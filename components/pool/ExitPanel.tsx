@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useState, useReducer } from "react";
-import { Link, Flex, Heading, Grid, Label, Switch } from "theme-ui";
+import { Link, Flex, Heading, Text, Grid, Label, Switch } from "theme-ui";
 import NextLink from "next/link";
 import { TabPanel } from "@reach/tabs";
 import useSWR, { useSWRConfig } from "swr";
@@ -21,11 +21,10 @@ import useAccountsStore from "@/stores/accounts";
 import { Pool, SeriesInitialized } from "@/types/models";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
-import { bnToEthers } from "@/lib/bignumber";
+import { ethersToBn, bnToEthers } from "@/lib/bignumber";
 import { bigNumberKFormat } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
 import globalLog from "@/lib/logger";
-import { chainApi } from "@/lib/api";
 
 const log = globalLog.getLogger("ExitPanel.tsx");
 
@@ -62,7 +61,11 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
   );
 
   const { allowance, mutate: mutateAllowance } = useAllowance(pool.address, userAccount);
-  const { balance: targetBalance, mutate: mutateTargetBalance } = useBalance(series.target, userAccount);
+  const {
+    balance: targetBalance,
+    decimals: targetDecimals,
+    mutate: mutateTargetBalance,
+  } = useBalance(series.target, userAccount);
   const {
     balance: underlyingBalance,
     decimals: underlyingDecimals,
@@ -79,16 +82,49 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
     lpShareAmount.isZero() || lpShareBalance?.isZero() || allowance?.isZero()
       ? null
       : `${pool.address}/remove-liquidity/${lpShareAmountStr}/${liquidityToTarget}`,
-    () =>
-      chainApi.previewRemoveLiquidity({
-        series,
-        lpShare: {
-          amount: lpShareAmount,
-          decimals: lpShareDecimals,
-        },
-        underlyingDecimals,
-        liquidityToTarget,
-      })
+    async () => {
+      const peripheryContract = await getContract("Periphery", true);
+      const removeLiquidity = liquidityToTarget
+        ? peripheryContract.callStatic.removeLiquidityToTarget
+        : peripheryContract.callStatic.removeLiquidityToUnderlying;
+
+      log.debug(
+        "Calling `Periphery.removeLiquidity*` with:",
+        JSON.stringify({
+          adapter: series.adapter,
+          maturity: series.maturity.unix(),
+          amount: bnToEthers(lpShareAmount, lpShareDecimals).toString(),
+          minAmountsOut: [0, 0],
+          minAccepted: 0,
+        })
+      );
+      // TODO: handle `removeLiquidity` when it return a `zBal` (Zero balance) as well,
+      // which occurs when the Series is past maturity and the Periphery is unable to redeem the Zeros it removes from the pool.
+      // This is an edge case and will only happen when zero redemption is "restricted".
+      const { uBal, tBal } = await removeLiquidity(
+        series.adapter,
+        series.maturity.unix(),
+        bnToEthers(lpShareAmount, lpShareDecimals).toString(),
+        // Since we are using this to know the amount we're getting, these can be dummy values.
+        // More info here:
+        // https://github.com/balancer-labs/docs-developers/blob/main/resources/joins-and-exits/pool-exits.md#minamountsout
+        [0, 0],
+        0
+      );
+
+      const res = {
+        targetAmount: ethersToBn(liquidityToTarget ? tBal : 0, series.decimals),
+        underlyingAmount: ethersToBn(liquidityToTarget ? 0 : uBal, underlyingDecimals?.toNumber()),
+      };
+      log.debug(
+        "`Periphery.removeLiquidity*` returned:",
+        JSON.stringify({
+          underlyingAmount: res.underlyingAmount.toString(),
+          targetAmount: res.targetAmount.toString(),
+        })
+      );
+      return res;
+    }
   );
   const { targetAmount, underlyingAmount } = liquidityCallData || {};
 
@@ -148,9 +184,11 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
         mined: () => {
           mutate("positions");
           mutate(`${userAccount?.address}/positions/${series.targetName}`);
-          mutateTargetBalance();
-          mutateUnderlyingBalance();
-          mutateLPShareBalance();
+          mutateTargetBalance(newTargetBalance && targetDecimals && [newTargetBalance, targetDecimals]);
+          mutateUnderlyingBalance(
+            newUnderlyingBalance && underlyingDecimals && [newUnderlyingBalance, underlyingDecimals]
+          );
+          mutateLPShareBalance(newLPShareBalance && lpShareDecimals && [newLPShareBalance, lpShareDecimals]);
           mutateLiquidityData();
         },
         error: (error) => log.error(`Error on remove liquidity tx: ${JSON.stringify(error)}`),
@@ -282,56 +320,64 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
           </Flex>
         </Flex>
 
-        <div>
-          <Input
-            sx={{ pr: "9rem", pb: 5 }}
-            variant="large"
-            placeholder="0.0"
-            labelRight="LP Shares"
-            disabled={isPending && showApprovalButton}
-            after={
-              isWalletConnected ? (
-                <div>
-                  Balance: {lpShareBalance?.toFixed(6) ?? <Skeleton width={65} />}{" "}
-                  <Button variant="link" disabled={!lpShareBalance} onClick={handleMaxClick}>
-                    MAX
-                  </Button>
-                </div>
-              ) : (
-                "Connect your wallet."
-              )
-            }
-            value={lpShareAmountStr}
-            onChange={handleLPShareAmountShare}
-          />
-
-          <Flex sx={{ pt: 4, gap: 2, flexWrap: "wrap" }}>
-            <UserStat
-              title="LP Share Balance"
-              oldValue={lpShareBalance?.toFixed(6) ?? <Skeleton />}
-              newValue={newLPShareBalance?.toFixed(6) ?? <Skeleton />}
-            />
-            <UserStat
-              title="Relative Share"
-              oldValue={`${oldRelativeShare.toFixed(6)}%`}
-              newValue={`${newRelativeShare.toFixed(6)}%`}
-            />
-
-            <UserStat
-              title={`${liquidityToTarget ? series.targetName : series.underlyingName} Balance`}
-              oldValue={
-                liquidityToTarget
-                  ? targetBalance?.toFixed(6) ?? <Skeleton />
-                  : underlyingBalance?.toFixed(6) ?? <Skeleton />
+        <Flex sx={{ flexDirection: "column" }}>
+          <div>
+            <Input
+              sx={{ pr: "9rem", pb: 5 }}
+              variant="large"
+              placeholder="0.0"
+              labelRight="LP Shares"
+              disabled={isPending && showApprovalButton}
+              after={
+                isWalletConnected ? (
+                  <div>
+                    Balance: {lpShareBalance?.toFixed(6) ?? <Skeleton width={65} />}{" "}
+                    <Button variant="link" disabled={!lpShareBalance} onClick={handleMaxClick}>
+                      MAX
+                    </Button>
+                  </div>
+                ) : (
+                  "Connect your wallet."
+                )
               }
-              newValue={
-                liquidityToTarget
-                  ? newTargetBalance?.toFixed(6) ?? <Skeleton />
-                  : newUnderlyingBalance?.toFixed(6) ?? <Skeleton />
-              }
+              value={lpShareAmountStr}
+              onChange={handleLPShareAmountShare}
             />
-          </Flex>
-        </div>
+          </div>
+
+          {isWalletConnected ? (
+            <Flex sx={{ pt: 4, gap: 2, flexWrap: "wrap" }}>
+              <UserStat
+                title="LP Share Balance"
+                oldValue={lpShareBalance?.toFixed(6) ?? <Skeleton />}
+                newValue={newLPShareBalance?.toFixed(6) ?? <Skeleton />}
+              />
+              <UserStat
+                title="Relative Share"
+                oldValue={`${oldRelativeShare.toFixed(6)}%`}
+                newValue={`${newRelativeShare.toFixed(6)}%`}
+              />
+
+              <UserStat
+                title={`${liquidityToTarget ? series.targetName : series.underlyingName} Balance`}
+                oldValue={
+                  liquidityToTarget
+                    ? targetBalance?.toFixed(6) ?? <Skeleton />
+                    : underlyingBalance?.toFixed(6) ?? <Skeleton />
+                }
+                newValue={
+                  liquidityToTarget
+                    ? newTargetBalance?.toFixed(6) ?? <Skeleton />
+                    : newUnderlyingBalance?.toFixed(6) ?? <Skeleton />
+                }
+              />
+            </Flex>
+          ) : (
+            <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100%" }}>
+              <Text sx={{ fontSize: 2, color: "gray" }}>Connect your wallet</Text>
+            </Flex>
+          )}
+        </Flex>
       </Grid>
 
       <Heading

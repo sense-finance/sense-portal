@@ -68,13 +68,21 @@ const columns = [
     ),
     id: "space",
     accessor: "series.targetName",
-    Cell: ({ value }) => (value ? <SpaceName target={value} /> : <Skeleton />),
+    Cell: ({ value }) =>
+      value ? (
+        <SpaceName target={value} />
+      ) : (
+        <Flex sx={{ alignItems: "center" }}>
+          <Skeleton width={33} height={33} circle />
+          <Skeleton width={90} sx={{ ml: 3 }} />
+        </Flex>
+      ),
   },
   {
     Header: "TVL",
     accessor: "tvl",
     Cell: ({ value }) =>
-      value ? <Text sx={{ fontWeight: "normal" }}>${bigNumberKFormat(value)}</Text> : <Skeleton />,
+      value ? <Text sx={{ fontWeight: "normal" }}>${bigNumberKFormat(value)}</Text> : <Skeleton width={80} />,
     sortType: sortTvl,
   },
   {
@@ -85,14 +93,25 @@ const columns = [
     ),
     accessor: "series.maturity",
     Cell: ({ value }) =>
-      value ? <Text sx={{ fontWeight: "normal" }}>{value.format("MMM Do, YYYY")}</Text> : <Skeleton />,
+      value ? (
+        <Text sx={{ fontWeight: "normal" }}>{value.format("MMM Do, YYYY")}</Text>
+      ) : (
+        <Skeleton width={110} />
+      ),
     sortType: sortMaturity,
   },
   {
     Header: () => <div sx={{ textAlign: "center", cursor: "default" }}>Actions</div>,
     id: "actions",
     disableSortBy: true,
-    Cell: ({ row }) => (row.original.poolId !== undefined ? <ActionsCell row={row} /> : <Skeleton />),
+    Cell: ({ row }) =>
+      row.original.poolId !== undefined ? (
+        <ActionsCell row={row} />
+      ) : (
+        <div sx={{ width: "14rem", m: "0 auto" }}>
+          <Skeleton width={160} height={34} />
+        </div>
+      ),
   },
 ];
 

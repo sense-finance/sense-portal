@@ -50,7 +50,7 @@ type Row = {
 function getRow(
   entry: [string, any],
   supportedTargets?: Set<string>,
-  balances?: { [token: string]: BigNumber }
+  balances?: { [token: string]: { balance: BigNumber; decimals: number } }
 ): Row {
   const [symbol, data] = entry;
   const daily = data.daily || [];
@@ -64,7 +64,7 @@ function getRow(
     2
   );
 
-  const balance = !balances ? undefined : balances[symbol] ? balances[symbol].toFixed(2) : "0.00";
+  const balance = balances?.[symbol]?.balance.toFixed(2) ?? "0.00";
 
   return {
     symbol,
@@ -210,7 +210,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
       (protocol === "default" || data.protocol === protocol) &&
       (underlying === "default" || data.underlying === underlying) &&
       (!senseOnly || supportedTargets?.has(data.symbol)) &&
-      (!inWalletOnly || (balances && !balances[data.symbol].eq(0)));
+      (!inWalletOnly || !balances?.[data.symbol]?.balance.eq(0));
 
     return Object.entries(overview)
       .map((entry) => getRow(entry, supportedTargets, balances))
@@ -267,12 +267,8 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
       ? unfiltered
       : unfiltered.filter((column) => column.Header !== "30d APY");
 
-    const columns = account
-      ? bigScreenColumns
-      : bigScreenColumns.filter((column) => column.Header !== "Balance");
-
-    return columns;
-  }, [rows, account, bpi, supportedTargets]);
+    return account ? bigScreenColumns : bigScreenColumns.filter((column) => column.Header !== "Balance");
+  }, [rows, account?.address, bpi, JSON.stringify(supportedTargets)]);
 
   const table = useTable(
     {
@@ -428,7 +424,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                               <Text sx={{ fontSize: 2, fontWeight: "body" }}>{underlying}</Text>
                               <Text>
                                 {underlyingBalances !== undefined ? (
-                                  underlyingBalances[underlying]?.toFormat(3) ?? "0.00"
+                                  underlyingBalances[underlying]?.balance.toFormat(3) ?? "0.00"
                                 ) : (
                                   <Skeleton />
                                 )}

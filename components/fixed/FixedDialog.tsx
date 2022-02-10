@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useReducer, ReactNode } from "react";
+import { useReducer, ReactNode, useState } from "react";
 import { useSWRConfig } from "swr";
 import { Box, Flex, Text, Heading, Close } from "theme-ui";
 import BigNumber from "bignumber.js";
@@ -7,20 +7,19 @@ import { DialogOverlay, DialogContent } from "@reach/dialog";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import Skeleton from "react-loading-skeleton";
 
-import { getTickerMetadata } from "@/lib/utils";
 import { FixedRate } from "@/types/models";
 import Button from "@/components/Button";
 import Input from "@/components/Input";
 import Icon from "@/components/Icon";
-import TokenIcon from "@/components/TokenIcon";
+import TokenSelector from "@/components/TokenSelector";
 import WithTooltip from "@/components/WithTooltip";
 import useAccountsStore from "@/stores/accounts";
 import useTransactionsStore from "@/stores/transactions";
 import {
+  useWalletBalances,
   useZeroPrice,
   SwapDirection,
   useBigNumberInput,
-  useBalance,
   useAllowance,
   useZeroCostBasis,
   useScale,
@@ -32,6 +31,7 @@ import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 
 import globalLog from "@/lib/logger";
 import { FullValueTooltip } from "../portfolio/Shared";
+import { bigNumberKFormat } from "../../lib/utils";
 const log = globalLog.getLogger("FixedDialog.tsx");
 
 interface FixedDialogProps {
@@ -50,22 +50,44 @@ const MIN_ACCEPTED = 0;
 
 interface ZeroStatProps {
   title: string | ReactNode;
-  oldValue: string | ReactNode;
-  newValue: string | ReactNode;
+  unit?: string | ReactNode;
+  oldValue?: BigNumber;
+  newValue?: BigNumber;
 }
 
-function ZeroStat({ title, oldValue, newValue }: ZeroStatProps): JSX.Element {
+function ZeroStat({ title, unit, oldValue, newValue }: ZeroStatProps): JSX.Element {
   return (
     <Flex sx={{ mt: 3, justifyContent: "space-between", alignItems: "center" }}>
-      <Text variant="caps" sx={{ color: "lighterGray" }}>
-        {title}
-      </Text>
+      <Flex sx={{ alignItems: "center" }}>
+        <Text variant="caps" sx={{ color: "lighterGray" }}>
+          {title}
+        </Text>
+      </Flex>
       <Flex sx={{ alignItems: "center", justifyContent: "flex-end", fontSize: 1 }}>
-        <Text sx={{ lineHeight: "1" }}>{oldValue}</Text>
-
+        {oldValue ? (
+          <FullValueTooltip value={oldValue}>
+            <Text sx={{ lineHeight: "1" }}>{bigNumberKFormat(oldValue)}</Text>
+          </FullValueTooltip>
+        ) : (
+          <Skeleton width={40} />
+        )}
         <Icon name="arrowRight" sx={{ mx: 2 }} />
-
-        <Text sx={{ lineHeight: "1" }}>{newValue}</Text>
+        {newValue && oldValue ? (
+          <FullValueTooltip value={newValue}>
+            <Text
+              sx={{
+                display: "inline-block",
+                lineHeight: "1",
+                color: newValue.gt(oldValue) ? "green" : undefined,
+              }}
+            >
+              {bigNumberKFormat(newValue)}
+            </Text>
+          </FullValueTooltip>
+        ) : (
+          <Skeleton width={40} />
+        )}
+        <Text sx={{ pl: 1 }}>{unit}</Text>
       </Flex>
     </Flex>
   );
@@ -73,45 +95,82 @@ function ZeroStat({ title, oldValue, newValue }: ZeroStatProps): JSX.Element {
 
 export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProps): JSX.Element {
   const bpi = useBreakpointIndex();
-  const targetName = rate.targetName;
   const userAccount = useAccountsStore((state) => state.currentAccount);
 
-  const { balance, decimals, mutate: mutateTargetBalance } = useBalance(rate.series.target, userAccount);
-  const { balance: zeroBalance, mutate: mutateZeroBalance } = useBalance(rate.series.zero, userAccount);
-  const { allowance, mutate: mutateAllowance } = useAllowance(rate.series.target, userAccount);
-  const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
-  const { price } = useZeroPrice({ series: rate.series, direction: SwapDirection.FromTarget });
-  const [amount, amountStr, onAmountChange, setAmount] = useBigNumberInput(new BigNumber(0));
-  const newZeroBalance = zeroBalance && price && zeroBalance.plus(price.times(amount));
+  const targetName = rate.series.targetName;
+  const underlyingName = rate.series.underlyingName;
+  const { price: zeroPerTarget } = useZeroPrice({ series: rate.series, direction: SwapDirection.FromTarget });
+  const {
+    balance: zeroBalance,
+    costBasis,
+    mutate: mutateCostBasis,
+  } = useZeroCostBasis(rate.series, userAccount);
 
-  const underlying = rate.series.underlyingName;
-  const { costBasis } = useZeroCostBasis(userAccount, rate.series);
   const { scale } = useScale(rate.series);
-  const underlyingAmount = scale && amount?.times(scale);
-  const formattedZeroAmount = price && !amount.isZero() ? price.times(amount).toFormat() : "0.0";
+  const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
+  const [amount, amountStr, onAmountChange, setAmount] = useBigNumberInput(new BigNumber(0));
+
+  const { balances, mutate: mutateBalances } = useWalletBalances(
+    [targetName, underlyingName],
+    userAccount?.address
+  );
+  const tokens = [
+    {
+      name: targetName,
+      value: targetName,
+      address: rate.series.target,
+      balance: balances?.[targetName].balance,
+      decimals: balances?.[targetName].decimals,
+    },
+    {
+      name: underlyingName,
+      value: underlyingName,
+      address: rate.series.underlying,
+      balance: balances?.[underlyingName].balance,
+      decimals: balances?.[underlyingName].decimals,
+    },
+  ];
+  function onTokenChange(val: string) {
+    const idx = tokens.findIndex((t) => t.name === val);
+    if (idx >= 0) setSelectedTokenIdx(idx);
+  }
+  const [selectedTokenIdx, setSelectedTokenIdx] = useState(0);
+  const selectedToken = tokens[selectedTokenIdx];
+  const { allowance, mutate: mutateAllowance } = useAllowance(selectedToken.address, userAccount);
+
+  const swapUnderlying = selectedToken.name === underlyingName;
+
+  const zeroPerToken = scale && zeroPerTarget && (swapUnderlying ? zeroPerTarget.div(scale) : zeroPerTarget);
+  const zerosToPurchase = zeroPerToken && amount.times(zeroPerToken);
+  const newZeroBalance = zeroBalance && zerosToPurchase && zeroBalance.plus(zerosToPurchase);
+  const spentAmount = scale && (swapUnderlying ? amount : amount.times(scale));
+  const newCostBasis = costBasis?.plus(spentAmount ?? new BigNumber(0));
+  const formattedZeroAmount =
+    zerosToPurchase && !zerosToPurchase.isZero() ? zerosToPurchase.toFormat() : "0.0";
+
   const oldROI =
     zeroBalance && costBasis && !costBasis.isZero()
       ? zeroBalance.div(costBasis).minus(1).times(100)
       : new BigNumber(0);
   const newROI =
-    newZeroBalance && costBasis && !costBasis.plus(underlyingAmount ?? new BigNumber(0)).isZero()
-      ? newZeroBalance
-          .div(costBasis.plus(underlyingAmount ?? new BigNumber(0)))
-          .minus(1)
-          .times(100)
+    newZeroBalance && costBasis && newCostBasis && !newCostBasis.isZero()
+      ? newZeroBalance.div(newCostBasis).minus(1).times(100)
       : new BigNumber(0);
 
+  const oldYield = costBasis && zeroBalance?.minus(costBasis);
+  const newYield = costBasis && newCostBasis && newZeroBalance?.minus(newCostBasis);
+
   const handleMaxClick = () => {
-    setAmount(balance);
+    setAmount(selectedToken.balance);
   };
 
   const track = useTransactionsStore((state) => state.track);
   const handleApprove = async () => {
     toggleIsPending();
     track(
-      () => approveAllowance(rate.series.target),
-      `Authorize Sense to spend your ${targetName}.`,
-      `Unable to authorize Sense to spend your ${targetName}.`,
+      () => approveAllowance(selectedToken.address),
+      `Authorize Sense to spend your ${selectedToken.name}.`,
+      `Unable to authorize Sense to spend your ${selectedToken.name}.`,
       {
         mined: () => mutateAllowance(),
         error: (error) => log.error(`Error on approve tx: ${JSON.stringify(error)}`),
@@ -124,33 +183,34 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
   const handleBuy = async () => {
     toggleIsPending();
 
-    const peripheryContract = await getContract("Periphery", true);
+    const periphery = await getContract("Periphery", true);
     const adapter = await getContractByAddressAndAbi(rate.series.adapter, "BaseAdapter");
+    const swapForZeros = swapUnderlying ? periphery.swapUnderlyingForZeros : periphery.swapTargetForZeros;
 
     log.debug(
-      "Calling `Periphery.swapTargetForZeros` with:",
+      `Calling \`Periphery.${swapUnderlying ? "swapUnderlyingForZeros" : "swapTargetForZeros"}\` with:`,
       JSON.stringify({
         adapter: adapter.address,
         maturity: rate.series.maturity.unix(),
-        amount: bnToEthers(amount, decimals).toString(),
+        amount: bnToEthers(amount, selectedToken.decimals).toString(),
         minAccepted: MIN_ACCEPTED,
       })
     );
 
     track(
       () =>
-        peripheryContract.swapTargetForZeros(
+        swapForZeros(
           adapter.address,
           rate.series.maturity.unix(),
-          bnToEthers(amount, decimals),
+          bnToEthers(amount, selectedToken.decimals),
           MIN_ACCEPTED
         ),
-      `Swap ${amount.toFormat(3)} ${targetName} for zeros.`,
-      `Sense was unable to swap ${amount.toFormat(3)} ${targetName} for zeros.`,
+      `Swap ${amount.toFormat(3)} ${selectedToken.name} for zeros.`,
+      `Sense was unable to swap ${amount.toFormat(3)} ${selectedToken.name} for zeros.`,
       {
         mined: () => {
-          mutateTargetBalance();
-          mutateZeroBalance();
+          mutateBalances();
+          mutateCostBasis();
           mutate("positions");
           mutate(`${userAccount?.address}/positions/${targetName}`);
         },
@@ -161,7 +221,13 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
   };
 
   const isWalletConnected = !!userAccount;
-  const canBuy = !isPending && allowance && allowance.gt(0) && amount.gt(0) && balance && amount.lte(balance);
+  const canBuy =
+    !isPending &&
+    allowance &&
+    allowance.gt(0) &&
+    amount.gt(0) &&
+    selectedToken.balance &&
+    amount.lte(selectedToken.balance);
 
   return (
     <DialogOverlay isOpen={isOpen} onDismiss={onDismiss} sx={{ zIndex: 2 }}>
@@ -225,23 +291,20 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
               variant="large"
               placeholder="0.0"
               labelRight={
-                <>
-                  <TokenIcon
-                    token={underlying}
-                    protocol={getTickerMetadata(targetName)?.icon}
-                    scale={3}
-                    sx={{ mr: 2 }}
-                  />
-                  <Text sx={{ fontSize: 1, color: "lighterGray" }}>{targetName}</Text>
-                </>
+                <TokenSelector
+                  value={selectedToken.value}
+                  tokens={tokens}
+                  onChange={onTokenChange}
+                  sx={{ zIndex: 3 }}
+                />
               }
               value={amountStr}
               onChange={onAmountChange}
               after={
                 isWalletConnected ? (
                   <div>
-                    Balance: {balance?.toFormat() ?? <Skeleton width={65} />}{" "}
-                    <Button variant="link" disabled={!balance} onClick={handleMaxClick}>
+                    Balance: {selectedToken.balance?.toFormat() ?? <Skeleton width={65} />}{" "}
+                    <Button variant="link" disabled={!selectedToken.balance} onClick={handleMaxClick}>
                       MAX
                     </Button>
                   </div>
@@ -266,7 +329,11 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
                 fontSize: 1,
               }}
             >
-              {price ? `1 ${targetName} = ${price.toFormat()} ${targetName} zeros` : <Skeleton width={60} />}
+              {zeroPerToken ? (
+                `1 ${selectedToken.name} = ${zeroPerToken.toFormat()} ${targetName} zeros`
+              ) : (
+                <Skeleton width={60} />
+              )}
             </span>
           </Flex>
 
@@ -298,18 +365,12 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
             <div>
               <ZeroStat
                 title="Zero Balance"
-                oldValue={zeroBalance ? `${zeroBalance.toFormat(5)}` : <Skeleton width={40} />}
-                newValue={
-                  newZeroBalance ? (
-                    <Text sx={{ color: newZeroBalance.gt(zeroBalance) ? "green" : undefined }}>
-                      {`${newZeroBalance.toFormat(5)} z${targetName}`}
-                    </Text>
-                  ) : (
-                    <Skeleton width={40} />
-                  )
-                }
+                unit={`z${targetName}`}
+                oldValue={zeroBalance}
+                newValue={newZeroBalance}
               />
               <ZeroStat
+                unit="%"
                 title={
                   <WithTooltip
                     content={`The average return on investment (ROI) from holding all your Zeros until maturity. The ROI is denominated in % and is in terms of the Zero's underyling. E.g. for cDAI Zeros, the underlying is DAI.`}
@@ -317,22 +378,11 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
                     Avg ROI
                   </WithTooltip>
                 }
-                oldValue={
-                  zeroBalance && costBasis ? (
-                    <FullValueTooltip value={oldROI}>{oldROI.toFormat(5)}%</FullValueTooltip>
-                  ) : (
-                    <Skeleton width={40} />
-                  )
-                }
-                newValue={
-                  newZeroBalance && costBasis ? (
-                    <FullValueTooltip value={newROI}>{newROI.toFormat(5)}%</FullValueTooltip>
-                  ) : (
-                    <Skeleton width={40} />
-                  )
-                }
+                oldValue={oldROI}
+                newValue={newROI}
               />
               <ZeroStat
+                unit={underlyingName}
                 title={
                   <WithTooltip
                     content={`The amount of yield to earn if your Zeros are held until maturity. (${rate.series.maturity.format(
@@ -342,24 +392,11 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
                     Yield
                   </WithTooltip>
                 }
-                oldValue={
-                  costBasis && zeroBalance ? (
-                    `${zeroBalance.minus(costBasis).toFormat(5)}`
-                  ) : (
-                    <Skeleton width={30} />
-                  )
-                }
-                newValue={
-                  costBasis && newZeroBalance ? (
-                    `${newZeroBalance
-                      .minus(costBasis.plus(underlyingAmount ?? new BigNumber(0)))
-                      .toFormat(5)} ${underlying}`
-                  ) : (
-                    <Skeleton width={30} />
-                  )
-                }
+                oldValue={oldYield}
+                newValue={newYield}
               />
               <ZeroStat
+                unit={underlyingName}
                 title={
                   <WithTooltip
                     content={`The amount of value returned from redeeming ${targetName} Zeros on or after its maturity. (${rate.series.maturity.format(
@@ -369,16 +406,8 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
                     Position At Maturity
                   </WithTooltip>
                 }
-                oldValue={zeroBalance ? `${zeroBalance.toFormat(5)}` : <Skeleton width={40} />}
-                newValue={
-                  newZeroBalance ? (
-                    <Text sx={{ color: newZeroBalance.gt(zeroBalance) ? "green" : undefined }}>
-                      {`${newZeroBalance.toFormat(5)} ${underlying}`}
-                    </Text>
-                  ) : (
-                    <Skeleton width={40} />
-                  )
-                }
+                oldValue={zeroBalance}
+                newValue={newZeroBalance}
               />
             </div>
           </div>
@@ -401,7 +430,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
                 mt: 2,
               }}
             >
-              Approve spending your {targetName}
+              Approve spending your {selectedToken.name}
             </Button>
           ) : null}
         </Flex>
