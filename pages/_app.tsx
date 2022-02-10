@@ -16,6 +16,8 @@ import "@reach/tabs/styles.css";
 import "@/public/fonts/fonts.css";
 import theme from "@/lib/theme";
 import NotificationsManager from "@/components/NotificationsManager";
+import { SkeletonTheme } from "react-loading-skeleton";
+import { palette } from "../lib/theme/palette";
 
 if (typeof window !== "undefined") {
   FullStory.init({ orgId: "154XK9" });
@@ -46,43 +48,45 @@ export default function App({ Component, pageProps }: AppProps): JSX.Element {
       </Head>
       {/* @ts-ignore */}
       <ThemeProvider theme={theme}>
-        <Global
-          styles={{
-            "*": {
-              WebkitFontSmoothing: "antialiased",
-              MozOsxFontSmoothing: "grayscale",
-              textRendering: "optimizeLegibility",
-              boxSizing: "border-box",
-            },
-            html: {
-              /* 10px */
-              fontSize: "62.5%",
-              scrollBehavior: "smooth",
-            },
-            body: {
-              /* 16px */
-              fontSize: "1.6rem",
-              margin: 0,
-            },
-            img: {
-              maxWidth: "100%",
-            },
-          }}
-        />
-        <Web3ReactProvider getLibrary={(provider) => new Web3Provider(provider)}>
-          <SWRConfig value={{ fetcher: (url) => fetch(url).then((r) => r.json()) }}>
-            <NotificationsManager />
-            <Flex
-              sx={{
-                flexDirection: "column",
-                variant: "layout.root",
-                // px: [3, 4],
-              }}
-            >
-              <Component {...pageProps} />
-            </Flex>
-          </SWRConfig>
-        </Web3ReactProvider>
+        <SkeletonTheme color={theme.colors.muted} highlightColor={theme.colors.lighterGray}>
+          <Global
+            styles={{
+              "*": {
+                WebkitFontSmoothing: "antialiased",
+                MozOsxFontSmoothing: "grayscale",
+                textRendering: "optimizeLegibility",
+                boxSizing: "border-box",
+              },
+              html: {
+                /* 10px */
+                fontSize: "62.5%",
+                scrollBehavior: "smooth",
+              },
+              body: {
+                /* 16px */
+                fontSize: "1.6rem",
+                margin: 0,
+              },
+              img: {
+                maxWidth: "100%",
+              },
+            }}
+          />
+          <Web3ReactProvider getLibrary={(provider) => new Web3Provider(provider)}>
+            <SWRConfig value={{ fetcher: (url) => fetch(url).then((r) => r.json()) }}>
+              <NotificationsManager />
+              <Flex
+                sx={{
+                  flexDirection: "column",
+                  variant: "layout.root",
+                  // px: [3, 4],
+                }}
+              >
+                <Component {...pageProps} />
+              </Flex>
+            </SWRConfig>
+          </Web3ReactProvider>
+        </SkeletonTheme>
       </ThemeProvider>
     </div>
   );
