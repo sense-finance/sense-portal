@@ -1,7 +1,9 @@
 import userEvent from "@testing-library/user-event";
 
-import { render, screen, within, waitFor } from "@/test/test-utils";
 import Rates from "@/pages/[network]/rates";
+import useUIStore from "@/stores/ui";
+
+import { render, screen, within, waitFor } from "@/test/test-utils";
 import { mockOverview } from "@/test/__fixtures__/rates";
 import { mockSeries } from "@/test/__fixtures__/series";
 import { mockBalances } from "@/test/__fixtures__/balances";
@@ -42,7 +44,13 @@ jest.mock("@/lib/hooks", () => {
   };
 });
 
+const initialUIStoreState = useUIStore.getState();
+
 describe("Rates Page", () => {
+  beforeEach(() => {
+    useUIStore.setState(initialUIStoreState, true);
+  });
+
   it("should render", async () => {
     render(<Rates overview={{}} />);
 
