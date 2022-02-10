@@ -1,7 +1,9 @@
 import userEvent from "@testing-library/user-event";
 
-import { render, screen, within, waitFor } from "@/test/test-utils";
 import Rates from "@/pages/[network]/rates";
+import useUIStore from "@/stores/ui";
+
+import { render, screen, within, waitFor } from "@/test/test-utils";
 import { mockOverview } from "@/test/__fixtures__/rates";
 import { mockSeries } from "@/test/__fixtures__/series";
 import { mockBalances } from "@/test/__fixtures__/balances";
@@ -42,11 +44,17 @@ jest.mock("@/lib/hooks", () => {
   };
 });
 
+const initialUIStoreState = useUIStore.getState();
+
 describe("Rates Page", () => {
+  beforeEach(() => {
+    useUIStore.setState(initialUIStoreState, true);
+  });
+
   it("should render", async () => {
     render(<Rates overview={{}} />);
 
-    const heading = await screen.findByRole("heading", { name: /explore defi yields/i });
+    const heading = await screen.findByRole("heading", { name: /explore/i });
     expect(heading).toBeInTheDocument();
   });
 
@@ -79,7 +87,7 @@ describe("Rates Page", () => {
     });
   });
 
-  fit("should render a dropdown when clicking the extra yield button", async () => {
+  it("should render a dropdown when clicking the extra yield button", async () => {
     render(<Rates overview={mockOverview} />);
 
     const toggle = await screen.findByLabelText(/sense-supported/i);
@@ -93,10 +101,10 @@ describe("Rates Page", () => {
 
     const [, ...rows] = await screen.findAllByRole("row");
 
-    const extraYieldButton = within(rows[0]).getByRole("button")
+    const extraYieldButton = within(rows[0]).getByRole("button");
     userEvent.click(extraYieldButton);
 
-    const dropdowns = await screen.findAllByRole("menu")
+    const dropdowns = await screen.findAllByRole("menu");
     expect(dropdowns[0]).toBeInTheDocument();
 
     const listItemsAfterClick = screen.queryAllByRole("menuitem");
