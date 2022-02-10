@@ -104,7 +104,7 @@ export const dark = {
   secondary: "",
   accent: palette.purple5,
   background: palette.coolGray7,
-  muted: palette.gray6,
+  muted: palette.coolGray6,
   text: palette.navy1,
 
   red: palette.orange6,
