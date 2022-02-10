@@ -7,6 +7,7 @@ import { Web3ReactProvider } from "@web3-react/core";
 import { Global } from "@emotion/react";
 import Head from "next/head";
 import { SWRConfig } from "swr";
+import { SkeletonTheme } from "react-loading-skeleton";
 
 import "@reach/combobox/styles.css";
 import "@reach/listbox/styles.css";
@@ -16,8 +17,6 @@ import "@reach/tabs/styles.css";
 import "@/public/fonts/fonts.css";
 import theme from "@/lib/theme";
 import NotificationsManager from "@/components/NotificationsManager";
-import { SkeletonTheme } from "react-loading-skeleton";
-import { palette } from "../lib/theme/palette";
 
 if (typeof window !== "undefined") {
   FullStory.init({ orgId: "154XK9" });
