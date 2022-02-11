@@ -72,7 +72,15 @@ export function SpaceName({ target }: { target: string }): JSX.Element {
         z{target} -{" "}
         <Link href={`/${getNetwork()}/rates/${target}`} passHref>
           <ThemeUILink
-            sx={{ variant: "links.nostyle", color: "primary", display: "inline-block", cursor: "pointer" }}
+            variant="links.nostyle"
+            sx={{
+              color: "primary",
+              display: "inline-block",
+              cursor: "pointer",
+              "&:hover": {
+                color: "darkerPrimary",
+              },
+            }}
           >
             {target}
           </ThemeUILink>

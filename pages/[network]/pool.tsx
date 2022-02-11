@@ -197,7 +197,7 @@ export default function Pool(): JSX.Element {
                 pt: 3,
                 fontSize: 2,
                 fontFamily: "heading",
-                color: "headerGray",
+                color: "lighterGray",
                 fontWeight: "body",
               }}
             >
@@ -222,7 +222,7 @@ export default function Pool(): JSX.Element {
                     >
                       <Text
                         sx={{
-                          color: "#838991",
+                          color: "gray",
                           letterSpacing: "0.075rem",
                           textTransform: "uppercase",
                           fontWeight: "body",
@@ -334,7 +334,9 @@ export default function Pool(): JSX.Element {
                         </Stack>
                       }
                     >
-                      <Icon name="info" sx={{ mb: "0.2rem", color: "text", opacity: 0.75 }} />
+                      <Flex sx={{ alignItems: "center" }}>
+                        <Icon name="info" sx={{ mb: 1, color: "text", opacity: 0.75 }} />
+                      </Flex>
                     </Tooltip>
                   </Flex>
                 ) : null}

@@ -18,7 +18,7 @@ export default function WithTooltip({
     <Flex sx={{ display: "inline-block", alignItems: "center", whiteSpace: "nowrap" }}>
       <span sx={{ whiteSpace: "normal" }}>{children}</span>
       &nbsp; {/* This space is to prevent a word-break */}
-      <Tooltip side="right" content={content} {...props}>
+      <Tooltip side="top" content={content} {...props}>
         {/* TODO: this only works well for small font sizes. Figure out a more general solution. */}
         <Icon name="info" sx={{ fill: "currentColor", display: "inline-flex", verticalAlign: "sub" }} />
       </Tooltip>

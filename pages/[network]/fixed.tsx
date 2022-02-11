@@ -56,12 +56,15 @@ const columns = [
             <Box sx={{ pl: 2 }}>
               <Link href={`/${getNetwork()}/rates/${value}`} passHref>
                 <ThemeUILink
+                  variant="links.nostyle"
                   sx={{
-                    variant: "links.nostyle",
-                    color: "darkerPrimary",
+                    color: "primary",
                     display: "block",
                     cursor: "pointer",
                     lineHeight: 1,
+                    "&:hover": {
+                      color: "darkerPrimary",
+                    },
                   }}
                 >
                   {value}
@@ -331,7 +334,7 @@ export default function Fixed(): JSX.Element {
                 pt: 3,
                 fontSize: 2,
                 fontFamily: "heading",
-                color: "headerGray",
+                color: "lighterGray",
                 fontWeight: "body",
               }}
             >
@@ -350,9 +353,9 @@ export default function Fixed(): JSX.Element {
               <Link href={`/${getNetwork()}/portfolio`}>
                 <a
                   sx={{
-                    color: "darkerPrimary",
+                    color: "primary",
                     "&:hover": {
-                      color: "primary",
+                      color: "darkerPrimary",
                       cursor: "pointer",
                     },
                   }}
@@ -368,9 +371,9 @@ export default function Fixed(): JSX.Element {
               <Link href={`/${getNetwork()}/portfolio`}>
                 <a
                   sx={{
-                    color: "darkerPrimary",
+                    color: "primary",
                     "&:hover": {
-                      color: "primary",
+                      color: "darkerPrimary",
                       cursor: "pointer",
                     },
                   }}
@@ -454,7 +457,7 @@ export default function Fixed(): JSX.Element {
                     >
                       <Text
                         sx={{
-                          color: "lighterGray",
+                          color: "gray",
                           letterSpacing: "0.075rem",
                           textTransform: "uppercase",
                           fontWeight: "body",
@@ -561,7 +564,9 @@ export default function Fixed(): JSX.Element {
                         </Stack>
                       }
                     >
-                      <Icon name="info" sx={{ mb: "0.2rem", color: "text", opacity: 0.75 }} />
+                      <Flex sx={{ alignItems: "center" }}>
+                        <Icon name="info" sx={{ mb: 1, color: "text", opacity: 0.75 }} />
+                      </Flex>
                     </Tooltip>
                   </Flex>
                 ) : null}
