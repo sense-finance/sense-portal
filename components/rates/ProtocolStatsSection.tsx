@@ -5,7 +5,6 @@ import Skeleton from "react-loading-skeleton";
 import BigNumber from "bignumber.js";
 import round from "lodash/round";
 import dayjs from "dayjs";
-import { useRouter } from "next/router";
 
 import { Rate, Timeseries } from "@/types/models";
 import { useTimeseries } from "@/lib/hooks";
