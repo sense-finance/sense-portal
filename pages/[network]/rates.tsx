@@ -194,7 +194,6 @@ function ExtraYieldCell({ symbol }): JSX.Element {
 export default function Rates({ overview }: InferGetStaticPropsType<typeof getStaticProps>): JSX.Element {
   const [colorMode] = useColorMode();
   const isDarkTheme = colorMode === ColorModes.DARK;
-  console.log(isDarkTheme);
 
   const [ratesTableFilters, setRatesTableFilter, setSenseOnly, setInWalletOnly] = useUiStore((state) => [
     state.ratesTableFilters,
