@@ -67,13 +67,20 @@ export default function Faucet(): JSX.Element {
       >
         <Heading>{formatNetworkName(network as SupportedNetworks)} Faucet</Heading>
 
-        <Text sx={{ textAlign: "center", color: "mediumGray" }}>
+        <Text sx={{ textAlign: "center", color: "lighterGray" }}>
           Get some {formatNetworkName(network as SupportedNetworks)} ETH from faucets (
           <Link
             href="https://faucet.paradigm.xyz/"
             target="_blank"
             rel="noreferrer"
-            sx={{ variant: "links.nostyle", color: "primary", display: "inline-block" }}
+            sx={{
+              variant: "links.nostyle",
+              color: "primary",
+              display: "inline-block",
+              "&:hover": {
+                color: "darkerPrimary",
+              },
+            }}
           >
             https://faucet.paradigm.xyz/
           </Link>{" "}
@@ -82,7 +89,14 @@ export default function Faucet(): JSX.Element {
             href="https://faucets.chain.link/"
             target="_blank"
             rel="noreferrer"
-            sx={{ variant: "links.nostyle", color: "primary", display: "inline-block" }}
+            sx={{
+              variant: "links.nostyle",
+              color: "primary",
+              display: "inline-block",
+              "&:hover": {
+                color: "darkerPrimary",
+              },
+            }}
           >
             https://faucets.chain.link/
           </Link>
