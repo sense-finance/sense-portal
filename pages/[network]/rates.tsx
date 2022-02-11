@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useMemo } from "react";
-import { Box, Text, Button, Flex, Heading, Card, Switch, Label } from "theme-ui";
+import { Box, Text, Button, Flex, Heading, Card, Switch, Label, useColorMode } from "theme-ui";
 import { GetStaticPathsResult, GetStaticPropsResult, InferGetStaticPropsType } from "next";
 import { Menu, MenuItems, MenuButton, MenuItem, MenuPopover } from "@reach/menu-button";
 import Link from "next/link";
@@ -34,6 +34,7 @@ import { useWalletBalances, useSenseSupported } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import GMTelescope from "@/components/rates/GMTelescope";
 import * as Dropdown from "@/components/Dropdown";
+import { ColorModes } from "@/lib/theme/palette";
 
 type Row = {
   symbol: string;
@@ -85,7 +86,9 @@ function SymbolCell({ value }): JSX.Element {
   return title ? (
     <Flex sx={{ position: "relative", cursor: "pointer" }} key={value}>
       <Text sx={{ fontWeight: "bold", position: "relative", whiteSpace: "nowrap" }}>{value}</Text>
-      <Text sx={{ fontSize: 0, position: "absolute", top: "2.2rem", whiteSpace: "nowrap" }}>{title}</Text>
+      <Text sx={{ fontSize: 0, position: "absolute", top: "2.2rem", whiteSpace: "nowrap", color: "gray" }}>
+        {title}
+      </Text>
     </Flex>
   ) : (
     <Text sx={{ fontWeight: "bold", cursor: "pointer" }}>{value}</Text>
@@ -189,6 +192,10 @@ function ExtraYieldCell({ symbol }): JSX.Element {
 }
 
 export default function Rates({ overview }: InferGetStaticPropsType<typeof getStaticProps>): JSX.Element {
+  const [colorMode] = useColorMode();
+  const isDarkTheme = colorMode === ColorModes.DARK;
+  console.log(isDarkTheme);
+
   const [ratesTableFilters, setRatesTableFilter, setSenseOnly, setInWalletOnly] = useUiStore((state) => [
     state.ratesTableFilters,
     state.setRatesTableFilter,
@@ -339,7 +346,6 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
         <Card
           sx={{
             flex: 1,
-            variant: "card.page",
             animation: `${fadeIn} 750ms ease`,
             maxWidth: "128.0rem",
             px: [2, 4, 6, 7, 7],
@@ -366,7 +372,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                 pt: 3,
                 fontSize: 2,
                 fontFamily: "heading",
-                color: "headerGray",
+                color: "lighterGray",
                 fontWeight: "body",
               }}
             >
@@ -445,7 +451,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
               <Label htmlFor="sense-supported" sx={{ fontSize: 2, flex: 1, mr: 2 }}>
                 Sense-supported
               </Label>
-              <Box>
+              <div>
                 <Switch
                   id="sense-supported"
                   disabled={!supportedTargets}
@@ -453,8 +459,14 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                   onChange={(e) => {
                     setSenseOnly(e.target.checked);
                   }}
+                  sx={{
+                    backgroundColor: isDarkTheme ? "lighterPrimary" : "gray",
+                    "& > div": {
+                      backgroundColor: "muted",
+                    },
+                  }}
                 />
-              </Box>
+              </div>
             </Flex>
 
             {account && (
@@ -462,7 +474,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                 <Label htmlFor="in-wallet" sx={{ fontSize: 2, flex: 1, mr: 2 }}>
                   In-wallet
                 </Label>
-                <Box>
+                <div>
                   <Switch
                     id="in-wallet"
                     disabled={!balances}
@@ -470,8 +482,14 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                     onChange={(e) => {
                       setInWalletOnly(e.target.checked);
                     }}
+                    sx={{
+                      backgroundColor: isDarkTheme ? "lighterPrimary" : "gray",
+                      "& > div": {
+                        backgroundColor: "muted",
+                      },
+                    }}
                   />
-                </Box>
+                </div>
               </Flex>
             )}
           </Flex>
@@ -493,7 +511,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                     >
                       <Text
                         sx={{
-                          color: "#838991",
+                          color: "gray",
                           letterSpacing: "0.075rem",
                           textTransform: "uppercase",
                           fontWeight: "body",
@@ -619,7 +637,9 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                         </Stack>
                       }
                     >
-                      <Icon name="info" sx={{ mb: "0.2rem", color: "text", opacity: 0.75 }} />
+                      <Flex sx={{ alignItems: "center" }}>
+                        <Icon name="info" sx={{ mb: 1, color: "text", opacity: 0.75 }} />
+                      </Flex>
                     </Tooltip>
                   </Flex>
                 ) : null}

@@ -45,9 +45,6 @@ interface HeaderTabProps {
 }
 
 function HeaderTab({ children, active, href }: PropsWithChildren<HeaderTabProps>): JSX.Element {
-  const [colorMode] = useColorMode();
-  const isDarkTheme = colorMode === ColorModes.DARK;
-
   return (
     <Link href={href}>
       <Text
@@ -55,9 +52,9 @@ function HeaderTab({ children, active, href }: PropsWithChildren<HeaderTabProps>
           active
             ? {
                 ...linkStyles,
-                backgroundColor: isDarkTheme ? "muted" : "lighterPrimary",
+                backgroundColor: "lighterPrimary",
                 "&:hover": {
-                  backgroundColor: isDarkTheme ? "muted" : "lighterPrimary",
+                  backgroundColor: "lighterPrimary",
                   color: "text",
                 },
               }
