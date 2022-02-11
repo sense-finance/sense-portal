@@ -342,7 +342,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
         <Image src="/images/hero-gradient-3.png" layout="fill" loading="eager" quality={50} />
       </div>
 
-      <Flex sx={{ my: 8, mt: [3, 8], pt: 5, zIndex: 1, justifyContent: "center" }}>
+      <Flex sx={{ mb: 8, pt: 5, zIndex: 1, justifyContent: "center" }}>
         <Card
           sx={{
             flex: 1,

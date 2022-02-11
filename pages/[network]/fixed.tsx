@@ -303,7 +303,7 @@ export default function Fixed(): JSX.Element {
         <Image src="/images/hero-gradient-4.jpg" layout="fill" loading="eager" quality={50} />
       </div>
 
-      <Flex sx={{ my: 8, mt: [3, 8], pt: 5, zIndex: 1, justifyContent: "center" }}>
+      <Flex sx={{ mb: 8, pt: 5, zIndex: 1, justifyContent: "center" }}>
         <Card
           sx={{
             flex: 1,
