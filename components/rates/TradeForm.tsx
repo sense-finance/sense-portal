@@ -417,7 +417,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           }}
         >
           <Icon name="calendar" sx={{ width: "coinSmall", height: "coinSmall" }} />
-          <span sx={{ pl: 2 }}>Maturity</span>
+          <span sx={{ pl: 2, fontSize: 1 }}>Maturity</span>
         </Flex>
         {[...Array(3).keys()].map((i) => {
           const currSeries = series && series[i];
@@ -438,9 +438,9 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
                 fontSize: 0,
                 ...(i === selectedSeriesIndex
                   ? {
-                      backgroundColor: "#ECF6FF",
+                      backgroundColor: "lighterPrimary",
                       "&:hover": {
-                        backgroundColor: "#ECF6FF",
+                        backgroundColor: "lighterPrimary",
                       },
                     }
                   : {
@@ -460,14 +460,14 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
                     }),
               }}
             >
-              {!series ? <Skeleton width={60} /> : <Text sx={{ width: "100%" }}>{date}</Text>}
+              {!series ? <Skeleton width={60} /> : <Text sx={{ width: "100%", fontSize: 1 }}>{date}</Text>}
             </Button>
           );
         })}
       </Flex>
       {formCopy}
       <Input
-        sx={{ mt: 3, pr: "9rem", pb: 5 }}
+        sx={{ mt: 3, pr: "9rem", pb: 5, backgroundColor: "transparent" }}
         variant="large"
         placeholder="0.0"
         labelRight={

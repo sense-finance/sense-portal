@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
 import { useState } from "react";
 import Skeleton from "react-loading-skeleton";
-import { Box, Flex } from "theme-ui";
+import { Flex } from "theme-ui";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 
 import { ZeroCard, ClaimCard, PoolPositionCard } from "@/components/portfolio/PositionCard";

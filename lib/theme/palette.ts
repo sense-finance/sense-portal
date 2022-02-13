@@ -84,7 +84,7 @@ export const light = {
   muted: palette.gray0,
   text: palette.coolGray6,
 
-  red: palette.orange6,
+  red: palette.red6,
   error: palette.red5,
   warning: palette.orange5,
   lighterRed: palette.red1,
@@ -107,7 +107,7 @@ export const dark = {
   muted: palette.coolGray6,
   text: palette.coolGray1,
 
-  red: palette.orange6,
+  red: palette.red6,
   error: palette.red5,
   warning: palette.orange5,
   lighterRed: palette.red1,

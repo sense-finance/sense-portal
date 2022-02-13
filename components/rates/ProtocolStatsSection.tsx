@@ -27,7 +27,7 @@ export function Stat({ title, children }: React.PropsWithChildren<StatProps>): J
       <Box
         sx={{
           fontWeight: "semiBold",
-          color: "#8E8E8E",
+          color: "gray",
           fontSize: 0,
         }}
       >

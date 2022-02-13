@@ -126,7 +126,7 @@ export function ZeroPositionAction({ zero, hideBuy, ...props }: ZeroPositionActi
             <MenuItem
               disabled
               onSelect={() => setDialogAction("redeem")}
-              sx={{ ...menuItemStyles, color: "gray" }}
+              sx={{ ...menuItemStyles, color: "gray", "&:hover": { backgroundColor: "transparent" } }}
             >
               Redeem at Maturity
             </MenuItem>
