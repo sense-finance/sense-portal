@@ -15,12 +15,7 @@ export default function Portfolio(): JSX.Element {
   const { positions } = usePositions(account);
 
   return (
-    <PrimaryLayout
-      sx={{
-        backgroundColor: "#f7f8f9",
-        px: [0, 2, 4, 7],
-      }}
-    >
+    <PrimaryLayout sx={{ px: [0, 2, 4, 7] }}>
       <Head>
         <title>Portfolio</title>
       </Head>
