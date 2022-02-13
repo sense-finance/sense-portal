@@ -95,6 +95,7 @@ export const light = {
   gray: palette.gray4,
   mediumGray: palette.gray5,
   lighterGray: palette.gray4,
+  highlight: palette.green1,
 };
 
 export const dark = {
@@ -118,4 +119,5 @@ export const dark = {
   gray: palette.gray3,
   mediumGray: palette.gray5,
   lighterGray: palette.coolGray2,
+  highlight: palette.blue8,
 };
