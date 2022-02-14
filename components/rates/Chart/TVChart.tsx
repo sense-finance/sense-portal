@@ -1,5 +1,8 @@
 /** @jsxImportSource theme-ui */
 import { useRef, useEffect, useState } from "react";
+import invariant from "tiny-invariant";
+import dayjs from "dayjs";
+import { useThemeUI, ThemeUIContextValue } from "theme-ui";
 
 import Datafeed from "./Datafeed";
 import { ChartSubscriptionNotifier } from "./Subscriptions";
@@ -13,8 +16,6 @@ import {
 } from "@/public/chart/charting_library/charting_library";
 import { SupportedResolutions, timeframes as timeframeCtxs } from "@/lib/constants";
 import { resolutionToMins } from "@/lib/utils";
-import invariant from "tiny-invariant";
-import dayjs from "dayjs";
 
 export interface ChartContainerProps {
   symbol: string;
@@ -24,92 +25,94 @@ export interface ChartContainerProps {
   noMktCap: undefined | boolean;
 }
 
-const DEFAULT_WIDGET_OPTIONS = {
-  symbol: "LOADING",
-  interval: SupportedResolutions.HOURLY as ResolutionString,
-  library_path: "/chart/charting_library/",
-  locale: "en" as LanguageCode,
-  disabled_features: [
-    "use_localstorage_for_settings",
-    "study_templates",
-    "header_symbol_search",
-    "header_resolutions",
-    "header_indicators",
-    "header_compare",
-    "header_settings",
-    "header_undo_redo",
-    "header_chart_type",
-    // "header_widget",
-    "control_bar",
-    "popup_hints",
-    "timeframes_toolbar",
-    "border_around_the_chart",
-    "edit_buttons_in_legend",
-    "context_menus",
-    "property_pages",
-    "show_chart_property_page",
-    "go_to_date",
-    "items_favoriting",
-    "compare_symbol",
-    "symbol_info",
-    "legend_context_menu",
-    "volume_force_overlay",
-    "create_volume_indicator_by_default",
-    "display_market_status",
-    "main_series_scale_menu",
-    "left_toolbar",
-  ],
-  enabled_features: [
-    // "pricescale_currency", TODO: re-enable this when we add the currency conversion feature
-    "countdown",
-  ],
-  supported_resolutions: Object.values(SupportedResolutions) as ResolutionString[],
-  fullscreen: false,
-  autosize: true,
-  overrides: {
-    "paneProperties.background": "rgba(255, 255, 255, 0)",
-    "paneProperties.horzGridProperties.color": "rgba(255, 255, 255, 0)",
-    "paneProperties.vertGridProperties.color": "rgba(255, 255, 255, 0)",
-    "paneProperties.axisProperties.alignLabels": true,
-    "scalesProperties.backgroundColor": "#f7f8f9",
-    "scalesProperties.fontSize": 14,
-    "scalesProperties.textColor": "#001520",
-    "scalesProperties.lineColor": "#f7f8f9",
-    "scalesProperties.showCurrency": true,
+function getDefaultWidgetOptions({ theme, colorMode }: ThemeUIContextValue) {
+  return {
+    symbol: "LOADING",
+    interval: SupportedResolutions.HOURLY as ResolutionString,
+    library_path: "/chart/charting_library/",
+    locale: "en" as LanguageCode,
+    disabled_features: [
+      "use_localstorage_for_settings",
+      "study_templates",
+      "header_symbol_search",
+      "header_resolutions",
+      "header_indicators",
+      "header_compare",
+      "header_settings",
+      "header_undo_redo",
+      "header_chart_type",
+      // "header_widget",
+      "control_bar",
+      "popup_hints",
+      "timeframes_toolbar",
+      "border_around_the_chart",
+      "edit_buttons_in_legend",
+      "context_menus",
+      "property_pages",
+      "show_chart_property_page",
+      "go_to_date",
+      "items_favoriting",
+      "compare_symbol",
+      "symbol_info",
+      "legend_context_menu",
+      "volume_force_overlay",
+      "create_volume_indicator_by_default",
+      "display_market_status",
+      "main_series_scale_menu",
+      "left_toolbar",
+    ],
+    enabled_features: [
+      // "pricescale_currency", TODO: re-enable this when we add the currency conversion feature
+      "countdown",
+    ],
+    supported_resolutions: Object.values(SupportedResolutions) as ResolutionString[],
+    fullscreen: false,
+    autosize: true,
+    overrides: {
+      "paneProperties.background": "rgba(255, 255, 255, 0)",
+      "paneProperties.horzGridProperties.color": "rgba(255, 255, 255, 0)",
+      "paneProperties.vertGridProperties.color": "rgba(255, 255, 255, 0)",
+      "paneProperties.axisProperties.alignLabels": true,
+      "scalesProperties.backgroundColor": theme?.rawColors?.muted as string,
+      "scalesProperties.fontSize": 14,
+      "scalesProperties.textColor": theme?.rawColors?.text as string,
+      "scalesProperties.lineColor": theme?.rawColors?.muted as string,
+      "scalesProperties.showCurrency": true,
 
-    "paneProperties.topMargin": 30,
-    "paneProperties.bottomMargin": 20,
-    "paneProperties.axisProperties.autoScale": true,
-    "paneProperties.axisProperties.lockScale": false,
-    "timeScale.rightOffset": 20,
-    "mainSeriesProperties.priceAxisProperties.autoScale": true,
-    "mainSeriesProperties.priceAxisProperties.autoScaleDisabled": false,
+      "paneProperties.topMargin": 30,
+      "paneProperties.bottomMargin": 20,
+      "paneProperties.axisProperties.autoScale": true,
+      "paneProperties.axisProperties.lockScale": false,
+      "timeScale.rightOffset": 20,
+      "mainSeriesProperties.priceAxisProperties.autoScale": true,
+      "mainSeriesProperties.priceAxisProperties.autoScaleDisabled": false,
 
-    "paneProperties.legendProperties.showLegend": false,
-    "paneProperties.legendProperties.showBarChange": false,
-    "paneProperties.legendProperties.showStudyArguments": false,
-    "paneProperties.legendProperties.showStudyTitles": true,
-    "paneProperties.legendProperties.showStudyValues": true,
-    "paneProperties.legendProperties.showSeriesOHLC": true,
-    "paneProperties.legendProperties.showSeriesTitle": false,
+      "paneProperties.legendProperties.showLegend": false,
+      "paneProperties.legendProperties.showBarChange": false,
+      "paneProperties.legendProperties.showStudyArguments": false,
+      "paneProperties.legendProperties.showStudyTitles": true,
+      "paneProperties.legendProperties.showStudyValues": true,
+      "paneProperties.legendProperties.showSeriesOHLC": true,
+      "paneProperties.legendProperties.showSeriesTitle": false,
 
-    "mainSeriesProperties.showPriceLine": false,
-    "mainSeriesProperties.style": 3, // 3 is an area chart with a gradient, 2 is a line chart
-    "mainSeriesProperties.lineStyle.color": "#45A6FF",
-    "mainSeriesProperties.areaStyle.linecolor": "#45A6FF",
-    "mainSeriesProperties.areaStyle.color1": "rgba(120, 190, 255, 0.28)",
-    "mainSeriesProperties.areaStyle.color2": "#2662FF",
-    "mainSeriesProperties.areaStyle.linewidth": 3,
-  },
-  studies_overrides: {},
-  theme: "Light" as ThemeName,
-  timezone: Intl.DateTimeFormat().resolvedOptions().timeZone as ChartingLibraryWidgetOptions["timezone"],
-  loading_screen: {
-    backgroundColor: "#f5fafe",
-    foregroundColor: "#45A6FF",
-  },
-  custom_css_url: "/chart/css/chart-overrides.css",
-};
+      "mainSeriesProperties.showPriceLine": false,
+      "mainSeriesProperties.style": 3, // 3 is an area chart with a gradient, 2 is a line chart
+      "mainSeriesProperties.lineStyle.color": theme?.rawColors?.primary as string,
+      "mainSeriesProperties.areaStyle.linecolor": theme?.rawColors?.primary as string,
+      "mainSeriesProperties.areaStyle.color1": "rgba(120, 190, 255, 0.28)",
+      "mainSeriesProperties.areaStyle.color2": theme?.rawColors?.darkerPrimary as string,
+      "mainSeriesProperties.areaStyle.linewidth": 3,
+    },
+    studies_overrides: {},
+    theme: "Light" as ThemeName,
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone as ChartingLibraryWidgetOptions["timezone"],
+    loading_screen: {
+      backgroundColor: theme?.rawColors?.muted as string,
+      foregroundColor: theme?.rawColors?.primary as string,
+    },
+    custom_css_url: `/chart/css/${colorMode}-mode-overrides.css`,
+  };
+}
 
 // TODO: latest returns block, compare block with provider's latest block from live indicator
 
@@ -121,6 +124,8 @@ function useChartingLib(
   const chartWidget = useRef<null | IChartingLibraryWidget>(null);
 
   const [loaded, setLoaded] = useState(false);
+
+  const context = useThemeUI();
 
   useEffect(() => {
     // If the html element doesn't exist yet, skip this
@@ -135,7 +140,7 @@ function useChartingLib(
     }
 
     const widgetOptions = {
-      ...DEFAULT_WIDGET_OPTIONS,
+      ...getDefaultWidgetOptions(context),
       datafeed: new Datafeed(props.subNotifier),
       symbol: props.symbol,
       container: containerEl.current,
@@ -165,7 +170,7 @@ function useChartingLib(
                     // Show price line
                     trackPrice: false,
                     // Set the plotted line color to dark red
-                    color: "#FF6B00",
+                    color: context.theme?.rawColors?.orange5 as string,
                   },
                 },
                 // Precision is set to zero digits, e.g. 777
@@ -221,7 +226,7 @@ function useChartingLib(
     return () => {
       _chartWidget.remove();
     };
-  }, [props.noMktCap]);
+  }, [props.noMktCap, context.colorMode]);
 
   // Update the chart's timeframe (visible date range and resolution).
   useEffect(() => {

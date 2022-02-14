@@ -44,14 +44,14 @@ function ArrowRightIcon(): JSX.Element {
     >
       <path
         d="M3.6665 11H18.3332"
-        stroke="black"
+        stroke="currentColor"
         strokeWidth="1.83333"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <path
         d="M11.9165 4.5835L18.3332 11.0002L11.9165 17.4168"
-        stroke="black"
+        stroke="currentColor"
         strokeWidth="1.83333"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -382,7 +382,7 @@ export default function Asset(): JSX.Element | null {
                 <Heading id="positions">Your Positions</Heading>
                 <Link passHref href={`/${getNetwork()}/portfolio`}>
                   <InternalLink
-                    sx={{ display: "inline-flex", width: "fit-content", cursor: "pointer" }}
+                    sx={{ display: "inline-flex", width: "fit-content", cursor: "pointer", color: "text" }}
                     variant="nostyle"
                   >
                     View all

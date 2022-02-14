@@ -37,7 +37,10 @@ function Providers({ children }): JSX.Element {
   } = useThemeUI();
 
   return (
-    <SkeletonTheme color={rawColors?.primary?.toString()} highlightColor={rawColors?.muted?.toString()}>
+    <SkeletonTheme
+      color={rawColors?.primary as string | undefined}
+      highlightColor={rawColors?.muted as string | undefined}
+    >
       <Web3ReactProvider getLibrary={(provider) => new Web3Provider(provider)}>
         <SWRConfig value={{ fetcher: (url) => fetch(url).then((r) => r.json()) }}>
           <NotificationsManager />
