@@ -34,7 +34,7 @@ export async function getPools(): Promise<GetPoolResult[]> {
   const _pools = Promise.all(
     relevantPools.map(async (pool) => {
       const space = spaceBuilder(pool.address);
-      const _latestProm = await Promise.all([
+      const _latestProm = Promise.all([
         vault.getPoolTokens(pool.poolId),
         space.totalSupply(),
         space.zeroi(),
@@ -43,13 +43,17 @@ export async function getPools(): Promise<GetPoolResult[]> {
       const _pastProm = Promise.all([
         vault.getPoolTokens(pool.poolId, { blockTag: dayAgoBlock.number }),
         space.totalSupply({ blockTag: dayAgoBlock.number }),
-      ]).catch(() => [tokenBalances, lpBalance]);
+      ]).catch(() => [undefined, undefined]);
       // This can fail if the space is newly deployed. We cheat a bit and pass it the current
       // balances, so the calculations below stay the same.
       // Ideally we'd start from `max(spaceDeployBlock, dayAgoBlock.number), but
       // finding the deploy block is expensive. We can consider caching it in the future.
       const [tokenBalances, _lpBalance, zIndex, scale] = await _latestProm;
-      const [pastTokenBalances, _pastLpBalance] = await _pastProm;
+      let [pastTokenBalances, _pastLpBalance] = await _pastProm;
+      if (!pastTokenBalances && !_pastLpBalance) {
+        pastTokenBalances = tokenBalances;
+        _pastLpBalance = _lpBalance;
+      }
 
       const lpBalance = ethersToBn(_lpBalance, pool.decimals);
       const targetBalance = ethersToBn(tokenBalances.balances[1 - zIndex], pool.series.decimals);
