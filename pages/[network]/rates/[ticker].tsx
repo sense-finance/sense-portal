@@ -358,38 +358,39 @@ export default function Asset(): JSX.Element | null {
           </Box>
         </Flex>
 
-        {isSupported && (
-          <Flex sx={{ flexDirection: "column" }}>
-            <Box>
-              <Flex
-                sx={{
-                  margin: "auto",
-                  mt: 3,
-                  mb: 3,
-                  width: "100%",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                }}
-              >
-                <Heading id="positions">Your Positions</Heading>
-                <Link passHref href={`/${getNetwork()}/portfolio`}>
-                  <InternalLink
-                    sx={{ display: "inline-flex", width: "fit-content", cursor: "pointer" }}
-                    variant="nostyle"
-                  >
-                    View all
-                    <ArrowRightIcon />
-                  </InternalLink>
-                </Link>
-              </Flex>
-              {isWalletConnected ? (
-                <PositionsSection positions={positions} />
-              ) : (
-                <p>Connect a wallet to see your positions</p>
-              )}
-            </Box>
-          </Flex>
-        )}
+        {isSupported ||
+          (positions && positions.length > 0 && (
+            <Flex sx={{ flexDirection: "column" }}>
+              <Box>
+                <Flex
+                  sx={{
+                    margin: "auto",
+                    mt: 3,
+                    mb: 3,
+                    width: "100%",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                  }}
+                >
+                  <Heading id="positions">Your Positions</Heading>
+                  <Link passHref href={`/${getNetwork()}/portfolio`}>
+                    <InternalLink
+                      sx={{ display: "inline-flex", width: "fit-content", cursor: "pointer" }}
+                      variant="nostyle"
+                    >
+                      View all
+                      <ArrowRightIcon />
+                    </InternalLink>
+                  </Link>
+                </Flex>
+                {isWalletConnected ? (
+                  <PositionsSection positions={positions} />
+                ) : (
+                  <p>Connect a wallet to see your positions</p>
+                )}
+              </Box>
+            </Flex>
+          ))}
         {metadata ? (
           <Heading sx={{ mt: metadata ? [6, 6, 6, 7] : 5 }}>About {latestRate.protocol}</Heading>
         ) : null}
