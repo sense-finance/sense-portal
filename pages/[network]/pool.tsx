@@ -88,7 +88,7 @@ const columns = [
   {
     Header: () => (
       <WithTooltip content="The APY is calculated using the weighted average of the target APY, Zero implied rate, and Space swap fees.">
-        Current APY (24H)
+        APY
       </WithTooltip>
     ),
     accessor: "apy",
