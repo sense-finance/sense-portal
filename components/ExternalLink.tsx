@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { Link, Text, ThemeUIStyleObject } from "theme-ui";
+import { Link, ThemeUIStyleObject } from "theme-ui";
 import Icon from "./Icon";
 
 type ExternalLinkProps = {
@@ -9,7 +9,6 @@ type ExternalLinkProps = {
 
 export default function ExternalLink({
   href,
-  sx,
   children,
   ...props
 }: React.PropsWithChildren<ExternalLinkProps>): JSX.Element {

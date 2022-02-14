@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useState, useReducer } from "react";
-import { Link, Flex, Heading, Text, Grid, Label, Switch } from "theme-ui";
+import { Link, Flex, Heading, Text, Grid, Label, Switch, useColorMode } from "theme-ui";
 import NextLink from "next/link";
 import { TabPanel } from "@reach/tabs";
 import useSWR, { useSWRConfig } from "swr";
@@ -25,6 +25,7 @@ import { ethersToBn, bnToEthers } from "@/lib/bignumber";
 import { bigNumberKFormat } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
 import globalLog from "@/lib/logger";
+import { ColorModes } from "@/lib/theme/palette";
 
 const log = globalLog.getLogger("ExitPanel.tsx");
 
@@ -52,6 +53,9 @@ interface PanelProps {
 }
 
 export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.Element {
+  const [colorMode] = useColorMode();
+  const isDarkTheme = colorMode === ColorModes.DARK;
+
   const [liquidityToTarget, setLiquidityToTarget] = useState(false);
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
 
@@ -312,9 +316,18 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
 
           <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
             <div>
-              <Switch id="sell-claims" onChange={handleCheckboxChange} />
+              <Switch
+                id="get-liquidity-in-target"
+                onChange={handleCheckboxChange}
+                sx={{
+                  backgroundColor: isDarkTheme ? "lighterPrimary" : "gray",
+                  "& > div": {
+                    backgroundColor: "muted",
+                  },
+                }}
+              />
             </div>
-            <Label htmlFor="sell-claims" sx={{ fontSize: 1 }}>
+            <Label htmlFor="get-liquidity-in-target" sx={{ fontSize: 1 }}>
               Get removed liquidity in {series.targetName}?
             </Label>
           </Flex>

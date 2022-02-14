@@ -78,7 +78,6 @@ export const light = {
   ...palette,
 
   primary: palette.blue5,
-  secondary: "",
   accent: palette.purple5,
   background: "white",
   muted: palette.gray0,
@@ -102,7 +101,6 @@ export const dark = {
   ...palette,
 
   primary: palette.blue5,
-  secondary: "",
   accent: palette.purple5,
   background: palette.coolGray7,
   muted: palette.coolGray6,

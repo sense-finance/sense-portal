@@ -54,7 +54,7 @@ export default forwardRef<HTMLInputElement, InputProps>(
               position: "absolute",
               display: "inline-flex",
               alignItems: "center",
-              color: "#B2B4BF",
+              color: "gray3",
               left: 0,
               bottom: 0,
               px: 3,
