@@ -6,7 +6,6 @@ import { Pool, SeriesInitialized } from "@/types/models";
 import { ethersToBn } from "@/lib/bignumber";
 import { graphApi, backendApi, chainApi } from "@/lib/api";
 import { getBlockFinder } from "@/lib/chain/utils";
-import { getNetwork } from "@/lib/network";
 import { ONE_YEAR_DAYS, SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { getImpreciseImpliedRate } from "./position";
 interface GetPoolResult extends Pool {
@@ -43,21 +42,35 @@ export async function getPools(): Promise<GetPoolResult[]> {
       const _pastProm = Promise.all([
         vault.getPoolTokens(pool.poolId, { blockTag: dayAgoBlock.number }),
         space.totalSupply({ blockTag: dayAgoBlock.number }),
-      ]).catch(() => [undefined, undefined]);
+        adapterBuilder(pool.series.adapter).callStatic.scale({ blockTag: dayAgoBlock.number }),
+      ]).catch(() => [undefined, undefined, undefined]);
       // This can fail if the space is newly deployed. We cheat a bit and pass it the current
       // balances, so the calculations below stay the same.
       // Ideally we'd start from `max(spaceDeployBlock, dayAgoBlock.number), but
       // finding the deploy block is expensive. We can consider caching it in the future.
-      const [tokenBalances, _lpBalance, zIndex, scale] = await _latestProm;
-      let [pastTokenBalances, _pastLpBalance] = await _pastProm;
-      if (!pastTokenBalances && !_pastLpBalance) {
-        pastTokenBalances = tokenBalances;
-        _pastLpBalance = _lpBalance;
-      }
+      const [tokenBalances, _lpBalance, zIndex, _scale] = await _latestProm;
+      const [_pastTokenBalances, _pastLpBalance, _pastScale] = await _pastProm;
 
+      const scale = ethersToBn(_scale, SENSE_FIXED_PRECISION);
       const lpBalance = ethersToBn(_lpBalance, pool.decimals);
       const targetBalance = ethersToBn(tokenBalances.balances[1 - zIndex], pool.series.decimals);
       const zeroBalance = ethersToBn(tokenBalances.balances[zIndex], pool.series.decimals);
+
+      const pastFetchFailed = !_pastTokenBalances || !_pastLpBalance || !_scale;
+      const pastTokenBalances = pastFetchFailed ? tokenBalances : _pastTokenBalances;
+      const pastLpBalance =
+        pastFetchFailed || _pastLpBalance.isZero() ? lpBalance : ethersToBn(_pastLpBalance, pool.decimals);
+      const _pastTargetBalance = pastTokenBalances.balances[1 - zIndex];
+      const _pastZeroBalance = pastTokenBalances.balances[zIndex];
+      const pastTargetBalance =
+        pastFetchFailed || _pastTargetBalance.isZero()
+          ? targetBalance
+          : ethersToBn(_pastTargetBalance, pool.series.decimals);
+      const pastZeroBalance =
+        pastFetchFailed || _pastZeroBalance.isZero()
+          ? zeroBalance
+          : ethersToBn(pastTokenBalances.balances[zIndex], pool.series.decimals);
+
       const targetPerZero = await chainApi.getZeroPrice(
         space,
         pool.poolId,
@@ -66,21 +79,31 @@ export async function getPools(): Promise<GetPoolResult[]> {
         tokenBalances.balances[zIndex],
         tokenBalances.balances[1 - zIndex]
       );
-      const issuanceFee = new BigNumber(pool.series.issuanceFee);
-      const currentValuePerShare = targetBalance.plus(zeroBalance).div(lpBalance);
-      const pastLpBalance = ethersToBn(_pastLpBalance, pool.decimals);
-      const pastTargetBalance = ethersToBn(pastTokenBalances.balances[1 - zIndex], pool.series.decimals);
-      const pastZeroBalance = ethersToBn(pastTokenBalances.balances[zIndex], pool.series.decimals);
-      const pastValuePerShare = pastTargetBalance.plus(pastZeroBalance).div(pastLpBalance);
+      const pastZeroPerShare = pastZeroBalance.div(pastLpBalance);
+      const zeroPerShare = zeroBalance.div(lpBalance);
+      const zeroFeeApy = zeroPerShare.minus(pastZeroPerShare).div(pastZeroPerShare).times(ONE_YEAR_DAYS);
+
+      const pastTargetPerShare = pastTargetBalance.div(pastLpBalance);
+      const targetPerShare = targetBalance.div(pastLpBalance);
+      const targetFeeApy = targetPerShare
+        .minus(pastTargetPerShare)
+        .div(pastTargetPerShare)
+        .times(ONE_YEAR_DAYS);
+
       return {
         ...pool,
         targetPerZero,
         targetBalance,
         zeroBalance,
         lpBalance,
-        scale: ethersToBn(scale, SENSE_FIXED_PRECISION),
-        feeApy: currentValuePerShare.div(pastValuePerShare).pow(ONE_YEAR_DAYS),
-        series: { ...pool.series, maturity: dayjs.unix(pool.series.maturity), issuanceFee },
+        scale,
+        zeroFeeApy,
+        targetFeeApy,
+        series: {
+          ...pool.series,
+          maturity: dayjs.unix(pool.series.maturity),
+          issuanceFee: new BigNumber(pool.series.issuanceFee),
+        },
       };
     })
   );
@@ -92,16 +115,16 @@ export async function getPools(): Promise<GetPoolResult[]> {
       new BigNumber(1),
       p.series.maturity
     );
-    const total = p.lpBalance.plus(p.zeroBalance).plus(p.targetBalance);
+    const targetInUnderlying = p.targetBalance.times(p.scale);
+    const zeroInUnderlying = p.zeroBalance.times(p.targetPerZero).times(p.scale);
+    const total = zeroInUnderlying.plus(targetInUnderlying);
+    const weightedZeroApy = p.zeroFeeApy.plus(zeroImpliedRate).times(zeroInUnderlying.div(total));
+    const weightedTargetApy = p.targetFeeApy
+      .plus(targetPrice?.earn ?? 0)
+      .times(targetInUnderlying.div(total));
     return {
       ...p,
-      apy:
-        targetPrice &&
-        p.lpBalance
-          .times(p.feeApy)
-          .plus(p.targetBalance.times(targetPrice.earn))
-          .plus(p.zeroBalance.times(zeroImpliedRate))
-          .div(total),
+      apy: weightedZeroApy.plus(weightedTargetApy),
       tvl: targetPrice && p.zeroBalance.times(p.targetPerZero).plus(p.targetBalance).times(targetPrice.price),
     };
   });
