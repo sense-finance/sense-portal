@@ -26,7 +26,7 @@ export async function getPools(): Promise<GetPoolResult[]> {
     getContract("Vault"),
     getContractBuilder("Space"),
     getContractBuilder("BaseAdapter"),
-    getBlockFinder(getNetwork()).getNearestBlockAfterTimestamp(aDayAgo),
+    getBlockFinder().getNearestBlockAfterTimestamp(aDayAgo),
   ]);
   // TODO(andrea): filter by active series on the backend
   const relevantPools = pools.filter((p) => p.series.maturity > now);

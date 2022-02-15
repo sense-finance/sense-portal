@@ -1,6 +1,6 @@
 import { providers } from "ethers";
 
-import { getProvider } from "@/lib/network";
+import { getNetwork, getProvider } from "@/lib/network";
 import { SupportedNetworks } from "@/lib/constants";
 
 interface Block {
@@ -12,7 +12,7 @@ const BLOCK_DISTANCE_THRESHOLD = 5;
 class BlockFinder {
   // A cache mapping block number to block timestamp (in second
   blockCache: { [blockNum: number]: Block } = {};
-  latestBlockNum = 1;
+  latestBlockNum: number;
   provider: providers.Provider;
 
   constructor(network: SupportedNetworks) {
@@ -27,7 +27,7 @@ class BlockFinder {
     return block;
   }
 
-  private async getBetterBlock(timestampSecs: number, initialBlock: Block): Promise<Block> {
+  private async getNearestBlock(timestampSecs: number, initialBlock: Block): Promise<Block> {
     const diff = initialBlock.timestamp - timestampSecs;
     if (diff === 0) return initialBlock;
     const blockTime =
@@ -41,7 +41,7 @@ class BlockFinder {
     if (stepSize === 1 && (newDiff === 0 || Math.sign(newDiff) !== Math.sign(diff))) {
       return newBlock;
     } else {
-      return this.getBetterBlock(timestampSecs, newBlock);
+      return this.getNearestBlock(timestampSecs, newBlock);
     }
   }
 
@@ -54,16 +54,14 @@ class BlockFinder {
     const approxBlocksAgo = Math.round((latestBlock.timestamp - timestampSecs) / avgBlockTime);
     const expectedBlockNum = latestBlock.number - approxBlocksAgo;
     const block = await this.getBlock(expectedBlockNum);
-    return this.getBetterBlock(timestampSecs, block);
+    return this.getNearestBlock(timestampSecs, block);
   }
 }
 
-const blockFinderCache: Map<SupportedNetworks, BlockFinder> = new Map();
-export function getBlockFinder(network: SupportedNetworks): BlockFinder {
-  let finder = blockFinderCache.get(network);
+let finder: BlockFinder;
+export function getBlockFinder(): BlockFinder {
   if (!finder) {
-    finder = new BlockFinder(network);
-    blockFinderCache.set(network, finder);
+    finder = new BlockFinder(getNetwork());
   }
   return finder;
 }
