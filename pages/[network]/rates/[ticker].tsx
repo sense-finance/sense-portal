@@ -366,7 +366,7 @@ export default function Asset(): JSX.Element | null {
           </Box>
         </Flex>
 
-        {isSupported && (
+        {(isSupported || (positions && positions.length > 0)) && (
           <Flex sx={{ flexDirection: "column" }}>
             <Box>
               <Flex

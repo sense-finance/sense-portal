@@ -1,7 +1,6 @@
 import * as React from "react";
 import { AppProps } from "next/app";
 import { Web3Provider } from "@ethersproject/providers";
-import * as FullStory from "@fullstory/browser";
 import { ThemeProvider, Flex, useThemeUI } from "theme-ui";
 import { Web3ReactProvider } from "@web3-react/core";
 import { Global } from "@emotion/react";
@@ -17,19 +16,6 @@ import "@reach/tabs/styles.css";
 import "@/public/fonts/fonts.css";
 import theme from "@/lib/theme";
 import NotificationsManager from "@/components/NotificationsManager";
-
-if (typeof window !== "undefined") {
-  FullStory.init({ orgId: "154XK9" });
-}
-
-// FullStory.event('Subscribed', {
-//   uid_str: '750948353',
-//   plan_name_str: 'Professional',
-//   plan_price_real: 299,
-//   plan_users_int: 10,
-//   days_in_trial_int: 42,
-//   feature_packs: ['MAPS', 'DEV', 'DATA'],
-// });
 
 function Providers({ children }): JSX.Element {
   const { theme } = useThemeUI();
@@ -67,6 +53,13 @@ export default function App({ Component, pageProps }: AppProps): JSX.Element {
         <link rel="preload" href="/images/hero-gradient-2" crossOrigin="" />
         <link rel="preload" href="/images/hero-gradient-3" crossOrigin="" />
         <link rel="shortcut icon" href="/favicon.ico" />
+        {process.env.NEXT_PUBLIC_FATHOM_SITE_ID && (
+          <script
+            src="https://cdn.usefathom.com/script.js"
+            data-site={process.env.NEXT_PUBLIC_FATHOM_SITE_ID}
+            defer
+          ></script>
+        )}
         <link rel="dns-prefetch" href="https://eth-goerli.alchemyapi.io" />
         <link rel="dns-prefetch" href="https://api.thegraph.com" />
       </Head>
