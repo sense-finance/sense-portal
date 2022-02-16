@@ -2,7 +2,7 @@
 
 :root {
     /* only shows for a brief moment on load */
-    --tv-color-pane-background: #FCFCFD;
+    --tv-color-pane-background: #F5FAFE;
     --tv-color-pane-background-secondary: transparent;
     --tv-color-platform-background: transparent;
 } 

@@ -106,10 +106,6 @@ function getDefaultWidgetOptions({ theme, colorMode }: ThemeUIContextValue) {
     studies_overrides: {},
     theme: "Light" as ThemeName,
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone as ChartingLibraryWidgetOptions["timezone"],
-    loading_screen: {
-      backgroundColor: theme?.rawColors?.muted as string,
-      foregroundColor: theme?.rawColors?.primary as string,
-    },
     custom_css_url: `/chart/css/${colorMode}-mode-overrides.css`,
   };
 }
@@ -276,9 +272,6 @@ export default function TVChart(props: ChartContainerProps): JSX.Element {
       sx={{
         height: "100%",
         display: "flex",
-        ".valueValue-3kA0oJs5::after": {
-          content: `"fff"`,
-        },
       }}
     />
   );

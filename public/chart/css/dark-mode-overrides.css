@@ -2,7 +2,7 @@
 
 :root {
     /* only shows for a brief moment on load */
-    --tv-color-pane-background: #001520;
+    --tv-color-pane-background: #031C2A;
     --tv-color-pane-background-secondary: transparent;
     --tv-color-platform-background: transparent;
 } 
@@ -18,28 +18,23 @@ body {
     background-color: var(--tv-color-pane-background) !important;
 }
 
-
 /* Also adjust the padding for the same element */
-
 .group-wWM3zP_M {
     margin-left: 0rem;
 }
 
 /* Remove border around the Indicators button */
-
 .group-wWM3zP_M-:first-child {
     border: none;
 }
 
 /* Version 1.16 adds a "gap" between the left and right toolbars which is set in TV's js, this clears it */
-
 .layout__area--center,
 .layout__area--top {
     transform: translateX(-0.4rem);
 }
 
 /* When we set `--tv-color-platform-background` to black it removes the 0.1rem grey line between the top toolbar and the chart */
-
 .toolbar-2n2cwgp5 {
     border-bottom: 0.01rem #ADB0B5 solid;
 }
@@ -84,6 +79,11 @@ body {
     background: transparent;
 }
 
+/* Set the color of the top panel buttons */
+.group-wWM3zP_M div {
+    color: #ECF6FF;
+}
+
 .fill-2axUON87 {
     display: none;
 }
@@ -98,11 +98,8 @@ body {
 
 .toolbar-2n2cwgp5 {
     border-bottom: none;
-
 }
 
 .titleWrapper-1Zs2rjQ6 {
     font-size: 1.6rem;
 }
-
-
