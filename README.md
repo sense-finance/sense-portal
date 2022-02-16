@@ -27,7 +27,8 @@ _Requires node version >= v11.15.0_
 3. Set `ALCHEMY_KEY` to a valid Alchemy API key
 4. Set `DATABASE_URL` to the rates db postgres url (ex: `postgresql://...`)
 5. Set `MNEMONIC` to the mnemonic of the testchain deployer
-6. Set `NEXT_PUBLIC_FATHOM_SITE_ID` to a valid Fathom Site ID, or leave empty
+6. Set `REDIS_URL` to the redis instance url (ex: `rediss://`)
+7. Set `NEXT_PUBLIC_FATHOM_SITE_ID` to a valid Fathom Site ID, or leave empty
 
 ### Testing with a local testchain
 
