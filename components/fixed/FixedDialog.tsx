@@ -3,7 +3,6 @@ import { useReducer, ReactNode, useState } from "react";
 import { useSWRConfig } from "swr";
 import { Box, Flex, Text, Heading, Close } from "theme-ui";
 import BigNumber from "bignumber.js";
-import { DialogOverlay, DialogContent } from "@reach/dialog";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import Skeleton from "react-loading-skeleton";
 
@@ -13,6 +12,7 @@ import Input from "@/components/Input";
 import Icon from "@/components/Icon";
 import TokenSelector from "@/components/TokenSelector";
 import WithTooltip from "@/components/WithTooltip";
+import * as Dialog from "@/components/Dialog";
 import useAccountsStore from "@/stores/accounts";
 import useTransactionsStore from "@/stores/transactions";
 import {
@@ -230,8 +230,8 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
     amount.lte(selectedToken.balance);
 
   return (
-    <DialogOverlay isOpen={isOpen} onDismiss={onDismiss} sx={{ zIndex: 2 }}>
-      <DialogContent
+    <Dialog.Overlay isOpen={isOpen} onDismiss={onDismiss} sx={{ zIndex: 2 }}>
+      <Dialog.Content
         aria-label="Open Fixed Rate"
         sx={{
           ...(bpi === 0
@@ -434,7 +434,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
             </Button>
           ) : null}
         </Flex>
-      </DialogContent>
-    </DialogOverlay>
+      </Dialog.Content>
+    </Dialog.Overlay>
   );
 }

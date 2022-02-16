@@ -3,7 +3,6 @@ import React, { useEffect, useState } from "react";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import { Stack } from "raam";
 import { Heading, Box, Flex, Text, Spinner, Button, Close, ThemeUICSSObject } from "theme-ui";
-import { DialogOverlay, DialogContent } from "@reach/dialog";
 import { useWeb3React, UnsupportedChainIdError } from "@web3-react/core";
 
 import { connectors } from "@/lib/connectors";
@@ -13,6 +12,7 @@ import { chainIdToNetworkName, formatNetworkName, getNetwork } from "@/lib/netwo
 import useTransactionStore from "@/stores/transactions";
 import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 import AccountBox from "@/components/header/AccountBox";
+import * as Dialog from "@/components/Dialog";
 import Jazzicon from "@/components/Jazzicon";
 import Icon from "@/components/Icon";
 import NetworkAlertModal, { NetworkError } from "@/components/NetworkAlertModal";
@@ -128,8 +128,8 @@ export default function AccountSelect(props): JSX.Element {
         pending={pending}
         {...props}
       />
-      <DialogOverlay isOpen={showDialog} onDismiss={close} sx={{ zIndex: 2 }}>
-        <DialogContent
+      <Dialog.Overlay isOpen={showDialog} onDismiss={close} sx={{ zIndex: 2 }}>
+        <Dialog.Content
           aria-label="Change Wallet"
           sx={
             bpi === 0
@@ -203,8 +203,8 @@ export default function AccountSelect(props): JSX.Element {
               </Button>
             </>
           )}
-        </DialogContent>
-      </DialogOverlay>
+        </Dialog.Content>
+      </Dialog.Overlay>
     </div>
   );
 }

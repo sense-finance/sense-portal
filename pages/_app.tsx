@@ -32,14 +32,12 @@ if (typeof window !== "undefined") {
 // });
 
 function Providers({ children }): JSX.Element {
-  const {
-    theme: { rawColors },
-  } = useThemeUI();
+  const { theme } = useThemeUI();
 
   return (
     <SkeletonTheme
-      color={rawColors?.primary as string | undefined}
-      highlightColor={rawColors?.muted as string | undefined}
+      color={theme?.rawColors?.primary as string | undefined}
+      highlightColor={theme?.rawColors?.muted as string | undefined}
     >
       <Web3ReactProvider getLibrary={(provider) => new Web3Provider(provider)}>
         <SWRConfig value={{ fetcher: (url) => fetch(url).then((r) => r.json()) }}>
