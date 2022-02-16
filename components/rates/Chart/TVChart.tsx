@@ -60,6 +60,7 @@ function getDefaultWidgetOptions({ theme, colorMode }: ThemeUIContextValue) {
       "display_market_status",
       "main_series_scale_menu",
       "left_toolbar",
+      "save_chart_properties_to_local_storage",
     ],
     enabled_features: [
       // "pricescale_currency", TODO: re-enable this when we add the currency conversion feature
