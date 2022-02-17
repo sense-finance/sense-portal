@@ -120,7 +120,7 @@ const NetworkAlertModal = ({
             </Flex>
 
             <Text sx={{ my: 3 }}>
-              Your wallet is connected to an unsupported network. please switch it to{" "}
+              Your wallet is connected to an unsupported network. Please switch it to{" "}
               {formatNetworkName(SupportedNetworks.ETH_GOERLI)} to continue.
             </Text>
 
