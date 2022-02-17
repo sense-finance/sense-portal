@@ -10,7 +10,7 @@ export default function useEagerConnect(): boolean {
   const [tried, setTried] = useState(false);
 
   useEffect(() => {
-    if (!active) {
+    if (!active && !tried) {
       injectedConnector.isAuthorized().then((isAuthorized: boolean) => {
         if (isAuthorized) {
           setTimeout(() =>

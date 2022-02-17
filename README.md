@@ -25,7 +25,8 @@ _Requires node version >= v11.15.0_
 1. Create a local `.env` file
 2. Set `INFURA_KEY` to a valid Infura API key
 3. Set `ALCHEMY_KEY` to a valid Alchemy API key
-4. Set `DATABASE_URL` to the rates db postgres url (ex: `postgresql://...`)
+4. Set `RATES_DATABASE_URL` to the rates db postgres url (ex: `postgresql://.../defirates`)
+4. Set `APP_DATABASE_URL` to the app db postgres url (ex: `postgresql://.../app`)
 5. Set `MNEMONIC` to the mnemonic of the testchain deployer
 
 ### Testing with a local testchain
