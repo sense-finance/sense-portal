@@ -98,7 +98,7 @@ export default function AccountSelect(props): JSX.Element {
         await backendApi.submitToSSignature(address, sig);
         return true;
       } catch (e) {
-        toast.error(`Please sign the Terms of Service to continue using Sense`);
+        toast.error(`Please sign the Terms of Service to continue using the Sense Portal.`);
         return false;
       }
     } else {
