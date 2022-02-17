@@ -92,7 +92,7 @@ export default function AccountSelect(props): JSX.Element {
 
   async function signToS(address: string, signer: Signer): Promise<boolean> {
     const hasSigned = await backendApi.hasSignedToS(address);
-    if (!hasSigned) {
+    if (!hasSigned && getNetwork() === SupportedNetworks.ETH_MAINNET) {
       try {
         const sig = await signer.signMessage(TOS_MESSAGE);
         await backendApi.submitToSSignature(address, sig);
