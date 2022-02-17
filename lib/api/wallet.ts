@@ -33,7 +33,7 @@ export async function addTokenToWallet(ticker: string) {
   }
 }
 
-export async function switchWalletNetwork(account: Account) {
+export async function switchWalletNetwork(account?: Account) {
   const rpcUrl = networkToRpc(getNetwork());
   const provider = new ethers.providers.JsonRpcProvider(rpcUrl);
   const { chainId } = await provider.getNetwork();
@@ -60,7 +60,7 @@ export async function switchWalletNetwork(account: Account) {
           ],
         });
       } catch (addError) {
-        log.error(`Failed to add network to ${account.name}`);
+        log.error(`Failed to add network${account ? "to " + account.name : ""}`);
       }
     }
   }
