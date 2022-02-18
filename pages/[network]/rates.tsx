@@ -24,7 +24,7 @@ import { fadeIn } from "@/lib/animation/keyframes";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import { getNetwork } from "@/lib/network";
 import Icon from "@/components/Icon";
-import { getSymbolOverview } from "@/lib/api/db";
+import { getSymbolOverview } from "@/lib/db";
 import { getTickerMetadata, doNothing } from "@/lib/utils";
 import useUiStore from "@/stores/ui";
 import Tooltip from "@/components/Tooltip";

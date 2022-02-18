@@ -11,6 +11,14 @@ async function fetchJson(url: RequestInfo, init?: RequestInit): Promise<any> {
   return json;
 }
 
+export async function hasSignedToS(account: string): Promise<boolean> {
+  return fetchJson(`/api/v0.1/auth/sign?account=${account}`).then((body) => body.signed);
+}
+
+export async function submitToSSignature(account: string, signature: string) {
+  return fetch(`/api/v0.1/auth/sign`, { method: "post", body: JSON.stringify({ signature, account }) });
+}
+
 export async function getLatestRate(ticker: string): Promise<Rate> {
   return fetchJson(`/api/v0.1/rates/${ticker}/latest`);
 }
