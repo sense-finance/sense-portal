@@ -91,8 +91,15 @@ export default function AccountSelect(props): JSX.Element {
   const bpi = useBreakpointIndex();
 
   async function signToS(address: string, signer: Signer): Promise<boolean> {
-    const hasSigned = await backendApi.hasSignedToS(address);
-    if (!hasSigned && getNetwork() === SupportedNetworks.ETH_MAINNET) {
+    if (getNetwork() !== SupportedNetworks.ETH_MAINNET) return true;
+    let hasSigned = false;
+    try {
+      hasSigned = await backendApi.hasSignedToS(address);
+    } catch (e) {
+      toast.error("Failed to connect to Sense Portal.");
+      return false;
+    }
+    if (!hasSigned) {
       try {
         const sig = await signer.signMessage(TOS_MESSAGE);
         await backendApi.submitToSSignature(address, sig);
