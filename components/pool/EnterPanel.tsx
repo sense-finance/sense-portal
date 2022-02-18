@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useState, useReducer } from "react";
-import { Link, Flex, Heading, Grid, Label, Switch, Text, useColorMode } from "theme-ui";
+import { Link, Flex, Heading, Grid, Label, Switch, Text } from "theme-ui";
 import NextLink from "next/link";
 import { TabPanel } from "@reach/tabs";
 import useSWR, { useSWRConfig } from "swr";
@@ -33,7 +33,6 @@ import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { getNetwork } from "@/lib/network";
 import { bigNumberKFormat } from "@/lib/utils";
 import globalLog from "@/lib/logger";
-import { ColorModes } from "@/lib/theme/palette";
 
 const log = globalLog.getLogger("EnterPanel.tsx");
 
@@ -67,9 +66,6 @@ interface PanelProps {
 }
 
 export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX.Element {
-  const [colorMode] = useColorMode();
-  const isDarkTheme = colorMode === ColorModes.DARK;
-
   const [sellClaims, setSellClaims] = useState(false);
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const [selectedTokenIdx, setSelectedTokenIdx] = useState(0);
@@ -338,16 +334,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
 
           <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
             <div>
-              <Switch
-                id="sell-claims"
-                onChange={handleCheckboxChange}
-                sx={{
-                  backgroundColor: isDarkTheme ? "lighterPrimary" : "gray",
-                  "& > div": {
-                    backgroundColor: "muted",
-                  },
-                }}
-              />
+              <Switch id="sell-claims" onChange={handleCheckboxChange} />
             </div>
             <Label htmlFor="sell-claims" sx={{ fontSize: 1 }}>
               Sell Claims in the same transaction?

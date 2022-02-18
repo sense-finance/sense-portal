@@ -458,12 +458,6 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                   onChange={(e) => {
                     setSenseOnly(e.target.checked);
                   }}
-                  sx={{
-                    backgroundColor: isDarkTheme ? "lighterPrimary" : "gray",
-                    "& > div": {
-                      backgroundColor: "muted",
-                    },
-                  }}
                 />
               </div>
             </Flex>
@@ -480,12 +474,6 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                     defaultChecked={ratesTableFilters.inWalletOnly}
                     onChange={(e) => {
                       setInWalletOnly(e.target.checked);
-                    }}
-                    sx={{
-                      backgroundColor: isDarkTheme ? "lighterPrimary" : "gray",
-                      "& > div": {
-                        backgroundColor: "muted",
-                      },
                     }}
                   />
                 </div>

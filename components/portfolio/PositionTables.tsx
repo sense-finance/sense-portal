@@ -71,7 +71,7 @@ const maturityColumn = {
         title=""
         body={<Text sx={cellText}>{value.format("MMM Do, YYYY")}</Text>}
         info={
-          <Text sx={{ color: isMatured ? darken("green", 0.1) : "primary" }}>
+          <Text sx={{ color: isMatured ? "green" : "primary" }}>
             {isMatured ? "Matured" : value.fromNow()}
           </Text>
         }
