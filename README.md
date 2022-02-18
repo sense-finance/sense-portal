@@ -28,6 +28,8 @@ _Requires node version >= v11.15.0_
 4. Set `RATES_DATABASE_URL` to the rates db postgres url (ex: `postgresql://.../defirates`)
 5. Set `APP_DATABASE_URL` to the app db postgres url (ex: `postgresql://.../app`)
 6. Set `MNEMONIC` to the mnemonic of the testchain deployer
+7. Set `REDIS_URL` to the redis instance url (ex: `rediss://`)
+8. Set `NEXT_PUBLIC_FATHOM_SITE_ID` to a valid Fathom Site ID, or leave empty
 
 ### Testing with a local testchain
 
