@@ -95,6 +95,9 @@ export const light = {
   mediumGray: palette.gray5,
   lighterGray: palette.gray4,
   highlight: palette.green1,
+
+  gradientBackground:
+    "linear-gradient(171.99deg, rgba(137, 196, 253, 0.084) 28.41%, rgba(255, 255, 255, 0.084) 55.2%, rgba(246, 233, 243, 0.42) 86.2%), #FFFFFF",
 };
 
 export const dark = {
@@ -118,4 +121,7 @@ export const dark = {
   mediumGray: palette.gray5,
   lighterGray: palette.coolGray2,
   highlight: palette.blue8,
+
+  gradientBackground:
+    "linear-gradient(179.75deg, rgba(54, 137, 220, 0.16) -1.3%, rgba(0, 0, 0, 0.04) 49.42%, rgba(106, 26, 96, 0.2) 86.14%), #00111A",
 };
