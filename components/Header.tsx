@@ -1,6 +1,7 @@
 /** @jsxImportSource theme-ui */
 import { useReducer, useEffect } from "react";
 import Link from "next/link";
+import { Menu, MenuItems, MenuPopover, MenuButton, MenuItem } from "@reach/menu-button";
 import { useRouter } from "next/router";
 import {
   Flex,
@@ -18,7 +19,7 @@ import { useBreakpointIndex } from "@theme-ui/match-media";
 import Icon from "@/components/Icon";
 import AccountSelect from "@/components/header/AccountSelect";
 import { SupportedNetworks } from "@/lib/constants";
-import ExternalLink from "@/components/ExternalLink";
+import { doNothing } from "@/lib/utils";
 
 const linkStyles = {
   mt: "0.1rem",
@@ -31,11 +32,6 @@ const linkStyles = {
   "&:hover": {
     backgroundColor: "muted",
   },
-};
-
-const topNavLinkStyles = {
-  ...linkStyles,
-  "&:hover": { backgroundColor: "border", color: "primary" },
 };
 
 const getTabStyles = (pathname: string, name: string) =>
@@ -77,24 +73,6 @@ export default function Header(props: HeaderProps): JSX.Element {
       }}
       {...props}
     >
-      {bpi > 1 && (
-        <Flex sx={{ backgroundColor: "border" }}>
-          <Flex sx={{ width: "100%", maxWidth: "90%", mx: "auto", justifyContent: "flex-end" }}>
-            <ExternalLink
-              href="https://sensefinance.notion.site/Sense-is-Hiring-46803aea92234788b8a4621fa3b46ac2"
-              sx={topNavLinkStyles}
-            >
-              We&apos;re hiring
-            </ExternalLink>
-            <ExternalLink href="https://docs.sense.finance/rates-api/" sx={topNavLinkStyles}>
-              API Docs
-            </ExternalLink>
-            <Link href="/faq">
-              <Text sx={{ ...topNavLinkStyles, mr: "-0.8rem" }}>FAQ</Text>
-            </Link>
-          </Flex>
-        </Flex>
-      )}
       <Flex
         sx={{
           width: "100%",
@@ -138,22 +116,75 @@ export default function Header(props: HeaderProps): JSX.Element {
             )}
           </Flex>
 
-          {bpi <= 1 ? (
-            <IconButton
-              aria-label="Show menu"
-              ml="3"
-              sx={{
-                height: "2.8rem",
-                width: "2.4rem",
-                p: 0,
-              }}
-              onClick={toggleShowMobileMenu}
-            >
-              <Icon name="menu" sx={{ width: "1.8rem" }} />
-            </IconButton>
-          ) : (
-            <AccountSelect />
-          )}
+          <Flex sx={{ alignItems: "center", gap: 4 }}>
+            <AccountSelect sx={{ display: ["hidden", "auto"] }} />
+
+            {bpi >= 1 ? (
+              <Menu>
+                <MenuButton
+                  sx={{ border: 0, background: "unset", p: 0, cursor: "pointer" }}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <Icon name="menu" sx={{ size: "1.8rem" }} />
+                </MenuButton>
+                <MenuPopover
+                  role="menu"
+                  sx={{ variant: "popover.primary", minWidth: "15.8rem", zIndex: 2, py: 2, mt: 2 }}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <MenuItems>
+                    <a
+                      sx={{ variant: "links.nostyle" }}
+                      href="https://sensefinance.notion.site/Sense-is-Hiring-46803aea92234788b8a4621fa3b46ac2"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <MenuItem sx={{ variant: "popover.item.primary", color: "text" }} onSelect={doNothing}>
+                        <Flex sx={{ alignItems: "center" }}>
+                          <Icon name="personAdd" sx={{ size: "2.4rem" }} />
+                          <span sx={{ ml: 2 }}>We&apos;re hiring</span>
+                        </Flex>
+                      </MenuItem>
+                    </a>
+                    <a
+                      sx={{ variant: "links.nostyle" }}
+                      href="https://docs.sense.finance/rates-api/"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <MenuItem sx={{ variant: "popover.item.primary", color: "text" }} onSelect={doNothing}>
+                        <Flex sx={{ alignItems: "center" }}>
+                          <Icon name="externalLink" sx={{ size: "2.4rem" }} />
+                          <span sx={{ ml: 2 }}>API Docs</span>
+                        </Flex>
+                      </MenuItem>
+                    </a>
+                    <Link href="/faq">
+                      <MenuItem sx={{ variant: "popover.item.primary", color: "text" }} onSelect={doNothing}>
+                        <Flex sx={{ alignItems: "center" }}>
+                          <Icon name="questionMark" sx={{ size: "2.4rem" }} />
+                          <span sx={{ ml: 2 }}>FAQ</span>
+                        </Flex>
+                      </MenuItem>
+                    </Link>
+                  </MenuItems>
+                </MenuPopover>
+              </Menu>
+            ) : (
+              <IconButton
+                aria-label="Show menu"
+                ml="3"
+                sx={{
+                  height: "2.8rem",
+                  width: "2.4rem",
+                  p: 0,
+                }}
+                onClick={toggleShowMobileMenu}
+              >
+                <Icon name="menu" sx={{ width: "1.8rem" }} />
+              </IconButton>
+            )}
+          </Flex>
           {showMobileMenu && <MobileMenu hide={toggleShowMobileMenu} router={router} />}
         </Flex>
       </Flex>
