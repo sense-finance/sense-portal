@@ -339,7 +339,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
 
       <Flex sx={{ mb: 8, pt: 5, zIndex: 1, justifyContent: "center" }}>
         <Card
-          variant="cards.primary"
+          variant="cards.page"
           sx={{
             position: "relative",
           }}
