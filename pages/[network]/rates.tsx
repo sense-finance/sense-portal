@@ -20,11 +20,10 @@ import { Stack } from "raam";
 import BigNumber from "bignumber.js";
 
 import cache from "@/lib/api/cache";
-import { fadeIn } from "@/lib/animation/keyframes";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import { getNetwork } from "@/lib/network";
 import Icon from "@/components/Icon";
-import { getSymbolOverview } from "@/lib/api/db";
+import { getSymbolOverview } from "@/lib/db";
 import { getTickerMetadata, doNothing } from "@/lib/utils";
 import useUiStore from "@/stores/ui";
 import Tooltip from "@/components/Tooltip";
@@ -340,6 +339,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
 
       <Flex sx={{ mb: 8, pt: 5, zIndex: 1, justifyContent: "center" }}>
         <Card
+          variant="cards.primary"
           sx={{
             position: "relative",
           }}

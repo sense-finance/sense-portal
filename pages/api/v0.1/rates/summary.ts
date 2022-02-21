@@ -3,7 +3,7 @@ import dayjs from "dayjs";
 import cache from "@/lib/api/cache";
 
 import withApiHandler from "@/lib/api/withApiHandler";
-import { getSymbolOverview } from "@/lib/api/db";
+import { getSymbolOverview } from "@/lib/db";
 
 export default withApiHandler(async (_: NextApiRequest, res: NextApiResponse) => {
   const now = dayjs();

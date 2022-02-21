@@ -11,6 +11,9 @@ import globalLog from "@/lib/logger";
 import { motion } from "framer-motion";
 import { renderMsgWithPortfolioLink, renderMsgWithTooltip } from "@/lib/notification-utils";
 import { dayjs } from "@/lib/dayjs";
+import ExternalLink from "@/components/ExternalLink";
+import { getEtherscanLink } from "@/lib/utils";
+import { getNetwork } from "@/lib/network";
 
 const log = globalLog.getLogger("NotificationsManager.tsx");
 
@@ -24,8 +27,9 @@ function shouldShowPortfolioLink(tx: TX): boolean {
   return PORTFOLIO_KEYWORDS.some((keyword) => tx?.message?.toLowerCase().includes(keyword));
 }
 
-function useTxObserver(): void {
+function useTxObserver(): Map<ToastID, TxID> {
   const pendingToastsRef = useRef(new Map<TxID, ToastID>());
+  const toastToTxRef = useRef(new Map<ToastID, TxID>());
 
   useEffect(
     () =>
@@ -58,11 +62,14 @@ function useTxObserver(): void {
           } else {
             const toastId = toast.loading(""); // Trick to make the title center itself.
             pendingToastsRef.current.set(tx.id, toastId);
+            toastToTxRef.current.set(toastId, tx.id);
           }
         }
       }),
     []
   );
+
+  return toastToTxRef.current;
 }
 
 function getToastTitle(type: ToastType): string {
@@ -136,7 +143,12 @@ export function ErrorIndicator(): JSX.Element {
   );
 }
 
-function ToastCard({ t }: { t: Toast }): JSX.Element {
+interface TxToast {
+  t: Toast;
+  toastToTx: Map<ToastID, TxID>;
+}
+
+function ToastCard({ t, toastToTx }: TxToast): JSX.Element {
   const [isPaused, setIsPaused] = useState(false);
   const progressBar = useRef<HTMLDivElement>(null);
 
@@ -146,6 +158,10 @@ function ToastCard({ t }: { t: Toast }): JSX.Element {
   const handleMouseLeave = () => {
     setIsPaused(false);
   };
+
+  const txID = toastToTx.get(t.id);
+  const transactions = useTransactionsStore((state) => state.transactions);
+  const tx = transactions.find((tx) => tx.id === txID);
 
   const durationLeft =
     (Number.isNaN(t.duration) ? 0 : t.duration ?? 0) + t.pauseDuration - (dayjs().valueOf() - t.createdAt);
@@ -171,7 +187,23 @@ function ToastCard({ t }: { t: Toast }): JSX.Element {
         <Flex sx={{ alignItems: "center" }}>
           {t.icon}
           <Text as="h4" sx={{ pl: 3, fontSize: 2, fontFamily: "heading", color: "text", fontWeight: 500 }}>
-            {getToastTitle(t.type)}
+            {t.type === "success" && tx && tx.hash ? (
+              <ExternalLink
+                href={getEtherscanLink(getNetwork(), tx.hash, "transaction")}
+                sx={{
+                  pl: 1,
+                  color: "primary",
+                  textDecoration: "none",
+                  "&:hover": {
+                    color: "darkerPrimary",
+                  },
+                }}
+              >
+                {getToastTitle(t.type)}
+              </ExternalLink>
+            ) : (
+              getToastTitle(t.type)
+            )}
           </Text>
         </Flex>
         <Close
@@ -226,7 +258,8 @@ function ToastCard({ t }: { t: Toast }): JSX.Element {
 export default function NotificationsManager(): JSX.Element {
   const theme = useThemeUI().theme;
 
-  useTxObserver();
+  const toastToTx = useTxObserver();
+  console.log(toastToTx);
 
   return (
     <Toaster
@@ -246,7 +279,7 @@ export default function NotificationsManager(): JSX.Element {
       {(t) => {
         log.debug("Toast received:", t);
 
-        return <ToastCard t={t} />;
+        return <ToastCard t={t} toastToTx={toastToTx} />;
       }}
     </Toaster>
   );

@@ -129,13 +129,13 @@ const useTransactionsStore = create<Store>((set, get) => ({
     async function manageTx() {
       try {
         const receipt = await tx;
-        get().setPending(txId, tx.transactionHash);
-        if (hooks.pending) hooks.pending(tx.transactionHash);
+        get().setPending(txId, receipt.hash);
+        if (hooks.pending) hooks.pending(receipt.hash);
 
         try {
           await receipt.wait();
           get().setMined(txId);
-          if (hooks.mined) hooks.mined(txId, tx.transactionHash);
+          if (hooks.mined) hooks.mined(txId, receipt.hash);
         } catch (err) {
           get().setError(txId, error, err);
           if (hooks.error) hooks.error(err);

@@ -118,18 +118,30 @@ const NetworkAlertModal = ({
               : { variant: "dialog.desktop", animation: `${fadeIn} 350ms ease`, width: "45.0rem" }
           }
         >
-          <Flex sx={{ flexDirection: "column", alignItems: "center", mb: 3 }}>
-            <Flex sx={{ alignItems: "center" }}>
-              <Text variant="microHeading" sx={{ alignItems: "center" }}>
-                Warning
-              </Text>
+          <Flex sx={{ flexDirection: "column", mb: 3, p: 3 }}>
+            <Flex sx={{ justifyContent: "center", alignItems: "center" }}>
+              <Heading sx={{ fontSize: [3, 4], fontWeight: "light" }}>Warning</Heading>
               <Icon name="warning" sx={{ ml: 3, width: "2.3rem", height: "2.3rem" }} />
             </Flex>
 
-            <Text sx={{ mt: 3 }}>
-              Your wallet is connected to an unsupported network, please switch it to{" "}
+            <Text sx={{ my: 3 }}>
+              Your wallet is connected to an unsupported network. Please switch it to{" "}
               {formatNetworkName(SupportedNetworks.ETH_GOERLI)} to continue.
             </Text>
+
+            {!isLocalhost ? (
+              <Button
+                variant="secondaryOutline"
+                sx={{
+                  p: 3,
+                  textAlign: "left",
+                }}
+                onClick={() => switchWalletNetwork(account)}
+              >
+                <Text>Switch wallet to {formatNetworkName(getNetwork())}</Text>{" "}
+                <Icon name="chevronRight" size={"1.2rem"} sx={{ ml: 2 }} />
+              </Button>
+            ) : null}
           </Flex>
         </Dialog.Content>
       </Dialog.Overlay>

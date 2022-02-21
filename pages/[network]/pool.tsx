@@ -9,7 +9,6 @@ import { useBreakpointIndex } from "@theme-ui/match-media";
 import { Stack } from "raam";
 
 import { usePools } from "@/lib/hooks/chainQueries";
-import { fadeIn } from "@/lib/animation/keyframes";
 import { bigNumberKFormat } from "@/lib/utils";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
@@ -84,6 +83,16 @@ const columns = [
     Cell: ({ value }) =>
       value ? <Text sx={{ fontWeight: "normal" }}>${bigNumberKFormat(value)}</Text> : <Skeleton width={80} />,
     sortType: sortTvl,
+  },
+  {
+    Header: () => (
+      <WithTooltip content="The APY is calculated using the weighted average of the Target APY, Zero implied rate, and Space swap fees.">
+        APY
+      </WithTooltip>
+    ),
+    accessor: "apy",
+    Cell: ({ value }) =>
+      value ? <Text sx={{ fontWeight: "normal" }}>{value.toFixed(2)}%</Text> : <Skeleton width={80} />,
   },
   {
     Header: () => (
@@ -172,7 +181,7 @@ export default function Pool(): JSX.Element {
       </div>
 
       <Flex sx={{ mb: 8, pt: 5, zIndex: 1, justifyContent: "center" }}>
-        <Card>
+        <Card variant="cards.page">
           <Box sx={{ width: "100%", pt: 3 }}>
             <Heading
               as="h1"

@@ -11,6 +11,14 @@ async function fetchJson(url: RequestInfo, init?: RequestInit): Promise<any> {
   return json;
 }
 
+export async function hasSignedToS(account: string): Promise<boolean> {
+  return fetchJson(`/api/v0.1/auth/sign?account=${account}`).then((body) => body.signed);
+}
+
+export async function submitToSSignature(account: string, signature: string) {
+  return fetch(`/api/v0.1/auth/sign`, { method: "post", body: JSON.stringify({ signature, account }) });
+}
+
 export async function getLatestRate(ticker: string): Promise<Rate> {
   return fetchJson(`/api/v0.1/rates/${ticker}/latest`);
 }
@@ -20,11 +28,13 @@ export async function getLatestRates(
 ): Promise<{ [ticker: string]: { price: number; earn: number } }> {
   if (tickers.length === 0) return {};
   const uniqueT = [...new Set(tickers)];
-  return fetchJson(`/api/v0.1/rates/latest?${uniqueT.map((t) => `tickers=${t}`).join("&")}`).then(
-    async (res) => {
-      return res.reduce((acc, rate) => ({ ...acc, [rate.ticker]: rate }), {});
-    }
-  );
+  return fetchJson(`/api/v0.1/rates/latest?${uniqueT.map((t) => `tickers=${t}`).join("&")}`);
+}
+
+export async function getLatestPrices(tickers: string[]): Promise<{ [ticker: string]: number }> {
+  if (tickers.length === 0) return {};
+  const uniqueT = [...new Set(tickers)];
+  return fetchJson(`/api/v0.1/prices/latest?${uniqueT.map((t) => `tickers=${t}`).join("&")}`);
 }
 
 export async function getTimeseries(

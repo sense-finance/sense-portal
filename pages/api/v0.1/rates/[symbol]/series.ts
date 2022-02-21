@@ -2,7 +2,7 @@ import { NextApiRequest, NextApiResponse } from "next";
 import invariant from "tiny-invariant";
 import dayjs from "dayjs";
 
-import { getKnex } from "@/lib/api/knex";
+import { getRatesDb } from "@/lib/db";
 import withApiHandler from "@/lib/api/withApiHandler";
 
 import { SupportedResolutions } from "@/lib/constants";
@@ -24,12 +24,12 @@ export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) 
     "Invalid resolution"
   );
 
-  const knex = getKnex();
+  const db = getRatesDb();
   const bucket = resolution === SupportedResolutions.HOURLY ? "1 hours" : "1 days";
-  const subqueryPrices = knex("prices")
+  const subqueryPrices = db("prices")
     .select(
-      knex.raw(`time_bucket_gapfill('${bucket}', timestamp) as date`),
-      knex.raw("locf(MAX(price)) as price"),
+      db.raw(`time_bucket_gapfill('${bucket}', timestamp) as date`),
+      db.raw("locf(MAX(price)) as price"),
       "ticker"
     )
     .andWhere("prices.timestamp", ">=", from)
@@ -37,11 +37,11 @@ export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) 
     .andWhere("prices.timestamp", "<=", "NOW()")
     .groupBy("date", "ticker");
 
-  const subqueryRates = knex("rates")
+  const subqueryRates = db("rates")
     .select(
-      knex.raw(`time_bucket_gapfill('${bucket}', timestamp) as date`),
-      knex.raw(`locf((MIN(earn) + MAX(earn)) / 2) as earn`),
-      knex.raw(`locf((MIN(tal) + MAX(tal)) / 2) as tal`),
+      db.raw(`time_bucket_gapfill('${bucket}', timestamp) as date`),
+      db.raw(`locf((MIN(earn) + MAX(earn)) / 2) as earn`),
+      db.raw(`locf((MIN(tal) + MAX(tal)) / 2) as tal`),
       "underlying"
     )
     .where("ticker", "=", symbol)
@@ -50,14 +50,14 @@ export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) 
     .andWhere("timestamp", "<=", "NOW()")
     .groupBy("date", "underlying");
 
-  const ratesSeriesPromise = knex
+  const ratesSeriesPromise = db
     .with("p", subqueryPrices)
     .with("r", subqueryRates)
     .select(
-      knex.raw("r.date as date"),
-      knex.raw("r.earn as earn"),
-      knex.raw("r.tal as tal"),
-      knex.raw("p.price as price")
+      db.raw("r.date as date"),
+      db.raw("r.earn as earn"),
+      db.raw("r.tal as tal"),
+      db.raw("p.price as price")
     )
     .from("r")
     .innerJoin("p", function () {

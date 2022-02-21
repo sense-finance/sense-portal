@@ -23,7 +23,6 @@ import BigNumber from "bignumber.js";
 
 import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
 import { useFixedRates, useWalletBalances } from "@/lib/hooks";
-import { fadeIn } from "@/lib/animation/keyframes";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
 import FixedDialog from "@/components/fixed/FixedDialog";
@@ -304,7 +303,7 @@ export default function Fixed(): JSX.Element {
       </div>
 
       <Flex sx={{ mb: 8, pt: 5, zIndex: 1, justifyContent: "center" }}>
-        <Card>
+        <Card variant="cards.page">
           <Box sx={{ width: "100%", pt: 3 }}>
             <Heading
               as="h1"
