@@ -10,7 +10,7 @@ import { getNetwork } from "@/lib/network";
 import Icon from "@/components/Icon";
 import PositionsSection from "@/components/portfolio/PositionsSection";
 
-export default function Portfolio(): JSX.Element {
+export default function Home(): JSX.Element {
   const account = useAccountsStore((state) => state.currentAccount);
   const { positions } = usePositions(account);
 
