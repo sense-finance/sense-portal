@@ -19,7 +19,6 @@ import {
 import { smallValueFormat, getTickerMetadata } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
 import { dayjs } from "@/lib/dayjs";
-import { darken } from "@theme-ui/color";
 
 function sortMaturity(rowA: any, rowB: any, columnId: string | number) {
   return rowA.values[columnId].unix() - rowB.values[columnId].unix();
@@ -549,7 +548,7 @@ export default function PositionTables({
               {...row.getRowProps()}
               key={`${row.original.series.adapter}-${row.original.series.maturity}-${row.original.kind}`}
               sx={{
-                backgroundColor: isMatured ? "highlight" : "transparent",
+                backgroundColor: isMatured ? "backgroundHighlight" : "transparent",
               }}
             >
               {row.cells.map((cell: any, i: number) => (
