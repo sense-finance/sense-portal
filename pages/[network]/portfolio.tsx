@@ -33,7 +33,7 @@ function SummaryCard({
         {name}
       </Text>
       <Box sx={{ mt: 2, fontWeight: "bold" }}>
-        {value ? `$${bigNumberKFormat(value)}` : <Skeleton width={100} />}
+        {value ? value.isNaN() ? "Not available" : `$${bigNumberKFormat(value)}` : <Skeleton width={100} />}
       </Box>
       <Text sx={{ fontSize: "1.3rem", color: "mediumGray" }}>{subtitle}</Text>
     </Flex>
@@ -46,7 +46,7 @@ interface PortfolioSummary {
   lpshare: BigNumber;
 }
 
-async function getPortfolioSymmary(positions: Position[]): Promise<PortfolioSummary> {
+async function getPortfolioSummary(positions: Position[]): Promise<PortfolioSummary> {
   const prices = await backendApi.getLatestPrices(positions.map((p) => p.series.underlyingName));
   const summary = positions.reduce(
     (acc, position) => {
@@ -70,7 +70,7 @@ export default function Portfolio(): JSX.Element {
 
   useEffect(() => {
     if (!positions) return;
-    getPortfolioSymmary(positions).then((summary) => {
+    getPortfolioSummary(positions).then((summary) => {
       setSummary(summary);
     });
   }, [JSON.stringify(positions)]);
