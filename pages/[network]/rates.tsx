@@ -341,13 +341,6 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
       <Flex sx={{ mb: 8, pt: 5, zIndex: 1, justifyContent: "center" }}>
         <Card
           sx={{
-            flex: 1,
-            animation: `${fadeIn} 750ms ease`,
-            maxWidth: "128.0rem",
-            px: [2, 4, 6, 7, 7],
-            py: [3, 8, 8, 8, 8],
-            mx: [0, 0, 0, 7, 7],
-            zIndex: 1,
             position: "relative",
           }}
         >
