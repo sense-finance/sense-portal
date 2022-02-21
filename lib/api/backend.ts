@@ -28,11 +28,13 @@ export async function getLatestRates(
 ): Promise<{ [ticker: string]: { price: number; earn: number } }> {
   if (tickers.length === 0) return {};
   const uniqueT = [...new Set(tickers)];
-  return fetchJson(`/api/v0.1/rates/latest?${uniqueT.map((t) => `tickers=${t}`).join("&")}`).then(
-    async (res) => {
-      return res.reduce((acc, rate) => ({ ...acc, [rate.ticker]: rate }), {});
-    }
-  );
+  return fetchJson(`/api/v0.1/rates/latest?${uniqueT.map((t) => `tickers=${t}`).join("&")}`);
+}
+
+export async function getLatestPrices(tickers: string[]): Promise<{ [ticker: string]: number }> {
+  if (tickers.length === 0) return {};
+  const uniqueT = [...new Set(tickers)];
+  return fetchJson(`/api/v0.1/prices/latest?${uniqueT.map((t) => `tickers=${t}`).join("&")}`);
 }
 
 export async function getTimeseries(

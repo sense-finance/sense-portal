@@ -38,7 +38,11 @@ export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) 
   if (!rows) {
     res.status(404).json({ error: `Unable to select a rate for tickers ${tickers}` });
   } else {
+    const rates = rows.reduce((acc, rate) => {
+      acc[rate.ticker] = rate;
+      return acc;
+    }, {});
     res.setHeader("Cache-Control", "max-age: 5");
-    res.status(200).json(rows);
+    res.status(200).json(rates);
   }
 });
