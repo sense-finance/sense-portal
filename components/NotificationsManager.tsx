@@ -259,7 +259,6 @@ export default function NotificationsManager(): JSX.Element {
   const theme = useThemeUI().theme;
 
   const toastToTx = useTxObserver();
-  console.log(toastToTx);
 
   return (
     <Toaster
