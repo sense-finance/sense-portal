@@ -13,7 +13,7 @@ jest.mock("next/router", () => ({
 }));
 
 jest.mock("@/stores/accounts", () => {
-  return () => ({ address: "mock address" });
+  return () => ({ connectAccount: jest.fn(), disconnectAccount: jest.fn(), address: "mock address" });
 });
 
 jest.mock("@/lib/hooks", () => {
