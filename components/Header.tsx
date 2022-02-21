@@ -19,7 +19,6 @@ import { useBreakpointIndex } from "@theme-ui/match-media";
 import Icon from "@/components/Icon";
 import AccountSelect from "@/components/header/AccountSelect";
 import { SupportedNetworks } from "@/lib/constants";
-import ExternalLink from "@/components/ExternalLink";
 import { doNothing } from "@/lib/utils";
 
 const linkStyles = {
@@ -33,11 +32,6 @@ const linkStyles = {
   "&:hover": {
     backgroundColor: "muted",
   },
-};
-
-const topNavLinkStyles = {
-  ...linkStyles,
-  "&:hover": { backgroundColor: "border", color: "primary" },
 };
 
 const getTabStyles = (pathname: string, name: string) =>
@@ -131,11 +125,11 @@ export default function Header(props: HeaderProps): JSX.Element {
                   sx={{ border: 0, background: "unset", p: 0, cursor: "pointer" }}
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <Icon name="menu" sx={{ width: "1.8rem" }} />
+                  <Icon name="menu" sx={{ size: "1.8rem" }} />
                 </MenuButton>
                 <MenuPopover
                   role="menu"
-                  sx={{ variant: "popover.primary", minWidth: "15.2rem", zIndex: 2 }}
+                  sx={{ variant: "popover.primary", minWidth: "15.8rem", zIndex: 2, py: 2, mt: 2 }}
                   onClick={(e) => e.stopPropagation()}
                 >
                   <MenuItems>
@@ -147,8 +141,8 @@ export default function Header(props: HeaderProps): JSX.Element {
                     >
                       <MenuItem sx={{ variant: "popover.item.primary", color: "text" }} onSelect={doNothing}>
                         <Flex sx={{ alignItems: "center" }}>
-                          <Icon name="search" sx={{ width: "1.8rem" }} />
-                          <span sx={{ ml: 1 }}>We&apos;re hiring</span>
+                          <Icon name="personAdd" sx={{ size: "2.4rem" }} />
+                          <span sx={{ ml: 2 }}>We&apos;re hiring</span>
                         </Flex>
                       </MenuItem>
                     </a>
@@ -160,17 +154,16 @@ export default function Header(props: HeaderProps): JSX.Element {
                     >
                       <MenuItem sx={{ variant: "popover.item.primary", color: "text" }} onSelect={doNothing}>
                         <Flex sx={{ alignItems: "center" }}>
-                          <Icon name="search" sx={{ width: "1.8rem" }} />
-                          <span sx={{ ml: 1 }}>API Docs</span>
+                          <Icon name="externalLink" sx={{ size: "2.4rem" }} />
+                          <span sx={{ ml: 2 }}>API Docs</span>
                         </Flex>
                       </MenuItem>
                     </a>
                     <Link href="/faq">
                       <MenuItem sx={{ variant: "popover.item.primary", color: "text" }} onSelect={doNothing}>
                         <Flex sx={{ alignItems: "center" }}>
-                          <Icon name="search" sx={{ width: "1.8rem" }} />
-
-                          <span sx={{ ml: 1 }}>FAQ</span>
+                          <Icon name="questionMark" sx={{ size: "2.4rem" }} />
+                          <span sx={{ ml: 2 }}>FAQ</span>
                         </Flex>
                       </MenuItem>
                     </Link>

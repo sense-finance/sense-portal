@@ -14,7 +14,7 @@ type IconProps = {
 
 const Icon = React.forwardRef<HTMLDivElement, IconProps>(
   (
-    { name, size, color = "currentColor", role = "presentation", focusable = "false", sx = {}, ...rest },
+    { name, size, color = "currentColor", role = "presentation", focusable = "false", ...props },
     forwardedRef
   ) => {
     if (!size) size = 3;
@@ -37,7 +37,7 @@ const Icon = React.forwardRef<HTMLDivElement, IconProps>(
         verticalAlign="middle"
         focusable={focusable}
         role={role}
-        {...rest}
+        {...props}
       >
         {icons[name].path}
       </Box>
