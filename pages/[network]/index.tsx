@@ -35,7 +35,7 @@ export default function Portfolio(): JSX.Element {
             }}
           >
             <Flex sx={{ alignItems: "center", mb: 5 }}>
-              <Link passHref href={`/${getNetwork()}/rates`}>
+              <Link passHref href={`/${getNetwork()}/`}>
                 <ThemeUILink>
                   <Button
                     variant="secondaryOutline"
