@@ -1,12 +1,12 @@
 /** @jsxImportSource theme-ui */
 import { ReactNode } from "react";
 import { Flex, Text, Heading } from "theme-ui";
-import { DialogOverlay, DialogContent } from "@reach/dialog";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import { getTickerMetadata } from "@/lib/utils";
 
 import { Zero, Claim } from "@/types/models";
 import TokenIcon from "@/components/TokenIcon";
+import * as Dialog from "@/components/Dialog";
 import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 
 interface PositionDialogProps extends GeneralPositionDialogProps {
@@ -31,8 +31,8 @@ export function PositionDialog({
   const bpi = useBreakpointIndex();
 
   return (
-    <DialogOverlay isOpen={isOpen} onDismiss={onDismiss} sx={{ zIndex: 2 }}>
-      <DialogContent
+    <Dialog.Overlay isOpen={isOpen} onDismiss={onDismiss} sx={{ zIndex: 2 }}>
+      <Dialog.Content
         aria-label="Position Dialog"
         sx={{
           ...(bpi === 0
@@ -71,7 +71,7 @@ export function PositionDialog({
             {children}
           </Flex>
         </Flex>
-      </DialogContent>
-    </DialogOverlay>
+      </Dialog.Content>
+    </Dialog.Overlay>
   );
 }

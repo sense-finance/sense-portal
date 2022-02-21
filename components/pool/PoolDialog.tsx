@@ -3,10 +3,10 @@ import { useState } from "react";
 import BigNumber from "bignumber.js";
 import { Close, Flex, Heading, Text } from "theme-ui";
 import { Tabs, TabList, Tab as ReachTab, TabPanels, TabPanel } from "@reach/tabs";
-import { DialogOverlay, DialogContent } from "@reach/dialog";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 
 import { fadeIn, slideUp } from "@/lib/animation/keyframes";
+import * as Dialog from "@/components/Dialog";
 import ExternalLink from "@/components/ExternalLink";
 import { Pool, SeriesInitialized } from "@/types/models";
 import { getEtherscanLink } from "@/lib/utils";
@@ -36,7 +36,7 @@ function Tab({ active, children, ...props }): JSX.Element {
               borderBottomColor: "primary",
             }
           : {
-              color: "mediumGray",
+              color: "mutedNeutral",
               borderBottom: "0.1rem transparent",
               "&:hover": { color: "primary" },
             }),
@@ -72,8 +72,8 @@ export default function PoolDialog({
   const handleTabsChange = (index: number) => setTabIndex(index);
 
   return (
-    <DialogOverlay isOpen={isOpen} onDismiss={onDismiss} sx={{ zIndex: 2 }}>
-      <DialogContent
+    <Dialog.Overlay isOpen={isOpen} onDismiss={onDismiss} sx={{ zIndex: 2 }}>
+      <Dialog.Content
         aria-label="Pool Dialog"
         sx={{
           ...(bpi === 0
@@ -151,7 +151,7 @@ export default function PoolDialog({
             </TabPanels>
           </Tabs>
         </div>
-      </DialogContent>
-    </DialogOverlay>
+      </Dialog.Content>
+    </Dialog.Overlay>
   );
 }

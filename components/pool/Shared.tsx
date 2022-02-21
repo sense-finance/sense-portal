@@ -22,7 +22,9 @@ export function PoolStat({ title, value }: PoolStatProps): JSX.Element {
         fontSize: 1,
       }}
     >
-      <Text sx={{ color: "lighterGray", textTransform: "uppercase", letterSpacing: "0.1rem" }}>{title}</Text>
+      <Text sx={{ color: "highlightNeutral", textTransform: "uppercase", letterSpacing: "0.1rem" }}>
+        {title}
+      </Text>
       <Text>{value}</Text>
     </Box>
   );
@@ -39,14 +41,14 @@ export function UserStat({ title, oldValue, newValue, ...props }: UserStatProps)
   return (
     <Flex sx={{ width: "100%", alignItems: "center", justifyContent: "space-between" }} {...props}>
       <Flex sx={{ flexDirection: "column" }}>
-        <Text sx={{ fontSize: 1, color: "lighterGray" }}>{`Old ${title}`}</Text>
+        <Text sx={{ fontSize: 1, color: "highlightNeutral" }}>{`Old ${title}`}</Text>
         <Text sx={{ fontSize: 4 }}>{oldValue}</Text>
       </Flex>
 
-      <Icon name="arrowRight" size={4} sx={{ mx: 2, color: "lighterGray" }} />
+      <Icon name="arrowRight" size={4} sx={{ mx: 2, color: "highlightNeutral" }} />
 
       <Flex sx={{ flexDirection: "column", textAlign: "right" }}>
-        <Text sx={{ fontSize: 1, color: "lighterGray" }}>{`New ${title}`}</Text>
+        <Text sx={{ fontSize: 1, color: "highlightNeutral" }}>{`New ${title}`}</Text>
         <Text sx={{ fontSize: 4 }}>{newValue}</Text>
       </Flex>
     </Flex>
@@ -72,7 +74,15 @@ export function SpaceName({ target }: { target: string }): JSX.Element {
         z{target} -{" "}
         <Link href={`/${getNetwork()}/rates/${target}`} passHref>
           <ThemeUILink
-            sx={{ variant: "links.nostyle", color: "primary", display: "inline-block", cursor: "pointer" }}
+            variant="links.nostyle"
+            sx={{
+              color: "primary",
+              display: "inline-block",
+              cursor: "pointer",
+              "&:hover": {
+                color: "mutedPrimary",
+              },
+            }}
           >
             {target}
           </ThemeUILink>

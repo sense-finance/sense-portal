@@ -9,7 +9,6 @@ import { useBreakpointIndex } from "@theme-ui/match-media";
 import { Stack } from "raam";
 
 import { usePools } from "@/lib/hooks/chainQueries";
-import { fadeIn } from "@/lib/animation/keyframes";
 import { bigNumberKFormat } from "@/lib/utils";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
@@ -181,19 +180,8 @@ export default function Pool(): JSX.Element {
         <Image src="/images/hero-gradient-5.jpg" layout="fill" loading="eager" quality={50} />
       </div>
 
-      <Flex sx={{ my: 8, mt: [3, 8], pt: 5, zIndex: 1, justifyContent: "center" }}>
-        <Card
-          sx={{
-            flex: 1,
-            variant: "card.page",
-            animation: `${fadeIn} 750ms ease`,
-            maxWidth: "128.0rem",
-            px: [2, 4, 6, 7, 7],
-            py: [3, 8, 8, 8, 8],
-            mx: [0, 0, 0, 7, 7],
-            zIndex: 1,
-          }}
-        >
+      <Flex sx={{ mb: 8, pt: 5, zIndex: 1, justifyContent: "center" }}>
+        <Card variant="cards.page">
           <Box sx={{ width: "100%", pt: 3 }}>
             <Heading
               as="h1"
@@ -207,7 +195,7 @@ export default function Pool(): JSX.Element {
                 pt: 3,
                 fontSize: 2,
                 fontFamily: "heading",
-                color: "headerGray",
+                color: "highlightNeutral",
                 fontWeight: "body",
               }}
             >
@@ -232,7 +220,7 @@ export default function Pool(): JSX.Element {
                     >
                       <Text
                         sx={{
-                          color: "#838991",
+                          color: "neutral",
                           letterSpacing: "0.075rem",
                           textTransform: "uppercase",
                           fontWeight: "body",
@@ -294,7 +282,9 @@ export default function Pool(): JSX.Element {
           </table>
 
           {rows.length === 0 ? (
-            <Box sx={{ p: 4, textAlign: "center", color: "lighterGray" }}>There are no active spaces</Box>
+            <Box sx={{ p: 4, textAlign: "center", color: "highlightNeutral" }}>
+              There are no active spaces
+            </Box>
           ) : null}
 
           <Flex sx={{ mx: 3, mt: 4, justifyContent: ["center", "flex-end"] }}>
@@ -344,7 +334,9 @@ export default function Pool(): JSX.Element {
                         </Stack>
                       }
                     >
-                      <Icon name="info" sx={{ mb: "0.2rem", color: "text", opacity: 0.75 }} />
+                      <Flex sx={{ alignItems: "center" }}>
+                        <Icon name="info" sx={{ mb: 1, color: "text", opacity: 0.75 }} />
+                      </Flex>
                     </Tooltip>
                   </Flex>
                 ) : null}

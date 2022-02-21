@@ -289,7 +289,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
         variant="microHeading"
         sx={{
           py: 2,
-          color: "mediumGray",
+          color: "mutedNeutral",
           fontSize: 1,
           fontWeight: "body",
           display: "inline-block",
@@ -413,7 +413,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
             </Flex>
           ) : (
             <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100%" }}>
-              <Text sx={{ fontSize: 2, color: "gray" }}>Connect your wallet</Text>
+              <Text sx={{ fontSize: 2, color: "neutral" }}>Connect your wallet</Text>
             </Flex>
           )}
         </Flex>
@@ -433,7 +433,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
       </Heading>
 
       <Grid columns={2} sx={{ pt: 3, columnGap: 7, rowGap: 3 }}>
-        <PoolStat title="TVL" value={pool.tvl ? `$${bigNumberKFormat(pool.tvl)}` : <Skeleton />} />
+        <PoolStat title="TVL" value={pool.tvl ? `$${bigNumberKFormat(pool.tvl)}` : <Skeleton width={50} />} />
         <PoolStat
           title={
             <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Zeros mature, after which Space LPs can exit their liquidity position with principal protection.">

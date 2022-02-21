@@ -4,6 +4,7 @@ import { Flex, Text, ThemeUIStyleObject, Image, Grid, Box } from "theme-ui";
 import Link from "next/link";
 
 import TokenIcon from "@/components/TokenIcon";
+import Icon from "@/components/Icon";
 import {
   ClaimPositionAction,
   LPPositionAction,
@@ -13,7 +14,6 @@ import {
 } from "@/components/portfolio/Shared";
 import { Zero, Claim, LPShare } from "@/types/models";
 import WithTooltip from "@/components/WithTooltip";
-import ExternalLink from "@/components/ExternalLink";
 import { dayjs } from "@/lib/dayjs";
 import { getNetwork } from "@/lib/network";
 import { getTargetUnderlying, getTickerMetadata, smallValueFormat, timeTil } from "@/lib/utils";
@@ -47,7 +47,7 @@ const cardSectionStyle: ThemeUIStyleObject = {
   mt: 3,
   pt: 3,
   borderTop: "0.1rem solid",
-  borderColor: "muted",
+  borderColor: "border",
 };
 
 interface CardDataProps {
@@ -59,7 +59,7 @@ interface CardDataProps {
 function CardData({ title, value, ...props }: CardDataProps): JSX.Element {
   return (
     <Flex sx={{ flexDirection: "column" }} {...props}>
-      <Text variant="caps" sx={{ fontSize: 0, color: "positionGray" }}>
+      <Text variant="caps" sx={{ fontSize: 0, color: "neutral" }}>
         {title}
       </Text>
       <Text sx={{ fontSize: 2, display: "block", mt: 1, fontWeight: "bold" }}>{value}</Text>
@@ -73,6 +73,7 @@ const maturityIndicatorStyles = {
   height: "3.8rem",
   alignItems: "center",
   justifyContent: "center",
+  color: "background",
 };
 
 function PositionCardLayout({
@@ -89,16 +90,20 @@ function PositionCardLayout({
   return (
     <Flex sx={{ flexDirection: "column", flexBasis: ["32rem", "34rem"] }} {...props}>
       {isMatured ? (
-        <Flex sx={{ backgroundColor: "green", ...maturityIndicatorStyles }}>
-          <Image sx={{ mr: 1 }} src="/images/icons/tada.svg" />
-          <Text sx={{ fontSize: 0, fontWeight: "bold", textTransform: "uppercase", color: "white" }}>
+        <Flex sx={{ backgroundColor: "success", ...maturityIndicatorStyles }}>
+          <Icon name="tada" size={"1.6rem"} />
+          <Text
+            sx={{ pl: 2, fontSize: 0, fontWeight: "bold", textTransform: "uppercase", color: "background" }}
+          >
             Matured
           </Text>
         </Flex>
       ) : (
         <Flex sx={{ backgroundColor: "primary", ...maturityIndicatorStyles }}>
-          <Image sx={{ mr: 1 }} src="/images/icons/clock.svg" />
-          <Text sx={{ fontSize: 0, fontWeight: "bold", textTransform: "uppercase", color: "white" }}>
+          <Icon name="clock" size={"1.6rem"} />
+          <Text
+            sx={{ pl: 2, fontSize: 0, fontWeight: "bold", textTransform: "uppercase", color: "background" }}
+          >
             {timeTil(now, maturity)} till maturity
           </Text>
         </Flex>
@@ -112,7 +117,7 @@ function PositionCardLayout({
           fontFamily: "body",
           borderBottomLeftRadius: "medium",
           borderBottomRightRadius: "medium",
-          backgroundColor: "white",
+          backgroundColor: "background",
         }}
       >
         <Flex sx={{ justifyContent: "center" }}>

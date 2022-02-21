@@ -3,7 +3,6 @@ import { useReducer, ReactNode, useState } from "react";
 import { useSWRConfig } from "swr";
 import { Box, Flex, Text, Heading, Close } from "theme-ui";
 import BigNumber from "bignumber.js";
-import { DialogOverlay, DialogContent } from "@reach/dialog";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import Skeleton from "react-loading-skeleton";
 
@@ -13,6 +12,7 @@ import Input from "@/components/Input";
 import Icon from "@/components/Icon";
 import TokenSelector from "@/components/TokenSelector";
 import WithTooltip from "@/components/WithTooltip";
+import * as Dialog from "@/components/Dialog";
 import useAccountsStore from "@/stores/accounts";
 import useTransactionsStore from "@/stores/transactions";
 import {
@@ -41,7 +41,7 @@ interface FixedDialogProps {
 }
 
 const headingStyle = {
-  color: "mediumGray",
+  color: "mutedNeutral",
   fontSize: 3,
   fontWeight: "300",
 };
@@ -59,7 +59,7 @@ function ZeroStat({ title, unit, oldValue, newValue }: ZeroStatProps): JSX.Eleme
   return (
     <Flex sx={{ mt: 3, justifyContent: "space-between", alignItems: "center" }}>
       <Flex sx={{ alignItems: "center" }}>
-        <Text variant="caps" sx={{ color: "lighterGray" }}>
+        <Text variant="caps" sx={{ color: "highlightNeutral" }}>
           {title}
         </Text>
       </Flex>
@@ -78,7 +78,7 @@ function ZeroStat({ title, unit, oldValue, newValue }: ZeroStatProps): JSX.Eleme
               sx={{
                 display: "inline-block",
                 lineHeight: "1",
-                color: newValue.gt(oldValue) ? "green" : undefined,
+                color: newValue.gt(oldValue) ? "success" : undefined,
               }}
             >
               {bigNumberKFormat(newValue)}
@@ -230,8 +230,8 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
     amount.lte(selectedToken.balance);
 
   return (
-    <DialogOverlay isOpen={isOpen} onDismiss={onDismiss} sx={{ zIndex: 2 }}>
-      <DialogContent
+    <Dialog.Overlay isOpen={isOpen} onDismiss={onDismiss} sx={{ zIndex: 2 }}>
+      <Dialog.Content
         aria-label="Open Fixed Rate"
         sx={{
           ...(bpi === 0
@@ -270,7 +270,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
               <Text sx={{ display: "block", fontWeight: "bold" }}>
                 {rate.series.maturity.format("MMM DD, YYYY")}
               </Text>
-              <Text sx={{ color: "headerGray" }}>{rate.series.maturity.fromNow(true)}</Text>
+              <Text sx={{ color: "highlightNeutral" }}>{rate.series.maturity.fromNow(true)}</Text>
             </div>
             <Text sx={{ fontSize: 4 }}>{rate.impliedRate.toFormat(3)}% APY</Text>
           </Flex>
@@ -323,7 +323,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
               sx={{
                 display: "inline-flex",
                 alignItems: "center",
-                color: "gray",
+                color: "neutral",
                 py: 2,
                 fontFamily: "body",
                 fontSize: 1,
@@ -434,7 +434,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
             </Button>
           ) : null}
         </Flex>
-      </DialogContent>
-    </DialogOverlay>
+      </Dialog.Content>
+    </Dialog.Overlay>
   );
 }

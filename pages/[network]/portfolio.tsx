@@ -29,13 +29,13 @@ function SummaryCard({
       sx={{ flexDirection: "column", px: 3, py: 2, maxWidth: ["unset", "25rem"], width: "100%" }}
       {...props}
     >
-      <Text variant="caps" sx={{ color: "headerGray" }}>
+      <Text variant="caps" sx={{ color: "neutral" }}>
         {name}
       </Text>
       <Box sx={{ mt: 2, fontWeight: "bold" }}>
         {value ? value.isNaN() ? "Not available" : `$${bigNumberKFormat(value)}` : <Skeleton width={100} />}
       </Box>
-      <Text sx={{ fontSize: "1.3rem", color: "mediumGray" }}>{subtitle}</Text>
+      <Text sx={{ fontSize: "1.3rem", color: "mutedNeutral" }}>{subtitle}</Text>
     </Flex>
   );
 }
@@ -76,12 +76,7 @@ export default function Portfolio(): JSX.Element {
   }, [JSON.stringify(positions)]);
 
   return (
-    <PrimaryLayout
-      sx={{
-        backgroundColor: "#f7f8f9",
-        px: [0, 2, 4, 7],
-      }}
-    >
+    <PrimaryLayout sx={{ px: [0, 2, 4, 7] }}>
       <Head>
         <title>Portfolio</title>
       </Head>

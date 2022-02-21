@@ -1,7 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useState } from "react";
 import { Flex, Text, Heading, Button } from "theme-ui";
-import { DialogOverlay, DialogContent } from "@reach/dialog";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import { useRouter } from "next/router";
 
@@ -9,6 +8,7 @@ import Icon from "./Icon";
 import { getNetwork, networkToRpc, formatNetworkName } from "@/lib/network";
 import { SupportedNetworks, DEFAULT_NETWORK } from "@/lib/constants";
 import { fadeIn, slideUp } from "@/lib/animation/keyframes";
+import * as Dialog from "./Dialog";
 import useAccountsStore from "@/stores/accounts";
 import { switchWalletNetwork } from "@/lib/api/wallet";
 
@@ -30,8 +30,8 @@ const NetworkAlertModal = ({
 
   if (networkError === "NETWORK_MISMATCH") {
     return (
-      <DialogOverlay isOpen={showDialog} sx={{ zIndex: 2 }} {...props}>
-        <DialogContent
+      <Dialog.Overlay isOpen={showDialog} sx={{ zIndex: 2 }} {...props}>
+        <Dialog.Content
           aria-label="Network Mismatch"
           sx={
             bpi === 0
@@ -97,15 +97,20 @@ const NetworkAlertModal = ({
               </Button>
             ) : null}
           </Flex>
-        </DialogContent>
-      </DialogOverlay>
+        </Dialog.Content>
+      </Dialog.Overlay>
     );
   }
 
   if (networkError === "UNSUPPORTED_NETWORK") {
     return (
-      <DialogOverlay isOpen={showDialog} onDismiss={() => setShowDialog(false)} sx={{ zIndex: 2 }} {...props}>
-        <DialogContent
+      <Dialog.Overlay
+        isOpen={showDialog}
+        onDismiss={() => setShowDialog(false)}
+        sx={{ zIndex: 2 }}
+        {...props}
+      >
+        <Dialog.Content
           aria-label="Unsupported Network"
           sx={
             bpi === 0
@@ -138,15 +143,20 @@ const NetworkAlertModal = ({
               </Button>
             ) : null}
           </Flex>
-        </DialogContent>
-      </DialogOverlay>
+        </Dialog.Content>
+      </Dialog.Overlay>
     );
   }
 
   if (networkError === "CANT_CONNECT") {
     return (
-      <DialogOverlay isOpen={showDialog} onDismiss={() => setShowDialog(false)} sx={{ zIndex: 2 }} {...props}>
-        <DialogContent
+      <Dialog.Overlay
+        isOpen={showDialog}
+        onDismiss={() => setShowDialog(false)}
+        sx={{ zIndex: 2 }}
+        {...props}
+      >
+        <Dialog.Content
           aria-label="Unsupported Network"
           sx={
             bpi === 0
@@ -179,8 +189,8 @@ const NetworkAlertModal = ({
               <Icon name="chevronRight" size={"1.2rem"} sx={{ ml: 2 }} />
             </Button>
           </Flex>
-        </DialogContent>
-      </DialogOverlay>
+        </Dialog.Content>
+      </Dialog.Overlay>
     );
   }
 

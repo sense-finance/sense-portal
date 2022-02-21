@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useReducer, useEffect } from "react";
+import { useReducer, useEffect, PropsWithChildren } from "react";
 import Link from "next/link";
 import { Menu, MenuItems, MenuPopover, MenuButton, MenuItem } from "@reach/menu-button";
 import { useRouter } from "next/router";
@@ -13,12 +13,14 @@ import {
   Text,
   Divider,
   ThemeUIStyleObject,
+  useColorMode,
 } from "theme-ui";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 
 import Icon from "@/components/Icon";
 import AccountSelect from "@/components/header/AccountSelect";
 import { SupportedNetworks } from "@/lib/constants";
+import { ColorModes } from "@/lib/theme/palette";
 import { doNothing } from "@/lib/utils";
 
 const linkStyles = {
@@ -27,31 +29,120 @@ const linkStyles = {
   px: 4,
   py: 2,
   borderRadius: "medium",
-  transition: "background-color 0.2s ease",
-  fontFamily: "TT Hoves",
+  fontFamily: "heading",
   "&:hover": {
     backgroundColor: "muted",
   },
 };
 
-const getTabStyles = (pathname: string, name: string) =>
-  pathname.includes(name)
-    ? {
-        ...linkStyles,
-        backgroundColor: "lighterPrimary",
-        "&:hover": {
-          backgroundColor: "lighterPrimary",
-          color: "text",
-        },
-      }
-    : {
-        ...linkStyles,
-        backgroundColor: "white",
-        "&:hover": {
-          backgroundColor: "white",
-          color: "primary",
-        },
-      };
+interface HeaderTabProps {
+  href: string;
+  active: boolean;
+}
+
+function HeaderTab({ children, active, href }: PropsWithChildren<HeaderTabProps>): JSX.Element {
+  return (
+    <Link href={href}>
+      <Text
+        sx={
+          active
+            ? {
+                ...linkStyles,
+                backgroundColor: "highlightPrimary",
+                "&:hover": {
+                  backgroundColor: "highlightPrimary",
+                  color: "text",
+                },
+              }
+            : {
+                ...linkStyles,
+                backgroundColor: "background",
+                "&:hover": {
+                  backgroundColor: "background",
+                  color: "primary",
+                },
+              }
+        }
+      >
+        {children}
+      </Text>
+    </Link>
+  );
+}
+
+function ThemeToggler(): JSX.Element {
+  const [colorMode, setColorMode] = useColorMode();
+  const isDarkTheme = colorMode === ColorModes.DARK;
+
+  const handleClick = (e: any): void => {
+    e.stopPropagation();
+
+    setColorMode(isDarkTheme ? ColorModes.LIGHT : ColorModes.DARK);
+  };
+
+  return (
+    <MenuItem
+      sx={{ variant: "popover.item.primary", color: "text" }}
+      onMouseUp={handleClick}
+      onSelect={doNothing}
+    >
+      <Flex sx={{ alignItems: "center" }}>
+        <span
+          sx={{
+            // Screen-reader only text
+            position: "absolute",
+            width: "1rem",
+            height: "1rem",
+            padding: 0,
+            margin: "-1rem",
+            overflow: "hidden",
+            clip: "rect(0,0,0,0)",
+            whiteSpace: "nowrap",
+            borderWidth: 0,
+          }}
+        >
+          Toggle theme
+        </span>
+        <Icon
+          name={isDarkTheme ? "moon" : "sun"}
+          sx={{
+            ml: -"0.2rem",
+            size: "2.4rem",
+            color: "text",
+            backgroundColor: "transparent",
+            "&:hover": {
+              transform: "scale(1.1)",
+            },
+          }}
+        />
+        <span sx={{ ml: 2 }}>{isDarkTheme ? "Dark" : "Light"} Mode</span>
+      </Flex>
+    </MenuItem>
+  );
+}
+
+const TABS = [
+  {
+    path: "rates",
+    title: "Yields",
+  },
+  {
+    path: "fixed",
+    title: "Fixed Rates",
+  },
+  {
+    path: "pool",
+    title: "Pool",
+  },
+  {
+    path: "portfolio",
+    title: "Portfolio",
+  },
+  {
+    path: "faucet",
+    title: "Faucet",
+  },
+];
 
 interface HeaderProps {
   sx?: ThemeUIStyleObject;
@@ -77,9 +168,9 @@ export default function Header(props: HeaderProps): JSX.Element {
         sx={{
           width: "100%",
           alignItems: "center",
-          backgroundColor: "white",
+          backgroundColor: "background",
           borderBottom: "0.1rem solid",
-          borderColor: "#dee2e4",
+          borderColor: "border",
           py: 3,
         }}
       >
@@ -97,21 +188,15 @@ export default function Header(props: HeaderProps): JSX.Element {
             </Link>
             {bpi > 1 && (
               <Flex sx={{ alignItems: "center" }}>
-                <Link href={`/${network}/rates`}>
-                  <Text sx={getTabStyles(router.pathname, "rates")}>Yields</Text>
-                </Link>
-                <Link href={`/${network}/fixed`}>
-                  <Text sx={getTabStyles(router.pathname, "fixed")}>Fixed Rates</Text>
-                </Link>
-                <Link href={`/${network}/pool`}>
-                  <Text sx={getTabStyles(router.pathname, "pool")}>Pool</Text>
-                </Link>
-                <Link href={`/${network}/portfolio`}>
-                  <Text sx={getTabStyles(router.pathname, "portfolio")}>Portfolio</Text>
-                </Link>
-                <Link href={`/${network}/faucet`}>
-                  <Text sx={getTabStyles(router.pathname, "faucet")}>Faucet</Text>
-                </Link>
+                {TABS.map((tab) => (
+                  <HeaderTab
+                    key={tab.path}
+                    href={`/${network}/${tab.path}`}
+                    active={router.pathname.includes(tab.path)}
+                  >
+                    {tab.title}
+                  </HeaderTab>
+                ))}
               </Flex>
             )}
           </Flex>
@@ -125,7 +210,7 @@ export default function Header(props: HeaderProps): JSX.Element {
                   sx={{ border: 0, background: "unset", p: 0, cursor: "pointer" }}
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <Icon name="menu" sx={{ size: "1.8rem" }} />
+                  <Icon name="menu" sx={{ size: "1.8rem", color: "text" }} />
                 </MenuButton>
                 <MenuPopover
                   role="menu"
@@ -167,6 +252,7 @@ export default function Header(props: HeaderProps): JSX.Element {
                         </Flex>
                       </MenuItem>
                     </Link>
+                    <ThemeToggler />
                   </MenuItems>
                 </MenuPopover>
               </Menu>

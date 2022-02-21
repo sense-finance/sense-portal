@@ -20,7 +20,7 @@ export default function TabHeader({
               color: "primary",
             }
           : {
-              color: "mediumGray",
+              color: "mutedNeutral",
             }),
       }}
       {...props}
