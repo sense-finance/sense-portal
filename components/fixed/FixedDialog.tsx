@@ -41,7 +41,7 @@ interface FixedDialogProps {
 }
 
 const headingStyle = {
-  color: "mediumGray",
+  color: "mutedNeutral",
   fontSize: 3,
   fontWeight: "300",
 };
@@ -59,7 +59,7 @@ function ZeroStat({ title, unit, oldValue, newValue }: ZeroStatProps): JSX.Eleme
   return (
     <Flex sx={{ mt: 3, justifyContent: "space-between", alignItems: "center" }}>
       <Flex sx={{ alignItems: "center" }}>
-        <Text variant="caps" sx={{ color: "lighterGray" }}>
+        <Text variant="caps" sx={{ color: "highlightNeutral" }}>
           {title}
         </Text>
       </Flex>
@@ -78,7 +78,7 @@ function ZeroStat({ title, unit, oldValue, newValue }: ZeroStatProps): JSX.Eleme
               sx={{
                 display: "inline-block",
                 lineHeight: "1",
-                color: newValue.gt(oldValue) ? "green" : undefined,
+                color: newValue.gt(oldValue) ? "success" : undefined,
               }}
             >
               {bigNumberKFormat(newValue)}
@@ -270,7 +270,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
               <Text sx={{ display: "block", fontWeight: "bold" }}>
                 {rate.series.maturity.format("MMM DD, YYYY")}
               </Text>
-              <Text sx={{ color: "lighterGray" }}>{rate.series.maturity.fromNow(true)}</Text>
+              <Text sx={{ color: "highlightNeutral" }}>{rate.series.maturity.fromNow(true)}</Text>
             </div>
             <Text sx={{ fontSize: 4 }}>{rate.impliedRate.toFormat(3)}% APY</Text>
           </Flex>
@@ -323,7 +323,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
               sx={{
                 display: "inline-flex",
                 alignItems: "center",
-                color: "gray",
+                color: "neutral",
                 py: 2,
                 fontFamily: "body",
                 fontSize: 1,

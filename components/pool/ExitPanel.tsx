@@ -255,7 +255,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
         variant="microHeading"
         sx={{
           py: 2,
-          color: "mediumGray",
+          color: "mutedNeutral",
           fontSize: 1,
           fontWeight: "body",
           display: "inline-block",
@@ -374,7 +374,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
             </Flex>
           ) : (
             <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100%" }}>
-              <Text sx={{ fontSize: 2, color: "gray" }}>Connect your wallet</Text>
+              <Text sx={{ fontSize: 2, color: "neutral" }}>Connect your wallet</Text>
             </Flex>
           )}
         </Flex>

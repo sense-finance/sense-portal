@@ -14,7 +14,7 @@ function EtherscanLink({ address, ...props }: { address: string; sx?: ThemeUISty
           color: "primary",
           textDecoration: "none",
           "&:hover": {
-            color: "darkerPrimary",
+            color: "mutedPrimary",
           },
         }}
       >

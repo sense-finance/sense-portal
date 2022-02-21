@@ -37,10 +37,10 @@ function DropdownOption({ children, ...props }: PropsWithChildren<DropdownOption
     <ListboxOption
       sx={{
         p: 2,
-        color: "lighterGray",
+        color: "highlightNeutral",
         fontWeight: "body",
         outline: "none",
-        "&[data-current-nav]": { backgroundColor: "lighterPrimary", color: "text" },
+        "&[data-current-nav]": { backgroundColor: "highlightPrimary", color: "text" },
         "&[data-current-selected]": { color: "primary", fontWeight: "body" },
       }}
       {...props}
@@ -75,7 +75,7 @@ function DropdownButton({ defaultSelected = true, ...props }: DropdownProps): JS
         border: "none",
         outline: "none !important",
         cursor: "pointer",
-        color: defaultSelected ? "lighterGray" : "darkerPrimary",
+        color: defaultSelected ? "highlightNeutral" : "mutedPrimary",
         opacity: 0.75,
       }}
       {...props}

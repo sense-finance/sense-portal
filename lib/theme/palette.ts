@@ -77,24 +77,26 @@ export const palette = {
 export const light = {
   ...palette,
 
+  mutedPrimary: palette.navy5,
   primary: palette.blue5,
-  accent: palette.purple5,
-  background: "white",
-  muted: palette.gray0,
-  text: palette.coolGray6,
+  highlightPrimary: palette.blue1,
 
-  red: palette.red6,
-  error: palette.red5,
+  accent: palette.purple5,
+  muted: palette.gray0,
+
+  background: "white",
+  backgroundHighlight: palette.green1,
+
+  success: palette.green6,
   warning: palette.orange5,
-  lighterRed: palette.red1,
-  green: palette.green6,
-  darkerPrimary: palette.navy5,
-  lighterPrimary: palette.blue1,
+  error: palette.red6,
+
+  text: palette.coolGray6,
   border: palette.gray1,
-  gray: palette.gray4,
-  mediumGray: palette.gray5,
-  lighterGray: palette.gray4,
-  highlight: palette.green1,
+
+  mutedNeutral: palette.gray5,
+  neutral: palette.gray4,
+  highlightNeutral: palette.gray4,
 
   gradientBackground:
     "linear-gradient(171.99deg, rgba(137, 196, 253, 0.084) 28.41%, rgba(255, 255, 255, 0.084) 55.2%, rgba(246, 233, 243, 0.42) 86.2%), #FFFFFF",
@@ -104,24 +106,26 @@ export const light = {
 export const dark = {
   ...palette,
 
+  mutedPrimary: palette.navy5,
   primary: palette.blue5,
-  accent: palette.purple5,
-  background: palette.coolGray7,
-  muted: palette.coolGray6,
-  text: palette.coolGray1,
+  highlightPrimary: palette.blue7,
 
-  red: palette.red6,
-  error: palette.red5,
+  accent: palette.purple5,
+  muted: palette.coolGray6,
+
+  background: palette.coolGray7,
+  backgroundHighlight: palette.blue8,
+
+  success: palette.green6,
   warning: palette.orange5,
-  lighterRed: palette.red1,
-  green: palette.green6,
-  darkerPrimary: palette.navy5,
-  lighterPrimary: palette.blue7,
+  error: palette.red6,
+
+  text: palette.coolGray1,
   border: palette.gray6,
-  gray: palette.gray3,
-  mediumGray: palette.gray5,
-  lighterGray: palette.coolGray2,
-  highlight: palette.blue8,
+
+  mutedNeutral: palette.gray5,
+  neutral: palette.gray3,
+  highlightNeutral: palette.coolGray2,
 
   gradientBackground:
     "linear-gradient(179.75deg, rgba(54, 137, 220, 0.16) -1.3%, rgba(0, 0, 0, 0.04) 49.42%, rgba(106, 26, 96, 0.2) 86.14%), #00111A",

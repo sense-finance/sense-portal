@@ -36,7 +36,7 @@ function Tab({ active, children, ...props }): JSX.Element {
               borderBottomColor: "primary",
             }
           : {
-              color: "mediumGray",
+              color: "mutedNeutral",
               borderBottom: "0.1rem transparent",
               "&:hover": { color: "primary" },
             }),

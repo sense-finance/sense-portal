@@ -59,7 +59,7 @@ interface CardDataProps {
 function CardData({ title, value, ...props }: CardDataProps): JSX.Element {
   return (
     <Flex sx={{ flexDirection: "column" }} {...props}>
-      <Text variant="caps" sx={{ fontSize: 0, color: "gray" }}>
+      <Text variant="caps" sx={{ fontSize: 0, color: "neutral" }}>
         {title}
       </Text>
       <Text sx={{ fontSize: 2, display: "block", mt: 1, fontWeight: "bold" }}>{value}</Text>
@@ -90,7 +90,7 @@ function PositionCardLayout({
   return (
     <Flex sx={{ flexDirection: "column", flexBasis: ["32rem", "34rem"] }} {...props}>
       {isMatured ? (
-        <Flex sx={{ backgroundColor: "green", ...maturityIndicatorStyles }}>
+        <Flex sx={{ backgroundColor: "success", ...maturityIndicatorStyles }}>
           <Icon name="tada" size={"1.6rem"} />
           <Text
             sx={{ pl: 2, fontSize: 0, fontWeight: "bold", textTransform: "uppercase", color: "background" }}

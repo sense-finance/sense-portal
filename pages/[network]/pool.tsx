@@ -197,7 +197,7 @@ export default function Pool(): JSX.Element {
                 pt: 3,
                 fontSize: 2,
                 fontFamily: "heading",
-                color: "lighterGray",
+                color: "highlightNeutral",
                 fontWeight: "body",
               }}
             >
@@ -222,7 +222,7 @@ export default function Pool(): JSX.Element {
                     >
                       <Text
                         sx={{
-                          color: "gray",
+                          color: "neutral",
                           letterSpacing: "0.075rem",
                           textTransform: "uppercase",
                           fontWeight: "body",
@@ -284,7 +284,9 @@ export default function Pool(): JSX.Element {
           </table>
 
           {rows.length === 0 ? (
-            <Box sx={{ p: 4, textAlign: "center", color: "lighterGray" }}>There are no active spaces</Box>
+            <Box sx={{ p: 4, textAlign: "center", color: "highlightNeutral" }}>
+              There are no active spaces
+            </Box>
           ) : null}
 
           <Flex sx={{ mx: 3, mt: 4, justifyContent: ["center", "flex-end"] }}>

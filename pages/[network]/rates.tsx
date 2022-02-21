@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useMemo } from "react";
-import { Box, Text, Button, Flex, Heading, Card, Switch, Label, useColorMode } from "theme-ui";
+import { Box, Text, Button, Flex, Heading, Card, Switch, Label, useThemeUI } from "theme-ui";
 import { GetStaticPathsResult, GetStaticPropsResult, InferGetStaticPropsType } from "next";
 import { Menu, MenuItems, MenuButton, MenuItem, MenuPopover } from "@reach/menu-button";
 import Link from "next/link";
@@ -34,7 +34,6 @@ import { useWalletBalances, useSenseSupported } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import GMTelescope from "@/components/rates/GMTelescope";
 import * as Dropdown from "@/components/Dropdown";
-import { ColorModes } from "@/lib/theme/palette";
 
 type Row = {
   symbol: string;
@@ -86,7 +85,7 @@ function SymbolCell({ value }): JSX.Element {
   return title ? (
     <Flex sx={{ position: "relative", cursor: "pointer" }} key={value}>
       <Text sx={{ fontWeight: "bold", position: "relative", whiteSpace: "nowrap" }}>{value}</Text>
-      <Text sx={{ fontSize: 0, position: "absolute", top: "2.2rem", whiteSpace: "nowrap", color: "gray" }}>
+      <Text sx={{ fontSize: 0, position: "absolute", top: "2.2rem", whiteSpace: "nowrap", color: "neutral" }}>
         {title}
       </Text>
     </Flex>
@@ -105,6 +104,7 @@ function SuspenseCell({ value }): JSX.Element {
 
 function HistoricalGraphCell({ value }): JSX.Element | null {
   const bpi = useBreakpointIndex();
+  const { theme } = useThemeUI();
   const medScreen = bpi == 2;
   const smallScreen = bpi <= 1;
 
@@ -131,8 +131,8 @@ function HistoricalGraphCell({ value }): JSX.Element | null {
   });
 
   const colors = {
-    green: "#58BD7D",
-    red: "#FF6838",
+    green: theme?.rawColors?.success as string | undefined,
+    red: theme?.rawColors?.warning as string | undefined,
   };
 
   return (
@@ -192,9 +192,6 @@ function ExtraYieldCell({ symbol }): JSX.Element {
 }
 
 export default function Rates({ overview }: InferGetStaticPropsType<typeof getStaticProps>): JSX.Element {
-  const [colorMode] = useColorMode();
-  const isDarkTheme = colorMode === ColorModes.DARK;
-
   const [ratesTableFilters, setRatesTableFilter, setSenseOnly, setInWalletOnly] = useUiStore((state) => [
     state.ratesTableFilters,
     state.setRatesTableFilter,
@@ -371,7 +368,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                 pt: 3,
                 fontSize: 2,
                 fontFamily: "heading",
-                color: "lighterGray",
+                color: "highlightGray",
                 fontWeight: "body",
               }}
             >
@@ -498,7 +495,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                     >
                       <Text
                         sx={{
-                          color: "gray",
+                          color: "neutral",
                           letterSpacing: "0.075rem",
                           textTransform: "uppercase",
                           fontWeight: "body",

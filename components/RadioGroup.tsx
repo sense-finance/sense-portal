@@ -22,9 +22,9 @@ function RadioItem({ value, selected, children, ...props }: ItemProps): JSX.Elem
         fontSize: 0,
         ...(selected
           ? {
-              backgroundColor: "lighterPrimary",
+              backgroundColor: "highlightPrimary",
               "&:hover": {
-                backgroundColor: "lighterPrimary",
+                backgroundColor: "highlightPrimary",
               },
             }
           : {

@@ -71,7 +71,7 @@ const maturityColumn = {
         title=""
         body={<Text sx={cellText}>{value.format("MMM Do, YYYY")}</Text>}
         info={
-          <Text sx={{ color: isMatured ? "green" : "primary" }}>
+          <Text sx={{ color: isMatured ? "success" : "primary" }}>
             {isMatured ? "Matured" : value.fromNow()}
           </Text>
         }
@@ -519,7 +519,7 @@ export default function PositionTables({
                   variant="caps"
                   sx={{
                     display: "inline-flex",
-                    color: "gray",
+                    color: "neutral",
                     cursor: column.canSort ? "pointer" : "default",
                   }}
                 >

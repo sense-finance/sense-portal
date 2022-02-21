@@ -63,14 +63,14 @@ const columns = [
                     cursor: "pointer",
                     lineHeight: 1,
                     "&:hover": {
-                      color: "darkerPrimary",
+                      color: "mutedPrimary",
                     },
                   }}
                 >
                   {value}
                 </ThemeUILink>
               </Link>
-              <Text sx={{ fontSize: 1, color: "headerGray", lineHeight: 1 }}>
+              <Text sx={{ fontSize: 1, color: "neutral", lineHeight: 1 }}>
                 {getTickerMetadata(value)?.protocol ?? null}
               </Text>
             </Box>
@@ -334,7 +334,7 @@ export default function Fixed(): JSX.Element {
                 pt: 3,
                 fontSize: 2,
                 fontFamily: "heading",
-                color: "lighterGray",
+                color: "highlightNeutral",
                 fontWeight: "body",
               }}
             >
@@ -355,7 +355,7 @@ export default function Fixed(): JSX.Element {
                   sx={{
                     color: "primary",
                     "&:hover": {
-                      color: "darkerPrimary",
+                      color: "mutedPrimary",
                       cursor: "pointer",
                     },
                   }}
@@ -373,7 +373,7 @@ export default function Fixed(): JSX.Element {
                   sx={{
                     color: "primary",
                     "&:hover": {
-                      color: "darkerPrimary",
+                      color: "mutedPrimary",
                       cursor: "pointer",
                     },
                   }}
@@ -457,7 +457,7 @@ export default function Fixed(): JSX.Element {
                     >
                       <Text
                         sx={{
-                          color: "gray",
+                          color: "neutral",
                           letterSpacing: "0.075rem",
                           textTransform: "uppercase",
                           fontWeight: "body",

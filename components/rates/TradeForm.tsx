@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useEffect, useReducer, useState, useMemo, ReactElement } from "react";
+import { useEffect, useReducer, useState, ReactElement } from "react";
 import useSWR, { useSWRConfig } from "swr";
 import { Box, Flex, Spinner, ThemeUIStyleObject, Text } from "theme-ui";
 import * as RadioGroup from "@radix-ui/react-radio-group";
@@ -438,9 +438,9 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
                 fontSize: 0,
                 ...(i === selectedSeriesIndex
                   ? {
-                      backgroundColor: "lighterPrimary",
+                      backgroundColor: "highlightPrimary",
                       "&:hover": {
-                        backgroundColor: "lighterPrimary",
+                        backgroundColor: "highlightPrimary",
                       },
                     }
                   : {
@@ -501,7 +501,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           sx={{
             display: "inline-flex",
             alignItems: "center",
-            color: "gray",
+            color: "neutral",
             py: 2,
             fontFamily: "body",
             fontSize: 1,
@@ -532,7 +532,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
       />
       {wantsClaims ? (
         <Box sx={{ my: 1, textAlign: "right" }}>
-          <Text sx={{ fontSize: 1, color: "gray" }}>
+          <Text sx={{ fontSize: 1, color: "neutral" }}>
             and ~{targetRefunded ? targetRefunded.toFormat(2) : <Skeleton width={60} />} {target}
           </Text>
         </Box>

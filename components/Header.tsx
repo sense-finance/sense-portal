@@ -52,9 +52,9 @@ function HeaderTab({ children, active, href }: PropsWithChildren<HeaderTabProps>
           active
             ? {
                 ...linkStyles,
-                backgroundColor: "lighterPrimary",
+                backgroundColor: "highlightPrimary",
                 "&:hover": {
-                  backgroundColor: "lighterPrimary",
+                  backgroundColor: "highlightPrimary",
                   color: "text",
                 },
               }

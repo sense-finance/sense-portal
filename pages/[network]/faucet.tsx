@@ -67,7 +67,7 @@ export default function Faucet(): JSX.Element {
       >
         <Heading>{formatNetworkName(network as SupportedNetworks)} Faucet</Heading>
 
-        <Text sx={{ textAlign: "center", color: "lighterGray" }}>
+        <Text sx={{ textAlign: "center", color: "highlightNeutral" }}>
           Get some {formatNetworkName(network as SupportedNetworks)} ETH from faucets (
           <Link
             href="https://faucet.paradigm.xyz/"
@@ -78,7 +78,7 @@ export default function Faucet(): JSX.Element {
               color: "primary",
               display: "inline-block",
               "&:hover": {
-                color: "darkerPrimary",
+                color: "mutedPrimary",
               },
             }}
           >
@@ -94,7 +94,7 @@ export default function Faucet(): JSX.Element {
               color: "primary",
               display: "inline-block",
               "&:hover": {
-                color: "darkerPrimary",
+                color: "mutedPrimary",
               },
             }}
           >
@@ -118,7 +118,7 @@ export default function Faucet(): JSX.Element {
           Mint
         </Button>
         {isLoading && (
-          <Text sx={{ pt: 5, textAlign: "center", color: "mediumGray" }}>
+          <Text sx={{ pt: 5, textAlign: "center", color: "mutedNeutral" }}>
             It will show up in your wallet soon, feel free to leave the page.
           </Text>
         )}

@@ -37,7 +37,7 @@ export default function Portfolio(): JSX.Element {
                     sx={{
                       display: "flex",
                       alignItems: "center",
-                      color: "gray",
+                      color: "neutral",
                       transition: "0.2s",
                       "&:hover": { color: "text" },
                     }}

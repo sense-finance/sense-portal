@@ -101,7 +101,7 @@ function getDefaultWidgetOptions({ theme, colorMode }: ThemeUIContextValue) {
       "mainSeriesProperties.lineStyle.color": theme?.rawColors?.primary as string,
       "mainSeriesProperties.areaStyle.linecolor": theme?.rawColors?.primary as string,
       "mainSeriesProperties.areaStyle.color1": "rgba(120, 190, 255, 0.28)",
-      "mainSeriesProperties.areaStyle.color2": theme?.rawColors?.darkerPrimary as string,
+      "mainSeriesProperties.areaStyle.color2": theme?.rawColors?.mutedPrimary as string,
       "mainSeriesProperties.areaStyle.linewidth": 3,
     },
     studies_overrides: {},

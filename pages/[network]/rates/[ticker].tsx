@@ -209,7 +209,7 @@ export default function Asset(): JSX.Element | null {
           <Box sx={{ flexGrow: 1 }}>
             <Flex sx={{ fontSize: 0, mb: 3 }}>
               <Link passHref href={`/${getNetwork()}/rates`}>
-                <InternalLink sx={{ textDecoration: "none", color: "mediumGray" }}>Rates</InternalLink>
+                <InternalLink sx={{ textDecoration: "none", color: "mutedNeutral" }}>Rates</InternalLink>
               </Link>
               <Box sx={{ mx: 2 }}>/</Box>
               {heading}

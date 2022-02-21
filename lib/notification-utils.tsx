@@ -9,13 +9,13 @@ import { getNetwork } from "@/lib/network";
 export function renderMsgWithPortfolioLink(message: string | null): JSX.Element {
   return (
     <>
-      <p sx={{ m: 0, display: "inline-block", color: "gray" }}>{message}</p>
+      <p sx={{ m: 0, display: "inline-block", color: "neutral" }}>{message}</p>
 
       <Link href={`/${getNetwork()}/portfolio`}>
         <a
           sx={{
             pl: 3,
-            color: "darkerPrimary",
+            color: "mutedPrimary",
             "&:hover": {
               color: "primary",
               cursor: "pointer",
@@ -32,7 +32,7 @@ export function renderMsgWithPortfolioLink(message: string | null): JSX.Element 
 export function renderMsgWithTooltip(message: string | null, content: string | null): JSX.Element {
   return (
     <Flex sx={{ alignItems: "center" }}>
-      <span sx={{ color: "gray" }}>{message}</span>
+      <span sx={{ color: "neutral" }}>{message}</span>
       <Tooltip side="top" content={content}>
         <Icon name="info" sx={{ ml: 2, fill: "red" }} />
       </Tooltip>
