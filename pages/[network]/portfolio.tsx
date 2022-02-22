@@ -98,20 +98,21 @@ function UseCase({
       </Flex>
 
       <Text sx={{ fontSize: 1, color: "headerGray", mt: 3, flexGrow: 1 }}>{body}</Text>
-      <Link href={href}>
-        <Flex
-          sx={{
-            fontSize: 1,
-            cursor: "pointer",
-            color: "primary",
-            alignItems: "center",
-            mt: 2,
-            justifyContent: "end",
-          }}
-        >
-          View all
-          <Icon name="arrowRight" sx={{ ml: 2, strokeWidth: "0.1" }} />
-        </Flex>
+      <Link
+        href={href}
+        sx={{
+          display: "inline-flex",
+          fontSize: 1,
+          cursor: "pointer",
+          color: "primary",
+          alignItems: "center",
+          mt: 2,
+          justifyContent: "end",
+          alignSelf: "end",
+        }}
+      >
+        View all
+        <Icon name="arrowRight" sx={{ ml: 2, strokeWidth: "0.1" }} />
       </Link>
     </Flex>
   );
