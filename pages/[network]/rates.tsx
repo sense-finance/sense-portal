@@ -1,9 +1,10 @@
 /** @jsxImportSource theme-ui */
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { Box, Text, Button, Flex, Heading, Card, Switch, Label, useThemeUI } from "theme-ui";
 import { GetStaticPathsResult, GetStaticPropsResult, InferGetStaticPropsType } from "next";
 import { Menu, MenuItems, MenuButton, MenuItem, MenuPopover } from "@reach/menu-button";
 import Link from "next/link";
+import { useRouter } from "next/router";
 import Head from "next/head";
 import dayjs from "dayjs";
 import { useTable, useSortBy, usePagination } from "react-table";
@@ -203,6 +204,11 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
   const account = useAccountsStore((state) => state.currentAccount);
   const tokens = useMemo(() => Object.keys(overview), [overview]);
   const { balances } = useWalletBalances(tokens, account?.address);
+  const router = useRouter();
+
+  useEffect(() => {
+    setSenseOnly(router.query.sense === "true");
+  }, [JSON.stringify(router.query.sense)]);
 
   const rows = useMemo(() => {
     if (overview === undefined) return [];
