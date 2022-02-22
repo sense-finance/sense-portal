@@ -283,7 +283,7 @@ export default function Portfolio(): JSX.Element {
                   sx={{
                     alignItems: "center",
                     opacity: hideUsecases ? 1 : 0,
-                    transition: hideUsecases ? "opacity 0.2s 0.4s" : "opacity 0.2s",
+                    transition: hideUsecases && "opacity 0.2s",
                   }}
                   aria-hidden={!hideUsecases}
                 >
