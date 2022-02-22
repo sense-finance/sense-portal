@@ -11,6 +11,9 @@ import globalLog from "@/lib/logger";
 import { motion } from "framer-motion";
 import { renderMsgWithPortfolioLink, renderMsgWithTooltip } from "@/lib/notification-utils";
 import { dayjs } from "@/lib/dayjs";
+import ExternalLink from "@/components/ExternalLink";
+import { getEtherscanLink } from "@/lib/utils";
+import { getNetwork } from "@/lib/network";
 
 const log = globalLog.getLogger("NotificationsManager.tsx");
 
@@ -24,8 +27,9 @@ function shouldShowPortfolioLink(tx: TX): boolean {
   return PORTFOLIO_KEYWORDS.some((keyword) => tx?.message?.toLowerCase().includes(keyword));
 }
 
-function useTxObserver(): void {
+function useTxObserver(): Map<ToastID, TxID> {
   const pendingToastsRef = useRef(new Map<TxID, ToastID>());
+  const toastToTxRef = useRef(new Map<ToastID, TxID>());
 
   useEffect(
     () =>
@@ -58,11 +62,14 @@ function useTxObserver(): void {
           } else {
             const toastId = toast.loading(""); // Trick to make the title center itself.
             pendingToastsRef.current.set(tx.id, toastId);
+            toastToTxRef.current.set(toastId, tx.id);
           }
         }
       }),
     []
   );
+
+  return toastToTxRef.current;
 }
 
 function getToastTitle(type: ToastType): string {
@@ -88,7 +95,7 @@ export function SuccessIndicator(): JSX.Element {
     >
       <motion.path
         d="M16.3828 8.27344H15.2836C15.0445 8.27344 14.8172 8.38828 14.6766 8.58516L10.9922 13.6945L9.32343 11.3789C9.1828 11.1844 8.9578 11.0672 8.7164 11.0672H7.61718C7.46484 11.0672 7.37577 11.2406 7.46484 11.3648L10.3851 15.4148C10.4541 15.5111 10.5451 15.5896 10.6504 15.6437C10.7558 15.6978 10.8726 15.7261 10.991 15.7261C11.1095 15.7261 11.2262 15.6978 11.3316 15.6437C11.4369 15.5896 11.5279 15.5111 11.5969 15.4148L16.5328 8.57109C16.6242 8.44688 16.5351 8.27344 16.3828 8.27344V8.27344Z"
-        sx={{ fill: "green" }}
+        sx={{ fill: "success" }}
         initial={{ pathLength: 0 }}
         animate={{ pathLength: 1 }}
         exit={{ pathLength: 0 }}
@@ -96,7 +103,7 @@ export function SuccessIndicator(): JSX.Element {
       />
       <motion.path
         d="M12 1.5C6.20156 1.5 1.5 6.20156 1.5 12C1.5 17.7984 6.20156 22.5 12 22.5C17.7984 22.5 22.5 17.7984 22.5 12C22.5 6.20156 17.7984 1.5 12 1.5ZM12 20.7188C7.18594 20.7188 3.28125 16.8141 3.28125 12C3.28125 7.18594 7.18594 3.28125 12 3.28125C16.8141 3.28125 20.7188 7.18594 20.7188 12C20.7188 16.8141 16.8141 20.7188 12 20.7188Z"
-        sx={{ fill: "green" }}
+        sx={{ fill: "success" }}
         initial={{ pathLength: 0 }}
         animate={{ pathLength: 1 }}
         exit={{ pathLength: 0 }}
@@ -136,7 +143,12 @@ export function ErrorIndicator(): JSX.Element {
   );
 }
 
-function ToastCard({ t }: { t: Toast }): JSX.Element {
+interface TxToast {
+  t: Toast;
+  toastToTx: Map<ToastID, TxID>;
+}
+
+function ToastCard({ t, toastToTx }: TxToast): JSX.Element {
   const [isPaused, setIsPaused] = useState(false);
   const progressBar = useRef<HTMLDivElement>(null);
 
@@ -146,6 +158,10 @@ function ToastCard({ t }: { t: Toast }): JSX.Element {
   const handleMouseLeave = () => {
     setIsPaused(false);
   };
+
+  const txID = toastToTx.get(t.id);
+  const transactions = useTransactionsStore((state) => state.transactions);
+  const tx = transactions.find((tx) => tx.id === txID);
 
   const durationLeft =
     (Number.isNaN(t.duration) ? 0 : t.duration ?? 0) + t.pauseDuration - (dayjs().valueOf() - t.createdAt);
@@ -171,18 +187,38 @@ function ToastCard({ t }: { t: Toast }): JSX.Element {
         <Flex sx={{ alignItems: "center" }}>
           {t.icon}
           <Text as="h4" sx={{ pl: 3, fontSize: 2, fontFamily: "heading", color: "text", fontWeight: 500 }}>
-            {getToastTitle(t.type)}
+            {t.type === "success" && tx && tx.hash ? (
+              <ExternalLink
+                href={getEtherscanLink(getNetwork(), tx.hash, "transaction")}
+                sx={{
+                  pl: 1,
+                  color: "primary",
+                  textDecoration: "none",
+                  "&:hover": {
+                    color: "darkerPrimary",
+                  },
+                }}
+              >
+                {getToastTitle(t.type)}
+              </ExternalLink>
+            ) : (
+              getToastTitle(t.type)
+            )}
           </Text>
         </Flex>
         <Close
           aria-label="close"
-          sx={{ p: 0, color: "positionGray", "&:hover": { color: "mediumGray", cursor: "pointer" } }}
+          sx={{ p: 0, color: "neutral", "&:hover": { color: "mutedNeutral", cursor: "pointer" } }}
           onClick={() => toast.remove(t.id)}
         />
       </Flex>
       {t.message && (
         <Box pt={1} pl={6} pr={4}>
-          {typeof t.message === "string" ? <Text sx={{ color: "mediumGray" }}>{t.message}</Text> : t.message}
+          {typeof t.message === "string" ? (
+            <Text sx={{ color: "mutedNeutral" }}>{t.message}</Text>
+          ) : (
+            t.message
+          )}
         </Box>
       )}
       {t.type !== "loading" &&
@@ -194,7 +230,7 @@ function ToastCard({ t }: { t: Toast }): JSX.Element {
               bottom: 0,
               left: 0,
               right: 0,
-              backgroundColor: "mediumGray",
+              backgroundColor: "mutedNeutral",
               height: "0.3rem",
               width: progressBar.current?.style?.width,
             }}
@@ -207,7 +243,7 @@ function ToastCard({ t }: { t: Toast }): JSX.Element {
               bottom: 0,
               left: 0,
               right: 0,
-              backgroundColor: "mediumGray",
+              backgroundColor: "mutedNeutral",
               height: "0.3rem",
             }}
             initial={{ width: `${w}%` }}
@@ -222,7 +258,7 @@ function ToastCard({ t }: { t: Toast }): JSX.Element {
 export default function NotificationsManager(): JSX.Element {
   const theme = useThemeUI().theme;
 
-  useTxObserver();
+  const toastToTx = useTxObserver();
 
   return (
     <Toaster
@@ -242,7 +278,7 @@ export default function NotificationsManager(): JSX.Element {
       {(t) => {
         log.debug("Toast received:", t);
 
-        return <ToastCard t={t} />;
+        return <ToastCard t={t} toastToTx={toastToTx} />;
       }}
     </Toaster>
   );

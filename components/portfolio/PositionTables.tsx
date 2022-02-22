@@ -7,7 +7,6 @@ import { Box, Spinner, Text, Flex, ThemeUIStyleObject } from "theme-ui";
 
 import WithTooltip from "@/components/WithTooltip";
 import TokenIcon from "@/components/TokenIcon";
-import ExternalLink from "@/components/ExternalLink";
 import Icon from "@/components/Icon";
 import { Kind, Position } from "@/types/models";
 import {
@@ -20,7 +19,6 @@ import {
 import { smallValueFormat, getTickerMetadata } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
 import { dayjs } from "@/lib/dayjs";
-import { darken, lighten } from "@theme-ui/color";
 
 function sortMaturity(rowA: any, rowB: any, columnId: string | number) {
   return rowA.values[columnId].unix() - rowB.values[columnId].unix();
@@ -46,7 +44,6 @@ const nameColumn = {
             protocol={getTickerMetadata(series.targetName)?.icon}
             assetType={kind !== "lpshare" ? kind : undefined}
             scale={2.8}
-            sx={{ mt: -2 }}
           />
           <Text sx={{ fontSize: 2, ml: 2, fontWeight: "bold" }}>{series.targetName}</Text>
         </Flex>
@@ -73,7 +70,7 @@ const maturityColumn = {
         title=""
         body={<Text sx={cellText}>{value.format("MMM Do, YYYY")}</Text>}
         info={
-          <Text sx={{ color: isMatured ? darken("green", 0.1) : "primary" }}>
+          <Text sx={{ color: isMatured ? "success" : "primary" }}>
             {isMatured ? "Matured" : value.fromNow()}
           </Text>
         }
@@ -436,7 +433,7 @@ function getActionElement(position: Position) {
 }
 
 const actionColumn = {
-  Header: () => <div sx={{ textAlign: "center", cursor: "default" }}>Actions</div>,
+  Header: "Actions",
   id: "actions",
   Cell: ({ row }) => <Box mt={-5}>{getActionElement(row.original)}</Box>,
 };
@@ -510,9 +507,10 @@ export default function PositionTables({
                 {...column.getHeaderProps(column.getSortByToggleProps())}
                 sx={{
                   pl: ci === 0 ? 0 : [1, 2, 4],
+                  pr: ci === headerGroup.headers.length - 1 ? [1, 2, 4] : 0,
                   pb: 4,
-                  textAlign: "left",
-                  cursor: "default !important",
+                  textAlign: ci === headerGroup.headers.length - 1 ? "center" : "left",
+                  cursor: "default",
                 }}
                 key={column.Header}
               >
@@ -520,7 +518,7 @@ export default function PositionTables({
                   variant="caps"
                   sx={{
                     display: "inline-flex",
-                    color: "positionGray",
+                    color: "neutral",
                     cursor: column.canSort ? "pointer" : "default",
                   }}
                 >
@@ -550,7 +548,7 @@ export default function PositionTables({
               {...row.getRowProps()}
               key={`${row.original.series.adapter}-${row.original.series.maturity}-${row.original.kind}`}
               sx={{
-                backgroundColor: isMatured ? lighten("green", 0.4) : "transparent",
+                backgroundColor: isMatured ? "backgroundHighlight" : "transparent",
               }}
             >
               {row.cells.map((cell: any, i: number) => (
@@ -562,7 +560,7 @@ export default function PositionTables({
                     borderTopRightRadius: i === row.cells.length - 1 ? "medium" : 0,
                     borderBottomRightRadius: i === row.cells.length - 1 ? "medium" : 0,
                     py: 3,
-                    pl: i === 0 ? 0 : [1, 2, 4],
+                    px: [1, 2, 4],
                   }}
                   key={`${row.original.poolId}-${i}`}
                 >

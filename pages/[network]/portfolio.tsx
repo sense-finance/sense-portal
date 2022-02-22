@@ -1,15 +1,69 @@
 /** @jsxImportSource theme-ui */
-import { useState } from "react";
-import { Box, Grid, Button, Flex, Heading, Link as ThemeUILink, Text, Switch, Label } from "theme-ui";
+import { useState, useEffect } from "react";
+import { Box, Grid, Flex, Heading, Text, Switch, Link, Label, ThemeUICSSObject } from "theme-ui";
+import BigNumber from "bignumber.js";
 import Head from "next/head";
-import Link from "next/link";
 
 import PrimaryLayout from "@/components/Layouts/Primary";
 import { usePositions } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
+import PositionsSection from "@/components/portfolio/PositionsSection";
+import { Position } from "@/types/models";
+import { backendApi } from "@/lib/api";
+import { bigNumberKFormat } from "@/lib/utils";
+import Skeleton from "react-loading-skeleton";
 import { getNetwork } from "@/lib/network";
 import Icon from "@/components/Icon";
-import PositionsSection from "@/components/portfolio/PositionsSection";
+
+function SummaryCard({
+  name,
+  subtitle,
+  value,
+  ...props
+}: {
+  name: string;
+  subtitle: string;
+  value?: BigNumber;
+  sx?: ThemeUICSSObject;
+}) {
+  return (
+    <Flex
+      sx={{ flexDirection: "column", px: 3, py: 2, maxWidth: ["unset", "25rem"], width: "100%" }}
+      {...props}
+    >
+      <Text variant="caps" sx={{ color: "neutral" }}>
+        {name}
+      </Text>
+      <Box sx={{ mt: 2, fontWeight: "bold" }}>
+        {value ? value.isNaN() ? "Not available" : `$${bigNumberKFormat(value)}` : <Skeleton width={100} />}
+      </Box>
+      <Text sx={{ fontSize: "1.3rem", color: "mutedNeutral" }}>{subtitle}</Text>
+    </Flex>
+  );
+}
+
+interface PortfolioSummary {
+  zero: BigNumber;
+  claim: BigNumber;
+  lpshare: BigNumber;
+}
+
+async function getPortfolioSummary(positions: Position[]): Promise<PortfolioSummary> {
+  const prices = await backendApi.getLatestPrices(positions.map((p) => p.series.underlyingName));
+  const summary = positions.reduce(
+    (acc, position) => {
+      const price = prices[position.series.underlyingName];
+      if (!price || acc[position.kind].isNaN()) {
+        acc[position.kind] = new BigNumber(NaN);
+      } else {
+        acc[position.kind] = acc[position.kind].plus(position.position.times(price));
+      }
+      return acc;
+    },
+    { zero: new BigNumber(0), claim: new BigNumber(0), lpshare: new BigNumber(0) }
+  );
+  return summary;
+}
 
 const HIDE_USECASES_KEY = "sense.hide_usecases";
 
@@ -78,12 +132,17 @@ export default function Portfolio(): JSX.Element {
     setHideUsecases(window.localStorage.getItem(HIDE_USECASES_KEY) !== "true");
   }
 
+  const [summary, setSummary] = useState<PortfolioSummary | undefined>();
+
+  useEffect(() => {
+    if (!positions) return;
+    getPortfolioSummary(positions).then((summary) => {
+      setSummary(summary);
+    });
+  }, [JSON.stringify(positions)]);
+
   return (
-    <PrimaryLayout
-      sx={{
-        backgroundColor: "#f7f8f9",
-      }}
-    >
+    <PrimaryLayout sx={{ px: [0, 2, 4, 7] }}>
       <Head>
         <title>Portfolio</title>
       </Head>
@@ -123,7 +182,7 @@ export default function Portfolio(): JSX.Element {
                   <div>
                     <Switch
                       id="use-cases"
-                      variant="switchSmall"
+                      variant="small"
                       checked={!hideUsecases}
                       onChange={onUseCasesToggle}
                     />
@@ -173,28 +232,44 @@ export default function Portfolio(): JSX.Element {
               mt: 5,
             }}
           >
-            <Flex sx={{ alignItems: "center", mb: 5 }}>
-              <Link passHref href={`/${getNetwork()}/rates`}>
-                <ThemeUILink>
-                  <Button
-                    variant="secondaryOutline"
-                    sx={{
-                      display: "flex",
-                      alignItems: "center",
-                      color: "gray",
-                      transition: "0.2s",
-                      "&:hover": { color: "text" },
-                    }}
-                  >
-                    <Icon name="chevronLeft" />
-                  </Button>
-                </ThemeUILink>
-              </Link>
+            <Grid
+              sx={{
+                justifyContent: "start",
+                justifyItems: "start",
+                alignItems: "start",
+                gridGap: [3, 5],
+                gridTemplateColumns: ["1fr", "1fr 1fr", "1fr 1fr", "repeat(4, 1fr)"],
+              }}
+            >
+              <SummaryCard
+                sx={{ variant: "cards.primary", border: 0, p: 0, px: 3, py: 2 }}
+                name="Portfolio"
+                subtitle="Total value in Sense"
+                value={summary?.claim.plus(summary?.zero).plus(summary?.lpshare)}
+              ></SummaryCard>
+              <SummaryCard
+                name="Zeros"
+                subtitle="Total value of Zero Positions"
+                value={summary?.zero}
+              ></SummaryCard>
+              <SummaryCard
+                name="Claim"
+                subtitle="Total value of Claim Positions"
+                value={summary?.claim}
+              ></SummaryCard>
+              <SummaryCard
+                name="LP Shares"
+                subtitle="Total value of LP Shares"
+                value={summary?.lpshare}
+              ></SummaryCard>
+            </Grid>
+
+            <Flex sx={{ alignItems: "center", mt: 6, mb: 5 }}>
               <Heading
                 sx={{
-                  ml: 4,
                   textAlign: ["center", "center", "left"],
                   fontSize: [5, 6],
+                  fontWeight: "normal",
                   color: "text",
                   flexGrow: 1,
                 }}
@@ -212,7 +287,7 @@ export default function Portfolio(): JSX.Element {
                 <div>
                   <Switch
                     id="use-cases"
-                    variant="switchSmall"
+                    variant="small"
                     checked={!hideUsecases}
                     onChange={onUseCasesToggle}
                   />

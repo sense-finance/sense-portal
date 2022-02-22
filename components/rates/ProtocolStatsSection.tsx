@@ -5,14 +5,13 @@ import Skeleton from "react-loading-skeleton";
 import BigNumber from "bignumber.js";
 import round from "lodash/round";
 import dayjs from "dayjs";
-import { useRouter } from "next/router";
 
 import { Rate, Timeseries } from "@/types/models";
 import { useTimeseries } from "@/lib/hooks";
 import { SupportedResolutions } from "@/lib/constants";
 import WithTooltip from "@/components/WithTooltip";
 
-const statColor = (stat?: number) => (!stat || stat === 0 ? "text" : stat > 0 ? "green" : "red");
+const statColor = (stat?: number) => (!stat || stat === 0 ? "text" : stat > 0 ? "success" : "error");
 const formatStat = (stat: number) => {
   const absStat = Math.abs(stat);
   return stat === 0 ? `0.00%` : stat > 0 ? `+${absStat}%` : `-${absStat}%`;
@@ -28,7 +27,7 @@ export function Stat({ title, children }: React.PropsWithChildren<StatProps>): J
       <Box
         sx={{
           fontWeight: "semiBold",
-          color: "#8E8E8E",
+          color: "neutral",
           fontSize: 0,
         }}
       >

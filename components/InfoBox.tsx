@@ -15,7 +15,7 @@ export default function InfoBox({ children, ...props }: React.PropsWithChildren<
         borderRadius: "small",
         fontSize: 1,
         justifyContent: "space-between",
-        backgroundColor: "lighterPrimary",
+        backgroundColor: "highlightPrimary",
       }}
       {...props}
     >
