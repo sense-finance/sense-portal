@@ -19,6 +19,55 @@ import {
 import { smallValueFormat, getTickerMetadata } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
 import { dayjs } from "@/lib/dayjs";
+import Button from "@/components/Button";
+
+interface EmptyCopy {
+  title: string;
+  body: string;
+  buttons: { text: string; href: string }[];
+}
+
+function getEmptyCopy(kind: Kind): EmptyCopy {
+  switch (kind) {
+    case "zero":
+      return {
+        title: "You don't have any Zeros",
+        body: "Zeros represent the principal portion of a yield-bearing asset and are purchased to lend at a fixed APY or go short the future APY.",
+        buttons: [
+          {
+            text: "Earn a fixed APY",
+            href: `/${getNetwork()}/rates?sense=true`,
+          },
+          {
+            text: "Short the future APY",
+            href: `/${getNetwork()}/rates?sense=true`,
+          },
+        ],
+      };
+    case "claim":
+      return {
+        title: "You don't have any Claims",
+        body: "Claims represent the yield portion of a yield-bearing asset and are purchased to long the future APY.",
+        buttons: [
+          {
+            text: "Long the future APY",
+            href: `/${getNetwork()}/rates?sense=true`,
+          },
+        ],
+      };
+    case "lpshare":
+      return {
+        title: "You don't have any Space LP Shares",
+        body: "Space LP shares represent a share of a Space AMM pool where Zeros and Claims of a particular series trade. Space LPs are principally protected and earn a variable yield.",
+        buttons: [
+          {
+            text: "Add liquidity to a Space Pool",
+            href: `/${getNetwork()}/pool`,
+          },
+        ],
+      };
+  }
+}
 
 function sortMaturity(rowA: any, rowB: any, columnId: string | number) {
   return rowA.values[columnId].unix() - rowB.values[columnId].unix();
@@ -449,17 +498,6 @@ function getColumns(kind: Kind): any[] {
   }
 }
 
-function getHumanReadableKind(kind: Kind): string {
-  switch (kind) {
-    case "claim":
-      return "Claim";
-    case "zero":
-      return "Zero";
-    case "lpshare":
-      return "LP Share";
-  }
-}
-
 interface PositionTablesProps {
   positions?: Position[];
   kind: Kind;
@@ -477,6 +515,7 @@ export default function PositionTables({
     (): Position[] => positions?.filter((p) => p.kind === kind) ?? DEFAULT_ROWS,
     [positions, kind]
   );
+  const emptyCopy = getEmptyCopy(kind);
 
   const columns = useMemo(() => {
     const cols = [maturityColumn, ...getColumns(kind), actionColumn];
@@ -573,6 +612,28 @@ export default function PositionTables({
       </tbody>
     </table>
   ) : (
-    <div>You have no {getHumanReadableKind(kind)} positions</div>
+    <Flex
+      sx={{
+        flexDirection: "column",
+        textAlign: "center",
+        maxWidth: "68rem",
+        width: "100%",
+        mx: "auto",
+        mt: 8,
+      }}
+    >
+      <Text sx={{ fontSize: 3 }}>{emptyCopy.title}</Text>
+      <Text sx={{ fontSize: 2, color: "mutedNeutral", mt: 3 }}>{emptyCopy.body}</Text>
+      <Flex sx={{ justifyContent: "center", alignItems: "center", mt: 6 }}>
+        {emptyCopy.buttons.map((btn, i) => (
+          <>
+            <Link href={btn.href}>
+              <Button>{btn.text}</Button>
+            </Link>
+            {i !== emptyCopy.buttons.length - 1 && <Text sx={{ mx: 3 }}>or</Text>}
+          </>
+        ))}
+      </Flex>
+    </Flex>
   );
 }
