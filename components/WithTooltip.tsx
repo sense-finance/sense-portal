@@ -15,10 +15,12 @@ export default function WithTooltip({
   ...props
 }: PropsWithChildren<WithTooltipProps>): JSX.Element {
   return (
-    <Flex sx={{ display: "inline-flex", alignItems: "center" }}>
-      {children}
-      <Tooltip side="right" content={content} {...props}>
-        <Icon name="info" sx={{ ml: 2, fill: "currentColor" }} />
+    <Flex sx={{ display: "inline-block", alignItems: "center", whiteSpace: "nowrap" }}>
+      <span sx={{ whiteSpace: "normal" }}>{children}</span>
+      &nbsp; {/* This space is to prevent a word-break */}
+      <Tooltip side="top" content={content} {...props}>
+        {/* TODO: this only works well for small font sizes. Figure out a more general solution. */}
+        <Icon name="info" sx={{ fill: "currentColor", display: "inline-flex", verticalAlign: "sub" }} />
       </Tooltip>
     </Flex>
   );

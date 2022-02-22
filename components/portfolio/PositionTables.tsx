@@ -19,7 +19,55 @@ import {
 import { smallValueFormat, getTickerMetadata } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
 import { dayjs } from "@/lib/dayjs";
-import { darken, lighten } from "@theme-ui/color";
+import Button from "@/components/Button";
+
+interface EmptyCopy {
+  title: string;
+  body: string;
+  buttons: { text: string; href: string }[];
+}
+
+function getEmptyCopy(kind: Kind): EmptyCopy {
+  switch (kind) {
+    case "zero":
+      return {
+        title: "You don't have any Zeros",
+        body: "Zeros represent the principal portion of a yield-bearing asset and are purchased to lend at a fixed APY or go short the future APY.",
+        buttons: [
+          {
+            text: "Earn a fixed APY",
+            href: `/${getNetwork()}/rates?sense=true`,
+          },
+          {
+            text: "Short the future APY",
+            href: `/${getNetwork()}/rates?sense=true`,
+          },
+        ],
+      };
+    case "claim":
+      return {
+        title: "You don't have any Claims",
+        body: "Claims represent the yield portion of a yield-bearing asset and are purchased to long the future APY.",
+        buttons: [
+          {
+            text: "Long the future APY",
+            href: `/${getNetwork()}/rates?sense=true`,
+          },
+        ],
+      };
+    case "lpshare":
+      return {
+        title: "You don't have any Space LP Shares",
+        body: "Space LP shares represent a share of a Space AMM pool where Zeros and Claims of a particular series trade. Space LPs are principally protected and earn a variable yield.",
+        buttons: [
+          {
+            text: "Add liquidity to a Space Pool",
+            href: `/${getNetwork()}/pool`,
+          },
+        ],
+      };
+  }
+}
 
 function sortMaturity(rowA: any, rowB: any, columnId: string | number) {
   return rowA.values[columnId].unix() - rowB.values[columnId].unix();
@@ -45,7 +93,6 @@ const nameColumn = {
             protocol={getTickerMetadata(series.targetName)?.icon}
             assetType={kind !== "lpshare" ? kind : undefined}
             scale={2.8}
-            sx={{ mt: -2 }}
           />
           <Text sx={{ fontSize: 2, ml: 2, fontWeight: "bold" }}>{series.targetName}</Text>
         </Flex>
@@ -72,7 +119,7 @@ const maturityColumn = {
         title=""
         body={<Text sx={cellText}>{value.format("MMM Do, YYYY")}</Text>}
         info={
-          <Text sx={{ color: isMatured ? darken("green", 0.1) : "primary" }}>
+          <Text sx={{ color: isMatured ? "success" : "primary" }}>
             {isMatured ? "Matured" : value.fromNow()}
           </Text>
         }
@@ -124,6 +171,15 @@ const zeroColumns = [
   //   Cell: ({ value }) =>
   //     value ? <Text sx={cellText}>{`${value.toFormat(3)}%`}</Text> : <Skeleton />,
   // },
+  {
+    Header: () => (
+      <WithTooltip side="top" content="This is the APY implied by the current market price of the Zero.">
+        Future Implied APY
+      </WithTooltip>
+    ),
+    accessor: "impliedApy",
+    Cell: ({ value }) => <Text sx={cellText}>{value.toFixed(2)}%</Text>,
+  },
   {
     Header: "Balance",
     accessor: "balance",
@@ -250,6 +306,15 @@ const claimColumns = [
   {
     Header: "Target Current APY",
     accessor: "apy",
+    Cell: ({ value }) => <Text sx={cellText}>{value.toFixed(2)}%</Text>,
+  },
+  {
+    Header: () => (
+      <WithTooltip side="top" content="This is the APY implied by the current market price of the Zero.">
+        Future Implied APY
+      </WithTooltip>
+    ),
+    accessor: "impliedApy",
     Cell: ({ value }) => <Text sx={cellText}>{value.toFixed(2)}%</Text>,
   },
   {
@@ -417,7 +482,7 @@ function getActionElement(position: Position) {
 }
 
 const actionColumn = {
-  Header: () => <div sx={{ textAlign: "center", cursor: "default" }}>Actions</div>,
+  Header: "Actions",
   id: "actions",
   Cell: ({ row }) => <Box mt={-5}>{getActionElement(row.original)}</Box>,
 };
@@ -430,17 +495,6 @@ function getColumns(kind: Kind): any[] {
       return zeroColumns;
     case "lpshare":
       return lpShareColumns;
-  }
-}
-
-function getHumanReadableKind(kind: Kind): string {
-  switch (kind) {
-    case "claim":
-      return "Claim";
-    case "zero":
-      return "Zero";
-    case "lpshare":
-      return "LP Share";
   }
 }
 
@@ -461,6 +515,7 @@ export default function PositionTables({
     (): Position[] => positions?.filter((p) => p.kind === kind) ?? DEFAULT_ROWS,
     [positions, kind]
   );
+  const emptyCopy = getEmptyCopy(kind);
 
   const columns = useMemo(() => {
     const cols = [maturityColumn, ...getColumns(kind), actionColumn];
@@ -486,14 +541,15 @@ export default function PositionTables({
       <thead>
         {table.headerGroups.map((headerGroup: any, i: number) => (
           <tr {...headerGroup.getHeaderGroupProps()} key={i}>
-            {headerGroup.headers.map((column: any) => (
+            {headerGroup.headers.map((column: any, ci: number) => (
               <th
                 {...column.getHeaderProps(column.getSortByToggleProps())}
                 sx={{
-                  pl: [1, 2, 4],
+                  pl: ci === 0 ? 0 : [1, 2, 4],
+                  pr: ci === headerGroup.headers.length - 1 ? [1, 2, 4] : 0,
                   pb: 4,
-                  textAlign: "left",
-                  cursor: "default !important",
+                  textAlign: ci === headerGroup.headers.length - 1 ? "center" : "left",
+                  cursor: "default",
                 }}
                 key={column.Header}
               >
@@ -501,7 +557,7 @@ export default function PositionTables({
                   variant="caps"
                   sx={{
                     display: "inline-flex",
-                    color: "positionGray",
+                    color: "neutral",
                     cursor: column.canSort ? "pointer" : "default",
                   }}
                 >
@@ -531,7 +587,7 @@ export default function PositionTables({
               {...row.getRowProps()}
               key={`${row.original.series.adapter}-${row.original.series.maturity}-${row.original.kind}`}
               sx={{
-                backgroundColor: isMatured ? lighten("green", 0.4) : "transparent",
+                backgroundColor: isMatured ? "backgroundHighlight" : "transparent",
               }}
             >
               {row.cells.map((cell: any, i: number) => (
@@ -556,6 +612,28 @@ export default function PositionTables({
       </tbody>
     </table>
   ) : (
-    <div>You have no {getHumanReadableKind(kind)} positions</div>
+    <Flex
+      sx={{
+        flexDirection: "column",
+        textAlign: "center",
+        maxWidth: "68rem",
+        width: "100%",
+        mx: "auto",
+        mt: 8,
+      }}
+    >
+      <Text sx={{ fontSize: 3 }}>{emptyCopy.title}</Text>
+      <Text sx={{ fontSize: 2, color: "mutedNeutral", mt: 3 }}>{emptyCopy.body}</Text>
+      <Flex sx={{ justifyContent: "center", alignItems: "center", mt: 6 }}>
+        {emptyCopy.buttons.map((btn, i) => (
+          <>
+            <Link href={btn.href}>
+              <Button>{btn.text}</Button>
+            </Link>
+            {i !== emptyCopy.buttons.length - 1 && <Text sx={{ mx: 3 }}>or</Text>}
+          </>
+        ))}
+      </Flex>
+    </Flex>
   );
 }

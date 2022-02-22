@@ -265,9 +265,12 @@ export async function calculatePurchasePriceZeros(
   return totalTargetAsUnderlying;
 }
 
-export async function getZeroCostBasis(account: Account, series: SeriesInitialized): Promise<BigNumber> {
+export async function getZeroCostBasis(
+  series: SeriesInitialized,
+  account: Account
+): Promise<[BigNumber, BigNumber, BigNumber]> {
   const [balance, decimals] = await getBalance(series.zero, account.address);
-  if (balance.lte(0)) return new BigNumber(0);
+  if (balance.lte(0)) return [balance, decimals, new BigNumber(0)];
   const [divider, adapter] = await Promise.all([
     getContract("Divider"),
     getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
@@ -293,7 +296,7 @@ export async function getZeroCostBasis(account: Account, series: SeriesInitializ
   );
   const costBasis = totalPricePurchasedInUnderlying.minus(amountRedeemedUnderlying);
 
-  return costBasis;
+  return [balance, decimals, costBasis];
 }
 
 export async function getAllPositions(account: Account, targetName?: string): Promise<Position[]> {
@@ -440,6 +443,11 @@ function toClaim(
   const _t = series.maturity.diff(dayjs(), "s") / ONE_YEAR_SECONDS;
   const _y = (1 + apy / 100) ** _t;
   const futurePosition = position.times(_y);
+  const impliedApy = getImpreciseImpliedRate(
+    series.pool.targetPerZero.times(series.scale),
+    new BigNumber(1),
+    series.maturity
+  );
   // const breakEvenPrice = new BigNumber(1).minus(totalPricePurchasedInUnderlying.div(balance));
   // const breakEvenApy = getImpreciseImpliedRate(breakEvenPrice, new BigNumber(1), series.maturity);
   const profitAndLoss = totalSellPriceInUnderlying
@@ -457,6 +465,7 @@ function toClaim(
     // breakEvenApy,
     accruedPastYield: totalPastYieldCollected,
     series,
+    impliedApy,
     apy,
     accruedYieldInTarget: accruedYield,
     accruedYieldInUnderlying: accruedYield && accruedYield.times(series.scale),
@@ -473,6 +482,11 @@ function toZero(zero: ZeroPosition & { balance: BigNumber; apy: number }, series
   );
   const totalSellPriceInUnderlying = series.pool.targetPerZero.times(balance).times(series.scale);
   const costBasis = totalPricePurchasedInUnderlying.minus(amountRedeemedUnderlying);
+  const impliedApy = getImpreciseImpliedRate(
+    series.pool.targetPerZero.times(series.scale),
+    new BigNumber(1),
+    series.maturity
+  );
   // const breakEvenPrice = costBasis.div(balance);
   // const breakEvenApy = getImpreciseImpliedRate(breakEvenPrice, new BigNumber(1), series.maturity);
   const profitAndLoss = totalSellPriceInUnderlying
@@ -484,6 +498,7 @@ function toZero(zero: ZeroPosition & { balance: BigNumber; apy: number }, series
     kind: "zero",
     position: totalSellPriceInUnderlying,
     futurePosition: balance,
+    impliedApy,
     costBasis,
     profitAndLoss,
     // This may be used again in the future.

@@ -97,6 +97,7 @@ export const mockPositions = [
       profitAndLoss: new BigNumber(p.profitAndLoss),
       // breakEvenApy: new BigNumber(p.breakEvenApy),
       apy: new BigNumber(p.apy),
+      impliedApy: new BigNumber(1),
       balance: new BigNumber(p.balance),
       series: {
         ...p.series,
@@ -113,6 +114,7 @@ export const mockPositions = [
       profitAndLoss: new BigNumber(p.profitAndLoss),
       // breakEvenApy: new BigNumber(p.breakEvenApy),
       apy: new BigNumber(p.apy),
+      impliedApy: new BigNumber(1),
       balance: new BigNumber(p.balance),
       accruedPastYield: new BigNumber(p.accruedPastYield ?? 0),
       accruedYieldInTarget: new BigNumber(p.accruedYieldInTarget ?? 0),

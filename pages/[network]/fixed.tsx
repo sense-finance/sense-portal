@@ -23,7 +23,6 @@ import BigNumber from "bignumber.js";
 
 import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
 import { useFixedRates, useWalletBalances } from "@/lib/hooks";
-import { fadeIn } from "@/lib/animation/keyframes";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
 import FixedDialog from "@/components/fixed/FixedDialog";
@@ -56,18 +55,21 @@ const columns = [
             <Box sx={{ pl: 2 }}>
               <Link href={`/${getNetwork()}/rates/${value}`} passHref>
                 <ThemeUILink
+                  variant="links.nostyle"
                   sx={{
-                    variant: "links.nostyle",
-                    color: "darkerPrimary",
+                    color: "primary",
                     display: "block",
                     cursor: "pointer",
                     lineHeight: 1,
+                    "&:hover": {
+                      color: "mutedPrimary",
+                    },
                   }}
                 >
                   {value}
                 </ThemeUILink>
               </Link>
-              <Text sx={{ fontSize: 1, color: "headerGray", lineHeight: 1 }}>
+              <Text sx={{ fontSize: 1, color: "neutral", lineHeight: 1 }}>
                 {getTickerMetadata(value)?.protocol ?? null}
               </Text>
             </Box>
@@ -300,19 +302,8 @@ export default function Fixed(): JSX.Element {
         <Image src="/images/hero-gradient-4.jpg" layout="fill" loading="eager" quality={50} />
       </div>
 
-      <Flex sx={{ my: 8, mt: [3, 8], pt: 5, zIndex: 1, justifyContent: "center" }}>
-        <Card
-          sx={{
-            flex: 1,
-            variant: "card.page",
-            animation: `${fadeIn} 750ms ease`,
-            maxWidth: "128.0rem",
-            px: [2, 4, 6, 7, 7],
-            py: [3, 8, 8, 8, 8],
-            mx: [0, 0, 0, 7, 7],
-            zIndex: 1,
-          }}
-        >
+      <Flex sx={{ mb: 8, pt: 5, zIndex: 1, justifyContent: "center" }}>
+        <Card variant="cards.page">
           <Box sx={{ width: "100%", pt: 3 }}>
             <Heading
               as="h1"
@@ -330,7 +321,7 @@ export default function Fixed(): JSX.Element {
                 pt: 3,
                 fontSize: 2,
                 fontFamily: "heading",
-                color: "headerGray",
+                color: "highlightNeutral",
                 fontWeight: "body",
               }}
             >
@@ -346,12 +337,12 @@ export default function Fixed(): JSX.Element {
             <Divider />
             <Step number="3">
               Wait for maturity or sell your Zeros early. See your Zeros in your{" "}
-              <Link href={`/${getNetwork()}/portfolio`}>
+              <Link href={`/${getNetwork()}/`}>
                 <a
                   sx={{
-                    color: "darkerPrimary",
+                    color: "primary",
                     "&:hover": {
-                      color: "primary",
+                      color: "mutedPrimary",
                       cursor: "pointer",
                     },
                   }}
@@ -364,12 +355,12 @@ export default function Fixed(): JSX.Element {
             <Divider />
             <Step number="4">
               Return to your{" "}
-              <Link href={`/${getNetwork()}/portfolio`}>
+              <Link href={`/${getNetwork()}/`}>
                 <a
                   sx={{
-                    color: "darkerPrimary",
+                    color: "primary",
                     "&:hover": {
-                      color: "primary",
+                      color: "mutedPrimary",
                       cursor: "pointer",
                     },
                   }}
@@ -453,7 +444,7 @@ export default function Fixed(): JSX.Element {
                     >
                       <Text
                         sx={{
-                          color: "#838991",
+                          color: "neutral",
                           letterSpacing: "0.075rem",
                           textTransform: "uppercase",
                           fontWeight: "body",
@@ -519,20 +510,20 @@ export default function Fixed(): JSX.Element {
             <Box>
               <Button
                 variant="secondary"
-                sx={{ border: "none" }}
+                sx={{ border: "none", transition: "none" }}
                 onClick={table.previousPage}
                 disabled={!table.canPreviousPage}
               >
                 <Icon name="chevronLeft" size={["1.6rem", "1.2rem"]} />
-              </Button>{" "}
+              </Button>
               <Button
                 variant="secondary"
-                sx={{ border: "none" }}
+                sx={{ border: "none", transition: "none" }}
                 onClick={table.nextPage}
                 disabled={!table.canNextPage}
               >
                 <Icon name="chevronRight" size={["1.6rem", "1.2rem"]} />
-              </Button>{" "}
+              </Button>
               <Flex
                 sx={{ display: "inline-flex", alignItems: "center", color: "text", fontSize: ["1.8rem", 2] }}
               >
@@ -543,9 +534,7 @@ export default function Fixed(): JSX.Element {
                 {bpi > 0 ? (
                   <Flex sx={{ ml: 2 }}>
                     <Tooltip
-                      sx={{
-                        width: "18rem",
-                      }}
+                      sx={{ width: "18rem" }}
                       content={
                         <Stack gap={2}>
                           <strong sx={{ fontSize: 2 }}>Shortcuts</strong>
@@ -562,7 +551,9 @@ export default function Fixed(): JSX.Element {
                         </Stack>
                       }
                     >
-                      <Icon name="info" sx={{ mb: "0.2rem", color: "text", opacity: 0.75 }} />
+                      <Flex sx={{ alignItems: "center" }}>
+                        <Icon name="info" sx={{ mb: 1, color: "text", opacity: 0.75 }} />
+                      </Flex>
                     </Tooltip>
                   </Flex>
                 ) : null}

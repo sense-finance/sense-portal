@@ -70,7 +70,7 @@ const AccountBox = ({ address, accountName, change, ...props }: Props): JSX.Elem
             flex: 1,
             "&:hover": {
               color: "text",
-              backgroundColor: "secondaryBackground",
+              backgroundColor: "muted",
               borderBottomLeftRadius: "medium",
             },
           }}
@@ -100,7 +100,7 @@ const AccountBox = ({ address, accountName, change, ...props }: Props): JSX.Elem
             flex: 1,
             "&:hover": {
               color: "blueLinkHover",
-              backgroundColor: "secondaryBackground",
+              backgroundColor: "muted",
               borderBottomRightRadius: "medium",
             },
           }}

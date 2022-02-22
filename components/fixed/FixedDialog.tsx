@@ -3,7 +3,6 @@ import { useReducer, ReactNode, useState } from "react";
 import { useSWRConfig } from "swr";
 import { Box, Flex, Text, Heading, Close } from "theme-ui";
 import BigNumber from "bignumber.js";
-import { DialogOverlay, DialogContent } from "@reach/dialog";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import Skeleton from "react-loading-skeleton";
 
@@ -13,6 +12,7 @@ import Input from "@/components/Input";
 import Icon from "@/components/Icon";
 import TokenSelector from "@/components/TokenSelector";
 import WithTooltip from "@/components/WithTooltip";
+import * as Dialog from "@/components/Dialog";
 import useAccountsStore from "@/stores/accounts";
 import useTransactionsStore from "@/stores/transactions";
 import {
@@ -20,7 +20,6 @@ import {
   useZeroPrice,
   SwapDirection,
   useBigNumberInput,
-  useBalance,
   useAllowance,
   useZeroCostBasis,
   useScale,
@@ -31,7 +30,8 @@ import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 
 import globalLog from "@/lib/logger";
-import { FullValueTooltip } from "../portfolio/Shared";
+import { FullValueTooltip } from "@/components/portfolio/Shared";
+import { bigNumberKFormat } from "@/lib/utils";
 const log = globalLog.getLogger("FixedDialog.tsx");
 
 interface FixedDialogProps {
@@ -41,7 +41,7 @@ interface FixedDialogProps {
 }
 
 const headingStyle = {
-  color: "mediumGray",
+  color: "mutedNeutral",
   fontSize: 3,
   fontWeight: "300",
 };
@@ -59,14 +59,14 @@ function ZeroStat({ title, unit, oldValue, newValue }: ZeroStatProps): JSX.Eleme
   return (
     <Flex sx={{ mt: 3, justifyContent: "space-between", alignItems: "center" }}>
       <Flex sx={{ alignItems: "center" }}>
-        <Text variant="caps" sx={{ color: "lighterGray" }}>
+        <Text variant="caps" sx={{ color: "highlightNeutral" }}>
           {title}
         </Text>
       </Flex>
       <Flex sx={{ alignItems: "center", justifyContent: "flex-end", fontSize: 1 }}>
         {oldValue ? (
           <FullValueTooltip value={oldValue}>
-            <Text sx={{ lineHeight: "1" }}>{oldValue.toFormat(3)}</Text>
+            <Text sx={{ lineHeight: "1" }}>{bigNumberKFormat(oldValue)}</Text>
           </FullValueTooltip>
         ) : (
           <Skeleton width={40} />
@@ -76,19 +76,18 @@ function ZeroStat({ title, unit, oldValue, newValue }: ZeroStatProps): JSX.Eleme
           <FullValueTooltip value={newValue}>
             <Text
               sx={{
-                width: "4rem",
-                textAlign: "right",
+                display: "inline-block",
                 lineHeight: "1",
-                color: newValue.gt(oldValue) ? "green" : undefined,
+                color: newValue.gt(oldValue) ? "success" : undefined,
               }}
             >
-              {newValue.toFormat(3)}
+              {bigNumberKFormat(newValue)}
             </Text>
           </FullValueTooltip>
         ) : (
           <Skeleton width={40} />
         )}
-        <Text sx={{ pl: 1, width: "6rem", lineHeight: "1" }}>{unit}</Text>
+        <Text sx={{ pl: 1 }}>{unit}</Text>
       </Flex>
     </Flex>
   );
@@ -100,9 +99,13 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
 
   const targetName = rate.series.targetName;
   const underlyingName = rate.series.underlyingName;
-  const { balance: zeroBalance, mutate: mutateZeroBalance } = useBalance(rate.series.zero, userAccount);
   const { price: zeroPerTarget } = useZeroPrice({ series: rate.series, direction: SwapDirection.FromTarget });
-  const { costBasis } = useZeroCostBasis(userAccount, rate.series);
+  const {
+    balance: zeroBalance,
+    costBasis,
+    mutate: mutateCostBasis,
+  } = useZeroCostBasis(rate.series, userAccount);
+
   const { scale } = useScale(rate.series);
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const [amount, amountStr, onAmountChange, setAmount] = useBigNumberInput(new BigNumber(0));
@@ -139,21 +142,23 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
 
   const zeroPerToken = scale && zeroPerTarget && (swapUnderlying ? zeroPerTarget.div(scale) : zeroPerTarget);
   const zerosToPurchase = zeroPerToken && amount.times(zeroPerToken);
-  const newCostBasis = scale && (swapUnderlying ? amount : amount.times(scale));
   const newZeroBalance = zeroBalance && zerosToPurchase && zeroBalance.plus(zerosToPurchase);
+  const spentAmount = scale && (swapUnderlying ? amount : amount.times(scale));
+  const newCostBasis = costBasis?.plus(spentAmount ?? new BigNumber(0));
   const formattedZeroAmount =
     zerosToPurchase && !zerosToPurchase.isZero() ? zerosToPurchase.toFormat() : "0.0";
+
   const oldROI =
     zeroBalance && costBasis && !costBasis.isZero()
       ? zeroBalance.div(costBasis).minus(1).times(100)
       : new BigNumber(0);
   const newROI =
-    newZeroBalance && costBasis && newCostBasis && !costBasis.plus(newCostBasis).isZero()
-      ? newZeroBalance.div(costBasis.plus(newCostBasis)).minus(1).times(100)
+    newZeroBalance && costBasis && newCostBasis && !newCostBasis.isZero()
+      ? newZeroBalance.div(newCostBasis).minus(1).times(100)
       : new BigNumber(0);
 
   const oldYield = costBasis && zeroBalance?.minus(costBasis);
-  const newYield = costBasis && newCostBasis && newZeroBalance?.minus(costBasis.plus(newCostBasis));
+  const newYield = costBasis && newCostBasis && newZeroBalance?.minus(newCostBasis);
 
   const handleMaxClick = () => {
     setAmount(selectedToken.balance);
@@ -205,7 +210,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
       {
         mined: () => {
           mutateBalances();
-          mutateZeroBalance();
+          mutateCostBasis();
           mutate("positions");
           mutate(`${userAccount?.address}/positions/${targetName}`);
         },
@@ -225,8 +230,8 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
     amount.lte(selectedToken.balance);
 
   return (
-    <DialogOverlay isOpen={isOpen} onDismiss={onDismiss} sx={{ zIndex: 2 }}>
-      <DialogContent
+    <Dialog.Overlay isOpen={isOpen} onDismiss={onDismiss} sx={{ zIndex: 2 }}>
+      <Dialog.Content
         aria-label="Open Fixed Rate"
         sx={{
           ...(bpi === 0
@@ -265,7 +270,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
               <Text sx={{ display: "block", fontWeight: "bold" }}>
                 {rate.series.maturity.format("MMM DD, YYYY")}
               </Text>
-              <Text sx={{ color: "headerGray" }}>{rate.series.maturity.fromNow(true)}</Text>
+              <Text sx={{ color: "highlightNeutral" }}>{rate.series.maturity.fromNow(true)}</Text>
             </div>
             <Text sx={{ fontSize: 4 }}>{rate.impliedRate.toFormat(3)}% APY</Text>
           </Flex>
@@ -318,7 +323,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
               sx={{
                 display: "inline-flex",
                 alignItems: "center",
-                color: "gray",
+                color: "neutral",
                 py: 2,
                 fontFamily: "body",
                 fontSize: 1,
@@ -429,7 +434,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
             </Button>
           ) : null}
         </Flex>
-      </DialogContent>
-    </DialogOverlay>
+      </Dialog.Content>
+    </Dialog.Overlay>
   );
 }

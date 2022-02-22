@@ -1,9 +1,10 @@
 /** @jsxImportSource theme-ui */
-import { useMemo } from "react";
-import { Box, Text, Button, Flex, Heading, Card, Switch, Label } from "theme-ui";
+import { useEffect, useMemo } from "react";
+import { Box, Text, Button, Flex, Heading, Card, Switch, Label, useThemeUI } from "theme-ui";
 import { GetStaticPathsResult, GetStaticPropsResult, InferGetStaticPropsType } from "next";
 import { Menu, MenuItems, MenuButton, MenuItem, MenuPopover } from "@reach/menu-button";
 import Link from "next/link";
+import { useRouter } from "next/router";
 import Head from "next/head";
 import dayjs from "dayjs";
 import { useTable, useSortBy, usePagination } from "react-table";
@@ -20,11 +21,10 @@ import { Stack } from "raam";
 import BigNumber from "bignumber.js";
 
 import cache from "@/lib/api/cache";
-import { fadeIn } from "@/lib/animation/keyframes";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import { getNetwork } from "@/lib/network";
 import Icon from "@/components/Icon";
-import { getSymbolOverview } from "@/lib/api/db";
+import { getSymbolOverview } from "@/lib/db";
 import { getTickerMetadata, doNothing } from "@/lib/utils";
 import useUiStore from "@/stores/ui";
 import Tooltip from "@/components/Tooltip";
@@ -85,7 +85,9 @@ function SymbolCell({ value }): JSX.Element {
   return title ? (
     <Flex sx={{ position: "relative", cursor: "pointer" }} key={value}>
       <Text sx={{ fontWeight: "bold", position: "relative", whiteSpace: "nowrap" }}>{value}</Text>
-      <Text sx={{ fontSize: 0, position: "absolute", top: "2.2rem", whiteSpace: "nowrap" }}>{title}</Text>
+      <Text sx={{ fontSize: 0, position: "absolute", top: "2.2rem", whiteSpace: "nowrap", color: "neutral" }}>
+        {title}
+      </Text>
     </Flex>
   ) : (
     <Text sx={{ fontWeight: "bold", cursor: "pointer" }}>{value}</Text>
@@ -102,6 +104,7 @@ function SuspenseCell({ value }): JSX.Element {
 
 function HistoricalGraphCell({ value }): JSX.Element | null {
   const bpi = useBreakpointIndex();
+  const { theme } = useThemeUI();
   const medScreen = bpi == 2;
   const smallScreen = bpi <= 1;
 
@@ -128,8 +131,8 @@ function HistoricalGraphCell({ value }): JSX.Element | null {
   });
 
   const colors = {
-    green: "#58BD7D",
-    red: "#FF6838",
+    green: theme?.rawColors?.success as string | undefined,
+    red: theme?.rawColors?.warning as string | undefined,
   };
 
   return (
@@ -201,6 +204,11 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
   const account = useAccountsStore((state) => state.currentAccount);
   const tokens = useMemo(() => Object.keys(overview), [overview]);
   const { balances } = useWalletBalances(tokens, account?.address);
+  const router = useRouter();
+
+  useEffect(() => {
+    setSenseOnly(router.query.sense === "true");
+  }, [JSON.stringify(router.query.sense)]);
 
   const rows = useMemo(() => {
     if (overview === undefined) return [];
@@ -267,12 +275,8 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
       ? unfiltered
       : unfiltered.filter((column) => column.Header !== "30d APY");
 
-    const columns = account
-      ? bigScreenColumns
-      : bigScreenColumns.filter((column) => column.Header !== "Balance");
-
-    return columns;
-  }, [rows, account, bpi, supportedTargets]);
+    return account ? bigScreenColumns : bigScreenColumns.filter((column) => column.Header !== "Balance");
+  }, [rows, account?.address, bpi, JSON.stringify(supportedTargets)]);
 
   const table = useTable(
     {
@@ -339,17 +343,10 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
         <Image src="/images/hero-gradient-3.png" layout="fill" loading="eager" quality={50} />
       </div>
 
-      <Flex sx={{ my: 8, mt: [3, 8], pt: 5, zIndex: 1, justifyContent: "center" }}>
+      <Flex sx={{ mb: 8, pt: 5, zIndex: 1, justifyContent: "center" }}>
         <Card
+          variant="cards.page"
           sx={{
-            flex: 1,
-            variant: "card.page",
-            animation: `${fadeIn} 750ms ease`,
-            maxWidth: "128.0rem",
-            px: [2, 4, 6, 7, 7],
-            py: [3, 8, 8, 8, 8],
-            mx: [0, 0, 0, 7, 7],
-            zIndex: 1,
             position: "relative",
           }}
         >
@@ -370,7 +367,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                 pt: 3,
                 fontSize: 2,
                 fontFamily: "heading",
-                color: "headerGray",
+                color: "highlightGray",
                 fontWeight: "body",
               }}
             >
@@ -449,7 +446,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
               <Label htmlFor="sense-supported" sx={{ fontSize: 2, flex: 1, mr: 2 }}>
                 Sense-supported
               </Label>
-              <Box>
+              <div>
                 <Switch
                   id="sense-supported"
                   disabled={!supportedTargets}
@@ -458,7 +455,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                     setSenseOnly(e.target.checked);
                   }}
                 />
-              </Box>
+              </div>
             </Flex>
 
             {account && (
@@ -466,7 +463,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                 <Label htmlFor="in-wallet" sx={{ fontSize: 2, flex: 1, mr: 2 }}>
                   In-wallet
                 </Label>
-                <Box>
+                <div>
                   <Switch
                     id="in-wallet"
                     disabled={!balances}
@@ -475,7 +472,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                       setInWalletOnly(e.target.checked);
                     }}
                   />
-                </Box>
+                </div>
               </Flex>
             )}
           </Flex>
@@ -497,7 +494,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                     >
                       <Text
                         sx={{
-                          color: "#838991",
+                          color: "neutral",
                           letterSpacing: "0.075rem",
                           textTransform: "uppercase",
                           fontWeight: "body",
@@ -623,7 +620,9 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                         </Stack>
                       }
                     >
-                      <Icon name="info" sx={{ mb: "0.2rem", color: "text", opacity: 0.75 }} />
+                      <Flex sx={{ alignItems: "center" }}>
+                        <Icon name="info" sx={{ mb: 1, color: "text", opacity: 0.75 }} />
+                      </Flex>
                     </Tooltip>
                   </Flex>
                 ) : null}

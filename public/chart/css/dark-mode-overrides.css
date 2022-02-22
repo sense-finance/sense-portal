@@ -2,7 +2,7 @@
 
 :root {
     /* only shows for a brief moment on load */
-    --tv-color-pane-background: #f5fafe;
+    --tv-color-pane-background: #031C2A;
     --tv-color-pane-background-secondary: transparent;
     --tv-color-platform-background: transparent;
 } 
@@ -18,30 +18,25 @@ body {
     background-color: var(--tv-color-pane-background) !important;
 }
 
-
 /* Also adjust the padding for the same element */
-
 .group-wWM3zP_M {
     margin-left: 0rem;
 }
 
 /* Remove border around the Indicators button */
-
 .group-wWM3zP_M-:first-child {
     border: none;
 }
 
 /* Version 1.16 adds a "gap" between the left and right toolbars which is set in TV's js, this clears it */
-
 .layout__area--center,
 .layout__area--top {
     transform: translateX(-0.4rem);
 }
 
 /* When we set `--tv-color-platform-background` to black it removes the 0.1rem grey line between the top toolbar and the chart */
-
 .toolbar-2n2cwgp5 {
-    border-bottom: 0.01rem rgba(117, 134, 150, .6) solid;
+    border-bottom: 0.01rem #ADB0B5 solid;
 }
 
 /* Keep all chart header elements to the right side */
@@ -71,17 +66,22 @@ body {
 
 /* Set the color of the top chart buttons that show on hover */
 .buttonIcon-1vsadlK4 {
-    color: #001520 !important;
+    color: #E5E8E9 !important;
 }
 
 /* Set the border color of the top chart buttons that show on hover */
 .chart-widget__top--themed-dark .pane-button-3IbFaPrJ {
-    border-color: #EAEBEE;
+    border-color: #313A47;
 }
 
 /* Apply transparent bg to the top panel buttons (e.g. "camera" and "fullscreen") */
 .group-wWM3zP_M {
     background: transparent;
+}
+
+/* Set the color of the top panel buttons */
+.group-wWM3zP_M div {
+    color: #ECF6FF;
 }
 
 .fill-2axUON87 {
@@ -98,11 +98,8 @@ body {
 
 .toolbar-2n2cwgp5 {
     border-bottom: none;
-
 }
 
 .titleWrapper-1Zs2rjQ6 {
     font-size: 1.6rem;
 }
-
-

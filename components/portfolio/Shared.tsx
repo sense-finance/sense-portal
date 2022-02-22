@@ -33,7 +33,7 @@ interface HighlightDataProps {
 export function HighlightData({ title, body, info, ...props }: HighlightDataProps): JSX.Element {
   return (
     <Flex sx={{ flexDirection: "column" }} {...props}>
-      <Text variant="caps" sx={{ color: "positionGray", fontSize: 1 }}>
+      <Text variant="caps" sx={{ color: "neutral", fontSize: 0 }}>
         {title}
       </Text>
       <div sx={{ fontSize: 2, lineHeight: 1.5, fontWeight: "bold", whiteSpace: "nowrap", mt: 1 }}>{body}</div>
@@ -42,7 +42,7 @@ export function HighlightData({ title, body, info, ...props }: HighlightDataProp
           sx={{
             display: "inline-flex",
             fontSize: 0,
-            color: "positionGray",
+            color: "neutral",
             fontWeight: "bold",
             whiteSpace: "nowrap",
             mt: 1,
@@ -126,7 +126,7 @@ export function ZeroPositionAction({ zero, hideBuy, ...props }: ZeroPositionActi
             <MenuItem
               disabled
               onSelect={() => setDialogAction("redeem")}
-              sx={{ ...menuItemStyles, color: "gray" }}
+              sx={{ ...menuItemStyles, color: "neutral", "&:hover": { backgroundColor: "transparent" } }}
             >
               Redeem at Maturity
             </MenuItem>
@@ -205,7 +205,7 @@ export function ClaimPositionAction({ claim, hideBuy, ...props }: ClaimPositionA
             <MenuItem
               disabled
               onSelect={() => setDialogAction("collect")}
-              sx={{ ...menuItemStyles, color: "gray" }}
+              sx={{ ...menuItemStyles, color: "neutral" }}
             >
               Collect
             </MenuItem>

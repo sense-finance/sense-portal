@@ -1,4 +1,4 @@
-import { getKnex } from "./knex";
+import { getRatesDb } from "./knex";
 
 interface Rate {
   daily: [string, number][];
@@ -12,25 +12,22 @@ interface RatesResult {
 }
 
 export async function getSymbolOverview(): Promise<RatesResult> {
-  const knex = getKnex();
+  const db = getRatesDb();
   // get a months worth of daily rates data, aggregating the earn values for each day using (hi+lo)/2
-  const summaryPromise = knex("rates")
+  const summaryPromise = db("rates")
     .select(
-      knex.raw(`time_bucket_gapfill('1 days', timestamp) as date`),
-      knex.raw(`locf((MIN(earn) + MAX(earn)) / 2) as earn`),
+      db.raw(`time_bucket_gapfill('1 days', timestamp) as date`),
+      db.raw(`locf((MIN(earn) + MAX(earn)) / 2) as earn`),
       "ticker"
     )
-    .where("timestamp", ">", knex.raw(`NOW() - INTERVAL '1 months'`))
+    .where("timestamp", ">", db.raw(`NOW() - INTERVAL '1 months'`))
     .andWhere("timestamp", "<=", "NOW()")
     .groupBy("date", "ticker")
     .orderBy("date", "asc");
 
-  const latestRatesPromise = knex
-    .with(
-      "max_t",
-      knex("rates").select("ticker", knex.raw("MAX(timestamp) as max_timestamp")).groupBy("ticker")
-    )
-    .select("rates.ticker", "protocol", "underlying", knex.raw("MAX(earn) as earn"))
+  const latestRatesPromise = db
+    .with("max_t", db("rates").select("ticker", db.raw("MAX(timestamp) as max_timestamp")).groupBy("ticker"))
+    .select("rates.ticker", "protocol", "underlying", db.raw("MAX(earn) as earn"))
     .from("rates")
     .innerJoin("max_t", function () {
       this.on("timestamp", "=", "max_timestamp").andOn("max_t.ticker", "=", "rates.ticker");

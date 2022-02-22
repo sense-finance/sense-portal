@@ -50,7 +50,7 @@ jest.mock("@/lib/hooks/chainQueries", () => {
       };
     },
     useBalances() {
-      return { balances: mockBalances }
+      return { balances: mockBalances };
     },
     usePools() {
       return { pools: mockPools };

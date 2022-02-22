@@ -1,23 +1,35 @@
 /** @jsxImportSource theme-ui */
 import React, { useEffect, useState } from "react";
 import { useBreakpointIndex } from "@theme-ui/match-media";
+import { Signer } from "ethers";
 import { Stack } from "raam";
 import { Heading, Box, Flex, Text, Spinner, Button, Close, ThemeUICSSObject } from "theme-ui";
-import { DialogOverlay, DialogContent } from "@reach/dialog";
 import { useWeb3React, UnsupportedChainIdError } from "@web3-react/core";
+import { toast } from "react-hot-toast";
 
 import { connectors } from "@/lib/connectors";
 import { useEagerConnect, useInactiveListener } from "@/lib/hooks";
 import { formatAddress } from "@/lib/utils";
-import { chainIdToNetworkName, formatNetworkName, getNetwork } from "@/lib/network";
+import { chainIdToNetworkName, formatNetworkName, getNetwork, getProvider } from "@/lib/network";
 import useTransactionStore from "@/stores/transactions";
 import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 import AccountBox from "@/components/header/AccountBox";
+import * as Dialog from "@/components/Dialog";
 import Jazzicon from "@/components/Jazzicon";
 import Icon from "@/components/Icon";
 import NetworkAlertModal, { NetworkError } from "@/components/NetworkAlertModal";
 import useAccountsStore from "@/stores/accounts";
 import { TxStatus } from "@/types/transaction";
+import { backendApi } from "@/lib/api";
+import { SupportedNetworks } from "@/lib/constants";
+
+const TOS_MESSAGE = `Please sign this message to log in.
+This won't cost you any ETH!
+
+By signing, you accept Sense Finance's Terms of Service, which you can find here: https://sense.finance/tos
+
+If you're connecting a hardware wallet, you'll need to sign the message on your device too.
+`;
 
 // const walletButtonStyle: ThemeUICSSObject = {
 //   cursor: "pointer",
@@ -46,7 +58,7 @@ const BackButton = ({ onClick }) => (
 );
 
 export default function AccountSelect(props): JSX.Element {
-  const { library, account: address, activate, connector, error, chainId } = useWeb3React();
+  const { library, account: address, activate, deactivate, connector, error, chainId } = useWeb3React();
 
   const triedEager = useEagerConnect();
   const [networkError, setNetworkError] = useState<NetworkError>(null);
@@ -78,11 +90,41 @@ export default function AccountSelect(props): JSX.Element {
   const close = () => setShowDialog(false);
   const bpi = useBreakpointIndex();
 
+  async function signToS(address: string, signer: Signer): Promise<boolean> {
+    if (getNetwork() !== SupportedNetworks.ETH_MAINNET) return true;
+    let hasSigned = false;
+    try {
+      hasSigned = await backendApi.hasSignedToS(address);
+    } catch (e) {
+      toast.error("Failed to connect to Sense Portal.");
+      return false;
+    }
+    if (!hasSigned) {
+      try {
+        const sig = await signer.signMessage(TOS_MESSAGE);
+        await backendApi.submitToSSignature(address, sig);
+        return true;
+      } catch (e) {
+        toast.error(`Please sign the Terms of Service to continue using the Sense Portal.`);
+        return false;
+      }
+    } else {
+      return true;
+    }
+  }
+
   useEffect(() => {
     if (address && library) {
       const name = connectors.find(([, _connector]) => _connector === connector)?.[0];
       if (name) {
-        connectAccount({ address, name, type: "browser" }, library.getSigner());
+        const signer = library.getSigner();
+        signToS(address, signer).then((hasSigned) => {
+          if (hasSigned) {
+            connectAccount({ address, name, type: "browser" }, signer);
+          } else {
+            deactivate();
+          }
+        });
       }
     } else {
       disconnectAccount();
@@ -128,8 +170,8 @@ export default function AccountSelect(props): JSX.Element {
         pending={pending}
         {...props}
       />
-      <DialogOverlay isOpen={showDialog} onDismiss={close} sx={{ zIndex: 2 }}>
-        <DialogContent
+      <Dialog.Overlay isOpen={showDialog} onDismiss={close} sx={{ zIndex: 2 }}>
+        <Dialog.Content
           aria-label="Change Wallet"
           sx={
             bpi === 0
@@ -203,8 +245,8 @@ export default function AccountSelect(props): JSX.Element {
               </Button>
             </>
           )}
-        </DialogContent>
-      </DialogOverlay>
+        </Dialog.Content>
+      </Dialog.Overlay>
     </div>
   );
 }

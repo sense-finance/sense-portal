@@ -1,7 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useState } from "react";
 import { Flex, Text, Heading, Button } from "theme-ui";
-import { DialogOverlay, DialogContent } from "@reach/dialog";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import { useRouter } from "next/router";
 
@@ -9,6 +8,7 @@ import Icon from "./Icon";
 import { getNetwork, networkToRpc, formatNetworkName } from "@/lib/network";
 import { SupportedNetworks, DEFAULT_NETWORK } from "@/lib/constants";
 import { fadeIn, slideUp } from "@/lib/animation/keyframes";
+import * as Dialog from "./Dialog";
 import useAccountsStore from "@/stores/accounts";
 import { switchWalletNetwork } from "@/lib/api/wallet";
 
@@ -30,8 +30,8 @@ const NetworkAlertModal = ({
 
   if (networkError === "NETWORK_MISMATCH") {
     return (
-      <DialogOverlay isOpen={showDialog} sx={{ zIndex: 2 }} {...props}>
-        <DialogContent
+      <Dialog.Overlay isOpen={showDialog} sx={{ zIndex: 2 }} {...props}>
+        <Dialog.Content
           aria-label="Network Mismatch"
           sx={
             bpi === 0
@@ -97,15 +97,20 @@ const NetworkAlertModal = ({
               </Button>
             ) : null}
           </Flex>
-        </DialogContent>
-      </DialogOverlay>
+        </Dialog.Content>
+      </Dialog.Overlay>
     );
   }
 
   if (networkError === "UNSUPPORTED_NETWORK") {
     return (
-      <DialogOverlay isOpen={showDialog} onDismiss={() => setShowDialog(false)} sx={{ zIndex: 2 }} {...props}>
-        <DialogContent
+      <Dialog.Overlay
+        isOpen={showDialog}
+        onDismiss={() => setShowDialog(false)}
+        sx={{ zIndex: 2 }}
+        {...props}
+      >
+        <Dialog.Content
           aria-label="Unsupported Network"
           sx={
             bpi === 0
@@ -113,28 +118,45 @@ const NetworkAlertModal = ({
               : { variant: "dialog.desktop", animation: `${fadeIn} 350ms ease`, width: "45.0rem" }
           }
         >
-          <Flex sx={{ flexDirection: "column", alignItems: "center", mb: 3 }}>
-            <Flex sx={{ alignItems: "center" }}>
-              <Text variant="microHeading" sx={{ alignItems: "center" }}>
-                Warning
-              </Text>
+          <Flex sx={{ flexDirection: "column", mb: 3, p: 3 }}>
+            <Flex sx={{ justifyContent: "center", alignItems: "center" }}>
+              <Heading sx={{ fontSize: [3, 4], fontWeight: "light" }}>Warning</Heading>
               <Icon name="warning" sx={{ ml: 3, width: "2.3rem", height: "2.3rem" }} />
             </Flex>
 
-            <Text sx={{ mt: 3 }}>
-              Your wallet is connected to an unsupported network, please switch it to{" "}
+            <Text sx={{ my: 3 }}>
+              Your wallet is connected to an unsupported network. Please switch it to{" "}
               {formatNetworkName(SupportedNetworks.ETH_GOERLI)} to continue.
             </Text>
+
+            {!isLocalhost ? (
+              <Button
+                variant="secondaryOutline"
+                sx={{
+                  p: 3,
+                  textAlign: "left",
+                }}
+                onClick={() => switchWalletNetwork(account)}
+              >
+                <Text>Switch wallet to {formatNetworkName(getNetwork())}</Text>{" "}
+                <Icon name="chevronRight" size={"1.2rem"} sx={{ ml: 2 }} />
+              </Button>
+            ) : null}
           </Flex>
-        </DialogContent>
-      </DialogOverlay>
+        </Dialog.Content>
+      </Dialog.Overlay>
     );
   }
 
   if (networkError === "CANT_CONNECT") {
     return (
-      <DialogOverlay isOpen={showDialog} onDismiss={() => setShowDialog(false)} sx={{ zIndex: 2 }} {...props}>
-        <DialogContent
+      <Dialog.Overlay
+        isOpen={showDialog}
+        onDismiss={() => setShowDialog(false)}
+        sx={{ zIndex: 2 }}
+        {...props}
+      >
+        <Dialog.Content
           aria-label="Unsupported Network"
           sx={
             bpi === 0
@@ -167,8 +189,8 @@ const NetworkAlertModal = ({
               <Icon name="chevronRight" size={"1.2rem"} sx={{ ml: 2 }} />
             </Button>
           </Flex>
-        </DialogContent>
-      </DialogOverlay>
+        </Dialog.Content>
+      </Dialog.Overlay>
     );
   }
 

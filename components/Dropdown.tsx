@@ -32,17 +32,16 @@ interface DropdownOptionProps extends ListboxOptionProps {
   sx?: ThemeUIStyleObject;
 }
 
-function DropdownOption({ children, sx, ...props }: PropsWithChildren<DropdownOptionProps>): JSX.Element {
+function DropdownOption({ children, ...props }: PropsWithChildren<DropdownOptionProps>): JSX.Element {
   return (
     <ListboxOption
       sx={{
         p: 2,
-        color: "headerGray",
+        color: "highlightNeutral",
         fontWeight: "body",
         outline: "none",
-        "&[data-current-nav]": { backgroundColor: "muted", color: "text" },
+        "&[data-current-nav]": { backgroundColor: "highlightPrimary", color: "text" },
         "&[data-current-selected]": { color: "primary", fontWeight: "body" },
-        ...sx,
       }}
       {...props}
     >
@@ -76,7 +75,7 @@ function DropdownButton({ defaultSelected = true, ...props }: DropdownProps): JS
         border: "none",
         outline: "none !important",
         cursor: "pointer",
-        color: defaultSelected ? "headerGray" : "darkerPrimary",
+        color: defaultSelected ? "highlightNeutral" : "mutedPrimary",
         opacity: 0.75,
       }}
       {...props}
@@ -88,13 +87,14 @@ interface DropdownPopoverProps extends ListboxPopoverProps {
   sx?: ThemeUIStyleObject;
 }
 
-function DropdownPopover({ children, sx, ...props }: PropsWithChildren<DropdownPopoverProps>): JSX.Element {
+function DropdownPopover({ children, ...props }: PropsWithChildren<DropdownPopoverProps>): JSX.Element {
   return (
     <ListboxPopover
       sx={{
         my: 2,
         mx: 1,
         p: 0,
+        backgroundColor: "background",
         zIndex: 1,
         borderRadius: "medium",
         border: "1px solid",
@@ -105,7 +105,6 @@ function DropdownPopover({ children, sx, ...props }: PropsWithChildren<DropdownP
         "&:focus-within": {
           boxShadow: "lightPrimary",
         },
-        ...sx,
       }}
       {...props}
     >

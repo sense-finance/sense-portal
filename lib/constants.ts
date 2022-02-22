@@ -13,11 +13,6 @@ export enum SupportedNetworks {
   ETH_HELENITE = "eth-helenite",
 }
 
-export enum ColorModes {
-  DEFAULT = "default",
-  DARK = "dark",
-}
-
 export const DEFAULT_NETWORK = SupportedNetworks.ETH_GOERLI;
 
 export const ETHERSCAN_PREFIXES = {
@@ -63,7 +58,8 @@ export const THIRTY_SECONDS = 3 * TEN_SECONDS_MS;
 export const ONE_MINUTE_MS = 60 * 1000;
 export const ONE_DAY_SECONDS = 24 * 60 * 60;
 export const ONE_DAY_MS = ONE_DAY_SECONDS * 1000;
-export const ONE_YEAR_SECONDS = (365 * ONE_DAY_MS) / 1000;
+export const ONE_YEAR_DAYS = 365;
+export const ONE_YEAR_SECONDS = (ONE_YEAR_DAYS * ONE_DAY_MS) / 1000;
 export const TICKER_REFRESH_RATE_MS = 5000;
 
 export const BETA_BANNER_KEY = "BETA_BANNER_v0.4.1";

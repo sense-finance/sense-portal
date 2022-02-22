@@ -22,7 +22,7 @@ function SidebarElement({ page, title, icon }) {
   const router = useRouter();
 
   return (
-    <Box sx={{ overflow: "hidden", mb: 2 }}>
+    <Box sx={{ overflow: "hidden" }}>
       <Link href={`/${getNetwork()}${page}`}>
         <Box
           sx={{
@@ -61,9 +61,9 @@ export default function PrimaryLayout({
   home = false,
   showFooter = true,
   showHeader = true,
-  pageBackground = "#f7f8f9",
+  pageBackground,
   ...props
-}: React.PropsWithChildren<Props> & { sx?: any }) {
+}: React.PropsWithChildren<Props> & { sx?: any }): JSX.Element {
   const router = useRouter();
   const bpi = useBreakpointIndex();
 
@@ -80,7 +80,7 @@ export default function PrimaryLayout({
   const { pathname } = router;
 
   return (
-    <div sx={{ background: pageBackground }}>
+    <div sx={{ background: pageBackground, backgroundColor: pageBackground ? undefined : "muted" }}>
       {/* Body */}
       <Flex
         sx={{
@@ -95,7 +95,6 @@ export default function PrimaryLayout({
           sx={{
             width: "100%",
             flex: "1 1 auto",
-            variant: "layout.main",
             position: "relative",
           }}
         >
@@ -111,9 +110,8 @@ export default function PrimaryLayout({
           >
             <Header sx={{ pb: [4, 5] }} />
 
-            <div>
-              {showBanner &&
-              ["/[network]/rates", "/[network]/fixed", "/[network]/pool"].includes(pathname) ? (
+            {showBanner && ["/[network]/rates", "/[network]/fixed", "/[network]/pool"].includes(pathname) ? (
+              <div>
                 <Flex sx={{ justifyContent: "center", zIndex: 1, position: "relative" }}>
                   <Flex
                     sx={{
@@ -152,8 +150,8 @@ export default function PrimaryLayout({
                     </Text>
                   </Flex>
                 </Flex>
-              ) : null}
-            </div>
+              </div>
+            ) : null}
 
             <Flex sx={{ minHeight: "87vh", flexDirection: "column" }}>
               <Box sx={{ width: "100%", flex: "1 1 auto", variant: "layout.main" }} {...props}>

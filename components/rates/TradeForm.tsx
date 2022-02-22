@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useEffect, useReducer, useState, useMemo, ReactElement } from "react";
+import { useEffect, useReducer, useState, ReactElement } from "react";
 import useSWR, { useSWRConfig } from "swr";
 import { Box, Flex, Spinner, ThemeUIStyleObject, Text } from "theme-ui";
 import * as RadioGroup from "@radix-ui/react-radio-group";
@@ -417,7 +417,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           }}
         >
           <Icon name="calendar" sx={{ width: "coinSmall", height: "coinSmall" }} />
-          <span sx={{ pl: 2 }}>Maturity</span>
+          <span sx={{ pl: 2, fontSize: 1 }}>Maturity</span>
         </Flex>
         {[...Array(3).keys()].map((i) => {
           const currSeries = series && series[i];
@@ -438,9 +438,9 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
                 fontSize: 0,
                 ...(i === selectedSeriesIndex
                   ? {
-                      backgroundColor: "#D6EBFF",
+                      backgroundColor: "highlightPrimary",
                       "&:hover": {
-                        backgroundColor: "#D6EBFF",
+                        backgroundColor: "highlightPrimary",
                       },
                     }
                   : {
@@ -460,14 +460,14 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
                     }),
               }}
             >
-              {!series ? <Skeleton width={60} /> : <Text sx={{ width: "100%" }}>{date}</Text>}
+              {!series ? <Skeleton width={60} /> : <Text sx={{ width: "100%", fontSize: 1 }}>{date}</Text>}
             </Button>
           );
         })}
       </Flex>
       {formCopy}
       <Input
-        sx={{ mt: 3, pr: "9rem", pb: 5 }}
+        sx={{ mt: 3, pr: "9rem", pb: 5, backgroundColor: "transparent" }}
         variant="large"
         placeholder="0.0"
         labelRight={
@@ -501,7 +501,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           sx={{
             display: "inline-flex",
             alignItems: "center",
-            color: "gray",
+            color: "neutral",
             py: 2,
             fontFamily: "body",
             fontSize: 1,
@@ -532,7 +532,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
       />
       {wantsClaims ? (
         <Box sx={{ my: 1, textAlign: "right" }}>
-          <Text sx={{ fontSize: 1, color: "gray" }}>
+          <Text sx={{ fontSize: 1, color: "neutral" }}>
             and ~{targetRefunded ? targetRefunded.toFormat(2) : <Skeleton width={60} />} {target}
           </Text>
         </Box>

@@ -1,11 +1,11 @@
 import { render, screen } from "@/test/test-utils";
-import Portfolio from "@/pages/[network]/portfolio";
+import Home from "@/pages/[network]/index";
 
 jest.mock("next/router", () => ({
   useRouter() {
     return {
-      route: "/[network]/portfolio",
-      pathname: "/eth-mainnet/portfolio",
+      route: "/[network]/",
+      pathname: "/eth-mainnet/",
       query: { network: "eth-mainnet" },
       asPath: "",
     };
@@ -13,7 +13,7 @@ jest.mock("next/router", () => ({
 }));
 
 jest.mock("@/stores/accounts", () => {
-  return () => ({ address: "mock address" });
+  return () => ({ connectAccount: jest.fn(), disconnectAccount: jest.fn(), address: "mock address" });
 });
 
 jest.mock("@/lib/hooks", () => {
@@ -30,9 +30,9 @@ jest.mock("@/lib/hooks", () => {
   };
 });
 
-describe("Portfolio Page", () => {
+describe("Home Page", () => {
   it("should render", async () => {
-    render(<Portfolio />);
+    render(<Home />);
 
     const heading = await screen.findByRole("heading", { name: /your positions/i });
 

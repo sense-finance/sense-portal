@@ -3,10 +3,10 @@ import { useState } from "react";
 import BigNumber from "bignumber.js";
 import { Close, Flex, Heading, Text } from "theme-ui";
 import { Tabs, TabList, Tab as ReachTab, TabPanels, TabPanel } from "@reach/tabs";
-import { DialogOverlay, DialogContent } from "@reach/dialog";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 
 import { fadeIn, slideUp } from "@/lib/animation/keyframes";
+import * as Dialog from "@/components/Dialog";
 import ExternalLink from "@/components/ExternalLink";
 import { Pool, SeriesInitialized } from "@/types/models";
 import { getEtherscanLink } from "@/lib/utils";
@@ -36,7 +36,7 @@ function Tab({ active, children, ...props }): JSX.Element {
               borderBottomColor: "primary",
             }
           : {
-              color: "mediumGray",
+              color: "mutedNeutral",
               borderBottom: "0.1rem transparent",
               "&:hover": { color: "primary" },
             }),
@@ -47,6 +47,18 @@ function Tab({ active, children, ...props }): JSX.Element {
     </ReachTab>
   );
 }
+
+const externalLinkStyles = {
+  px: 3,
+  py: 2,
+  mt: "0.1rem",
+  color: "primary",
+  borderRadius: "medium",
+  transition: "background-color 0.2s ease",
+  "&:hover": {
+    backgroundColor: "muted",
+  },
+};
 
 export default function PoolDialog({
   pool,
@@ -60,8 +72,8 @@ export default function PoolDialog({
   const handleTabsChange = (index: number) => setTabIndex(index);
 
   return (
-    <DialogOverlay isOpen={isOpen} onDismiss={onDismiss} sx={{ zIndex: 2 }}>
-      <DialogContent
+    <Dialog.Overlay isOpen={isOpen} onDismiss={onDismiss} sx={{ zIndex: 2 }}>
+      <Dialog.Content
         aria-label="Pool Dialog"
         sx={{
           ...(bpi === 0
@@ -78,19 +90,19 @@ export default function PoolDialog({
 
             <ExternalLink
               href={getEtherscanLink(getNetwork(), pool.address, "address")}
-              sx={{ color: "primary", ml: 4 }}
+              sx={{ ...externalLinkStyles, ml: 4 }}
             >
               Pool
             </ExternalLink>
             <ExternalLink
               href={getEtherscanLink(getNetwork(), series.target, "address")}
-              sx={{ color: "primary" }}
+              sx={externalLinkStyles}
             >
               Target Token
             </ExternalLink>
             <ExternalLink
               href={getEtherscanLink(getNetwork(), series.zero, "address")}
-              sx={{ color: "primary" }}
+              sx={externalLinkStyles}
             >
               Zero Token
             </ExternalLink>
@@ -139,7 +151,7 @@ export default function PoolDialog({
             </TabPanels>
           </Tabs>
         </div>
-      </DialogContent>
-    </DialogOverlay>
+      </Dialog.Content>
+    </Dialog.Overlay>
   );
 }

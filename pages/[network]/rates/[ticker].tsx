@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
-import { Box, Flex, Heading, Text, Link as InternalLink, Spinner } from "theme-ui";
+import { Box, Flex, Heading, Text, Link as InternalLink, Spinner, useThemeUI } from "theme-ui";
 import Head from "next/head";
 import dayjs from "dayjs";
 import { useRouter } from "next/router";
@@ -43,14 +43,14 @@ function ArrowRightIcon(): JSX.Element {
     >
       <path
         d="M3.6665 11H18.3332"
-        stroke="black"
+        stroke="currentColor"
         strokeWidth="1.83333"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <path
         d="M11.9165 4.5835L18.3332 11.0002L11.9165 17.4168"
-        stroke="black"
+        stroke="currentColor"
         strokeWidth="1.83333"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -169,6 +169,8 @@ export default function Asset(): JSX.Element | null {
     ? `${tickerMetadata.title} ${latestRate?.underlying ? "– " + latestRate?.underlying : ""}`
     : ticker;
 
+  const { theme } = useThemeUI();
+
   if (!router.isReady) {
     return (
       <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100vh" }}>
@@ -185,7 +187,7 @@ export default function Asset(): JSX.Element | null {
 
   return (
     <PrimaryLayout
-      pageBackground="linear-gradient(171.99deg, rgba(137, 196, 253, 0.084) 28.41%, rgba(255, 255, 255, 0.084) 55.2%, rgba(246, 233, 243, 0.42) 86.2%), #FFFFFF"
+      pageBackground={theme?.rawColors?.gradientBackground as string | undefined}
       sx={{
         width: "100%",
         maxWidth: "90%",
@@ -207,7 +209,7 @@ export default function Asset(): JSX.Element | null {
           <Box sx={{ flexGrow: 1 }}>
             <Flex sx={{ fontSize: 0, mb: 3 }}>
               <Link passHref href={`/${getNetwork()}/rates`}>
-                <InternalLink sx={{ textDecoration: "none", color: "mediumGray" }}>Rates</InternalLink>
+                <InternalLink sx={{ textDecoration: "none", color: "mutedNeutral" }}>Rates</InternalLink>
               </Link>
               <Box sx={{ mx: 2 }}>/</Box>
               {heading}
@@ -330,7 +332,7 @@ export default function Asset(): JSX.Element | null {
                   pr={4}
                   sx={{
                     position: "absolute",
-                    backgroundColor: "white",
+                    backgroundColor: "background",
                     boxShadow: "lightPrimary",
                     borderRadius: "medium",
                     color: "primary",
@@ -358,7 +360,7 @@ export default function Asset(): JSX.Element | null {
           </Box>
         </Flex>
 
-        {isSupported && (
+        {(isSupported || (positions && positions.length > 0)) && (
           <Flex sx={{ flexDirection: "column" }}>
             <Box>
               <Flex
@@ -372,9 +374,9 @@ export default function Asset(): JSX.Element | null {
                 }}
               >
                 <Heading id="positions">Your Positions</Heading>
-                <Link passHref href={`/${getNetwork()}/portfolio`}>
+                <Link passHref href={`/${getNetwork()}/`}>
                   <InternalLink
-                    sx={{ display: "inline-flex", width: "fit-content", cursor: "pointer" }}
+                    sx={{ display: "inline-flex", width: "fit-content", cursor: "pointer", color: "text" }}
                     variant="nostyle"
                   >
                     View all
