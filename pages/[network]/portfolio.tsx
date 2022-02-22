@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useState, useEffect } from "react";
-import { Box, Grid, Flex, Heading, Text, Switch, Link, Label, ThemeUICSSObject } from "theme-ui";
+import { Box, Grid, Flex, Heading, Text, Switch, Link, Label, ThemeUICSSObject, useThemeUI } from "theme-ui";
 import BigNumber from "bignumber.js";
 import Head from "next/head";
 
@@ -71,13 +71,14 @@ function UseCase({
   header,
   body,
   href,
-  iconBackground,
+  bgRotation,
 }: {
   header: string;
   body: string;
   href: string;
-  iconBackground: string;
+  bgRotation: number;
 }): JSX.Element {
+  const { theme } = useThemeUI();
   return (
     <Flex sx={{ flexDirection: "column", maxWidth: ["unset", "unset", "35rem"] }}>
       <Flex sx={{ alignItems: "center" }}>
@@ -85,8 +86,9 @@ function UseCase({
           sx={{
             width: "4rem",
             height: "4rem",
-            background: iconBackground,
-            borderRadius: "9999px",
+            background: theme.colors?.bannerBackground,
+            borderRadius: "circle",
+            transform: `rotate(${bgRotation}deg)`,
             flexShrink: 0,
           }}
         />
@@ -142,7 +144,7 @@ export default function Portfolio(): JSX.Element {
   }, [JSON.stringify(positions)]);
 
   return (
-    <PrimaryLayout sx={{ px: [0, 2, 4, 7] }}>
+    <PrimaryLayout>
       <Head>
         <title>Portfolio</title>
       </Head>
@@ -151,21 +153,20 @@ export default function Portfolio(): JSX.Element {
           <Box
             sx={{
               opacity: hideUsecases ? 0 : 1,
-              maxHeight: hideUsecases ? 0 : [700, 700, 500, 400],
+              maxHeight: hideUsecases ? 0 : [700, 700, 500, 500],
               transition: hideUsecases
                 ? "opacity 0.2s, max-height 0.2s 0.2s"
                 : "opacity 0.2s 0.2s, max-height 0.2s",
               overflow: "hidden",
               boxSizing: "border-box",
+              boxShadow: "tableRow",
             }}
             aria-hidden={hideUsecases}
           >
             <div
               sx={{
-                background: "white",
                 px: [4, 7],
                 py: [3, 5],
-                boxShadow: "tableRow",
               }}
             >
               <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
@@ -204,105 +205,107 @@ export default function Portfolio(): JSX.Element {
               >
                 <UseCase
                   header="Explore and Trade Yields"
-                  iconBackground="linear-gradient(171.99deg, rgba(137, 196, 253, 0.2) 28.41%, rgba(255, 255, 255, 0.2) 55.2%, #F6E9F3 86.2%), #FFFFFF"
+                  bgRotation={0}
                   body="Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis."
                   href={`/${getNetwork()}/rates`}
                 />
                 <UseCase
                   header="Earn a Fixed Rate"
-                  iconBackground="linear-gradient(352deg, rgba(137, 196, 253, 0.2) 28.41%, rgba(255, 255, 255, 0.2) 55.2%, #F6E9F3 86.2%), linear-gradient(0deg, #FFFFFF, #FFFFFF)"
+                  bgRotation={180}
                   body="Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis."
                   href={`/${getNetwork()}/fixed`}
                 />
                 <UseCase
                   header="Add Liquidity to a Space Pool"
-                  iconBackground="linear-gradient(123.04deg, rgba(137, 196, 253, 0.2) 55.48%, rgba(255, 255, 255, 0.2) 69.17%, #F6E9F3 85%), #FFFFFF"
+                  bgRotation={320}
                   body="Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis."
-                  href={`/${getNetwork()}/pool]`}
+                  href={`/${getNetwork()}/pool`}
                 />
               </Grid>
             </div>
           </Box>
-          <Box
-            sx={{
-              maxWidth: "150rem",
-              width: "100%",
-              mx: "auto",
-              px: [2, 4, 7],
-              mt: 5,
-            }}
-          >
-            <Grid
+          <div sx={{ px: [2, 4, 7] }}>
+            <Box
               sx={{
-                justifyContent: "start",
-                justifyItems: "start",
-                alignItems: "start",
-                gridGap: [3, 5],
-                gridTemplateColumns: ["1fr", "1fr 1fr", "1fr 1fr", "repeat(4, 1fr)"],
+                maxWidth: "150rem",
+                width: "100%",
+                mx: "auto",
+                px: [2, 4, 7],
+                mt: 5,
               }}
             >
-              <SummaryCard
-                sx={{ variant: "cards.primary", border: 0, p: 0, px: 3, py: 2 }}
-                name="Portfolio"
-                subtitle="Total value in Sense"
-                value={summary?.claim.plus(summary?.zero).plus(summary?.lpshare)}
-              ></SummaryCard>
-              <SummaryCard
-                name="Zeros"
-                subtitle="Total value of Zero Positions"
-                value={summary?.zero}
-              ></SummaryCard>
-              <SummaryCard
-                name="Claim"
-                subtitle="Total value of Claim Positions"
-                value={summary?.claim}
-              ></SummaryCard>
-              <SummaryCard
-                name="LP Shares"
-                subtitle="Total value of LP Shares"
-                value={summary?.lpshare}
-              ></SummaryCard>
-            </Grid>
+              <Grid
+                sx={{
+                  justifyContent: "start",
+                  justifyItems: "start",
+                  alignItems: "start",
+                  gridGap: [3, 5],
+                  gridTemplateColumns: ["1fr", "1fr 1fr", "1fr 1fr", "repeat(4, 1fr)"],
+                }}
+              >
+                <SummaryCard
+                  sx={{ variant: "cards.primary", border: 0, p: 0, px: 3, py: 2 }}
+                  name="Portfolio"
+                  subtitle="Total value in Sense"
+                  value={summary?.claim.plus(summary?.zero).plus(summary?.lpshare)}
+                ></SummaryCard>
+                <SummaryCard
+                  name="Zeros"
+                  subtitle="Total value of Zero Positions"
+                  value={summary?.zero}
+                ></SummaryCard>
+                <SummaryCard
+                  name="Claim"
+                  subtitle="Total value of Claim Positions"
+                  value={summary?.claim}
+                ></SummaryCard>
+                <SummaryCard
+                  name="LP Shares"
+                  subtitle="Total value of LP Shares"
+                  value={summary?.lpshare}
+                ></SummaryCard>
+              </Grid>
 
-            <Flex sx={{ alignItems: "center", mt: 6, mb: 5 }}>
-              <Heading
-                sx={{
-                  textAlign: ["center", "center", "left"],
-                  fontSize: [5, 6],
-                  fontWeight: "normal",
-                  color: "text",
-                  flexGrow: 1,
-                }}
-              >
-                Your Positions
-              </Heading>
-              <Flex
-                sx={{
-                  alignItems: "center",
-                  opacity: hideUsecases ? 1 : 0,
-                  transition: hideUsecases ? "opacity 0.2s 0.4s" : "opacity 0.2s",
-                }}
-                aria-hidden={!hideUsecases}
-              >
-                <div>
-                  <Switch
-                    id="use-cases"
-                    variant="small"
-                    checked={!hideUsecases}
-                    onChange={onUseCasesToggle}
-                  />
-                </div>
-                <Label htmlFor="use-cases" sx={{ fontSize: 1 }}>
-                  Use cases
-                </Label>
+              <Flex sx={{ alignItems: "center", mt: 6, mb: 5 }}>
+                <Heading
+                  sx={{
+                    textAlign: ["center", "center", "left"],
+                    fontSize: [5, 6],
+                    fontWeight: "normal",
+                    color: "text",
+                    flexGrow: 1,
+                  }}
+                >
+                  Your Positions
+                </Heading>
+                <Flex
+                  sx={{
+                    alignItems: "center",
+                    opacity: hideUsecases ? 1 : 0,
+                    transition: hideUsecases ? "opacity 0.2s 0.4s" : "opacity 0.2s",
+                  }}
+                  aria-hidden={!hideUsecases}
+                >
+                  <div>
+                    <Switch
+                      id="use-cases"
+                      variant="small"
+                      checked={!hideUsecases}
+                      onChange={onUseCasesToggle}
+                    />
+                  </div>
+                  <Label htmlFor="use-cases" sx={{ fontSize: 1 }}>
+                    Use cases
+                  </Label>
+                </Flex>
               </Flex>
-            </Flex>
 
-            <PositionsSection positions={positions} showName />
-          </Box>
+              <PositionsSection positions={positions} showName />
+            </Box>
+          </div>
         </div>
       ) : (
-        <Flex sx={{ m: 5, justifyContent: "center" }}>Please connect your wallet</Flex>
+        <Flex sx={{ m: 5, justifyContent: "center", px: [2, 4, 7] }}>Please connect your wallet</Flex>
       )}
     </PrimaryLayout>
   );
