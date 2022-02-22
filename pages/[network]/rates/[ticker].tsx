@@ -374,7 +374,7 @@ export default function Asset(): JSX.Element | null {
                 }}
               >
                 <Heading id="positions">Your Positions</Heading>
-                <Link passHref href={`/${getNetwork()}/portfolio`}>
+                <Link passHref href={`/${getNetwork()}/`}>
                   <InternalLink
                     sx={{ display: "inline-flex", width: "fit-content", cursor: "pointer", color: "text" }}
                     variant="nostyle"

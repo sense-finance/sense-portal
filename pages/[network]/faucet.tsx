@@ -1,6 +1,6 @@
 import { useReducer } from "react";
 import { toast } from "react-hot-toast";
-import { Link, Text, Heading, Flex, Spinner } from "theme-ui";
+import { Link, Text, Heading, Flex, Spinner, useThemeUI } from "theme-ui";
 import { useRouter } from "next/router";
 
 import useAccountsStore from "@/stores/accounts";
@@ -18,6 +18,7 @@ export default function Faucet(): JSX.Element {
   const { currentAccount } = useAccountsStore();
   const [isLoading, toggleIsLoading] = useReducer((prev) => !prev, false);
   const { network } = router.query;
+  const { theme } = useThemeUI();
 
   async function handleMint() {
     toggleIsLoading();
@@ -54,7 +55,7 @@ export default function Faucet(): JSX.Element {
   }
 
   return typeof network === "string" && FAUCET_NETWORKS.includes(network) ? (
-    <PrimaryLayout>
+    <PrimaryLayout pageBackground={theme?.rawColors?.gradientBackground as string | undefined}>
       <Flex
         sx={{
           maxWidth: "100rem",

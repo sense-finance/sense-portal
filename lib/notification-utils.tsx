@@ -11,7 +11,7 @@ export function renderMsgWithPortfolioLink(message: string | null): JSX.Element 
     <>
       <p sx={{ m: 0, display: "inline-block", color: "neutral" }}>{message}</p>
 
-      <Link href={`/${getNetwork()}/portfolio`}>
+      <Link href={`/${getNetwork()}/`}>
         <a
           sx={{
             pl: 3,

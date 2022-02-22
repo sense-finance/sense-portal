@@ -135,10 +135,6 @@ const TABS = [
     title: "Pool",
   },
   {
-    path: "portfolio",
-    title: "Portfolio",
-  },
-  {
     path: "faucet",
     title: "Faucet",
   },
@@ -183,7 +179,7 @@ export default function Header(props: HeaderProps): JSX.Element {
           }}
         >
           <Flex sx={{ m: 0, p: 0, gap: 7 }}>
-            <Link href={`/${network}/rates`}>
+            <Link href={`/${network}/`}>
               <Icon name="logoWithText" sx={{ width: "11.0rem", height: "100%", cursor: "pointer" }} />
             </Link>
             {bpi > 1 && (
@@ -299,7 +295,7 @@ const MobileMenu = ({ hide, router }) => {
           },
         }}
       >
-        <Link href={{ pathname: "/" }}>
+        <Link href={{ pathname: `/${network}/` }}>
           <NavLink>Home</NavLink>
         </Link>
         <Divider sx={{ width: "100%" }} />
@@ -314,9 +310,6 @@ const MobileMenu = ({ hide, router }) => {
         </Link>
         <Link href={{ pathname: `/${network}/pool` }}>
           <NavLink>Pool</NavLink>
-        </Link>
-        <Link href={{ pathname: `/${network}/portfolio` }}>
-          <NavLink>Portfolio</NavLink>
         </Link>
         <Link href={{ pathname: `/${network}/faucet` }}>
           <NavLink>Faucet</NavLink>

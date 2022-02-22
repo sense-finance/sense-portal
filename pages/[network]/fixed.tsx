@@ -11,7 +11,6 @@ import {
   Divider as ThemeUIDivider,
   DividerProps,
 } from "theme-ui";
-import Image from "next/image";
 import Head from "next/head";
 import { useTable, useSortBy, usePagination } from "react-table";
 import { useHotkeys } from "react-hotkeys-hook";
@@ -25,6 +24,7 @@ import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
 import { useFixedRates, useWalletBalances } from "@/lib/hooks";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
+import Hero from "@/components/Hero";
 import FixedDialog from "@/components/fixed/FixedDialog";
 import TokenIcon from "@/components/TokenIcon";
 import KeyboardKey from "@/components/KeyboardKey";
@@ -289,18 +289,7 @@ export default function Fixed(): JSX.Element {
       <Head>
         <title>Fixed Rates</title>
       </Head>
-      <div
-        sx={{
-          top: 72,
-          left: 0,
-          right: 0,
-          zIndex: 0,
-          height: ["50.0rem", "50.0rem", "50.0rem", "50.0rem", "60.0rem"],
-          position: "absolute",
-        }}
-      >
-        <Image src="/images/hero-gradient-4.jpg" layout="fill" loading="eager" quality={50} />
-      </div>
+      <Hero rotation={180} />
 
       <Flex sx={{ mb: 8, pt: 5, zIndex: 1, justifyContent: "center" }}>
         <Card variant="cards.page">
@@ -337,7 +326,7 @@ export default function Fixed(): JSX.Element {
             <Divider />
             <Step number="3">
               Wait for maturity or sell your Zeros early. See your Zeros in your{" "}
-              <Link href={`/${getNetwork()}/portfolio`}>
+              <Link href={`/${getNetwork()}/`}>
                 <a
                   sx={{
                     color: "primary",
@@ -355,7 +344,7 @@ export default function Fixed(): JSX.Element {
             <Divider />
             <Step number="4">
               Return to your{" "}
-              <Link href={`/${getNetwork()}/portfolio`}>
+              <Link href={`/${getNetwork()}/`}>
                 <a
                   sx={{
                     color: "primary",

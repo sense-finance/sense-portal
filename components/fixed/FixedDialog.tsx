@@ -30,8 +30,8 @@ import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 
 import globalLog from "@/lib/logger";
-import { FullValueTooltip } from "../portfolio/Shared";
-import { bigNumberKFormat } from "../../lib/utils";
+import { FullValueTooltip } from "@/components/portfolio/Shared";
+import { bigNumberKFormat } from "@/lib/utils";
 const log = globalLog.getLogger("FixedDialog.tsx");
 
 interface FixedDialogProps {

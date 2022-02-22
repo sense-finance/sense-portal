@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { PropsWithChildren, ReactNode } from "react";
-import { Flex, Text, ThemeUIStyleObject, Image, Grid, Box } from "theme-ui";
+import { Flex, Text, ThemeUIStyleObject, Grid, Box } from "theme-ui";
 import Link from "next/link";
 
 import TokenIcon from "@/components/TokenIcon";
