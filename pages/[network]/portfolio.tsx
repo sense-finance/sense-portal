@@ -97,17 +97,16 @@ function UseCase({
         </Text>
       </Flex>
 
-      <Text sx={{ fontSize: 1, color: "headerGray", mt: 3, flexGrow: 1 }}>{body}</Text>
+      <Text sx={{ fontSize: 1, color: "neutral", mt: 3, flexGrow: 1 }}>{body}</Text>
       <Link
         href={href}
         sx={{
-          display: "inline-flex",
+          variant: "links.nostyle",
+          display: "flex",
           fontSize: 1,
-          cursor: "pointer",
+          mt: 2,
           color: "primary",
           alignItems: "center",
-          mt: 2,
-          justifyContent: "end",
           alignSelf: "end",
         }}
       >
@@ -237,9 +236,6 @@ export default function Portfolio(): JSX.Element {
             >
               <Grid
                 sx={{
-                  justifyContent: "start",
-                  justifyItems: "start",
-                  alignItems: "start",
                   gridGap: [3, 5],
                   gridTemplateColumns: ["1fr", "1fr 1fr", "1fr 1fr", "repeat(4, 1fr)"],
                 }}
