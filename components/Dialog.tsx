@@ -21,7 +21,9 @@ function DialogOverlay({ children, ...props }: OverlayProps): JSX.Element {
       color={theme?.rawColors?.primary as string | undefined}
       highlightColor={theme?.rawColors?.muted as string | undefined}
     >
-      <ReachDialogOverlay {...props}>{children}</ReachDialogOverlay>
+      <ReachDialogOverlay sx={{ bg: "dialogBackground", backdropFilter: "blur(0.4rem)" }} {...props}>
+        {children}
+      </ReachDialogOverlay>
     </SkeletonTheme>
   );
 }
