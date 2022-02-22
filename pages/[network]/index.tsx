@@ -1,8 +1,9 @@
 /** @jsxImportSource theme-ui */
 import { useState, useEffect } from "react";
-import { Box, Grid, Flex, Heading, Text, Switch, Link, Label, ThemeUICSSObject, useThemeUI } from "theme-ui";
+import { Box, Grid, Flex, Heading, Text, Switch, Link, Label, ThemeUICSSObject } from "theme-ui";
 import BigNumber from "bignumber.js";
 import Head from "next/head";
+import Skeleton from "react-loading-skeleton";
 
 import PrimaryLayout from "@/components/Layouts/Primary";
 import { usePositions } from "@/lib/hooks";
@@ -11,7 +12,6 @@ import PositionsSection from "@/components/portfolio/PositionsSection";
 import { Position } from "@/types/models";
 import { backendApi } from "@/lib/api";
 import { bigNumberKFormat } from "@/lib/utils";
-import Skeleton from "react-loading-skeleton";
 import { getNetwork } from "@/lib/network";
 import Icon from "@/components/Icon";
 
@@ -78,7 +78,6 @@ function UseCase({
   href: string;
   bgRotation: number;
 }): JSX.Element {
-  const { theme } = useThemeUI();
   return (
     <Flex sx={{ flexDirection: "column", maxWidth: ["unset", "unset", "35rem"] }}>
       <Flex sx={{ alignItems: "center" }}>
@@ -86,7 +85,7 @@ function UseCase({
           sx={{
             width: "4rem",
             height: "4rem",
-            background: theme.colors?.bannerBackground,
+            background: (theme) => theme.colors?.bannerBackground,
             borderRadius: "circle",
             transform: `rotate(${bgRotation}deg)`,
             flexShrink: 0,
@@ -217,7 +216,7 @@ export default function Home(): JSX.Element {
                 />
                 <UseCase
                   header="Add Liquidity to a Space Pool"
-                  bgRotation={320}
+                  bgRotation={140}
                   body="Earn a variable APY from the on-chain fixed-income market by depositing liquidity on the Sense Space AMM."
                   href={`/${getNetwork()}/pool`}
                 />

@@ -16,7 +16,6 @@ import { scaleTime, scaleLinear } from "@visx/scale";
 import { useHotkeys } from "react-hotkeys-hook";
 import Skeleton from "react-loading-skeleton";
 import { useBreakpointIndex } from "@theme-ui/match-media";
-import Image from "next/image";
 import { Stack } from "raam";
 import BigNumber from "bignumber.js";
 
@@ -34,6 +33,7 @@ import { useWalletBalances, useSenseSupported } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import GMTelescope from "@/components/rates/GMTelescope";
 import * as Dropdown from "@/components/Dropdown";
+import Hero from "@/components/Hero";
 
 type Row = {
   symbol: string;
@@ -330,18 +330,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
       <Head>
         <title>Explore and Trade DeFi Yields</title>
       </Head>
-      <div
-        sx={{
-          top: 72,
-          left: 0,
-          right: 0,
-          zIndex: 0,
-          height: ["50.0rem", "50.0rem", "50.0rem", "50.0rem", "60.0rem"],
-          position: "absolute",
-        }}
-      >
-        <Image src="/images/hero-gradient-3.png" layout="fill" loading="eager" quality={50} />
-      </div>
+      <Hero />
 
       <Flex sx={{ mb: 8, pt: 5, zIndex: 1, justifyContent: "center" }}>
         <Card
