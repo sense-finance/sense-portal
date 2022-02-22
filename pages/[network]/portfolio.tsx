@@ -206,19 +206,19 @@ export default function Portfolio(): JSX.Element {
                 <UseCase
                   header="Explore and Trade Yields"
                   bgRotation={0}
-                  body="Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis."
+                  body="Explore the universe of DeFi yields and take capital efficient long/short bets on future rates. Buy Claims to go long and Zeros to go short the future implied APY."
                   href={`/${getNetwork()}/rates`}
                 />
                 <UseCase
                   header="Earn a Fixed Rate"
                   bgRotation={180}
-                  body="Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis."
+                  body="Protect yourself from variable lending rates. Buy and hold Zeros to earn a fixed APY."
                   href={`/${getNetwork()}/fixed`}
                 />
                 <UseCase
                   header="Add Liquidity to a Space Pool"
                   bgRotation={320}
-                  body="Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis."
+                  body="Earn a variable APY from the on-chain fixed-income market by depositing liquidity on the Sense Space AMM."
                   href={`/${getNetwork()}/pool`}
                 />
               </Grid>
