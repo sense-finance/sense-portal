@@ -100,6 +100,8 @@ export const light = {
 
   gradientBackground:
     "linear-gradient(171.99deg, rgba(137, 196, 253, 0.084) 28.41%, rgba(255, 255, 255, 0.084) 55.2%, rgba(246, 233, 243, 0.42) 86.2%), #FFFFFF",
+  bannerBackground:
+    "linear-gradient(171.99deg, rgba(137, 196, 253, 0.2) 28.41%, rgba(255, 255, 255, 0.2) 55.2%, #F6E9F3 86.2%), #FFFFFF",
   switchBackground: palette.gray2,
   dialogBackground: "rgba(0, 0, 0, 0.2)",
 };
@@ -130,6 +132,8 @@ export const dark = {
 
   gradientBackground:
     "linear-gradient(179.75deg, rgba(54, 137, 220, 0.16) -1.3%, rgba(0, 0, 0, 0.04) 49.42%, rgba(106, 26, 96, 0.2) 86.14%), #00111A",
+  bannerBackground:
+    "linear-gradient(171.99deg, #89C4FD 28.41%, rgba(0, 17, 26, 0.2) 55.2%, #811568 86.2%), #00111A",
   switchBackground: palette.blue7,
   dialogBackground: "rgba(255, 255, 255, 0.2)",
 };

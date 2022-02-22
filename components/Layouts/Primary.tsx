@@ -22,7 +22,7 @@ function SidebarElement({ page, title, icon }) {
   const router = useRouter();
 
   return (
-    <Box sx={{ overflow: "hidden", mb: 2 }}>
+    <Box sx={{ overflow: "hidden" }}>
       <Link href={`/${getNetwork()}${page}`}>
         <Box
           sx={{
