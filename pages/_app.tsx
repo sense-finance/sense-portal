@@ -39,7 +39,7 @@ function Providers({ children }): JSX.Element {
   const { theme } = useThemeUI();
   const router = useRouter();
 
-  const handleReset = () => router.push("/");
+  const handleReset = () => router.push("/error");
 
   return (
     <SkeletonTheme
