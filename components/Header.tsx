@@ -184,6 +184,9 @@ export default function Header(props: HeaderProps): JSX.Element {
             </Link>
             {bpi > 1 && (
               <Flex sx={{ alignItems: "center" }}>
+                <HeaderTab href={`/${network}`} active={router.asPath === `/${network}`}>
+                  Portfolio
+                </HeaderTab>
                 {TABS.map((tab) => (
                   <HeaderTab
                     key={tab.path}
@@ -296,7 +299,7 @@ const MobileMenu = ({ hide, router }) => {
         }}
       >
         <Link href={{ pathname: `/${network}/` }}>
-          <NavLink>Home</NavLink>
+          <NavLink>Portfolio</NavLink>
         </Link>
         <Divider sx={{ width: "100%" }} />
         <Link href={{ pathname: "/faq" }}>
