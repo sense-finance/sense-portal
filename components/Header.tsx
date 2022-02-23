@@ -284,17 +284,17 @@ const MobileMenu = ({ hide, router }) => {
   }, []);
 
   return (
-    <Container variant="modal" sx={{ zIndex: 2 }}>
+    <Container variant="modal" sx={{ zIndex: 2, overflowY: "scroll" }}>
       <Close ml="auto" sx={{ display: ["block"], "> svg": { size: [4] } }} onClick={hide} />
       <Flex
         sx={{
           flexDirection: "column",
           alignItems: "flex-start",
-          mt: 4,
+          mt: 3,
           justifyContent: "space-between",
           height: "40vh",
           "> a": {
-            fontSize: 6,
+            fontSize: 5,
           },
         }}
       >
@@ -329,10 +329,8 @@ const MobileMenu = ({ hide, router }) => {
           }}
         >
           We&apos;re Hiring
-          <Icon name="arrowTopRight" size={4} sx={{ mb: 2, mx: 2 }} />
+          <Icon name="arrowTopRight" size={3} sx={{ mb: 2, mx: 2 }} />
         </NavLink>
-        <Divider sx={{ width: "100%" }} />
-
         <NavLink
           href="https://docs.sense.finance/rates-api/"
           target="_blank"
@@ -344,7 +342,7 @@ const MobileMenu = ({ hide, router }) => {
           }}
         >
           API Docs
-          <Icon name="arrowTopRight" size={4} sx={{ mb: 2, mx: 2 }} />
+          <Icon name="arrowTopRight" size={3} sx={{ mb: 2, mx: 2 }} />
         </NavLink>
       </Flex>
     </Container>
