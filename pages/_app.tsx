@@ -24,7 +24,11 @@ import globalLog from "@/lib/logger";
 
 const log = globalLog.getLogger("_app.tsx");
 
-const Fallback = ({ error, resetErrorBoundary }) => {
+// This is a workaround to Next's router not working very well after
+// `ErrorBoundary` renders the fallback component.
+// See https://github.com/sense-finance/sense-portal/pull/182#discussion_r812960042
+// for more context.
+function Fallback({ error, resetErrorBoundary }): null {
   log.error("Error boundary caught:", error?.message);
   toast.error("An error occurred. Please try again later.");
 
@@ -33,7 +37,7 @@ const Fallback = ({ error, resetErrorBoundary }) => {
   }, [resetErrorBoundary]);
 
   return null;
-};
+}
 
 function Providers({ children }): JSX.Element {
   const { theme } = useThemeUI();
