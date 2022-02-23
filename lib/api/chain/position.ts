@@ -448,8 +448,6 @@ function toClaim(
     new BigNumber(1),
     series.maturity
   );
-  // const breakEvenPrice = new BigNumber(1).minus(totalPricePurchasedInUnderlying.div(balance));
-  // const breakEvenApy = getImpreciseImpliedRate(breakEvenPrice, new BigNumber(1), series.maturity);
   const profitAndLoss = totalSellPriceInUnderlying
     .minus(totalPricePurchasedInUnderlying)
     .div(totalPricePurchasedInUnderlying)
@@ -461,8 +459,6 @@ function toClaim(
     futurePosition,
     costBasis,
     profitAndLoss,
-    // This may be used again in the future.
-    // breakEvenApy,
     accruedPastYield: totalPastYieldCollected,
     series,
     impliedApy,
@@ -487,8 +483,6 @@ function toZero(zero: ZeroPosition & { balance: BigNumber; apy: number }, series
     new BigNumber(1),
     series.maturity
   );
-  // const breakEvenPrice = costBasis.div(balance);
-  // const breakEvenApy = getImpreciseImpliedRate(breakEvenPrice, new BigNumber(1), series.maturity);
   const profitAndLoss = totalSellPriceInUnderlying
     .minus(totalPricePurchasedInUnderlying)
     .div(totalPricePurchasedInUnderlying)
@@ -501,8 +495,6 @@ function toZero(zero: ZeroPosition & { balance: BigNumber; apy: number }, series
     impliedApy,
     costBasis,
     profitAndLoss,
-    // This may be used again in the future.
-    // breakEvenApy,
     apy,
     series,
     balance,

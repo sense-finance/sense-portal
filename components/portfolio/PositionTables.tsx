@@ -146,31 +146,6 @@ const zeroColumns = [
       </FullValueTooltip>
     ),
   },
-  // {
-  //   Header: () => (
-  //     <WithTooltip
-  //       side="top"
-  //       content={
-  //         <>
-  //           The Zero implied future APY at which you&apos;d have to exit your balance to break even since you
-  //           were last flat.
-  //           <br />
-  //           <br />
-  //           Selling your balance when the position&apos;s implied future APY is above the Break-even APY will
-  //           incur a loss.
-  //           <br />
-  //           <br />
-  //           As yield accrues, the Break-even APY will automatically increase.
-  //         </>
-  //       }
-  //     >
-  //       Break-Even APY
-  //     </WithTooltip>
-  //   ),
-  //   accessor: "breakEvenApy",
-  //   Cell: ({ value }) =>
-  //     value ? <Text sx={cellText}>{`${value.toFormat(3)}%`}</Text> : <Skeleton />,
-  // },
   {
     Header: () => (
       <WithTooltip side="top" content="This is the APY implied by the current market price of the Zero.">
@@ -215,7 +190,7 @@ const zeroColumns = [
             <Text sx={{ color: "text", pl: 1 }}>
               <WithTooltip
                 side="bottom"
-                content={`The amount of past yield that can be collected from your entire ${row.original.series.targetName} Claim balance right now. In other words, it's the unrealized accrued past yield.`}
+                content={`Performance of your ${row.original.series.targetName} Zero balance since you were last flat.`}
               >
                 {smallValueFormat(row.original.profitAndLoss, 3)}%
               </WithTooltip>
@@ -269,31 +244,6 @@ const claimColumns = [
       </FullValueTooltip>
     ),
   },
-  // {
-  //   Header: () => (
-  //     <WithTooltip
-  //       side="top"
-  //       content={
-  //         <>
-  //           The Claim implied future APY at which you&apos;d have to exit your balance to break even since you
-  //           were last flat.
-  //           <br />
-  //           <br />
-  //           Selling your balance when the position&apos;s implied future APY is below the Break-even APY will
-  //           incur a loss.
-  //           <br />
-  //           <br />
-  //           As yield accrues, the Break-even APY will automatically increase.
-  //         </>
-  //       }
-  //     >
-  //       Break-Even APY
-  //     </WithTooltip>
-  //   ),
-  //   accessor: "breakEvenApy",
-  //   Cell: ({ value }) =>
-  //     value ? <Text sx={cellText}>{`${value.toFormat(3)}%`}</Text> : <Skeleton />,
-  // },
   {
     Header: "Balance",
     accessor: "balance",
@@ -304,7 +254,14 @@ const claimColumns = [
     ),
   },
   {
-    Header: "Target Current APY",
+    Header: () => (
+      <WithTooltip
+        side="top"
+        content="Current APY of the underlying yield-bearing asset. For example, the yield-bearing asset in cUSDC Claims is cUSDC."
+      >
+        Target Current APY
+      </WithTooltip>
+    ),
     accessor: "apy",
     Cell: ({ value }) => <Text sx={cellText}>{value.toFixed(2)}%</Text>,
   },

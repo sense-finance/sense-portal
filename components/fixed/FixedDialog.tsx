@@ -148,11 +148,11 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
   const formattedZeroAmount =
     zerosToPurchase && !zerosToPurchase.isZero() ? zerosToPurchase.toFormat() : "0.0";
 
-  const oldROI =
+  const oldProfit =
     zeroBalance && costBasis && !costBasis.isZero()
       ? zeroBalance.div(costBasis).minus(1).times(100)
       : new BigNumber(0);
-  const newROI =
+  const newProfit =
     newZeroBalance && costBasis && newCostBasis && !newCostBasis.isZero()
       ? newZeroBalance.div(newCostBasis).minus(1).times(100)
       : new BigNumber(0);
@@ -373,13 +373,13 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
                 unit="%"
                 title={
                   <WithTooltip
-                    content={`The average return on investment (ROI) from holding all your Zeros until maturity. The ROI is denominated in % and is in terms of the Zero's underyling. E.g. for cDAI Zeros, the underlying is DAI.`}
+                    content={`The average profit from holding all your Zeros until maturity. The profit is denominated in % and is in terms of the Zero's underyling. E.g. for cDAI Zeros, the underlying is DAI.`}
                   >
-                    Avg ROI
+                    Avg Profit
                   </WithTooltip>
                 }
-                oldValue={oldROI}
-                newValue={newROI}
+                oldValue={oldProfit}
+                newValue={newProfit}
               />
               <ZeroStat
                 unit={underlyingName}

@@ -90,13 +90,13 @@ export default function PositionsSection({ positions, showName }: PositionsSecti
               sx={{ variant: "tab.group", borderBottom: "none" }}
             >
               <KindRadioItem kind="claim" selected={kind === "claim"}>
-                Claims
+                Claims ({positions?.filter((p) => p.kind === "claim").length ?? 0})
               </KindRadioItem>
               <KindRadioItem kind="zero" selected={kind === "zero"}>
-                Zeros
+                Zeros ({positions?.filter((p) => p.kind === "zero").length ?? 0})
               </KindRadioItem>
               <KindRadioItem kind="lpshare" selected={kind === "lpshare"}>
-                LP Shares
+                LP Shares ({positions?.filter((p) => p.kind === "lpshare").length ?? 0})
               </KindRadioItem>
             </Radio.Root>
           </Flex>
@@ -104,7 +104,7 @@ export default function PositionsSection({ positions, showName }: PositionsSecti
           <div />
         )}
       </Flex>
-      <div sx={{ mt: 4 }}>
+      <div sx={{ mt: 4, overflowX: "scroll" }}>
         {isTableView ? (
           <PositionTables positions={positions} kind={kind} showName={showName} />
         ) : (
