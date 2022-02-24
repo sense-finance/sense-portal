@@ -10,6 +10,7 @@ import PoolDialog from "@/components/pool/PoolDialog";
 import ZeroDialog from "@/components/portfolio/ZeroDialog";
 import SellClaimDialog from "@/components/portfolio/SellClaimDialog";
 import CollectClaimDialog from "@/components/portfolio/CollectClaimDialog";
+import Icon from "@/components/Icon";
 import { useIsSeriesSettled } from "@/lib/hooks";
 import { dayjs } from "@/lib/dayjs";
 import { getNetwork } from "@/lib/network";
@@ -62,11 +63,22 @@ export function ManageDropdown({ children }: { children: ReactNode }): JSX.Eleme
         sx={{
           border: "none",
           width: "100%",
-          variant: "buttons.primary",
+          variant: "buttons.primaryOutline",
           fontSize: 2,
+          display: "inline-flex",
+          alignItems: "center",
         }}
       >
         Manage
+        <Icon
+          name="chevronDown"
+          size="1.2rem"
+          sx={{
+            ml: 2,
+            transition: "transform 0.2s",
+            '[aria-expanded="true"] &': { transform: "rotate(180deg)" },
+          }}
+        />
       </MenuButton>
       <MenuList sx={{ variant: "popover.primary", minWidth: "10rem" }}>{children}</MenuList>
     </Menu>
@@ -251,7 +263,9 @@ export function LPPositionAction({ lpshare, ...props }: LPPositionActionProps): 
       <Button
         sx={{
           width: "100%",
-          variant: "buttons.primary",
+          variant: "buttons.primaryOutline",
+          display: "inline-flex",
+          justifyContent: "center",
           fontSize: 2,
         }}
         onClick={toggleIsDialogOpen}
