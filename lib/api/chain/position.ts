@@ -448,7 +448,10 @@ function toClaim(
     new BigNumber(1),
     series.maturity
   );
+
   const profitAndLoss = totalSellPriceInUnderlying
+    .plus(totalPastYieldCollected)
+    .plus(accruedYield ?? new BigNumber(0))
     .minus(totalPricePurchasedInUnderlying)
     .div(totalPricePurchasedInUnderlying)
     .times(100);
