@@ -146,7 +146,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
   const spentAmount = scale && (swapUnderlying ? amount : amount.times(scale));
   const newCostBasis = costBasis?.plus(spentAmount ?? new BigNumber(0));
   const formattedZeroAmount =
-    zerosToPurchase && !zerosToPurchase.isZero() ? zerosToPurchase.toFormat() : "0.0";
+    zerosToPurchase && !zerosToPurchase.isZero() ? zerosToPurchase.toFormat(6) : "0.0";
 
   const oldProfit =
     zeroBalance && costBasis && !costBasis.isZero()
@@ -205,8 +205,8 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
           bnToEthers(amount, selectedToken.decimals),
           MIN_ACCEPTED
         ),
-      `Swap ${amount.toFormat(3)} ${selectedToken.name} for zeros.`,
-      `Sense was unable to swap ${amount.toFormat(3)} ${selectedToken.name} for zeros.`,
+      `Swap ${amount.toFormat(6)} ${selectedToken.name} for zeros.`,
+      `Sense was unable to swap ${amount.toFormat(6)} ${selectedToken.name} for zeros.`,
       {
         mined: () => {
           mutateBalances();
@@ -303,7 +303,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
               after={
                 isWalletConnected ? (
                   <div>
-                    Balance: {selectedToken.balance?.toFormat() ?? <Skeleton width={65} />}{" "}
+                    Balance: {selectedToken.balance?.toFormat(6) ?? <Skeleton width={65} />}{" "}
                     <Button variant="link" disabled={!selectedToken.balance} onClick={handleMaxClick}>
                       MAX
                     </Button>
@@ -330,7 +330,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
               }}
             >
               {zeroPerToken ? (
-                `1 ${selectedToken.name} = ${zeroPerToken.toFormat()} ${targetName} zeros`
+                `1 ${selectedToken.name} = ${zeroPerToken.toFormat(6)} ${targetName} zeros`
               ) : (
                 <Skeleton width={60} />
               )}

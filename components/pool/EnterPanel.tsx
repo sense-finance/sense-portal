@@ -366,7 +366,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
               after={
                 isWalletConnected ? (
                   <div>
-                    Balance: {selectedToken.balance?.toFixed(6) ?? <Skeleton width={65} />}{" "}
+                    Balance: {selectedToken.balance?.toFormat(6) ?? <Skeleton width={65} />}{" "}
                     <Button variant="link" disabled={!selectedToken.balance} onClick={handleMaxClick}>
                       MAX
                     </Button>

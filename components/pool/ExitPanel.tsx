@@ -331,7 +331,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
               after={
                 isWalletConnected ? (
                   <div>
-                    Balance: {lpShareBalance?.toFixed(6) ?? <Skeleton width={65} />}{" "}
+                    Balance: {lpShareBalance?.toFormat(6) ?? <Skeleton width={65} />}{" "}
                     <Button variant="link" disabled={!lpShareBalance} onClick={handleMaxClick}>
                       MAX
                     </Button>

@@ -480,7 +480,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         after={
           isWalletConnected ? (
             <div>
-              Balance: {selectedToken.balance?.toFixed(6) ?? <Skeleton width={65} />}{" "}
+              Balance: {selectedToken.balance?.toFormat(6) ?? <Skeleton width={65} />}{" "}
               <Button variant="link" disabled={!selectedToken.balance} onClick={handleMaxClick}>
                 MAX
               </Button>
@@ -508,7 +508,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           }}
         >
           {price ? (
-            `1 ${selectedToken.name} = ${price.toFixed()} ${target} ${wantsClaims ? "claims" : "zeros"}`
+            `1 ${selectedToken.name} = ${price.toFormat(6)} ${target} ${wantsClaims ? "claims" : "zeros"}`
           ) : (
             <Skeleton width={60} />
           )}
@@ -533,7 +533,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
       {wantsClaims ? (
         <Box sx={{ my: 1, textAlign: "right" }}>
           <Text sx={{ fontSize: 1, color: "neutral" }}>
-            and ~{targetRefunded ? targetRefunded.toFormat(2) : <Skeleton width={60} />} {target}
+            and ~{targetRefunded ? targetRefunded.toFormat(4) : <Skeleton width={60} />} {target}
           </Text>
         </Box>
       ) : null}

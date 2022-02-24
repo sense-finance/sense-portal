@@ -142,7 +142,7 @@ const zeroColumns = [
     accessor: "costBasis",
     Cell: ({ value, row }) => (
       <FullValueTooltip value={value}>
-        <Text sx={cellText}>{`${value.toFormat(3)} ${row.original.series.underlyingName}`}</Text>
+        <Text sx={cellText}>{`${value.toFormat(4)} ${row.original.series.underlyingName}`}</Text>
       </FullValueTooltip>
     ),
   },
@@ -160,7 +160,7 @@ const zeroColumns = [
     accessor: "balance",
     Cell: ({ value }) => (
       <FullValueTooltip value={value}>
-        <Text sx={cellText}>{value.toFormat(3)}</Text>
+        <Text sx={cellText}>{value.toFormat(4)}</Text>
       </FullValueTooltip>
     ),
   },
@@ -180,7 +180,7 @@ const zeroColumns = [
         body={
           <FullValueTooltip value={value}>
             <span>
-              {value.toFormat(3)} {row.original.series.underlyingName}
+              {value.toFormat(4)} {row.original.series.underlyingName}
             </span>
           </FullValueTooltip>
         }
@@ -216,7 +216,7 @@ const zeroColumns = [
         body={
           <FullValueTooltip value={value}>
             <span>
-              {value.toFormat(3)} {row.original.series.underlyingName}
+              {value.toFormat(4)} {row.original.series.underlyingName}
             </span>
           </FullValueTooltip>
         }
@@ -239,7 +239,7 @@ const claimColumns = [
     Cell: ({ value, row }) => (
       <FullValueTooltip value={value}>
         <Text sx={cellText}>
-          {value.toFormat(3)} {row.original.series.underlyingName}
+          {value.toFormat(4)} {row.original.series.underlyingName}
         </Text>
       </FullValueTooltip>
     ),
@@ -249,7 +249,7 @@ const claimColumns = [
     accessor: "balance",
     Cell: ({ value }) => (
       <FullValueTooltip value={value}>
-        <Text sx={cellText}>{value.toFormat(3)}</Text>
+        <Text sx={cellText}>{value.toFormat(4)}</Text>
       </FullValueTooltip>
     ),
   },
@@ -304,7 +304,7 @@ const claimColumns = [
           body={
             <FullValueTooltip value={value}>
               <span>
-                {value.toFormat(3)} {row.original.series.underlyingName}
+                {value.toFormat(4)} {row.original.series.underlyingName}
               </span>
             </FullValueTooltip>
           }
@@ -345,7 +345,7 @@ const claimColumns = [
     accessor: "futurePosition",
     Cell: ({ value, row }) => (
       <FullValueTooltip value={value}>
-        <Text sx={cellText}>{`${value.toFormat(3)} ${row.original.series.underlyingName}`}</Text>
+        <Text sx={cellText}>{`${value.toFormat(4)} ${row.original.series.underlyingName}`}</Text>
       </FullValueTooltip>
     ),
   },
@@ -357,7 +357,7 @@ const lpShareColumns = [
     accessor: "balance",
     Cell: ({ value }) => (
       <FullValueTooltip value={value}>
-        <Text sx={cellText}>{value.toFormat(3)}</Text>
+        <Text sx={cellText}>{value.toFormat(4)}</Text>
       </FullValueTooltip>
     ),
   },
@@ -403,7 +403,7 @@ const lpShareColumns = [
         body={
           <FullValueTooltip value={value}>
             <span>
-              {value.toFormat(3)} {row.original.series.underlyingName}
+              {value.toFormat(4)} {row.original.series.underlyingName}
             </span>
           </FullValueTooltip>
         }
