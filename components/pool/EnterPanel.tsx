@@ -239,6 +239,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
           mutateClaimsBalance(newClaimBalance && claimDecimals && [newClaimBalance, claimDecimals]);
           mutateLPShareBalance(newLPShareBalance && lpShareDecimals && [newLPShareBalance, lpShareDecimals]);
           mutateLiquidityData();
+          mutate(`${userAccount?.address}/history/swaps`);
         },
         error: (error) => log.error(`Error on add liquidity tx: ${JSON.stringify(error)}`),
         finally: toggleIsPending,

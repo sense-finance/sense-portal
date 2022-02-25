@@ -190,6 +190,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
           );
           mutateLPShareBalance(newLPShareBalance && lpShareDecimals && [newLPShareBalance, lpShareDecimals]);
           mutateLiquidityData();
+          mutate(`${userAccount?.address}/history/swaps`);
         },
         error: (error) => log.error(`Error on remove liquidity tx: ${JSON.stringify(error)}`),
         finally: toggleIsPending,

@@ -1,7 +1,7 @@
 import invariant from "tiny-invariant";
 import BigNumber from "bignumber.js";
 
-import { SupportedNetworks, ETHERSCAN_PREFIXES } from "@/lib/constants";
+import { SupportedNetworks, ETHERSCAN_PREFIXES, ONE_HOUR_MS } from "@/lib/constants";
 import tickerMeta, { TickerMetadata } from "@/lib/meta/ticker";
 import { dayjs } from "@/lib/dayjs";
 
@@ -116,24 +116,31 @@ export function resolutionToMins(resolution: string): number {
  *
  * @param timeFrom
  * @param timeTo
- * @return A string with the format [month]M [days]D [hours]H
+ * @return A string with the format [month]M [days]D [hours]H. If time remaining is less than
+ * one hour, then return the time remaining in minutes.
  */
 export function timeTil(timeFrom: dayjs.Dayjs, timeTo: dayjs.Dayjs): string {
-  let remaining = timeFrom;
-  const mDiff = timeTo.diff(remaining, "M");
-  const mStr = mDiff > 0 ? `${mDiff}M ` : "";
+  if (timeTo.diff(timeFrom) < ONE_HOUR_MS) {
+    const minDiff = timeTo.diff(timeFrom, "m");
+    return `${minDiff} min${minDiff === 1 ? "" : "s"} ago`;
+  } else {
+    let remaining = timeFrom;
+    const mDiff = timeTo.diff(remaining, "M");
+    const mStr = mDiff > 0 ? `${mDiff}M ` : "";
 
-  remaining = remaining.add(mDiff, "month");
+    remaining = remaining.add(mDiff, "month");
 
-  const dDiff = timeTo.diff(remaining, "d");
-  const dStr = dDiff > 0 ? `${dDiff}D ` : "";
+    const dDiff = timeTo.diff(remaining, "d");
+    const dStr = dDiff > 0 ? `${dDiff}D ` : "";
 
-  remaining = remaining.add(dDiff, "day");
+    remaining = remaining.add(dDiff, "day");
 
-  const hDiff = timeTo.diff(remaining, "h");
-  const hStr = hDiff > 0 ? `${hDiff}H ` : "";
+    const hDiff = timeTo.diff(remaining, "h");
+    const hStr = hDiff > 0 ? `${hDiff}H ` : "";
 
-  return `${mStr}${dStr}${hStr}`;
+    remaining = remaining.add(hDiff, "hour");
+    return `${mStr}${dStr}${hStr}`;
+  }
 }
 
 /**
@@ -231,4 +238,47 @@ export function smallValueFormat(v: BigNumber, dp: number): string {
   return v.isNegative() && v.gt(new BigNumber(1).div(10 ** dp).negated())
     ? v.abs().toFormat(dp)
     : v.toFormat(3);
+}
+
+let sigToNameCache: { [hash: string]: string } = {};
+function populateSigCache(periphery) {
+  periphery.interface.getSighash("addLiquidityFromTarget");
+  sigToNameCache = Object.values(periphery.interface.functions).reduce<{ [hash: string]: string }>(
+    (acc, f: { name: string }) => {
+      acc[periphery.interface.getSighash(f.name)] = f.name;
+      return acc;
+    },
+    {}
+  );
+}
+
+export function peripherySigToName(periphery, sig: string): string {
+  if (Object.keys(sigToNameCache).length === 0) populateSigCache(periphery);
+  const funcName = sigToNameCache[sig];
+  switch (funcName) {
+    case "swapClaimsForTarget":
+      return "Swap Claims For Target";
+    case "swapClaimsForUnderlying":
+      return "Swap Claims For Underlying";
+    case "swapTargetForClaims":
+      return "Swap Target For Claims";
+    case "swapTargetForZeros":
+      return "Swap Target For Zeros";
+    case "swapUnderlyingForClaims":
+      return "Swap Underlying For Claims";
+    case "swapUnderlyingForZeros":
+      return "Swap Underlying For Zeros";
+    case "swapZerosForTarget":
+      return "Swap Zeros For Target";
+    case "swapZerosForUnderlying":
+      return "Swap Zeros For Underlying";
+    case "addLiquidityFromUnderlying":
+    case "addLiquidityFromTarget":
+      return "Add Liquidity";
+    case "removeLiquidityToUnderlying":
+    case "removeLiquidityToTarget":
+      return "Remove Liquidity";
+    default:
+      return "Unknown";
+  }
 }

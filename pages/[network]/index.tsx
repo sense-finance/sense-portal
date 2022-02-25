@@ -91,7 +91,7 @@ function UseCase({
             flexShrink: 0,
           }}
         />
-        <Text as="h2" sx={{ fontSize: "2.0rem", fontWeight: "normal", ml: 3 }}>
+        <Text as="h2" sx={{ fontSize: "2.0rem", fontWeight: "light", ml: 3 }}>
           {header}
         </Text>
       </Flex>

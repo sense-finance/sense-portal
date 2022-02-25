@@ -26,15 +26,25 @@ ${POOL_FRAGMENT}
 
 export const POOL_QUERY = `query {
   pools {
-    poolId
-    address
-    decimals
+    ...PoolData
     series {
       ...SeriesData
     }
   }
 }
-${SERIES_FRAGMENT}`;
+${SERIES_FRAGMENT}
+${POOL_FRAGMENT}`;
+
+export const POOL_BY_IDS_QUERY = `query($poolIds: String[]) {
+  pools(where: { poolId_in: $poolIds }) {
+    ...PoolData
+    series {
+      ...SeriesData
+    }
+  }
+}
+${SERIES_FRAGMENT}
+${POOL_FRAGMENT}`;
 
 export const POSITIONS_QUERY = `query($owner: String) {
 claimPositions(where: {owner: $owner, purchasePriceInUnderlying_gt: 0}) {
