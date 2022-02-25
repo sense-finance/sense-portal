@@ -65,7 +65,7 @@ export default function TokenSelector({
                   />
                   <Text sx={{ pl: 2, fontSize: 2, fontWeight: "body" }}>{token.name}</Text>
                 </Flex>
-                <Text>{token.balance ? token.balance.toFormat(3) : "0.000"}</Text>
+                <Text>{token.balance ? token.balance.toFormat(4) : "0.0000"}</Text>
               </Flex>
             </Dropdown.Option>
           ))}

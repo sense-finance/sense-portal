@@ -184,14 +184,14 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
           value={
             <FullValueTooltip value={zero.costBasis}>
               <span>
-                {zero.costBasis.toFormat(3)} {underlyingName}
+                {zero.costBasis.toFormat(4)} {underlyingName}
               </span>
             </FullValueTooltip>
           }
         />
         <CardData
           title="Balance"
-          value={<FullValueTooltip value={zero.balance}>{zero.balance.toFormat(3)}</FullValueTooltip>}
+          value={<FullValueTooltip value={zero.balance}>{zero.balance.toFormat(6)}</FullValueTooltip>}
         />
         <CardData
           title={
@@ -215,7 +215,7 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
           body={
             <FullValueTooltip value={zero.position}>
               <span>
-                {zero.position.toFormat(3)} {underlyingName}
+                {zero.position.toFormat(4)} {underlyingName}
               </span>
             </FullValueTooltip>
           }
@@ -247,7 +247,7 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
           body={
             <FullValueTooltip value={zero.futurePosition}>
               <span>
-                {zero.futurePosition.toFormat(3)} {underlyingName}
+                {zero.futurePosition.toFormat(4)} {underlyingName}
               </span>
             </FullValueTooltip>
           }
@@ -289,14 +289,14 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
           value={
             <FullValueTooltip value={claim.costBasis}>
               <span>
-                {claim.costBasis.toFormat(3)} {underlyingName}
+                {claim.costBasis.toFormat(4)} {underlyingName}
               </span>
             </FullValueTooltip>
           }
         />
         <CardData
           title="Balance"
-          value={<FullValueTooltip value={claim.balance}>{claim.balance.toFixed(3)}</FullValueTooltip>}
+          value={<FullValueTooltip value={claim.balance}>{claim.balance.toFormat(4)}</FullValueTooltip>}
         />
         <CardData
           title={`${targetName} Current APY`}
@@ -308,7 +308,7 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
               {targetName} Future Implied APY
             </WithTooltip>
           }
-          value={`${claim.impliedApy.toFixed(2)}%`}
+          value={`${claim.impliedApy.toFormat(2)}%`}
         />
         <CardData
           title={
@@ -378,7 +378,7 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
           body={
             <FullValueTooltip value={claim.accruedPastYield}>
               <span>
-                {claim.futurePosition.toFixed(3)} {underlyingName}
+                {claim.futurePosition.toFormat(4)} {underlyingName}
               </span>
             </FullValueTooltip>
           }
@@ -416,7 +416,7 @@ export function PoolPositionCard({
         />
         <CardData
           title="Balance"
-          value={<FullValueTooltip value={position.balance}>{position.balance.toFormat(3)}</FullValueTooltip>}
+          value={<FullValueTooltip value={position.balance}>{position.balance.toFormat(4)}</FullValueTooltip>}
         />
         <CardData
           title={
@@ -438,7 +438,7 @@ export function PoolPositionCard({
           }
           value={
             <FullValueTooltip value={position.costBasis}>
-              {position.costBasis.toFormat(3)} {underlyingName}
+              {position.costBasis.toFormat(4)} {underlyingName}
             </FullValueTooltip>
           }
         />

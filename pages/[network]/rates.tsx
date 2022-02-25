@@ -64,7 +64,7 @@ function getRow(
     2
   );
 
-  const balance = balances?.[symbol]?.balance.toFixed(2) ?? "0.00";
+  const balance = balances?.[symbol]?.balance.toFormat(4) ?? "0.0000";
 
   return {
     symbol,
@@ -414,7 +414,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                               <Text sx={{ fontSize: 2, fontWeight: "body" }}>{underlying}</Text>
                               <Text>
                                 {underlyingBalances !== undefined ? (
-                                  underlyingBalances[underlying]?.balance.toFormat(3) ?? "0.00"
+                                  underlyingBalances[underlying]?.balance.toFormat(4) ?? "0.0000"
                                 ) : (
                                   <Skeleton />
                                 )}
