@@ -12,7 +12,7 @@ export async function getSwapHistory(account: string): Promise<any> {
   const periphery = await getContract("Periphery");
   const adapterBuilder = await getContractBuilder("BaseAdapter");
   const swaps = await periphery.queryFilter(periphery.filters.Swapped(account));
-  const _pools = await graphApi.getPoolsWithId(swaps.map((s) => s.args?.poolId));
+  const _pools = await graphApi.getPoolsById(swaps.map((s) => s.args?.poolId));
   const pools = _pools.reduce<{ [poolId: string]: Pool }>((acc, p: Pool) => {
     acc[p.poolId] = p;
     return acc;

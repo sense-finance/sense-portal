@@ -49,7 +49,7 @@ export async function getPools(): Promise<Pool[]> {
     });
 }
 
-export async function getPoolsWithId(ids: string[]): Promise<Pool[]> {
+export async function getPoolsById(ids: string[]): Promise<Pool[]> {
   return fetch(API_ENDPOINT, {
     method: "post",
     body: JSON.stringify({ query: POOL_QUERY, variables: { poolIds: ids } }),
