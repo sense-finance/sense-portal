@@ -296,7 +296,7 @@ export default function History(): JSX.Element {
               <Box>
                 <Button
                   variant="secondary"
-                  sx={{ border: "none", transition: "none" }}
+                  sx={{ border: "none", transition: "none", mr: 1 }}
                   onClick={table.previousPage}
                   disabled={!table.canPreviousPage}
                 >
