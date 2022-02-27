@@ -34,7 +34,7 @@ export async function getSwapHistory(account: string): Promise<any> {
       const assetInKind = assetInIsTarget ? targetOrUnderlying : zeroOrClaim;
       const assetOutKind = assetInIsTarget ? zeroOrClaim : targetOrUnderlying;
 
-      let tuSwapped = ethersToBn(
+      const tSwapped = ethersToBn(
         assetInIsTarget ? swap.args.amountIn : swap.args.amountOut,
         pool.series.decimals
       );
@@ -43,23 +43,24 @@ export async function getSwapHistory(account: string): Promise<any> {
         pool.series.decimals
       );
 
+      let targetOrUnderlyingSwapped = tSwapped;
       if (isClaim) {
         const ifee = new BigNumber(pool.series.issuanceFee);
-        const tIn = tuSwapped.div(new BigNumber(1).minus(ifee));
-        tuSwapped = tIn.minus(tuSwapped);
+        const tIn = tSwapped.div(new BigNumber(1).minus(ifee));
+        targetOrUnderlyingSwapped = tIn.minus(tSwapped);
       }
       if (isUnderlying) {
         const scale = await adapterBuilder(pool.series.adapter).callStatic.scale({ blockTag: block.number });
-        tuSwapped = tuSwapped.times(ethersToBn(scale, SENSE_FIXED_PRECISION));
+        targetOrUnderlyingSwapped = tSwapped.times(ethersToBn(scale, SENSE_FIXED_PRECISION));
       }
 
       const tokenIn = {
         kind: assetInKind,
-        amount: assetInIsTarget ? tuSwapped : zcSwapped,
+        amount: assetInIsTarget ? targetOrUnderlyingSwapped : zcSwapped,
       };
       const tokenOut = {
         kind: assetOutKind,
-        amount: assetInIsTarget ? zcSwapped : tuSwapped,
+        amount: assetInIsTarget ? zcSwapped : targetOrUnderlyingSwapped,
       };
       const reverseTokens = isClaim;
       return {
