@@ -56,6 +56,8 @@ function SidebarElement({ page, title, icon }) {
   );
 }
 
+const BANNER_KEY = null;
+
 export default function PrimaryLayout({
   children,
   home = false,
@@ -75,7 +77,7 @@ export default function PrimaryLayout({
     router.replace(`/${DEFAULT_NETWORK}`);
   }
 
-  const [showBanner, setShowBanner] = useStickyState(true, BETA_BANNER_KEY);
+  const [showBanner, setShowBanner] = useStickyState(false, BANNER_KEY);
 
   const { pathname } = router;
 
