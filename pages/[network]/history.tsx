@@ -20,6 +20,8 @@ import useSWR from "swr";
 import { chainApi } from "@/lib/api";
 import { dayjs } from "@/lib/dayjs";
 import { FullValueTooltip } from "@/components/portfolio/Shared";
+import ExternalLink from "@/components/ExternalLink";
+import WithTooltip from "@/components/WithTooltip";
 
 const PAGE_SIZE = 10;
 
@@ -126,14 +128,12 @@ const columns = [
     id: "etherscan",
     Cell: ({ value }) =>
       value ? (
-        <a
+        <ExternalLink
           sx={{ variant: "links.primary", color: "primary", fontSize: 1 }}
-          target="_blank"
-          rel="noreferrer"
           href={getEtherscanLink(getNetwork(), value, "transaction")}
         >
           Etherscan
-        </a>
+        </ExternalLink>
       ) : (
         <Skeleton width={120} height={23} />
       ),
@@ -206,141 +206,157 @@ export default function History(): JSX.Element {
       </Head>
       <div sx={{ maxWidth: "118.5rem", m: "0 auto" }}>
         <Heading sx={{ fontSize: 5, fontWeight: "light" }}>Transaction History</Heading>
-        <table
-          {...table.getTableProps()}
-          sx={{ width: "100%", borderSpacing: "0 1.6rem", borderCollapse: "separate", mt: 3 }}
-        >
-          <thead>
-            {table.headerGroups.map((headerGroup: any, i: number) => (
-              <tr {...headerGroup.getHeaderGroupProps()} key={i}>
-                {headerGroup.headers.map((column: any) => (
-                  <th
-                    {...column.getHeaderProps(column.getSortByToggleProps())}
-                    key={column.Header}
-                    sx={{
-                      py: 2,
-                      textAlign: "left",
-                    }}
-                  >
-                    <Text
+        {currentAccount ? (
+          <>
+            <table
+              {...table.getTableProps()}
+              sx={{ width: "100%", borderSpacing: "0 1.6rem", borderCollapse: "separate", mt: 3 }}
+            >
+              <thead>
+                {table.headerGroups.map((headerGroup: any, i: number) => (
+                  <tr {...headerGroup.getHeaderGroupProps()} key={i}>
+                    {headerGroup.headers.map((column: any) => (
+                      <th
+                        {...column.getHeaderProps(column.getSortByToggleProps())}
+                        key={column.Header}
+                        sx={{
+                          py: 2,
+                          textAlign: "left",
+                        }}
+                      >
+                        <Text
+                          sx={{
+                            color: "neutral",
+                            letterSpacing: "0.075rem",
+                            textTransform: "uppercase",
+                            fontWeight: "body",
+                            fontSize: 0,
+                            cursor: column.disableSortBy ? "default" : "pointer",
+                          }}
+                        >
+                          {column.render("Header")}
+                          {column.isSorted ? (
+                            <span sx={{ alignItems: "center", ml: 2 }}>
+                              <Icon
+                                name={column.isSortedDesc ? "chevronDown" : "chevronUp"}
+                                size={"1.2rem"}
+                              />
+                            </span>
+                          ) : null}
+                        </Text>
+                      </th>
+                    ))}
+                  </tr>
+                ))}
+              </thead>
+              <tbody {...table.getTableBodyProps()}>
+                {table.page.map((row: any, ridx: number) => {
+                  const key = row.original.series
+                    ? `${row.original.series.target}-${row.original.series.maturity}`
+                    : ridx;
+                  table.prepareRow(row);
+
+                  return (
+                    <tr
+                      {...row.getRowProps()}
+                      key={key}
                       sx={{
-                        color: "neutral",
-                        letterSpacing: "0.075rem",
-                        textTransform: "uppercase",
-                        fontWeight: "body",
-                        fontSize: 0,
-                        cursor: column.disableSortBy ? "default" : "pointer",
+                        bg: "muted",
+                        "&:hover": { boxShadow: "tableRow" },
+                        "td:first-of-type": {
+                          borderTopLeftRadius: "medium",
+                          borderBottomLeftRadius: "medium",
+                        },
+                        "td:last-of-type": {
+                          borderTopRightRadius: "medium",
+                          borderBottomRightRadius: "medium",
+                        },
                       }}
                     >
-                      {column.render("Header")}
-                      {column.isSorted ? (
-                        <span sx={{ alignItems: "center", ml: 2 }}>
-                          <Icon name={column.isSortedDesc ? "chevronDown" : "chevronUp"} size={"1.2rem"} />
-                        </span>
-                      ) : null}
-                    </Text>
-                  </th>
-                ))}
-              </tr>
-            ))}
-          </thead>
-          <tbody {...table.getTableBodyProps()}>
-            {table.page.map((row: any, ridx: number) => {
-              const key = row.original.series
-                ? `${row.original.series.target}-${row.original.series.maturity}`
-                : ridx;
-              table.prepareRow(row);
-
-              return (
-                <tr
-                  {...row.getRowProps()}
-                  key={key}
+                      {row.cells.map((cell: any, cidx: number) => (
+                        <td
+                          {...cell.getCellProps()}
+                          sx={{
+                            py: 3,
+                            my: 2,
+                            px: cidx === 0 ? [3, 3, 3, 4] : 0,
+                            overflow: "hidden",
+                          }}
+                          key={`${key}-${cidx}`}
+                        >
+                          {cell.render("Cell")}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            <Flex sx={{ mx: 3, mt: 4, justifyContent: ["center", "flex-end"] }}>
+              <Box>
+                <Button
+                  variant="secondary"
+                  sx={{ border: "none", transition: "none" }}
+                  onClick={table.previousPage}
+                  disabled={!table.canPreviousPage}
+                >
+                  <Icon name="chevronLeft" size={["1.6rem", "1.2rem"]} />
+                </Button>
+                <Button
+                  variant="secondary"
+                  sx={{ border: "none", transition: "none" }}
+                  onClick={table.nextPage}
+                  disabled={!table.canNextPage}
+                >
+                  <Icon name="chevronRight" size={["1.6rem", "1.2rem"]} />
+                </Button>
+                <Flex
                   sx={{
-                    bg: "muted",
-                    "&:hover": { boxShadow: "tableRow" },
-                    "td:first-of-type": {
-                      borderTopLeftRadius: "medium",
-                      borderBottomLeftRadius: "medium",
-                    },
-                    "td:last-of-type": {
-                      borderTopRightRadius: "medium",
-                      borderBottomRightRadius: "medium",
-                    },
+                    display: "inline-flex",
+                    alignItems: "center",
+                    color: "text",
+                    fontSize: ["1.8rem", 2],
                   }}
                 >
-                  {row.cells.map((cell: any, cidx: number) => (
-                    <td
-                      {...cell.getCellProps()}
-                      sx={{
-                        py: 3,
-                        my: 2,
-                        px: cidx === 0 ? [3, 3, 3, 4] : 0,
-                        overflow: "hidden",
-                      }}
-                      key={`${key}-${cidx}`}
-                    >
-                      {cell.render("Cell")}
-                    </td>
-                  ))}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        <Flex sx={{ mx: 3, mt: 4, justifyContent: ["center", "flex-end"] }}>
-          <Box>
-            <Button
-              variant="secondary"
-              sx={{ border: "none", transition: "none" }}
-              onClick={table.previousPage}
-              disabled={!table.canPreviousPage}
-            >
-              <Icon name="chevronLeft" size={["1.6rem", "1.2rem"]} />
-            </Button>
-            <Button
-              variant="secondary"
-              sx={{ border: "none", transition: "none" }}
-              onClick={table.nextPage}
-              disabled={!table.canNextPage}
-            >
-              <Icon name="chevronRight" size={["1.6rem", "1.2rem"]} />
-            </Button>
-            <Flex
-              sx={{ display: "inline-flex", alignItems: "center", color: "text", fontSize: ["1.8rem", 2] }}
-            >
-              <span sx={{ pl: 2 }}>
-                Page <strong>{table.state.pageIndex + 1} </strong>of{" "}
-                <strong>{Math.max(table.pageCount, 1)}</strong>{" "}
-              </span>
-              {bpi > 0 ? (
-                <Flex sx={{ ml: 2 }}>
-                  <Tooltip
-                    sx={{ width: "18rem" }}
-                    content={
-                      <Stack gap={2}>
-                        <strong sx={{ fontSize: 2 }}>Shortcuts</strong>
-                        <Stack gap={2}>
-                          <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
-                            Next page
-                            <KeyboardKey>→</KeyboardKey>
-                          </Flex>
-                          <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
-                            Previous page
-                            <KeyboardKey>←</KeyboardKey>
-                          </Flex>
-                        </Stack>
-                      </Stack>
-                    }
-                  >
-                    <Flex sx={{ alignItems: "center" }}>
-                      <Icon name="info" sx={{ mb: 1, color: "text", opacity: 0.75 }} />
+                  <span sx={{ pl: 2 }}>
+                    Page <strong>{table.state.pageIndex + 1} </strong>of{" "}
+                    <strong>{Math.max(table.pageCount, 1)}</strong>{" "}
+                  </span>
+                  {bpi > 0 ? (
+                    <Flex sx={{ ml: 2 }}>
+                      <Tooltip
+                        sx={{ width: "18rem" }}
+                        content={
+                          <Stack gap={2}>
+                            <strong sx={{ fontSize: 2 }}>Shortcuts</strong>
+                            <Stack gap={2}>
+                              <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
+                                Next page
+                                <KeyboardKey>→</KeyboardKey>
+                              </Flex>
+                              <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
+                                Previous page
+                                <KeyboardKey>←</KeyboardKey>
+                              </Flex>
+                            </Stack>
+                          </Stack>
+                        }
+                      >
+                        <Flex sx={{ alignItems: "center" }}>
+                          <Icon name="info" sx={{ mb: 1, color: "text", opacity: 0.75 }} />
+                        </Flex>
+                      </Tooltip>
                     </Flex>
-                  </Tooltip>
+                  ) : null}
                 </Flex>
-              ) : null}
+              </Box>
             </Flex>
-          </Box>
-        </Flex>
+          </>
+        ) : (
+          <Flex sx={{ m: 5, justifyContent: "center", px: [2, 4, 7] }}>
+            Connect your wallet to get started
+          </Flex>
+        )}
       </div>
     </PrimaryLayout>
   );

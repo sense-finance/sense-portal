@@ -1,5 +1,6 @@
 import invariant from "tiny-invariant";
 import BigNumber from "bignumber.js";
+import { Contract } from "ethers";
 
 import { SupportedNetworks, ETHERSCAN_PREFIXES, ONE_HOUR_MS } from "@/lib/constants";
 import tickerMeta, { TickerMetadata } from "@/lib/meta/ticker";
@@ -241,8 +242,7 @@ export function smallValueFormat(v: BigNumber, dp: number): string {
 }
 
 let sigToNameCache: { [hash: string]: string } = {};
-function populateSigCache(periphery) {
-  periphery.interface.getSighash("addLiquidityFromTarget");
+function populateSigCache(periphery: Contract) {
   sigToNameCache = Object.values(periphery.interface.functions).reduce<{ [hash: string]: string }>(
     (acc, f: { name: string }) => {
       acc[periphery.interface.getSighash(f.name)] = f.name;
@@ -252,33 +252,19 @@ function populateSigCache(periphery) {
   );
 }
 
-export function peripherySigToName(periphery, sig: string): string {
+export function peripherySigToName(periphery: Contract, sig: string): string {
   if (Object.keys(sigToNameCache).length === 0) populateSigCache(periphery);
   const funcName = sigToNameCache[sig];
   switch (funcName) {
-    case "swapClaimsForTarget":
-      return "Swap Claims For Target";
-    case "swapClaimsForUnderlying":
-      return "Swap Claims For Underlying";
-    case "swapTargetForClaims":
-      return "Swap Target For Claims";
-    case "swapTargetForZeros":
-      return "Swap Target For Zeros";
-    case "swapUnderlyingForClaims":
-      return "Swap Underlying For Claims";
-    case "swapUnderlyingForZeros":
-      return "Swap Underlying For Zeros";
-    case "swapZerosForTarget":
-      return "Swap Zeros For Target";
-    case "swapZerosForUnderlying":
-      return "Swap Zeros For Underlying";
     case "addLiquidityFromUnderlying":
     case "addLiquidityFromTarget":
       return "Add Liquidity";
     case "removeLiquidityToUnderlying":
     case "removeLiquidityToTarget":
       return "Remove Liquidity";
-    default:
-      return "Unknown";
+    default: {
+      const name = funcName.charAt(0).toUpperCase() + funcName.slice(1);
+      return name.replace(/([0-9A-Z])/g, " $&");
+    }
   }
 }
