@@ -121,10 +121,11 @@ function ThemeToggler(): JSX.Element {
   );
 }
 
-const TABS = [
+const NAV_PAGES = [
   {
     path: "rates",
     title: "Yields",
+    // allowedNetworks defaults to all networks
   },
   {
     path: "fixed",
@@ -137,6 +138,7 @@ const TABS = [
   {
     path: "faucet",
     title: "Faucet",
+    allowedNetworks: [SupportedNetworks.ETH_GOERLI],
   },
 ];
 
@@ -146,7 +148,7 @@ interface HeaderProps {
 
 export default function Header(props: HeaderProps): JSX.Element {
   const router = useRouter();
-  const network = router?.query?.network ?? SupportedNetworks.ETH_MAINNET;
+  const network = (router?.query?.network ?? SupportedNetworks.ETH_MAINNET) as SupportedNetworks;
   const [showMobileMenu, toggleShowMobileMenu] = useReducer((prevShow) => !prevShow, false);
   const bpi = useBreakpointIndex();
 
@@ -187,15 +189,17 @@ export default function Header(props: HeaderProps): JSX.Element {
                 <HeaderTab href={`/${network}`} active={router.asPath === `/${network}`}>
                   Portfolio
                 </HeaderTab>
-                {TABS.map((tab) => (
-                  <HeaderTab
-                    key={tab.path}
-                    href={`/${network}/${tab.path}`}
-                    active={router.pathname.includes(tab.path)}
-                  >
-                    {tab.title}
-                  </HeaderTab>
-                ))}
+                {NAV_PAGES.map((page) =>
+                  !page.allowedNetworks || page.allowedNetworks.includes(network) ? (
+                    <HeaderTab
+                      key={page.path}
+                      href={`/${network}/${page.path}`}
+                      active={router.pathname.includes(page.path)}
+                    >
+                      {page.title}
+                    </HeaderTab>
+                  ) : null
+                )}
               </Flex>
             )}
           </Flex>
@@ -302,22 +306,17 @@ const MobileMenu = ({ hide, router }) => {
           <NavLink>Portfolio</NavLink>
         </Link>
         <Divider sx={{ width: "100%" }} />
+        {NAV_PAGES.map((tab) =>
+          !tab.allowedNetworks || tab.allowedNetworks.includes(network) ? (
+            <Link href={{ pathname: `/${network}/${tab.path}` }}>
+              <NavLink>{tab.title}</NavLink>
+            </Link>
+          ) : null
+        )}
+        <Divider sx={{ width: "100%" }} />
         <Link href={{ pathname: "/faq" }}>
           <NavLink>FAQ</NavLink>
         </Link>
-        <Link href={{ pathname: `/${network}/rates` }}>
-          <NavLink>Yields</NavLink>
-        </Link>
-        <Link href={{ pathname: `/${network}/fixed` }}>
-          <NavLink>Fixed Rates</NavLink>
-        </Link>
-        <Link href={{ pathname: `/${network}/pool` }}>
-          <NavLink>Pool</NavLink>
-        </Link>
-        <Link href={{ pathname: `/${network}/faucet` }}>
-          <NavLink>Faucet</NavLink>
-        </Link>
-        <Divider sx={{ width: "100%" }} />
         <NavLink
           href="https://sensefinance.notion.site/Sense-is-Hiring-46803aea92234788b8a4621fa3b46ac2"
           target="_blank"
