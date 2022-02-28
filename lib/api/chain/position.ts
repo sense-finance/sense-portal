@@ -10,6 +10,11 @@ import { Position as GraphPosition, ZeroPosition, ClaimPosition, LpSharePosition
 import { graphApi, backendApi } from "@/lib/api";
 import { getBalance } from "@/lib/api/chain/token";
 
+export function calculateYieldUntilMaturity(apy: number, maturity: dayjs.Dayjs): number {
+  const _t = maturity.diff(dayjs(), "s") / ONE_YEAR_SECONDS;
+  return (1 + apy / 100) ** _t;
+}
+
 // Returns the amount of claims issued per target, after fees
 export async function getClaimsIssuedPerTarget(
   series: SeriesInitialized,
@@ -442,7 +447,7 @@ function toClaim(
     .times(series.scale);
   const _t = series.maturity.diff(dayjs(), "s") / ONE_YEAR_SECONDS;
   const _y = (1 + apy / 100) ** _t;
-  const futurePosition = position.times(_y);
+  const futurePosition = position.times(calculateYieldUntilMaturity(apy, series.maturity));
   const impliedApy = getImpreciseImpliedRate(
     series.pool.targetPerZero.times(series.scale),
     new BigNumber(1),
