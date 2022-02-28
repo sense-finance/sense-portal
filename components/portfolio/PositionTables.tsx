@@ -353,6 +353,21 @@ const claimColumns = [
 
 const lpShareColumns = [
   {
+    Header: () => (
+      <WithTooltip
+        content={`The APY is calculated using the weighted average of the Target APY, Zero implied rate, and Space swap fees.`}
+      >
+        Pool APY
+      </WithTooltip>
+    ),
+    accessor: "poolApy",
+    Cell: ({ value }) => (
+      <FullValueTooltip value={value}>
+        <Text sx={cellText}>{value.toFormat(2)}%</Text>
+      </FullValueTooltip>
+    ),
+  },
+  {
     Header: "Balance",
     accessor: "balance",
     Cell: ({ value }) => (
