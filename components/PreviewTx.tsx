@@ -32,12 +32,12 @@ export default function PreviewTx({ previews, ...rest }: PreviewTxProps) {
         gridRowGap: 3,
       }}
     >
-      {previews.map(({ oldValue, newValue, title, unit }) => (
+      {previews.map(({ oldValue, newValue, title, unit }, i) => (
         <>
-          <Text variant="caps" sx={{ color: "highlightNeutral" }}>
+          <Text variant="caps" sx={{ color: "highlightNeutral" }} key={`${title}-${i}`}>
             {title}
           </Text>
-          <div sx={{ justifySelf: "end" }}>
+          <div sx={{ justifySelf: "end" }} key={`old-value-${i}`}>
             {oldValue ? (
               <FullValueTooltip value={oldValue}>
                 <Text sx={{ lineHeight: "1" }}>{bigNumberKFormat(oldValue)}</Text>
@@ -46,9 +46,9 @@ export default function PreviewTx({ previews, ...rest }: PreviewTxProps) {
               <Skeleton width={40} />
             )}
           </div>
-          <Icon name="arrowRight" sx={{ mx: 2 }} />
+          <Icon name="arrowRight" sx={{ mx: 2 }} key={`arrow-${i}`} />
           {newValue && oldValue ? (
-            <FullValueTooltip value={newValue}>
+            <FullValueTooltip value={newValue} key={`new-value-${i}`}>
               <Text
                 sx={{
                   display: "inline-block",
@@ -61,7 +61,7 @@ export default function PreviewTx({ previews, ...rest }: PreviewTxProps) {
               {unit}
             </FullValueTooltip>
           ) : (
-            <div>
+            <div key={`unit-${i}`}>
               <Skeleton width={40} /> {unit}
             </div>
           )}
