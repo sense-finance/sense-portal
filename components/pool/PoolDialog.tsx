@@ -73,7 +73,7 @@ export default function PoolDialog({
   const handleTabsChange = (index: number) => setTabIndex(index);
 
   const now = dayjs();
-  const isNotMatured = now.unix() < series.maturity.unix();
+  const isMatured = now.unix() >= series.maturity.unix();
 
   return (
     <Dialog.Overlay isOpen={isOpen} onDismiss={onDismiss} sx={{ zIndex: 2 }}>
@@ -129,23 +129,23 @@ export default function PoolDialog({
               }}
             >
               <Flex sx={{ justifyContent: "space-between", flexBasis: "30%" }}>
-                {isNotMatured ? (
+                {isMatured ? (
+                  <>
+                    <Tab active={tabIndex === 0}>Remove</Tab>
+                    <Tab active={tabIndex === 1}>Migrate</Tab>
+                  </>
+                ) : (
                   <>
                     <Tab active={tabIndex === 0}>Add</Tab>
                     <Tab active={tabIndex === 1}>Remove</Tab>
                     <Tab active={tabIndex === 2}>Migrate</Tab>
-                  </>
-                ) : (
-                  <>
-                    <Tab active={tabIndex === 0}>Remove</Tab>
-                    <Tab active={tabIndex === 1}>Migrate</Tab>
                   </>
                 )}
               </Flex>
             </TabList>
 
             <TabPanels>
-              {isNotMatured && <EnterPanel pool={pool} series={series} onDismiss={onDismiss} />}
+              {!isMatured && <EnterPanel pool={pool} series={series} onDismiss={onDismiss} />}
               <ExitPanel pool={pool} series={series} onDismiss={onDismiss} />
               <TabPanel>
                 <Flex sx={{ height: 8, justifyContent: "center", alignItems: "center" }}>
