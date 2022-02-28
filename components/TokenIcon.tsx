@@ -27,13 +27,14 @@ export default function TokenIcon({
   scale = 6.7,
   ...props
 }: TokenIconProps): JSX.Element {
+  const isValidAssetType = assetType === "zero" || assetType === "claim";
   return (
     <Flex sx={{ justifyContent: "center" }} {...props}>
       <Box
         sx={{
           position: "relative",
           mx: "auto",
-          pr: assetType ? toRem(4 * scale) : 0,
+          pr: isValidAssetType ? toRem(4 * scale) : 0,
         }}
       >
         {protocol && (
@@ -67,7 +68,7 @@ export default function TokenIcon({
           <Image src={`/images/tokens/${token.toLowerCase()}.svg`} width={10 * scale} height={10 * scale} />
         </div>
 
-        {assetType && (
+        {isValidAssetType && (
           <div
             sx={{
               position: "absolute",

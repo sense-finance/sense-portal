@@ -56,6 +56,7 @@ export const FIVE_SECONDS_MS = 5 * 1000;
 export const TEN_SECONDS_MS = 10 * 1000;
 export const THIRTY_SECONDS = 3 * TEN_SECONDS_MS;
 export const ONE_MINUTE_MS = 60 * 1000;
+export const ONE_HOUR_MS = ONE_MINUTE_MS * 60;
 export const ONE_DAY_SECONDS = 24 * 60 * 60;
 export const ONE_DAY_MS = ONE_DAY_SECONDS * 1000;
 export const ONE_YEAR_DAYS = 365;

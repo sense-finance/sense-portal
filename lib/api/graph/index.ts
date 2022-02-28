@@ -42,7 +42,22 @@ export async function getPools(): Promise<Pool[]> {
     .then((res) => res.json())
     .then((res) => {
       if (res.errors) {
-        throw new Error("Failed to fetch series");
+        throw new Error("Failed to fetch pools");
+      } else {
+        return res.data.pools;
+      }
+    });
+}
+
+export async function getPoolsById(ids: string[]): Promise<Pool[]> {
+  return fetch(API_ENDPOINT, {
+    method: "post",
+    body: JSON.stringify({ query: POOL_QUERY, variables: { poolIds: ids } }),
+  })
+    .then((res) => res.json())
+    .then((res) => {
+      if (res.errors) {
+        throw new Error(`Failed to fetch pools with ids: ${ids.join(",")}`);
       } else {
         return res.data.pools;
       }

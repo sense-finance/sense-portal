@@ -213,6 +213,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
           mutateCostBasis();
           mutate("positions");
           mutate(`${userAccount?.address}/positions/${targetName}`);
+          mutate(`${userAccount?.address}/history/swaps`);
         },
         error: (error) => log.error(`Error on buy zero tx: ${JSON.stringify(error)}`),
         finally: toggleIsPending,

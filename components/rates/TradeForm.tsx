@@ -276,6 +276,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         mined: () => {
           mutate(`${userAccount?.address}/positions/${target}`);
           mutateBalances();
+          mutate(`${userAccount?.address}/history/swaps`);
         },
         error: (error) => log.error(`Error on buy zero tx: ${JSON.stringify(error)}`),
         finally: toggleIsPurchasePending,
@@ -317,6 +318,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         mined: () => {
           mutate(`${userAccount?.address}/positions/${target}`);
           mutateBalances();
+          mutate(`${userAccount?.address}/history/swaps`);
         },
         error: (error) => log.error(`Error on buy claim tx: ${JSON.stringify(error)}`),
         finally: toggleIsPurchasePending,
