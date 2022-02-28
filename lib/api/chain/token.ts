@@ -15,7 +15,7 @@ export async function getWalletBalance(
 
   const network = getNetwork();
   const addresses = await Promise.all(
-    tokens.map((t) => (isAddress(t) ? t : findAddress(t, network).catch((_) => undefined)))
+    tokens.map((t) => (t && isAddress(t) ? t : findAddress(t, network).catch((_) => undefined)))
   );
   const balances = await Promise.all(
     addresses.map(async (addr) => {
