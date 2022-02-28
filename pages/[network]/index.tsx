@@ -66,7 +66,7 @@ async function getPortfolioSummary(positions: Position[]): Promise<PortfolioSumm
   return summary;
 }
 
-const HIDE_USECASES_KEY = "sense.hide_usecases";
+const SHOW_USECASES_KEY = "sense.show_usecases";
 
 function UseCase({
   header,
@@ -121,10 +121,10 @@ export default function Home(): JSX.Element {
   const account = useAccountsStore((state) => state.currentAccount);
   const { positions } = usePositions(account);
   const [summary, setSummary] = useState<PortfolioSummary | undefined>();
-  const [hideUsecases, setHideUsecases] = useStickyState(true, HIDE_USECASES_KEY);
+  const [showUseCases, setShowUseCases] = useStickyState(false, SHOW_USECASES_KEY);
 
   function onUseCasesToggle() {
-    setHideUsecases(!hideUsecases);
+    setShowUseCases(!showUseCases);
   }
 
   useEffect(() => {
@@ -142,16 +142,16 @@ export default function Home(): JSX.Element {
       <div sx={{ mt: [-4, -5] }}>
         <Box
           sx={{
-            opacity: hideUsecases ? 0 : 1,
-            maxHeight: hideUsecases ? 0 : [700, 700, 500, 500],
-            transition: hideUsecases
-              ? "opacity 0.2s, max-height 0.2s 0.2s"
-              : "opacity 0.2s 0.2s, max-height 0.2s",
+            opacity: showUseCases ? 1 : 0,
+            maxHeight: showUseCases ? [700, 700, 500, 500] : 0,
+            transition: showUseCases
+              ? "opacity 0.2s 0.2s, max-height 0.2s"
+              : "opacity 0.2s, max-height 0.2s 0.2s",
             overflow: "hidden",
             boxSizing: "border-box",
             boxShadow: "tableRow",
           }}
-          aria-hidden={hideUsecases}
+          aria-hidden={!showUseCases}
         >
           <div
             sx={{
@@ -171,12 +171,7 @@ export default function Home(): JSX.Element {
               </Heading>
               <Flex sx={{ alignItems: "center" }}>
                 <div>
-                  <Switch
-                    id="use-cases"
-                    variant="small"
-                    checked={!hideUsecases}
-                    onChange={onUseCasesToggle}
-                  />
+                  <Switch id="use-cases" variant="small" checked={showUseCases} onChange={onUseCasesToggle} />
                 </div>
                 <Label htmlFor="use-cases" sx={{ fontSize: 1 }}>
                   Use cases
@@ -268,18 +263,13 @@ export default function Home(): JSX.Element {
               <Flex
                 sx={{
                   alignItems: "center",
-                  opacity: hideUsecases ? 1 : 0,
-                  transition: hideUsecases && "opacity 0.2s",
+                  opacity: showUseCases ? 0 : 1,
+                  transition: !showUseCases && "opacity 0.2s",
                 }}
-                aria-hidden={!hideUsecases}
+                aria-hidden={showUseCases}
               >
                 <div>
-                  <Switch
-                    id="use-cases"
-                    variant="small"
-                    checked={!hideUsecases}
-                    onChange={onUseCasesToggle}
-                  />
+                  <Switch id="use-cases" variant="small" checked={showUseCases} onChange={onUseCasesToggle} />
                 </div>
                 <Label htmlFor="use-cases" sx={{ fontSize: 1 }}>
                   Use cases
@@ -297,7 +287,6 @@ export default function Home(): JSX.Element {
           </Box>
         </div>
       </div>
-      )
     </PrimaryLayout>
   );
 }
