@@ -30,8 +30,6 @@ import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 
 import globalLog from "@/lib/logger";
-import { FullValueTooltip } from "@/components/portfolio/Shared";
-import { bigNumberKFormat } from "@/lib/utils";
 import PreviewTx from "@/components/PreviewTx";
 const log = globalLog.getLogger("FixedDialog.tsx");
 
@@ -40,12 +38,6 @@ interface FixedDialogProps {
   onDismiss: () => any;
   rate: FixedRate;
 }
-
-const headingStyle = {
-  color: "mutedNeutral",
-  fontSize: 3,
-  fontWeight: "300",
-};
 
 const MIN_ACCEPTED = 0;
 
@@ -208,12 +200,12 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
           />
         </Flex>
         <Flex sx={{ flexDirection: "column", px: 3, pb: 3 }}>
-          <Heading as="h4" variant="microHeading" sx={{ ...headingStyle }}>
+          <Heading as="h3" variant="styles.h3" sx={{ color: "mutedNeutral" }}>
             Selected Term
           </Heading>
           <Flex
             sx={{
-              mt: 3,
+              mt: 2,
               p: 3,
               justifyContent: "space-between",
               alignItems: "center",
@@ -233,16 +225,16 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
           </Flex>
 
           <Heading
-            as="h4"
-            variant="microHeading"
+            as="h3"
+            variant="styles.h3"
             sx={{
-              ...headingStyle,
-              mt: 4,
+              mt: 3,
+              color: "mutedNeutral",
             }}
           >
             Enter Amount
           </Heading>
-          <Box mt={3}>
+          <Box mt={2}>
             <Input
               sx={{ pr: "9rem", pb: 5 }}
               variant="large"
@@ -309,13 +301,13 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
           <div
             sx={{
               mt: 4,
-              py: 4,
+              py: 3,
               borderTop: "0.1rem solid",
               borderBottom: "0.1rem solid",
               borderColor: "border",
             }}
           >
-            <Heading as="h4" variant="default" sx={headingStyle}>
+            <Heading as="h3" variant="styles.h3" sx={{ color: "mutedNeutral" }}>
               Review Transaction
             </Heading>
 

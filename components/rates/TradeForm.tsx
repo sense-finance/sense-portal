@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
 import { useEffect, useReducer, useState, ReactElement, useMemo } from "react";
 import useSWR, { useSWRConfig } from "swr";
-import { Box, Flex, Spinner, ThemeUIStyleObject, Text } from "theme-ui";
+import { Box, Flex, Spinner, ThemeUIStyleObject, Text, Heading } from "theme-ui";
 import * as RadioGroup from "@radix-ui/react-radio-group";
 import Skeleton from "react-loading-skeleton";
 import { ethers } from "ethers";
@@ -706,7 +706,22 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           </Text>
         </Box>
       ) : null}
-      <PreviewTx sx={{ mt: 3 }} previews={previews} />
+
+      <div
+        sx={{
+          borderTop: "thin solid",
+          borderBottom: "thin solid",
+          borderColor: "border",
+          pt: 3,
+          pb: 4,
+          mt: 4,
+        }}
+      >
+        <Text as="h3" sx={{ variant: "styles.h3", color: "mutedNeutral" }}>
+          Review Transaction
+        </Text>
+        <PreviewTx sx={{ mt: 3 }} previews={previews} />
+      </div>
       {/* <Flex
             sx={{
             py: 2,
@@ -723,7 +738,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
             <span>{tolerance}</span>
             </Flex> */}
       <div>
-        <Button variant="primaryLarge" onClick={buyButtonHandler} disabled={buyButtonDisabled} sx={{ mt: 3 }}>
+        <Button variant="primaryLarge" onClick={buyButtonHandler} disabled={buyButtonDisabled} sx={{ mt: 4 }}>
           {isPurchasePending ? (
             <div>
               Pending... <Spinner size={16} />
