@@ -154,8 +154,8 @@ interface SeriesWithData extends SeriesWithPool {
     ts: BigNumber;
     targetBalance: BigNumber;
     zeroBalance: BigNumber;
-    pastTargetBalance: BigNumber;
-    pastZeroBalance: BigNumber;
+    pastTargetBalance?: BigNumber;
+    pastZeroBalance?: BigNumber;
     targetPerZero: BigNumber;
     totalSupply: BigNumber;
   } & SeriesWithPool["pool"];
@@ -371,7 +371,8 @@ export async function getAllPositions(account: Account, targetName?: string): Pr
             pastTargetBalance: balances[tIdx],
             pastZeroBalance: balances[1 - tIdx],
           };
-        });
+        })
+        .catch(() => ({}));
       const totalSupply = tokenBuilder(series.pool.address)
         .totalSupply()
         .then((s: ethers.BigNumber) => ethersToBn(s, series.pool.decimals));
@@ -560,7 +561,9 @@ function toLPShare(
     series.scale,
     series.maturity,
     { zero: series.pool.zeroBalance, target: series.pool.targetBalance },
-    { zero: series.pool.pastZeroBalance, target: series.pool.pastTargetBalance }
+    series.pool.pastZeroBalance && series.pool.pastTargetBalance
+      ? { zero: series.pool.pastZeroBalance, target: series.pool.pastTargetBalance }
+      : undefined
   );
   const costBasis = totalPricePurchasedInUnderlying;
   const profitAndLoss =
