@@ -536,7 +536,7 @@ function toZero(zero: ZeroPosition & { balance: BigNumber; apy: number }, series
 }
 
 function toLPShare(
-  lpShare: LpSharePosition & { balance: BigNumber; sellPrice: BigNumber | undefined },
+  lpShare: LpSharePosition & { balance: BigNumber; sellPrice: BigNumber | undefined; apy: number },
   series: SeriesWithData
 ): LPShare {
   const { balance, sellPrice, series: _series } = lpShare;
@@ -556,7 +556,7 @@ function toLPShare(
   const poolApy = calculatePoolApy(
     series.pool.ts,
     series.pool.targetPerZero,
-    0,
+    lpShare.apy ?? 0,
     series.scale,
     series.maturity,
     { zero: series.pool.zeroBalance, target: series.pool.targetBalance },
