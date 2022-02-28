@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import * as React from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Box, Flex, Heading, Text, Link as InternalLink, Spinner, useThemeUI } from "theme-ui";
 import Head from "next/head";
 import dayjs from "dayjs";
@@ -26,6 +26,8 @@ import TradeForm, { isValidTradeType, TradeType } from "@/components/rates/Trade
 import { ParsedUrlQuery } from "querystring";
 import PositionsSection from "@/components/portfolio/PositionsSection";
 import { addTokenToWallet } from "@/lib/api/wallet";
+
+let positionObserver: IntersectionObserver | null = null;
 
 const TVChartContainer = dynamic(() => import("@/components/rates/Chart/TVChart"), {
   ssr: false,
@@ -83,7 +85,7 @@ const monthAgo = dayjs().subtract(1, "months").startOf("day");
 const endOfToday = dayjs().add(1, "day").startOf("day");
 
 const useRatesExporter = (ticker: string) =>
-  React.useCallback(
+  useCallback(
     (type: "JSON" | "CSV") => {
       backendApi
         .getTimeseries(ticker, dayjs().subtract(1, "year"), dayjs(), SupportedResolutions.DAILY)
@@ -131,10 +133,11 @@ export default function Asset(): JSX.Element | null {
   const { supportedTargets } = useSenseSupported();
   const isSupported = supportedTargets?.has(ticker?.toString() ?? "");
   const metadata = latestRate && protocolMeta[latestRate.protocol];
+  const [showScrollIndicator, setShowScrollIndicator] = useState(false);
 
   const { data: lastMonthDaily } = useTimeseries(ticker, monthAgo, endOfToday, SupportedResolutions.DAILY);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (
       lastMonthDaily &&
       Object.prototype.hasOwnProperty.call(lastMonthDaily, "error") &&
@@ -146,9 +149,9 @@ export default function Asset(): JSX.Element | null {
 
   // Share a chart subscription object between this wrapper and the internals.
   // The wrapper will push data from subscriptions while the chart internals subscribe to it.
-  const chartSubRef = React.useMemo(() => new ChartSubscriptions(), []);
+  const chartSubRef = useMemo(() => new ChartSubscriptions(), []);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (latestRate && latestRate.earn !== null) {
       const rateTick: [string, number] = [latestRate.timestamp, latestRate.earn];
       chartSubRef.newRateTick(rateTick);
@@ -159,7 +162,31 @@ export default function Asset(): JSX.Element | null {
     }
   }, [latestRate, chartSubRef]);
 
-  const [timeframe, setTimeframe] = React.useState<typeof timeframes[number]["text"]>("7d");
+  function onIntersect(entries: IntersectionObserverEntry[], observer: IntersectionObserver) {
+    entries.forEach((entry) => {
+      setShowScrollIndicator(!entry.isIntersecting && entry.boundingClientRect.bottom > window.scrollY);
+    });
+  }
+
+  useEffect(() => {
+    if (positions && !positionObserver) {
+      positionObserver = new IntersectionObserver(onIntersect, {
+        root: null,
+        rootMargin: "0px",
+        threshold: 1.0,
+      });
+      const posHeader = document.querySelector("#positions");
+      if (!posHeader) return;
+      positionObserver.observe(posHeader);
+    }
+
+    return () => {
+      positionObserver?.disconnect();
+      positionObserver = null;
+    };
+  }, [positions?.length]);
+
+  const [timeframe, setTimeframe] = useState<typeof timeframes[number]["text"]>("7d");
 
   const bpi = useBreakpointIndex();
   const exportRates = useRatesExporter(ticker);
@@ -331,13 +358,16 @@ export default function Asset(): JSX.Element | null {
                   pl={3}
                   pr={4}
                   sx={{
-                    position: "absolute",
+                    position: "fixed",
                     backgroundColor: "background",
                     boxShadow: "lightPrimary",
                     borderRadius: "medium",
                     color: "primary",
                     bottom: 0,
                     right: "40%",
+                    transition: "opacity 0.2s, transform 0.2s",
+                    opacity: showScrollIndicator ? 1 : 0,
+                    transform: showScrollIndicator ? "translateY(-2rem)" : "unset",
                   }}
                 >
                   <Link passHref href={`/${getNetwork()}/rates/${ticker}#positions`}>
