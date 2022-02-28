@@ -169,7 +169,7 @@ export default function Asset(): JSX.Element | null {
   }
 
   useEffect(() => {
-    if (positions && !positionObserver) {
+    if (positions && !positionObserver && typeof IntersectionObserver !== "undefined") {
       positionObserver = new IntersectionObserver(onIntersect, {
         root: null,
         rootMargin: "0px",
