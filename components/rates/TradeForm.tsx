@@ -534,8 +534,6 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
       ];
     }
 
-    console.log(claimRows);
-
     return [...shared, ...zeroRows, ...claimRows];
   }, [
     wantsClaims,
