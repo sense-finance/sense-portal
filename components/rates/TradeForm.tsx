@@ -143,7 +143,11 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const { series } = useActiveSeries(target);
   const [selectedSeriesIndex, setSelectedSeriesIndex] = useState(0);
   const selectedSeries = series && series[selectedSeriesIndex];
-  const { positions, mutate: mutatePositions } = usePositions(userAccount, selectedSeries?.targetName);
+  const {
+    positions,
+    mutate: mutatePositions,
+    isValidating: positionsIsValidating,
+  } = usePositions(userAccount, selectedSeries?.targetName);
 
   const [tradeType, setTradeType] = useState<TradeType>(type);
   const { balances, mutate: mutateBalances } = useWalletBalances(
@@ -196,9 +200,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const formattedMaturity = selectedSeries && selectedSeries.maturity.format("MMM Do");
 
   const wantsClaims = tradeType === "long";
-  const relevantPosition = positions?.find(
-    (p) => p.kind === (wantsClaims ? "claim" : "zero") && p.series.maturity.isSame(selectedSeries?.maturity)
-  );
+
   const { price: zeroPrice } = useZeroPrice({
     series: selectedSeries,
     direction: SwapDirection.FromTarget,
@@ -406,12 +408,15 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     ? `Connect your wallet to buy ${wantsClaims ? "Claims" : "Zeros"}`
     : zeroAmountButtonText;
 
+  const relevantPosition = positions?.find(
+    (p) => p.kind === (wantsClaims ? "claim" : "zero") && p.series.maturity.isSame(selectedSeries?.maturity)
+  );
+  const costBasis = !positionsIsValidating ? relevantPosition?.costBasis : undefined;
+  const ytBalance = !positionsIsValidating ? yieldTokenBalance?.balance : undefined;
+  const targetApy = relevantPosition?.apy ?? 0;
   const previews = useMemo(() => {
     if (!selectedSeries) return [];
-    const ytBalance = yieldTokenBalance?.balance ?? new BigNumber(0);
-    const newYtBalance =
-      (yieldTokenAmount && yieldTokenBalance?.balance.plus(yieldTokenAmount)) ?? new BigNumber(0);
-    const costBasis = relevantPosition?.costBasis ?? new BigNumber(0);
+    const newYtBalance = yieldTokenAmount && ytBalance?.plus(yieldTokenAmount);
     const spentAmount =
       scale && (selectedToken.name === selectedSeries.underlyingName ? amount : amount.times(scale));
     const newCostBasis = costBasis?.plus(spentAmount ?? new BigNumber(0));
@@ -427,30 +432,27 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     let zeroRows: Preview[] = [];
     let claimRows: Preview[] = [];
     if (wantsClaims) {
-      const yieldUntilMaturity = calculateYieldUntilMaturity(
-        relevantPosition?.apy ?? 0,
-        selectedSeries.maturity
-      );
+      const yieldUntilMaturity = calculateYieldUntilMaturity(targetApy, selectedSeries.maturity);
       const oldUnderlying =
-        claimToTarget && scale
+        claimToTarget && scale && ytBalance
           ? ytBalance.times(claimToTarget).times(scale).times(yieldUntilMaturity)
-          : new BigNumber(0);
+          : undefined;
       const newUnderlying =
         newYtBalance && costBasis && claimToTarget && scale
           ? newYtBalance.times(claimToTarget).times(scale).times(yieldUntilMaturity)
-          : new BigNumber(0);
+          : undefined;
 
       const oldProfit =
-        oldUnderlying && !costBasis.isZero()
+        oldUnderlying && costBasis && !costBasis.isZero()
           ? oldUnderlying.div(costBasis).minus(1).times(100)
-          : new BigNumber(0);
+          : undefined;
       const newProfit =
-        newUnderlying && !newCostBasis.isZero()
+        newUnderlying && newCostBasis && !newCostBasis.isZero()
           ? newUnderlying.div(newCostBasis).minus(1).times(100)
-          : new BigNumber(0);
+          : undefined;
 
-      const oldYield = oldUnderlying.minus(costBasis);
-      const newYield = newUnderlying.minus(newCostBasis);
+      const oldYield = costBasis && oldUnderlying?.minus(costBasis);
+      const newYield = newCostBasis && newUnderlying?.minus(newCostBasis);
 
       claimRows = [
         {
@@ -484,14 +486,14 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
       const oldProfit =
         ytBalance && costBasis && !costBasis.isZero()
           ? ytBalance.div(costBasis).minus(1).times(100)
-          : new BigNumber(0);
+          : undefined;
       const newProfit =
-        newYtBalance && costBasis && newCostBasis && !newCostBasis.isZero()
+        newYtBalance && newCostBasis && !newCostBasis.isZero()
           ? newYtBalance.div(newCostBasis).minus(1).times(100)
-          : new BigNumber(0);
+          : undefined;
 
-      const oldYield = costBasis && ytBalance?.minus(costBasis);
-      const newYield = costBasis && newCostBasis && newYtBalance?.minus(newCostBasis);
+      const oldYield = costBasis ? ytBalance?.minus(costBasis) : undefined;
+      const newYield = newCostBasis ? newYtBalance?.minus(newCostBasis) : undefined;
       zeroRows = [
         {
           title: (
@@ -540,12 +542,13 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   }, [
     wantsClaims,
     claimToTarget,
+    targetApy,
+    ytBalance,
     amount,
-    yieldTokenBalance,
+    costBasis,
     yieldTokenAmount,
     scale,
     JSON.stringify(selectedSeries),
-    JSON.stringify(relevantPosition),
   ]);
 
   return (
