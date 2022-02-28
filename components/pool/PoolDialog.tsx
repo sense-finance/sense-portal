@@ -3,6 +3,7 @@ import { useState } from "react";
 import BigNumber from "bignumber.js";
 import { Close, Flex, Heading, Text } from "theme-ui";
 import { Tabs, TabList, Tab as ReachTab, TabPanels, TabPanel } from "@reach/tabs";
+import { dayjs } from "@/lib/dayjs";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 
 import { fadeIn, slideUp } from "@/lib/animation/keyframes";
@@ -71,6 +72,9 @@ export default function PoolDialog({
 
   const handleTabsChange = (index: number) => setTabIndex(index);
 
+  const now = dayjs();
+  const isNotMatured = now.unix() < series.maturity.unix();
+
   return (
     <Dialog.Overlay isOpen={isOpen} onDismiss={onDismiss} sx={{ zIndex: 2 }}>
       <Dialog.Content
@@ -125,14 +129,23 @@ export default function PoolDialog({
               }}
             >
               <Flex sx={{ justifyContent: "space-between", flexBasis: "30%" }}>
-                <Tab active={tabIndex === 0}>Add</Tab>
-                <Tab active={tabIndex === 1}>Remove</Tab>
-                <Tab active={tabIndex === 2}>Migrate</Tab>
+                {isNotMatured ? (
+                  <>
+                    <Tab active={tabIndex === 0}>Add</Tab>
+                    <Tab active={tabIndex === 1}>Remove</Tab>
+                    <Tab active={tabIndex === 2}>Migrate</Tab>
+                  </>
+                ) : (
+                  <>
+                    <Tab active={tabIndex === 0}>Remove</Tab>
+                    <Tab active={tabIndex === 1}>Migrate</Tab>
+                  </>
+                )}
               </Flex>
             </TabList>
 
             <TabPanels>
-              <EnterPanel pool={pool} series={series} onDismiss={onDismiss} />
+              {isNotMatured && <EnterPanel pool={pool} series={series} onDismiss={onDismiss} />}
               <ExitPanel pool={pool} series={series} onDismiss={onDismiss} />
               <TabPanel>
                 <Flex sx={{ height: 8, justifyContent: "center", alignItems: "center" }}>
