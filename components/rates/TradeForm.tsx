@@ -299,7 +299,8 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
       `Sense was unable to swap ${amount} ${selectedToken.name} for zeros.`,
       {
         mined: () => {
-          mutatePositions(), mutateBalances();
+          mutatePositions();
+          mutateBalances();
           mutate(`${userAccount?.address}/history/swaps`);
         },
         error: (error) => log.error(`Error on buy zero tx: ${JSON.stringify(error)}`),
@@ -340,7 +341,8 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
       `Sense was unable to swap ${amount} ${selectedToken.name} for claims.`,
       {
         mined: () => {
-          mutatePositions(), mutateBalances();
+          mutatePositions();
+          mutateBalances();
           mutate(`${userAccount?.address}/history/swaps`);
         },
         error: (error) => log.error(`Error on buy claim tx: ${JSON.stringify(error)}`),
