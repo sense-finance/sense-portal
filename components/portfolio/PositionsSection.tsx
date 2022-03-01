@@ -70,6 +70,8 @@ export default function PositionsSection({ positions, showName }: PositionsSecti
 
   const handleKindChange = (newKind: Kind) => setKind(newKind);
 
+  const showOverflow = positions && positions?.filter((p) => p.kind === kind).length > 0;
+
   return (
     <>
       <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
@@ -104,7 +106,7 @@ export default function PositionsSection({ positions, showName }: PositionsSecti
           <div />
         )}
       </Flex>
-      <div sx={{ mt: 4, overflowX: "scroll" }}>
+      <div sx={{ mt: 4, overflowX: showOverflow ? "scroll" : "unset" }}>
         {isTableView ? (
           <PositionTables positions={positions} kind={kind} showName={showName} />
         ) : (
