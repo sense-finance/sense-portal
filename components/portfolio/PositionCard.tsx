@@ -415,6 +415,16 @@ export function PoolPositionCard({
           value={position.series.maturity.format("MMM Do, YYYY")}
         />
         <CardData
+          title={
+            <WithTooltip
+              content={`The APY is calculated using the weighted average of the Target APY, Zero implied rate, and Space swap fees.`}
+            >
+              Pool APY
+            </WithTooltip>
+          }
+          value={`${position.poolApy.toFormat(2)}%`}
+        />
+        <CardData
           title="Balance"
           value={<FullValueTooltip value={position.balance}>{position.balance.toFormat(4)}</FullValueTooltip>}
         />
@@ -424,7 +434,7 @@ export function PoolPositionCard({
               Share
             </WithTooltip>
           }
-          value={<FullValueTooltip value={position.share}>{position.share.toFixed(6)}%</FullValueTooltip>}
+          value={<FullValueTooltip value={position.share}>{position.share.toFormat(6)}%</FullValueTooltip>}
         />
         <CardData
           title={
