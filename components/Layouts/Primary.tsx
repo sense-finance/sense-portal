@@ -208,7 +208,7 @@ export default function PrimaryLayout({
                 {bpi !== 0 ? (
                   <>
                     <div sx={{ mx: "auto" }} />
-                    <div sx={{ p: 2, fontSize: [1, 2] }}>© 2021 Sense Finance</div>
+                    <div sx={{ p: 2, fontSize: [1, 2] }}>© 2022 Sense Finance</div>
                   </>
                 ) : null}
               </footer>
