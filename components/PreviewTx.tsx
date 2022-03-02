@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
-import { ReactNode } from "react";
+import { ReactNode, Fragment } from "react";
 import BigNumber from "bignumber.js";
-import { Text, Flex, Grid, ThemeUICSSObject } from "theme-ui";
+import { Text, Grid, ThemeUICSSObject } from "theme-ui";
 import Skeleton from "react-loading-skeleton";
 
 import { bigNumberKFormat } from "@/lib/utils";
@@ -32,12 +32,12 @@ export default function PreviewTx({ previews, ...rest }: PreviewTxProps) {
         gridRowGap: 3,
       }}
     >
-      {previews.map(({ oldValue, newValue, title, unit }, i) => (
-        <>
-          <Text variant="caps" sx={{ color: "highlightNeutral" }} key={`${title}-${i}`}>
+      {previews.map(({ oldValue, newValue, title, unit }, index) => (
+        <Fragment key={index}>
+          <Text variant="caps" sx={{ color: "highlightNeutral" }}>
             {title}
           </Text>
-          <div sx={{ justifySelf: "end" }} key={`old-value-${i}`}>
+          <div sx={{ justifySelf: "end" }}>
             {oldValue ? (
               <FullValueTooltip value={oldValue}>
                 <Text sx={{ lineHeight: "1" }}>{bigNumberKFormat(oldValue)}</Text>
@@ -46,9 +46,9 @@ export default function PreviewTx({ previews, ...rest }: PreviewTxProps) {
               <Skeleton width={40} />
             )}
           </div>
-          <Icon name="arrowRight" sx={{ mx: 2 }} key={`arrow-${i}`} />
+          <Icon name="arrowRight" sx={{ mx: 2 }} />
           {newValue && oldValue ? (
-            <FullValueTooltip value={newValue} key={`new-value-${i}`}>
+            <FullValueTooltip value={newValue}>
               <Text
                 sx={{
                   display: "inline-block",
@@ -61,11 +61,11 @@ export default function PreviewTx({ previews, ...rest }: PreviewTxProps) {
               {unit}
             </FullValueTooltip>
           ) : (
-            <div key={`unit-${i}`}>
+            <div>
               <Skeleton width={40} /> {unit}
             </div>
           )}
-        </>
+        </Fragment>
       ))}
     </Grid>
   );
