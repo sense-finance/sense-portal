@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
 import { useEffect, useReducer, useState, ReactElement, useMemo } from "react";
 import useSWR, { useSWRConfig } from "swr";
-import { Box, Flex, Spinner, ThemeUIStyleObject, Text, Heading } from "theme-ui";
+import { Box, Flex, Spinner, ThemeUIStyleObject, Text } from "theme-ui";
 import * as RadioGroup from "@radix-ui/react-radio-group";
 import Skeleton from "react-loading-skeleton";
 import { ethers } from "ethers";
@@ -217,7 +217,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     direction: SwapDirection.FromTarget,
   });
 
-  const { data: claimPrice, error } = useClaimPrice({
+  const { data: claimPrice } = useClaimPrice({
     series: selectedSeries,
     direction: SwapDirection.FromTarget,
   });
@@ -439,8 +439,8 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
 
     const shared = [
       {
-        title: `${wantsClaims ? "Claim" : "Zero"} Balance`,
-        unit: `${wantsClaims ? "c" : "z"}${selectedSeries.targetName}`,
+        title: `${wantsClaims ? "Yield Token" : "Principal Token"} Balance`,
+        unit: `${wantsClaims ? "sY" : "sP"}-${selectedSeries.targetName}`,
         oldValue: ytBalance,
         newValue: newYtBalance,
       },
@@ -522,7 +522,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         {
           title: (
             <WithTooltip
-              content={`The average profit from holding all your Zeros until maturity. The profit is denominated in % and is in terms of the Zero's underyling. E.g. for cDAI Zeros, the underlying is DAI.`}
+              content={`The average profit from holding all your Principal Tokens until maturity. The profit is denominated in % and is in terms of the Principal Token's underyling. E.g. for cDAI PTs, the underlying is DAI.`}
             >
               Avg Profit
             </WithTooltip>
@@ -534,7 +534,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         {
           title: (
             <WithTooltip
-              content={`The amount of yield to earn if your Zeros are held until maturity. (${selectedSeries?.maturity.format(
+              content={`The amount of yield to earn if your Principal Tokens are held until maturity. (${selectedSeries?.maturity.format(
                 "MMM Do, YYYY"
               )})`}
             >
@@ -550,7 +550,9 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
             <WithTooltip
               content={`The amount of value returned from redeeming ${
                 selectedSeries?.targetName
-              } Zeros on or after its maturity. (${selectedSeries?.maturity.format("MMM Do, YYYY")})`}
+              } Principal Tokens on or after its maturity. (${selectedSeries?.maturity.format(
+                "MMM Do, YYYY"
+              )})`}
             >
               Position At Maturity
             </WithTooltip>
@@ -721,8 +723,8 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         }}
         labelRight={
           <>
-            {wantsClaims ? "c" : "z"}
-            {target}:{formattedMaturity ? formattedMaturity : <Skeleton width={60} />}
+            {wantsClaims ? "sY" : "sP"}-{target}:
+            {formattedMaturity ? formattedMaturity : <Skeleton width={60} />}
           </>
         }
       />
@@ -751,21 +753,6 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           <PreviewTx sx={{ mt: 3 }} previews={previews} />
         </div>
       )}
-      {/* <Flex
-            sx={{
-            py: 2,
-            px: 4,
-            border: "0.1rem solid",
-            borderColor: "border",
-            borderRadius: "small",
-            mt: 5,
-            backgroundColor: "transparent",
-            justifyContent: "space-between",
-            }}
-            >
-            <span>Slipagge Tolerance</span>
-            <span>{tolerance}</span>
-            </Flex> */}
       <div>
         <Button variant="primaryLarge" onClick={buyButtonHandler} disabled={buyButtonDisabled} sx={{ mt: 4 }}>
           {isPurchasePending ? (

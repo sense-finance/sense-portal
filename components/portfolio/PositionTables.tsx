@@ -272,7 +272,7 @@ const claimColumns = [
     Header: () => (
       <WithTooltip
         side="top"
-        content="This is the APY implied by the current market price of the Yield Token."
+        content="This is the APY implied by the current market price of the Principal Token."
       >
         Future Implied APY
       </WithTooltip>
@@ -284,7 +284,7 @@ const claimColumns = [
     Header: () => (
       <WithTooltip
         side="top"
-        content={`The amount of past yield that can be collected from your entire YT balance right now. In other words, it's the accrued yield since the last time you collected.`}
+        content={`The amount of past yield that can be collected from your entire Yield Token balance right now. In other words, it's the accrued yield since the last time you collected.`}
       >
         Accrued Past Yield
       </WithTooltip>
@@ -298,7 +298,7 @@ const claimColumns = [
   },
   {
     Header: () => (
-      <WithTooltip side="top" content={`The instantaneous valuation of your YT balance.`}>
+      <WithTooltip side="top" content={`The instantaneous valuation of your Yield Token balance.`}>
         Current Position
       </WithTooltip>
     ),
@@ -320,7 +320,7 @@ const claimColumns = [
               <Text sx={{ color: "text", pl: 1 }}>
                 <WithTooltip
                   side="bottom"
-                  content={`Performance of your YT balance since you were last flat.`}
+                  content={`Performance of your Yield Token balance since you were last flat.`}
                 >
                   {smallValueFormat(row.original.profitAndLoss, 3)}%
                 </WithTooltip>
@@ -337,8 +337,8 @@ const claimColumns = [
       <WithTooltip
         content={
           <>
-            The amount of estimated future yield that can be collected from your entire YT balance on or after
-            its maturity, minus any past yield collected from the position.
+            The amount of estimated future yield that can be collected from your entire Yield Token balance on
+            or after its maturity, minus any past yield collected from the position.
             <br />
             <br />
             NOTE: This is just an estimation.

@@ -61,7 +61,7 @@ function sortMaturity(rowA: any, rowB: any, columnId: string | number) {
 const columns = [
   {
     Header: () => (
-      <WithTooltip content="A Space is an AMM pool for Principal Token & yield-bearing asset liquidity. All Principal & Yield trading goes through a Space, there's a unique Space for each maturity/series.">
+      <WithTooltip content="A Space is an AMM pool for Principal Token & yield-bearing asset liquidity. All Principal & Yield Token trading goes through a Space, there's a unique Space for each maturity/series.">
         Space
       </WithTooltip>
     ),

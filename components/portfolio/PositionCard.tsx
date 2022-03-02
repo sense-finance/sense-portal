@@ -237,7 +237,7 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
           sx={{ mt: 4 }}
           title={
             <WithTooltip
-              content={`The amount of value returned from redeeming ${targetName} Principal Tokens on or after its maturity ${zero.series.maturity.format(
+              content={`The amount of value returned from redeeming ${targetName} PTs on or after its maturity ${zero.series.maturity.format(
                 "MMM Do, YYYY"
               )}.`}
             >
@@ -281,7 +281,7 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
         <CardData
           title={
             <WithTooltip
-              content={`Cost basis is the amount of total ${underlyingName} that was spent to acquire ${claim.balance} ${targetName} Yield Tokens, minus any past yield collected from the position.`}
+              content={`Cost basis is the amount of total ${underlyingName} that was spent to acquire ${claim.balance} ${targetName} YTs, minus any past yield collected from the position.`}
             >
               Cost Basis
             </WithTooltip>
