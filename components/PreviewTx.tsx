@@ -20,10 +20,9 @@ interface PreviewTxProps {
   sx?: ThemeUICSSObject;
 }
 
-export default function PreviewTx({ previews, ...rest }: PreviewTxProps) {
+export default function PreviewTx({ previews, ...rest }: PreviewTxProps): JSX.Element {
   return (
     <Grid
-      {...rest}
       sx={{
         gridTemplateColumns: "1fr 6rem auto auto",
         alignItems: "center",
@@ -31,6 +30,7 @@ export default function PreviewTx({ previews, ...rest }: PreviewTxProps) {
         gridColumnGap: 0,
         gridRowGap: 3,
       }}
+      {...rest}
     >
       {previews.map(({ oldValue, newValue, title, unit }, index) => (
         <Fragment key={index}>
