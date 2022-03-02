@@ -406,7 +406,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
                         newValue: newSelectedTokenAmount,
                       }
                     : {
-                        title: "Claim Balance",
+                        title: "YT Balance",
                         unit: `sY-${series.targetName}`,
                         oldValue: claimBalance,
                         newValue: newClaimBalance,
