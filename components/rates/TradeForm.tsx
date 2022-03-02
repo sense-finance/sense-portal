@@ -450,7 +450,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           ? ytBalance.times(targetPerClaim).times(scale).times(yieldUntilMaturity)
           : undefined;
       const newUnderlying =
-        newYtBalance && costBasis && targetPerClaim && scale
+        targetPerClaim && newYtBalance && scale
           ? newYtBalance.times(targetPerClaim).times(scale).times(yieldUntilMaturity)
           : undefined;
 

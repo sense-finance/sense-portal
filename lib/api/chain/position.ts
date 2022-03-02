@@ -445,8 +445,6 @@ function toClaim(
     .times(balance)
     .plus(accruedYield ?? new BigNumber(0))
     .times(series.scale);
-  const _t = series.maturity.diff(dayjs(), "s") / ONE_YEAR_SECONDS;
-  const _y = (1 + apy / 100) ** _t;
   const futurePosition = position.times(calculateYieldUntilMaturity(apy, series.maturity));
   const impliedApy = getImpreciseImpliedRate(
     series.pool.targetPerZero.times(series.scale),
