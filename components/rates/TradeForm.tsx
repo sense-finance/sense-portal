@@ -29,6 +29,7 @@ import {
   useWalletBalances,
   useScale,
   usePositions,
+  useBalance,
 } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
@@ -151,11 +152,19 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
 
   const [tradeType, setTradeType] = useState<TradeType>(type);
   const { balances, mutate: mutateBalances } = useWalletBalances(
-    selectedSeries
-      ? [selectedSeries.targetName, selectedSeries.underlyingName, selectedSeries.zero, selectedSeries.claim]
-      : [],
+    selectedSeries ? [selectedSeries.targetName, selectedSeries.underlyingName] : [],
     userAccount?.address
   );
+  const {
+    balance: zeroBalance,
+    mutate: mutateZeroBalance,
+    isValidating: zeroBalanceIsValidating,
+  } = useBalance(selectedSeries?.zero, userAccount);
+  const {
+    balance: claimBalance,
+    mutate: mutateClaimBalance,
+    isValidating: claimBalanceIsValidating,
+  } = useBalance(selectedSeries?.claim, userAccount);
 
   const tokens = selectedSeries
     ? [
@@ -235,10 +244,10 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const tokenPrice = wantsClaims ? claimPrice : zeroPrice;
   const price = isSwappingTarget ? tokenPrice : scale && tokenPrice && tokenPrice.div(scale);
   const yieldTokenBalance =
-    selectedSeries && balances
+    selectedSeries && !zeroBalanceIsValidating && !claimBalanceIsValidating
       ? wantsClaims
-        ? balances[selectedSeries.claim]
-        : balances[selectedSeries.zero]
+        ? claimBalance
+        : zeroBalance
       : undefined;
   const yieldTokenAmount = wantsClaims ? claimsIssuedPerTarget?.times(amount) : price?.times(amount);
   const formattedYTAmount =
@@ -303,6 +312,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         mined: () => {
           mutatePositions();
           mutateBalances();
+          mutateZeroBalance();
           mutate(`${userAccount?.address}/history/swaps`);
         },
         error: (error) => log.error(`Error on buy zero tx: ${JSON.stringify(error)}`),
@@ -345,6 +355,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         mined: () => {
           mutatePositions();
           mutateBalances();
+          mutateClaimBalance();
           mutate(`${userAccount?.address}/history/swaps`);
         },
         error: (error) => log.error(`Error on buy claim tx: ${JSON.stringify(error)}`),
@@ -412,7 +423,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     (p) => p.kind === (wantsClaims ? "claim" : "zero") && p.series.maturity.isSame(selectedSeries?.maturity)
   );
   const costBasis = !positionsIsValidating ? relevantPosition?.costBasis ?? new BigNumber(0) : undefined;
-  const ytBalance = !positionsIsValidating ? yieldTokenBalance?.balance : undefined;
+  const ytBalance = !positionsIsValidating ? yieldTokenBalance : undefined;
   const targetApy = relevantPosition?.apy ?? 0;
   const previews = useMemo(() => {
     if (!selectedSeries) return [];
