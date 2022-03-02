@@ -205,8 +205,8 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
           bnToEthers(amount, selectedToken.decimals),
           MIN_ACCEPTED
         ),
-      `Swap ${amount.toFormat(6)} ${selectedToken.name} for zeros.`,
-      `Sense was unable to swap ${amount.toFormat(6)} ${selectedToken.name} for zeros.`,
+      `Swap ${amount.toFormat(6)} ${selectedToken.name} for Principal Tokens.`,
+      `Sense was unable to swap ${amount.toFormat(6)} ${selectedToken.name} for Principal Tokens.`,
       {
         mined: () => {
           mutateBalances();
@@ -215,7 +215,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
           mutate(`${userAccount?.address}/positions/${targetName}`);
           mutate(`${userAccount?.address}/history/swaps`);
         },
-        error: (error) => log.error(`Error on buy zero tx: ${JSON.stringify(error)}`),
+        error: (error) => log.error(`Error on buy Principal Token tx: ${JSON.stringify(error)}`),
         finally: toggleIsPending,
       }
     );
@@ -331,7 +331,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
               }}
             >
               {zeroPerToken ? (
-                `1 ${selectedToken.name} = ${zeroPerToken.toFormat(6)} ${targetName} zeros`
+                `1 ${selectedToken.name} = ${zeroPerToken.toFormat(6)} ${targetName} Principal Tokens`
               ) : (
                 <Skeleton width={60} />
               )}
@@ -347,7 +347,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
               pr: "16rem",
               backgroundColor: "transparent",
             }}
-            labelRight="Zeros to purchase"
+            labelRight="Principal Tokens to purchase"
           />
 
           <div
@@ -365,8 +365,8 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
 
             <div>
               <ZeroStat
-                title="Zero Balance"
-                unit={`z${targetName}`}
+                title="PT Balance"
+                unit={`sP-${targetName}`}
                 oldValue={zeroBalance}
                 newValue={newZeroBalance}
               />
@@ -374,7 +374,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
                 unit="%"
                 title={
                   <WithTooltip
-                    content={`The average profit from holding all your Zeros until maturity. The profit is denominated in % and is in terms of the Zero's underyling. E.g. for cDAI Zeros, the underlying is DAI.`}
+                    content={`The average profit from holding all your Principal Tokens until maturity. The profit is denominated in % and is in terms of the Principal Token's underyling. E.g. for cDAI Principal Tokens, the underlying is DAI.`}
                   >
                     Avg Profit
                   </WithTooltip>
@@ -386,7 +386,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
                 unit={underlyingName}
                 title={
                   <WithTooltip
-                    content={`The amount of yield to earn if your Zeros are held until maturity. (${rate.series.maturity.format(
+                    content={`The amount of yield to earn if your Principal Tokens are held until maturity. (${rate.series.maturity.format(
                       "MMM Do, YYYY"
                     )})`}
                   >
@@ -400,7 +400,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
                 unit={underlyingName}
                 title={
                   <WithTooltip
-                    content={`The amount of value returned from redeeming ${targetName} Zeros on or after its maturity. (${rate.series.maturity.format(
+                    content={`The amount of value returned from redeeming ${targetName} Principal Tokens on or after its maturity. (${rate.series.maturity.format(
                       "MMM Do, YYYY"
                     )})`}
                   >

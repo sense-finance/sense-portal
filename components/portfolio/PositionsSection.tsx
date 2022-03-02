@@ -89,11 +89,11 @@ export default function PositionsSection({ positions, showName }: PositionsSecti
               aria-label="Select Position Kind"
               sx={{ variant: "tab.group", borderBottom: "none" }}
             >
-              <KindRadioItem kind="claim" selected={kind === "claim"}>
-                Claims ({positions?.filter((p) => p.kind === "claim").length ?? 0})
+              <KindRadioItem kind="claim" selected={kind === "claim"} title="Yield Tokens">
+                YTs ({positions?.filter((p) => p.kind === "claim").length ?? 0})
               </KindRadioItem>
-              <KindRadioItem kind="zero" selected={kind === "zero"}>
-                Zeros ({positions?.filter((p) => p.kind === "zero").length ?? 0})
+              <KindRadioItem kind="zero" selected={kind === "zero"} title="Principal Tokens">
+                PTs ({positions?.filter((p) => p.kind === "zero").length ?? 0})
               </KindRadioItem>
               <KindRadioItem kind="lpshare" selected={kind === "lpshare"}>
                 LP Shares ({positions?.filter((p) => p.kind === "lpshare").length ?? 0})

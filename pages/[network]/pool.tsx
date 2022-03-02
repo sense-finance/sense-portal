@@ -61,7 +61,7 @@ function sortMaturity(rowA: any, rowB: any, columnId: string | number) {
 const columns = [
   {
     Header: () => (
-      <WithTooltip content="A Space is an AMM pool for Zero & yield-bearing asset liquidity. All Zero & Claim trading goes through a Space, there's a unique Space for each maturity/series.">
+      <WithTooltip content="A Space is an AMM pool for Principal Token & yield-bearing asset liquidity. All Principal & Yield trading goes through a Space, there's a unique Space for each maturity/series.">
         Space
       </WithTooltip>
     ),
@@ -86,7 +86,7 @@ const columns = [
   },
   {
     Header: () => (
-      <WithTooltip content="The APY is calculated using the weighted average of the Target APY, Zero implied rate, and Space swap fees.">
+      <WithTooltip content="The APY is calculated using the weighted average of the Target APY, Principal implied rate, and Space swap fees.">
         APY
       </WithTooltip>
     ),
@@ -96,7 +96,7 @@ const columns = [
   },
   {
     Header: () => (
-      <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Zeros mature, after which Space LPs can exit their liquidity position with principal protection in underlying terms.">
+      <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Principal Tokens mature, after which Space LPs can exit their liquidity position with principal protection in underlying terms.">
         Maturity
       </WithTooltip>
     ),

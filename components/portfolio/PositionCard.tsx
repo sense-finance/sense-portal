@@ -157,7 +157,7 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
   return (
     <PositionCardLayout
       target={targetName}
-      title={`${targetName} Zeros`}
+      title={`${targetName} Principal Tokens`}
       assetType="zero"
       maturity={zero.series.maturity}
       {...props}
@@ -166,7 +166,7 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
         <CardData
           title={
             <WithTooltip
-              content={`Maturity is the date (00:00 UTC) that a Zero matures. After this point, you'll be able to burn Zeros and redeem ${targetName} from Sense.`}
+              content={`Maturity is the date (00:00 UTC) that a Principal Token matures. After this point, you'll be able to burn Principal Tokens and redeem ${targetName} from Sense.`}
             >
               Maturity
             </WithTooltip>
@@ -176,7 +176,7 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
         <CardData
           title={
             <WithTooltip
-              content={`Cost basis is the amount of total ${underlyingName} that was spent to acquire ${zero.balance} ${targetName} Zeros.`}
+              content={`Cost basis is the amount of total ${underlyingName} that was spent to acquire ${zero.balance} ${targetName} PTs.`}
             >
               Cost Basis
             </WithTooltip>
@@ -195,7 +195,7 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
         />
         <CardData
           title={
-            <WithTooltip content="This is the APY implied by the current market price of the Zero.">
+            <WithTooltip content="This is the APY implied by the current market price of the PT.">
               {targetName} Future Implied APY
             </WithTooltip>
           }
@@ -207,7 +207,7 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
         <HighlightData
           title={
             <WithTooltip
-              content={`The instantaneous valuation of your ${targetName} Zero balance. It may seem lower than usual when the series is mature but not yet settled.`}
+              content={`The instantaneous valuation of your ${targetName} PT balance. It may seem lower than usual when the series is mature but not yet settled.`}
             >
               Current Position
             </WithTooltip>
@@ -224,7 +224,7 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
               Profit / Loss:{" "}
               <Text sx={{ color: "text", pl: 1 }}>
                 <WithTooltip
-                  content={`Performance of your ${targetName} Zero balance since you were last flat.`}
+                  content={`Performance of your ${targetName} PT balance since you were last flat.`}
                 >
                   {smallValueFormat(zero.profitAndLoss, 3)}%
                 </WithTooltip>
@@ -237,7 +237,7 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
           sx={{ mt: 4 }}
           title={
             <WithTooltip
-              content={`The amount of value returned from redeeming ${targetName} Zeros on or after its maturity ${zero.series.maturity.format(
+              content={`The amount of value returned from redeeming ${targetName} Principal Tokens on or after its maturity ${zero.series.maturity.format(
                 "MMM Do, YYYY"
               )}.`}
             >
@@ -264,7 +264,7 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
   return (
     <PositionCardLayout
       target={targetName}
-      title={`${targetName} Claims`}
+      title={`${targetName} Yield Tokens`}
       assetType="claim"
       maturity={claim.series.maturity}
       {...props}
@@ -272,7 +272,7 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
       <Grid columns={[1, 2]} sx={cardSectionStyle}>
         <CardData
           title={
-            <WithTooltip content="Maturity is the date (00:00 UTC) that a Claim matures, after which no more potential yield will accrue to the Claims. After this point, you'll be able to Collect any remaining accrued yield.">
+            <WithTooltip content="Maturity is the date (00:00 UTC) that a Yield Token matures, after which no more potential yield will accrue to the Yield Tokens. After this point, you'll be able to Collect any remaining accrued yield.">
               Maturity
             </WithTooltip>
           }
@@ -281,7 +281,7 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
         <CardData
           title={
             <WithTooltip
-              content={`Cost basis is the amount of total ${underlyingName} that was spent to acquire ${claim.balance} ${targetName} Claims, minus any past yield collected from the position.`}
+              content={`Cost basis is the amount of total ${underlyingName} that was spent to acquire ${claim.balance} ${targetName} Yield Tokens, minus any past yield collected from the position.`}
             >
               Cost Basis
             </WithTooltip>
@@ -304,7 +304,7 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
         />
         <CardData
           title={
-            <WithTooltip content="This is the APY implied by the current market price of the Zero.">
+            <WithTooltip content="This is the APY implied by the current market price of the Yield Token.">
               {targetName} Future Implied APY
             </WithTooltip>
           }
@@ -313,7 +313,7 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
         <CardData
           title={
             <WithTooltip
-              content={`The amount of past yield that can be collected from your entire ${targetName} Claim balance right now. In other words, it's the accrued yield since the last time you collected.`}
+              content={`The amount of past yield that can be collected from your entire ${targetName} YT balance right now. In other words, it's the accrued yield since the last time you collected.`}
             >
               Accrued Past Yield
             </WithTooltip>
@@ -329,7 +329,7 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
       <Box sx={cardSectionStyle}>
         <HighlightData
           title={
-            <WithTooltip content={`The instantaneous valuation of your ${targetName} Claim balance.`}>
+            <WithTooltip content={`The instantaneous valuation of your ${targetName} YT balance.`}>
               Current Position
             </WithTooltip>
           }
@@ -345,7 +345,7 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
               Profit / Loss:{" "}
               <Text sx={{ color: "text", pl: 1 }}>
                 <WithTooltip
-                  content={`Performance of your ${targetName} Claim balance since you were last flat.`}
+                  content={`Performance of your ${targetName} YT balance since you were last flat.`}
                 >
                   {smallValueFormat(claim.profitAndLoss, 3)}%
                 </WithTooltip>
@@ -360,13 +360,13 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
             <WithTooltip
               content={
                 <>
-                  The amount of estimated future yield that can be collected from your entire {targetName}{" "}
-                  Claim balance on or after its maturity ({claim.series.maturity.format("MMM Do YYY")}), minus
-                  any past yield collected from the position.
+                  The amount of estimated future yield that can be collected from your entire {targetName} YT
+                  balance on or after its maturity ({claim.series.maturity.format("MMM Do YYY")}), minus any
+                  past yield collected from the position.
                   <br />
                   <br />
                   NOTE: This is just an estimation. We assume that the {targetName} APY is held constant at{" "}
-                  {claim.apy?.toFixed(6)}% until the Claim’s maturity (
+                  {claim.apy?.toFixed(6)}% until the Yield Token’s maturity (
                   {claim.series.maturity.format("MMM Do, YYYY")}
                   ).
                 </>
@@ -407,7 +407,7 @@ export function PoolPositionCard({
         <CardData
           title={
             <WithTooltip
-              content={`Maturity is the date (00:00 UTC) that Spaces' Zeros mature, after which Space LPs can exit their liquidity position with principal protection in ${underlyingName} terms.`}
+              content={`Maturity is the date (00:00 UTC) that Spaces' Principal Tokens mature, after which Space LPs can exit their liquidity position with principal protection in ${underlyingName} terms.`}
             >
               Maturity
             </WithTooltip>
@@ -417,7 +417,7 @@ export function PoolPositionCard({
         <CardData
           title={
             <WithTooltip
-              content={`The APY is calculated using the weighted average of the Target APY, Zero implied rate, and Space swap fees.`}
+              content={`The APY is calculated using the weighted average of the Target APY, Principal Token implied rate, and Space swap fees.`}
             >
               Pool APY
             </WithTooltip>

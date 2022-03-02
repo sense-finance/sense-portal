@@ -191,13 +191,13 @@ export default function Home(): JSX.Element {
               <UseCase
                 header="Explore and Trade Yields"
                 bgRotation={0}
-                body="Explore the universe of DeFi yields and take capital efficient long/short bets on future rates. Buy Claims to go long and Zeros to go short the future implied APY."
+                body="Explore the universe of DeFi yields and take capital efficient long/short bets on future rates. Buy Yield Tokens to go long and Principal Tokens to go short the future implied APY."
                 href={`/${getNetwork()}/rates`}
               />
               <UseCase
                 header="Earn a Fixed Rate"
                 bgRotation={180}
-                body="Protect yourself from variable lending rates. Buy and hold Zeros to earn a fixed APY."
+                body="Protect yourself from variable lending rates. Buy and hold Principal Tokens to earn a fixed APY."
                 href={`/${getNetwork()}/fixed`}
               />
               <UseCase
@@ -232,13 +232,13 @@ export default function Home(): JSX.Element {
                 value={account ? summary?.claim.plus(summary?.zero).plus(summary?.lpshare) : new BigNumber(0)}
               ></SummaryCard>
               <SummaryCard
-                name="Zeros"
-                subtitle="Total value of Zero Positions"
+                name="Principal Tokens"
+                subtitle="Total value of Principal Token Positions"
                 value={account ? summary?.zero : new BigNumber(0)}
               ></SummaryCard>
               <SummaryCard
-                name="Claim"
-                subtitle="Total value of Claim Positions"
+                name="Yield Tokens"
+                subtitle="Total value of Yield Token Positions"
                 value={account ? summary?.claim : new BigNumber(0)}
               ></SummaryCard>
               <SummaryCard

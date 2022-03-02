@@ -65,15 +65,15 @@ const getFormCopy = (
       return (
         <InfoBox sx={{ mt: 3 }}>
           <Text sx={{ fontWeight: "bold" }}>
-            Purchase {target} Claims to go long the future implied interest rate.
+            Purchase {target} Yield Tokens to go long the future implied interest rate.
           </Text>
           <br />
           You will profit if {target} delivers at least an avg of {impliedRate} until {date}.
           <Text sx={{ fontWeight: "bold", mt: 3, display: "block" }}>This Zap will:</Text>
           <ol sx={{ pl: 3, my: 0, "& li": { my: 2 } }}>
-            <li>Deposit {target} into Sense and issue Zeros & Claims</li>
-            <li>Sell Zeros for {target} on Sense Space</li>
-            <li>Return Claims and any leftover {target}.</li>
+            <li>Deposit {target} into Sense and issue Principal & Yield Tokens</li>
+            <li>Sell Principal Tokens for {target} on Sense Space</li>
+            <li>Return Yield Tokens and any leftover {target}.</li>
           </ol>
         </InfoBox>
       );
@@ -81,15 +81,17 @@ const getFormCopy = (
       return (
         <>
           <InfoBox sx={{ mt: 3 }}>
-            <Text sx={{ fontWeight: "bold" }}>Buy {target} Zeros to earn a fixed rate.</Text>
+            <Text sx={{ fontWeight: "bold" }}>Buy {target} Principal Tokens to earn a fixed rate.</Text>
             <br />
-            Hold Zeros until {date} to earn a fixed rate of {impliedRate} in DAI.
+            Hold Principal Tokens until {date} to earn a fixed rate of {impliedRate} in DAI.
           </InfoBox>
           <InfoBox sx={{ mt: 3 }}>
-            <Text sx={{ fontWeight: "bold" }}>Buy {target} Zeros to short the future implied rate.</Text>
+            <Text sx={{ fontWeight: "bold" }}>
+              Buy {target} Principal Tokens to short the future implied rate.
+            </Text>
             <br />
-            Sell Zeros before {date} to profit if the future implied interest rate drops below {impliedRate}{" "}
-            before {date}.
+            Sell Principal Tokens before {date} to profit if the future implied interest rate drops below{" "}
+            {impliedRate} before {date}.
           </InfoBox>
         </>
       );
@@ -243,7 +245,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const { mutate } = useSWRConfig();
   const handleBuyingZeros = async () => {
     if (!selectedSeries) {
-      const errorMsg = "Cannot buy zeros: no selected series";
+      const errorMsg = "Cannot buy Principal Tokens: no selected series";
       log.error(errorMsg);
       return;
     }
@@ -270,15 +272,15 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           bnToEthers(amount, selectedToken.decimals),
           MIN_ACCEPTED
         ),
-      `Swap ${amount} ${selectedToken.name} for zeros.`,
-      `Sense was unable to swap ${amount} ${selectedToken.name} for zeros.`,
+      `Swap ${amount} ${selectedToken.name} for Principal Tokens.`,
+      `Sense was unable to swap ${amount} ${selectedToken.name} for Principal Tokens.`,
       {
         mined: () => {
           mutate(`${userAccount?.address}/positions/${target}`);
           mutateBalances();
           mutate(`${userAccount?.address}/history/swaps`);
         },
-        error: (error) => log.error(`Error on buy zero tx: ${JSON.stringify(error)}`),
+        error: (error) => log.error(`Error on buy Principal Token tx: ${JSON.stringify(error)}`),
         finally: toggleIsPurchasePending,
       }
     );
@@ -286,7 +288,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
 
   const handleBuyingClaims = async () => {
     if (!selectedSeries) {
-      const errorMsg = "Cannot buy claims: no selected series";
+      const errorMsg = "Cannot buy Yield Tokens: no selected series";
       log.error(errorMsg);
       return;
     }
@@ -312,15 +314,15 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           bnToEthers(amount, selectedToken.decimals),
           MIN_ACCEPTED
         ),
-      `Swap ${amount} ${selectedToken.name} for claims.`,
-      `Sense was unable to swap ${amount} ${selectedToken.name} for claims.`,
+      `Swap ${amount} ${selectedToken.name} for Yield Tokens.`,
+      `Sense was unable to swap ${amount} ${selectedToken.name} for Yield Tokens.`,
       {
         mined: () => {
           mutate(`${userAccount?.address}/positions/${target}`);
           mutateBalances();
           mutate(`${userAccount?.address}/history/swaps`);
         },
-        error: (error) => log.error(`Error on buy claim tx: ${JSON.stringify(error)}`),
+        error: (error) => log.error(`Error on buy Yield Token tx: ${JSON.stringify(error)}`),
         finally: toggleIsPurchasePending,
       }
     );
@@ -368,7 +370,9 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const buyButtonDisabled = !canBuy;
   const buyButtonHandler = wantsClaims ? handleBuyingClaims : handleBuyingZeros;
 
-  const defaultBuyButtonText = `Buy ${wantsClaims ? "Claims" : "Zeros"} with ${selectedToken.name}`;
+  const defaultBuyButtonText = `Buy ${wantsClaims ? "Yield Tokens" : "Principal Tokens"} with ${
+    selectedToken.name
+  }`;
   const balanceAwareBuyButtonText = !enoughBalance
     ? `Not enough ${selectedToken.name} balance`
     : defaultBuyButtonText;
@@ -378,7 +382,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     : balanceAwareBuyButtonText;
 
   const buyButtonText = !isWalletConnected
-    ? `Connect your wallet to buy ${wantsClaims ? "Claims" : "Zeros"}`
+    ? `Connect your wallet to buy ${wantsClaims ? "Yield Tokens" : "Principal Tokens"}`
     : zeroAmountButtonText;
 
   return (
@@ -510,7 +514,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           }}
         >
           {price ? (
-            `1 ${selectedToken.name} = ${price.toFormat(6)} ${target} ${wantsClaims ? "claims" : "zeros"}`
+            `1 ${selectedToken.name} = ${price.toFormat(6)} ${target} ${wantsClaims ? "YTs" : "PTs"}`
           ) : (
             <Skeleton width={60} />
           )}
