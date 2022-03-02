@@ -504,7 +504,7 @@ export default function Fixed(): JSX.Element {
                 disabled={!table.canPreviousPage}
               >
                 <Icon name="chevronLeft" size={["1.6rem", "1.2rem"]} />
-              </Button>
+              </Button>{" "}
               <Button
                 variant="secondary"
                 sx={{ border: "none", transition: "none" }}
@@ -512,7 +512,7 @@ export default function Fixed(): JSX.Element {
                 disabled={!table.canNextPage}
               >
                 <Icon name="chevronRight" size={["1.6rem", "1.2rem"]} />
-              </Button>
+              </Button>{" "}
               <Flex
                 sx={{ display: "inline-flex", alignItems: "center", color: "text", fontSize: ["1.8rem", 2] }}
               >

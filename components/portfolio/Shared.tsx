@@ -66,6 +66,7 @@ export function ManageDropdown({ children }: { children: ReactNode }): JSX.Eleme
           variant: "buttons.primaryOutline",
           fontSize: 2,
           display: "inline-flex",
+          justifyContent: "center",
           alignItems: "center",
         }}
       >

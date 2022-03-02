@@ -515,7 +515,10 @@ export default function PositionTables({
   }
 
   return rows && rows.length > 0 ? (
-    <table {...table.getTableProps()} sx={{ width: "100%", borderSpacing: 0, borderCollapse: "separate" }}>
+    <table
+      {...table.getTableProps()}
+      sx={{ width: "100%", borderSpacing: 0, borderCollapse: "separate", mb: 4 }}
+    >
       <thead>
         {table.headerGroups.map((headerGroup: any, i: number) => (
           <tr {...headerGroup.getHeaderGroupProps()} key={i}>
@@ -597,7 +600,7 @@ export default function PositionTables({
         maxWidth: "68rem",
         width: "100%",
         mx: "auto",
-        mt: 8,
+        my: 8,
       }}
     >
       <Text sx={{ fontSize: 3 }}>{emptyCopy.title}</Text>

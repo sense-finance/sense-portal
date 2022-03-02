@@ -14,7 +14,8 @@ import Input from "@/components/Input";
 import Tooltip from "@/components/Tooltip";
 import Icon from "@/components/Icon";
 import Button from "@/components/Button";
-import { UserStat, PoolStat } from "@/components/pool/Shared";
+import PreviewTx from "@/components/PreviewTx";
+import { PoolStat } from "@/components/pool/Shared";
 import WithTooltip from "@/components/WithTooltip";
 import { useAllowance, useBalance, useBigNumberInput, useTotalSupply } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
@@ -348,29 +349,26 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
 
           {isWalletConnected ? (
             <Flex sx={{ pt: 4, gap: 2, flexWrap: "wrap" }}>
-              <UserStat
-                title="LP Share Balance"
-                oldValue={lpShareBalance?.toFixed(6) ?? <Skeleton />}
-                newValue={newLPShareBalance?.toFixed(6) ?? <Skeleton />}
-              />
-              <UserStat
-                title="Relative Share"
-                oldValue={`${oldRelativeShare.toFixed(6)}%`}
-                newValue={`${newRelativeShare.toFixed(6)}%`}
-              />
-
-              <UserStat
-                title={`${liquidityToTarget ? series.targetName : series.underlyingName} Balance`}
-                oldValue={
-                  liquidityToTarget
-                    ? targetBalance?.toFixed(6) ?? <Skeleton />
-                    : underlyingBalance?.toFixed(6) ?? <Skeleton />
-                }
-                newValue={
-                  liquidityToTarget
-                    ? newTargetBalance?.toFixed(6) ?? <Skeleton />
-                    : newUnderlyingBalance?.toFixed(6) ?? <Skeleton />
-                }
+              <PreviewTx
+                sx={{ mt: 3, gridTemplateColumns: "1fr 20rem auto auto" }}
+                previews={[
+                  {
+                    title: "LP Share Balance",
+                    oldValue: lpShareBalance,
+                    newValue: newLPShareBalance,
+                  },
+                  {
+                    title: "Relative Share",
+                    unit: "%",
+                    oldValue: oldRelativeShare,
+                    newValue: newRelativeShare,
+                  },
+                  {
+                    title: `${liquidityToTarget ? series.targetName : series.underlyingName} Balance`,
+                    oldValue: liquidityToTarget ? targetBalance : underlyingBalance,
+                    newValue: liquidityToTarget ? newTargetBalance : newUnderlyingBalance,
+                  },
+                ]}
               />
             </Flex>
           ) : (

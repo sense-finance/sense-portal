@@ -304,9 +304,7 @@ export default function Pool(): JSX.Element {
                 {bpi > 0 ? (
                   <Flex sx={{ ml: 2 }}>
                     <Tooltip
-                      sx={{
-                        width: "18rem",
-                      }}
+                      sx={{ width: "18rem" }}
                       content={
                         <Stack gap={2}>
                           <strong sx={{ fontSize: 2 }}>Shortcuts</strong>
