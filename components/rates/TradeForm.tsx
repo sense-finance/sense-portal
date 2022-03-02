@@ -182,7 +182,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const [selectedTokenIdx, setSelectedTokenIdx] = useState(0);
   const selectedToken = tokens[selectedTokenIdx] || {};
   const isSwappingTarget = selectedSeries && selectedToken.name === selectedSeries.targetName;
-  const { allowance, mutate: mutateAllowance } = useAllowance(selectedToken.address, userAccount);
+  const { allowance, mutate: mutateAllowance } = useAllowance(selectedToken?.address, userAccount);
 
   useEffect(() => {
     if (!series || !maturity) return;
@@ -206,12 +206,12 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     direction: SwapDirection.FromTarget,
   });
 
-  const { data: claimPrice } = useClaimPrice({
+  const { data: claimPrice, error } = useClaimPrice({
     series: selectedSeries,
     direction: SwapDirection.FromTarget,
   });
 
-  const { data: claimToTarget } = useClaimPrice({
+  const { data: targetPerClaim } = useClaimPrice({
     series: selectedSeries,
     direction: SwapDirection.ToTarget,
   });
@@ -411,11 +411,12 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const relevantPosition = positions?.find(
     (p) => p.kind === (wantsClaims ? "claim" : "zero") && p.series.maturity.isSame(selectedSeries?.maturity)
   );
-  const costBasis = !positionsIsValidating ? relevantPosition?.costBasis : undefined;
+  const costBasis = !positionsIsValidating ? relevantPosition?.costBasis ?? new BigNumber(0) : undefined;
   const ytBalance = !positionsIsValidating ? yieldTokenBalance?.balance : undefined;
   const targetApy = relevantPosition?.apy ?? 0;
   const previews = useMemo(() => {
     if (!selectedSeries) return [];
+    if (!userAccount) return [];
     const newYtBalance = yieldTokenAmount && ytBalance?.plus(yieldTokenAmount);
     const spentAmount =
       scale && (selectedToken.name === selectedSeries.underlyingName ? amount : amount.times(scale));
@@ -434,21 +435,25 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     if (wantsClaims) {
       const yieldUntilMaturity = calculateYieldUntilMaturity(targetApy, selectedSeries.maturity);
       const oldUnderlying =
-        claimToTarget && scale && ytBalance
-          ? ytBalance.times(claimToTarget).times(scale).times(yieldUntilMaturity)
+        targetPerClaim && scale && ytBalance
+          ? ytBalance.times(targetPerClaim).times(scale).times(yieldUntilMaturity)
           : undefined;
       const newUnderlying =
-        newYtBalance && costBasis && claimToTarget && scale
-          ? newYtBalance.times(claimToTarget).times(scale).times(yieldUntilMaturity)
+        newYtBalance && costBasis && targetPerClaim && scale
+          ? newYtBalance.times(targetPerClaim).times(scale).times(yieldUntilMaturity)
           : undefined;
 
       const oldProfit =
-        oldUnderlying && costBasis && !costBasis.isZero()
-          ? oldUnderlying.div(costBasis).minus(1).times(100)
+        oldUnderlying && costBasis
+          ? costBasis.isZero()
+            ? new BigNumber(0)
+            : oldUnderlying.div(costBasis).minus(1).times(100)
           : undefined;
       const newProfit =
-        newUnderlying && newCostBasis && !newCostBasis.isZero()
-          ? newUnderlying.div(newCostBasis).minus(1).times(100)
+        newUnderlying && newCostBasis
+          ? newCostBasis.isZero()
+            ? new BigNumber(0)
+            : newUnderlying.div(newCostBasis).minus(1).times(100)
           : undefined;
 
       const oldYield = costBasis && oldUnderlying?.minus(costBasis);
@@ -484,12 +489,16 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
       ];
     } else {
       const oldProfit =
-        ytBalance && costBasis && !costBasis.isZero()
-          ? ytBalance.div(costBasis).minus(1).times(100)
+        ytBalance && costBasis
+          ? costBasis.isZero()
+            ? new BigNumber(0)
+            : ytBalance.div(costBasis).minus(1).times(100)
           : undefined;
       const newProfit =
-        newYtBalance && newCostBasis && !newCostBasis.isZero()
-          ? newYtBalance.div(newCostBasis).minus(1).times(100)
+        newYtBalance && newCostBasis
+          ? newCostBasis.isZero()
+            ? new BigNumber(0)
+            : newYtBalance.div(newCostBasis).minus(1).times(100)
           : undefined;
 
       const oldYield = costBasis ? ytBalance?.minus(costBasis) : undefined;
@@ -541,7 +550,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     return [...shared, ...zeroRows, ...claimRows];
   }, [
     wantsClaims,
-    claimToTarget,
+    targetPerClaim,
     targetApy,
     ytBalance,
     amount,
@@ -710,21 +719,23 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         </Box>
       ) : null}
 
-      <div
-        sx={{
-          borderTop: "thin solid",
-          borderBottom: "thin solid",
-          borderColor: "border",
-          pt: 3,
-          pb: 4,
-          mt: 4,
-        }}
-      >
-        <Text as="h3" sx={{ variant: "styles.h3", color: "mutedNeutral" }}>
-          Review Transaction
-        </Text>
-        <PreviewTx sx={{ mt: 3 }} previews={previews} />
-      </div>
+      {userAccount && (
+        <div
+          sx={{
+            borderTop: "thin solid",
+            borderBottom: "thin solid",
+            borderColor: "border",
+            pt: 3,
+            pb: 4,
+            mt: 4,
+          }}
+        >
+          <Text as="h3" sx={{ variant: "styles.h3", color: "mutedNeutral" }}>
+            Review Transaction
+          </Text>
+          <PreviewTx sx={{ mt: 3 }} previews={previews} />
+        </div>
+      )}
       {/* <Flex
             sx={{
             py: 2,

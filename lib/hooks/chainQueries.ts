@@ -88,10 +88,10 @@ export function useTotalSupply(tokenAddress: string) {
   };
 }
 
-export function useAllowance(tokenAddress: string, user?: Account) {
+export function useAllowance(tokenAddress?: string, user?: Account) {
   const response = useSWR<[BigNumber, BigNumber]>(
-    user ? `${tokenAddress}/allowance/${user?.address}` : null,
-    async () => chainApi.getAllowance(user?.address || "", tokenAddress),
+    user && tokenAddress ? `${tokenAddress}/allowance/${user?.address}` : null,
+    async () => chainApi.getAllowance(user?.address ?? "", tokenAddress ?? ""),
     { refreshInterval: (data) => (data?.[0].isZero() ? FIVE_SECONDS_MS : 0) }
   );
 
