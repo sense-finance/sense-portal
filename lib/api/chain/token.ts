@@ -1,5 +1,6 @@
 import BigNumber from "bignumber.js";
 import { ethers } from "ethers";
+import { isAddress } from "ethers/lib/utils";
 
 import { getContract, getContractByAddressAndAbi, findAddress } from "@/lib/contracts";
 import { getNetwork } from "@/lib/network";
@@ -13,7 +14,9 @@ export async function getWalletBalance(
   if (!user) return {};
 
   const network = getNetwork();
-  const addresses = await Promise.all(tokens.map((t) => findAddress(t, network).catch((_) => undefined)));
+  const addresses = await Promise.all(
+    tokens.filter((t) => !!t).map((t) => (isAddress(t) ? t : findAddress(t, network).catch((_) => undefined)))
+  );
   const balances = await Promise.all(
     addresses.map(async (addr) => {
       return addr ? getBalance(addr, user) : [new BigNumber(0), new BigNumber(1)];

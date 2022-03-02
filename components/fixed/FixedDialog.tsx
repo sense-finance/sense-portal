@@ -30,8 +30,7 @@ import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 
 import globalLog from "@/lib/logger";
-import { FullValueTooltip } from "@/components/portfolio/Shared";
-import { bigNumberKFormat } from "@/lib/utils";
+import PreviewTx from "@/components/PreviewTx";
 const log = globalLog.getLogger("FixedDialog.tsx");
 
 interface FixedDialogProps {
@@ -40,58 +39,7 @@ interface FixedDialogProps {
   rate: FixedRate;
 }
 
-const headingStyle = {
-  color: "mutedNeutral",
-  fontSize: 3,
-  fontWeight: "300",
-};
-
 const MIN_ACCEPTED = 0;
-
-interface ZeroStatProps {
-  title: string | ReactNode;
-  unit?: string | ReactNode;
-  oldValue?: BigNumber;
-  newValue?: BigNumber;
-}
-
-function ZeroStat({ title, unit, oldValue, newValue }: ZeroStatProps): JSX.Element {
-  return (
-    <Flex sx={{ mt: 3, justifyContent: "space-between", alignItems: "center" }}>
-      <Flex sx={{ alignItems: "center" }}>
-        <Text variant="caps" sx={{ color: "highlightNeutral" }}>
-          {title}
-        </Text>
-      </Flex>
-      <Flex sx={{ alignItems: "center", justifyContent: "flex-end", fontSize: 1 }}>
-        {oldValue ? (
-          <FullValueTooltip value={oldValue}>
-            <Text sx={{ lineHeight: "1" }}>{bigNumberKFormat(oldValue)}</Text>
-          </FullValueTooltip>
-        ) : (
-          <Skeleton width={40} />
-        )}
-        <Icon name="arrowRight" sx={{ mx: 2 }} />
-        {newValue && oldValue ? (
-          <FullValueTooltip value={newValue}>
-            <Text
-              sx={{
-                display: "inline-block",
-                lineHeight: "1",
-                color: newValue.gt(oldValue) ? "success" : undefined,
-              }}
-            >
-              {bigNumberKFormat(newValue)}
-            </Text>
-          </FullValueTooltip>
-        ) : (
-          <Skeleton width={40} />
-        )}
-        <Text sx={{ pl: 1 }}>{unit}</Text>
-      </Flex>
-    </Flex>
-  );
-}
 
 export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProps): JSX.Element {
   const bpi = useBreakpointIndex();
@@ -252,12 +200,12 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
           />
         </Flex>
         <Flex sx={{ flexDirection: "column", px: 3, pb: 3 }}>
-          <Heading as="h4" variant="microHeading" sx={{ ...headingStyle }}>
+          <Heading as="h3" variant="styles.h3" sx={{ color: "mutedNeutral" }}>
             Selected Term
           </Heading>
           <Flex
             sx={{
-              mt: 3,
+              mt: 2,
               p: 3,
               justifyContent: "space-between",
               alignItems: "center",
@@ -277,16 +225,16 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
           </Flex>
 
           <Heading
-            as="h4"
-            variant="microHeading"
+            as="h3"
+            variant="styles.h3"
             sx={{
-              ...headingStyle,
-              mt: 4,
+              mt: 3,
+              color: "mutedNeutral",
             }}
           >
             Enter Amount
           </Heading>
-          <Box mt={3}>
+          <Box mt={2}>
             <Input
               sx={{ pr: "9rem", pb: 5 }}
               variant="large"
@@ -353,64 +301,67 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
           <div
             sx={{
               mt: 4,
-              py: 4,
+              py: 3,
               borderTop: "0.1rem solid",
               borderBottom: "0.1rem solid",
               borderColor: "border",
             }}
           >
-            <Heading as="h4" variant="default" sx={headingStyle}>
+            <Heading as="h3" variant="styles.h3" sx={{ color: "mutedNeutral" }}>
               Review Transaction
             </Heading>
 
-            <div>
-              <ZeroStat
-                title="Zero Balance"
-                unit={`z${targetName}`}
-                oldValue={zeroBalance}
-                newValue={newZeroBalance}
-              />
-              <ZeroStat
-                unit="%"
-                title={
-                  <WithTooltip
-                    content={`The average profit from holding all your Zeros until maturity. The profit is denominated in % and is in terms of the Zero's underyling. E.g. for cDAI Zeros, the underlying is DAI.`}
-                  >
-                    Avg Profit
-                  </WithTooltip>
-                }
-                oldValue={oldProfit}
-                newValue={newProfit}
-              />
-              <ZeroStat
-                unit={underlyingName}
-                title={
-                  <WithTooltip
-                    content={`The amount of yield to earn if your Zeros are held until maturity. (${rate.series.maturity.format(
-                      "MMM Do, YYYY"
-                    )})`}
-                  >
-                    Yield
-                  </WithTooltip>
-                }
-                oldValue={oldYield}
-                newValue={newYield}
-              />
-              <ZeroStat
-                unit={underlyingName}
-                title={
-                  <WithTooltip
-                    content={`The amount of value returned from redeeming ${targetName} Zeros on or after its maturity. (${rate.series.maturity.format(
-                      "MMM Do, YYYY"
-                    )})`}
-                  >
-                    Position At Maturity
-                  </WithTooltip>
-                }
-                oldValue={zeroBalance}
-                newValue={newZeroBalance}
-              />
-            </div>
+            <PreviewTx
+              sx={{ mt: 3 }}
+              previews={[
+                {
+                  title: "Zero Balance",
+                  unit: `z${targetName}`,
+                  oldValue: zeroBalance,
+                  newValue: newZeroBalance,
+                },
+                {
+                  title: (
+                    <WithTooltip
+                      content={`The average profit from holding all your Zeros until maturity. The profit is denominated in % and is in terms of the Zero's underyling. E.g. for cDAI Zeros, the underlying is DAI.`}
+                    >
+                      Avg Profit
+                    </WithTooltip>
+                  ),
+                  unit: "%",
+                  oldValue: oldProfit,
+                  newValue: newProfit,
+                },
+                {
+                  title: (
+                    <WithTooltip
+                      content={`The amount of yield to earn if your Zeros are held until maturity. (${rate.series.maturity.format(
+                        "MMM Do, YYYY"
+                      )})`}
+                    >
+                      Yield
+                    </WithTooltip>
+                  ),
+                  unit: underlyingName,
+                  oldValue: oldYield,
+                  newValue: newYield,
+                },
+                {
+                  title: (
+                    <WithTooltip
+                      content={`The amount of value returned from redeeming ${targetName} Zeros on or after its maturity. (${rate.series.maturity.format(
+                        "MMM Do, YYYY"
+                      )})`}
+                    >
+                      Position At Maturity
+                    </WithTooltip>
+                  ),
+                  unit: underlyingName,
+                  oldValue: zeroBalance,
+                  newValue: newZeroBalance,
+                },
+              ]}
+            />
           </div>
 
           <Button
