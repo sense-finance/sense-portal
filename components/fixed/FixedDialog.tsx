@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useReducer, ReactNode, useState } from "react";
+import { useReducer, useState } from "react";
 import { useSWRConfig } from "swr";
 import { Box, Flex, Text, Heading, Close } from "theme-ui";
 import BigNumber from "bignumber.js";
@@ -9,7 +9,6 @@ import Skeleton from "react-loading-skeleton";
 import { FixedRate } from "@/types/models";
 import Button from "@/components/Button";
 import Input from "@/components/Input";
-import Icon from "@/components/Icon";
 import TokenSelector from "@/components/TokenSelector";
 import WithTooltip from "@/components/WithTooltip";
 import * as Dialog from "@/components/Dialog";

@@ -15,7 +15,8 @@ import Input from "@/components/Input";
 import Tooltip from "@/components/Tooltip";
 import Icon from "@/components/Icon";
 import Button from "@/components/Button";
-import { UserStat, PoolStat } from "@/components/pool/Shared";
+import PreviewTx from "@/components/PreviewTx";
+import { PoolStat } from "@/components/pool/Shared";
 import WithTooltip from "@/components/WithTooltip";
 import {
   useAllowance,
@@ -383,34 +384,35 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
 
           {isWalletConnected ? (
             <Flex sx={{ pt: 4, gap: 2, flexWrap: "wrap" }}>
-              <UserStat
-                title="LP Share Balance"
-                oldValue={lpShareBalance?.toFixed(6) ?? <Skeleton />}
-                newValue={newLPShareBalance?.toFixed(6) ?? <Skeleton />}
+              <PreviewTx
+                sx={{ mt: 3, gridTemplateColumns: "1fr 20rem auto auto" }}
+                previews={[
+                  {
+                    title: "LP Share Balance",
+                    oldValue: lpShareBalance,
+                    newValue: newLPShareBalance,
+                  },
+                  {
+                    title: "Relative Share",
+                    unit: "%",
+                    oldValue: oldRelativeShare,
+                    newValue: newRelativeShare,
+                  },
+                  sellClaims
+                    ? {
+                        title: "Token Balance",
+                        unit: selectedToken.name,
+                        oldValue: selectedToken.balance,
+                        newValue: newSelectedTokenAmount,
+                      }
+                    : {
+                        title: "YT Balance",
+                        unit: `sY-${series.targetName}`,
+                        oldValue: claimBalance,
+                        newValue: newClaimBalance,
+                      },
+                ]}
               />
-              <UserStat
-                title="Relative Share"
-                oldValue={`${oldRelativeShare.toFixed(6)}%`}
-                newValue={`${newRelativeShare.toFixed(6)}%`}
-              />
-
-              {sellClaims ? (
-                <>
-                  <UserStat
-                    title="Token Balance"
-                    oldValue={selectedToken.balance?.toFixed(6) ?? <Skeleton />}
-                    newValue={newSelectedTokenAmount?.toFixed(6) ?? <Skeleton />}
-                  />
-                </>
-              ) : (
-                <>
-                  <UserStat
-                    title="Claim Balance"
-                    oldValue={claimBalance?.toFixed(6) ?? <Skeleton />}
-                    newValue={newClaimBalance?.toFixed(6) ?? <Skeleton />}
-                  />
-                </>
-              )}
             </Flex>
           ) : (
             <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100%" }}>
