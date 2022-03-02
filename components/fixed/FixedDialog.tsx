@@ -294,7 +294,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
               pr: "16rem",
               backgroundColor: "transparent",
             }}
-            labelRight="Principal Tokens to purchase"
+            labelRight="PTs to purchase"
           />
 
           <div
@@ -314,7 +314,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
               sx={{ mt: 3 }}
               previews={[
                 {
-                  title: "PT Balance",
+                  title: "Principal Token Balance",
                   unit: `z${targetName}`,
                   oldValue: zeroBalance,
                   newValue: newZeroBalance,

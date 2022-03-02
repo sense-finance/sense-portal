@@ -478,7 +478,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         {
           title: (
             <WithTooltip
-              content={`The estimated profit from holding all your Claims until maturity, assuming the Claim's target APY stays the same. The profit is denominated in % and is in terms of the Claims's underyling. E.g. for cDAI Claims, the underlying is DAI.`}
+              content={`The estimated profit from holding all your Yield Tokens until maturity, assuming the Yield Token's target APY stays the same. The profit is denominated in % and is in terms of the Yield Tokens's underyling. E.g. for cDAI YTs, the underlying is DAI.`}
             >
               Estimated Profit
             </WithTooltip>
@@ -490,7 +490,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         {
           title: (
             <WithTooltip
-              content={`The amount of yield from holding all your Claims until maturity, assuming the Claim's target APY stays the same. (${selectedSeries?.maturity.format(
+              content={`The amount of yield from holding all your Yield Tokens until maturity, assuming the Yield Token's target APY stays the same. (${selectedSeries?.maturity.format(
                 "MMM Do, YYYY"
               )})`}
             >
