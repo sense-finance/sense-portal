@@ -60,10 +60,13 @@ export function useBalanceByName(tokenName?: string, user?: Account) {
   };
 }
 
-export function useBalance(tokenAddress: string, user?: Account) {
+export function useBalance(tokenAddress?: string, user?: Account) {
   const response = useSWR<BalanceTuple>(
     user && tokenAddress ? `${user}/balance/${tokenAddress}` : null,
-    async () => chainApi.getBalance(tokenAddress, user?.address)
+    async () => {
+      if (!tokenAddress) return [new BigNumber(0), new BigNumber(1)];
+      return chainApi.getBalance(tokenAddress, user?.address);
+    }
   );
 
   if (response.error) log.error(response.error);
@@ -88,10 +91,10 @@ export function useTotalSupply(tokenAddress: string) {
   };
 }
 
-export function useAllowance(tokenAddress: string, user?: Account) {
+export function useAllowance(tokenAddress?: string, user?: Account) {
   const response = useSWR<[BigNumber, BigNumber]>(
-    user ? `${tokenAddress}/allowance/${user?.address}` : null,
-    async () => chainApi.getAllowance(user?.address || "", tokenAddress),
+    user && tokenAddress ? `${tokenAddress}/allowance/${user?.address}` : null,
+    async () => chainApi.getAllowance(user?.address ?? "", tokenAddress ?? ""),
     { refreshInterval: (data) => (data?.[0].isZero() ? FIVE_SECONDS_MS : 0) }
   );
 
