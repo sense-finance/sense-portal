@@ -16,7 +16,7 @@ import Tooltip from "@/components/Tooltip";
 import Icon from "@/components/Icon";
 import Button from "@/components/Button";
 import PreviewTx from "@/components/PreviewTx";
-import { UserStat, PoolStat } from "@/components/pool/Shared";
+import { PoolStat } from "@/components/pool/Shared";
 import WithTooltip from "@/components/WithTooltip";
 import {
   useAllowance,
@@ -394,17 +394,20 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
                   },
                   {
                     title: "Relative Share",
+                    unit: "%",
                     oldValue: oldRelativeShare,
                     newValue: newRelativeShare,
                   },
                   sellClaims
                     ? {
                         title: "Token Balance",
+                        unit: selectedToken.name,
                         oldValue: selectedToken.balance,
                         newValue: newSelectedTokenAmount,
                       }
                     : {
                         title: "Claim Balance",
+                        unit: `sY-${series.targetName}`,
                         oldValue: claimBalance,
                         newValue: newClaimBalance,
                       },

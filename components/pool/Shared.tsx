@@ -30,31 +30,6 @@ export function PoolStat({ title, value }: PoolStatProps): JSX.Element {
   );
 }
 
-interface UserStatProps {
-  title: ReactNode;
-  oldValue: ReactNode | string;
-  newValue: ReactNode | string;
-  sx?: ThemeUIStyleObject;
-}
-
-export function UserStat({ title, oldValue, newValue, ...props }: UserStatProps): JSX.Element {
-  return (
-    <Flex sx={{ width: "100%", alignItems: "center", justifyContent: "space-between" }} {...props}>
-      <Flex sx={{ flexDirection: "column" }}>
-        <Text sx={{ fontSize: 1, color: "highlightNeutral" }}>{`Old ${title}`}</Text>
-        <Text sx={{ fontSize: 4 }}>{oldValue}</Text>
-      </Flex>
-
-      <Icon name="arrowRight" size={4} sx={{ mx: 2, color: "highlightNeutral" }} />
-
-      <Flex sx={{ flexDirection: "column", textAlign: "right" }}>
-        <Text sx={{ fontSize: 1, color: "highlightNeutral" }}>{`New ${title}`}</Text>
-        <Text sx={{ fontSize: 4 }}>{newValue}</Text>
-      </Flex>
-    </Flex>
-  );
-}
-
 export function SpaceName({ target }: { target: string }): JSX.Element {
   return (
     <Flex
