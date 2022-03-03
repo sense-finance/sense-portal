@@ -38,6 +38,7 @@ import { clamp } from "@/lib/bignumber";
 import globalLog from "@/lib/logger";
 import PreviewTx, { Preview } from "@/components/PreviewTx";
 import WithTooltip from "@/components/WithTooltip";
+import IssuanceCap from "@/components/IssuanceCap";
 
 const log = globalLog.getLogger("TradeForm.tsx");
 
@@ -728,13 +729,15 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           </>
         }
       />
-      {wantsClaims ? (
+      {wantsClaims && (
         <Box sx={{ my: 1, textAlign: "right" }}>
           <Text sx={{ fontSize: 1, color: "neutral" }}>
             and ~{targetRefunded ? targetRefunded.toFormat(4) : <Skeleton width={60} />} {target}
           </Text>
         </Box>
-      ) : null}
+      )}
+
+      {wantsClaims && <IssuanceCap series={selectedSeries} />}
 
       {userAccount && (
         <div

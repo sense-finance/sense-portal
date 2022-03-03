@@ -6,6 +6,7 @@ import { getContract, getContractByAddressAndAbi, findAddress } from "@/lib/cont
 import { getNetwork } from "@/lib/network";
 import { FALLBACK_DECIMALS } from "@/lib/constants";
 import { ethersToBn } from "@/lib/bignumber";
+import { SeriesInitialized } from "@/types/models";
 
 export async function getWalletBalance(
   tokens: string[],
@@ -15,7 +16,7 @@ export async function getWalletBalance(
 
   const network = getNetwork();
   const addresses = await Promise.all(
-    tokens.filter((t) => !!t).map((t) => (isAddress(t) ? t : findAddress(t, network).catch((_) => undefined)))
+    tokens.filter((t) => !!t).map((t) => (isAddress(t) ? t : findAddress(t, network).catch(() => undefined)))
   );
   const balances = await Promise.all(
     addresses.map(async (addr) => {
@@ -72,4 +73,14 @@ export async function approveAllowance(tokenAddress: string): Promise<any> {
   const token = await getContractByAddressAndAbi(tokenAddress, "Token", true);
 
   return token.approve(periphery.address, ethers.constants.MaxUint256);
+}
+
+export async function getAdapterCap(series: SeriesInitialized): Promise<BigNumber> {
+  const [divider, target] = await Promise.all([
+    getContract("Divider"),
+    getContractByAddressAndAbi(series.target, "Token"),
+  ]);
+  const [meta, decimals] = await Promise.all([divider.adapterMeta(series.adapter), target.decimals()]);
+
+  return ethersToBn(meta.guard, decimals ?? FALLBACK_DECIMALS);
 }

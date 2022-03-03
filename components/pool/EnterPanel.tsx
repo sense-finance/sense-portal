@@ -18,6 +18,7 @@ import Button from "@/components/Button";
 import PreviewTx from "@/components/PreviewTx";
 import { PoolStat } from "@/components/pool/Shared";
 import WithTooltip from "@/components/WithTooltip";
+import IssuanceCap from "@/components/IssuanceCap";
 import {
   useAllowance,
   useBalance,
@@ -382,8 +383,10 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
             />
           </div>
 
+          <IssuanceCap series={series} />
+
           {isWalletConnected ? (
-            <Flex sx={{ pt: 4, gap: 2, flexWrap: "wrap" }}>
+            <Flex sx={{ pt: 2, gap: 2, flexWrap: "wrap" }}>
               <PreviewTx
                 sx={{ mt: 3, gridTemplateColumns: "1fr 20rem auto auto" }}
                 previews={[
