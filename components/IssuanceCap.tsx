@@ -13,8 +13,9 @@ import { bigNumberKFormat } from "../lib/utils";
 
 const log = globalLog.getLogger("IssuanceCap.tsx");
 
-// This value is used to decide whether to show the guarded launch message or not.
-// It was arbitrarily chosen since a cap of ten trillion is unlikely to be used.
+// Right now, the issuance cap is an arbitrarily large number, so we don't need
+// show it. This number is arbitrarily large as well, so we only show the cap if it
+// makes sense.
 const TEN_TRILLION = 10_000_000_000_000;
 
 export function useIssuanceCap(series?: SeriesInitialized) {
