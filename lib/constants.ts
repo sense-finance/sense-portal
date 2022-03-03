@@ -11,6 +11,7 @@ export enum SupportedNetworks {
   ETH_OBSIDIAN = "eth-obsidian",
   ETH_OPAL = "eth-opal",
   ETH_HELENITE = "eth-helenite",
+  ETH_EMERALD = "eth-emerald",
 }
 
 export const DEFAULT_NETWORK = SupportedNetworks.ETH_GOERLI;

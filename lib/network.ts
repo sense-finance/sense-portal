@@ -42,6 +42,8 @@ export function networkToRpc(
       return `https://testchains.sense.finance/3fRE6v43ly`;
     case SupportedNetworks.ETH_HELENITE:
       return `https://testchains.sense.finance/gHgGtsD2ye`;
+    case SupportedNetworks.ETH_EMERALD:
+      return `https://testchains.sense.finance/w15ip2Bu5R`;
     case SupportedNetworks.ETH_LOCALHOST:
       // TODO: try to parse it out of the url?
       return "http://localhost:8545/";
@@ -67,6 +69,8 @@ export function formatNetworkName(network: SupportedNetworks): string {
       return `Opal`;
     case SupportedNetworks.ETH_HELENITE:
       return `Helenite`;
+    case SupportedNetworks.ETH_EMERALD:
+      return `Emerald`;
     case SupportedNetworks.ETH_LOCALHOST:
       return "Localhost";
     default:
@@ -93,6 +97,8 @@ export function chainIdToNetworkName(chainId: number): SupportedNetworks {
       return SupportedNetworks.ETH_OPAL;
     case 500032:
       return SupportedNetworks.ETH_HELENITE;
+    case 500050:
+      return SupportedNetworks.ETH_EMERALD;
     default:
       throw new Error(`Unsupported chain id ${chainId}`);
   }
@@ -122,6 +128,8 @@ function determineNetwork(): SupportedNetworks {
       return SupportedNetworks.ETH_OPAL;
     } else if (window.location.pathname.includes("eth-helenite")) {
       return SupportedNetworks.ETH_HELENITE;
+    } else if (window.location.pathname.includes("eth-emerald")) {
+      return SupportedNetworks.ETH_EMERALD;
     }
     // 2) check the browser provider if there is one
     if (typeof (window as any).ethereum !== "undefined") {
@@ -151,6 +159,7 @@ type ProviderSingletons = {
   [SupportedNetworks.ETH_OBSIDIAN]: null | zeroExSeqProviders.MulticallProvider;
   [SupportedNetworks.ETH_OPAL]: null | zeroExSeqProviders.MulticallProvider;
   [SupportedNetworks.ETH_HELENITE]: null | zeroExSeqProviders.MulticallProvider;
+  [SupportedNetworks.ETH_EMERALD]: null | zeroExSeqProviders.MulticallProvider;
   [SupportedNetworks.ETH_LOCALHOST]: null | zeroExSeqProviders.MulticallProvider;
 };
 
@@ -161,6 +170,7 @@ const providerSingletons: ProviderSingletons = {
   [SupportedNetworks.ETH_OBSIDIAN]: null,
   [SupportedNetworks.ETH_OPAL]: null,
   [SupportedNetworks.ETH_HELENITE]: null,
+  [SupportedNetworks.ETH_EMERALD]: null,
   [SupportedNetworks.ETH_LOCALHOST]: null,
 };
 
@@ -169,6 +179,7 @@ const privateTestchains = [
   SupportedNetworks.ETH_OBSIDIAN,
   SupportedNetworks.ETH_OPAL,
   SupportedNetworks.ETH_HELENITE,
+  SupportedNetworks.ETH_EMERALD,
 ];
 
 // Get a read-only ethereum provider
