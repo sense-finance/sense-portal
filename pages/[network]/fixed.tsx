@@ -39,7 +39,7 @@ const PAGE_SIZE = 10;
 
 const columns = [
   {
-    Header: "Zeros",
+    Header: "Principal Tokens",
     id: "target",
     accessor: "targetName",
     Cell: ({ value }) => (
@@ -314,18 +314,18 @@ export default function Fixed(): JSX.Element {
                 fontWeight: "body",
               }}
             >
-              Buy and hold Zeros until maturity to earn a fixed APY on an underlying asset
+              Buy and hold Principal Tokens until maturity to earn a fixed APY on an underlying asset
             </Text>
           </Box>
           <Flex sx={{ mt: 8, justifyContent: "space-between", alignItems: "center" }}>
             <Step number="1">Filter the table by maturity and underlying token.</Step>
             <Divider />
             <Step number="2">
-              Click &quot;Fix Rate&quot; to buy Zeros and earn a fixed APY in the underlying token.
+              Click &quot;Fix Rate&quot; to buy Principal Tokens and earn a fixed APY in the underlying token.
             </Step>
             <Divider />
             <Step number="3">
-              Wait for maturity or sell your Zeros early. See your Zeros in your{" "}
+              Wait for maturity or sell your Principal Tokens early. See your Principal Tokens in your{" "}
               <Link href={`/${getNetwork()}/`}>
                 <a
                   sx={{
@@ -357,7 +357,7 @@ export default function Fixed(): JSX.Element {
                   Portfolio
                 </a>
               </Link>{" "}
-              to redeem your Zeros for your principal and yield.
+              to redeem your Principal Tokens for your principal and yield.
             </Step>
           </Flex>
           <Flex

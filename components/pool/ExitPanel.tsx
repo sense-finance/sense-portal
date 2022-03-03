@@ -35,9 +35,9 @@ function exitCopy(series: SeriesInitialized): JSX.Element {
       <strong>This Zap will:</strong>
       <br />
       <ol sx={{ pl: 3, my: 0, "& li": { my: 2 } }}>
-        <li>Remove Zeros & Target from this Space.</li>
-        <li value="2">(a) Sell Zeros for Target (if before maturity).</li>
-        <li value="2">(b) Redeem Zeros for Target (if after maturity).</li>
+        <li>Remove Principal Tokens & Target from this Space.</li>
+        <li value="2">(a) Sell Principal Tokens for Target (if before maturity).</li>
+        <li value="2">(b) Redeem Principal Tokens for Target (if after maturity).</li>
         <li>
           (Optional) Convert {series.targetName} to {series.underlyingName}
         </li>
@@ -99,9 +99,9 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
           minAccepted: 0,
         })
       );
-      // TODO: handle `removeLiquidity` when it return a `zBal` (Zero balance) as well,
-      // which occurs when the Series is past maturity and the Periphery is unable to redeem the Zeros it removes from the pool.
-      // This is an edge case and will only happen when zero redemption is "restricted".
+      // TODO: handle `removeLiquidity` when it return a `zBal` (PT balance) as well,
+      // which occurs when the Series is past maturity and the Periphery is unable to redeem the Principal Tokens it removes from the pool.
+      // This is an edge case and will only happen when principal redemption is "restricted".
       const { uBal, tBal } = await removeLiquidity(
         series.adapter,
         series.maturity.unix(),
@@ -142,8 +142,8 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
 
     track(
       () => poolContract.approve(peripheryContract.address, ethers.constants.MaxUint256),
-      `Authorize Sense to spend LP Shares of pool z${series.targetName} - ${series.targetName}.`,
-      `Unable to authorize Sense to spend LP Shares of z${series.targetName} - ${series.targetName}.`,
+      `Authorize Sense to spend LP Shares of pool sP-${series.targetName} - ${series.targetName}.`,
+      `Unable to authorize Sense to spend LP Shares of sP-${series.targetName} - ${series.targetName}.`,
       {
         mined: () => mutateAllowance(),
         error: (error) => log.error(`Error on the approve tx: ${JSON.stringify(error)}`),
@@ -179,8 +179,8 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
           [0, 0],
           0
         ),
-      `Remove liquidity from the pool z${series.targetName} - ${series.targetName}.`,
-      `Sense was unable to remove liquidity from the pool z${series.targetName} - ${series.targetName}.`,
+      `Remove liquidity from the pool sP-${series.targetName} - ${series.targetName}.`,
+      `Sense was unable to remove liquidity from the pool sP-${series.targetName} - ${series.targetName}.`,
       {
         mined: () => {
           mutate("positions");
@@ -242,7 +242,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
           fontWeight: "body",
         }}
       >
-        Remove liquidity from the z{series.targetName} -{" "}
+        Remove liquidity from the sP-{series.targetName} -{" "}
         <NextLink href={`/${getNetwork()}/rates/${series.targetName}`} passHref>
           <Link
             sx={{ variant: "links.nostyle", color: "primary", display: "inline-block", cursor: "pointer" }}
@@ -396,7 +396,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
         <PoolStat title="TVL" value={pool.tvl ? `$${bigNumberKFormat(pool.tvl)}` : <Skeleton />} />
         <PoolStat
           title={
-            <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Zeros mature, after which Space LPs can exit their liquidity position with principal protection.">
+            <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Principal Tokens mature, after which Space LPs can exit their liquidity position with principal protection.">
               Maturity
             </WithTooltip>
           }
@@ -410,15 +410,13 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
                   Approximate swap fee of Space.
                   <br />
                   <br />
-                  This fee is deduced from the amount of future yield implied by a Zero, <strong>
-                    NOT
-                  </strong>{" "}
-                  the volume of a trade.
+                  This fee is deduced from the amount of future yield implied by a Principal Token,{" "}
+                  <strong>NOT</strong> the volume of a trade.
                   <br />
                   <br />
-                  For example, let&apos;s assume a fee of ~5%. Before a trade, the Zero price implies a 10%
-                  fixed APY, then when a trade occurs, the effective price of the Zero will imply 9.47% APY,
-                  or approximately 95% of 10% (0.95 * 10 = 9.5).
+                  For example, let&apos;s assume a fee of ~5%. Before a trade, the Principal Token price
+                  implies a 10% fixed APY, then when a trade occurs, the effective price of the Principal
+                  Token will imply 9.47% APY, or approximately 95% of 10% (0.95 * 10 = 9.5).
                   <br />
                   <br />
                   (example used from pg 11 in yieldspace white paper)
