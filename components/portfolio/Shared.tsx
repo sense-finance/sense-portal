@@ -134,7 +134,7 @@ export function ZeroPositionAction({ zero, hideBuy, ...props }: ZeroPositionActi
         {!isRedeemable ? (
           <Tooltip
             side="right"
-            content={`Once the series is settled, you'll be able to use your ${zero.series.targetName} Zeros to redeem ${zero.series.targetName}. Please check again in a few hours.`}
+            content={`Once the series is settled, you'll be able to use your ${zero.series.targetName} Principal Tokens to redeem ${zero.series.targetName}. Please check again in a few hours.`}
           >
             <MenuItem
               disabled

@@ -46,7 +46,7 @@ export function SpaceName({ target }: { target: string }): JSX.Element {
         sx={{ mr: 3, mt: -1 }}
       />
       <Text sx={{ fontWeight: "normal", fontSize: 2, position: "relative", whiteSpace: "nowrap" }}>
-        z{target} -{" "}
+        sP-{target} -{" "}
         <Link href={`/${getNetwork()}/rates/${target}`} passHref>
           <ThemeUILink
             variant="links.nostyle"

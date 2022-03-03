@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
 import { useEffect, useReducer, useState, ReactElement, useMemo } from "react";
 import useSWR, { useSWRConfig } from "swr";
-import { Box, Flex, Spinner, ThemeUIStyleObject, Text, Heading } from "theme-ui";
+import { Box, Flex, Spinner, ThemeUIStyleObject, Text } from "theme-ui";
 import * as RadioGroup from "@radix-ui/react-radio-group";
 import Skeleton from "react-loading-skeleton";
 import { ethers } from "ethers";
@@ -74,15 +74,15 @@ const getFormCopy = (
       return (
         <InfoBox sx={{ mt: 3 }}>
           <Text sx={{ fontWeight: "bold" }}>
-            Purchase {target} Claims to go long the future implied interest rate.
+            Purchase {target} Yield Tokens to go long the future implied interest rate.
           </Text>
           <br />
           You will profit if {target} delivers at least an avg of {impliedRate} until {date}.
           <Text sx={{ fontWeight: "bold", mt: 3, display: "block" }}>This Zap will:</Text>
           <ol sx={{ pl: 3, my: 0, "& li": { my: 2 } }}>
-            <li>Deposit {target} into Sense and issue Zeros & Claims</li>
-            <li>Sell Zeros for {target} on Sense Space</li>
-            <li>Return Claims and any leftover {target}.</li>
+            <li>Deposit {target} into Sense and issue Principal & Yield Tokens</li>
+            <li>Sell Principal Tokens for {target} on Sense Space</li>
+            <li>Return Yield Tokens and any leftover {target}.</li>
           </ol>
         </InfoBox>
       );
@@ -90,15 +90,17 @@ const getFormCopy = (
       return (
         <>
           <InfoBox sx={{ mt: 3 }}>
-            <Text sx={{ fontWeight: "bold" }}>Buy {target} Zeros to earn a fixed rate.</Text>
+            <Text sx={{ fontWeight: "bold" }}>Buy {target} Principal Tokens to earn a fixed rate.</Text>
             <br />
-            Hold Zeros until {date} to earn a fixed rate of {impliedRate} in DAI.
+            Hold Principal Tokens until {date} to earn a fixed rate of {impliedRate} in DAI.
           </InfoBox>
           <InfoBox sx={{ mt: 3 }}>
-            <Text sx={{ fontWeight: "bold" }}>Buy {target} Zeros to short the future implied rate.</Text>
+            <Text sx={{ fontWeight: "bold" }}>
+              Buy {target} Principal Tokens to short the future implied rate.
+            </Text>
             <br />
-            Sell Zeros before {date} to profit if the future implied interest rate drops below {impliedRate}{" "}
-            before {date}.
+            Sell Principal Tokens before {date} to profit if the future implied interest rate drops below{" "}
+            {impliedRate} before {date}.
           </InfoBox>
         </>
       );
@@ -217,7 +219,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     direction: SwapDirection.FromTarget,
   });
 
-  const { data: claimPrice, error } = useClaimPrice({
+  const { data: claimPrice } = useClaimPrice({
     series: selectedSeries,
     direction: SwapDirection.FromTarget,
   });
@@ -281,9 +283,9 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const { mutate } = useSWRConfig();
   const handleBuyingZeros = async () => {
     if (!selectedSeries) {
-      return log.error("Cannot buy zeros: no selected series");
+      return log.error("Cannot buy Principal Tokens: no selected series");
     } else if (!yieldTokenAmount) {
-      return log.error("Cannot buy zeros: no amount");
+      return log.error("Cannot buy Principal Tokens: no amount");
     }
     toggleIsPurchasePending();
 
@@ -304,8 +306,8 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
 
     track(
       () => swapZeros(selectedSeries.adapter, selectedSeries.maturity.unix(), _amount, minAccepted),
-      `Swap ${amount} ${selectedToken.name} for zeros.`,
-      `Sense was unable to swap ${amount} ${selectedToken.name} for zeros.`,
+      `Swap ${amount} ${selectedToken.name} for Principal Tokens.`,
+      `Sense was unable to swap ${amount} ${selectedToken.name} for Principal Tokens.`,
       {
         mined: () => {
           mutatePositions();
@@ -313,7 +315,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           mutateZeroBalance();
           mutate(`${userAccount?.address}/history/swaps`);
         },
-        error: (error) => log.error(`Error on buy zero tx: ${JSON.stringify(error)}`),
+        error: (error) => log.error(`Error on buy Principal Token tx: ${JSON.stringify(error)}`),
         finally: toggleIsPurchasePending,
       }
     );
@@ -321,9 +323,9 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
 
   const handleBuyingClaims = async () => {
     if (!selectedSeries) {
-      return log.error("Cannot buy zeros: no selected series");
+      return log.error("Cannot buy Yield Tokens: no selected series");
     } else if (!targetRefunded) {
-      return log.error("Cannot buy zeros: no target refund amount");
+      return log.error("Cannot buy Principal Tokens: no target refund amount");
     }
     toggleIsPurchasePending();
 
@@ -344,8 +346,8 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
 
     track(
       () => swapClaims(selectedSeries.adapter, selectedSeries.maturity.unix(), _amount, minAccepted),
-      `Swap ${amount} ${selectedToken.name} for claims.`,
-      `Sense was unable to swap ${amount} ${selectedToken.name} for claims.`,
+      `Swap ${amount} ${selectedToken.name} for Yield Tokens.`,
+      `Sense was unable to swap ${amount} ${selectedToken.name} for Yield Tokens.`,
       {
         mined: () => {
           mutatePositions();
@@ -353,7 +355,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           mutateClaimBalance();
           mutate(`${userAccount?.address}/history/swaps`);
         },
-        error: (error) => log.error(`Error on buy claim tx: ${JSON.stringify(error)}`),
+        error: (error) => log.error(`Error on buy Yield Token tx: ${JSON.stringify(error)}`),
         finally: toggleIsPurchasePending,
       }
     );
@@ -401,7 +403,9 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const buyButtonDisabled = !canBuy;
   const buyButtonHandler = wantsClaims ? handleBuyingClaims : handleBuyingZeros;
 
-  const defaultBuyButtonText = `Buy ${wantsClaims ? "Claims" : "Zeros"} with ${selectedToken.name}`;
+  const defaultBuyButtonText = `Buy ${wantsClaims ? "Yield Tokens" : "Principal Tokens"} with ${
+    selectedToken.name
+  }`;
   const balanceAwareBuyButtonText = !enoughBalance
     ? `Not enough ${selectedToken.name} balance`
     : defaultBuyButtonText;
@@ -411,7 +415,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     : balanceAwareBuyButtonText;
 
   const buyButtonText = !isWalletConnected
-    ? `Connect your wallet to buy ${wantsClaims ? "Claims" : "Zeros"}`
+    ? `Connect your wallet to buy ${wantsClaims ? "Yield Tokens" : "Principal Tokens"}`
     : zeroAmountButtonText;
 
   const relevantPosition = positions?.find(
@@ -430,8 +434,8 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
 
     const shared = [
       {
-        title: `${wantsClaims ? "Claim" : "Zero"} Balance`,
-        unit: `${wantsClaims ? "c" : "z"}${selectedSeries.targetName}`,
+        title: `${wantsClaims ? "Yield Token" : "Principal Token"} Balance`,
+        unit: `${wantsClaims ? "sY" : "sP"}-${selectedSeries.targetName}`,
         oldValue: ytBalance,
         newValue: newYtBalance,
       },
@@ -469,7 +473,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         {
           title: (
             <WithTooltip
-              content={`The estimated profit from holding all your Claims until maturity, assuming the Claim's target APY stays the same. The profit is denominated in % and is in terms of the Claims's underyling. E.g. for cDAI Claims, the underlying is DAI.`}
+              content={`The estimated profit from holding all your Yield Tokens until maturity, assuming the Yield Token's target APY stays the same. The profit is denominated in % and is in terms of the Yield Tokens's underyling. E.g. for cDAI YTs, the underlying is DAI.`}
             >
               Estimated Profit
             </WithTooltip>
@@ -481,7 +485,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         {
           title: (
             <WithTooltip
-              content={`The amount of yield from holding all your Claims until maturity, assuming the Claim's target APY stays the same. (${selectedSeries?.maturity.format(
+              content={`The amount of yield from holding all your Yield Tokens until maturity, assuming the Yield Token's target APY stays the same. (${selectedSeries?.maturity.format(
                 "MMM Do, YYYY"
               )})`}
             >
@@ -513,7 +517,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         {
           title: (
             <WithTooltip
-              content={`The average profit from holding all your Zeros until maturity. The profit is denominated in % and is in terms of the Zero's underyling. E.g. for cDAI Zeros, the underlying is DAI.`}
+              content={`The average profit from holding all your Principal Tokens until maturity. The profit is denominated in % and is in terms of the Principal Token's underyling. E.g. for cDAI PTs, the underlying is DAI.`}
             >
               Avg Profit
             </WithTooltip>
@@ -525,7 +529,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         {
           title: (
             <WithTooltip
-              content={`The amount of yield to earn if your Zeros are held until maturity. (${selectedSeries?.maturity.format(
+              content={`The amount of yield to earn if your Principal Tokens are held until maturity. (${selectedSeries?.maturity.format(
                 "MMM Do, YYYY"
               )})`}
             >
@@ -541,7 +545,9 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
             <WithTooltip
               content={`The amount of value returned from redeeming ${
                 selectedSeries?.targetName
-              } Zeros on or after its maturity. (${selectedSeries?.maturity.format("MMM Do, YYYY")})`}
+              } Principal Tokens on or after its maturity. (${selectedSeries?.maturity.format(
+                "MMM Do, YYYY"
+              )})`}
             >
               Position At Maturity
             </WithTooltip>
@@ -695,7 +701,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           }}
         >
           {price ? (
-            `1 ${selectedToken.name} = ${price.toFormat(6)} ${target} ${wantsClaims ? "claims" : "zeros"}`
+            `1 ${selectedToken.name} = ${price.toFormat(6)} ${target} ${wantsClaims ? "YTs" : "PTs"}`
           ) : (
             <Skeleton width={60} />
           )}
@@ -712,8 +718,8 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         }}
         labelRight={
           <>
-            {wantsClaims ? "c" : "z"}
-            {target}:{formattedMaturity ? formattedMaturity : <Skeleton width={60} />}
+            {wantsClaims ? "sY" : "sP"}-{target}:
+            {formattedMaturity ? formattedMaturity : <Skeleton width={60} />}
           </>
         }
       />

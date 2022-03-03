@@ -58,8 +58,8 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
 
     track(
       () => approveAllowance(address),
-      `Authorize Sense to spend your claims from this series.`,
-      `Unable to authorize Sense to spend your claims from this series.`,
+      `Authorize Sense to spend your Yield Tokens from this series.`,
+      `Unable to authorize Sense to spend your Yield Tokens from this series.`,
       {
         mined: () => mutateAllowance(),
         error: (error) => log.error(`Error on approve tx: ${JSON.stringify(error)}`),
@@ -77,15 +77,15 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
     track(
       () =>
         periphery.swapClaimsForTarget(adapter.address, maturity.unix(), bnToEthers(claimAmount, decimals)),
-      `Swap claims for ${claimAmount} ${target}.`,
-      `Sense was unable to swap claims for ${claimAmount} ${target}.`,
+      `Swap Yield Tokens for ${claimAmount} ${target}.`,
+      `Sense was unable to swap Yield Tokens for ${claimAmount} ${target}.`,
       {
         mined: () => {
           mutateClaimBalance();
           mutate("positions");
           mutate(`${userAccount?.address}/positions/${target}`);
         },
-        error: (error) => log.error(`Error when selling claims: ${JSON.stringify(error)}`),
+        error: (error) => log.error(`Error when selling Yield Tokens: ${JSON.stringify(error)}`),
         finally: toggleIsSwapPending,
       }
     );
@@ -101,19 +101,19 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
 
   const approveButtonText = isApprovalPending
     ? "Pending..."
-    : `Approve spending your ${target} Claims from this series`;
+    : `Approve spending your ${target} YTs from this series`;
 
   const buttonDisabled = !canSell;
 
-  const defaultButtonText = `Sell Claims for ${target}`;
+  const defaultButtonText = `Sell YTs for ${target}`;
   const balanceAwareButtonText = !enoughBalance ? `Not enough ${target} balance` : defaultButtonText;
 
   const mountButtonText = claimAmount.isZero() ? `Select a ${target} amount` : balanceAwareButtonText;
 
-  const buttonText = !isWalletConnected ? `Connect your wallet to sell Claims` : mountButtonText;
-  const title = `Sell ${target} Claims for ${target}`;
+  const buttonText = !isWalletConnected ? `Connect your wallet to sell YTs` : mountButtonText;
+  const title = `Sell ${target} Yield Tokens for ${target}`;
 
-  const description = `Sell ${target} Claims for ${target} using liquidity from Sense Space.`;
+  const description = `Sell ${target} Yield Tokens for ${target} using liquidity from Sense Space.`;
 
   return (
     <PositionDialog {...props} position={claim} title={title} description={description}>

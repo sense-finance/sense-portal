@@ -92,10 +92,10 @@ export default function PositionsSection({ positions, showName }: PositionsSecti
               sx={{ variant: "tab.group", borderBottom: "none" }}
             >
               <KindRadioItem kind="claim" selected={kind === "claim"}>
-                Claims ({positions?.filter((p) => p.kind === "claim").length ?? 0})
+                Yield Tokens ({positions?.filter((p) => p.kind === "claim").length ?? 0})
               </KindRadioItem>
               <KindRadioItem kind="zero" selected={kind === "zero"}>
-                Zeros ({positions?.filter((p) => p.kind === "zero").length ?? 0})
+                Principal Tokens ({positions?.filter((p) => p.kind === "zero").length ?? 0})
               </KindRadioItem>
               <KindRadioItem kind="lpshare" selected={kind === "lpshare"}>
                 LP Shares ({positions?.filter((p) => p.kind === "lpshare").length ?? 0})

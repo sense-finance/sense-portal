@@ -75,8 +75,8 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
 
     track(
       () => approveAllowance(address),
-      `Authorize Sense to spend your ${target} zeros from this series.`,
-      `Unable to authorize Sense to spend ${target} zeros from this series.`,
+      `Authorize Sense to spend your ${target} Principal Tokens from this series.`,
+      `Unable to authorize Sense to spend ${target} Principal Tokens from this series.`,
       {
         mined: () => mutateAllowance(),
         error: (error) => log.error(`Error on the approve tx: ${JSON.stringify(error)}`),
@@ -100,15 +100,15 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
           bnToEthers(zeroAmount, decimals),
           bnToEthers(minAccepted, decimals)
         ),
-      `Swap zeros for ${zeroAmount} ${target}.`,
-      `Sense was unable to swap zeros for ${zeroAmount} ${target}.`,
+      `Swap Principal Tokens for ${zeroAmount} ${target}.`,
+      `Sense was unable to swap Principal Tokens for ${zeroAmount} ${target}.`,
       {
         mined: () => {
           mutateZeroBalance();
           mutate("positions");
           mutate(`${userAccount?.address}/positions/${target}`);
         },
-        error: (error) => log.error(`Error when trying to sell zeros: ${JSON.stringify(error)}`),
+        error: (error) => log.error(`Error when trying to sell Principal Tokens: ${JSON.stringify(error)}`),
         finally: toggleIsSwapPending,
       }
     );
@@ -120,15 +120,15 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
     const adapter = await getAdapter(target);
     track(
       async () => divider.redeemZero(adapter.address, maturity.unix(), bnToEthers(zeroAmount, decimals)),
-      `Redeem ${zeroAmount.toFormat(4)} zeros 1-for-1 with ${underlying} worth of ${target}`,
-      `Sense was unable to redeem your zeros.`,
+      `Redeem ${zeroAmount.toFormat(4)} Principal Tokens 1-for-1 with ${underlying} worth of ${target}`,
+      `Sense was unable to redeem your Principal Tokens.`,
       {
         mined: () => {
           mutateZeroBalance();
           mutate("positions");
           mutate(`${userAccount?.address}/positions/${target}`);
         },
-        error: (error) => log.error(`Error when trying to redeem zeros: ${JSON.stringify(error)}`),
+        error: (error) => log.error(`Error when trying to redeem Principal Tokens: ${JSON.stringify(error)}`),
         finally: toggleIsSwapPending,
       }
     );
@@ -136,32 +136,32 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
 
   const handleMaxClick = () => setZeroAmount(zeroBalance);
 
-  const assetName = `z${target}`;
+  const assetName = `sP-${target}`;
 
   const isWalletConnected = !!userAccount;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
   const enoughBalance = zeroBalance && !zeroAmount.isZero() && zeroBalance.isGreaterThanOrEqualTo(zeroAmount);
   const canDoAction = isWalletConnected && !showApprovalButton && enoughBalance && !isSwapPending;
 
-  const approveButtonText = `Approve spending your ${target} Zeros from this series`;
+  const approveButtonText = `Approve spending your ${target} PTs from this series`;
 
   const buttonDisabled = !canDoAction;
 
-  const defaultButtonText = `${capitalizeFirst(action)} Zeros for ${target}`;
+  const defaultButtonText = `${capitalizeFirst(action)} PTs for ${target}`;
   const balanceAwareButtonText = !enoughBalance ? `Not enough ${assetName} balance` : defaultButtonText;
 
   const zeroAmountButtonText = zeroAmount.isZero() ? `Select a ${assetName} amount` : balanceAwareButtonText;
 
-  const buttonText = !isWalletConnected ? `Connect your wallet to ${action} Zeros` : zeroAmountButtonText;
+  const buttonText = !isWalletConnected ? `Connect your wallet to ${action} PTs` : zeroAmountButtonText;
   const title =
     action === "sell"
-      ? `Sell ${target} Zeros`
-      : `Redeem ${target} Zeros 1-for-1 with ${underlying} worth of ${target}`;
+      ? `Sell ${target} Principal Tokens`
+      : `Redeem ${target} PTs 1-for-1 with ${underlying} worth of ${target}`;
   const description =
     action === "sell"
-      ? `Sell your ${target} Zeros at a rate of ~${
+      ? `Sell your ${target} Principal Tokens at a rate of ~${
           price ? price.toFixed(3) : <Skeleton />
-        } per ${assetName}. If you choose not to sell ${target} Zeros and hold until ${maturity.format(
+        } per ${assetName}. If you choose not to sell ${target} Principal Tokens and hold until ${maturity.format(
           "MMM Do"
         )}, you'll earn a fixed rate of ${impliedRate?.toFormat(6) ?? <Skeleton width={30} />}%.`
       : undefined;

@@ -47,14 +47,14 @@ function enterCopy(series: SeriesInitialized): JSX.Element {
           Split up your {series.targetName} or {series.underlyingName} into two parts.
         </li>
         <li>
-          Deposit one part of {series.targetName} or {series.underlyingName} into Sense and issue Zeros &
-          Claims.
+          Deposit one part of {series.targetName} or {series.underlyingName} into Sense and issue Principal
+          Tokens & Yield Tokens.
         </li>
         <li>
-          Deposit another part of {series.targetName} or {series.underlyingName} and freshly minted Zeros into
-          Space.
+          Deposit another part of {series.targetName} or {series.underlyingName} and freshly minted Principal
+          Tokens into Space.
         </li>
-        <li>(Optional) Sell Claims.</li>
+        <li>(Optional) Sell Yield Tokens.</li>
       </ol>
     </>
   );
@@ -230,8 +230,8 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
           bnToEthers(selectedTokenAmount, selectedToken.decimals),
           sellClaims ? 0 : 1
         ),
-      `Add liquidity to the pool z${series.targetName} - ${series.targetName} with ${selectedTokenAmount} of ${selectedToken.name}.`,
-      `Sense was unable to add liquidity to the pool z${series.targetName} - ${series.targetName} with ${selectedTokenAmount} of ${selectedToken.name}.`,
+      `Add liquidity to the pool sP-${series.targetName} - ${series.targetName} with ${selectedTokenAmount} of ${selectedToken.name}.`,
+      `Sense was unable to add liquidity to the pool sP-${series.targetName} - ${series.targetName} with ${selectedTokenAmount} of ${selectedToken.name}.`,
       {
         mined: () => {
           mutate("positions");
@@ -276,7 +276,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
           fontWeight: "body",
         }}
       >
-        Earn yield by providing liquidity in the z{series.targetName} -{" "}
+        Earn yield by providing liquidity in the sP-{series.targetName} -{" "}
         <NextLink href={`/${getNetwork()}/rates/${series.targetName}`} passHref>
           <Link
             sx={{ variant: "links.nostyle", color: "primary", display: "inline-block", cursor: "pointer" }}
@@ -339,10 +339,10 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
               <Switch id="sell-claims" onChange={handleCheckboxChange} />
             </div>
             <Label htmlFor="sell-claims" sx={{ fontSize: 1 }}>
-              Sell Claims in the same transaction?
+              Sell Yield Tokens in the same transaction?
               <Tooltip
                 side="right"
-                content="If you’re a relatively large LP, consider not selling Claims in the same transaction, and rather sell Claims in chunks through numerous transactions."
+                content="If you’re a relatively large LP, consider not selling Yield Tokens in the same transaction, and rather sell Yield Tokens in chunks through numerous transactions."
               >
                 <Icon name="info" sx={{ ml: 2, fill: "primary" }} />
               </Tooltip>
@@ -439,7 +439,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
         <PoolStat title="TVL" value={pool.tvl ? `$${bigNumberKFormat(pool.tvl)}` : <Skeleton width={50} />} />
         <PoolStat
           title={
-            <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Zeros mature, after which Space LPs can exit their liquidity position with principal protection.">
+            <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Principal Tokens mature, after which Space LPs can exit their liquidity position with principal protection.">
               Maturity
             </WithTooltip>
           }
@@ -453,15 +453,13 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
                   Approximate swap fee of Space.
                   <br />
                   <br />
-                  This fee is deduced from the amount of future yield implied by a Zero, <strong>
-                    NOT
-                  </strong>{" "}
-                  the volume of a trade.
+                  This fee is deduced from the amount of future yield implied by a Principal Token,{" "}
+                  <strong>NOT</strong> the volume of a trade.
                   <br />
                   <br />
-                  For example, let&apos;s assume a fee of ~5%. Before a trade, the Zero price implies a 10%
-                  fixed APY, then when a trade occurs, the effective price of the Zero will imply 9.47% APY,
-                  or approximately 95% of 10% (0.95 * 10 = 9.5).
+                  For example, let&apos;s assume a fee of ~5%. Before a trade, the Principal Token price
+                  implies a 10% fixed APY, then when a trade occurs, the effective price of the Principal
+                  Token will imply 9.47% APY, or approximately 95% of 10% (0.95 * 10 = 9.5).
                   <br />
                   <br />
                   (example used from pg 11 in yieldspace white paper)
