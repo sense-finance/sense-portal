@@ -373,8 +373,8 @@ export async function getAllPositions(account: Account, targetName?: string): Pr
         .then(async ([tokens, balances]) => {
           const tIdx = tokens.findIndex((t: string) => t.toLowerCase() === series.target.toLowerCase());
           return {
-            pastTargetBalance: balances[tIdx],
-            pastZeroBalance: balances[1 - tIdx],
+            pastTargetBalance: ethersToBn(balances[tIdx], series.pool.decimals),
+            pastZeroBalance: ethersToBn(balances[1 - tIdx], series.pool.decimals),
           };
         })
         .catch(() => ({}));
