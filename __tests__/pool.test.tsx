@@ -39,8 +39,8 @@ jest.mock("@/lib/api", () => {
   };
 });
 
-jest.mock("@/lib/hooks/chainQueries", () => {
-  const originalChainQueries = jest.requireActual("@/lib/hooks/chainQueries");
+jest.mock("@/lib/hooks/chain", () => {
+  const originalChainQueries = jest.requireActual("@/lib/hooks/chain");
 
   return {
     ...originalChainQueries,

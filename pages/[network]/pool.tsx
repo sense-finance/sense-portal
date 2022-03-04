@@ -7,7 +7,7 @@ import { useHotkeys } from "react-hotkeys-hook";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import { Stack } from "raam";
 
-import { usePools } from "@/lib/hooks/chainQueries";
+import { usePools } from "@/lib/hooks";
 import { bigNumberKFormat } from "@/lib/utils";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
