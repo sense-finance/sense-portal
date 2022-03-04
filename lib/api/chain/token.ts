@@ -76,11 +76,8 @@ export async function approveAllowance(tokenAddress: string): Promise<any> {
 }
 
 export async function getAdapterCap(series: SeriesInitialized): Promise<BigNumber> {
-  const [divider, target] = await Promise.all([
-    getContract("Divider"),
-    getContractByAddressAndAbi(series.target, "Token"),
-  ]);
-  const [meta, decimals] = await Promise.all([divider.adapterMeta(series.adapter), target.decimals()]);
+  const divider = await getContract("Divider");
+  const meta = await divider.adapterMeta(series.adapter);
 
-  return ethersToBn(meta.guard, decimals ?? FALLBACK_DECIMALS);
+  return ethersToBn(meta.guard, series.decimals);
 }

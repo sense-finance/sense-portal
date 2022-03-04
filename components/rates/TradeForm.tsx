@@ -737,7 +737,11 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         </Box>
       )}
 
-      {wantsClaims && <IssuanceCap series={selectedSeries} />}
+      {wantsClaims && (
+        <Box pt={2}>
+          <IssuanceCap series={selectedSeries} />
+        </Box>
+      )}
 
       {userAccount && (
         <div

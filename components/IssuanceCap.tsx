@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { Box, Flex, Text, Progress } from "theme-ui";
+import { Box, Flex, Text, Progress, ThemeUIStyleObject } from "theme-ui";
 import useSWR from "swr";
 import BigNumber from "bignumber.js";
 
@@ -9,7 +9,7 @@ import { chainApi } from "@/lib/api";
 import { SeriesInitialized } from "@/types/models";
 import { useBalance } from "@/lib/hooks";
 import globalLog from "@/lib/logger";
-import { bigNumberKFormat } from "../lib/utils";
+import { bigNumberKFormat } from "@/lib/utils";
 
 const log = globalLog.getLogger("IssuanceCap.tsx");
 
@@ -19,14 +19,11 @@ const log = globalLog.getLogger("IssuanceCap.tsx");
 const TEN_TRILLION = 10_000_000_000_000;
 
 export function useIssuanceCap(series?: SeriesInitialized) {
-  const response = useSWR(
-    series ? `/cap/series/${series.adapter}/${series.maturity.unix()}/` : null,
-    async () => {
-      if (!series) return new BigNumber(0);
+  const response = useSWR(series ? `/cap/series/${series.adapter}/${series.maturity.unix()}/` : null, () => {
+    if (!series) return new BigNumber(0);
 
-      return chainApi.getAdapterCap(series);
-    }
-  );
+    return chainApi.getAdapterCap(series);
+  });
 
   if (response.error) log.error(response.error);
 
@@ -36,15 +33,18 @@ export function useIssuanceCap(series?: SeriesInitialized) {
   };
 }
 
-function IssuanceCapLayout({ children }): JSX.Element {
+function IssuanceCapLayout({ children, ...props }): JSX.Element {
   return (
-    <Box mt={4} px={4} py={2} sx={{ borderRadius: "medium", backgroundColor: "highlightPrimary" }}>
+    <Box px={4} py={2} sx={{ borderRadius: "medium", backgroundColor: "highlightPrimary" }} {...props}>
       <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
         <Text variant="caps" sx={{ fontSize: 2 }}>
           Guarded Launch Cap
         </Text>
 
-        <Tooltip side="top" content="Principal/Yield Tokens issued so far">
+        <Tooltip
+          side="top"
+          content="The Sense Protocol is currently under a guarded launch. The amount of Principal & Yield Tokens that can be issued is limited. Users will not be able to swap for claims or add liquidity after a series cap has been reached. However, Principal Tokens can still be swapped after hitting the cap."
+        >
           <Icon name="info" sx={{ fill: "currentColor", display: "inline-flex", verticalAlign: "sub" }} />
         </Tooltip>
       </Flex>
@@ -62,8 +62,8 @@ function IssuanceProgress({ balance, cap }: IssuanceProgressProps): JSX.Element 
   return (
     <>
       <Flex sx={{ mt: 3, justifyContent: "space-between", alignItems: "center" }}>
-        <Text>Issued</Text>
-        <Text>Cap</Text>
+        <Text sx={{ fontSize: 1 }}>Issued</Text>
+        <Text sx={{ fontSize: 1 }}>Cap</Text>
       </Flex>
 
       <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
@@ -79,9 +79,10 @@ function IssuanceProgress({ balance, cap }: IssuanceProgressProps): JSX.Element 
 
 interface IssuanceCapProps {
   series?: SeriesInitialized;
+  sx?: ThemeUIStyleObject;
 }
 
-export default function IssuanceCap({ series }: IssuanceCapProps): JSX.Element | null {
+export default function IssuanceCap({ series, ...props }: IssuanceCapProps): JSX.Element | null {
   const { balance } = useBalance(series?.target, {
     name: "metaMask",
     address: series?.adapter ?? "",
@@ -89,10 +90,9 @@ export default function IssuanceCap({ series }: IssuanceCapProps): JSX.Element |
   });
   const { cap } = useIssuanceCap(series);
 
-  return cap?.isGreaterThan(new BigNumber(TEN_TRILLION)) ? null : (
-    <IssuanceCapLayout>
-      <p sx={{ mt: 3 }}></p>
+  return balance && cap && cap?.isLessThan(new BigNumber(TEN_TRILLION)) ? (
+    <IssuanceCapLayout {...props}>
       <IssuanceProgress balance={balance} cap={cap} />
     </IssuanceCapLayout>
-  );
+  ) : null;
 }
