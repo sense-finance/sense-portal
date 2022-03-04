@@ -17,7 +17,14 @@ import Button from "@/components/Button";
 import PreviewTx from "@/components/PreviewTx";
 import { PoolStat } from "@/components/pool/Shared";
 import WithTooltip from "@/components/WithTooltip";
-import { useAllowance, useBalance, useBigNumberInput, useTotalSupply } from "@/lib/hooks";
+import {
+  useAllowance,
+  useBalance,
+  useBigNumberInput,
+  useRemoveLiquidityPreview,
+  useSwapFee,
+  useTotalSupply,
+} from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { Pool, SeriesInitialized } from "@/types/models";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
@@ -79,55 +86,18 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
   } = useBalance(pool.address, userAccount);
   const { totalSupply: lpShareTotalSupply } = useTotalSupply(pool.address);
 
-  const { data: liquidityCallData, mutate: mutateLiquidityData } = useSWR(
-    lpShareAmount.isZero() || lpShareBalance?.isZero() || allowance?.isZero()
-      ? null
-      : `${pool.address}/remove-liquidity/${lpShareAmountStr}/${liquidityToTarget}`,
-    async () => {
-      const peripheryContract = await getContract("Periphery", true);
-      const removeLiquidity = liquidityToTarget
-        ? peripheryContract.callStatic.removeLiquidityToTarget
-        : peripheryContract.callStatic.removeLiquidityToUnderlying;
-
-      log.debug(
-        "Calling `Periphery.removeLiquidity*` with:",
-        JSON.stringify({
-          adapter: series.adapter,
-          maturity: series.maturity.unix(),
-          amount: bnToEthers(lpShareAmount, lpShareDecimals).toString(),
-          minAmountsOut: [0, 0],
-          minAccepted: 0,
-        })
-      );
-      // TODO: handle `removeLiquidity` when it return a `zBal` (PT balance) as well,
-      // which occurs when the Series is past maturity and the Periphery is unable to redeem the Principal Tokens it removes from the pool.
-      // This is an edge case and will only happen when principal redemption is "restricted".
-      const { uBal, tBal } = await removeLiquidity(
-        series.adapter,
-        series.maturity.unix(),
-        bnToEthers(lpShareAmount, lpShareDecimals).toString(),
-        // Since we are using this to know the amount we're getting, these can be dummy values.
-        // More info here:
-        // https://github.com/balancer-labs/docs-developers/blob/main/resources/joins-and-exits/pool-exits.md#minamountsout
-        [0, 0],
-        0
-      );
-
-      const res = {
-        targetAmount: ethersToBn(liquidityToTarget ? tBal : 0, series.decimals),
-        underlyingAmount: ethersToBn(liquidityToTarget ? 0 : uBal, underlyingDecimals?.toNumber()),
-      };
-      log.debug(
-        "`Periphery.removeLiquidity*` returned:",
-        JSON.stringify({
-          underlyingAmount: res.underlyingAmount.toString(),
-          targetAmount: res.targetAmount.toString(),
-        })
-      );
-      return res;
-    }
+  const { targetInSwapFee, zeroInSwapFee } = useSwapFee(pool);
+  const {
+    targetAmount,
+    underlyingAmount,
+    mutate: mutateLiquidityPreview,
+  } = useRemoveLiquidityPreview(
+    series,
+    allowance?.isZero() ? new BigNumber(0) : lpShareAmount,
+    liquidityToTarget
+      ? { address: series.target, decimals: series.decimals }
+      : { address: series.underlying, decimals: underlyingDecimals?.toNumber() }
   );
-  const { targetAmount, underlyingAmount } = liquidityCallData || {};
 
   const handleMaxClick = () => setLPShareAmount(lpShareBalance);
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -190,7 +160,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
             newUnderlyingBalance && underlyingDecimals && [newUnderlyingBalance, underlyingDecimals]
           );
           mutateLPShareBalance(newLPShareBalance && lpShareDecimals && [newLPShareBalance, lpShareDecimals]);
-          mutateLiquidityData();
+          mutateLiquidityPreview();
           mutate(`${userAccount?.address}/history/swaps`);
         },
         error: (error) => log.error(`Error on remove liquidity tx: ${JSON.stringify(error)}`),
@@ -407,7 +377,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
             <WithTooltip
               content={
                 <>
-                  Approximate swap fee of Space.
+                  The swap fee of Space.
                   <br />
                   <br />
                   This fee is deduced from the amount of future yield implied by a Principal Token,{" "}
@@ -426,7 +396,17 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
               Swap Fee
             </WithTooltip>
           }
-          value="5%"
+          value={
+            <>
+              <Tooltip content={`Fee levied on yield when ${series.targetName} is sold`}>
+                {targetInSwapFee?.times(100).toFormat(2)}%
+              </Tooltip>{" "}
+              /{" "}
+              <Tooltip content="Fee levied on yield when Principal Tokens are sold">
+                {zeroInSwapFee?.times(100).toFormat(2)}%
+              </Tooltip>
+            </>
+          }
         />
         <PoolStat title="Issuance Fee" value={`${issuanceFeeRate}%`} />
       </Grid>
