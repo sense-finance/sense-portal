@@ -101,12 +101,9 @@ const nameColumn = {
   },
 };
 
-const maturityColumn = {
+const maturityColumn = (description) => ({
   Header: () => (
-    <WithTooltip
-      side="top"
-      content="Maturity is the date (00:00 UTC) that the asset matures, after which you can take appropriate actions to manage your matured position."
-    >
+    <WithTooltip side="top" content={description}>
       Maturity
     </WithTooltip>
   ),
@@ -127,9 +124,12 @@ const maturityColumn = {
     );
   },
   sortType: sortMaturity,
-};
+});
 
 const zeroColumns = [
+  maturityColumn(
+    "Maturity is the date (00:00 UTC) that the Principal Token matures. After this point, you'll be able to burn Principal Tokens and redeem the target from Sense."
+  ),
   {
     Header: () => (
       <WithTooltip
@@ -229,6 +229,9 @@ const zeroColumns = [
 ];
 
 const claimColumns = [
+  maturityColumn(
+    "Maturity is the date (00:00 UTC) that the Yield Token matures, after which no more potential yield will accrue to the Yield Tokens. After this point, you'll be able to Collect any remaining accrued yield."
+  ),
   {
     Header: () => (
       <WithTooltip
@@ -358,6 +361,9 @@ const claimColumns = [
 ];
 
 const lpShareColumns = [
+  maturityColumn(
+    "Maturity is the date (00:00 UTC) that Spaces' Principal Tokens mature, after which Space LPs can exit their liquidity position with principal protection in underlying terms."
+  ),
   {
     Header: () => (
       <WithTooltip
@@ -496,7 +502,7 @@ export default function PositionTables({
   const emptyCopy = getEmptyCopy(kind);
 
   const columns = useMemo(() => {
-    const cols = [maturityColumn, ...getColumns(kind), actionColumn];
+    const cols = [...getColumns(kind), actionColumn];
     if (showName) cols.unshift(nameColumn);
     return cols;
   }, [kind, showName]);

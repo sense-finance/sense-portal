@@ -195,7 +195,7 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
         />
         <CardData
           title={
-            <WithTooltip content="This is the APY implied by the current market price of the PT.">
+            <WithTooltip content="This is the APY implied by the current market price of the Principal Token.">
               {targetName} Future Implied APY
             </WithTooltip>
           }
@@ -281,7 +281,7 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
         <CardData
           title={
             <WithTooltip
-              content={`Cost basis is the amount of total ${underlyingName} that was spent to acquire ${claim.balance} ${targetName} YTs, minus any past yield collected from the position.`}
+              content={`Cost basis is the amount of total underlying that was spent to acquire ${claim.balance} ${targetName} YTs, minus any past yield collected from the position.`}
             >
               Cost Basis
             </WithTooltip>
@@ -304,7 +304,7 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
         />
         <CardData
           title={
-            <WithTooltip content="This is the APY implied by the current market price of the Yield Token.">
+            <WithTooltip content="This is the APY implied by the current market price of the Principal Token.">
               {targetName} Future Implied APY
             </WithTooltip>
           }
