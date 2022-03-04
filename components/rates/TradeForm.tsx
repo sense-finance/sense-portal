@@ -238,7 +238,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
       : null,
     () => {
       if (!selectedSeries) return new BigNumber(0);
-      return getClaimsIssuedPerTarget(selectedSeries);
+      return getYTsIssuedPerTarget(selectedSeries);
     }
   );
 
