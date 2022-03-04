@@ -304,7 +304,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
         href="https://medium.com/sensefinance/introducing-sense-space-85a949087209"
         target="_blank"
         rel="noreferrer"
-        sx={{ pl: 1, variant: "links.nostyle", color: "primary", display: "inline-block" }}
+        sx={{ pl: 1, variant: "links.nostyle", color: "primary", display: "inline-block", fontSize: 1 }}
       >
         Learn More.
       </Link>
@@ -325,7 +325,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
             <br />
             <br />
             <Link
-              href="https://docs.sense.finance/smart-contracts/space/"
+              href="https://docs.sense.finance/docs/core-concepts/#sense-space-🌌"
               target="_blank"
               rel="noreferrer"
               sx={{ variant: "links.nostyle", color: "primary", display: "inline-block" }}

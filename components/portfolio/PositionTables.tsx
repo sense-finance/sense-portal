@@ -193,7 +193,7 @@ const zeroColumns = [
             <Text sx={{ color: "text", pl: 1 }}>
               <WithTooltip
                 side="bottom"
-                content={`Performance of your ${row.original.series.targetName} PT balance since you were last flat.`}
+                content={`Performance of your Principal Tokens since you were last flat.`}
               >
                 {smallValueFormat(row.original.profitAndLoss, 3)}%
               </WithTooltip>
@@ -399,7 +399,7 @@ const lpShareColumns = [
     Header: () => (
       <WithTooltip
         side="top"
-        content={`Cost basis is the amount of total underlying that was spent to acquire Yield Tokens, minus any past yield collected from the position.`}
+        content={`Cost basis is the amount of total underlying that was spent to acquire LP shares.`}
       >
         Cost Basis
       </WithTooltip>
