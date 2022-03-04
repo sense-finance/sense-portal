@@ -19,7 +19,7 @@ export function calculateYieldUntilMaturity(apy: number, maturity: dayjs.Dayjs):
 }
 
 // Returns the amount of Yield Tokens issued per target, after fees
-export async function getYTIssuedPerTarget(
+export async function getYTsIssuedPerTarget(
   series: SeriesInitialized,
   opts: { blockTag?: number } = {}
 ): Promise<BigNumber> {

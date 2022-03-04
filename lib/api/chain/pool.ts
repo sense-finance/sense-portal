@@ -12,19 +12,19 @@ interface GetPoolResult extends Pool {
   series: SeriesInitialized;
   tvl?: BigNumber;
   apy?: BigNumber;
-  targetPerZero: BigNumber;
+  targetPerPT: BigNumber;
   targetBalance: BigNumber;
-  zeroBalance: BigNumber;
+  ptBalance: BigNumber;
 }
 
 interface PoolBalance {
   target: BigNumber;
-  zero: BigNumber;
+  pt: BigNumber;
 }
 
 export function calculatePoolApy(
   ts: BigNumber,
-  targetPerZero: BigNumber,
+  targetPerPT: BigNumber,
   targetApy: number,
   scale: BigNumber,
   maturity: dayjs.Dayjs,
@@ -38,26 +38,26 @@ export function calculatePoolApy(
     const ttm = Math.abs(maturity.diff(undefined, "second"));
     const a = new BigNumber(1).minus(ts.times(ttm));
     // "Current" invariant using past reserves (the invariant as if time were the only factor)
-    const timeOnlyInvariant = new BigNumber(pastBalance.zero.toNumber() ** a.toNumber()).plus(
+    const timeOnlyInvariant = new BigNumber(pastBalance.pt.toNumber() ** a.toNumber()).plus(
       pastBalance.target.toNumber() ** a.toNumber()
     );
 
     // True current invariant (factors in changes due to time and fees)
-    const invariant = new BigNumber(balance.zero.toNumber() ** a.toNumber()).plus(
+    const invariant = new BigNumber(balance.pt.toNumber() ** a.toNumber()).plus(
       balance.target.toNumber() ** a.toNumber()
     );
 
     // Invariant growth due only to fees
     const growthFromFees = invariant.div(timeOnlyInvariant).pow(ONE_YEAR_DAYS);
-    const zeroImpliedRate = getImpreciseImpliedRate(targetPerZero.times(scale), new BigNumber(1), maturity);
+    const ptImpliedRate = getImpreciseImpliedRate(targetPerPT.times(scale), new BigNumber(1), maturity);
     const targetInUnderlying = balance.target.times(scale);
-    const zeroInUnderlying = balance.zero.times(targetPerZero).times(scale);
-    const total = zeroInUnderlying.plus(targetInUnderlying);
-    const weightedZeroApy = zeroImpliedRate.times(zeroInUnderlying.div(total));
+    const ptInUnderlying = balance.pt.times(targetPerPT).times(scale);
+    const total = ptInUnderlying.plus(targetInUnderlying);
+    const weightedPTApy = ptImpliedRate.times(ptInUnderlying.div(total));
     const weightedTargetApy = new BigNumber(targetApy).times(targetInUnderlying.div(total));
-    // Take the apy as the weighted sum of the Target and Zero APYs, amplified by the grwoth
-    // from fees (which in effect densify the LP shares, and make each redeemable for more Zeros/Target).
-    return weightedZeroApy.plus(weightedTargetApy).times(growthFromFees);
+    // Take the apy as the weighted sum of the Target and PT APYs, amplified by the grwoth
+    // from fees (which in effect densify the LP shares, and make each redeemable for more PTs/Target).
+    return weightedPTApy.plus(weightedTargetApy).times(growthFromFees);
   }
 }
 
@@ -79,8 +79,7 @@ export async function getPools(): Promise<GetPoolResult[]> {
       const space = spaceBuilder(pool.address);
       const _latestProm = Promise.all([
         vault.getPoolTokens(pool.poolId),
-        space.totalSupply(),
-        space.zeroi(),
+        space.pti(),
         adapterBuilder(pool.series.adapter).callStatic.scale(),
         space.ts(),
       ]);
@@ -91,22 +90,22 @@ export async function getPools(): Promise<GetPoolResult[]> {
       // balances, so the calculations below stay the same.
       // Ideally we'd start from `max(spaceDeployBlock, dayAgoBlock.number), but
       // finding the deploy block is expensive. We can consider caching it in the future.
-      const [tokenBalances, _lpBalance, zIndex, _scale, ts] = await _latestProm;
+      const [tokenBalances, zIndex, _scale, ts] = await _latestProm;
       const _pastTokenBalances = await _pastProm;
 
       const scale = ethersToBn(_scale, SENSE_FIXED_PRECISION);
       const targetBalance = ethersToBn(tokenBalances.balances[1 - zIndex], pool.series.decimals);
-      const zeroBalance = ethersToBn(tokenBalances.balances[zIndex], pool.series.decimals);
+      const ptBalance = ethersToBn(tokenBalances.balances[zIndex], pool.series.decimals);
 
       const pastTargetBalance =
         _pastTokenBalances && ethersToBn(_pastTokenBalances.balances[1 - zIndex], pool.series.decimals);
-      const pastZeroBalance =
+      const pastPTBalance =
         _pastTokenBalances && ethersToBn(_pastTokenBalances.balances[zIndex], pool.series.decimals);
 
-      const targetPerZero = await chainApi.getZeroPrice(
+      const targetPerPT = await chainApi.getPTPrice(
         space,
         pool.poolId,
-        pool.series.zero,
+        pool.series.pt,
         pool.series.target,
         tokenBalances.balances[zIndex],
         tokenBalances.balances[1 - zIndex]
@@ -114,11 +113,11 @@ export async function getPools(): Promise<GetPoolResult[]> {
 
       return {
         ...pool,
-        targetPerZero,
+        targetPerPT,
         targetBalance,
-        zeroBalance,
+        ptBalance,
         pastTargetBalance,
-        pastZeroBalance,
+        pastPTBalance,
         scale,
         ts: ethersToBn(ts, SENSE_FIXED_PRECISION),
         series: {
@@ -135,19 +134,19 @@ export async function getPools(): Promise<GetPoolResult[]> {
 
     const apy = calculatePoolApy(
       p.ts,
-      p.targetPerZero,
+      p.targetPerPT,
       targetPrice?.earn ?? 0,
       p.scale,
       p.series.maturity,
-      { zero: p.zeroBalance, target: p.targetBalance },
-      p.pastTargetBalance && p.pastZeroBalance
-        ? { zero: p.pastZeroBalance, target: p.pastTargetBalance }
+      { pt: p.ptBalance, target: p.targetBalance },
+      p.pastTargetBalance && p.pastPTBalance
+        ? { pt: p.pastPTBalance, target: p.pastTargetBalance }
         : undefined
     );
     return {
       ...p,
       apy,
-      tvl: targetPrice && p.zeroBalance.times(p.targetPerZero).plus(p.targetBalance).times(targetPrice.price),
+      tvl: targetPrice && p.ptBalance.times(p.targetPerPT).plus(p.targetBalance).times(targetPrice.price),
     };
   });
 }

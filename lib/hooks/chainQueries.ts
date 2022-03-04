@@ -139,14 +139,14 @@ type SpotPriceParams = {
   direction: SwapDirection;
 };
 
-export function useZeroPrice({ series, direction }: SpotPriceParams) {
+export function usePTPrice({ series, direction }: SpotPriceParams) {
   const response = useSWR<BigNumber>(
-    series ? `/price/zero/series/${series.adapter}/${series.maturity.unix()}/${direction}` : null,
+    series ? `/price/pt/series/${series.adapter}/${series.maturity.unix()}/${direction}` : null,
     () => {
       if (!series) return new BigNumber(0);
       return direction === SwapDirection.FromTarget
-        ? chainApi.getZeroPerTarget(series)
-        : chainApi.getTargetPerZero(series);
+        ? chainApi.getPTPerTarget(series)
+        : chainApi.getTargetPerPT(series);
     },
     { refreshInterval: TEN_SECONDS_MS }
   );
@@ -159,14 +159,14 @@ export function useZeroPrice({ series, direction }: SpotPriceParams) {
   };
 }
 
-export function useClaimPrice({ series, direction }: SpotPriceParams) {
+export function useYTPrice({ series, direction }: SpotPriceParams) {
   const response = useSWR<BigNumber>(
-    series ? `/price/claim/series/${series.adapter}/${series.maturity.unix()}/${direction}` : null,
+    series ? `/price/yt/series/${series.adapter}/${series.maturity.unix()}/${direction}` : null,
     () => {
       if (!series) return new BigNumber(0);
       return direction === SwapDirection.FromTarget
-        ? chainApi.getClaimPerTarget(series)
-        : chainApi.getTargetPerClaim(series);
+        ? chainApi.getYTPerTarget(series)
+        : chainApi.getTargetPerYT(series);
     },
     { refreshInterval: TEN_SECONDS_MS }
   );
@@ -299,15 +299,15 @@ export function useFixedRates() {
   const response = useSWR<FixedRate[]>(shouldFetchRates ? "fixed-rates" : null, () =>
     Promise.all(
       (series as SeriesWithPool[]).map(async (series) => {
-        const [targetPerZero, scale] = await Promise.all([
-          chainApi.getTargetPerZero(series),
+        const [targetPerPT, scale] = await Promise.all([
+          chainApi.getTargetPerPT(series),
           chainApi.getScale(series),
         ]);
         return {
           series,
           targetName: series.targetName,
           impliedRate: chainApi.getImpreciseImpliedRate(
-            targetPerZero.times(scale),
+            targetPerPT.times(scale),
             new BigNumber(1),
             series.maturity
           ),
@@ -322,13 +322,13 @@ export function useFixedRates() {
   };
 }
 
-export function useZeroCostBasis(series?: SeriesInitialized, account?: Account) {
+export function usePTCostBasis(series?: SeriesInitialized, account?: Account) {
   const response = useSWR<[BigNumber, BigNumber, BigNumber]>(
-    account && series ? `/zero-cost-basis/${account.address}/${series.adapter}/${series.maturity}` : null,
+    account && series ? `/pt-cost-basis/${account.address}/${series.adapter}/${series.maturity}` : null,
     () => {
       if (!account || !series) return [new BigNumber(0), new BigNumber(0), new BigNumber(0)];
 
-      return chainApi.getZeroCostBasis(series, account);
+      return chainApi.getPTCostBasis(series, account);
     }
   );
 
