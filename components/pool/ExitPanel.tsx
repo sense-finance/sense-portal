@@ -176,8 +176,11 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
     minAmountsOut[ptIndex] = bnToEthers(ptExpected.times(1 - slippage / 100), series.decimals);
     minAmountsOut[1 - ptIndex] = bnToEthers(tExpected.times(1 - slippage / 100), series.decimals);
     const ptExpectedFromSwap = liquidityToTarget
-      ? targetAmount.minus(tExpected)
-      : underlyingAmount.div(scale).minus(tExpected);
+      ? targetAmount.minus(tExpected).times(1 - slippage / 100)
+      : underlyingAmount
+          .div(scale)
+          .minus(tExpected)
+          .times(1 - slippage / 100);
     const minAccepted = bnToEthers(ptExpectedFromSwap, series.decimals);
     const lpAmount = bnToEthers(lpShareAmount, pool.decimals);
 
