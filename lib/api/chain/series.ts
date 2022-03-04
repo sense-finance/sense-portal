@@ -25,3 +25,10 @@ export async function getSeriesMScale(series: SeriesInitialized): Promise<BigNum
   const seriesFromMapping = await divider.series(series.adapter, series.maturity.unix());
   return ethersToBn(seriesFromMapping.mscale, SENSE_FIXED_PRECISION);
 }
+
+export async function getAdapterCap(series: SeriesInitialized): Promise<BigNumber> {
+  const divider = await getContract("Divider");
+  const meta = await divider.adapterMeta(series.adapter);
+
+  return ethersToBn(meta.guard, series.decimals);
+}

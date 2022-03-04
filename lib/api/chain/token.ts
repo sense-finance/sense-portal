@@ -74,10 +74,3 @@ export async function approveAllowance(tokenAddress: string): Promise<any> {
 
   return token.approve(periphery.address, ethers.constants.MaxUint256);
 }
-
-export async function getAdapterCap(series: SeriesInitialized): Promise<BigNumber> {
-  const divider = await getContract("Divider");
-  const meta = await divider.adapterMeta(series.adapter);
-
-  return ethersToBn(meta.guard, series.decimals);
-}
