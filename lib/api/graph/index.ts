@@ -7,7 +7,7 @@ import { Positions, Series, Pool } from "./types";
 const GRAPH_API_PROD = "https://api.thegraph.com/subgraphs/name/sense-finance/sense-v1";
 const GRAPH_API_STAGING = "https://api.thegraph.com/subgraphs/name/sense-finance/sense-staging";
 
-const API_ENDPOINT = GRAPH_API_PROD;
+const API_ENDPOINT = GRAPH_API_STAGING;
 
 export * from "./types";
 
