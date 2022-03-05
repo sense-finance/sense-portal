@@ -4,7 +4,7 @@ import { Flex, Text, Heading } from "theme-ui";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import { getTickerMetadata } from "@/lib/utils";
 
-import { Zero, Claim } from "@/types/models";
+import { PT, YT } from "@/types/models";
 import TokenIcon from "@/components/TokenIcon";
 import * as Dialog from "@/components/Dialog";
 import { fadeIn, slideUp } from "@/lib/animation/keyframes";
@@ -12,7 +12,7 @@ import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 interface PositionDialogProps extends GeneralPositionDialogProps {
   title: string;
   description?: string | ReactNode;
-  position: Zero | Claim;
+  position: PT | YT;
 }
 
 export interface GeneralPositionDialogProps {

@@ -104,11 +104,8 @@ export default function PoolDialog({
             >
               Target Token
             </ExternalLink>
-            <ExternalLink
-              href={getEtherscanLink(getNetwork(), series.zero, "address")}
-              sx={externalLinkStyles}
-            >
-              Zero Token
+            <ExternalLink href={getEtherscanLink(getNetwork(), series.pt, "address")} sx={externalLinkStyles}>
+              PT Token
             </ExternalLink>
 
             <Flex sx={{ justifyContent: "flex-end", flex: 1 }}>

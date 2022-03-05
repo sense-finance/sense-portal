@@ -16,11 +16,11 @@ import useAccountsStore from "@/stores/accounts";
 import useTransactionsStore from "@/stores/transactions";
 import {
   useWalletBalances,
-  useZeroPrice,
+  usePTPrice,
   SwapDirection,
   useBigNumberInput,
   useAllowance,
-  useZeroCostBasis,
+  usePTCostBasis,
   useScale,
 } from "@/lib/hooks";
 import { approveAllowance } from "@/lib/api/chain";
@@ -46,12 +46,8 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
 
   const targetName = rate.series.targetName;
   const underlyingName = rate.series.underlyingName;
-  const { price: zeroPerTarget } = useZeroPrice({ series: rate.series, direction: SwapDirection.FromTarget });
-  const {
-    balance: zeroBalance,
-    costBasis,
-    mutate: mutateCostBasis,
-  } = useZeroCostBasis(rate.series, userAccount);
+  const { price: ptPerTarget } = usePTPrice({ series: rate.series, direction: SwapDirection.FromTarget });
+  const { balance: ptBalance, costBasis, mutate: mutateCostBasis } = usePTCostBasis(rate.series, userAccount);
 
   const { scale } = useScale(rate.series);
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
@@ -87,25 +83,24 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
 
   const swapUnderlying = selectedToken.name === underlyingName;
 
-  const zeroPerToken = scale && zeroPerTarget && (swapUnderlying ? zeroPerTarget.div(scale) : zeroPerTarget);
-  const zerosToPurchase = zeroPerToken && amount.times(zeroPerToken);
-  const newZeroBalance = zeroBalance && zerosToPurchase && zeroBalance.plus(zerosToPurchase);
+  const ptPerToken = scale && ptPerTarget && (swapUnderlying ? ptPerTarget.div(scale) : ptPerTarget);
+  const ptsToPurchase = ptPerToken && amount.times(ptPerToken);
+  const newPTBalance = ptBalance && ptsToPurchase && ptBalance.plus(ptsToPurchase);
   const spentAmount = scale && (swapUnderlying ? amount : amount.times(scale));
   const newCostBasis = costBasis?.plus(spentAmount ?? new BigNumber(0));
-  const formattedZeroAmount =
-    zerosToPurchase && !zerosToPurchase.isZero() ? zerosToPurchase.toFormat(6) : "0.0";
+  const formattedPTAmount = ptsToPurchase && !ptsToPurchase.isZero() ? ptsToPurchase.toFormat(6) : "0.0";
 
   const oldProfit =
-    zeroBalance && costBasis && !costBasis.isZero()
-      ? zeroBalance.div(costBasis).minus(1).times(100)
+    ptBalance && costBasis && !costBasis.isZero()
+      ? ptBalance.div(costBasis).minus(1).times(100)
       : new BigNumber(0);
   const newProfit =
-    newZeroBalance && costBasis && newCostBasis && !newCostBasis.isZero()
-      ? newZeroBalance.div(newCostBasis).minus(1).times(100)
+    newPTBalance && costBasis && newCostBasis && !newCostBasis.isZero()
+      ? newPTBalance.div(newCostBasis).minus(1).times(100)
       : new BigNumber(0);
 
-  const oldYield = costBasis && zeroBalance?.minus(costBasis);
-  const newYield = costBasis && newCostBasis && newZeroBalance?.minus(newCostBasis);
+  const oldYield = costBasis && ptBalance?.minus(costBasis);
+  const newYield = costBasis && newCostBasis && newPTBalance?.minus(newCostBasis);
 
   const handleMaxClick = () => {
     setAmount(selectedToken.balance);
@@ -132,10 +127,10 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
 
     const periphery = await getContract("Periphery", true);
     const adapter = await getContractByAddressAndAbi(rate.series.adapter, "BaseAdapter");
-    const swapForZeros = swapUnderlying ? periphery.swapUnderlyingForZeros : periphery.swapTargetForZeros;
+    const swapForPTs = swapUnderlying ? periphery.swapUnderlyingForPTs : periphery.swapTargetForPTs;
 
     log.debug(
-      `Calling \`Periphery.${swapUnderlying ? "swapUnderlyingForZeros" : "swapTargetForZeros"}\` with:`,
+      `Calling \`Periphery.${swapUnderlying ? "swapUnderlyingForPTs" : "swapTargetForPTs"}\` with:`,
       JSON.stringify({
         adapter: adapter.address,
         maturity: rate.series.maturity.unix(),
@@ -146,7 +141,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
 
     track(
       () =>
-        swapForZeros(
+        swapForPTs(
           adapter.address,
           rate.series.maturity.unix(),
           bnToEthers(amount, selectedToken.decimals),
@@ -277,8 +272,8 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
                 fontSize: 1,
               }}
             >
-              {zeroPerToken ? (
-                `1 ${selectedToken.name} = ${zeroPerToken.toFormat(6)} ${targetName} PTs`
+              {ptPerToken ? (
+                `1 ${selectedToken.name} = ${ptPerToken.toFormat(6)} ${targetName} PTs`
               ) : (
                 <Skeleton width={60} />
               )}
@@ -288,7 +283,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
           <Input
             id="token-input"
             variant="large"
-            value={formattedZeroAmount}
+            value={formattedPTAmount}
             readOnly
             sx={{
               pr: "16rem",
@@ -315,9 +310,9 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
               previews={[
                 {
                   title: "Principal Token Balance",
-                  unit: `z${targetName}`,
-                  oldValue: zeroBalance,
-                  newValue: newZeroBalance,
+                  unit: `sP-${targetName}`,
+                  oldValue: ptBalance,
+                  newValue: newPTBalance,
                 },
                 {
                   title: (
@@ -356,8 +351,8 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
                     </WithTooltip>
                   ),
                   unit: underlyingName,
-                  oldValue: zeroBalance,
-                  newValue: newZeroBalance,
+                  oldValue: ptBalance,
+                  newValue: newPTBalance,
                 },
               ]}
             />

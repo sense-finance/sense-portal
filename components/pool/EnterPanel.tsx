@@ -67,7 +67,7 @@ interface PanelProps {
 }
 
 export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX.Element {
-  const [sellClaims, setSellClaims] = useState(false);
+  const [sellYTs, setSellYTs] = useState(false);
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const [selectedTokenIdx, setSelectedTokenIdx] = useState(0);
 
@@ -109,10 +109,10 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
   const selectedToken = tokens[selectedTokenIdx];
   const liquidityFromTarget = selectedToken.address === series.target;
   const {
-    balance: claimBalance,
-    decimals: claimDecimals,
-    mutate: mutateClaimsBalance,
-  } = useBalance(series.claim, userAccount);
+    balance: ytBalance,
+    decimals: ytDecimals,
+    mutate: mutateYTsBalance,
+  } = useBalance(series.yt, userAccount);
   const { allowance, mutate: mutateAllowance } = useAllowance(selectedToken.address, userAccount);
 
   const {
@@ -126,7 +126,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
   const { data: liquidityCallData, mutate: mutateLiquidityData } = useSWR(
     selectedTokenAmount.isZero() || allowance?.isZero() || lpShareDecimals === undefined
       ? null
-      : `${pool.address}/add-liquidity/${selectedTokenAmountStr}/${sellClaims}`,
+      : `${pool.address}/add-liquidity/${selectedTokenAmountStr}/${sellYTs}`,
     async () => {
       const periphery = await getContract("Periphery", true);
       const addLiquidity = liquidityFromTarget
@@ -139,34 +139,34 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
           adapter: series.adapter,
           maturity: series.maturity.unix(),
           amount: bnToEthers(selectedTokenAmount, selectedToken.decimals).toString(),
-          mode: sellClaims ? "sell claims" : "hodl claims",
+          mode: sellYTs ? "sell yts" : "hodl yts",
         })
       );
 
-      const [targetAmount, issuedClaimsAmount, lpShareAmount] = await addLiquidity(
+      const [targetAmount, issuedYTsAmount, lpShareAmount] = await addLiquidity(
         series.adapter,
         series.maturity.unix(),
         bnToEthers(selectedTokenAmount, selectedToken.decimals),
-        sellClaims ? 0 : 1
+        sellYTs ? 0 : 1
       );
 
       const res = {
         targetAmount: ethersToBn(targetAmount, series.decimals),
-        issuedClaimsAmount: ethersToBn(issuedClaimsAmount, series.decimals),
+        issuedYTsAmount: ethersToBn(issuedYTsAmount, series.decimals),
         lpShareAmount: ethersToBn(lpShareAmount, lpShareDecimals?.toNumber()),
       };
       log.debug(
         "`Periphery.addLiquidity*` returned:",
         JSON.stringify({
           targetAmount: res.targetAmount.toString(),
-          issuedClaimsAmount: res.issuedClaimsAmount.toString(),
+          issuedYTsAmount: res.issuedYTsAmount.toString(),
           lpShareAmount: res.lpShareAmount.toString(),
         })
       );
       return res;
     }
   );
-  const { targetAmount, issuedClaimsAmount, lpShareAmount } = liquidityCallData || {};
+  const { targetAmount, issuedYTsAmount, lpShareAmount } = liquidityCallData || {};
   const underlyingAmount = scale && targetAmount?.times(scale);
   const oldRelativeShare =
     lpShareBalance && lpShareTotalSupply
@@ -176,13 +176,13 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
     lpShareAmount && lpShareTotalSupply ? lpShareAmount.div(lpShareTotalSupply).times(100) : new BigNumber(0);
   const newRelativeShare = oldRelativeShare.plus(relativeShareDelta);
   const newLPShareBalance = lpShareBalance?.plus(lpShareAmount ?? new BigNumber(0));
-  const newClaimBalance = claimBalance?.plus(issuedClaimsAmount ?? new BigNumber(0));
+  const newYTBalance = ytBalance?.plus(issuedYTsAmount ?? new BigNumber(0));
   const newSelectedTokenAmount =
     (selectedTokenIdx === 0 ? targetAmount : underlyingAmount) ?? new BigNumber(0);
   const issuanceFeeRate = series.issuanceFee.times(100).toFixed(2);
 
   const handleMaxClick = () => setSelectedTokenAmount(selectedToken.balance);
-  const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => setSellClaims(e.target.checked);
+  const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => setSellYTs(e.target.checked);
 
   const track = useTransactionsStore((state) => state.track);
   const handleApprove = async () => {
@@ -213,7 +213,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
         adapter: series.adapter,
         maturity: series.maturity.unix(),
         amount: bnToEthers(selectedTokenAmount, selectedToken.decimals).toString(),
-        mode: sellClaims ? "sell claims" : "hodl claims",
+        mode: sellYTs ? "sell yts" : "hodl yts",
       })
     );
 
@@ -228,7 +228,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
           series.adapter,
           series.maturity.unix(),
           bnToEthers(selectedTokenAmount, selectedToken.decimals),
-          sellClaims ? 0 : 1
+          sellYTs ? 0 : 1
         ),
       `Add liquidity to the pool sP-${series.targetName} - ${series.targetName} with ${selectedTokenAmount} of ${selectedToken.name}.`,
       `Sense was unable to add liquidity to the pool sP-${series.targetName} - ${series.targetName} with ${selectedTokenAmount} of ${selectedToken.name}.`,
@@ -237,7 +237,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
           mutate("positions");
           mutate(`${userAccount?.address}/positions/${series.targetName}`);
           mutateBalances();
-          mutateClaimsBalance(newClaimBalance && claimDecimals && [newClaimBalance, claimDecimals]);
+          mutateYTsBalance(newYTBalance && ytDecimals && [newYTBalance, ytDecimals]);
           mutateLPShareBalance(newLPShareBalance && lpShareDecimals && [newLPShareBalance, lpShareDecimals]);
           mutateLiquidityData();
           mutate(`${userAccount?.address}/history/swaps`);
@@ -313,7 +313,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
         <Flex sx={{ flexDirection: "column" }}>
           <InfoBox sx={{ fontSize: "1.2rem" }}>
             In a single transaction, your {series.underlyingName} or {series.targetName} will be converted
-            into Space LP shares, and any extra {series.targetName}/Claims will be returned.
+            into Space LP shares, and any extra {series.targetName}/YTs will be returned.
             <br />
             <br />
             <span sx={{ display: "inline-flex", alignItems: "center" }}>
@@ -336,9 +336,9 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
 
           <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
             <div>
-              <Switch id="sell-claims" onChange={handleCheckboxChange} />
+              <Switch id="sell-yts" onChange={handleCheckboxChange} />
             </div>
-            <Label htmlFor="sell-claims" sx={{ fontSize: 1 }}>
+            <Label htmlFor="sell-yts" sx={{ fontSize: 1 }}>
               Sell Yield Tokens in the same transaction?
               <Tooltip
                 side="right"
@@ -398,7 +398,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
                     oldValue: oldRelativeShare,
                     newValue: newRelativeShare,
                   },
-                  sellClaims
+                  sellYTs
                     ? {
                         title: "Token Balance",
                         unit: selectedToken.name,
@@ -408,8 +408,8 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
                     : {
                         title: "YT Balance",
                         unit: `sY-${series.targetName}`,
-                        oldValue: claimBalance,
-                        newValue: newClaimBalance,
+                        oldValue: ytBalance,
+                        newValue: newYTBalance,
                       },
                 ]}
               />

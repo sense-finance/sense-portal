@@ -5,7 +5,7 @@ import { Box } from "theme-ui";
 import BigNumber from "bignumber.js";
 import { useSWRConfig } from "swr";
 
-import { Zero } from "@/types/models";
+import { PT } from "@/types/models";
 import Input from "@/components/Input";
 import Button from "@/components/Button";
 import EtherscanLink from "@/components/EtherscanLink";
@@ -20,7 +20,7 @@ import { bnToEthers } from "@/lib/bignumber";
 import {
   useAllowance,
   useBalance,
-  useZeroPrice,
+  usePTPrice,
   useScale,
   useIsSeriesSettled,
   SwapDirection,
@@ -28,38 +28,36 @@ import {
 import { capitalizeFirst } from "@/lib/utils";
 
 import globalLog from "@/lib/logger";
-const log = globalLog.getLogger("ZeroDialog.tsx");
+const log = globalLog.getLogger("PTDialog.tsx");
 
-interface SellZeroDialogProps extends GeneralPositionDialogProps {
-  zero: Zero;
+interface SellPTDialogProps extends GeneralPositionDialogProps {
+  pt: PT;
   action: "sell" | "redeem";
 }
 
-export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogProps): JSX.Element {
-  const { address, series } = zero;
+export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): JSX.Element {
+  const { address, series } = pt;
   const { targetName: target, underlyingName: underlying, maturity } = series;
 
   const [isSwapPending, toggleIsSwapPending] = React.useReducer((prevPending) => !prevPending, false);
   const [isApprovalPending, toggleIsApprovalPending] = React.useReducer((prevPending) => !prevPending, false);
-  const [zeroAmount, zeroAmountStr, onZeroAmountChange, setZeroAmount] = useBigNumberInput(
-    new BigNumber(0.0)
-  );
+  const [ptAmount, ptAmountStr, onPTAmountChange, setPTAmount] = useBigNumberInput(new BigNumber(0.0));
   const userAccount = useAccountsStore((state) => state.currentAccount);
-  const { balance: zeroBalance, decimals, mutate: mutateZeroBalance } = useBalance(address, userAccount);
+  const { balance: ptBalance, decimals, mutate: mutatePTBalance } = useBalance(address, userAccount);
   const { allowance, mutate: mutateAllowance } = useAllowance(address, userAccount);
 
-  const { price } = useZeroPrice({
+  const { price } = usePTPrice({
     series,
     direction: SwapDirection.ToTarget,
   });
   const { scale: currentScale } = useScale(series);
   const { scaleAtMaturity } = useIsSeriesSettled(series);
 
-  const impliedRate = zero.futurePosition.dividedBy(zero.costBasis);
+  const impliedRate = pt.futurePosition.dividedBy(pt.costBasis);
 
   const targetAmount =
-    action === "sell" ? price?.times(zeroAmount) : scaleAtMaturity && zeroAmount.dividedBy(scaleAtMaturity);
-  const underlyingAmount = action === "sell" ? currentScale && targetAmount?.times(currentScale) : zeroAmount;
+    action === "sell" ? price?.times(ptAmount) : scaleAtMaturity && ptAmount.dividedBy(scaleAtMaturity);
+  const underlyingAmount = action === "sell" ? currentScale && targetAmount?.times(currentScale) : ptAmount;
   const formattedTargetAmount = targetAmount && !targetAmount.isZero() ? targetAmount.toFixed(5) : "0.0";
   const formattedUnderlyingAmount =
     underlyingAmount && !underlyingAmount.isZero() ? underlyingAmount.toFixed(5) : "0.0";
@@ -86,13 +84,12 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
     const periphery = await getContract("Periphery", true);
     const adapter = await getAdapter(target);
     track(
-      () =>
-        periphery.swapZerosForTarget(adapter.address, maturity.unix(), bnToEthers(zeroAmount, decimals), 0),
-      `Swap Principal Tokens for ${zeroAmount} ${target}.`,
-      `Sense was unable to swap Principal Tokens for ${zeroAmount} ${target}.`,
+      () => periphery.swapPTsForTarget(adapter.address, maturity.unix(), bnToEthers(ptAmount, decimals), 0),
+      `Swap Principal Tokens for ${ptAmount} ${target}.`,
+      `Sense was unable to swap Principal Tokens for ${ptAmount} ${target}.`,
       {
         mined: () => {
-          mutateZeroBalance();
+          mutatePTBalance();
           mutate("positions");
           mutate(`${userAccount?.address}/positions/${target}`);
         },
@@ -107,12 +104,12 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
     const divider = await getContract("Divider", true);
     const adapter = await getAdapter(target);
     track(
-      async () => divider.redeemZero(adapter.address, maturity.unix(), bnToEthers(zeroAmount, decimals)),
-      `Redeem ${zeroAmount.toFormat(4)} Principal Tokens 1-for-1 with ${underlying} worth of ${target}`,
+      async () => divider.redeemPT(adapter.address, maturity.unix(), bnToEthers(ptAmount, decimals)),
+      `Redeem ${ptAmount.toFormat(4)} Principal Tokens 1-for-1 with ${underlying} worth of ${target}`,
       `Sense was unable to redeem your Principal Tokens.`,
       {
         mined: () => {
-          mutateZeroBalance();
+          mutatePTBalance();
           mutate("positions");
           mutate(`${userAccount?.address}/positions/${target}`);
         },
@@ -122,13 +119,13 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
     );
   };
 
-  const handleMaxClick = () => setZeroAmount(zeroBalance);
+  const handleMaxClick = () => setPTAmount(ptBalance);
 
   const assetName = `sP-${target}`;
 
   const isWalletConnected = !!userAccount;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
-  const enoughBalance = zeroBalance && !zeroAmount.isZero() && zeroBalance.isGreaterThanOrEqualTo(zeroAmount);
+  const enoughBalance = ptBalance && !ptAmount.isZero() && ptBalance.isGreaterThanOrEqualTo(ptAmount);
   const canDoAction = isWalletConnected && !showApprovalButton && enoughBalance && !isSwapPending;
 
   const approveButtonText = `Approve spending your ${target} PTs from this series`;
@@ -138,9 +135,9 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
   const defaultButtonText = `${capitalizeFirst(action)} PTs for ${target}`;
   const balanceAwareButtonText = !enoughBalance ? `Not enough ${assetName} balance` : defaultButtonText;
 
-  const zeroAmountButtonText = zeroAmount.isZero() ? `Select a ${assetName} amount` : balanceAwareButtonText;
+  const ptAmountButtonText = ptAmount.isZero() ? `Select a ${assetName} amount` : balanceAwareButtonText;
 
-  const buttonText = !isWalletConnected ? `Connect your wallet to ${action} PTs` : zeroAmountButtonText;
+  const buttonText = !isWalletConnected ? `Connect your wallet to ${action} PTs` : ptAmountButtonText;
   const title =
     action === "sell"
       ? `Sell ${target} Principal Tokens`
@@ -155,13 +152,13 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
       : undefined;
 
   return (
-    <PositionDialog {...props} position={zero} title={title} description={description}>
+    <PositionDialog {...props} position={pt} title={title} description={description}>
       <Box sx={{ mt: 5, width: "100%" }}>
         <Input
           variant="large"
           id="target-input"
-          value={zeroAmountStr}
-          onChange={onZeroAmountChange}
+          value={ptAmountStr}
+          onChange={onPTAmountChange}
           sx={{
             pr: "9rem",
             pb: 5,
@@ -169,8 +166,8 @@ export default function ZeroDialog({ zero, action, ...props }: SellZeroDialogPro
           after={
             isWalletConnected ? (
               <div>
-                Balance: {zeroBalance?.toFixed() ?? <Skeleton />}{" "}
-                <Button variant="link" disabled={!zeroBalance} onClick={handleMaxClick}>
+                Balance: {ptBalance?.toFixed() ?? <Skeleton />}{" "}
+                <Button variant="link" disabled={!ptBalance} onClick={handleMaxClick}>
                   MAX
                 </Button>
               </div>
