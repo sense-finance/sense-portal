@@ -177,8 +177,9 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
   const newRelativeShare = oldRelativeShare.plus(relativeShareDelta);
   const newLPShareBalance = lpShareBalance?.plus(lpShareAmount ?? new BigNumber(0));
   const newYTBalance = ytBalance?.plus(issuedYTsAmount ?? new BigNumber(0));
-  const newSelectedTokenAmount =
-    (selectedTokenIdx === 0 ? targetAmount : underlyingAmount) ?? new BigNumber(0);
+  const newSelectedTokenAmount = selectedToken?.balance
+    ?.minus(selectedTokenAmount)
+    .plus((selectedToken.address === series.target ? targetAmount : underlyingAmount) ?? new BigNumber(0));
   const issuanceFeeRate = series.issuanceFee.times(100).toFixed(2);
 
   const handleMaxClick = () => setSelectedTokenAmount(selectedToken.balance);
@@ -400,7 +401,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
                   },
                   sellYTs
                     ? {
-                        title: "Token Balance",
+                        title: `${selectedToken.name} Balance`,
                         unit: selectedToken.name,
                         oldValue: selectedToken.balance,
                         newValue: newSelectedTokenAmount,

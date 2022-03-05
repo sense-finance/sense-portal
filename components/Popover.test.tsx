@@ -22,9 +22,9 @@ describe("Popover", () => {
     expect(heading).toBeInTheDocument();
 
     userEvent.click(heading);
-    expect(await screen.findByRole("button", { name: /close/i })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
 
     userEvent.click(heading);
-    expect(screen.queryByRole("button", { name: /close/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });

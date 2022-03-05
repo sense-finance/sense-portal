@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import * as React from "react";
+import { useReducer, useState } from "react";
 import Skeleton from "react-loading-skeleton";
 import { Box } from "theme-ui";
 import BigNumber from "bignumber.js";
@@ -9,6 +9,7 @@ import { PT } from "@/types/models";
 import Input from "@/components/Input";
 import Button from "@/components/Button";
 import EtherscanLink from "@/components/EtherscanLink";
+import { TxSettings } from "@/components/TxSettings";
 import { PositionDialog, GeneralPositionDialogProps } from "@/components/portfolio/PositionDialog";
 
 import { getAdapter, getContract } from "@/lib/contracts";
@@ -26,6 +27,7 @@ import {
   SwapDirection,
 } from "@/lib/hooks";
 import { capitalizeFirst } from "@/lib/utils";
+import { DEFAULT_SLIPPAGE } from "@/lib/constants";
 
 import globalLog from "@/lib/logger";
 const log = globalLog.getLogger("PTDialog.tsx");
@@ -39,8 +41,10 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   const { address, series } = pt;
   const { targetName: target, underlyingName: underlying, maturity } = series;
 
-  const [isSwapPending, toggleIsSwapPending] = React.useReducer((prevPending) => !prevPending, false);
-  const [isApprovalPending, toggleIsApprovalPending] = React.useReducer((prevPending) => !prevPending, false);
+  const [isSwapPending, toggleIsSwapPending] = useReducer((prevPending) => !prevPending, false);
+  const [isApprovalPending, toggleIsApprovalPending] = useReducer((prevPending) => !prevPending, false);
+  const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
+
   const [ptAmount, ptAmountStr, onPTAmountChange, setPTAmount] = useBigNumberInput(new BigNumber(0.0));
   const userAccount = useAccountsStore((state) => state.currentAccount);
   const { balance: ptBalance, decimals, mutate: mutatePTBalance } = useBalance(address, userAccount);
@@ -81,10 +85,18 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   const { mutate } = useSWRConfig();
   const handleSell = async () => {
     toggleIsSwapPending();
+    if (!targetAmount) return log.error("cannot sell pts: unknown target amount");
     const periphery = await getContract("Periphery", true);
     const adapter = await getAdapter(target);
+    const minAccepted = targetAmount.times(1 - slippage / 100);
     track(
-      () => periphery.swapPTsForTarget(adapter.address, maturity.unix(), bnToEthers(ptAmount, decimals), 0),
+      () =>
+        periphery.swapPTsForTarget(
+          adapter.address,
+          maturity.unix(),
+          bnToEthers(ptAmount, decimals),
+          bnToEthers(minAccepted, decimals)
+        ),
       `Swap Principal Tokens for ${ptAmount} ${target}.`,
       `Sense was unable to swap Principal Tokens for ${ptAmount} ${target}.`,
       {
@@ -177,6 +189,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
           }
           labelRight={target ? assetName : <Skeleton width={30} />}
         />
+        <TxSettings sx={{ mt: 4 }} slippage={slippage} onSlippageChange={setSlippage} />
         <Button
           variant="primaryLarge"
           loading={isSwapPending}
