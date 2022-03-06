@@ -19,7 +19,11 @@ jest.mock("next/router", () => ({
 }));
 
 jest.mock("@/stores/accounts", () => {
-  return () => ({ connectAccount: jest.fn(), disconnectAccount: jest.fn(), address: "mock address" });
+  return () => ({
+    connectAccount: jest.fn(),
+    disconnectAccount: jest.fn(),
+    address: "0x0000000000000000000000000000000000000000",
+  });
 });
 
 jest.mock("@theme-ui/match-media", () => {
@@ -35,7 +39,7 @@ jest.mock("@/lib/api", () => {
     ...originalChainApi,
     chainApi: {
       ...originalChainApi.chainApi,
-      getActiveSeries: () => Promise.resolve(mockSeries)
+      getActiveSeries: () => Promise.resolve(mockSeries),
     },
   };
 });
@@ -72,6 +76,7 @@ describe("Target details page", () => {
     const heading = await screen.findByRole("heading", { name: /positions/i });
     expect(heading).toBeInTheDocument();
 
+    screen.debug(undefined, 1000000000000);
     const row = await screen.findAllByRole("row");
     expect(row).not.toHaveLength(0);
   });
