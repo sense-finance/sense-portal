@@ -323,8 +323,8 @@ export async function getAllPositions(account: Account, targetName?: string): Pr
     getBlockFinder().getNearestBlockAfterTimestamp(dayjs().subtract(1, "day").unix()),
   ]);
 
-  const { lpsharePositions, ptPositions, ytPositions } = cachedPositions;
-  const series = [...lpsharePositions, ...ptPositions, ...ytPositions].reduce<{
+  const { lpsharePositions, ptpositions, ytpositions } = cachedPositions;
+  const series = [...lpsharePositions, ...ptpositions, ...ytpositions].reduce<{
     [id: string]: GraphPosition["series"];
   }>((series, position) => ({ ...series, [position.series.id]: position.series }), {});
   const _latestRates = backendApi.getLatestRates(Object.values(series).map((s) => s.targetName));
@@ -404,7 +404,7 @@ export async function getAllPositions(account: Account, targetName?: string): Pr
   );
 
   const _yts = Promise.all(
-    ytPositions.map(async (position) => {
+    ytpositions.map(async (position) => {
       const [balance, accruedYield] = await Promise.all([
         tokenBuilder(position.series.yt).balanceOf(account.address),
         ytBuilder(position.series.yt, true)
@@ -420,7 +420,7 @@ export async function getAllPositions(account: Account, targetName?: string): Pr
   );
 
   const _pts = Promise.all(
-    ptPositions.map(async (position) => {
+    ptpositions.map(async (position) => {
       const balance = await tokenBuilder(position.series.pt).balanceOf(account.address);
       return {
         ...position,

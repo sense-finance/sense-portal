@@ -230,6 +230,8 @@ export function useTimeseries(
     }
   );
 
+  if (response.error) log.error(response.error);
+
   return {
     timeseries: response.data,
     ...response,
@@ -255,6 +257,8 @@ export function usePositions(account?: Account, targetName?: string) {
 export function usePools() {
   const response = useSWR(`pools`, chainApi.getPools, { refreshInterval: ONE_DAY_MS });
 
+  if (response.error) log.error(response.error);
+
   return {
     pools: response.data,
     ...response,
@@ -269,6 +273,8 @@ export function useIsSeriesSettled(series: SeriesInitialized) {
       return chainApi.getSeriesMScale(series);
     }
   );
+
+  if (response.error) log.error(response.error);
 
   return {
     isSettled: response.data && !response.data.isZero(),
@@ -285,6 +291,8 @@ export function useScale(series?: SeriesInitialized) {
       return chainApi.getScale(series);
     }
   );
+
+  if (response.error) log.error(response.error);
 
   return {
     scale: response.data,
@@ -316,6 +324,8 @@ export function useFixedRates() {
     )
   );
 
+  if (response.error) log.error(response.error);
+
   return {
     rates: response.data,
     ...response,
@@ -331,6 +341,8 @@ export function usePTCostBasis(series?: SeriesInitialized, account?: Account) {
       return chainApi.getPTCostBasis(series, account);
     }
   );
+
+  if (response.error) log.error(response.error);
 
   const [balance, decimals, costBasis] = response.data ?? [];
 

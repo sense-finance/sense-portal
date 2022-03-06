@@ -43,7 +43,7 @@ export interface LpSharePosition extends Position {
 }
 
 export interface Positions {
-  ytPositions: YTPosition[];
-  ptPositions: PTPosition[];
+  ytpositions: YTPosition[];
+  ptpositions: PTPosition[];
   lpsharePositions: LpSharePosition[];
 }

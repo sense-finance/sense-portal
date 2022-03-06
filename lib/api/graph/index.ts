@@ -77,8 +77,8 @@ export async function getPositions(accountAddr: string, targetName?: string): Pr
         // TODO: filter on the backend instead
         if (!targetName) return res.data;
         return {
-          claimPositions: res.data.claimPositions.filter((p) => p.series.targetName == targetName),
-          zeroPositions: res.data.zeroPositions.filter((p) => p.series.targetName == targetName),
+          ytpositions: res.data.ytpositions.filter((p) => p.series.targetName == targetName),
+          ptpositions: res.data.ptpositions.filter((p) => p.series.targetName == targetName),
           lpsharePositions: res.data.lpsharePositions.filter((p) => p.series.targetName == targetName),
         };
       }
