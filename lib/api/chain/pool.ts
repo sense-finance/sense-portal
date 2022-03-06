@@ -90,25 +90,25 @@ export async function getPools(): Promise<GetPoolResult[]> {
       // balances, so the calculations below stay the same.
       // Ideally we'd start from `max(spaceDeployBlock, dayAgoBlock.number), but
       // finding the deploy block is expensive. We can consider caching it in the future.
-      const [tokenBalances, zIndex, _scale, ts] = await _latestProm;
+      const [tokenBalances, ptIndex, _scale, ts] = await _latestProm;
       const _pastTokenBalances = await _pastProm;
 
       const scale = ethersToBn(_scale, SENSE_FIXED_PRECISION);
-      const targetBalance = ethersToBn(tokenBalances.balances[1 - zIndex], pool.series.decimals);
-      const ptBalance = ethersToBn(tokenBalances.balances[zIndex], pool.series.decimals);
+      const targetBalance = ethersToBn(tokenBalances.balances[1 - ptIndex], pool.series.decimals);
+      const ptBalance = ethersToBn(tokenBalances.balances[ptIndex], pool.series.decimals);
 
       const pastTargetBalance =
-        _pastTokenBalances && ethersToBn(_pastTokenBalances.balances[1 - zIndex], pool.series.decimals);
+        _pastTokenBalances && ethersToBn(_pastTokenBalances.balances[1 - ptIndex], pool.series.decimals);
       const pastPTBalance =
-        _pastTokenBalances && ethersToBn(_pastTokenBalances.balances[zIndex], pool.series.decimals);
+        _pastTokenBalances && ethersToBn(_pastTokenBalances.balances[ptIndex], pool.series.decimals);
 
       const targetPerPT = await chainApi.getPTPrice(
         space,
         pool.poolId,
         pool.series.pt,
         pool.series.target,
-        tokenBalances.balances[zIndex],
-        tokenBalances.balances[1 - zIndex]
+        tokenBalances.balances[ptIndex],
+        tokenBalances.balances[1 - ptIndex]
       );
 
       return {
