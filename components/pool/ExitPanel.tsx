@@ -165,7 +165,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
     toggleIsPending();
     const vault = await getContract("Vault");
     const { balances, tokens } = await vault.getPoolTokens(pool.poolId);
-    const ptIndex = tokens.findIndex((t) => t.toLowerCase() === series.zero.toLowerCase());
+    const ptIndex = tokens.findIndex((t: string) => t.toLowerCase() === series.pt.toLowerCase());
     const ptBalance = ethersToBn(balances[ptIndex], series.decimals);
     const ytBalance = ethersToBn(balances[1 - ptIndex], series.decimals);
     const shareRemoved = lpShareAmount.div(lpShareTotalSupply);
