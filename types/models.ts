@@ -39,6 +39,7 @@ export type SeriesInitialized = {
   decimals: number;
   issuanceFee: BigNumber;
   scaleAtMaturity?: BigNumber;
+  cap?: BigNumber;
 };
 
 export interface Pool {

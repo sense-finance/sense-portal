@@ -1,37 +1,17 @@
 /** @jsxImportSource theme-ui */
 import { Box, Flex, Text, Progress, ThemeUIStyleObject } from "theme-ui";
-import useSWR from "swr";
 import BigNumber from "bignumber.js";
 
 import Tooltip from "@/components/Tooltip";
 import Icon from "@/components/Icon";
-import { chainApi } from "@/lib/api";
 import { SeriesInitialized } from "@/types/models";
 import { useBalance } from "@/lib/hooks";
-import globalLog from "@/lib/logger";
 import { bigNumberKFormat } from "@/lib/utils";
-
-const log = globalLog.getLogger("IssuanceCap.tsx");
 
 // Right now, the issuance cap is an arbitrarily large number, so we don't need
 // show it. This number is arbitrarily large as well, so we only show the cap if it
 // makes sense.
 const TEN_TRILLION = 10_000_000_000_000;
-
-export function useIssuanceCap(series?: SeriesInitialized) {
-  const response = useSWR(series ? `/cap/series/${series.adapter}/${series.maturity.unix()}/` : null, () => {
-    if (!series) return new BigNumber(0);
-
-    return chainApi.getAdapterCap(series);
-  });
-
-  if (response.error) log.error(response.error);
-
-  return {
-    cap: response.data,
-    ...response,
-  };
-}
 
 function IssuanceCapLayout({ children, ...props }): JSX.Element {
   return (
@@ -88,11 +68,10 @@ export default function IssuanceCap({ series, ...props }: IssuanceCapProps): JSX
     address: series?.adapter ?? "",
     type: "",
   });
-  const { cap } = useIssuanceCap(series);
 
-  return balance && cap && cap.isLessThan(new BigNumber(TEN_TRILLION)) ? (
+  return balance && series && series.cap?.isLessThan(new BigNumber(TEN_TRILLION)) ? (
     <IssuanceCapLayout {...props}>
-      <IssuanceProgress balance={balance} cap={cap} />
+      <IssuanceProgress balance={balance} cap={series.cap} />
     </IssuanceCapLayout>
   ) : null;
 }

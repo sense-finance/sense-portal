@@ -11,7 +11,13 @@ import { graphApi } from "@/lib/api";
 //
 // @returns Promise<SeriesWithPool[]> - the initialized series
 export async function getActiveSeries(target?: string): Promise<SeriesWithPool[]> {
-  return graphApi.getActiveSeries(target);
+  const series = await graphApi.getActiveSeries(target);
+  return Promise.all(
+    series.map(async (s) => {
+      const cap = await getAdapterCap(s);
+      return { ...s, cap };
+    })
+  );
 }
 
 export async function getScale(series: SeriesInitialized): Promise<BigNumber> {
