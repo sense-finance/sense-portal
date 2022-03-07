@@ -12,6 +12,7 @@ import { getBalance } from "@/lib/api/chain/token";
 import { getBlockFinder } from "@/lib/chain/utils";
 
 import { calculatePoolApy } from "./pool";
+import { getNetwork } from "@/lib/network";
 
 export function calculateYieldUntilMaturity(apy: number, maturity: dayjs.Dayjs): number {
   const _t = maturity.diff(dayjs(), "s") / ONE_YEAR_SECONDS;
@@ -319,7 +320,7 @@ export async function getAllPositions(account: Account, targetName?: string): Pr
     getContractBuilder("Space"),
     getContractBuilder("Token"),
     getContractBuilder("YT"),
-    graphApi.getPositions(account.address, targetName),
+    graphApi.getPositions(getNetwork(), account.address, targetName),
     getBlockFinder().getNearestBlockAfterTimestamp(dayjs().subtract(1, "day").unix()),
   ]);
 

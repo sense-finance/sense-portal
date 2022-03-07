@@ -5,14 +5,20 @@ import { getContract, getContractBuilder } from "@/lib/contracts";
 import { graphApi } from "@/lib/api";
 import { Pool } from "@/lib/api/graph/types";
 import { ethersToBn } from "@/lib/bignumber";
-import { peripherySigToName } from "@/lib/utils";
+import { peripherySigToName, populateSigCache, sigToNameCache } from "@/lib/utils";
 import { SENSE_FIXED_PRECISION } from "@/lib/constants";
+import { getNetwork } from "@/lib/network";
 
 export async function getSwapHistory(account: string): Promise<any> {
   const periphery = await getContract("Periphery");
+  populateSigCache(periphery);
+  console.log(sigToNameCache);
   const adapterBuilder = await getContractBuilder("BaseAdapter");
   const swaps = await periphery.queryFilter(periphery.filters.Swapped(account));
-  const _pools = await graphApi.getPoolsById(swaps.map((s) => s.args?.poolId));
+  const _pools = await graphApi.getPoolsById(
+    getNetwork(),
+    swaps.map((s) => s.args?.poolId)
+  );
   const pools = _pools.reduce<{ [poolId: string]: Pool }>((acc, p: Pool) => {
     acc[p.poolId] = p;
     return acc;

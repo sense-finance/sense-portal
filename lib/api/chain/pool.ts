@@ -8,6 +8,7 @@ import { graphApi, backendApi, chainApi } from "@/lib/api";
 import { getBlockFinder } from "@/lib/chain/utils";
 import { ONE_YEAR_DAYS, SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { getImpreciseImpliedRate } from "./position";
+import { getNetwork } from "@/lib/network";
 interface GetPoolResult extends Pool {
   series: SeriesInitialized;
   tvl?: BigNumber;
@@ -65,7 +66,7 @@ export async function getPools(): Promise<GetPoolResult[]> {
   const now = dayjs().unix();
   const aDayAgo = dayjs().subtract(1, "day").unix();
   const [pools, vault, spaceBuilder, adapterBuilder, dayAgoBlock] = await Promise.all([
-    graphApi.getPools(),
+    graphApi.getPools(getNetwork()),
     getContract("Vault"),
     getContractBuilder("Space"),
     getContractBuilder("BaseAdapter"),

@@ -1,7 +1,8 @@
 import { OpUnitType } from "dayjs";
 import { daysIntoYear } from "./utils";
 
-export const MAINNET_VERSION = "v0.5.5-beta";
+export const MAINNET_VERSION = "v1.0.0";
+export const GOERLI_VERSION = "v0.5.5-beta";
 
 export enum SupportedNetworks {
   ETH_MAINNET = "eth-mainnet",
