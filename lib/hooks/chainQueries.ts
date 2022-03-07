@@ -140,7 +140,7 @@ type SpotPriceParams = {
 };
 
 export function usePTPrice({ series, direction }: SpotPriceParams) {
-  const response = useSWR<BigNumber>(
+  const response = useSWR<BigNumber | null>(
     series ? `/price/pt/series/${series.adapter}/${series.maturity.unix()}/${direction}` : null,
     () => {
       if (!series) return new BigNumber(0);
@@ -160,7 +160,7 @@ export function usePTPrice({ series, direction }: SpotPriceParams) {
 }
 
 export function useYTPrice({ series, direction }: SpotPriceParams) {
-  const response = useSWR<BigNumber>(
+  const response = useSWR<BigNumber | null>(
     series ? `/price/yt/series/${series.adapter}/${series.maturity.unix()}/${direction}` : null,
     () => {
       if (!series) return new BigNumber(0);
@@ -304,13 +304,14 @@ export function useFixedRates() {
   const { series } = useActiveSeries();
 
   const shouldFetchRates = series !== undefined;
-  const response = useSWR<FixedRate[]>(shouldFetchRates ? "fixed-rates" : null, () =>
+  const response = useSWR<(FixedRate | undefined)[]>(shouldFetchRates ? "fixed-rates" : null, () =>
     Promise.all(
       (series as SeriesWithPool[]).map(async (series) => {
         const [targetPerPT, scale] = await Promise.all([
           chainApi.getTargetPerPT(series),
           chainApi.getScale(series),
         ]);
+        if (!targetPerPT) return undefined;
         return {
           series,
           targetName: series.targetName,
@@ -321,7 +322,7 @@ export function useFixedRates() {
           ),
         };
       })
-    )
+    ).then((fs) => fs.filter((f) => !!f))
   );
 
   if (response.error) log.error(response.error);

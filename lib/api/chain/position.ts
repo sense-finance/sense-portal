@@ -45,7 +45,7 @@ async function getTargetPerPTAndYTCombined(
 export async function getYTPerTarget(
   series: SeriesWithPool,
   opts: { blockTag?: number } = {}
-): Promise<BigNumber> {
+): Promise<BigNumber | null> {
   const [ytsIssuedPerTarget, targetPerPT] = await Promise.all([
     getYTsIssuedPerTarget(series, opts),
     getTargetPerPT(series, opts),
@@ -56,25 +56,26 @@ export async function getYTPerTarget(
   // 1 pt sells for targetPerPT targets, so: 1 / c target = 1 yts + targetPerPT target
   // 1 / c - targetPerPT target = (1 - c * targetPerPT) / c target = 1 yts
   // 1 target = (c / (1 - c * targetPerPT)) yts
-  const ytPerTarget = ytsIssuedPerTarget.div(new BigNumber(1).minus(ytsIssuedPerTarget.times(targetPerPT)));
-  return ytPerTarget;
+  return targetPerPT
+    ? ytsIssuedPerTarget.div(new BigNumber(1).minus(ytsIssuedPerTarget.times(targetPerPT)))
+    : null;
 }
 
 export async function getTargetPerYT(
   series: SeriesWithPool,
   opts: { blockTag?: number } = {}
-): Promise<BigNumber> {
+): Promise<BigNumber | null> {
   const [targetPerCombine, targetPerPT] = await Promise.all([
     getTargetPerPTAndYTCombined(series, opts),
     getTargetPerPT(series, opts),
   ]);
-  return targetPerCombine.minus(targetPerPT);
+  return targetPerPT ? targetPerCombine.minus(targetPerPT) : null;
 }
 
 export async function getPTPerTarget(
   series: SeriesWithPool,
   opts: { blockTag?: number } = {}
-): Promise<BigNumber> {
+): Promise<BigNumber | null> {
   const [vault, space] = await Promise.all([
     getContract("Vault"),
     getContractByAddressAndAbi(series.pool.address, "Space"),
@@ -95,7 +96,7 @@ export async function getPTPerTarget(
 export async function getTargetPerPT(
   series: SeriesWithPool,
   opts: { blockTag?: number } = {}
-): Promise<BigNumber> {
+): Promise<BigNumber | null> {
   const [vault, space] = await Promise.all([
     getContract("Vault"),
     getContractByAddressAndAbi(series.pool.address, "Space"),
@@ -113,6 +114,8 @@ export async function getTargetPerPT(
   );
 }
 
+// Get Principal Token price. Returns `undefined` if there is insufficient liquidity to
+// calculate the price.
 export async function getPTPrice(
   space: ethers.Contract,
   poolId: string,
@@ -121,25 +124,29 @@ export async function getPTPrice(
   poolInBalance: ethers.BigNumber,
   poolOutBalance: ethers.BigNumber,
   opts: { blockTag?: number } = {}
-): Promise<BigNumber> {
-  const amountIn = ethers.utils.parseEther("0.001");
-  const request = {
-    kind: 0, // 0 corresponds to the `GIVEN_IN` swap type
-    tokenIn: tokenIn,
-    tokenOut: tokenOut,
-    amount: amountIn,
-    poolId,
-    // Space doesn't directly use any of the following data from `SwapRequest`,
-    // so the values don't matter as much, but we need to fill them so that
-    // ethers can encode the params correctly
-    lastChangeBlock: 0,
-    from: ethers.constants.AddressZero,
-    to: ethers.constants.AddressZero,
-    userData: "0x",
-  };
-  const amountOut = await space.callStatic.onSwap(request, poolInBalance, poolOutBalance, opts);
+): Promise<BigNumber | null> {
+  try {
+    const amountIn = ethers.utils.parseEther("0.001");
+    const request = {
+      kind: 0, // 0 corresponds to the `GIVEN_IN` swap type
+      tokenIn: tokenIn,
+      tokenOut: tokenOut,
+      amount: amountIn,
+      poolId,
+      // Space doesn't directly use any of the following data from `SwapRequest`,
+      // so the values don't matter as much, but we need to fill them so that
+      // ethers can encode the params correctly
+      lastChangeBlock: 0,
+      from: ethers.constants.AddressZero,
+      to: ethers.constants.AddressZero,
+      userData: "0x",
+    };
+    const amountOut = await space.callStatic.onSwap(request, poolInBalance, poolOutBalance, opts);
 
-  return ethersToBn(amountOut).div(ethersToBn(amountIn));
+    return ethersToBn(amountOut).div(ethersToBn(amountIn));
+  } catch (e) {
+    return null;
+  }
 }
 
 function getAnnualDiscountRate(pv: number, fv: number, t: number): number {

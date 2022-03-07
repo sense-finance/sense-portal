@@ -495,6 +495,11 @@ export default function Fixed(): JSX.Element {
               })}
             </tbody>
           </table>
+          {rows.length === 0 && (
+            <Box sx={{ p: 4, textAlign: "center", color: "highlightNeutral" }}>
+              There are no active series
+            </Box>
+          )}
           <Flex sx={{ mx: 3, mt: 4, justifyContent: ["center", "flex-end"] }}>
             <Box>
               <Button

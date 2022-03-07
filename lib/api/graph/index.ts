@@ -11,7 +11,7 @@ const GRAPH_API_GOERLI = "https://api.thegraph.com/subgraphs/name/sense-finance/
 function getApiEndpoint(network: SupportedNetworks) {
   switch (network) {
     case SupportedNetworks.ETH_MAINNET:
-      return GRAPH_API_MAINNET;
+      return "https://api.thegraph.com/subgraphs/id/QmY9w6rH19kvjBgM26gcGRCvoLvmYPiKt7XH5UjMVjDUWf";
     case SupportedNetworks.ETH_GOERLI:
       return GRAPH_API_GOERLI;
     default:

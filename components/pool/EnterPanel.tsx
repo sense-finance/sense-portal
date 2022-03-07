@@ -169,11 +169,15 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
   const { targetAmount, issuedYTsAmount, lpShareAmount } = liquidityCallData || {};
   const underlyingAmount = scale && targetAmount?.times(scale);
   const oldRelativeShare =
-    lpShareBalance && lpShareTotalSupply
+    lpShareBalance && lpShareTotalSupply && !lpShareTotalSupply.isZero()
       ? lpShareBalance.div(lpShareTotalSupply).times(100)
       : new BigNumber(0);
   const relativeShareDelta =
-    lpShareAmount && lpShareTotalSupply ? lpShareAmount.div(lpShareTotalSupply).times(100) : new BigNumber(0);
+    lpShareAmount && lpShareTotalSupply
+      ? lpShareTotalSupply.isZero()
+        ? new BigNumber(100)
+        : lpShareAmount.div(lpShareTotalSupply).times(100)
+      : new BigNumber(0);
   const newRelativeShare = oldRelativeShare.plus(relativeShareDelta);
   const newLPShareBalance = lpShareBalance?.plus(lpShareAmount ?? new BigNumber(0));
   const newYTBalance = ytBalance?.plus(issuedYTsAmount ?? new BigNumber(0));
@@ -437,7 +441,12 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
       </Heading>
 
       <Grid columns={2} sx={{ pt: 3, columnGap: 7, rowGap: 3 }}>
-        <PoolStat title="TVL" value={pool.tvl ? `$${bigNumberKFormat(pool.tvl)}` : <Skeleton width={50} />} />
+        <PoolStat
+          title="TVL"
+          value={
+            pool.tvl === null ? `N/A` : pool.tvl ? `$${bigNumberKFormat(pool.tvl)}` : <Skeleton width={50} />
+          }
+        />
         <PoolStat
           title={
             <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Principal Tokens mature, after which Space LPs can exit their liquidity position with principal protection.">

@@ -11,9 +11,9 @@ import { getImpreciseImpliedRate } from "./position";
 import { getNetwork } from "@/lib/network";
 interface GetPoolResult extends Pool {
   series: SeriesInitialized;
-  tvl?: BigNumber;
-  apy?: BigNumber;
-  targetPerPT: BigNumber;
+  tvl: BigNumber | null;
+  apy: BigNumber | null;
+  targetPerPT: BigNumber | null;
   targetBalance: BigNumber;
   ptBalance: BigNumber;
 }
@@ -133,21 +133,28 @@ export async function getPools(): Promise<GetPoolResult[]> {
   return poolsWithData.map((p) => {
     const targetPrice = prices[p.series.targetName];
 
-    const apy = calculatePoolApy(
-      p.ts,
-      p.targetPerPT,
-      targetPrice?.earn ?? 0,
-      p.scale,
-      p.series.maturity,
-      { pt: p.ptBalance, target: p.targetBalance },
-      p.pastTargetBalance && p.pastPTBalance
-        ? { pt: p.pastPTBalance, target: p.pastTargetBalance }
-        : undefined
-    );
+    const apy =
+      p.targetPerPT !== null
+        ? calculatePoolApy(
+            p.ts,
+            p.targetPerPT,
+            targetPrice?.earn ?? 0,
+            p.scale,
+            p.series.maturity,
+            { pt: p.ptBalance, target: p.targetBalance },
+            p.pastTargetBalance && p.pastPTBalance
+              ? { pt: p.pastPTBalance, target: p.pastTargetBalance }
+              : undefined
+          )
+        : null;
+    const tvl =
+      p.targetPerPT === null || !targetPrice
+        ? null
+        : p.ptBalance.times(p.targetPerPT).plus(p.targetBalance).times(targetPrice.price);
     return {
       ...p,
       apy,
-      tvl: targetPrice && p.ptBalance.times(p.targetPerPT).plus(p.targetBalance).times(targetPrice.price),
+      tvl,
     };
   });
 }

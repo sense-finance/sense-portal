@@ -81,7 +81,13 @@ const columns = [
     Header: "TVL",
     accessor: "tvl",
     Cell: ({ value }) =>
-      value ? <Text sx={{ fontWeight: "normal" }}>${bigNumberKFormat(value)}</Text> : <Skeleton width={80} />,
+      value === null ? (
+        "N/A"
+      ) : value ? (
+        <Text sx={{ fontWeight: "normal" }}>${bigNumberKFormat(value)}</Text>
+      ) : (
+        <Skeleton width={80} />
+      ),
     sortType: sortTvl,
   },
   {
@@ -92,7 +98,13 @@ const columns = [
     ),
     accessor: "apy",
     Cell: ({ value }) =>
-      value ? <Text sx={{ fontWeight: "normal" }}>{value.toFixed(2)}%</Text> : <Skeleton width={80} />,
+      value === null ? (
+        "N/A"
+      ) : value ? (
+        <Text sx={{ fontWeight: "normal" }}>{value.toFixed(2)}%</Text>
+      ) : (
+        <Skeleton width={80} />
+      ),
   },
   {
     Header: () => (
