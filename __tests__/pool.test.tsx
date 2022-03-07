@@ -16,29 +16,6 @@ jest.mock("next/router", () => ({
   },
 }));
 
-jest.mock("@/lib/api", () => {
-  const originalChainApi = jest.requireActual("@/lib/api");
-
-  return {
-    ...originalChainApi,
-    chainApi: {
-      ...originalChainApi.chainApi,
-      previewAddLiquidity: () =>
-        Promise.resolve({
-          targetAmount: mockBN(0),
-          underlyingAmount: mockBN(0),
-          issuedClaimsAmount: mockBN(0),
-          lpShareAmount: mockBN(0),
-        }),
-      previewRemoveLiquidity: () =>
-        Promise.resolve({
-          targetAmount: mockBN(0),
-          underlyingAmount: mockBN(0),
-        }),
-    },
-  };
-});
-
 jest.mock("@/lib/hooks/chain", () => {
   const originalChainQueries = jest.requireActual("@/lib/hooks/chain");
 
@@ -51,6 +28,20 @@ jest.mock("@/lib/hooks/chain", () => {
     },
     useBalances() {
       return { balances: mockBalances };
+    },
+    useAddLiquidityPreview() {
+      return {
+        targetAmount: mockBN(0),
+        underlyingAmount: mockBN(0),
+        issuedClaimsAmount: mockBN(0),
+        lpShareAmount: mockBN(0),
+      }
+    },
+    useRemoveLiquidityPreview() {
+      return {
+      targetAmount: mockBN(0),
+      underlyingAmount: mockBN(0),
+      }
     },
     usePools() {
       return { pools: mockPools };
