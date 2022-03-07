@@ -78,7 +78,7 @@ export function useAddLiquidityPreview(
   const response = useSWR(
     amount.isZero() || !inputToken.decimals
       ? null
-      : `${pool.address}/add-liquidity/${amount.toFixed()}/${inputToken.address}`,
+      : `${series.adapter}/${series.maturity.unix()}/add-liquidity/${amount.toFixed()}/${inputToken.address}`,
     async () => {
       const periphery = await getContract("Periphery", true);
       const addLiquidity =
@@ -134,7 +134,11 @@ export function useRemoveLiquidityPreview(
   outputToken: { address: string; decimals?: number }
 ) {
   const response = useSWR(
-    amount.isZero() ? null : `${pool.address}/remove-liquidity/${amount.toFixed()}/${outputToken.address}`,
+    amount.isZero()
+      ? null
+      : `${series.adapter}/${series.maturity.unix()}/remove-liquidity/${amount.toFixed()}/${
+          outputToken.address
+        }`,
     async () => {
       const peripheryContract = await getContract("Periphery", true);
       const liquidityToTarget = outputToken.address === series.target;
