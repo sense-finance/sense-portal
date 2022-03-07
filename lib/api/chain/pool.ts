@@ -35,21 +35,21 @@ export function calculatePoolApy(
   if (maturity.diff() < 0) {
     return new BigNumber(targetApy);
   } else {
-    const pastBalance = _pastBalance ? _pastBalance : balance;
-    const ttm = Math.abs(maturity.diff(undefined, "second"));
-    const a = new BigNumber(1).minus(ts.times(ttm));
+    // FIXME: We should figure out how to include fees in the calculation.
+    // const pastBalance = _pastBalance ? _pastBalance : balance;
+    // const ttm = Math.abs(maturity.diff(undefined, "second"));
+    // const a = new BigNumber(1).minus(ts.times(ttm));
     // "Current" invariant using past reserves (the invariant as if time were the only factor)
-    const timeOnlyInvariant = new BigNumber(pastBalance.pt.toNumber() ** a.toNumber()).plus(
-      pastBalance.target.toNumber() ** a.toNumber()
-    );
-
+    // const timeOnlyInvariant = new BigNumber(pastBalance.pt.toNumber() ** a.toNumber()).plus(
+    //   pastBalance.target.toNumber() ** a.toNumber()
+    // );
     // True current invariant (factors in changes due to time and fees)
-    const invariant = new BigNumber(balance.pt.toNumber() ** a.toNumber()).plus(
-      balance.target.toNumber() ** a.toNumber()
-    );
-
+    // const invariant = new BigNumber(balance.pt.toNumber() ** a.toNumber()).plus(
+    //   balance.target.toNumber() ** a.toNumber()
+    // );
     // Invariant growth due only to fees
-    const growthFromFees = invariant.div(timeOnlyInvariant).pow(ONE_YEAR_DAYS);
+    // const growthFromFees = invariant.div(timeOnlyInvariant).pow(ONE_YEAR_DAYS);
+
     const ptImpliedRate = getImpreciseImpliedRate(targetPerPT.times(scale), new BigNumber(1), maturity);
     const targetInUnderlying = balance.target.times(scale);
     const ptInUnderlying = balance.pt.times(targetPerPT).times(scale);
@@ -58,7 +58,7 @@ export function calculatePoolApy(
     const weightedTargetApy = new BigNumber(targetApy).times(targetInUnderlying.div(total));
     // Take the apy as the weighted sum of the Target and PT APYs, amplified by the grwoth
     // from fees (which in effect densify the LP shares, and make each redeemable for more PTs/Target).
-    return weightedPTApy.plus(weightedTargetApy).times(growthFromFees);
+    return weightedPTApy.plus(weightedTargetApy);
   }
 }
 
