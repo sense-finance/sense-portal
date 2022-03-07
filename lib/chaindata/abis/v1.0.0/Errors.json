@@ -1,0 +1,262 @@
+[
+  {
+    "inputs": [],
+    "name": "AdapterNotSet",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "AlreadyInitialized",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "AlreadySettled",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "CollectNotSettled",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "CombineRestricted",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "DuplicateSeries",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "ExistingValue",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "FactoryNotSupported",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "FailedAddLpMarket",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "FailedAddTargetMarket",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "FailedBecomeAdmin",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "FailedToAddPTMarket",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "FlashBorrowFailed",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "FlashCallbackFailed",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "FlashUntrustedBorrower",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "FlashUntrustedLoanInitiator",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "GuardCapReached",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "InvalidAdapter",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "InvalidMaturity",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "InvalidMaturityOffsets",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "InvalidParam",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "IssuanceFeeCapExceeded",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "IssuanceRestricted",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "IssueOnSettle",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "MintFailed",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "NotAuthorized",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "NotSettled",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "OnlyDivider",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "OnlyPeriphery",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "OnlyPermissionless",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "OnlyYT",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "OracleNotReady",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "OutOfWindowBoundaries",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "PTParamsNotSet",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "PoolAlreadyDeployed",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "PoolNotDeployed",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "PoolNotSet",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "PoolParamsNotSet",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "RedeemFailed",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "RedeemRestricted",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "SenderNotEligible",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "SeriesDoesNotExist",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "SeriesNotQueued",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "SwapTooSmall",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "TargetExists",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "TargetMismatch",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "TargetNotInFuse",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "TargetNotSupported",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "TargetParamsNotSet",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "TransferFailed",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "UnexpectedSwapAmount",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "Untrusted",
+    "type": "error"
+  }
+]
