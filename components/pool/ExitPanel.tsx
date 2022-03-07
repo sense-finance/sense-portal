@@ -393,7 +393,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
                 </>
               }
             >
-              Swap Fee
+              Swap Fee on Yield
             </WithTooltip>
           }
           value={

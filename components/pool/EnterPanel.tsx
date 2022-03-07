@@ -437,7 +437,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
                 </>
               }
             >
-              Swap Fee
+              Swap Fee on Yield
             </WithTooltip>
           }
           value={
