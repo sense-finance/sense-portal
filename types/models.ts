@@ -22,7 +22,6 @@ export type Rate = {
 
 export interface FixedRate {
   series: SeriesWithPool;
-  targetName: string;
   impliedRate: BigNumber;
 }
 

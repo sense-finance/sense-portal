@@ -18,7 +18,6 @@ export function useFixedRates() {
         ]);
         return {
           series,
-          targetName: series.targetName,
           impliedRate: chainApi.getImpreciseImpliedRate(
             targetPerZero.times(scale),
             new BigNumber(1),
