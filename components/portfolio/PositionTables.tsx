@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useMemo } from "react";
+import { Fragment, useMemo } from "react";
 import Skeleton from "react-loading-skeleton";
 import Link from "next/link";
 import { useTable, useSortBy } from "react-table";
@@ -607,12 +607,12 @@ export default function PositionTables({
       <Text sx={{ fontSize: 2, color: "mutedNeutral", mt: 3 }}>{emptyCopy.body}</Text>
       <Flex sx={{ justifyContent: "center", alignItems: "center", mt: 6 }}>
         {emptyCopy.buttons.map((btn, i) => (
-          <>
+          <Fragment key={btn.text}>
             <Link href={btn.href}>
               <Button>{btn.text}</Button>
             </Link>
             {i !== emptyCopy.buttons.length - 1 && <Text sx={{ mx: 3 }}>or</Text>}
-          </>
+          </Fragment>
         ))}
       </Flex>
     </Flex>
