@@ -315,7 +315,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
               previews={[
                 {
                   title: "Principal Token Balance",
-                  unit: `z${targetName}`,
+                  unit: `sP-${targetName}`,
                   oldValue: zeroBalance,
                   newValue: newZeroBalance,
                 },
