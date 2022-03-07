@@ -30,6 +30,8 @@ import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 
 import globalLog from "@/lib/logger";
 import PreviewTx from "@/components/PreviewTx";
+import { TxSettings } from "@/components/TxSettings";
+import { DEFAULT_SLIPPAGE } from "@/lib/constants";
 const log = globalLog.getLogger("FixedDialog.tsx");
 
 interface FixedDialogProps {
@@ -56,6 +58,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
   const { scale } = useScale(rate.series);
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const [amount, amountStr, onAmountChange, setAmount] = useBigNumberInput(new BigNumber(0));
+  const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
 
   const { balances, mutate: mutateBalances } = useWalletBalances(
     [targetName, underlyingName],
@@ -362,6 +365,8 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
               ]}
             />
           </div>
+
+          <TxSettings sx={{ mt: 4 }} slippage={slippage} onSlippageChange={setSlippage} />
 
           <Button
             variant="primaryLarge"

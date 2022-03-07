@@ -64,9 +64,6 @@ export default function Popover({
               fill: "background",
             }}
           />
-          <RadixPopover.Close asChild aria-label="Close">
-            <Close />
-          </RadixPopover.Close>
         </RadixPopover.Content>
       </RadixPopover.Root>
     </SkeletonTheme>

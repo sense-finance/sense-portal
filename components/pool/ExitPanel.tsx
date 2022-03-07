@@ -3,7 +3,7 @@ import { useState, useReducer } from "react";
 import { Link, Flex, Heading, Text, Grid, Label, Switch } from "theme-ui";
 import NextLink from "next/link";
 import { TabPanel } from "@reach/tabs";
-import useSWR, { useSWRConfig } from "swr";
+import { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
 import { ethers } from "ethers";
@@ -15,6 +15,7 @@ import Tooltip from "@/components/Tooltip";
 import Icon from "@/components/Icon";
 import Button from "@/components/Button";
 import PreviewTx from "@/components/PreviewTx";
+import { TxSettings } from "@/components/TxSettings";
 import { PoolStat } from "@/components/pool/Shared";
 import WithTooltip from "@/components/WithTooltip";
 import {
@@ -23,6 +24,7 @@ import {
   useBigNumberInput,
   useRemoveLiquidityPreview,
   useSwapFee,
+  useScale,
   useTotalSupply,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
@@ -33,6 +35,7 @@ import { ethersToBn, bnToEthers } from "@/lib/bignumber";
 import { bigNumberKFormat } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
 import globalLog from "@/lib/logger";
+import { DEFAULT_SLIPPAGE } from "@/lib/constants";
 
 const log = globalLog.getLogger("ExitPanel.tsx");
 
@@ -62,12 +65,14 @@ interface PanelProps {
 export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.Element {
   const [liquidityToTarget, setLiquidityToTarget] = useState(false);
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
+  const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
 
   const userAccount = useAccountsStore((state) => state.currentAccount);
   const [lpShareAmount, lpShareAmountStr, handleLPShareAmountShare, setLPShareAmount] = useBigNumberInput(
     new BigNumber(0)
   );
 
+  const { scale } = useScale(series);
   const { allowance, mutate: mutateAllowance } = useAllowance(pool.address, userAccount);
   const {
     balance: targetBalance,
@@ -124,14 +129,40 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
 
   const { mutate } = useSWRConfig();
   const handleRemovingLiquidity = async () => {
+    if (!lpShareTotalSupply) return log.error("couldn't remove liquidity: missing total supply");
+    if (!scale) return log.error("couldn't remove liquidity: missing scale");
+    if (!targetAmount || !underlyingAmount)
+      return log.error("couldn't remove liquidity: unknown amount of target or underlying out");
     toggleIsPending();
+    const vault = await getContract("Vault");
+    const { balances, tokens } = await vault.getPoolTokens(pool.poolId);
+    const ptIndex = tokens.findIndex((t) => t.toLowerCase() === series.zero.toLowerCase());
+    const ptBalance = ethersToBn(balances[ptIndex], series.decimals);
+    const ytBalance = ethersToBn(balances[1 - ptIndex], series.decimals);
+    const shareRemoved = lpShareAmount.div(lpShareTotalSupply);
+    const tExpected = shareRemoved.times(ytBalance);
+    const ptExpected = shareRemoved.times(ptBalance);
+
+    const minAmountsOut: ethers.BigNumber[] = [];
+    minAmountsOut[ptIndex] = bnToEthers(ptExpected.times(1 - slippage / 100), series.decimals);
+    minAmountsOut[1 - ptIndex] = bnToEthers(tExpected.times(1 - slippage / 100), series.decimals);
+    const ptExpectedFromSwap = liquidityToTarget
+      ? targetAmount.minus(tExpected).times(1 - slippage / 100)
+      : underlyingAmount
+          .div(scale)
+          .minus(tExpected)
+          .times(1 - slippage / 100);
+    const minAccepted = bnToEthers(ptExpectedFromSwap, series.decimals);
+    const lpAmount = bnToEthers(lpShareAmount, pool.decimals);
 
     log.debug(
       "Calling `Periphery.removeLiquidity*` with:",
       JSON.stringify({
         adapter: series.adapter,
         maturity: series.maturity.unix(),
-        amount: bnToEthers(lpShareAmount, lpShareDecimals).toString(),
+        amount: lpAmount.toString(),
+        minAmountsOut: minAmountsOut.map((m) => m.toString()),
+        minAccepted: minAccepted.toString(),
       })
     );
 
@@ -141,14 +172,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
       : peripheryContract.removeLiquidityToUnderlying;
 
     track(
-      () =>
-        removeLiquidity(
-          series.adapter,
-          series.maturity.unix(),
-          bnToEthers(lpShareAmount, lpShareDecimals).toString(),
-          [0, 0],
-          0
-        ),
+      () => removeLiquidity(series.adapter, series.maturity.unix(), lpAmount, minAmountsOut, minAccepted),
       `Remove liquidity from the pool sP-${series.targetName} - ${series.targetName}.`,
       `Sense was unable to remove liquidity from the pool sP-${series.targetName} - ${series.targetName}.`,
       {
@@ -195,6 +219,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
         "Remove Liquidity",
         handleRemovingLiquidity,
         seriesMatureButUnsettled ||
+          (!scale && !liquidityToTarget) ||
           lpShareAmount.isZero() ||
           lpShareBalance?.isZero() ||
           (lpShareBalance && lpShareAmount.isGreaterThan(lpShareBalance)) ||
@@ -346,6 +371,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
               <Text sx={{ fontSize: 2, color: "neutral" }}>Connect your wallet</Text>
             </Flex>
           )}
+          {userAccount && <TxSettings sx={{ mt: 4 }} slippage={slippage} onSlippageChange={setSlippage} />}
         </Flex>
       </Grid>
 
