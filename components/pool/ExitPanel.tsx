@@ -97,7 +97,6 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
     underlyingAmount,
     mutate: mutateLiquidityPreview,
   } = useRemoveLiquidityPreview(
-    pool,
     series,
     allowance?.isZero() ? new BigNumber(0) : lpShareAmount,
     liquidityToTarget
