@@ -19,7 +19,7 @@ const ethersToBn = (value: ethers.BigNumber, decimals: ethers.BigNumber | number
 const bnToEthers = (value: BigNumber, decimals: number | BigNumber = 0): ethers.BigNumber => {
   const dec = BigNumber.isBigNumber(decimals) ? decimals : new BigNumber(decimals);
   const base = new BigNumber(10).pow(dec);
-  const val = value.multipliedBy(base);
+  const val = value.multipliedBy(base).decimalPlaces(0);
   return ethers.BigNumber.from(val.toString());
 };
 

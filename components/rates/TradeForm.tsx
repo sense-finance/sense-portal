@@ -39,6 +39,8 @@ import globalLog from "@/lib/logger";
 import PreviewTx, { Preview } from "@/components/PreviewTx";
 import WithTooltip from "@/components/WithTooltip";
 import IssuanceCap from "@/components/IssuanceCap";
+import { TxSettings } from "@/components/TxSettings";
+import { DEFAULT_SLIPPAGE } from "@/lib/constants";
 
 const log = globalLog.getLogger("TradeForm.tsx");
 
@@ -48,7 +50,6 @@ export function isValidTradeType(action: string): boolean {
   return ["long", "short"].includes(action);
 }
 
-const MIN_ACCEPTED = 0;
 const CLAMP_LOWER_BOUND = new BigNumber(-1e6);
 const CLAMP_UPPER_BOUND = new BigNumber(1e6);
 
@@ -146,6 +147,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const userAccount = useAccountsStore((state) => state.currentAccount);
   const { series } = useActiveSeries(target);
   const [selectedSeriesIndex, setSelectedSeriesIndex] = useState(0);
+  const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
   const selectedSeries = series && series[selectedSeriesIndex];
   const {
     positions,
@@ -282,33 +284,29 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const { mutate } = useSWRConfig();
   const handleBuyingZeros = async () => {
     if (!selectedSeries) {
-      const errorMsg = "Cannot buy Principal Tokens: no selected series";
-      log.error(errorMsg);
-      return;
+      return log.error("Cannot buy Principal Tokens: no selected series");
+    } else if (!yieldTokenAmount) {
+      return log.error("Cannot buy Principal Tokens: no amount");
     }
     toggleIsPurchasePending();
 
     const periphery = await getContract("Periphery", true);
     const swapZeros = isSwappingTarget ? periphery.swapTargetForZeros : periphery.swapUnderlyingForZeros;
+    const minAccepted = bnToEthers(yieldTokenAmount.times(1 - slippage / 100), selectedSeries.decimals);
+    const _amount = bnToEthers(amount, selectedToken.decimals);
 
     log.debug(
       `Calling \`Periphery.swap${isSwappingTarget ? "Target" : "Underlying"}ForZeros\` with:`,
       JSON.stringify({
         adapter: selectedSeries.adapter,
         maturity: selectedSeries.maturity.unix(),
-        amount: bnToEthers(amount, selectedToken.decimals).toString(),
-        minAccepted: MIN_ACCEPTED,
+        amount: _amount.toString(),
+        minAccepted: minAccepted.toString(),
       })
     );
 
     track(
-      () =>
-        swapZeros(
-          selectedSeries.adapter,
-          selectedSeries.maturity.unix(),
-          bnToEthers(amount, selectedToken.decimals),
-          MIN_ACCEPTED
-        ),
+      () => swapZeros(selectedSeries.adapter, selectedSeries.maturity.unix(), _amount, minAccepted),
       `Swap ${amount} ${selectedToken.name} for Principal Tokens.`,
       `Sense was unable to swap ${amount} ${selectedToken.name} for Principal Tokens.`,
       {
@@ -326,32 +324,29 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
 
   const handleBuyingClaims = async () => {
     if (!selectedSeries) {
-      const errorMsg = "Cannot buy Yield Tokens: no selected series";
-      log.error(errorMsg);
-      return;
+      return log.error("Cannot buy Yield Tokens: no selected series");
+    } else if (!targetRefunded) {
+      return log.error("Cannot buy Principal Tokens: no target refund amount");
     }
     toggleIsPurchasePending();
 
     const periphery = await getContract("Periphery", true);
     const swapClaims = isSwappingTarget ? periphery.swapTargetForClaims : periphery.swapUnderlyingForClaims;
+    const _amount = bnToEthers(amount, selectedToken.decimals);
+    const minAccepted = bnToEthers(targetRefunded, selectedSeries.decimals);
+
     log.debug(
       `Calling \`Periphery.swap${isSwappingTarget ? "Target" : "Underlying"}ForClaims\` with:`,
       JSON.stringify({
         adapter: selectedSeries.adapter,
         maturity: selectedSeries.maturity.unix(),
-        amount: bnToEthers(amount, selectedToken.decimals).toString(),
-        minAccepted: MIN_ACCEPTED,
+        amount: _amount.toString(),
+        minAccepted: minAccepted.toString(),
       })
     );
 
     track(
-      () =>
-        swapClaims(
-          selectedSeries.adapter,
-          selectedSeries.maturity.unix(),
-          bnToEthers(amount, selectedToken.decimals),
-          MIN_ACCEPTED
-        ),
+      () => swapClaims(selectedSeries.adapter, selectedSeries.maturity.unix(), _amount, minAccepted),
       `Swap ${amount} ${selectedToken.name} for Yield Tokens.`,
       `Sense was unable to swap ${amount} ${selectedToken.name} for Yield Tokens.`,
       {
@@ -744,20 +739,23 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
       )}
 
       {userAccount && (
-        <div
-          sx={{
-            borderTop: "thin solid",
-            borderBottom: "thin solid",
-            borderColor: "border",
-            pt: 3,
-            pb: 4,
-            mt: 4,
-          }}
-        >
-          <Text as="h3" sx={{ variant: "styles.h3", color: "mutedNeutral" }}>
-            Review Transaction
-          </Text>
-          <PreviewTx sx={{ mt: 3 }} previews={previews} />
+        <div>
+          <div
+            sx={{
+              borderTop: "thin solid",
+              borderBottom: "thin solid",
+              borderColor: "border",
+              pt: 3,
+              pb: 4,
+              mt: 4,
+            }}
+          >
+            <Text as="h3" sx={{ variant: "styles.h3", color: "mutedNeutral" }}>
+              Review Transaction
+            </Text>
+            <PreviewTx sx={{ mt: 3 }} previews={previews} />
+          </div>
+          <TxSettings slippage={slippage} onSlippageChange={setSlippage} sx={{ mt: 4 }} />
         </div>
       )}
       <div>

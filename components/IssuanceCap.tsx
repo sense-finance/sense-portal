@@ -90,7 +90,7 @@ export default function IssuanceCap({ series, ...props }: IssuanceCapProps): JSX
   });
   const { cap } = useIssuanceCap(series);
 
-  return balance && cap && cap?.isLessThan(new BigNumber(TEN_TRILLION)) ? (
+  return balance && cap && cap.isLessThan(new BigNumber(TEN_TRILLION)) ? (
     <IssuanceCapLayout {...props}>
       <IssuanceProgress balance={balance} cap={cap} />
     </IssuanceCapLayout>

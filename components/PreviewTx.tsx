@@ -24,7 +24,7 @@ export default function PreviewTx({ previews, ...props }: PreviewTxProps): JSX.E
   return (
     <Grid
       sx={{
-        gridTemplateColumns: "1fr 6rem auto auto",
+        gridTemplateColumns: "1fr auto auto auto",
         alignItems: "center",
         fontSize: 1,
         gridColumnGap: 0,
@@ -34,7 +34,7 @@ export default function PreviewTx({ previews, ...props }: PreviewTxProps): JSX.E
     >
       {previews.map(({ oldValue, newValue, title, unit }, index) => (
         <Fragment key={index}>
-          <Text variant="caps" sx={{ color: "highlightNeutral" }}>
+          <Text variant="caps" sx={{ color: "highlightNeutral", whiteSpace: "nowrap" }}>
             {title}
           </Text>
           <div sx={{ justifySelf: "end" }}>

@@ -45,6 +45,9 @@ export const timeframes: readonly {
   { text: "1y", resolution: SupportedResolutions.DAILY, lookback: { interval: "years", period: 1 } },
 ] as const;
 
+export const TX_SLIPPAGES = [0.5, 1.0, 1.5];
+export const DEFAULT_SLIPPAGE = TX_SLIPPAGES[1];
+
 export const FALLBACK_DECIMALS = 18;
 export const SENSE_FIXED_PRECISION = 18;
 
