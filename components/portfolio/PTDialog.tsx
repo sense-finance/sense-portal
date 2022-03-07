@@ -138,17 +138,13 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   const isWalletConnected = !!userAccount;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
   const enoughBalance = ptBalance && !ptAmount.isZero() && ptBalance.isGreaterThanOrEqualTo(ptAmount);
-  const canDoAction = isWalletConnected && !showApprovalButton && enoughBalance && !isSwapPending;
+  const canDoAction =
+    isWalletConnected && !showApprovalButton && enoughBalance && !isSwapPending && targetAmount;
 
   const approveButtonText = `Approve spending your ${target} PTs from this series`;
-
-  const buttonDisabled = !canDoAction;
-
   const defaultButtonText = `${capitalizeFirst(action)} PTs for ${target}`;
   const balanceAwareButtonText = !enoughBalance ? `Not enough ${assetName} balance` : defaultButtonText;
-
   const ptAmountButtonText = ptAmount.isZero() ? `Select a ${assetName} amount` : balanceAwareButtonText;
-
   const buttonText = !isWalletConnected ? `Connect your wallet to ${action} PTs` : ptAmountButtonText;
   const title =
     action === "sell"
@@ -194,7 +190,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
           variant="primaryLarge"
           loading={isSwapPending}
           onClick={action === "sell" ? handleSell : handleRedeem}
-          disabled={buttonDisabled}
+          disabled={!canDoAction}
           sx={{ mt: 4 }}
         >
           {buttonText}
@@ -211,11 +207,13 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
             {approveButtonText}
           </Button>
         )}
-        <p sx={{ textAlign: "center", fontSize: 2 }}>
-          {action === "sell" ? "Purchased" : "Redeem"}: ~
-          <span sx={{ color: "primary" }}>{formattedTargetAmount}</span> {target} = ~
-          <span sx={{ color: "primary" }}>{formattedUnderlyingAmount}</span> {underlying}
-        </p>
+        {targetAmount && (
+          <p sx={{ textAlign: "center", fontSize: 2 }}>
+            {action === "sell" ? "Purchased" : "Redeem"}: ~
+            <span sx={{ color: "primary" }}>{formattedTargetAmount}</span> {target} = ~
+            <span sx={{ color: "primary" }}>{formattedUnderlyingAmount}</span> {underlying}
+          </p>
+        )}
         <EtherscanLink address={address} />
       </Box>
     </PositionDialog>

@@ -43,7 +43,7 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
   });
   const { scale } = useScale(series);
 
-  const targetAmount = price?.times(ytAmount);
+  const targetAmount = price ? price.times(ytAmount) : undefined;
   const underlyingAmount = scale && targetAmount?.times(scale);
   const formattedTargetAmount = targetAmount && !targetAmount.isZero() ? targetAmount.toFixed(5) : "0.0";
   const formattedUnderlyingAmount =

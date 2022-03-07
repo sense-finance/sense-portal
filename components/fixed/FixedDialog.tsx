@@ -86,7 +86,8 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
 
   const swapUnderlying = selectedToken.name === underlyingName;
 
-  const ptPerToken = scale && ptPerTarget && (swapUnderlying ? ptPerTarget.div(scale) : ptPerTarget);
+  const ptPerToken =
+    scale && ptPerTarget ? (swapUnderlying ? ptPerTarget.div(scale) : ptPerTarget) : undefined;
   const ptsToPurchase = ptPerToken && amount.times(ptPerToken);
   const newPTBalance = ptBalance && ptsToPurchase && ptBalance.plus(ptsToPurchase);
   const spentAmount = scale && (swapUnderlying ? amount : amount.times(scale));

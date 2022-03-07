@@ -304,8 +304,8 @@ export function useFixedRates() {
   const { series } = useActiveSeries();
 
   const shouldFetchRates = series !== undefined;
-  const response = useSWR<(FixedRate | undefined)[]>(shouldFetchRates ? "fixed-rates" : null, () =>
-    Promise.all(
+  const response = useSWR<FixedRate[]>(shouldFetchRates ? "fixed-rates" : null, async () => {
+    const rates = await Promise.all(
       (series as SeriesWithPool[]).map(async (series) => {
         const [targetPerPT, scale] = await Promise.all([
           chainApi.getTargetPerPT(series),
@@ -322,8 +322,10 @@ export function useFixedRates() {
           ),
         };
       })
-    ).then((fs) => fs.filter((f) => !!f))
-  );
+    );
+
+    return rates.filter((f): f is FixedRate => !!f);
+  });
 
   if (response.error) log.error(response.error);
 
