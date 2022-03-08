@@ -16,6 +16,7 @@ import { dayjs } from "@/lib/dayjs";
 import { getNetwork } from "@/lib/network";
 import { PT, YT, LPShare } from "@/types/models";
 import { doNothing } from "@/lib/utils";
+import { getRatesDetailPath } from "@/lib/router";
 
 const menuItemStyles = { variant: "popover.item.primary" };
 
@@ -118,9 +119,10 @@ export function PTPositionAction({ pt, hideBuy, ...props }: PTPositionActionProp
       <ManageDropdown>
         {!isMatured && !hideBuy && (
           <Link
-            href={`/${getNetwork()}/rates/${
-              pt.series.targetName
-            }?action=short&maturity=${pt.series.maturity.unix()}`}
+            href={getRatesDetailPath(pt.series.targetName, undefined, {
+              action: "short",
+              maturity: pt.series.maturity.unix(),
+            })}
           >
             <MenuItem onSelect={doNothing} sx={menuItemStyles}>
               Buy
@@ -190,9 +192,10 @@ export function YTPositionAction({ yt, hideBuy, ...props }: YTPositionActionProp
       <ManageDropdown>
         {!isMatured && !hideBuy && (
           <Link
-            href={`/${getNetwork()}/rates/${
-              yt.series.targetName
-            }?action=long&maturity=${yt.series.maturity.unix()}`}
+            href={getRatesDetailPath(yt.series.targetName, undefined, {
+              action: "long",
+              maturity: yt.series.maturity.unix(),
+            })}
           >
             {/* eslint-disable-next-line @typescript-eslint/no-empty-function */}
             <MenuItem onSelect={() => {}} sx={menuItemStyles}>

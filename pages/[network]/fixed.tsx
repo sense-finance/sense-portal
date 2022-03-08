@@ -20,7 +20,7 @@ import Skeleton from "react-loading-skeleton";
 import Link from "next/link";
 import BigNumber from "bignumber.js";
 
-import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
+import { getTargetUnderlying, getTickerMetadata, targetToTicker } from "@/lib/utils";
 import { useFixedRates, useWalletBalances } from "@/lib/hooks";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
@@ -34,6 +34,7 @@ import { getNetwork } from "@/lib/network";
 import useAccountsStore from "@/stores/accounts";
 import { FixedRate } from "@/types/models";
 import * as Dropdown from "@/components/Dropdown";
+import { getRatesDetailPath } from "@/lib/router";
 
 const PAGE_SIZE = 10;
 
@@ -53,7 +54,7 @@ const columns = [
               sx={{ mb: 1 }}
             />{" "}
             <Box sx={{ pl: 2 }}>
-              <Link href={`/${getNetwork()}/rates/${value}`} passHref>
+              <Link href={getRatesDetailPath(value)} passHref>
                 <ThemeUILink
                   variant="links.nostyle"
                   sx={{

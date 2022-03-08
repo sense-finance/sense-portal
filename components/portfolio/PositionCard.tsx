@@ -17,6 +17,7 @@ import WithTooltip from "@/components/WithTooltip";
 import { dayjs } from "@/lib/dayjs";
 import { getNetwork } from "@/lib/network";
 import { getTargetUnderlying, getTickerMetadata, smallValueFormat, timeTil } from "@/lib/utils";
+import { getRatesDetailPath } from "@/lib/router";
 
 interface PositionCardLayoutProps {
   title: string;
@@ -121,7 +122,7 @@ function PositionCardLayout({
         }}
       >
         <Flex sx={{ justifyContent: "center" }}>
-          <Link href={`/${getNetwork()}/rates/${target}`}>
+          <Link href={getRatesDetailPath(target)}>
             <h2
               sx={{
                 cursor: "pointer",
@@ -135,7 +136,7 @@ function PositionCardLayout({
           </Link>
         </Flex>
 
-        <Link href={`/${getNetwork()}/rates/${target}`}>
+        <Link href={getRatesDetailPath(target)}>
           <Flex sx={{ justifyContent: "center", pt: 2 }}>
             <TokenIcon
               sx={{ cursor: "pointer" }}

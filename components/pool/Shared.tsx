@@ -4,8 +4,8 @@ import { Flex, Text, Box, Link as ThemeUILink } from "theme-ui";
 import Link from "next/link";
 
 import TokenIcon from "@/components/TokenIcon";
-import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
-import { getNetwork } from "@/lib/network";
+import { getTickerMetadata, targetToTicker } from "@/lib/utils";
+import { getRatesDetailPath } from "@/lib/router";
 
 interface PoolStatProps {
   title: ReactNode;
@@ -29,7 +29,13 @@ export function PoolStat({ title, value }: PoolStatProps): JSX.Element {
   );
 }
 
-export function SpaceName({ target }: { target: string }): JSX.Element {
+export function SpaceName({
+  targetName,
+  underlyingName,
+}: {
+  targetName: string;
+  underlyingName: string;
+}): JSX.Element {
   return (
     <Flex
       sx={{
@@ -38,15 +44,15 @@ export function SpaceName({ target }: { target: string }): JSX.Element {
       }}
     >
       <TokenIcon
-        token={getTargetUnderlying(target) ?? target}
-        protocol={getTickerMetadata(target)?.icon}
+        token={underlyingName}
+        protocol={getTickerMetadata(targetToTicker(targetName))?.icon}
         assetType="pt"
         scale={3}
         sx={{ mr: 3, mt: -1 }}
       />
       <Text sx={{ fontWeight: "normal", fontSize: 2, position: "relative", whiteSpace: "nowrap" }}>
-        sP-{target} -{" "}
-        <Link href={`/${getNetwork()}/rates/${target}`} passHref>
+        sP-{targetName} -{" "}
+        <Link href={getRatesDetailPath(targetName)} passHref>
           <ThemeUILink
             variant="links.nostyle"
             sx={{
@@ -58,7 +64,7 @@ export function SpaceName({ target }: { target: string }): JSX.Element {
               },
             }}
           >
-            {target}
+            {targetName}
           </ThemeUILink>
         </Link>
       </Text>

@@ -20,6 +20,7 @@ import { smallValueFormat, getTickerMetadata } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
 import { dayjs } from "@/lib/dayjs";
 import Button from "@/components/Button";
+import { getRatesDetailPath } from "@/lib/router";
 
 interface EmptyCopy {
   title: string;
@@ -86,7 +87,7 @@ const nameColumn = {
     const series = row.original.series;
     const kind = row.original.kind;
     return (
-      <Link href={`/${getNetwork()}/rates/${series.targetName}`}>
+      <Link href={getRatesDetailPath(series.targetName)}>
         <Flex sx={{ display: "flex", alignItems: "center", cursor: "pointer" }}>
           <TokenIcon
             token={series.underlyingName}
