@@ -195,7 +195,7 @@ export function PTCard({ pt, hideBuy, ...props }: PropsWithChildren<PTCardProps>
         />
         <CardData
           title={
-            <WithTooltip content="This is the APY implied by the current market price of the PT.">
+            <WithTooltip content="This is the APY implied by the current market price of the Principal Token.">
               {targetName} Future Implied APY
             </WithTooltip>
           }
@@ -301,7 +301,7 @@ export function YTCard({ yt, hideBuy, ...props }: PropsWithChildren<YTCardProps>
         <CardData title={`${targetName} Current APY`} value={yt.apy ? `${yt.apy.toFixed(2)}%` : "N/A"} />
         <CardData
           title={
-            <WithTooltip content="This is the APY implied by the current market price of the Yield Token.">
+            <WithTooltip content="This is the APY implied by the current market price of the Principal Token.">
               {targetName} Future Implied APY
             </WithTooltip>
           }

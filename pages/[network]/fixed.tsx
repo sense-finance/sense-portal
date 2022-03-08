@@ -41,7 +41,7 @@ const columns = [
   {
     Header: "Principal Tokens",
     id: "target",
-    accessor: "targetName",
+    accessor: "series.targetName",
     Cell: ({ value }) => (
       <Flex sx={{ alignItems: "center" }}>
         {value ? (
@@ -85,7 +85,7 @@ const columns = [
   },
   {
     Header: "Yield Source",
-    accessor: "targetName",
+    accessor: "series.targetName",
     id: "source",
     disableSortBy: true,
     Cell: ({ value }) =>
@@ -235,7 +235,7 @@ export default function Fixed(): JSX.Element {
     const filteredRates =
       underlyingFilter === "default"
         ? filteredByMaturity
-        : filteredByMaturity.filter((rate) => getTargetUnderlying(rate.targetName) === underlyingFilter);
+        : filteredByMaturity.filter((rate) => rate.series.underlyingName === underlyingFilter);
 
     return filteredRates;
   }, [rates, maturityFilter, underlyingFilter]);

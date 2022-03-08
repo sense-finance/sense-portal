@@ -447,7 +447,11 @@ export async function getAllPositions(account: Account, targetName?: string): Pr
 
   return [...yts, ...pts, ...lpShares]
     .filter((p) => p.balance.gt(0))
-    .map((p) => ({ ...p, apy: latestRates[p.series.targetName].earn }))
+    .map((p) => ({
+      ...p,
+      apy: latestRates[p.series.targetName].earn,
+      targetPrice: latestRates[p.series.targetName].price,
+    }))
     .map((p) => {
       switch (p.kind) {
         case "yt":
@@ -540,7 +544,12 @@ function toPT(pt: PTPosition & { balance: BigNumber; apy: number }, series: Seri
 }
 
 function toLPShare(
-  lpShare: LpSharePosition & { balance: BigNumber; sellPrice: BigNumber | undefined; apy: number },
+  lpShare: LpSharePosition & {
+    balance: BigNumber;
+    sellPrice: BigNumber | undefined;
+    apy: number;
+    targetPrice: number;
+  },
   series: SeriesWithData
 ): LPShare {
   const { balance, sellPrice, series: _series } = lpShare;
@@ -568,6 +577,11 @@ function toLPShare(
       ? { pt: series.pool.pastPTBalance, target: series.pool.pastTargetBalance }
       : undefined
   );
+  const poolTvl = poolPTBalance
+    .times(series.pool.targetPerPT)
+    .plus(poolTargetBalance)
+    .times(lpShare.targetPrice);
+
   const costBasis = totalPricePurchasedInUnderlying;
   const profitAndLoss =
     sellPrice &&
@@ -582,5 +596,6 @@ function toLPShare(
     position,
     balance,
     poolApy,
+    poolTvl,
   };
 }

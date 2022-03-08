@@ -268,7 +268,7 @@ export function LPPositionAction({ lpshare, ...props }: LPPositionActionProps): 
         <PoolDialog
           isOpen={isDialogOpen}
           onDismiss={toggleIsDialogOpen}
-          pool={lpshare.series.pool}
+          pool={{ ...lpshare.series.pool, tvl: lpshare.poolTvl }}
           series={lpshare.series}
         />
       )}

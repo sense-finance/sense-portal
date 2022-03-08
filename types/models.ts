@@ -22,7 +22,6 @@ export type Rate = {
 
 export interface FixedRate {
   series: SeriesWithPool;
-  targetName: string;
   impliedRate: BigNumber;
 }
 
@@ -92,6 +91,7 @@ export interface LPShare extends FixedTermToken {
   // Relative contribution to Space liquidity
   share: BigNumber;
   poolApy: BigNumber;
+  poolTvl: BigNumber;
   profitAndLoss: BigNumber | undefined;
 }
 
