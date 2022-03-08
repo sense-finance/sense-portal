@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
 import { useState } from "react";
 import BigNumber from "bignumber.js";
-import { Close, Flex, Heading, Text } from "theme-ui";
+import { Close, Flex, Heading, Text, Grid } from "theme-ui";
 import { Tabs, TabList, Tab as ReachTab, TabPanels, TabPanel } from "@reach/tabs";
 import { dayjs } from "@/lib/dayjs";
 import { useBreakpointIndex } from "@theme-ui/match-media";
@@ -108,7 +108,7 @@ export default function PoolDialog({
               href={getEtherscanLink(getNetwork(), series.zero, "address")}
               sx={externalLinkStyles}
             >
-              Zero Token
+              Principal Token
             </ExternalLink>
 
             <Flex sx={{ justifyContent: "flex-end", flex: 1 }}>
@@ -128,7 +128,7 @@ export default function PoolDialog({
                 borderBottom: (theme) => `0.1rem solid ${theme?.colors?.border}`,
               }}
             >
-              <Flex sx={{ justifyContent: "space-between", flexBasis: "30%" }}>
+              <Grid sx={{ gridGap: 8, gridTemplateColumns: `repeat(${isMatured ? 2 : 3}, auto)` }}>
                 {isMatured ? (
                   <>
                     <Tab active={tabIndex === 0}>Remove</Tab>
@@ -141,7 +141,7 @@ export default function PoolDialog({
                     <Tab active={tabIndex === 2}>Migrate</Tab>
                   </>
                 )}
-              </Flex>
+              </Grid>
             </TabList>
 
             <TabPanels>

@@ -25,6 +25,8 @@ import {
   useTotalSupply,
   useWalletBalances,
   useScale,
+  useAddLiquidityPreview,
+  useSwapFee,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { Pool, SeriesInitialized } from "@/types/models";
@@ -96,7 +98,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
       address: series.target,
       value: series.target,
       balance: balances?.[series.targetName].balance,
-      decimals: balances?.[series.targetName].decimals,
+      decimals: series.decimals,
     },
     {
       name: series.underlyingName,
@@ -122,51 +124,20 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
   } = useBalance(pool.address, userAccount);
   const { scale } = useScale(series);
   const { totalSupply: lpShareTotalSupply } = useTotalSupply(pool.address);
+  const { targetInSwapFee, zeroInSwapFee } = useSwapFee(pool);
 
-  const { data: liquidityCallData, mutate: mutateLiquidityData } = useSWR(
-    selectedTokenAmount.isZero() || allowance?.isZero() || lpShareDecimals === undefined
-      ? null
-      : `${pool.address}/add-liquidity/${selectedTokenAmountStr}/${sellClaims}`,
-    async () => {
-      const periphery = await getContract("Periphery", true);
-      const addLiquidity = liquidityFromTarget
-        ? periphery.callStatic.addLiquidityFromTarget
-        : periphery.callStatic.addLiquidityFromUnderlying;
-
-      log.debug(
-        "Calling `Periphery.addLiquidity*` with:",
-        JSON.stringify({
-          adapter: series.adapter,
-          maturity: series.maturity.unix(),
-          amount: bnToEthers(selectedTokenAmount, selectedToken.decimals).toString(),
-          mode: sellClaims ? "sell claims" : "hodl claims",
-        })
-      );
-
-      const [targetAmount, issuedClaimsAmount, lpShareAmount] = await addLiquidity(
-        series.adapter,
-        series.maturity.unix(),
-        bnToEthers(selectedTokenAmount, selectedToken.decimals),
-        sellClaims ? 0 : 1
-      );
-
-      const res = {
-        targetAmount: ethersToBn(targetAmount, series.decimals),
-        issuedClaimsAmount: ethersToBn(issuedClaimsAmount, series.decimals),
-        lpShareAmount: ethersToBn(lpShareAmount, lpShareDecimals?.toNumber()),
-      };
-      log.debug(
-        "`Periphery.addLiquidity*` returned:",
-        JSON.stringify({
-          targetAmount: res.targetAmount.toString(),
-          issuedClaimsAmount: res.issuedClaimsAmount.toString(),
-          lpShareAmount: res.lpShareAmount.toString(),
-        })
-      );
-      return res;
-    }
+  const {
+    targetAmount,
+    issuedClaimsAmount,
+    lpShareAmount,
+    mutate: mutateLiquidityPreview,
+  } = useAddLiquidityPreview(
+    pool,
+    series,
+    allowance?.isZero() ? new BigNumber(0) : selectedTokenAmount,
+    selectedToken,
+    { sellClaims }
   );
-  const { targetAmount, issuedClaimsAmount, lpShareAmount } = liquidityCallData || {};
   const underlyingAmount = scale && targetAmount?.times(scale);
   const oldRelativeShare =
     lpShareBalance && lpShareTotalSupply
@@ -240,7 +211,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
           mutateBalances();
           mutateClaimsBalance(newClaimBalance && claimDecimals && [newClaimBalance, claimDecimals]);
           mutateLPShareBalance(newLPShareBalance && lpShareDecimals && [newLPShareBalance, lpShareDecimals]);
-          mutateLiquidityData();
+          mutateLiquidityPreview();
           mutate(`${userAccount?.address}/history/swaps`);
         },
         error: (error) => log.error(`Error on add liquidity tx: ${JSON.stringify(error)}`),
@@ -305,7 +276,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
         href="https://medium.com/sensefinance/introducing-sense-space-85a949087209"
         target="_blank"
         rel="noreferrer"
-        sx={{ pl: 1, variant: "links.nostyle", color: "primary", display: "inline-block" }}
+        sx={{ pl: 1, variant: "links.nostyle", color: "primary", display: "inline-block", fontSize: 1 }}
       >
         Learn More.
       </Link>
@@ -326,7 +297,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
             <br />
             <br />
             <Link
-              href="https://docs.sense.finance/smart-contracts/space/"
+              href="https://docs.sense.finance/docs/core-concepts/#sense-space-🌌"
               target="_blank"
               rel="noreferrer"
               sx={{ variant: "links.nostyle", color: "primary", display: "inline-block" }}
@@ -451,7 +422,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
             <WithTooltip
               content={
                 <>
-                  Approximate swap fee of Space.
+                  The swap fee of Space.
                   <br />
                   <br />
                   This fee is deduced from the amount of future yield implied by a Principal Token,{" "}
@@ -467,10 +438,20 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
                 </>
               }
             >
-              Swap Fee
+              Swap Fee on Yield
             </WithTooltip>
           }
-          value="5%"
+          value={
+            <>
+              <Tooltip content={`Fee levied on yield when ${series.targetName} is sold`}>
+                {targetInSwapFee?.times(100).toFormat(2)}%
+              </Tooltip>{" "}
+              /{" "}
+              <Tooltip content="Fee levied on yield when Principal Tokens are sold">
+                {zeroInSwapFee?.times(100).toFormat(2)}%
+              </Tooltip>
+            </>
+          }
         />
         <PoolStat title="Issuance Fee" value={`${issuanceFeeRate}%`} />
       </Grid>

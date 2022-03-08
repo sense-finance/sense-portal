@@ -1,4 +1,4 @@
-export * from "./chainQueries";
+export * from "./chain";
 export { default as useAuth } from "./useAuth";
 export { default as useBigNumberInput } from "./useBigNumberInput";
 export { default as useEagerConnect } from "./useEagerConnect";
