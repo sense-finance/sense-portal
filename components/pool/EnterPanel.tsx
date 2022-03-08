@@ -178,7 +178,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
         ? new BigNumber(100)
         : lpShareAmount.div(lpShareTotalSupply).times(100)
       : new BigNumber(0);
-  const newRelativeShare = oldRelativeShare.plus(relativeShareDelta);
+  const newRelativeShare = BigNumber.min(oldRelativeShare.plus(relativeShareDelta), 100);
   const newLPShareBalance = lpShareBalance?.plus(lpShareAmount ?? new BigNumber(0));
   const newYTBalance = ytBalance?.plus(issuedYTsAmount ?? new BigNumber(0));
   const newSelectedTokenAmount = selectedToken?.balance
