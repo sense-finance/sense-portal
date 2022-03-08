@@ -76,7 +76,6 @@ describe("Target details page", () => {
     const heading = await screen.findByRole("heading", { name: /positions/i });
     expect(heading).toBeInTheDocument();
 
-    screen.debug(undefined, 1000000000000);
     const row = await screen.findAllByRole("row");
     expect(row).not.toHaveLength(0);
   });
