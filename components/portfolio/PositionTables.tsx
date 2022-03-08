@@ -10,9 +10,9 @@ import TokenIcon from "@/components/TokenIcon";
 import Icon from "@/components/Icon";
 import { Kind, Position } from "@/types/models";
 import {
-  ClaimPositionAction,
+  YTPositionAction,
   HighlightData,
-  ZeroPositionAction,
+  PTPositionAction,
   LPPositionAction,
   FullValueTooltip,
 } from "@/components/portfolio/Shared";
@@ -29,7 +29,7 @@ interface EmptyCopy {
 
 function getEmptyCopy(kind: Kind): EmptyCopy {
   switch (kind) {
-    case "zero":
+    case "pt":
       return {
         title: "You don't have any Principal Tokens",
         body: "Principal Tokens represent the principal portion of a yield-bearing asset and are purchased to lend at a fixed APY or go short the future APY.",
@@ -44,7 +44,7 @@ function getEmptyCopy(kind: Kind): EmptyCopy {
           },
         ],
       };
-    case "claim":
+    case "yt":
       return {
         title: "You don't have any Yield Tokens",
         body: "Yield Tokens represent the yield portion of a yield-bearing asset and are purchased to long the future APY.",
@@ -126,7 +126,7 @@ const maturityColumn = (description) => ({
   sortType: sortMaturity,
 });
 
-const zeroColumns = [
+const ptColumns = [
   maturityColumn(
     "Maturity is the date (00:00 UTC) that the Principal Token matures. After this point, you'll be able to burn Principal Tokens and redeem the target from Sense."
   ),
@@ -228,7 +228,7 @@ const zeroColumns = [
   },
 ];
 
-const claimColumns = [
+const ytColumns = [
   maturityColumn(
     "Maturity is the date (00:00 UTC) that the Yield Token matures, after which no more potential yield will accrue to the Yield Tokens. After this point, you'll be able to Collect any remaining accrued yield."
   ),
@@ -456,10 +456,10 @@ const lpShareColumns = [
 
 function getActionElement(position: Position) {
   switch (position.kind) {
-    case "claim":
-      return <ClaimPositionAction claim={position} />;
-    case "zero":
-      return <ZeroPositionAction zero={position} />;
+    case "yt":
+      return <YTPositionAction yt={position} />;
+    case "pt":
+      return <PTPositionAction pt={position} />;
     case "lpshare":
       return <LPPositionAction lpshare={position} />;
   }
@@ -473,10 +473,10 @@ const actionColumn = {
 
 function getColumns(kind: Kind): any[] {
   switch (kind) {
-    case "claim":
-      return claimColumns;
-    case "zero":
-      return zeroColumns;
+    case "yt":
+      return ytColumns;
+    case "pt":
+      return ptColumns;
     case "lpshare":
       return lpShareColumns;
   }

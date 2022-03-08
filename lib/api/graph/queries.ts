@@ -47,7 +47,7 @@ ${SERIES_FRAGMENT}
 ${POOL_FRAGMENT}`;
 
 export const POSITIONS_QUERY = `query($owner: String) {
-claimPositions(where: {owner: $owner, purchasePriceInUnderlying_gt: 0}) {
+ytpositions(where: {owner: $owner, purchasePriceInUnderlying_gt: 0}) {
   series {
     ...SeriesData
     pool {
@@ -59,7 +59,7 @@ claimPositions(where: {owner: $owner, purchasePriceInUnderlying_gt: 0}) {
   sellPriceInUnderlying
   purchasePriceInUnderlying
 }
-zeroPositions(where: {owner: $owner, purchasePriceInUnderlying_gt: 0}) {
+ptpositions(where: {owner: $owner, purchasePriceInUnderlying_gt: 0}) {
   series {
     ...SeriesData
     pool {

@@ -104,10 +104,7 @@ export default function PoolDialog({
             >
               Target Token
             </ExternalLink>
-            <ExternalLink
-              href={getEtherscanLink(getNetwork(), series.zero, "address")}
-              sx={externalLinkStyles}
-            >
+            <ExternalLink href={getEtherscanLink(getNetwork(), series.pt, "address")} sx={externalLinkStyles}>
               Principal Token
             </ExternalLink>
 

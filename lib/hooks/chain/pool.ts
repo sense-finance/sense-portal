@@ -29,14 +29,14 @@ type SpotPriceParams = {
   direction: SwapDirection;
 };
 
-export function useZeroPrice({ series, direction }: SpotPriceParams) {
-  const response = useSWR<BigNumber>(
-    series ? `/price/zero/series/${series.adapter}/${series.maturity.unix()}/${direction}` : null,
+export function usePTPrice({ series, direction }: SpotPriceParams) {
+  const response = useSWR<BigNumber | null>(
+    series ? `/price/pt/series/${series.adapter}/${series.maturity.unix()}/${direction}` : null,
     () => {
       if (!series) return new BigNumber(0);
       return direction === SwapDirection.FromTarget
-        ? chainApi.getZeroPerTarget(series)
-        : chainApi.getTargetPerZero(series);
+        ? chainApi.getPTPerTarget(series)
+        : chainApi.getTargetPerPT(series);
     },
     { refreshInterval: TEN_SECONDS_MS }
   );
@@ -49,14 +49,14 @@ export function useZeroPrice({ series, direction }: SpotPriceParams) {
   };
 }
 
-export function useClaimPrice({ series, direction }: SpotPriceParams) {
-  const response = useSWR<BigNumber>(
-    series ? `/price/claim/series/${series.adapter}/${series.maturity.unix()}/${direction}` : null,
+export function useYTPrice({ series, direction }: SpotPriceParams) {
+  const response = useSWR<BigNumber | null>(
+    series ? `/price/yt/series/${series.adapter}/${series.maturity.unix()}/${direction}` : null,
     () => {
       if (!series) return new BigNumber(0);
       return direction === SwapDirection.FromTarget
-        ? chainApi.getClaimPerTarget(series)
-        : chainApi.getTargetPerClaim(series);
+        ? chainApi.getYTPerTarget(series)
+        : chainApi.getTargetPerYT(series);
     },
     { refreshInterval: TEN_SECONDS_MS }
   );
@@ -73,7 +73,7 @@ export function useAddLiquidityPreview(
   series: SeriesInitialized,
   amount: BigNumber,
   inputToken: { address: string; decimals?: number },
-  opts: { sellClaims: boolean }
+  opts: { sellYTs: boolean }
 ) {
   const response = useSWR(
     amount.isZero() || !inputToken.decimals
@@ -92,27 +92,27 @@ export function useAddLiquidityPreview(
           adapter: series.adapter,
           maturity: series.maturity.unix(),
           amount: bnToEthers(amount, inputToken.decimals).toString(),
-          mode: opts.sellClaims ? "sell claims" : "hodl claims",
+          mode: opts.sellYTs ? "sell yts" : "hodl yts",
         })
       );
 
-      const [targetAmount, issuedClaimsAmount, lpShareAmount] = await addLiquidity(
+      const [targetAmount, issuedYTsAmount, lpShareAmount] = await addLiquidity(
         series.adapter,
         series.maturity.unix(),
         bnToEthers(amount, inputToken.decimals),
-        opts.sellClaims ? 0 : 1
+        opts.sellYTs ? 0 : 1
       );
 
       const res = {
         targetAmount: ethersToBn(targetAmount, series.decimals),
-        issuedClaimsAmount: ethersToBn(issuedClaimsAmount, series.decimals),
+        issuedYTsAmount: ethersToBn(issuedYTsAmount, series.decimals),
         lpShareAmount: ethersToBn(lpShareAmount, pool.decimals),
       };
       log.debug(
         "`Periphery.addLiquidity*` returned:",
         JSON.stringify({
           targetAmount: res.targetAmount.toString(),
-          issuedClaimsAmount: res.issuedClaimsAmount.toString(),
+          issuedYTsAmount: res.issuedYTsAmount.toString(),
           lpShareAmount: res.lpShareAmount.toString(),
         })
       );
@@ -122,7 +122,7 @@ export function useAddLiquidityPreview(
 
   return {
     targetAmount: response.data?.targetAmount,
-    issuedClaimsAmount: response.data?.issuedClaimsAmount,
+    issuedYTsAmount: response.data?.issuedYTsAmount,
     lpShareAmount: response.data?.lpShareAmount,
     ...response,
   };

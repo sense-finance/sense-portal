@@ -33,7 +33,7 @@ jest.mock("@/lib/hooks/chain", () => {
       return {
         targetAmount: mockBN(0),
         underlyingAmount: mockBN(0),
-        issuedClaimsAmount: mockBN(0),
+        issuedYTsAmount: mockBN(0),
         lpShareAmount: mockBN(0),
       }
     },

@@ -7,14 +7,14 @@ import Link from "next/link";
 
 import Tooltip from "@/components/Tooltip";
 import PoolDialog from "@/components/pool/PoolDialog";
-import ZeroDialog from "@/components/portfolio/ZeroDialog";
-import SellClaimDialog from "@/components/portfolio/SellClaimDialog";
-import CollectClaimDialog from "@/components/portfolio/CollectClaimDialog";
+import PTDialog from "@/components/portfolio/PTDialog";
+import SellYTDialog from "@/components/portfolio/SellYTDialog";
+import CollectYTDialog from "@/components/portfolio/CollectYTDialog";
 import Icon from "@/components/Icon";
 import { useIsSeriesSettled } from "@/lib/hooks";
 import { dayjs } from "@/lib/dayjs";
 import { getNetwork } from "@/lib/network";
-import { Zero, Claim, LPShare } from "@/types/models";
+import { PT, YT, LPShare } from "@/types/models";
 import { doNothing } from "@/lib/utils";
 
 const menuItemStyles = { variant: "popover.item.primary" };
@@ -86,19 +86,19 @@ export function ManageDropdown({ children }: { children: ReactNode }): JSX.Eleme
   );
 }
 
-interface ZeroPositionActionProps {
-  zero: Zero;
+interface PTPositionActionProps {
+  pt: PT;
   hideBuy?: boolean;
   sx?: ThemeUIStyleObject;
 }
 
-export function ZeroPositionAction({ zero, hideBuy, ...props }: ZeroPositionActionProps): JSX.Element {
+export function PTPositionAction({ pt, hideBuy, ...props }: PTPositionActionProps): JSX.Element {
   const [dialogAction, setDialogAction] = useState<"sell" | "redeem" | undefined>(undefined);
 
   const now = dayjs();
-  const isMatured = now.unix() >= zero.series.maturity.unix();
+  const isMatured = now.unix() >= pt.series.maturity.unix();
 
-  const { isSettled: isSeriesSettled } = useIsSeriesSettled(zero.series);
+  const { isSettled: isSeriesSettled } = useIsSeriesSettled(pt.series);
   const isRedeemable = isMatured && isSeriesSettled;
 
   function handleDismissDialog() {
@@ -119,8 +119,8 @@ export function ZeroPositionAction({ zero, hideBuy, ...props }: ZeroPositionActi
         {!isMatured && !hideBuy && (
           <Link
             href={`/${getNetwork()}/rates/${
-              zero.series.targetName
-            }?action=short&maturity=${zero.series.maturity.unix()}`}
+              pt.series.targetName
+            }?action=short&maturity=${pt.series.maturity.unix()}`}
           >
             <MenuItem onSelect={doNothing} sx={menuItemStyles}>
               Buy
@@ -134,7 +134,7 @@ export function ZeroPositionAction({ zero, hideBuy, ...props }: ZeroPositionActi
         {!isRedeemable ? (
           <Tooltip
             side="right"
-            content={`Once the series is settled, you'll be able to use your ${zero.series.targetName} Principal Tokens to redeem ${zero.series.targetName}. Please check again in a few hours.`}
+            content={`Once the series is settled, you'll be able to use your ${pt.series.targetName} Principal Tokens to redeem ${pt.series.targetName}. Please check again in a few hours.`}
           >
             <MenuItem
               disabled
@@ -155,29 +155,24 @@ export function ZeroPositionAction({ zero, hideBuy, ...props }: ZeroPositionActi
         are continuously making calls when rendered, but we want them to
         render nicely on enter and exit. */}
       {dialogAction && (
-        <ZeroDialog
-          action={dialogAction}
-          zero={zero}
-          isOpen={!!dialogAction}
-          onDismiss={handleDismissDialog}
-        />
+        <PTDialog action={dialogAction} pt={pt} isOpen={!!dialogAction} onDismiss={handleDismissDialog} />
       )}
     </Flex>
   );
 }
 
-interface ClaimPositionActionProps {
-  claim: Claim;
+interface YTPositionActionProps {
+  yt: YT;
   hideBuy?: boolean;
   sx?: ThemeUIStyleObject;
 }
 
-export function ClaimPositionAction({ claim, hideBuy, ...props }: ClaimPositionActionProps): JSX.Element {
+export function YTPositionAction({ yt, hideBuy, ...props }: YTPositionActionProps): JSX.Element {
   const [dialogAction, setDialogAction] = useState<"sell" | "collect" | undefined>(undefined);
   const now = dayjs();
-  const isMatured = now.unix() >= claim.series.maturity.unix();
+  const isMatured = now.unix() >= yt.series.maturity.unix();
 
-  const { isSettled: isSeriesSettled } = useIsSeriesSettled(claim.series);
+  const { isSettled: isSeriesSettled } = useIsSeriesSettled(yt.series);
   const isWaitingForSettlement = isMatured && !isSeriesSettled;
 
   function handleDismissDialog() {
@@ -196,8 +191,8 @@ export function ClaimPositionAction({ claim, hideBuy, ...props }: ClaimPositionA
         {!isMatured && !hideBuy && (
           <Link
             href={`/${getNetwork()}/rates/${
-              claim.series.targetName
-            }?action=long&maturity=${claim.series.maturity.unix()}`}
+              yt.series.targetName
+            }?action=long&maturity=${yt.series.maturity.unix()}`}
           >
             {/* eslint-disable-next-line @typescript-eslint/no-empty-function */}
             <MenuItem onSelect={() => {}} sx={menuItemStyles}>
@@ -213,7 +208,7 @@ export function ClaimPositionAction({ claim, hideBuy, ...props }: ClaimPositionA
         {isWaitingForSettlement ? (
           <Tooltip
             side="right"
-            content={`Once the series is settled, you'll be able to collect your Claim balance. Please check again in a few hours.`}
+            content={`Once the series is settled, you'll be able to collect your YT balance. Please check again in a few hours.`}
           >
             <MenuItem
               disabled
@@ -231,15 +226,11 @@ export function ClaimPositionAction({ claim, hideBuy, ...props }: ClaimPositionA
       </ManageDropdown>
 
       {dialogAction === "sell" && (
-        <SellClaimDialog claim={claim} isOpen={dialogAction === "sell"} onDismiss={handleDismissDialog} />
+        <SellYTDialog yt={yt} isOpen={dialogAction === "sell"} onDismiss={handleDismissDialog} />
       )}
 
       {dialogAction === "collect" && (
-        <CollectClaimDialog
-          claim={claim}
-          isOpen={dialogAction === "collect"}
-          onDismiss={handleDismissDialog}
-        />
+        <CollectYTDialog yt={yt} isOpen={dialogAction === "collect"} onDismiss={handleDismissDialog} />
       )}
     </Flex>
   );

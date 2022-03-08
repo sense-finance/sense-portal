@@ -5,7 +5,7 @@ import { Box } from "theme-ui";
 import BigNumber from "bignumber.js";
 import { useSWRConfig } from "swr";
 
-import { Claim } from "@/types/models";
+import { YT } from "@/types/models";
 import Input from "@/components/Input";
 import Button from "@/components/Button";
 import EtherscanLink from "@/components/EtherscanLink";
@@ -17,40 +17,38 @@ import { useBigNumberInput } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import useAccountsStore from "@/stores/accounts";
 import { bnToEthers } from "@/lib/bignumber";
-import { useAllowance, useBalance, useClaimPrice, useScale, SwapDirection } from "@/lib/hooks";
+import { useAllowance, useBalance, useYTPrice, useScale, SwapDirection } from "@/lib/hooks";
 
 import globalLog from "@/lib/logger";
-const log = globalLog.getLogger("SellClaimDialog.tsx");
+const log = globalLog.getLogger("SellYTDialog.tsx");
 
-interface SellClaimDialogProps extends GeneralPositionDialogProps {
-  claim: Claim;
+interface SellYTDialogProps extends GeneralPositionDialogProps {
+  yt: YT;
 }
 
-export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProps): JSX.Element {
-  const { address, series } = claim;
+export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.Element {
+  const { address, series } = yt;
   const { targetName: target, underlyingName: underlying, maturity } = series;
 
   const [isSwapPending, toggleIsSwapPending] = React.useReducer((prevPending) => !prevPending, false);
   const [isApprovalPending, toggleIsApprovalPending] = React.useReducer((prevPending) => !prevPending, false);
-  const [claimAmount, claimAmountStr, onClaimAmountChange, setClaimAmount] = useBigNumberInput(
-    new BigNumber(0)
-  );
+  const [ytAmount, ytAmountStr, onYTAmountChange, setYTAmount] = useBigNumberInput(new BigNumber(0));
   const userAccount = useAccountsStore((state) => state.currentAccount);
-  const { balance: claimBalance, decimals, mutate: mutateClaimBalance } = useBalance(address, userAccount);
+  const { balance: ytBalance, decimals, mutate: mutateYTBalance } = useBalance(address, userAccount);
   const { allowance, mutate: mutateAllowance } = useAllowance(address, userAccount);
 
-  const { price } = useClaimPrice({
+  const { price } = useYTPrice({
     series,
     direction: SwapDirection.ToTarget,
   });
   const { scale } = useScale(series);
 
-  const targetAmount = price?.times(claimAmount);
+  const targetAmount = price ? price.times(ytAmount) : undefined;
   const underlyingAmount = scale && targetAmount?.times(scale);
   const formattedTargetAmount = targetAmount && !targetAmount.isZero() ? targetAmount.toFixed(5) : "0.0";
   const formattedUnderlyingAmount =
     underlyingAmount && !underlyingAmount.isZero() ? underlyingAmount.toFixed(5) : "0.0";
-  const handleMaxClick = () => setClaimAmount(claimBalance);
+  const handleMaxClick = () => setYTAmount(ytBalance);
 
   const track = useTransactionsStore((state) => state.track);
   const handleApprove = async () => {
@@ -75,13 +73,12 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
     const adapter = await getAdapter(target);
 
     track(
-      () =>
-        periphery.swapClaimsForTarget(adapter.address, maturity.unix(), bnToEthers(claimAmount, decimals)),
-      `Swap Yield Tokens for ${claimAmount} ${target}.`,
-      `Sense was unable to swap Yield Tokens for ${claimAmount} ${target}.`,
+      () => periphery.swapYTsForTarget(adapter.address, maturity.unix(), bnToEthers(ytAmount, decimals)),
+      `Swap Yield Tokens for ${ytAmount} ${target}.`,
+      `Sense was unable to swap Yield Tokens for ${ytAmount} ${target}.`,
       {
         mined: () => {
-          mutateClaimBalance();
+          mutateYTBalance();
           mutate("positions");
           mutate(`${userAccount?.address}/positions/${target}`);
         },
@@ -91,12 +88,11 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
     );
   };
 
-  const assetName = `c${target}`;
+  const assetName = `sY-${target}`;
 
   const isWalletConnected = !!userAccount;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
-  const enoughBalance =
-    claimBalance && !claimAmount.isZero() && claimBalance.isGreaterThanOrEqualTo(claimAmount);
+  const enoughBalance = ytBalance && !ytAmount.isZero() && ytBalance.isGreaterThanOrEqualTo(ytAmount);
   const canSell = isWalletConnected && !showApprovalButton && enoughBalance && !isSwapPending;
 
   const approveButtonText = isApprovalPending
@@ -108,7 +104,7 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
   const defaultButtonText = `Sell YTs for ${target}`;
   const balanceAwareButtonText = !enoughBalance ? `Not enough ${target} balance` : defaultButtonText;
 
-  const mountButtonText = claimAmount.isZero() ? `Select a ${target} amount` : balanceAwareButtonText;
+  const mountButtonText = ytAmount.isZero() ? `Select a ${target} amount` : balanceAwareButtonText;
 
   const buttonText = !isWalletConnected ? `Connect your wallet to sell YTs` : mountButtonText;
   const title = `Sell ${target} Yield Tokens for ${target}`;
@@ -116,13 +112,13 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
   const description = `Sell ${target} Yield Tokens for ${target} using liquidity from Sense Space.`;
 
   return (
-    <PositionDialog {...props} position={claim} title={title} description={description}>
+    <PositionDialog {...props} position={yt} title={title} description={description}>
       <Box sx={{ mt: 5, width: "100%" }}>
         <Input
           variant="large"
           id="target-input"
-          value={claimAmountStr}
-          onChange={onClaimAmountChange}
+          value={ytAmountStr}
+          onChange={onYTAmountChange}
           sx={{
             pr: "9rem",
             pb: 5,
@@ -130,8 +126,8 @@ export default function SellClaimDialog({ claim, ...props }: SellClaimDialogProp
           after={
             isWalletConnected ? (
               <div>
-                Balance: {claimBalance?.toFixed() ?? <Skeleton />}{" "}
-                <Button variant="link" disabled={!claimBalance} onClick={handleMaxClick}>
+                Balance: {ytBalance?.toFixed() ?? <Skeleton />}{" "}
+                <Button variant="link" disabled={!ytBalance} onClick={handleMaxClick}>
                   MAX
                 </Button>
               </div>

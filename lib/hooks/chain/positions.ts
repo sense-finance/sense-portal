@@ -23,15 +23,17 @@ export function usePositions(account?: Account, targetName?: string) {
   };
 }
 
-export function useZeroCostBasis(series?: SeriesInitialized, account?: Account) {
+export function usePTCostBasis(series?: SeriesInitialized, account?: Account) {
   const response = useSWR<[BigNumber, BigNumber, BigNumber]>(
-    account && series ? `/zero-cost-basis/${account.address}/${series.adapter}/${series.maturity}` : null,
+    account && series ? `/pt-cost-basis/${account.address}/${series.adapter}/${series.maturity}` : null,
     () => {
       if (!account || !series) return [new BigNumber(0), new BigNumber(0), new BigNumber(0)];
 
-      return chainApi.getZeroCostBasis(series, account);
+      return chainApi.getPTCostBasis(series, account);
     }
   );
+
+  if (response.error) log.error(response.error);
 
   const [balance, decimals, costBasis] = response.data ?? [];
 

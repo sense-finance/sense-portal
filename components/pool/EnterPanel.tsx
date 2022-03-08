@@ -32,7 +32,7 @@ import useAccountsStore from "@/stores/accounts";
 import { Pool, SeriesInitialized } from "@/types/models";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
-import { bnToEthers, ethersToBn } from "@/lib/bignumber";
+import { bnToEthers } from "@/lib/bignumber";
 import { getNetwork } from "@/lib/network";
 import { bigNumberKFormat } from "@/lib/utils";
 import globalLog from "@/lib/logger";
@@ -69,7 +69,7 @@ interface PanelProps {
 }
 
 export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX.Element {
-  const [sellClaims, setSellClaims] = useState(false);
+  const [sellYTs, setSellYTs] = useState(false);
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const [selectedTokenIdx, setSelectedTokenIdx] = useState(0);
 
@@ -111,10 +111,10 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
   const selectedToken = tokens[selectedTokenIdx];
   const liquidityFromTarget = selectedToken.address === series.target;
   const {
-    balance: claimBalance,
-    decimals: claimDecimals,
-    mutate: mutateClaimsBalance,
-  } = useBalance(series.claim, userAccount);
+    balance: ytBalance,
+    decimals: ytDecimals,
+    mutate: mutateYTsBalance,
+  } = useBalance(series.yt, userAccount);
   const { allowance, mutate: mutateAllowance } = useAllowance(selectedToken.address, userAccount);
 
   const {
@@ -128,7 +128,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
 
   const {
     targetAmount,
-    issuedClaimsAmount,
+    issuedYTsAmount,
     lpShareAmount,
     mutate: mutateLiquidityPreview,
   } = useAddLiquidityPreview(
@@ -136,25 +136,29 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
     series,
     allowance?.isZero() ? new BigNumber(0) : selectedTokenAmount,
     selectedToken,
-    { sellClaims }
+    { sellYTs }
   );
   const underlyingAmount = scale && targetAmount?.times(scale);
   const oldRelativeShare =
-    lpShareBalance && lpShareTotalSupply
+    lpShareBalance && lpShareTotalSupply && !lpShareTotalSupply.isZero()
       ? lpShareBalance.div(lpShareTotalSupply).times(100)
       : new BigNumber(0);
   const relativeShareDelta =
-    lpShareAmount && lpShareTotalSupply ? lpShareAmount.div(lpShareTotalSupply).times(100) : new BigNumber(0);
-  const newRelativeShare = oldRelativeShare.plus(relativeShareDelta);
+    lpShareAmount && lpShareTotalSupply
+      ? lpShareTotalSupply.isZero()
+        ? new BigNumber(100)
+        : lpShareAmount.div(lpShareTotalSupply).times(100)
+      : new BigNumber(0);
+  const newRelativeShare = BigNumber.min(oldRelativeShare.plus(relativeShareDelta), 100);
   const newLPShareBalance = lpShareBalance?.plus(lpShareAmount ?? new BigNumber(0));
-  const newClaimBalance = claimBalance?.plus(issuedClaimsAmount ?? new BigNumber(0));
+  const newYTBalance = ytBalance?.plus(issuedYTsAmount ?? new BigNumber(0));
   const newSelectedTokenAmount = selectedToken?.balance
     ?.minus(selectedTokenAmount)
     .plus((selectedToken.address === series.target ? targetAmount : underlyingAmount) ?? new BigNumber(0));
   const issuanceFeeRate = series.issuanceFee.times(100).toFixed(2);
 
   const handleMaxClick = () => setSelectedTokenAmount(selectedToken.balance);
-  const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => setSellClaims(e.target.checked);
+  const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => setSellYTs(e.target.checked);
 
   const track = useTransactionsStore((state) => state.track);
   const handleApprove = async () => {
@@ -185,7 +189,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
         adapter: series.adapter,
         maturity: series.maturity.unix(),
         amount: bnToEthers(selectedTokenAmount, selectedToken.decimals).toString(),
-        mode: sellClaims ? "sell claims" : "hodl claims",
+        mode: sellYTs ? "sell yts" : "hodl yts",
       })
     );
 
@@ -200,7 +204,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
           series.adapter,
           series.maturity.unix(),
           bnToEthers(selectedTokenAmount, selectedToken.decimals),
-          sellClaims ? 0 : 1
+          sellYTs ? 0 : 1
         ),
       `Add liquidity to the pool sP-${series.targetName} - ${series.targetName} with ${selectedTokenAmount} of ${selectedToken.name}.`,
       `Sense was unable to add liquidity to the pool sP-${series.targetName} - ${series.targetName} with ${selectedTokenAmount} of ${selectedToken.name}.`,
@@ -209,7 +213,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
           mutate("positions");
           mutate(`${userAccount?.address}/positions/${series.targetName}`);
           mutateBalances();
-          mutateClaimsBalance(newClaimBalance && claimDecimals && [newClaimBalance, claimDecimals]);
+          mutateYTsBalance(newYTBalance && ytDecimals && [newYTBalance, ytDecimals]);
           mutateLPShareBalance(newLPShareBalance && lpShareDecimals && [newLPShareBalance, lpShareDecimals]);
           mutateLiquidityPreview();
           mutate(`${userAccount?.address}/history/swaps`);
@@ -285,7 +289,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
         <Flex sx={{ flexDirection: "column" }}>
           <InfoBox sx={{ fontSize: "1.2rem" }}>
             In a single transaction, your {series.underlyingName} or {series.targetName} will be converted
-            into Space LP shares, and any extra {series.targetName}/Claims will be returned.
+            into Space LP shares, and any extra {series.targetName}/YTs will be returned.
             <br />
             <br />
             <span sx={{ display: "inline-flex", alignItems: "center" }}>
@@ -308,9 +312,9 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
 
           <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
             <div>
-              <Switch id="sell-claims" onChange={handleCheckboxChange} />
+              <Switch id="sell-yts" onChange={handleCheckboxChange} />
             </div>
-            <Label htmlFor="sell-claims" sx={{ fontSize: 1 }}>
+            <Label htmlFor="sell-yts" sx={{ fontSize: 1 }}>
               Sell Yield Tokens in the same transaction?
               <Tooltip
                 side="right"
@@ -370,7 +374,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
                     oldValue: oldRelativeShare,
                     newValue: newRelativeShare,
                   },
-                  sellClaims
+                  sellYTs
                     ? {
                         title: `${selectedToken.name} Balance`,
                         unit: selectedToken.name,
@@ -380,8 +384,8 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
                     : {
                         title: "YT Balance",
                         unit: `sY-${series.targetName}`,
-                        oldValue: claimBalance,
-                        newValue: newClaimBalance,
+                        oldValue: ytBalance,
+                        newValue: newYTBalance,
                       },
                 ]}
               />
@@ -408,7 +412,12 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
       </Heading>
 
       <Grid columns={2} sx={{ pt: 3, columnGap: 7, rowGap: 3 }}>
-        <PoolStat title="TVL" value={pool.tvl ? `$${bigNumberKFormat(pool.tvl)}` : <Skeleton width={50} />} />
+        <PoolStat
+          title="TVL"
+          value={
+            pool.tvl === null ? `N/A` : pool.tvl ? `$${bigNumberKFormat(pool.tvl)}` : <Skeleton width={50} />
+          }
+        />
         <PoolStat
           title={
             <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Principal Tokens mature, after which Space LPs can exit their liquidity position with principal protection.">

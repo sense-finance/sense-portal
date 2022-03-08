@@ -44,8 +44,8 @@ function SummaryCard({
 }
 
 interface PortfolioSummary {
-  zero: BigNumber;
-  claim: BigNumber;
+  pt: BigNumber;
+  yt: BigNumber;
   lpshare: BigNumber;
 }
 
@@ -61,7 +61,7 @@ async function getPortfolioSummary(positions: Position[]): Promise<PortfolioSumm
       }
       return acc;
     },
-    { zero: new BigNumber(0), claim: new BigNumber(0), lpshare: new BigNumber(0) }
+    { pt: new BigNumber(0), yt: new BigNumber(0), lpshare: new BigNumber(0) }
   );
   return summary;
 }
@@ -229,17 +229,17 @@ export default function Home(): JSX.Element {
                 sx={{ variant: "cards.primary", border: 0, p: 0, px: 3, py: 2 }}
                 name="Portfolio"
                 subtitle="Total value in Sense"
-                value={account ? summary?.claim.plus(summary?.zero).plus(summary?.lpshare) : new BigNumber(0)}
+                value={account ? summary?.yt.plus(summary?.pt).plus(summary?.lpshare) : new BigNumber(0)}
               ></SummaryCard>
               <SummaryCard
                 name="Principal Tokens"
                 subtitle="Total value of Principal Token Positions"
-                value={account ? summary?.zero : new BigNumber(0)}
+                value={account ? summary?.pt : new BigNumber(0)}
               ></SummaryCard>
               <SummaryCard
                 name="Yield Tokens"
                 subtitle="Total value of Yield Token Positions"
-                value={account ? summary?.claim : new BigNumber(0)}
+                value={account ? summary?.yt : new BigNumber(0)}
               ></SummaryCard>
               <SummaryCard
                 name="LP Shares"
