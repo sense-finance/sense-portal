@@ -8,7 +8,13 @@ import { useBreakpointIndex } from "@theme-ui/match-media";
 import { Stack } from "raam";
 import Skeleton from "react-loading-skeleton";
 
-import { bigNumberKFormat, getEtherscanLink, getTickerMetadata, timeTil } from "@/lib/utils";
+import {
+  bigNumberKFormat,
+  getEtherscanLink,
+  getTargetUnderlying,
+  getTickerMetadata,
+  timeTil,
+} from "@/lib/utils";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
 import TokenIcon from "@/components/TokenIcon";
@@ -21,7 +27,6 @@ import { chainApi } from "@/lib/api";
 import { dayjs } from "@/lib/dayjs";
 import { FullValueTooltip } from "@/components/portfolio/Shared";
 import ExternalLink from "@/components/ExternalLink";
-import WithTooltip from "@/components/WithTooltip";
 
 const PAGE_SIZE = 10;
 
@@ -59,7 +64,7 @@ const columns = [
         {value ? (
           <>
             <TokenIcon
-              token={row.original.underlyingName}
+              token={getTargetUnderlying(row.original.targetName) || row.original.underlyingName}
               protocol={
                 value.kind === "target" ? getTickerMetadata(row.original.targetName)?.icon : undefined
               }
@@ -90,7 +95,7 @@ const columns = [
         {value ? (
           <>
             <TokenIcon
-              token={row.original.underlyingName}
+              token={getTargetUnderlying(row.original.targetName) || row.original.underlyingName}
               protocol={
                 value.kind === "target" ? getTickerMetadata(row.original.targetName)?.icon : undefined
               }

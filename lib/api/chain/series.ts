@@ -16,7 +16,7 @@ export async function getActiveSeries(target?: string): Promise<SeriesWithPool[]
   const series = await graphApi.getActiveSeries(getNetwork(), target);
   const prices = await Promise.all(series.map((s) => getTargetPerPT(s)));
 
-  return series.filter((s, i) => prices[i] !== null);
+  return series;
 }
 
 export async function getScale(series: SeriesInitialized): Promise<BigNumber> {

@@ -69,7 +69,7 @@ const columns = [
     accessor: "series",
     Cell: ({ value }) =>
       value ? (
-        <SpaceName targetName={value.targetName} underlyingName={value.underlyingName} />
+        <SpaceName targetName={value.targetName} />
       ) : (
         <Flex sx={{ alignItems: "center" }}>
           <Skeleton width={33} height={33} circle />

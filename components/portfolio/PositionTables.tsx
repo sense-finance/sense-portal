@@ -16,7 +16,7 @@ import {
   LPPositionAction,
   FullValueTooltip,
 } from "@/components/portfolio/Shared";
-import { smallValueFormat, getTickerMetadata } from "@/lib/utils";
+import { smallValueFormat, getTickerMetadata, getTargetUnderlying } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
 import { dayjs } from "@/lib/dayjs";
 import Button from "@/components/Button";
@@ -90,7 +90,7 @@ const nameColumn = {
       <Link href={getRatesDetailPath(series.targetName)}>
         <Flex sx={{ display: "flex", alignItems: "center", cursor: "pointer" }}>
           <TokenIcon
-            token={series.underlyingName}
+            token={getTargetUnderlying(series.targetName) || series.underlyingName}
             protocol={getTickerMetadata(series.targetName)?.icon}
             assetType={kind !== "lpshare" ? kind : undefined}
             scale={2.8}

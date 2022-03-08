@@ -4,7 +4,7 @@ import { Flex, Text, Box, Link as ThemeUILink } from "theme-ui";
 import Link from "next/link";
 
 import TokenIcon from "@/components/TokenIcon";
-import { getTickerMetadata, targetToTicker } from "@/lib/utils";
+import { getTargetUnderlying, getTickerMetadata, targetToTicker } from "@/lib/utils";
 import { getRatesDetailPath } from "@/lib/router";
 
 interface PoolStatProps {
@@ -29,13 +29,7 @@ export function PoolStat({ title, value }: PoolStatProps): JSX.Element {
   );
 }
 
-export function SpaceName({
-  targetName,
-  underlyingName,
-}: {
-  targetName: string;
-  underlyingName: string;
-}): JSX.Element {
+export function SpaceName({ targetName }: { targetName: string }): JSX.Element {
   return (
     <Flex
       sx={{
@@ -44,7 +38,7 @@ export function SpaceName({
       }}
     >
       <TokenIcon
-        token={underlyingName}
+        token={getTargetUnderlying(targetName) || targetName}
         protocol={getTickerMetadata(targetToTicker(targetName))?.icon}
         assetType="pt"
         scale={3}
