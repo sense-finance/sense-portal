@@ -1,23 +1,26 @@
 /** @jsxImportSource theme-ui */
 import { useMemo, useReducer } from "react";
-import { Box, Text, Button, Flex, Heading, Card } from "theme-ui";
+import { Box, Text, Button, Flex, Heading, Card, Divider as ThemeUIDivider, DividerProps } from "theme-ui";
 import Head from "next/head";
 import { useTable, useSortBy, usePagination } from "react-table";
 import { useHotkeys } from "react-hotkeys-hook";
 import { useBreakpointIndex } from "@theme-ui/match-media";
+import Link from "next/link";
 import { Stack } from "raam";
+import Skeleton from "react-loading-skeleton";
 
 import { usePools } from "@/lib/hooks";
 import { bigNumberKFormat } from "@/lib/utils";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
 import Hero from "@/components/Hero";
+import Step from "@/components/Step";
 import KeyboardKey from "@/components/KeyboardKey";
 import PoolDialog from "@/components/pool/PoolDialog";
 import Tooltip from "@/components/Tooltip";
 import WithTooltip from "@/components/WithTooltip";
 import { SpaceName } from "@/components/pool/Shared";
-import Skeleton from "react-loading-skeleton";
+import { getNetwork } from "@/lib/network";
 
 const PAGE_SIZE = 12;
 
@@ -44,6 +47,10 @@ function ActionsCell({ row }): JSX.Element {
       )}
     </div>
   );
+}
+
+function Divider(props: DividerProps): JSX.Element {
+  return <ThemeUIDivider {...props} sx={{ borderColor: "primary", mx: 1, width: "5.1rem" }} />;
 }
 
 function sortTvl(rowA: any, rowB: any, columnId: string | number) {
@@ -203,6 +210,49 @@ export default function Pool(): JSX.Element {
               Earn additional yield by adding liquidity to Sense Space AMM pools.
             </Text>
           </Box>
+          <Flex sx={{ mt: 8, justifyContent: "space-between", alignItems: "center" }}>
+            <Step number="1">Filter the table by maturity and underlying token.</Step>
+            <Divider />
+            <Step number="2">
+              Click &quot;Fix Rate&quot; to buy Principal Tokens and earn a fixed APY in the underlying token.
+            </Step>
+            <Divider />
+            <Step number="3">
+              Wait for maturity or sell your Principal Tokens early. See your Principal Tokens in your{" "}
+              <Link href={`/${getNetwork()}/`}>
+                <a
+                  sx={{
+                    color: "primary",
+                    "&:hover": {
+                      color: "mutedPrimary",
+                      cursor: "pointer",
+                    },
+                  }}
+                >
+                  Portfolio
+                </a>
+              </Link>
+              .
+            </Step>
+            <Divider />
+            <Step number="4">
+              Return to your{" "}
+              <Link href={`/${getNetwork()}/`}>
+                <a
+                  sx={{
+                    color: "primary",
+                    "&:hover": {
+                      color: "mutedPrimary",
+                      cursor: "pointer",
+                    },
+                  }}
+                >
+                  Portfolio
+                </a>
+              </Link>{" "}
+              to redeem your Principal Tokens for your principal and yield.
+            </Step>
+          </Flex>
           <table
             {...table.getTableProps()}
             sx={{ width: "100%", borderSpacing: 0, borderCollapse: "separate", mt: 5 }}

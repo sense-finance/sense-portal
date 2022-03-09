@@ -25,6 +25,7 @@ import { useFixedRates, useWalletBalances } from "@/lib/hooks";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
 import Hero from "@/components/Hero";
+import Step from "@/components/Step";
 import FixedDialog from "@/components/fixed/FixedDialog";
 import TokenIcon from "@/components/TokenIcon";
 import KeyboardKey from "@/components/KeyboardKey";
@@ -151,34 +152,6 @@ function ActionsCell({ row }): JSX.Element {
       </Button>
       {isOpen && <FixedDialog isOpen={isOpen} onDismiss={toggleIsOpen} rate={row.original} />}
     </div>
-  );
-}
-
-function Step({ number, children }): JSX.Element {
-  return (
-    <Flex
-      sx={{
-        fontFamily: "heading",
-        justifyContent: "center",
-        alignItems: "center",
-      }}
-    >
-      <Flex
-        sx={{
-          flexShrink: 0,
-          width: 4,
-          height: 4,
-          backgroundColor: "primary",
-          borderRadius: "100%",
-          color: "white",
-          justifyContent: "center",
-          alignItems: "center",
-        }}
-      >
-        {number}
-      </Flex>
-      <Box sx={{ maxWidth: "18rem", pl: 2, fontWeight: 400, fontSize: 1 }}>{children}</Box>
-    </Flex>
   );
 }
 
