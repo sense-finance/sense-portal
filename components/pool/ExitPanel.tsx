@@ -278,7 +278,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
             <br />
             <br />
             Consider holding your Space LP shares until series maturity to protect your principal investment
-            in terms.
+            in {series.underlyingName} terms.
             <br />
             <br />
             <span sx={{ display: "inline-flex", alignItems: "center" }}>
