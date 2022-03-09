@@ -12,7 +12,7 @@ import EtherscanLink from "@/components/EtherscanLink";
 import { TxSettings } from "@/components/TxSettings";
 import { PositionDialog, GeneralPositionDialogProps } from "@/components/portfolio/PositionDialog";
 
-import { getAdapter, getContract } from "@/lib/contracts";
+import { getContract } from "@/lib/contracts";
 import { approveAllowance } from "@/lib/api/chain";
 import useBigNumberInput from "@/lib/hooks/useBigNumberInput";
 import useTransactionsStore from "@/stores/transactions";
@@ -87,12 +87,11 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
     toggleIsSwapPending();
     if (!targetAmount) return log.error("cannot sell pts: unknown target amount");
     const periphery = await getContract("Periphery", true);
-    const adapter = await getAdapter(target);
     const minAccepted = targetAmount.times(1 - slippage / 100);
     track(
       () =>
         periphery.swapPTsForTarget(
-          adapter.address,
+          pt.series.adapter,
           maturity.unix(),
           bnToEthers(ptAmount, decimals),
           bnToEthers(minAccepted, decimals)

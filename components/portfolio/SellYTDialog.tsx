@@ -11,7 +11,7 @@ import Button from "@/components/Button";
 import EtherscanLink from "@/components/EtherscanLink";
 import { PositionDialog, GeneralPositionDialogProps } from "@/components/portfolio/PositionDialog";
 
-import { getAdapter, getContract } from "@/lib/contracts";
+import { getContract } from "@/lib/contracts";
 import { approveAllowance } from "@/lib/api/chain";
 import { useBigNumberInput } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
@@ -70,10 +70,8 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
   const handleSell = async () => {
     toggleIsSwapPending();
     const periphery = await getContract("Periphery", true);
-    const adapter = await getAdapter(target);
-
     track(
-      () => periphery.swapYTsForTarget(adapter.address, maturity.unix(), bnToEthers(ytAmount, decimals)),
+      () => periphery.swapYTsForTarget(yt.series.adapter, maturity.unix(), bnToEthers(ytAmount, decimals)),
       `Swap Yield Tokens for ${ytAmount} ${target}.`,
       `Sense was unable to swap Yield Tokens for ${ytAmount} ${target}.`,
       {
