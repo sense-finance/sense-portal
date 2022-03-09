@@ -19,8 +19,7 @@ export async function getActiveSeries(target?: string): Promise<SeriesWithPool[]
   return Promise.all(
     series
       .map(async (s) => {
-        const [balance] = await getBalance(s.target, s.adapter);
-        const cap = await getAdapterCap(s);
+        const [[balance], cap] = await Promise.all([getBalance(s.target, s.adapter), getAdapterCap(s)]);
         return { ...s, targetBalance: balance, cap };
       })
       .filter((s, i) => prices[i] !== null)
