@@ -148,6 +148,7 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
           <Button
             variant="primaryLarge"
             onClick={handleApprove}
+            disabled={isApprovalPending}
             loading={isApprovalPending}
             sx={{
               mt: 2,

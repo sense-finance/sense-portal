@@ -199,6 +199,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
             variant="primaryLarge"
             onClick={handleApprove}
             loading={isApprovalPending}
+            disabled={isApprovalPending}
             sx={{
               mt: 2,
             }}

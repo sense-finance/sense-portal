@@ -377,6 +377,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
             <Button
               variant="primaryLarge"
               onClick={handleApprove}
+              disabled={isPending}
               loading={isPending}
               sx={{
                 mt: 2,

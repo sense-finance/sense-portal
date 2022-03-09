@@ -66,6 +66,7 @@ export default function CollectYTDialog({ yt, ...props }: CollectYTDialogProps):
       <Box sx={{ mt: 3 }}>
         <Button
           variant="primaryLarge"
+          disabled={isCollectPending}
           loading={isCollectPending}
           onClick={handleCollect}
           sx={{ mt: 4, textTransform: "capitalize" }}
