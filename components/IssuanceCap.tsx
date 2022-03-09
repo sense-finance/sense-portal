@@ -63,15 +63,9 @@ interface IssuanceCapProps {
 }
 
 export default function IssuanceCap({ series, ...props }: IssuanceCapProps): JSX.Element | null {
-  const { balance } = useBalance(series?.target, {
-    name: "metaMask",
-    address: series?.adapter ?? "",
-    type: "",
-  });
-
-  return balance && series && series.cap?.isLessThan(new BigNumber(TEN_TRILLION)) ? (
+  return series && series.cap?.isGreaterThan(new BigNumber(TEN_TRILLION)) ? (
     <IssuanceCapLayout {...props}>
-      <IssuanceProgress balance={balance} cap={series.cap} />
+      <IssuanceProgress balance={series.targetBalance} cap={series.cap} />
     </IssuanceCapLayout>
   ) : null;
 }

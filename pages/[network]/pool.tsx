@@ -7,7 +7,7 @@ import { useHotkeys } from "react-hotkeys-hook";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import { Stack } from "raam";
 
-import { usePools } from "@/lib/hooks/chainQueries";
+import { usePools } from "@/lib/hooks";
 import { bigNumberKFormat } from "@/lib/utils";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
@@ -81,7 +81,13 @@ const columns = [
     Header: "TVL",
     accessor: "tvl",
     Cell: ({ value }) =>
-      value ? <Text sx={{ fontWeight: "normal" }}>${bigNumberKFormat(value)}</Text> : <Skeleton width={80} />,
+      value === null ? (
+        "N/A"
+      ) : value ? (
+        <Text sx={{ fontWeight: "normal" }}>${bigNumberKFormat(value)}</Text>
+      ) : (
+        <Skeleton width={80} />
+      ),
     sortType: sortTvl,
   },
   {
@@ -92,7 +98,13 @@ const columns = [
     ),
     accessor: "apy",
     Cell: ({ value }) =>
-      value ? <Text sx={{ fontWeight: "normal" }}>{value.toFixed(2)}%</Text> : <Skeleton width={80} />,
+      value === null ? (
+        "N/A"
+      ) : value ? (
+        <Text sx={{ fontWeight: "normal" }}>{value.toFixed(2)}%</Text>
+      ) : (
+        <Skeleton width={80} />
+      ),
   },
   {
     Header: () => (

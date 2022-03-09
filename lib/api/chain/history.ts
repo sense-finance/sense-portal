@@ -7,12 +7,16 @@ import { Pool } from "@/lib/api/graph/types";
 import { ethersToBn } from "@/lib/bignumber";
 import { peripherySigToName } from "@/lib/utils";
 import { SENSE_FIXED_PRECISION } from "@/lib/constants";
+import { getNetwork } from "@/lib/network";
 
 export async function getSwapHistory(account: string): Promise<any> {
   const periphery = await getContract("Periphery");
   const adapterBuilder = await getContractBuilder("BaseAdapter");
   const swaps = await periphery.queryFilter(periphery.filters.Swapped(account));
-  const _pools = await graphApi.getPoolsById(swaps.map((s) => s.args?.poolId));
+  const _pools = await graphApi.getPoolsById(
+    getNetwork(),
+    swaps.map((s) => s.args?.poolId)
+  );
   const pools = _pools.reduce<{ [poolId: string]: Pool }>((acc, p: Pool) => {
     acc[p.poolId] = p;
     return acc;
@@ -26,13 +30,13 @@ export async function getSwapHistory(account: string): Promise<any> {
       const assetInIsTarget = swap.args.assetIn.toLowerCase() === pool.series.target.toLowerCase();
       const action = peripherySigToName(periphery, swap.args.sig);
 
-      const isClaim = action.includes("Claim");
+      const isYT = action.includes("YT");
       const isUnderlying = action.includes("Underlying");
 
-      const zeroOrClaim = isClaim ? "claim" : "zero";
+      const ptOrYT = isYT ? "yt" : "pt";
       const targetOrUnderlying = isUnderlying ? "underlying" : "target";
-      const assetInKind = assetInIsTarget ? targetOrUnderlying : zeroOrClaim;
-      const assetOutKind = assetInIsTarget ? zeroOrClaim : targetOrUnderlying;
+      const assetInKind = assetInIsTarget ? targetOrUnderlying : ptOrYT;
+      const assetOutKind = assetInIsTarget ? ptOrYT : targetOrUnderlying;
 
       const tSwapped = ethersToBn(
         assetInIsTarget ? swap.args.amountIn : swap.args.amountOut,
@@ -44,7 +48,7 @@ export async function getSwapHistory(account: string): Promise<any> {
       );
 
       let targetOrUnderlyingSwapped = tSwapped;
-      if (isClaim) {
+      if (isYT) {
         const ifee = new BigNumber(pool.series.issuanceFee);
         const tIn = tSwapped.div(new BigNumber(1).minus(ifee));
         targetOrUnderlyingSwapped = tIn.minus(tSwapped);
@@ -62,7 +66,7 @@ export async function getSwapHistory(account: string): Promise<any> {
         kind: assetOutKind,
         amount: assetInIsTarget ? zcSwapped : targetOrUnderlyingSwapped,
       };
-      const reverseTokens = isClaim;
+      const reverseTokens = isYT;
       return {
         poolId: swap.args.poolId,
         timestamp: dayjs.unix(block.timestamp),

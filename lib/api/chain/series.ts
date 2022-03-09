@@ -5,18 +5,25 @@ import { SeriesWithPool, SeriesInitialized } from "@/types/models";
 import { SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { ethersToBn } from "@/lib/bignumber";
 import { graphApi } from "@/lib/api";
+import { getNetwork } from "@/lib/network";
+import { getTargetPerPT } from ".";
+import { getBalance } from "./token";
 
 // Function to get all active series
-// @param target -  the name of the target token, or leave empty for all series
+// @param target - the name of the target token, or leave empty for all series
 //
 // @returns Promise<SeriesWithPool[]> - the initialized series
 export async function getActiveSeries(target?: string): Promise<SeriesWithPool[]> {
-  const series = await graphApi.getActiveSeries(target);
+  const series = await graphApi.getActiveSeries(getNetwork(), target);
+  const prices = await Promise.all(series.map((s) => getTargetPerPT(s)));
   return Promise.all(
-    series.map(async (s) => {
-      const cap = await getAdapterCap(s);
-      return { ...s, cap };
-    })
+    series
+      .map(async (s) => {
+        const [balance] = await getBalance(s.target, s.adapter);
+        const cap = await getAdapterCap(s);
+        return { ...s, targetBalance: balance, cap };
+      })
+      .filter((s, i) => prices[i] !== null)
   );
 }
 

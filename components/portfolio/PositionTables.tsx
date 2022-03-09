@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useMemo } from "react";
+import { Fragment, useMemo } from "react";
 import Skeleton from "react-loading-skeleton";
 import Link from "next/link";
 import { useTable, useSortBy } from "react-table";
@@ -10,9 +10,9 @@ import TokenIcon from "@/components/TokenIcon";
 import Icon from "@/components/Icon";
 import { Kind, Position } from "@/types/models";
 import {
-  ClaimPositionAction,
+  YTPositionAction,
   HighlightData,
-  ZeroPositionAction,
+  PTPositionAction,
   LPPositionAction,
   FullValueTooltip,
 } from "@/components/portfolio/Shared";
@@ -29,7 +29,7 @@ interface EmptyCopy {
 
 function getEmptyCopy(kind: Kind): EmptyCopy {
   switch (kind) {
-    case "zero":
+    case "pt":
       return {
         title: "You don't have any Principal Tokens",
         body: "Principal Tokens represent the principal portion of a yield-bearing asset and are purchased to lend at a fixed APY or go short the future APY.",
@@ -44,7 +44,7 @@ function getEmptyCopy(kind: Kind): EmptyCopy {
           },
         ],
       };
-    case "claim":
+    case "yt":
       return {
         title: "You don't have any Yield Tokens",
         body: "Yield Tokens represent the yield portion of a yield-bearing asset and are purchased to long the future APY.",
@@ -101,12 +101,9 @@ const nameColumn = {
   },
 };
 
-const maturityColumn = {
+const maturityColumn = (description) => ({
   Header: () => (
-    <WithTooltip
-      side="top"
-      content="Maturity is the date (00:00 UTC) that the asset matures, after which you can take appropriate actions to manage your matured position."
-    >
+    <WithTooltip side="top" content={description}>
       Maturity
     </WithTooltip>
   ),
@@ -127,9 +124,12 @@ const maturityColumn = {
     );
   },
   sortType: sortMaturity,
-};
+});
 
-const zeroColumns = [
+const ptColumns = [
+  maturityColumn(
+    "Maturity is the date (00:00 UTC) that the Principal Token matures. After this point, you'll be able to burn Principal Tokens and redeem the target from Sense."
+  ),
   {
     Header: () => (
       <WithTooltip
@@ -193,7 +193,7 @@ const zeroColumns = [
             <Text sx={{ color: "text", pl: 1 }}>
               <WithTooltip
                 side="bottom"
-                content={`Performance of your ${row.original.series.targetName} PT balance since you were last flat.`}
+                content={`Performance of your Principal Tokens since you were last flat.`}
               >
                 {smallValueFormat(row.original.profitAndLoss, 3)}%
               </WithTooltip>
@@ -228,7 +228,10 @@ const zeroColumns = [
   },
 ];
 
-const claimColumns = [
+const ytColumns = [
+  maturityColumn(
+    "Maturity is the date (00:00 UTC) that the Yield Token matures, after which no more potential yield will accrue to the Yield Tokens. After this point, you'll be able to Collect any remaining accrued yield."
+  ),
   {
     Header: () => (
       <WithTooltip
@@ -358,6 +361,9 @@ const claimColumns = [
 ];
 
 const lpShareColumns = [
+  maturityColumn(
+    "Maturity is the date (00:00 UTC) that Spaces' Principal Tokens mature, after which Space LPs can exit their liquidity position with principal protection in underlying terms."
+  ),
   {
     Header: () => (
       <WithTooltip
@@ -399,7 +405,7 @@ const lpShareColumns = [
     Header: () => (
       <WithTooltip
         side="top"
-        content={`Cost basis is the amount of total underlying that was spent to acquire Yield Tokens, minus any past yield collected from the position.`}
+        content={`Cost basis is the amount of total underlying that was spent to acquire LP shares.`}
       >
         Cost Basis
       </WithTooltip>
@@ -450,10 +456,10 @@ const lpShareColumns = [
 
 function getActionElement(position: Position) {
   switch (position.kind) {
-    case "claim":
-      return <ClaimPositionAction claim={position} />;
-    case "zero":
-      return <ZeroPositionAction zero={position} />;
+    case "yt":
+      return <YTPositionAction yt={position} />;
+    case "pt":
+      return <PTPositionAction pt={position} />;
     case "lpshare":
       return <LPPositionAction lpshare={position} />;
   }
@@ -467,10 +473,10 @@ const actionColumn = {
 
 function getColumns(kind: Kind): any[] {
   switch (kind) {
-    case "claim":
-      return claimColumns;
-    case "zero":
-      return zeroColumns;
+    case "yt":
+      return ytColumns;
+    case "pt":
+      return ptColumns;
     case "lpshare":
       return lpShareColumns;
   }
@@ -496,7 +502,7 @@ export default function PositionTables({
   const emptyCopy = getEmptyCopy(kind);
 
   const columns = useMemo(() => {
-    const cols = [maturityColumn, ...getColumns(kind), actionColumn];
+    const cols = [...getColumns(kind), actionColumn];
     if (showName) cols.unshift(nameColumn);
     return cols;
   }, [kind, showName]);
@@ -607,12 +613,12 @@ export default function PositionTables({
       <Text sx={{ fontSize: 2, color: "mutedNeutral", mt: 3 }}>{emptyCopy.body}</Text>
       <Flex sx={{ justifyContent: "center", alignItems: "center", mt: 6 }}>
         {emptyCopy.buttons.map((btn, i) => (
-          <>
+          <Fragment key={btn.text}>
             <Link href={btn.href}>
               <Button>{btn.text}</Button>
             </Link>
             {i !== emptyCopy.buttons.length - 1 && <Text sx={{ mx: 3 }}>or</Text>}
-          </>
+          </Fragment>
         ))}
       </Flex>
     </Flex>

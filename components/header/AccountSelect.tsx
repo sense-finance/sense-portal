@@ -26,9 +26,12 @@ import { SupportedNetworks } from "@/lib/constants";
 const TOS_MESSAGE = `Please sign this message to log in.
 This won't cost you any ETH!
 
-By signing, you accept Sense Finance's Terms of Service, which you can find here: https://sense.finance/tos
+By signing, you accept Sense Finance's Terms of 
+Service, which you can find here: 
+https://sense.finance/tos
 
-If you're connecting a hardware wallet, you'll need to sign the message on your device too.
+If you're connecting a hardware wallet, you'll need
+to sign the message on your device too.
 `;
 
 // const walletButtonStyle: ThemeUICSSObject = {

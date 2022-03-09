@@ -1,12 +1,11 @@
 /** @jsxImportSource theme-ui */
 import { ReactNode } from "react";
-import { Flex, Text, Box, Link as ThemeUILink, ThemeUIStyleObject } from "theme-ui";
+import { Flex, Text, Box, Link as ThemeUILink } from "theme-ui";
 import Link from "next/link";
 
 import TokenIcon from "@/components/TokenIcon";
 import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
-import Icon from "@/components/Icon";
 
 interface PoolStatProps {
   title: ReactNode;
@@ -41,7 +40,7 @@ export function SpaceName({ target }: { target: string }): JSX.Element {
       <TokenIcon
         token={getTargetUnderlying(target) ?? target}
         protocol={getTickerMetadata(target)?.icon}
-        assetType="zero"
+        assetType="pt"
         scale={3}
         sx={{ mr: 3, mt: -1 }}
       />

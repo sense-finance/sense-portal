@@ -6,13 +6,13 @@ import Link from "next/link";
 import TokenIcon from "@/components/TokenIcon";
 import Icon from "@/components/Icon";
 import {
-  ClaimPositionAction,
+  YTPositionAction,
   LPPositionAction,
-  ZeroPositionAction,
+  PTPositionAction,
   HighlightData,
   FullValueTooltip,
 } from "@/components/portfolio/Shared";
-import { Zero, Claim, LPShare } from "@/types/models";
+import { PT, YT, LPShare } from "@/types/models";
 import WithTooltip from "@/components/WithTooltip";
 import { dayjs } from "@/lib/dayjs";
 import { getNetwork } from "@/lib/network";
@@ -22,21 +22,21 @@ interface PositionCardLayoutProps {
   title: string;
   maturity: dayjs.Dayjs;
   target: string;
-  assetType?: "zero" | "claim";
+  assetType?: "pt" | "yt";
 }
 
 interface PositionCardProps {
   sx?: ThemeUIStyleObject;
 }
 
-interface ZeroCardProps extends PositionCardProps {
+interface PTCardProps extends PositionCardProps {
   hideBuy?: boolean;
-  zero: Zero;
+  pt: PT;
 }
 
-interface ClaimCardProps extends PositionCardProps {
+interface YTCardProps extends PositionCardProps {
   hideBuy?: boolean;
-  claim: Claim;
+  yt: YT;
 }
 
 interface PoolPositionCardProps extends PositionCardProps {
@@ -152,14 +152,14 @@ function PositionCardLayout({
   );
 }
 
-export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCardProps>): JSX.Element {
-  const { targetName, underlyingName } = zero.series;
+export function PTCard({ pt, hideBuy, ...props }: PropsWithChildren<PTCardProps>): JSX.Element {
+  const { targetName, underlyingName } = pt.series;
   return (
     <PositionCardLayout
       target={targetName}
       title={`${targetName} Principal Tokens`}
-      assetType="zero"
-      maturity={zero.series.maturity}
+      assetType="pt"
+      maturity={pt.series.maturity}
       {...props}
     >
       <Grid columns={[1, 2]} sx={cardSectionStyle}>
@@ -171,35 +171,35 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
               Maturity
             </WithTooltip>
           }
-          value={zero.series.maturity.format("MMM Do, YYYY")}
+          value={pt.series.maturity.format("MMM Do, YYYY")}
         />
         <CardData
           title={
             <WithTooltip
-              content={`Cost basis is the amount of total ${underlyingName} that was spent to acquire ${zero.balance} ${targetName} PTs.`}
+              content={`Cost basis is the amount of total ${underlyingName} that was spent to acquire ${pt.balance} ${targetName} PTs.`}
             >
               Cost Basis
             </WithTooltip>
           }
           value={
-            <FullValueTooltip value={zero.costBasis}>
+            <FullValueTooltip value={pt.costBasis}>
               <span>
-                {zero.costBasis.toFormat(4)} {underlyingName}
+                {pt.costBasis.toFormat(4)} {underlyingName}
               </span>
             </FullValueTooltip>
           }
         />
         <CardData
           title="Balance"
-          value={<FullValueTooltip value={zero.balance}>{zero.balance.toFormat(6)}</FullValueTooltip>}
+          value={<FullValueTooltip value={pt.balance}>{pt.balance.toFormat(6)}</FullValueTooltip>}
         />
         <CardData
           title={
-            <WithTooltip content="This is the APY implied by the current market price of the PT.">
+            <WithTooltip content="This is the APY implied by the current market price of the Principal Token.">
               {targetName} Future Implied APY
             </WithTooltip>
           }
-          value={`${zero.impliedApy.toFixed(2)}%`}
+          value={`${pt.impliedApy.toFixed(2)}%`}
         />
       </Grid>
 
@@ -213,9 +213,9 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
             </WithTooltip>
           }
           body={
-            <FullValueTooltip value={zero.position}>
+            <FullValueTooltip value={pt.position}>
               <span>
-                {zero.position.toFormat(4)} {underlyingName}
+                {pt.position.toFormat(4)} {underlyingName}
               </span>
             </FullValueTooltip>
           }
@@ -226,7 +226,7 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
                 <WithTooltip
                   content={`Performance of your ${targetName} PT balance since you were last flat.`}
                 >
-                  {smallValueFormat(zero.profitAndLoss, 3)}%
+                  {smallValueFormat(pt.profitAndLoss, 3)}%
                 </WithTooltip>
               </Text>
             </>
@@ -237,7 +237,7 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
           sx={{ mt: 4 }}
           title={
             <WithTooltip
-              content={`The amount of value returned from redeeming ${targetName} PTs on or after its maturity ${zero.series.maturity.format(
+              content={`The amount of value returned from redeeming ${targetName} PTs on or after its maturity ${pt.series.maturity.format(
                 "MMM Do, YYYY"
               )}.`}
             >
@@ -245,28 +245,28 @@ export function ZeroCard({ zero, hideBuy, ...props }: PropsWithChildren<ZeroCard
             </WithTooltip>
           }
           body={
-            <FullValueTooltip value={zero.futurePosition}>
+            <FullValueTooltip value={pt.futurePosition}>
               <span>
-                {zero.futurePosition.toFormat(4)} {underlyingName}
+                {pt.futurePosition.toFormat(4)} {underlyingName}
               </span>
             </FullValueTooltip>
           }
         />
       </Box>
 
-      <ZeroPositionAction zero={zero} hideBuy={hideBuy} />
+      <PTPositionAction pt={pt} hideBuy={hideBuy} />
     </PositionCardLayout>
   );
 }
 
-export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimCardProps>): JSX.Element {
-  const { targetName, underlyingName } = claim.series;
+export function YTCard({ yt, hideBuy, ...props }: PropsWithChildren<YTCardProps>): JSX.Element {
+  const { targetName, underlyingName } = yt.series;
   return (
     <PositionCardLayout
       target={targetName}
       title={`${targetName} Yield Tokens`}
-      assetType="claim"
-      maturity={claim.series.maturity}
+      assetType="yt"
+      maturity={yt.series.maturity}
       {...props}
     >
       <Grid columns={[1, 2]} sx={cardSectionStyle}>
@@ -276,39 +276,36 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
               Maturity
             </WithTooltip>
           }
-          value={claim.series.maturity.format("MMM Do, YYYY")}
+          value={yt.series.maturity.format("MMM Do, YYYY")}
         />
         <CardData
           title={
             <WithTooltip
-              content={`Cost basis is the amount of total ${underlyingName} that was spent to acquire ${claim.balance} ${targetName} YTs, minus any past yield collected from the position.`}
+              content={`Cost basis is the amount of total ${underlyingName} that was spent to acquire ${yt.balance} ${targetName} YTs, minus any past yield collected from the position.`}
             >
               Cost Basis
             </WithTooltip>
           }
           value={
-            <FullValueTooltip value={claim.costBasis}>
+            <FullValueTooltip value={yt.costBasis}>
               <span>
-                {claim.costBasis.toFormat(4)} {underlyingName}
+                {yt.costBasis.toFormat(4)} {underlyingName}
               </span>
             </FullValueTooltip>
           }
         />
         <CardData
           title="Balance"
-          value={<FullValueTooltip value={claim.balance}>{claim.balance.toFormat(4)}</FullValueTooltip>}
+          value={<FullValueTooltip value={yt.balance}>{yt.balance.toFormat(4)}</FullValueTooltip>}
         />
-        <CardData
-          title={`${targetName} Current APY`}
-          value={claim.apy ? `${claim.apy.toFixed(2)}%` : "N/A"}
-        />
+        <CardData title={`${targetName} Current APY`} value={yt.apy ? `${yt.apy.toFixed(2)}%` : "N/A"} />
         <CardData
           title={
-            <WithTooltip content="This is the APY implied by the current market price of the Yield Token.">
+            <WithTooltip content="This is the APY implied by the current market price of the Principal Token.">
               {targetName} Future Implied APY
             </WithTooltip>
           }
-          value={`${claim.impliedApy.toFormat(2)}%`}
+          value={`${yt.impliedApy.toFormat(2)}%`}
         />
         <CardData
           title={
@@ -319,9 +316,7 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
             </WithTooltip>
           }
           value={
-            <FullValueTooltip value={claim.accruedPastYield}>
-              {claim.accruedPastYield.toFormat(3)}
-            </FullValueTooltip>
+            <FullValueTooltip value={yt.accruedPastYield}>{yt.accruedPastYield.toFormat(3)}</FullValueTooltip>
           }
         />
       </Grid>
@@ -334,9 +329,9 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
             </WithTooltip>
           }
           body={
-            <FullValueTooltip value={claim.accruedPastYield}>
+            <FullValueTooltip value={yt.accruedPastYield}>
               <span>
-                {claim.position.toFormat(3)} {underlyingName}
+                {yt.position.toFormat(3)} {underlyingName}
               </span>
             </FullValueTooltip>
           }
@@ -347,7 +342,7 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
                 <WithTooltip
                   content={`Performance of your ${targetName} YT balance since you were last flat.`}
                 >
-                  {smallValueFormat(claim.profitAndLoss, 3)}%
+                  {smallValueFormat(yt.profitAndLoss, 3)}%
                 </WithTooltip>
               </Text>
             </>
@@ -361,13 +356,13 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
               content={
                 <>
                   The amount of estimated future yield that can be collected from your entire {targetName} YT
-                  balance on or after its maturity ({claim.series.maturity.format("MMM Do YYY")}), minus any
-                  past yield collected from the position.
+                  balance on or after its maturity ({yt.series.maturity.format("MMM Do YYY")}), minus any past
+                  yield collected from the position.
                   <br />
                   <br />
                   NOTE: This is just an estimation. We assume that the {targetName} APY is held constant at{" "}
-                  {claim.apy?.toFixed(6)}% until the Yield Token’s maturity (
-                  {claim.series.maturity.format("MMM Do, YYYY")}
+                  {yt.apy?.toFixed(6)}% until the Yield Token’s maturity (
+                  {yt.series.maturity.format("MMM Do, YYYY")}
                   ).
                 </>
               }
@@ -376,16 +371,16 @@ export function ClaimCard({ claim, hideBuy, ...props }: PropsWithChildren<ClaimC
             </WithTooltip>
           }
           body={
-            <FullValueTooltip value={claim.accruedPastYield}>
+            <FullValueTooltip value={yt.accruedPastYield}>
               <span>
-                {claim.futurePosition.toFormat(4)} {underlyingName}
+                {yt.futurePosition.toFormat(4)} {underlyingName}
               </span>
             </FullValueTooltip>
           }
         />
       </Box>
 
-      <ClaimPositionAction claim={claim} hideBuy={hideBuy} />
+      <YTPositionAction yt={yt} hideBuy={hideBuy} />
     </PositionCardLayout>
   );
 }
@@ -398,7 +393,7 @@ export function PoolPositionCard({
   return (
     <PositionCardLayout
       target={targetName}
-      assetType="zero"
+      assetType="pt"
       title={`${targetName} Space LP Shares`}
       maturity={position.series.maturity}
       {...props}

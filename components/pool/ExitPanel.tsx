@@ -3,7 +3,7 @@ import { useState, useReducer } from "react";
 import { Link, Flex, Heading, Text, Grid, Label, Switch } from "theme-ui";
 import NextLink from "next/link";
 import { TabPanel } from "@reach/tabs";
-import useSWR, { useSWRConfig } from "swr";
+import { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
 import { ethers } from "ethers";
@@ -18,7 +18,15 @@ import PreviewTx from "@/components/PreviewTx";
 import { TxSettings } from "@/components/TxSettings";
 import { PoolStat } from "@/components/pool/Shared";
 import WithTooltip from "@/components/WithTooltip";
-import { useAllowance, useBalance, useBigNumberInput, useScale, useTotalSupply } from "@/lib/hooks";
+import {
+  useAllowance,
+  useBalance,
+  useBigNumberInput,
+  useRemoveLiquidityPreview,
+  useSwapFee,
+  useScale,
+  useTotalSupply,
+} from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { Pool, SeriesInitialized } from "@/types/models";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
@@ -83,55 +91,18 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
   } = useBalance(pool.address, userAccount);
   const { totalSupply: lpShareTotalSupply } = useTotalSupply(pool.address);
 
-  const { data: liquidityCallData, mutate: mutateLiquidityData } = useSWR(
-    lpShareAmount.isZero() || lpShareBalance?.isZero() || allowance?.isZero()
-      ? null
-      : `${pool.address}/remove-liquidity/${lpShareAmountStr}/${liquidityToTarget}`,
-    async () => {
-      const peripheryContract = await getContract("Periphery", true);
-      const removeLiquidity = liquidityToTarget
-        ? peripheryContract.callStatic.removeLiquidityToTarget
-        : peripheryContract.callStatic.removeLiquidityToUnderlying;
-
-      log.debug(
-        "Calling `Periphery.removeLiquidity*` with:",
-        JSON.stringify({
-          adapter: series.adapter,
-          maturity: series.maturity.unix(),
-          amount: bnToEthers(lpShareAmount, pool.decimals).toString(),
-          minAmountsOut: [0, 0],
-          minAccepted: 0,
-        })
-      );
-      // TODO: handle `removeLiquidity` when it return a `zBal` (PT balance) as well,
-      // which occurs when the Series is past maturity and the Periphery is unable to redeem the Principal Tokens it removes from the pool.
-      // This is an edge case and will only happen when principal redemption is "restricted".
-      const { uBal, tBal } = await removeLiquidity(
-        series.adapter,
-        series.maturity.unix(),
-        bnToEthers(lpShareAmount, pool.decimals).toString(),
-        // Since we are using this to know the amount we're getting, these can be dummy values.
-        // More info here:
-        // https://github.com/balancer-labs/docs-developers/blob/main/resources/joins-and-exits/pool-exits.md#minamountsout
-        [0, 0],
-        0
-      );
-
-      const res = {
-        targetAmount: ethersToBn(liquidityToTarget ? tBal : 0, series.decimals),
-        underlyingAmount: ethersToBn(liquidityToTarget ? 0 : uBal, underlyingDecimals?.toNumber()),
-      };
-      log.debug(
-        "`Periphery.removeLiquidity*` returned:",
-        JSON.stringify({
-          underlyingAmount: res.underlyingAmount.toString(),
-          targetAmount: res.targetAmount.toString(),
-        })
-      );
-      return res;
-    }
+  const { targetInSwapFee, zeroInSwapFee } = useSwapFee(pool);
+  const {
+    targetAmount,
+    underlyingAmount,
+    mutate: mutateLiquidityPreview,
+  } = useRemoveLiquidityPreview(
+    series,
+    allowance?.isZero() ? new BigNumber(0) : lpShareAmount,
+    liquidityToTarget
+      ? { address: series.target, decimals: series.decimals }
+      : { address: series.underlying, decimals: underlyingDecimals?.toNumber() }
   );
-  const { targetAmount, underlyingAmount } = liquidityCallData || {};
 
   const handleMaxClick = () => setLPShareAmount(lpShareBalance);
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -165,7 +136,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
     toggleIsPending();
     const vault = await getContract("Vault");
     const { balances, tokens } = await vault.getPoolTokens(pool.poolId);
-    const ptIndex = tokens.findIndex((t) => t.toLowerCase() === series.zero.toLowerCase());
+    const ptIndex = tokens.findIndex((t: string) => t.toLowerCase() === series.pt.toLowerCase());
     const ptBalance = ethersToBn(balances[ptIndex], series.decimals);
     const ytBalance = ethersToBn(balances[1 - ptIndex], series.decimals);
     const shareRemoved = lpShareAmount.div(lpShareTotalSupply);
@@ -213,7 +184,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
             newUnderlyingBalance && underlyingDecimals && [newUnderlyingBalance, underlyingDecimals]
           );
           mutateLPShareBalance(newLPShareBalance && lpShareDecimals && [newLPShareBalance, lpShareDecimals]);
-          mutateLiquidityData();
+          mutateLiquidityPreview();
           mutate(`${userAccount?.address}/history/swaps`);
         },
         error: (error) => log.error(`Error on remove liquidity tx: ${JSON.stringify(error)}`),
@@ -294,7 +265,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
         href="https://medium.com/sensefinance/introducing-sense-space-85a949087209"
         target="_blank"
         rel="noreferrer"
-        sx={{ pl: 1, variant: "links.nostyle", color: "primary", display: "inline-block" }}
+        sx={{ fontSize: 1, pl: 1, variant: "links.nostyle", color: "primary", display: "inline-block" }}
       >
         Learn More.
       </Link>
@@ -307,7 +278,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
             <br />
             <br />
             Consider holding your Space LP shares until series maturity to protect your principal investment
-            in terms.
+            in {series.underlyingName} terms.
             <br />
             <br />
             <span sx={{ display: "inline-flex", alignItems: "center" }}>
@@ -327,7 +298,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
             <br />
             <br />
             <Link
-              href="https://docs.sense.finance/smart-contracts/space/"
+              href="https://docs.sense.finance/docs/core-concepts/#sense-space-🌌"
               target="_blank"
               rel="noreferrer"
               sx={{ variant: "links.nostyle", color: "primary", display: "inline-block" }}
@@ -418,7 +389,12 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
       </Heading>
 
       <Grid columns={2} sx={{ pt: 3, columnGap: 7, rowGap: 3 }}>
-        <PoolStat title="TVL" value={pool.tvl ? `$${bigNumberKFormat(pool.tvl)}` : <Skeleton />} />
+        <PoolStat
+          title="TVL"
+          value={
+            pool.tvl === null ? `N/A` : pool.tvl ? `$${bigNumberKFormat(pool.tvl)}` : <Skeleton width={50} />
+          }
+        />
         <PoolStat
           title={
             <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Principal Tokens mature, after which Space LPs can exit their liquidity position with principal protection.">
@@ -432,7 +408,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
             <WithTooltip
               content={
                 <>
-                  Approximate swap fee of Space.
+                  The swap fee of Space.
                   <br />
                   <br />
                   This fee is deduced from the amount of future yield implied by a Principal Token,{" "}
@@ -448,10 +424,20 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
                 </>
               }
             >
-              Swap Fee
+              Swap Fee on Yield
             </WithTooltip>
           }
-          value="5%"
+          value={
+            <>
+              <Tooltip content={`Fee levied on yield when ${series.targetName} is sold`}>
+                {targetInSwapFee?.times(100).toFormat(2)}%
+              </Tooltip>{" "}
+              /{" "}
+              <Tooltip content="Fee levied on yield when Principal Tokens are sold">
+                {zeroInSwapFee?.times(100).toFormat(2)}%
+              </Tooltip>
+            </>
+          }
         />
         <PoolStat title="Issuance Fee" value={`${issuanceFeeRate}%`} />
       </Grid>

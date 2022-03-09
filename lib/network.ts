@@ -7,6 +7,7 @@ import {
   MAINNET_VERSION,
   VERSIONING_CONTRACT,
   DEFAULT_TESTCHAIN_VERSION,
+  GOERLI_VERSION,
 } from "./constants";
 import globalLog from "@/lib/logger";
 
@@ -204,8 +205,12 @@ export function getProvider(network: SupportedNetworks): zeroExSeqProviders.Mult
 export async function getVersion(network: SupportedNetworks): Promise<string> {
   if (isTestchain(network)) {
     return await getTestchainVersion(network);
-  } else {
+  } else if (network === SupportedNetworks.ETH_GOERLI) {
+    return GOERLI_VERSION;
+  } else if (network === SupportedNetworks.ETH_MAINNET) {
     return MAINNET_VERSION;
+  } else {
+    throw new Error("Couldn't get network version");
   }
 }
 

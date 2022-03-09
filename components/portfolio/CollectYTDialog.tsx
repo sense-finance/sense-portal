@@ -7,21 +7,21 @@ import { dayjs } from "@/lib/dayjs";
 import useTransactionsStore from "@/stores/transactions";
 import useAccountsStore from "@/stores/accounts";
 import { getContractByAddressAndAbi } from "@/lib/contracts";
-import { Claim } from "@/types/models";
+import { YT } from "@/types/models";
 import Button from "@/components/Button";
 import EtherscanLink from "@/components/EtherscanLink";
 import { PositionDialog, GeneralPositionDialogProps } from "@/components/portfolio/PositionDialog";
 
 import globalLog from "@/lib/logger";
-const log = globalLog.getLogger("CollectClaimDialog.tsx");
+const log = globalLog.getLogger("CollectYTDialog.tsx");
 
-interface CollectClaimDialogProps extends GeneralPositionDialogProps {
-  claim: Claim;
+interface CollectYTDialogProps extends GeneralPositionDialogProps {
+  yt: YT;
 }
 
-export default function CollectClaimDialog({ claim, ...props }: CollectClaimDialogProps): JSX.Element {
-  const { address } = claim;
-  const { targetName: target, underlyingName: underlying, maturity } = claim.series;
+export default function CollectYTDialog({ yt, ...props }: CollectYTDialogProps): JSX.Element {
+  const { address } = yt;
+  const { targetName: target, underlyingName: underlying, maturity } = yt.series;
   const [isCollectPending, toggleIsCollectPending] = React.useReducer((prevPending) => !prevPending, false);
 
   const { mutate } = useSWRConfig();
@@ -32,18 +32,17 @@ export default function CollectClaimDialog({ claim, ...props }: CollectClaimDial
 
     track(
       async () => {
-        const claim = await getContractByAddressAndAbi(address, "Claim", true);
-        return claim.collect();
+        const yt = await getContractByAddressAndAbi(address, "YT", true);
+        return yt.collect();
       },
-      `Collect yield from ${target} Claims.`,
+      `Collect yield from ${target} YTs.`,
       `Unable to collect yield.`,
       {
         mined: () => {
           mutate("positions");
           mutate(`${userAccount?.address}/positions/${target}`);
         },
-        error: (error) =>
-          log.error(`Error when trying to collect yield from claims: ${JSON.stringify(error)}`),
+        error: (error) => log.error(`Error when trying to collect yield from yts: ${JSON.stringify(error)}`),
         finally: toggleIsCollectPending,
       }
     );
@@ -51,19 +50,19 @@ export default function CollectClaimDialog({ claim, ...props }: CollectClaimDial
 
   const isMatured = dayjs().unix() >= maturity.unix();
   const additionalDescription = !isMatured
-    ? ` Your Claim tokens are unaffected and could continue to accrue yield until ${maturity.toString()}.`
+    ? ` Your YT tokens are unaffected and could continue to accrue yield until ${maturity.toString()}.`
     : "";
-  const description = `Collect past yield from Claims and receive ${
-    claim.accruedYieldInTarget ?? "N/A"
-  } ${target}, valued at ${claim.accruedYieldInUnderlying ?? "N/A"} ${underlying}.${additionalDescription}`;
+  const description = `Collect past yield from YTs and receive ${
+    yt.accruedYieldInTarget ?? "N/A"
+  } ${target}, valued at ${yt.accruedYieldInUnderlying ?? "N/A"} ${underlying}.${additionalDescription}`;
 
   const isWalletConnected = !!userAccount;
-  const defaultButtonText = `Collect yield from ${target} Claims`;
+  const defaultButtonText = `Collect yield from ${target} YTs`;
   const buttonText = !isWalletConnected ? `Connect your wallet to collect yield` : defaultButtonText;
-  const title = `Collect yield from ${target} Claims`;
+  const title = `Collect yield from ${target} YTs`;
 
   return (
-    <PositionDialog {...props} position={claim} title={title} description={description}>
+    <PositionDialog {...props} position={yt} title={title} description={description}>
       <Box sx={{ mt: 3 }}>
         <Button
           variant="primaryLarge"

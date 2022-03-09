@@ -1,8 +1,8 @@
 export interface Series {
   id: string;
   target: string;
-  zero: string;
-  claim: string;
+  pt: string;
+  yt: string;
   sponsor: string;
   targetName: string;
   decimals: number;
@@ -22,19 +22,19 @@ export interface Pool {
 }
 
 export interface Position {
-  kind: "claim" | "zero" | "lpshare";
+  kind: "yt" | "pt" | "lpshare";
   sellPriceInUnderlying: string;
   purchasePriceInUnderlying: string;
   series: Series & { pool: Pool };
 }
 
-export interface ClaimPosition extends Position {
-  kind: "claim";
+export interface YTPosition extends Position {
+  kind: "yt";
   collected: string;
 }
 
-export interface ZeroPosition extends Position {
-  kind: "zero";
+export interface PTPosition extends Position {
+  kind: "pt";
   redeemed: string;
 }
 
@@ -43,7 +43,7 @@ export interface LpSharePosition extends Position {
 }
 
 export interface Positions {
-  claimPositions: ClaimPosition[];
-  zeroPositions: ZeroPosition[];
+  ytpositions: YTPosition[];
+  ptpositions: PTPosition[];
   lpsharePositions: LpSharePosition[];
 }
