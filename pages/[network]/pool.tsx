@@ -1,6 +1,17 @@
 /** @jsxImportSource theme-ui */
 import { useMemo, useReducer } from "react";
-import { Box, Text, Button, Flex, Heading, Card, Divider as ThemeUIDivider, DividerProps } from "theme-ui";
+import {
+  Box,
+  Text,
+  Button,
+  Flex,
+  Heading,
+  Card,
+  Divider as ThemeUIDivider,
+  DividerProps,
+  Switch,
+  Label,
+} from "theme-ui";
 import Head from "next/head";
 import { useTable, useSortBy, usePagination } from "react-table";
 import { useHotkeys } from "react-hotkeys-hook";
@@ -8,6 +19,7 @@ import { useBreakpointIndex } from "@theme-ui/match-media";
 import Link from "next/link";
 import { Stack } from "raam";
 import Skeleton from "react-loading-skeleton";
+import { motion, AnimatePresence } from "framer-motion";
 
 import { usePools } from "@/lib/hooks";
 import { bigNumberKFormat } from "@/lib/utils";
@@ -21,6 +33,7 @@ import Tooltip from "@/components/Tooltip";
 import WithTooltip from "@/components/WithTooltip";
 import { SpaceName } from "@/components/pool/Shared";
 import { getNetwork } from "@/lib/network";
+import useStickyState from "@/lib/hooks/useStickyState";
 
 const PAGE_SIZE = 12;
 
@@ -143,9 +156,16 @@ const columns = [
   },
 ];
 
+const SHOW_POOL_STEPS_KEY = "sense.show_pool_steps";
+
 export default function Pool(): JSX.Element {
   const bpi = useBreakpointIndex();
   const { pools } = usePools();
+  const [showSteps, setShowSteps] = useStickyState(false, SHOW_POOL_STEPS_KEY);
+
+  function handleStepsToggle() {
+    setShowSteps(!showSteps);
+  }
 
   const rows = useMemo(() => {
     return pools ?? [...Array(PAGE_SIZE).keys()];
@@ -190,69 +210,101 @@ export default function Pool(): JSX.Element {
 
       <Flex sx={{ mb: 8, pt: 5, zIndex: 1, justifyContent: "center" }}>
         <Card variant="cards.page">
-          <Box sx={{ width: "100%", pt: 3 }}>
-            <Heading
-              as="h1"
-              sx={{ fontSize: ["2.8rem", "4.0rem", "4.8rem"], fontWeight: "body", lineHeight: 1 }}
-            >
-              Overview of active Spaces
-            </Heading>
-            <Text
-              as="h2"
-              sx={{
-                pt: 3,
-                fontSize: 2,
-                fontFamily: "heading",
-                color: "highlightNeutral",
-                fontWeight: "body",
-              }}
-            >
-              Earn additional yield by adding liquidity to Sense Space AMM pools.
-            </Text>
-          </Box>
-          <Flex sx={{ mt: 8, justifyContent: "space-between", alignItems: "center" }}>
-            <Step number="1">Filter the table by maturity and underlying token.</Step>
-            <Divider />
-            <Step number="2">
-              Click &quot;Fix Rate&quot; to buy Principal Tokens and earn a fixed APY in the underlying token.
-            </Step>
-            <Divider />
-            <Step number="3">
-              Wait for maturity or sell your Principal Tokens early. See your Principal Tokens in your{" "}
-              <Link href={`/${getNetwork()}/`}>
-                <a
-                  sx={{
-                    color: "primary",
-                    "&:hover": {
-                      color: "mutedPrimary",
-                      cursor: "pointer",
-                    },
-                  }}
-                >
-                  Portfolio
-                </a>
-              </Link>
-              .
-            </Step>
-            <Divider />
-            <Step number="4">
-              Return to your{" "}
-              <Link href={`/${getNetwork()}/`}>
-                <a
-                  sx={{
-                    color: "primary",
-                    "&:hover": {
-                      color: "mutedPrimary",
-                      cursor: "pointer",
-                    },
-                  }}
-                >
-                  Portfolio
-                </a>
-              </Link>{" "}
-              to redeem your Principal Tokens for your principal and yield.
-            </Step>
+          <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
+            <Box sx={{ pt: 3 }}>
+              <Heading
+                as="h1"
+                sx={{ fontSize: ["2.8rem", "4.0rem", "4.8rem"], fontWeight: "body", lineHeight: 1 }}
+              >
+                Overview of active Spaces
+              </Heading>
+              <Text
+                as="h2"
+                sx={{
+                  pt: 3,
+                  fontSize: 2,
+                  fontFamily: "heading",
+                  color: "highlightNeutral",
+                  fontWeight: "body",
+                }}
+              >
+                Earn additional yield by adding liquidity to Sense Space AMM pools.
+              </Text>
+            </Box>
+            <Flex sx={{ alignItems: "center" }}>
+              <Label htmlFor="use-cases" sx={{ pr: 2, fontSize: 1 }}>
+                Steps
+              </Label>
+              <div>
+                <Switch
+                  id="use-cases"
+                  variant="small"
+                  checked={showSteps}
+                  onChange={handleStepsToggle}
+                  sx={{ mr: 0 }}
+                />
+              </div>
+            </Flex>
           </Flex>
+          <AnimatePresence>
+            {showSteps && (
+              <motion.div
+                key="steps"
+                initial={{ opacity: 0, height: 0, marginTop: 0 }}
+                animate={{ opacity: 1, height: "auto", marginTop: 64 }}
+                exit={{ opacity: 0, height: 0, marginTop: 0 }}
+                transition={{ type: "tween", ease: "easeOut" }}
+                sx={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                }}
+              >
+                <Step number="1">Filter the table by maturity and underlying token.</Step>
+                <Divider />
+                <Step number="2">
+                  Click &quot;Fix Rate&quot; to buy Principal Tokens and earn a fixed APY in the underlying
+                  token.
+                </Step>
+                <Divider />
+                <Step number="3">
+                  Wait for maturity or sell your Principal Tokens early. See your Principal Tokens in your{" "}
+                  <Link href={`/${getNetwork()}/`}>
+                    <a
+                      sx={{
+                        color: "primary",
+                        "&:hover": {
+                          color: "mutedPrimary",
+                          cursor: "pointer",
+                        },
+                      }}
+                    >
+                      Portfolio
+                    </a>
+                  </Link>
+                  .
+                </Step>
+                <Divider />
+                <Step number="4">
+                  Return to your{" "}
+                  <Link href={`/${getNetwork()}/`}>
+                    <a
+                      sx={{
+                        color: "primary",
+                        "&:hover": {
+                          color: "mutedPrimary",
+                          cursor: "pointer",
+                        },
+                      }}
+                    >
+                      Portfolio
+                    </a>
+                  </Link>{" "}
+                  to redeem your Principal Tokens for your principal and yield.
+                </Step>
+              </motion.div>
+            )}
+          </AnimatePresence>
           <table
             {...table.getTableProps()}
             sx={{ width: "100%", borderSpacing: 0, borderCollapse: "separate", mt: 5 }}

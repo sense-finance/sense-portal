@@ -10,6 +10,8 @@ import {
   Card,
   Divider as ThemeUIDivider,
   DividerProps,
+  Switch,
+  Label,
 } from "theme-ui";
 import Head from "next/head";
 import { useTable, useSortBy, usePagination } from "react-table";
@@ -19,6 +21,7 @@ import { Stack } from "raam";
 import Skeleton from "react-loading-skeleton";
 import Link from "next/link";
 import BigNumber from "bignumber.js";
+import { motion, AnimatePresence } from "framer-motion";
 
 import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
 import { useFixedRates, useWalletBalances } from "@/lib/hooks";
@@ -35,6 +38,7 @@ import { getNetwork } from "@/lib/network";
 import useAccountsStore from "@/stores/accounts";
 import { FixedRate } from "@/types/models";
 import * as Dropdown from "@/components/Dropdown";
+import useStickyState from "@/lib/hooks/useStickyState";
 
 const PAGE_SIZE = 10;
 
@@ -172,9 +176,16 @@ function getAPYRange(rates?: FixedRate[]): [BigNumber, BigNumber] {
   return [min.impliedRate, max.impliedRate];
 }
 
+const SHOW_FIXED_STEPS_KEY = "sense.show_fixed_steps";
+
 export default function Fixed(): JSX.Element {
   const bpi = useBreakpointIndex();
   const { rates } = useFixedRates();
+  const [showSteps, setShowSteps] = useStickyState(false, SHOW_FIXED_STEPS_KEY);
+
+  function handleStepsToggle() {
+    setShowSteps(!showSteps);
+  }
 
   const underlyings = useMemo(() => {
     const underlyings = rates?.map((r) => r.series.underlyingName) ?? [];
@@ -266,73 +277,105 @@ export default function Fixed(): JSX.Element {
 
       <Flex sx={{ mb: 8, pt: 5, zIndex: 1, justifyContent: "center" }}>
         <Card variant="cards.page">
-          <Box sx={{ width: "100%", pt: 3 }}>
-            <Heading
-              as="h1"
-              sx={{
-                fontSize: ["2.8rem", "4.0rem", "4.8rem"],
-                fontWeight: "body",
-                lineHeight: 1,
-              }}
-            >
-              Fixed Rates
-            </Heading>
-            <Text
-              as="h2"
-              sx={{
-                pt: 3,
-                fontSize: 2,
-                fontFamily: "heading",
-                color: "highlightNeutral",
-                fontWeight: "body",
-              }}
-            >
-              Buy and hold Principal Tokens until maturity to earn a fixed APY on an underlying asset
-            </Text>
-          </Box>
-          <Flex sx={{ mt: 8, justifyContent: "space-between", alignItems: "center" }}>
-            <Step number="1">Filter the table by maturity and underlying token.</Step>
-            <Divider />
-            <Step number="2">
-              Click &quot;Fix Rate&quot; to buy Principal Tokens and earn a fixed APY in the underlying token.
-            </Step>
-            <Divider />
-            <Step number="3">
-              Wait for maturity or sell your Principal Tokens early. See your Principal Tokens in your{" "}
-              <Link href={`/${getNetwork()}/`}>
-                <a
-                  sx={{
-                    color: "primary",
-                    "&:hover": {
-                      color: "mutedPrimary",
-                      cursor: "pointer",
-                    },
-                  }}
-                >
-                  Portfolio
-                </a>
-              </Link>
-              .
-            </Step>
-            <Divider />
-            <Step number="4">
-              Return to your{" "}
-              <Link href={`/${getNetwork()}/`}>
-                <a
-                  sx={{
-                    color: "primary",
-                    "&:hover": {
-                      color: "mutedPrimary",
-                      cursor: "pointer",
-                    },
-                  }}
-                >
-                  Portfolio
-                </a>
-              </Link>{" "}
-              to redeem your Principal Tokens for your principal and yield.
-            </Step>
+          <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
+            <Box sx={{ width: "100%", pt: 3 }}>
+              <Heading
+                as="h1"
+                sx={{
+                  fontSize: ["2.8rem", "4.0rem", "4.8rem"],
+                  fontWeight: "body",
+                  lineHeight: 1,
+                }}
+              >
+                Fixed Rates
+              </Heading>
+              <Text
+                as="h2"
+                sx={{
+                  pt: 3,
+                  fontSize: 2,
+                  fontFamily: "heading",
+                  color: "highlightNeutral",
+                  fontWeight: "body",
+                }}
+              >
+                Buy and hold Principal Tokens until maturity to earn a fixed APY on an underlying asset
+              </Text>
+            </Box>
+            <Flex sx={{ alignItems: "center" }}>
+              <Label htmlFor="use-cases" sx={{ pr: 2, fontSize: 1 }}>
+                Steps
+              </Label>
+              <div>
+                <Switch
+                  id="use-cases"
+                  variant="small"
+                  checked={showSteps}
+                  onChange={handleStepsToggle}
+                  sx={{ mr: 0 }}
+                />
+              </div>
+            </Flex>
           </Flex>
+          <AnimatePresence>
+            {showSteps && (
+              <motion.div
+                key="steps"
+                initial={{ opacity: 0, height: 0, marginTop: 0 }}
+                animate={{ opacity: 1, height: "auto", marginTop: 64 }}
+                exit={{ opacity: 0, height: 0, marginTop: 0 }}
+                transition={{ type: "tween", ease: "easeOut" }}
+                sx={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                }}
+              >
+                <Step number="1">Filter the table by maturity and underlying token.</Step>
+                <Divider />
+                <Step number="2">
+                  Click &quot;Fix Rate&quot; to buy Principal Tokens and earn a fixed APY in the underlying
+                  token.
+                </Step>
+                <Divider />
+                <Step number="3">
+                  Wait for maturity or sell your Principal Tokens early. See your Principal Tokens in your{" "}
+                  <Link href={`/${getNetwork()}/`}>
+                    <a
+                      sx={{
+                        color: "primary",
+                        "&:hover": {
+                          color: "mutedPrimary",
+                          cursor: "pointer",
+                        },
+                      }}
+                    >
+                      Portfolio
+                    </a>
+                  </Link>
+                  .
+                </Step>
+                <Divider />
+                <Step number="4">
+                  Return to your{" "}
+                  <Link href={`/${getNetwork()}/`}>
+                    <a
+                      sx={{
+                        color: "primary",
+                        "&:hover": {
+                          color: "mutedPrimary",
+                          cursor: "pointer",
+                        },
+                      }}
+                    >
+                      Portfolio
+                    </a>
+                  </Link>{" "}
+                  to redeem your Principal Tokens for your principal and yield.
+                </Step>
+              </motion.div>
+            )}
+          </AnimatePresence>
           <Flex
             sx={{
               flexDirection: ["column", "row"],

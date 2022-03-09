@@ -123,7 +123,7 @@ export default function Home(): JSX.Element {
   const [summary, setSummary] = useState<PortfolioSummary | undefined>();
   const [showUseCases, setShowUseCases] = useStickyState(false, SHOW_USECASES_KEY);
 
-  function onUseCasesToggle() {
+  function handleUseCasesToggle() {
     setShowUseCases(!showUseCases);
   }
 
@@ -171,7 +171,12 @@ export default function Home(): JSX.Element {
               </Heading>
               <Flex sx={{ alignItems: "center" }}>
                 <div>
-                  <Switch id="use-cases" variant="small" checked={showUseCases} onChange={onUseCasesToggle} />
+                  <Switch
+                    id="use-cases"
+                    variant="small"
+                    checked={showUseCases}
+                    onChange={handleUseCasesToggle}
+                  />
                 </div>
                 <Label htmlFor="use-cases" sx={{ fontSize: 1 }}>
                   Use cases
@@ -269,7 +274,12 @@ export default function Home(): JSX.Element {
                 aria-hidden={showUseCases}
               >
                 <div>
-                  <Switch id="use-cases" variant="small" checked={showUseCases} onChange={onUseCasesToggle} />
+                  <Switch
+                    id="use-cases"
+                    variant="small"
+                    checked={showUseCases}
+                    onChange={handleUseCasesToggle}
+                  />
                 </div>
                 <Label htmlFor="use-cases" sx={{ fontSize: 1 }}>
                   Use cases
