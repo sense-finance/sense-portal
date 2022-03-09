@@ -1,9 +1,8 @@
 import { getNetwork } from "@/lib/network";
-import { targetToTicker } from "./utils";
+import { targetToTicker } from "@/lib/utils";
 
 export function getRatesDetailPath(
   targetName: string,
-  network?: string,
   opts?: { action?: "long" | "short"; maturity?: number }
 ) {
   const queryParam = new URLSearchParams();
@@ -13,7 +12,5 @@ export function getRatesDetailPath(
     }
   }
   const query = queryParam.toString();
-  return `/${network || getNetwork()}/rates/${targetToTicker(targetName)}${
-    query.length > 0 ? "?" : ""
-  }${query}`;
+  return `/${getNetwork()}/rates/${targetToTicker(targetName)}${query.length > 0 ? "?" : ""}${query}`;
 }

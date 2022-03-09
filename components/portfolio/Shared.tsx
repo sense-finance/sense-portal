@@ -119,7 +119,7 @@ export function PTPositionAction({ pt, hideBuy, ...props }: PTPositionActionProp
       <ManageDropdown>
         {!isMatured && !hideBuy && (
           <Link
-            href={getRatesDetailPath(pt.series.targetName, undefined, {
+            href={getRatesDetailPath(pt.series.targetName, {
               action: "short",
               maturity: pt.series.maturity.unix(),
             })}
@@ -192,7 +192,7 @@ export function YTPositionAction({ yt, hideBuy, ...props }: YTPositionActionProp
       <ManageDropdown>
         {!isMatured && !hideBuy && (
           <Link
-            href={getRatesDetailPath(yt.series.targetName, undefined, {
+            href={getRatesDetailPath(yt.series.targetName, {
               action: "long",
               maturity: yt.series.maturity.unix(),
             })}
