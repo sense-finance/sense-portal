@@ -77,7 +77,7 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
       {
         mined: () => {
           mutateYTBalance();
-          mutate("positions");
+          mutate(`${userAccount?.address}/positions/`);
           mutate(`${userAccount?.address}/positions/${target}`);
         },
         error: (error) => log.error(`Error when selling Yield Tokens: ${JSON.stringify(error)}`),

@@ -157,7 +157,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
         mined: () => {
           mutateBalances();
           mutateCostBasis();
-          mutate("positions");
+          mutate(`${userAccount?.address}/positions/`);
           mutate(`${userAccount?.address}/positions/${targetName}`);
           mutate(`${userAccount?.address}/history/swaps`);
         },

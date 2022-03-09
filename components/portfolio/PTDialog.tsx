@@ -101,7 +101,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
       {
         mined: () => {
           mutatePTBalance();
-          mutate("positions");
+          mutate(`${userAccount?.address}/positions/`);
           mutate(`${userAccount?.address}/positions/${target}`);
         },
         error: (error) => log.error(`Error when trying to sell Principal Tokens: ${JSON.stringify(error)}`),
@@ -113,15 +113,14 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   const handleRedeem = async () => {
     toggleIsSwapPending();
     const divider = await getContract("Divider", true);
-    const adapter = await getAdapter(target);
     track(
-      async () => divider.redeemPT(adapter.address, maturity.unix(), bnToEthers(ptAmount, decimals)),
+      async () => divider.redeemPT(pt.series.adapter, maturity.unix(), bnToEthers(ptAmount, decimals)),
       `Redeem ${ptAmount.toFormat(4)} Principal Tokens 1-for-1 with ${underlying} worth of ${target}`,
       `Sense was unable to redeem your Principal Tokens.`,
       {
         mined: () => {
           mutatePTBalance();
-          mutate("positions");
+          mutate(`${userAccount?.address}/positions/`);
           mutate(`${userAccount?.address}/positions/${target}`);
         },
         error: (error) => log.error(`Error when trying to redeem Principal Tokens: ${JSON.stringify(error)}`),

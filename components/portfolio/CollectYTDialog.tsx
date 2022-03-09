@@ -39,7 +39,7 @@ export default function CollectYTDialog({ yt, ...props }: CollectYTDialogProps):
       `Unable to collect yield.`,
       {
         mined: () => {
-          mutate("positions");
+          mutate(`${userAccount?.address}/positions/`);
           mutate(`${userAccount?.address}/positions/${target}`);
         },
         error: (error) => log.error(`Error when trying to collect yield from yts: ${JSON.stringify(error)}`),
