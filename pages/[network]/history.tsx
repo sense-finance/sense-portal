@@ -1,11 +1,12 @@
 /** @jsxImportSource theme-ui */
 import { useMemo } from "react";
-import { Box, Text, Button, Flex, Heading, useThemeUI } from "theme-ui";
+import { Box, Text, Button, Flex, Heading, Spinner, useThemeUI } from "theme-ui";
 import Head from "next/head";
 import { useTable, useSortBy, usePagination } from "react-table";
 import { useHotkeys } from "react-hotkeys-hook";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import { Stack } from "raam";
+import { useRouter } from "next/router";
 import Skeleton from "react-loading-skeleton";
 
 import { bigNumberKFormat, getEtherscanLink, getTickerMetadata, timeTil } from "@/lib/utils";
@@ -21,7 +22,6 @@ import { chainApi } from "@/lib/api";
 import { dayjs } from "@/lib/dayjs";
 import { FullValueTooltip } from "@/components/portfolio/Shared";
 import ExternalLink from "@/components/ExternalLink";
-import WithTooltip from "@/components/WithTooltip";
 
 const PAGE_SIZE = 10;
 
@@ -194,6 +194,21 @@ export default function History(): JSX.Element {
     {},
     [table.canNextPage, table.nextPage, table.pageIndex]
   );
+
+  const router = useRouter();
+  if (!router.isReady) {
+    return (
+      <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100vh" }}>
+        <Spinner
+          size={80}
+          sx={{
+            alignSelf: "center",
+            mr: 2,
+          }}
+        />
+      </Flex>
+    );
+  }
 
   return (
     <PrimaryLayout
