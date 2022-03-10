@@ -157,7 +157,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
         mined: () => {
           mutateBalances();
           mutateCostBasis();
-          mutate("positions");
+          mutate(`${userAccount?.address}/positions/`);
           mutate(`${userAccount?.address}/positions/${targetName}`);
           mutate(`${userAccount?.address}/history/swaps`);
         },
@@ -377,6 +377,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
             <Button
               variant="primaryLarge"
               onClick={handleApprove}
+              disabled={isPending}
               loading={isPending}
               sx={{
                 mt: 2,

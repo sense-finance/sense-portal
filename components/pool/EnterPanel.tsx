@@ -211,7 +211,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
       `Sense was unable to add liquidity to the pool sP-${series.targetName} - ${series.targetName} with ${selectedTokenAmount} of ${selectedToken.name}.`,
       {
         mined: () => {
-          mutate("positions");
+          mutate(`${userAccount?.address}/positions/`);
           mutate(`${userAccount?.address}/positions/${series.targetName}`);
           mutateBalances();
           mutateYTsBalance(newYTBalance && ytDecimals && [newYTBalance, ytDecimals]);

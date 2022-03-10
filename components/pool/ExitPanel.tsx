@@ -178,7 +178,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
       `Sense was unable to remove liquidity from the pool sP-${series.targetName} - ${series.targetName}.`,
       {
         mined: () => {
-          mutate("positions");
+          mutate(`${userAccount?.address}/positions/`);
           mutate(`${userAccount?.address}/positions/${series.targetName}`);
           mutateTargetBalance(newTargetBalance && targetDecimals && [newTargetBalance, targetDecimals]);
           mutateUnderlyingBalance(

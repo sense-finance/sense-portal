@@ -39,7 +39,7 @@ export default function CollectYTDialog({ yt, ...props }: CollectYTDialogProps):
       `Unable to collect yield.`,
       {
         mined: () => {
-          mutate("positions");
+          mutate(`${userAccount?.address}/positions/`);
           mutate(`${userAccount?.address}/positions/${target}`);
         },
         error: (error) => log.error(`Error when trying to collect yield from yts: ${JSON.stringify(error)}`),
@@ -66,6 +66,7 @@ export default function CollectYTDialog({ yt, ...props }: CollectYTDialogProps):
       <Box sx={{ mt: 3 }}>
         <Button
           variant="primaryLarge"
+          disabled={isCollectPending}
           loading={isCollectPending}
           onClick={handleCollect}
           sx={{ mt: 4, textTransform: "capitalize" }}
