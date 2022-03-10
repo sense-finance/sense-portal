@@ -33,7 +33,7 @@ export function networkToRpc(
       }
       return `https://goerli.infura.io/v3/${process.env.NEXT_PUBLIC_INFURA_KEY}`;
     case SupportedNetworks.ETH_EMERALD:
-      return `https://testchains.sense.finance/UJKgIDwvTU`;
+      return `https://testchains.sense.finance/WrtqlsMIX9`;
     case SupportedNetworks.ETH_LOCALHOST:
       // TODO: try to parse it out of the url?
       return "http://localhost:8545/";
