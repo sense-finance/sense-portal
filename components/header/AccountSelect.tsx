@@ -1,16 +1,16 @@
 /** @jsxImportSource theme-ui */
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import { Signer } from "ethers";
 import { Stack } from "raam";
-import { Heading, Box, Flex, Text, Spinner, Button, Close, ThemeUICSSObject } from "theme-ui";
+import { Heading, Box, Flex, Text, Spinner, Button, Close, ThemeUIStyleObject } from "theme-ui";
 import { useWeb3React, UnsupportedChainIdError } from "@web3-react/core";
 import { toast } from "react-hot-toast";
 
 import { connectors } from "@/lib/connectors";
 import { useEagerConnect, useInactiveListener } from "@/lib/hooks";
 import { formatAddress } from "@/lib/utils";
-import { chainIdToNetworkName, formatNetworkName, getNetwork, getProvider } from "@/lib/network";
+import { chainIdToNetworkName, formatNetworkName, getNetwork } from "@/lib/network";
 import useTransactionStore from "@/stores/transactions";
 import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 import AccountBox from "@/components/header/AccountBox";
@@ -22,6 +22,10 @@ import useAccountsStore from "@/stores/accounts";
 import { TxStatus } from "@/types/transaction";
 import { backendApi } from "@/lib/api";
 import { SupportedNetworks } from "@/lib/constants";
+import globalLog from "@/lib/logger";
+import { WalletConnectConnector } from "@web3-react/walletconnect-connector";
+
+const log = globalLog.getLogger("AccountSelect.tsx");
 
 const TOS_MESSAGE = `Please sign this message to log in.
 This won't cost you any ETH!
@@ -34,50 +38,68 @@ If you're connecting a hardware wallet, you'll need
 to sign the message on your device too.
 `;
 
-// const walletButtonStyle: ThemeUICSSObject = {
-//   cursor: "pointer",
-//   p: 3,
-//   border: "0.1rem solid",
-//   borderColor: "border",
-//   borderRadius: "medium",
-//   flexDirection: "row",
-//   alignItems: "center",
-// };
+function BackButton({ onClick }): JSX.Element {
+  return (
+    <Button onClick={onClick}>
+      <Icon name="chevronLeft" color="background" size="1.0rem" sx={{ mr: 2 }} />
+      Back
+    </Button>
+  );
+}
 
-const closeButtonStyle: ThemeUICSSObject = {
-  height: 4,
-  width: 4,
-  p: 0,
-  position: "relative",
-  top: "-0.4rem",
-  left: "0.8rem",
-};
+function NetworkInfo({ openModal, address, pending, ...props }): JSX.Element {
+  return (
+    <Button
+      aria-label="Connect wallet"
+      variant="secondaryOutline"
+      onClick={openModal}
+      sx={{ borderRadius: "round" }}
+      {...props}
+    >
+      {address ? (
+        pending ? (
+          <Flex sx={{ display: "inline-flex" }}>
+            <Spinner
+              size={16}
+              sx={{
+                alignSelf: "center",
+                mr: 2,
+              }}
+            />
+            <Text sx={{ color: "mutedOrange" }}>TX Pending</Text>
+          </Flex>
+        ) : (
+          <Flex sx={{ alignItems: "center", mr: 2 }}>
+            <Text sx={{ fontFamily: "heading", color: "primary" }}>{formatNetworkName(getNetwork())}</Text>
+            <Jazzicon address={address} sx={{ pl: 2 }} />
+            <Text sx={{ pl: 2 }}>{formatAddress(address)}</Text>
+          </Flex>
+        )
+      ) : (
+        <Box mx={2}>Connect wallet</Box>
+      )}
+    </Button>
+  );
+}
 
-const BackButton = ({ onClick }) => (
-  <Button onClick={onClick}>
-    <Icon name="chevronLeft" color="background" size="1.0rem" sx={{ mr: 2 }} />
-    Back
-  </Button>
-);
-
-export default function AccountSelect(props): JSX.Element {
+export default function AccountSelect(props: { sx?: ThemeUIStyleObject }): JSX.Element {
   const { library, account: address, activate, deactivate, connector, error, chainId } = useWeb3React();
 
   const triedEager = useEagerConnect();
   const [networkError, setNetworkError] = useState<NetworkError>(null);
   const { currentAccount: account, connectAccount, disconnectAccount } = useAccountsStore((state) => state);
-  const [showDialog, setShowDialog] = React.useState(false);
-  const [changeWallet, setChangeWallet] = React.useState(false);
+  const [showDialog, setShowDialog] = useState(false);
+  const [changeWallet, setChangeWallet] = useState(false);
 
-  // when there's no account connected, react to logins (broadly speaking) on the injected provider, if it exists
+  // When there's no account connected, react to logins (broadly speaking) on the injected provider, if it exists.
   useInactiveListener(!triedEager);
 
   useEffect(() => {
-    // show the network alert modal if either
-    // 1) this wallet's web3 react connector doesn't support the network the wallet is on
+    // Show the network alert modal if either
+    // 1) This wallet's web3 react connector doesn't support the network the wallet is on.
     if (error instanceof UnsupportedChainIdError) {
       setNetworkError("UNSUPPORTED_NETWORK");
-      // 2) the network the wallet is on is different from the one the app is on
+      // 2) The network the wallet is on is different from the one the app is on.
     } else if (chainId !== undefined && chainIdToNetworkName(chainId) !== getNetwork()) {
       setNetworkError("NETWORK_MISMATCH");
     } else {
@@ -134,45 +156,13 @@ export default function AccountSelect(props): JSX.Element {
     }
   }, [address, library, connector]);
 
-  const walletOptions = connectors.map(([name, connector]) => (
-    <Flex
-      sx={{
-        cursor: "pointer",
-        p: 3,
-        border: "0.1rem solid",
-        borderColor: "border",
-        borderRadius: "medium",
-        flexDirection: "row",
-        alignItems: "center",
-      }}
-      key={name}
-      onClick={() => {
-        if (account && account.name === name) {
-          setChangeWallet(false);
-        } else {
-          activate(connector).then(() => {
-            setChangeWallet(false);
-          });
-        }
-      }}
-    >
-      <Icon name={name} size={4} />
-      <Text sx={{ ml: 3 }}>{name[0].toUpperCase() + name.slice(1)}</Text>
-    </Flex>
-  ));
-
   return (
     <div>
       <NetworkAlertModal
         networkError={networkError}
         walletNetworkName={chainId ? chainIdToNetworkName(chainId) : null}
       />
-      <ConnectWalletButton
-        openModal={() => setShowDialog(true)}
-        address={address}
-        pending={pending}
-        {...props}
-      />
+      <NetworkInfo openModal={() => setShowDialog(true)} address={address} pending={pending} {...props} />
       <Dialog.Overlay isOpen={showDialog} onDismiss={close} sx={{ zIndex: 2 }}>
         <Dialog.Content
           aria-label="Change Wallet"
@@ -207,24 +197,58 @@ export default function AccountSelect(props): JSX.Element {
                 {account ? "Account" : "Select a Wallet"}
               </Heading>
             )}
-            <Close aria-label="close" sx={closeButtonStyle} onClick={close} />
+            <Close
+              aria-label="close"
+              sx={{
+                height: 4,
+                width: 4,
+                p: 0,
+                position: "relative",
+                top: "-0.4rem",
+                left: "0.8rem",
+                cursor: "pointer",
+              }}
+              onClick={close}
+            />
           </Flex>
           {changeWallet || !account ? (
-            <>
-              <Stack gap={3}>{walletOptions}</Stack>
-              {/*accountName === "walletConnect" && (
-                <Flex
+            <Stack gap={3}>
+              {connectors.map(([name, connector]) => (
+                <Button
+                  key={name}
                   onClick={() => {
-                    (connector as WalletConnectConnector).walletConnectProvider.disconnect();
-                    disconnectAccount();
-                    close();
+                    if (account && account.name === name) {
+                      setChangeWallet(false);
+                    } else {
+                      activate(connector, async (error) => {
+                        log.error("Error when activating connector", error);
+                      }).then(() => {
+                        setChangeWallet(false);
+                      });
+                    }
                   }}
-                  sx={walletButtonStyle}
+                  variant="buttons.nostyle"
+                  sx={{
+                    display: "inline-flex",
+                    width: "100%",
+                    backgroundColor: "background",
+                    p: 3,
+                    border: "0.1rem solid",
+                    borderColor: "border",
+                    borderRadius: "medium",
+                    flexDirection: "row",
+                    alignItems: "center",
+                    "&:hover": {
+                      backgroundColor: "muted",
+                      borderColor: "primary",
+                    },
+                  }}
                 >
-                  Disconnect
-                </Flex>
-              )*/}
-            </>
+                  <Icon name={name} size={4} />
+                  <Text sx={{ ml: 3 }}>{name[0].toUpperCase() + name.slice(1)}</Text>
+                </Button>
+              ))}
+            </Stack>
           ) : (
             <>
               <AccountBox
@@ -253,36 +277,3 @@ export default function AccountSelect(props): JSX.Element {
     </div>
   );
 }
-
-const ConnectWalletButton = ({ openModal, address, pending, ...props }) => (
-  <Button
-    aria-label="Connect wallet"
-    variant="secondaryOutline"
-    sx={{ borderRadius: "round" }}
-    {...props}
-    onClick={openModal}
-  >
-    {address ? (
-      pending ? (
-        <Flex sx={{ display: "inline-flex" }}>
-          <Spinner
-            size={16}
-            sx={{
-              alignSelf: "center",
-              mr: 2,
-            }}
-          />
-          <Text sx={{ color: "mutedOrange" }}>TX Pending</Text>
-        </Flex>
-      ) : (
-        <Flex sx={{ alignItems: "center", mr: 2 }}>
-          <Text sx={{ fontFamily: "heading", color: "primary" }}>{formatNetworkName(getNetwork())}</Text>
-          <Jazzicon address={address} sx={{ pl: 2 }} />
-          <Text sx={{ pl: 2 }}>{formatAddress(address)}</Text>
-        </Flex>
-      )
-    ) : (
-      <Box mx={2}>Connect wallet</Box>
-    )}
-  </Button>
-);
