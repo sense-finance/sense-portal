@@ -4,6 +4,7 @@ import { Box, Grid, Flex, Heading, Text, Switch, Link, Label, ThemeUICSSObject }
 import BigNumber from "bignumber.js";
 import Head from "next/head";
 import Skeleton from "react-loading-skeleton";
+import { motion, AnimatePresence } from "framer-motion";
 
 import PrimaryLayout from "@/components/Layouts/Primary";
 import { usePositions } from "@/lib/hooks";
@@ -15,6 +16,7 @@ import { bigNumberKFormat } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
 import Icon from "@/components/Icon";
 import useStickyState from "@/lib/hooks/useStickyState";
+import { SHOW_USECASES_KEY } from "@/lib/constants";
 
 function SummaryCard({
   name,
@@ -65,8 +67,6 @@ async function getPortfolioSummary(positions: Position[]): Promise<PortfolioSumm
   );
   return summary;
 }
-
-const SHOW_USECASES_KEY = "sense.show_usecases";
 
 function UseCase({
   header,
@@ -140,80 +140,84 @@ export default function Home(): JSX.Element {
         <title>Portfolio</title>
       </Head>
       <div sx={{ mt: [-4, -5] }}>
-        <Box
-          sx={{
-            opacity: showUseCases ? 1 : 0,
-            maxHeight: showUseCases ? [700, 700, 500, 500] : 0,
-            transition: showUseCases
-              ? "opacity 0.2s 0.2s, max-height 0.2s"
-              : "opacity 0.2s, max-height 0.2s 0.2s",
-            overflow: "hidden",
-            boxSizing: "border-box",
-            boxShadow: "tableRow",
-          }}
-          aria-hidden={!showUseCases}
-        >
-          <div
-            sx={{
-              px: [4, 7],
-              py: [3, 5],
-            }}
-          >
-            <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
-              <Heading
+        <AnimatePresence>
+          {showUseCases && (
+            <motion.div
+              layout
+              initial={{ opacity: 0, maxHeight: 0 }}
+              animate={{ opacity: 1, maxHeight: 700 }}
+              exit={{ opacity: 0, maxHeight: 0 }}
+              transition={{ type: "tween", ease: "linear", duration: 0.2 }}
+              sx={{
+                overflow: "hidden",
+                boxSizing: "border-box",
+                boxShadow: "tableRow",
+              }}
+              aria-hidden={!showUseCases}
+            >
+              <div
                 sx={{
-                  fontSize: [5, 5, 7],
-                  color: "text",
-                  fontWeight: "normal",
+                  px: [4, 7],
+                  py: [3, 5],
                 }}
               >
-                Welcome to Sense!
-              </Heading>
-              <Flex sx={{ alignItems: "center" }}>
-                <div>
-                  <Switch
-                    id="use-cases"
-                    variant="small"
-                    checked={showUseCases}
-                    onChange={handleUseCasesToggle}
-                  />
-                </div>
-                <Label htmlFor="use-cases" sx={{ fontSize: 1 }}>
-                  Use cases
-                </Label>
-              </Flex>
-            </Flex>
+                <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
+                  <Heading
+                    sx={{
+                      fontSize: [5, 5, 7],
+                      color: "text",
+                      fontWeight: "normal",
+                    }}
+                  >
+                    Welcome to Sense!
+                  </Heading>
+                  <Flex sx={{ alignItems: "center" }}>
+                    <div>
+                      <Switch
+                        id="show-use-cases"
+                        variant="small"
+                        checked={showUseCases}
+                        onChange={handleUseCasesToggle}
+                      />
+                    </div>
+                    <Label htmlFor="show-use-cases" sx={{ fontSize: 1 }}>
+                      Use cases
+                    </Label>
+                  </Flex>
+                </Flex>
 
-            <Grid
-              sx={{
-                mt: [4, 5],
-                px: [0, 0, 0, 4],
-                gridTemplateColumns: ["1fr", "1fr", "repeat(3, 1fr)"],
-                gap: [3, 3, 6],
-                justifyItems: "center",
-              }}
-            >
-              <UseCase
-                header="Explore and Trade Yields"
-                bgRotation={0}
-                body="Explore the universe of DeFi yields and take capital efficient long/short bets on future rates. Buy Yield Tokens to go long and Principal Tokens to go short the future implied APY."
-                href={`/${getNetwork()}/rates`}
-              />
-              <UseCase
-                header="Earn a Fixed Rate"
-                bgRotation={180}
-                body="Protect yourself from variable lending rates. Buy and hold Principal Tokens to earn a fixed APY."
-                href={`/${getNetwork()}/fixed`}
-              />
-              <UseCase
-                header="Add Liquidity to a Space Pool"
-                bgRotation={140}
-                body="Earn a variable APY from the on-chain fixed-income market by depositing liquidity on the Sense Space AMM."
-                href={`/${getNetwork()}/pool`}
-              />
-            </Grid>
-          </div>
-        </Box>
+                <Grid
+                  sx={{
+                    mt: [4, 5],
+                    px: [0, 0, 0, 4],
+                    gridTemplateColumns: ["1fr", "1fr", "repeat(3, 1fr)"],
+                    gap: [3, 3, 6],
+                    justifyItems: "center",
+                  }}
+                >
+                  <UseCase
+                    header="Explore and Trade Yields"
+                    bgRotation={0}
+                    body="Explore the universe of DeFi yields and take capital efficient long/short bets on future rates. Buy Yield Tokens to go long and Principal Tokens to go short the future implied APY."
+                    href={`/${getNetwork()}/rates`}
+                  />
+                  <UseCase
+                    header="Earn a Fixed Rate"
+                    bgRotation={180}
+                    body="Protect yourself from variable lending rates. Buy and hold Principal Tokens to earn a fixed APY."
+                    href={`/${getNetwork()}/fixed`}
+                  />
+                  <UseCase
+                    header="Add Liquidity to a Space Pool"
+                    bgRotation={140}
+                    body="Earn a variable APY from the on-chain fixed-income market by depositing liquidity on the Sense Space AMM."
+                    href={`/${getNetwork()}/pool`}
+                  />
+                </Grid>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
         <div sx={{ px: [2, 4, 7] }}>
           <Box
             sx={{

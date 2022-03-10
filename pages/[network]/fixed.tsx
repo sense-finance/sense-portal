@@ -39,6 +39,7 @@ import useAccountsStore from "@/stores/accounts";
 import { FixedRate } from "@/types/models";
 import * as Dropdown from "@/components/Dropdown";
 import useStickyState from "@/lib/hooks/useStickyState";
+import { SHOW_FIXED_STEPS_KEY } from "@/lib/constants";
 
 const PAGE_SIZE = 10;
 
@@ -160,7 +161,9 @@ function ActionsCell({ row }): JSX.Element {
 }
 
 function Divider(props: DividerProps): JSX.Element {
-  return <ThemeUIDivider {...props} sx={{ borderColor: "primary", mx: 1, width: "5.1rem" }} />;
+  return (
+    <ThemeUIDivider {...props} aria-hidden="true" sx={{ borderColor: "primary", mx: 1, width: "5.1rem" }} />
+  );
 }
 
 function getAPYRange(rates?: FixedRate[]): [BigNumber, BigNumber] {
@@ -175,8 +178,6 @@ function getAPYRange(rates?: FixedRate[]): [BigNumber, BigNumber] {
 
   return [min.impliedRate, max.impliedRate];
 }
-
-const SHOW_FIXED_STEPS_KEY = "sense.show_fixed_steps";
 
 export default function Fixed(): JSX.Element {
   const bpi = useBreakpointIndex();
@@ -302,19 +303,14 @@ export default function Fixed(): JSX.Element {
                 Buy and hold Principal Tokens until maturity to earn a fixed APY on an underlying asset
               </Text>
             </Box>
+
             <Flex sx={{ alignItems: "center" }}>
-              <Label htmlFor="use-cases" sx={{ pr: 2, fontSize: 1 }}>
+              <div>
+                <Switch id="show-steps" variant="small" checked={showSteps} onChange={handleStepsToggle} />
+              </div>
+              <Label htmlFor="show-steps" sx={{ fontSize: 1 }}>
                 Steps
               </Label>
-              <div>
-                <Switch
-                  id="use-cases"
-                  variant="small"
-                  checked={showSteps}
-                  onChange={handleStepsToggle}
-                  sx={{ mr: 0 }}
-                />
-              </div>
             </Flex>
           </Flex>
           <AnimatePresence>

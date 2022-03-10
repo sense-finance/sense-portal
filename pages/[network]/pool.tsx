@@ -34,6 +34,7 @@ import WithTooltip from "@/components/WithTooltip";
 import { SpaceName } from "@/components/pool/Shared";
 import { getNetwork } from "@/lib/network";
 import useStickyState from "@/lib/hooks/useStickyState";
+import { SHOW_POOL_STEPS_KEY } from "@/lib/constants";
 
 const PAGE_SIZE = 12;
 
@@ -63,7 +64,9 @@ function ActionsCell({ row }): JSX.Element {
 }
 
 function Divider(props: DividerProps): JSX.Element {
-  return <ThemeUIDivider {...props} sx={{ borderColor: "primary", mx: 1, width: "5.1rem" }} />;
+  return (
+    <ThemeUIDivider {...props} aria-hidden="true" sx={{ borderColor: "primary", mx: 1, width: "5.1rem" }} />
+  );
 }
 
 function sortTvl(rowA: any, rowB: any, columnId: string | number) {
@@ -156,8 +159,6 @@ const columns = [
   },
 ];
 
-const SHOW_POOL_STEPS_KEY = "sense.show_pool_steps";
-
 export default function Pool(): JSX.Element {
   const bpi = useBreakpointIndex();
   const { pools } = usePools();
@@ -232,18 +233,12 @@ export default function Pool(): JSX.Element {
               </Text>
             </Box>
             <Flex sx={{ alignItems: "center" }}>
-              <Label htmlFor="use-cases" sx={{ pr: 2, fontSize: 1 }}>
+              <div>
+                <Switch id="show-steps" variant="small" checked={showSteps} onChange={handleStepsToggle} />
+              </div>
+              <Label htmlFor="show-steps" sx={{ fontSize: 1 }}>
                 Steps
               </Label>
-              <div>
-                <Switch
-                  id="use-cases"
-                  variant="small"
-                  checked={showSteps}
-                  onChange={handleStepsToggle}
-                  sx={{ mr: 0 }}
-                />
-              </div>
             </Flex>
           </Flex>
           <AnimatePresence>
