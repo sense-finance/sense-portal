@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { ReactNode, useMemo } from "react";
-import { Box, Grid, Text } from "theme-ui";
+import { Box, Grid, Text, Flex } from "theme-ui";
 import Skeleton from "react-loading-skeleton";
 import BigNumber from "bignumber.js";
 import round from "lodash/round";
@@ -9,7 +9,9 @@ import dayjs from "dayjs";
 import { Rate, Timeseries } from "@/types/models";
 import { useTimeseries } from "@/lib/hooks";
 import { SupportedResolutions } from "@/lib/constants";
+import { bigNumberKFormat } from "@/lib/utils";
 import WithTooltip from "@/components/WithTooltip";
+import { FullValueTooltip } from "@/components/portfolio/Shared";
 
 const statColor = (stat?: number) => (!stat || stat === 0 ? "text" : stat > 0 ? "success" : "error");
 const formatStat = (stat: number) => {
@@ -33,7 +35,7 @@ export function Stat({ title, children }: React.PropsWithChildren<StatProps>): J
       >
         {title}
       </Box>
-      <p sx={{ fontSize: 1, mt: 2, mb: 0, width: "100%", whiteSpace: "nowrap" }}>{children}</p>
+      <Flex sx={{ fontSize: 1, mt: 2, mb: 0, width: "100%", whiteSpace: "nowrap" }}>{children}</Flex>
     </Box>
   );
 }
@@ -84,6 +86,12 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
 
   const marketCapDiff =
     yesterday && today ? (today === 0 ? 0.0 : round((today - yesterday) / yesterday, 2)) : undefined;
+  const mktCap = rate && rate.mktCap !== null && new BigNumber(rate.mktCap);
+  const mktCapComponent = mktCap ? (
+    <FullValueTooltip value={mktCap}>${bigNumberKFormat(mktCap)}</FullValueTooltip>
+  ) : (
+    "N/A"
+  );
 
   return (
     <Grid columns={[2, 2, 4, 4]} gap={4} sx={{ maxWidth: "70.8rem" }}>
@@ -105,16 +113,12 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
         }
       >
         <>
-          <Text>
-            {rate ? (
-              `$${rate.mktCap === null ? "N/A" : `${new BigNumber(rate.mktCap).toFormat(0)}`}`
-            ) : (
-              <Skeleton width={60} />
-            )}
-          </Text>
-          <Text sx={{ color: statColor(marketCapDiff), ml: 4 }}>
+          <Box sx={{ overflow: "hidden", textOverflow: "ellipsis" }}>
+            {rate ? mktCapComponent : <Skeleton width={60} />}
+          </Box>
+          <Box sx={{ color: statColor(marketCapDiff), ml: 4 }}>
             {marketCapDiff !== undefined ? formatStat(marketCapDiff) : <Skeleton width={60} />}
-          </Text>
+          </Box>
         </>
       </Stat>
       <Stat title="7D AVG APY %">

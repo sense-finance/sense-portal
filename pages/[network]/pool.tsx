@@ -66,10 +66,10 @@ const columns = [
       </WithTooltip>
     ),
     id: "space",
-    accessor: "series.targetName",
+    accessor: "series",
     Cell: ({ value }) =>
       value ? (
-        <SpaceName target={value} />
+        <SpaceName targetName={value.targetName} />
       ) : (
         <Flex sx={{ alignItems: "center" }}>
           <Skeleton width={33} height={33} circle />
