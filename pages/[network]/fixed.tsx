@@ -40,6 +40,7 @@ import { FixedRate } from "@/types/models";
 import * as Dropdown from "@/components/Dropdown";
 import useStickyState from "@/lib/hooks/useStickyState";
 import { SHOW_FIXED_STEPS_KEY } from "@/lib/constants";
+import { getRatesDetailPath } from "@/lib/router";
 
 const PAGE_SIZE = 10;
 
@@ -59,7 +60,7 @@ const columns = [
               sx={{ mb: 1 }}
             />{" "}
             <Box sx={{ pl: 2 }}>
-              <Link href={`/${getNetwork()}/rates/${value}`} passHref>
+              <Link href={getRatesDetailPath(value)} passHref>
                 <ThemeUILink
                   variant="links.nostyle"
                   sx={{

@@ -268,3 +268,19 @@ export function peripherySigToName(periphery: Contract, sig: string): string {
     }
   }
 }
+
+export function tickerToTarget(ticker: string): string {
+  if (ticker === "stETH") {
+    return "wstETH";
+  } else {
+    return ticker;
+  }
+}
+
+export function targetToTicker(target: string): string {
+  if (target === "wstETH") {
+    return "stETH";
+  } else {
+    return target;
+  }
+}

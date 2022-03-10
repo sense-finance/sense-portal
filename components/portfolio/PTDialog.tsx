@@ -12,7 +12,7 @@ import EtherscanLink from "@/components/EtherscanLink";
 import { TxSettings } from "@/components/TxSettings";
 import { PositionDialog, GeneralPositionDialogProps } from "@/components/portfolio/PositionDialog";
 
-import { getAdapter, getContract } from "@/lib/contracts";
+import { getContract } from "@/lib/contracts";
 import { approveAllowance } from "@/lib/api/chain";
 import useBigNumberInput from "@/lib/hooks/useBigNumberInput";
 import useTransactionsStore from "@/stores/transactions";
@@ -87,12 +87,11 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
     toggleIsSwapPending();
     if (!targetAmount) return log.error("cannot sell pts: unknown target amount");
     const periphery = await getContract("Periphery", true);
-    const adapter = await getAdapter(target);
     const minAccepted = targetAmount.times(1 - slippage / 100);
     track(
       () =>
         periphery.swapPTsForTarget(
-          adapter.address,
+          pt.series.adapter,
           maturity.unix(),
           bnToEthers(ptAmount, decimals),
           bnToEthers(minAccepted, decimals)
@@ -102,7 +101,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
       {
         mined: () => {
           mutatePTBalance();
-          mutate("positions");
+          mutate(`${userAccount?.address}/positions/`);
           mutate(`${userAccount?.address}/positions/${target}`);
         },
         error: (error) => log.error(`Error when trying to sell Principal Tokens: ${JSON.stringify(error)}`),
@@ -114,15 +113,14 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   const handleRedeem = async () => {
     toggleIsSwapPending();
     const divider = await getContract("Divider", true);
-    const adapter = await getAdapter(target);
     track(
-      async () => divider.redeemPT(adapter.address, maturity.unix(), bnToEthers(ptAmount, decimals)),
+      async () => divider.redeemPT(pt.series.adapter, maturity.unix(), bnToEthers(ptAmount, decimals)),
       `Redeem ${ptAmount.toFormat(4)} Principal Tokens 1-for-1 with ${underlying} worth of ${target}`,
       `Sense was unable to redeem your Principal Tokens.`,
       {
         mined: () => {
           mutatePTBalance();
-          mutate("positions");
+          mutate(`${userAccount?.address}/positions/`);
           mutate(`${userAccount?.address}/positions/${target}`);
         },
         error: (error) => log.error(`Error when trying to redeem Principal Tokens: ${JSON.stringify(error)}`),
@@ -200,6 +198,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
             variant="primaryLarge"
             onClick={handleApprove}
             loading={isApprovalPending}
+            disabled={isApprovalPending}
             sx={{
               mt: 2,
             }}

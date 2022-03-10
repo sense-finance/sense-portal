@@ -14,7 +14,13 @@ import TabHeader from "@/components/TabHeader";
 import ChartSubscriptions from "@/components/rates/Chart/Subscriptions";
 import { bounce, fadeIn } from "@/lib/animation/keyframes";
 import { SupportedResolutions, timeframes } from "@/lib/constants";
-import { getTickerMetadata, exportAsCsv, exportAsJson, getTargetUnderlying } from "@/lib/utils";
+import {
+  getTickerMetadata,
+  exportAsCsv,
+  exportAsJson,
+  getTargetUnderlying,
+  tickerToTarget,
+} from "@/lib/utils";
 import { Timeseries } from "@/types/models";
 import { getNetwork } from "@/lib/network";
 import { usePositions, useRate, useTimeseries, useSenseSupported } from "@/lib/hooks";
@@ -26,6 +32,7 @@ import TradeForm, { isValidTradeType, TradeType } from "@/components/rates/Trade
 import { ParsedUrlQuery } from "querystring";
 import PositionsSection from "@/components/portfolio/PositionsSection";
 import { addTokenToWallet } from "@/lib/api/wallet";
+import { getRatesDetailPath } from "@/lib/router";
 
 let positionObserver: IntersectionObserver | null = null;
 
@@ -127,11 +134,12 @@ export default function Asset(): JSX.Element | null {
   const isWalletConnected = !!userAccount;
 
   const ticker = query.ticker?.toString() ?? "";
-  const { positions } = usePositions(userAccount, ticker);
+  const target = tickerToTarget(ticker);
+  const { positions } = usePositions(userAccount, target);
 
   const { rate: latestRate } = useRate(ticker);
   const { supportedTargets } = useSenseSupported();
-  const isSupported = supportedTargets?.has(ticker?.toString() ?? "");
+  const isSupported = supportedTargets?.has(target);
   const metadata = latestRate && protocolMeta[latestRate.protocol];
   const [showScrollIndicator, setShowScrollIndicator] = useState(false);
 
@@ -270,7 +278,7 @@ export default function Asset(): JSX.Element | null {
                 </Heading>
                 <Text
                   className="add-token"
-                  onClick={() => addTokenToWallet(ticker)}
+                  onClick={() => addTokenToWallet(target)}
                   sx={{
                     fontSize: [0, 1],
                     color: "primary",
@@ -347,7 +355,7 @@ export default function Asset(): JSX.Element | null {
               </Box>
               {isSupported && (
                 <TradeForm
-                  target={ticker}
+                  target={target}
                   type={tradeType}
                   maturity={maturity}
                   sx={{
@@ -375,7 +383,7 @@ export default function Asset(): JSX.Element | null {
                     transform: showScrollIndicator ? "translateY(-2rem)" : "unset",
                   }}
                 >
-                  <Link passHref href={`/${getNetwork()}/rates/${ticker}#positions`}>
+                  <Link passHref href={`${getRatesDetailPath(ticker)}#positions`}>
                     <InternalLink
                       sx={{
                         display: "inline-flex",

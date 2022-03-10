@@ -36,6 +36,7 @@ import { bigNumberKFormat } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
 import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE } from "@/lib/constants";
+import { getRatesDetailPath } from "@/lib/router";
 
 const log = globalLog.getLogger("ExitPanel.tsx");
 
@@ -177,7 +178,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
       `Sense was unable to remove liquidity from the pool sP-${series.targetName} - ${series.targetName}.`,
       {
         mined: () => {
-          mutate("positions");
+          mutate(`${userAccount?.address}/positions/`);
           mutate(`${userAccount?.address}/positions/${series.targetName}`);
           mutateTargetBalance(newTargetBalance && targetDecimals && [newTargetBalance, targetDecimals]);
           mutateUnderlyingBalance(
@@ -238,7 +239,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
         }}
       >
         Remove liquidity from the sP-{series.targetName} -{" "}
-        <NextLink href={`/${getNetwork()}/rates/${series.targetName}`} passHref>
+        <NextLink href={getRatesDetailPath(series.targetName)} passHref>
           <Link
             sx={{ variant: "links.nostyle", color: "primary", display: "inline-block", cursor: "pointer" }}
           >
