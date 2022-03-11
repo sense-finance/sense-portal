@@ -5,6 +5,7 @@ import BigNumber from "bignumber.js";
 import Head from "next/head";
 import Skeleton from "react-loading-skeleton";
 import { motion, AnimatePresence } from "framer-motion";
+import { useBreakpointIndex } from "@theme-ui/match-media";
 
 import PrimaryLayout from "@/components/Layouts/Primary";
 import { usePositions } from "@/lib/hooks";
@@ -118,6 +119,7 @@ function UseCase({
 }
 
 export default function Home(): JSX.Element {
+  const bpi = useBreakpointIndex();
   const account = useAccountsStore((state) => state.currentAccount);
   const { positions } = usePositions(account);
   const [summary, setSummary] = useState<PortfolioSummary | undefined>();
@@ -145,7 +147,7 @@ export default function Home(): JSX.Element {
             <motion.div
               layout
               initial={{ opacity: 0, maxHeight: 0 }}
-              animate={{ opacity: 1, maxHeight: 700 }}
+              animate={{ opacity: 1, maxHeight: bpi > 1 ? 500 : 700 }}
               exit={{ opacity: 0, maxHeight: 0 }}
               transition={{ type: "tween", ease: "linear", duration: 0.2 }}
               sx={{

@@ -229,7 +229,7 @@ export default function Pool(): JSX.Element {
                   fontWeight: "body",
                 }}
               >
-                Earn additional yield by adding liquidity to Sense Space AMM pools.
+                Earn a competitive variable yield by adding liquidity to Sense Space AMM pools.
               </Text>
             </Box>
             <Flex sx={{ alignItems: "center" }}>
@@ -255,15 +255,13 @@ export default function Pool(): JSX.Element {
                   alignItems: "center",
                 }}
               >
-                <Step number="1">Filter the table by maturity and underlying token.</Step>
-                <Divider />
-                <Step number="2">
-                  Click &quot;Fix Rate&quot; to buy Principal Tokens and earn a fixed APY in the underlying
-                  token.
+                <Step number="1">
+                  Click &quot;Open Position&quot; to open an LP position, add liquidity to a Space pool, and
+                  earn a variable APY in the underlying token.
                 </Step>
                 <Divider />
-                <Step number="3">
-                  Wait for maturity or sell your Principal Tokens early. See your Principal Tokens in your{" "}
+                <Step number="2">
+                  Wait for maturity or withdraw early. See your Space LP shares in your{" "}
                   <Link href={`/${getNetwork()}/`}>
                     <a
                       sx={{
@@ -280,8 +278,8 @@ export default function Pool(): JSX.Element {
                   .
                 </Step>
                 <Divider />
-                <Step number="4">
-                  Return to your{" "}
+                <Step number="3">
+                  At or after maturity, return to your{" "}
                   <Link href={`/${getNetwork()}/`}>
                     <a
                       sx={{
@@ -295,7 +293,7 @@ export default function Pool(): JSX.Element {
                       Portfolio
                     </a>
                   </Link>{" "}
-                  to redeem your Principal Tokens for your principal and yield.
+                  and withdraw or migrate liquidity to a new Space pool.
                 </Step>
               </motion.div>
             )}
