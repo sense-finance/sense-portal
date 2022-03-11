@@ -142,10 +142,9 @@ export default function Home(): JSX.Element {
         <title>Portfolio</title>
       </Head>
       <div sx={{ mt: [-4, -5] }}>
-        <AnimatePresence>
+        <AnimatePresence initial={false}>
           {showUseCases && (
             <motion.div
-              layout
               initial={{ opacity: 0, maxHeight: 0 }}
               animate={{ opacity: 1, maxHeight: bpi > 1 ? 500 : 700 }}
               exit={{ opacity: 0, maxHeight: 0 }}
