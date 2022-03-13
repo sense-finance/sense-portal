@@ -14,6 +14,8 @@ function getApiEndpoint(network: SupportedNetworks) {
       return GRAPH_API_MAINNET;
     case SupportedNetworks.ETH_GOERLI:
       return GRAPH_API_GOERLI;
+    case SupportedNetworks.ETH_EMERALD:
+      return "https://graph.sense.finance/subgraphs/name/sense-finance/sense-v1";
     default:
       return GRAPH_API_GOERLI;
   }

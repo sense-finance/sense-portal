@@ -4,8 +4,7 @@ import { WalletConnectConnector } from "@web3-react/walletconnect-connector";
 import { AbstractConnector } from "@web3-react/abstract-connector";
 import { networkToRpc, chainIdToNetworkName } from "./network";
 
-const POLLING_INTERVAL = 12000;
-const SUPPORTED_CHAIN_IDS = [1, 5, 111, 999, 500022, 500032];
+const SUPPORTED_CHAIN_IDS = [1, 5, 111, 999, 500100];
 
 export type ConnectorName = "metaMask" | "walletConnect" | "walletLink";
 
