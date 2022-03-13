@@ -24,7 +24,6 @@ export const connectors: Array<[ConnectorName, AbstractConnector]> = [
       }, {}),
       bridge: "https://bridge.walletconnect.org",
       qrcode: true,
-      pollingInterval: POLLING_INTERVAL,
     }),
   ],
   // [
