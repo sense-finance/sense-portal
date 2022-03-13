@@ -5,9 +5,11 @@ import { Signer } from "ethers";
 import { Stack } from "raam";
 import { Heading, Box, Flex, Text, Spinner, Button, Close, ThemeUIStyleObject } from "theme-ui";
 import { useWeb3React, UnsupportedChainIdError } from "@web3-react/core";
+import { AbstractConnector } from "@web3-react/abstract-connector";
 import { toast } from "react-hot-toast";
+import { WalletConnectConnector } from "@web3-react/walletconnect-connector";
 
-import { connectors } from "@/lib/connectors";
+import { ConnectorName, connectors } from "@/lib/connectors";
 import { useEagerConnect, useInactiveListener } from "@/lib/hooks";
 import { formatAddress } from "@/lib/utils";
 import { chainIdToNetworkName, formatNetworkName, getNetwork } from "@/lib/network";
@@ -23,7 +25,6 @@ import { TxStatus } from "@/types/transaction";
 import { backendApi } from "@/lib/api";
 import { SupportedNetworks } from "@/lib/constants";
 import globalLog from "@/lib/logger";
-import { WalletConnectConnector } from "@web3-react/walletconnect-connector";
 
 const log = globalLog.getLogger("AccountSelect.tsx");
 
@@ -83,7 +84,17 @@ function NetworkInfo({ openModal, address, pending, ...props }): JSX.Element {
 }
 
 export default function AccountSelect(props: { sx?: ThemeUIStyleObject }): JSX.Element {
-  const { library, account: address, activate, deactivate, connector, error, chainId } = useWeb3React();
+  const bpi = useBreakpointIndex();
+  const {
+    library,
+    account: address,
+    activate,
+    deactivate,
+    connector,
+    error,
+    setError,
+    chainId,
+  } = useWeb3React();
 
   const triedEager = useEagerConnect();
   const [networkError, setNetworkError] = useState<NetworkError>(null);
@@ -112,33 +123,30 @@ export default function AccountSelect(props: { sx?: ThemeUIStyleObject }): JSX.E
     state.transactions,
   ]);
 
-  const close = () => setShowDialog(false);
-  const bpi = useBreakpointIndex();
-
-  async function signToS(address: string, signer: Signer): Promise<boolean> {
-    if (getNetwork() !== SupportedNetworks.ETH_MAINNET) return true;
-    let hasSigned = false;
-    try {
-      hasSigned = await backendApi.hasSignedToS(address);
-    } catch (e) {
-      toast.error("Failed to connect to Sense Portal.");
-      return false;
-    }
-    if (!hasSigned) {
+  useEffect(() => {
+    async function signToS(address: string, signer: Signer): Promise<boolean> {
+      if (getNetwork() !== SupportedNetworks.ETH_MAINNET) return true;
+      let hasSigned = false;
       try {
-        const sig = await signer.signMessage(TOS_MESSAGE);
-        await backendApi.submitToSSignature(address, sig);
-        return true;
+        hasSigned = await backendApi.hasSignedToS(address);
       } catch (e) {
-        toast.error(`Please sign the Terms of Service to continue using the Sense Portal.`);
+        toast.error("Failed to connect to Sense Portal.");
         return false;
       }
-    } else {
-      return true;
+      if (!hasSigned) {
+        try {
+          const sig = await signer.signMessage(TOS_MESSAGE);
+          await backendApi.submitToSSignature(address, sig);
+          return true;
+        } catch (e) {
+          toast.error(`Please sign the Terms of Service to continue using the Sense Portal.`);
+          return false;
+        }
+      } else {
+        return true;
+      }
     }
-  }
 
-  useEffect(() => {
     if (address && library) {
       const name = connectors.find(([, _connector]) => _connector === connector)?.[0];
       if (name) {
@@ -156,6 +164,21 @@ export default function AccountSelect(props: { sx?: ThemeUIStyleObject }): JSX.E
     }
   }, [address, library, connector]);
 
+  const handleClose = () => setShowDialog(false);
+  const handleConnectWallet = async (name: ConnectorName, connector: AbstractConnector) => {
+    if (account && account.name === name) {
+      setChangeWallet(false);
+    } else {
+      try {
+        await activate(connector, undefined, true);
+        setChangeWallet(false);
+      } catch (e) {
+        log.error("Error when activating connector", e);
+        setError(e);
+      }
+    }
+  };
+
   return (
     <div>
       <NetworkAlertModal
@@ -163,7 +186,7 @@ export default function AccountSelect(props: { sx?: ThemeUIStyleObject }): JSX.E
         walletNetworkName={chainId ? chainIdToNetworkName(chainId) : null}
       />
       <NetworkInfo openModal={() => setShowDialog(true)} address={address} pending={pending} {...props} />
-      <Dialog.Overlay isOpen={showDialog} onDismiss={close} sx={{ zIndex: 2 }}>
+      <Dialog.Overlay isOpen={showDialog} onDismiss={handleClose} sx={{ zIndex: 2 }}>
         <Dialog.Content
           aria-label="Change Wallet"
           sx={
@@ -208,7 +231,7 @@ export default function AccountSelect(props: { sx?: ThemeUIStyleObject }): JSX.E
                 left: "0.8rem",
                 cursor: "pointer",
               }}
-              onClick={close}
+              onClick={handleClose}
             />
           </Flex>
           {changeWallet || !account ? (
@@ -216,17 +239,7 @@ export default function AccountSelect(props: { sx?: ThemeUIStyleObject }): JSX.E
               {connectors.map(([name, connector]) => (
                 <Button
                   key={name}
-                  onClick={() => {
-                    if (account && account.name === name) {
-                      setChangeWallet(false);
-                    } else {
-                      activate(connector, async (error) => {
-                        log.error("Error when activating connector", error);
-                      }).then(() => {
-                        setChangeWallet(false);
-                      });
-                    }
-                  }}
+                  onClick={() => handleConnectWallet(name, connector)}
                   variant="buttons.nostyle"
                   sx={{
                     display: "inline-flex",
@@ -259,7 +272,7 @@ export default function AccountSelect(props: { sx?: ThemeUIStyleObject }): JSX.E
                 sx={{ mb: 3 }}
               />
               <Button
-                onClick={close}
+                onClick={handleClose}
                 sx={{
                   display: ["block", "none"],
                   width: "100%",
