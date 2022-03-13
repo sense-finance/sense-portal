@@ -109,7 +109,8 @@ export async function getPools(): Promise<GetPoolResult[]> {
         pool.series.pt,
         pool.series.target,
         tokenBalances.balances[ptIndex],
-        tokenBalances.balances[1 - ptIndex]
+        tokenBalances.balances[1 - ptIndex],
+        pool.decimals
       );
 
       return {

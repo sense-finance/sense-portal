@@ -89,6 +89,7 @@ export async function getPTPerTarget(
     series.pt,
     balances[inIndex],
     balances[1 - inIndex],
+    series.decimals,
     opts
   );
 }
@@ -110,6 +111,7 @@ export async function getTargetPerPT(
     series.target,
     balances[inIndex],
     balances[1 - inIndex],
+    series.decimals,
     opts
   );
 }
@@ -123,15 +125,20 @@ export async function getPTPrice(
   tokenOut: string,
   poolInBalance: ethers.BigNumber,
   poolOutBalance: ethers.BigNumber,
+  decimals: number,
   opts: { blockTag?: number } = {}
 ): Promise<BigNumber | null> {
   try {
-    const amountIn = ethers.utils.parseEther("0.001");
+    const amountIn =
+      decimals <= 12
+        ? new BigNumber("0.001").times(new BigNumber("10").pow(decimals))
+        : new BigNumber("0.0000000001").times(new BigNumber("10").pow(decimals));
+
     const request = {
       kind: 0, // 0 corresponds to the `GIVEN_IN` swap type
       tokenIn: tokenIn,
       tokenOut: tokenOut,
-      amount: amountIn,
+      amount: amountIn.toString(),
       poolId,
       // Space doesn't directly use any of the following data from `SwapRequest`,
       // so the values don't matter as much, but we need to fill them so that
@@ -143,7 +150,7 @@ export async function getPTPrice(
     };
     const amountOut = await space.callStatic.onSwap(request, poolInBalance, poolOutBalance, opts);
 
-    return ethersToBn(amountOut).div(ethersToBn(amountIn));
+    return ethersToBn(amountOut).div(amountIn);
   } catch (e) {
     return null;
   }
@@ -360,7 +367,8 @@ export async function getAllPositions(account: Account, targetName?: string): Pr
             series.pt,
             series.target,
             balances.ptBalance,
-            balances.targetBalance
+            balances.targetBalance,
+            series.decimals
           );
           return {
             targetBalance: ethersToBn(balances.targetBalance, series.decimals),
