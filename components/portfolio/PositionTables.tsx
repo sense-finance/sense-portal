@@ -3,6 +3,7 @@ import { Fragment, useMemo } from "react";
 import Skeleton from "react-loading-skeleton";
 import Link from "next/link";
 import { useTable, useSortBy } from "react-table";
+import { BigNumber } from "bignumber.js";
 import { Box, Spinner, Text, Flex, ThemeUIStyleObject } from "theme-ui";
 
 import WithTooltip from "@/components/WithTooltip";
@@ -16,7 +17,13 @@ import {
   LPPositionAction,
   FullValueTooltip,
 } from "@/components/portfolio/Shared";
-import { smallValueFormat, getTickerMetadata, getTargetUnderlying } from "@/lib/utils";
+import {
+  smallValueFormat,
+  getTickerMetadata,
+  getTargetUnderlying,
+  bigNumberKFormat,
+  formatExtremeNumber,
+} from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
 import { dayjs } from "@/lib/dayjs";
 import Button from "@/components/Button";
@@ -114,7 +121,6 @@ const maturityColumn = (description: string) => ({
 
     return (
       <HighlightData
-        title=""
         body={<Text sx={cellText}>{value.format("MMM Do, YYYY")}</Text>}
         info={
           <Text sx={{ color: isMatured ? "success" : "primary" }}>
@@ -157,7 +163,7 @@ const ptColumns = [
       </WithTooltip>
     ),
     accessor: "impliedApy",
-    Cell: ({ value }) => <Text sx={cellText}>{value.toFixed(2)}%</Text>,
+    Cell: ({ value }) => <Text sx={cellText}>{formatExtremeNumber(value)}%</Text>,
   },
   {
     Header: "Balance",
@@ -180,7 +186,6 @@ const ptColumns = [
     accessor: "position",
     Cell: ({ value, row }) => (
       <HighlightData
-        title=""
         body={
           <FullValueTooltip value={value}>
             <span>
@@ -214,18 +219,34 @@ const ptColumns = [
       </WithTooltip>
     ),
     accessor: "futurePosition",
-    Cell: ({ value, row }) => (
-      <HighlightData
-        title=""
-        body={
-          <FullValueTooltip value={value}>
-            <span>
-              {value.toFormat(4)} {row.original.series.underlyingName}
-            </span>
-          </FullValueTooltip>
-        }
-      />
-    ),
+    Cell: ({ value, row }) => {
+      const avgProfit = row.original.balance.div(row.original.costBasis).minus(1).times(100);
+
+      return (
+        <HighlightData
+          body={
+            <FullValueTooltip value={value}>
+              <span>
+                {value.toFormat(4)} {row.original.series.underlyingName}
+              </span>
+            </FullValueTooltip>
+          }
+          info={
+            <>
+              Avg Profit:{" "}
+              <Text sx={{ color: "text", pl: 1 }}>
+                <WithTooltip
+                  side="bottom"
+                  content={`The average profit from holding all your Principal Tokens until maturity. The profit is denominated in % and is in terms of the Principal Token's underyling. E.g. for cDAI Principal Tokens, the underlying is DAI.`}
+                >
+                  {bigNumberKFormat(avgProfit)}%
+                </WithTooltip>
+              </Text>
+            </>
+          }
+        />
+      );
+    },
   },
 ];
 
@@ -310,7 +331,6 @@ const ytColumns = [
     Cell: ({ value, row }) =>
       value ? (
         <HighlightData
-          title=""
           body={
             <FullValueTooltip value={value}>
               <span>
@@ -427,7 +447,6 @@ const lpShareColumns = [
     accessor: "position",
     Cell: ({ value, row }) => (
       <HighlightData
-        title=""
         body={
           <FullValueTooltip value={value}>
             <span>
