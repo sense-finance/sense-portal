@@ -169,11 +169,12 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
 
     const peripheryContract = await getContract("Periphery", true);
     const removeLiquidity = liquidityToTarget
-      ? peripheryContract.removeLiquidityToTarget
-      : peripheryContract.removeLiquidityToUnderlying;
+      ? peripheryContract.removeLiquidity
+      : peripheryContract.removeLiquidityAndUnwrapTarget;
 
     track(
-      () => removeLiquidity(series.adapter, series.maturity.unix(), lpAmount, minAmountsOut, minAccepted),
+      () =>
+        removeLiquidity(series.adapter, series.maturity.unix(), lpAmount, minAmountsOut, minAccepted, true),
       `Remove liquidity from the pool sP-${series.targetName} - ${series.targetName}.`,
       `Sense was unable to remove liquidity from the pool sP-${series.targetName} - ${series.targetName}.`,
       {

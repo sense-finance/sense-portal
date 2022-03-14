@@ -10,9 +10,13 @@ import { Position as GraphPosition, PTPosition, YTPosition, LpSharePosition } fr
 import { graphApi, backendApi } from "@/lib/api";
 import { getBalance } from "@/lib/api/chain/token";
 import { getBlockFinder } from "@/lib/chain/utils";
+import { getNetwork } from "@/lib/network";
 
 import { calculatePoolApy } from "./pool";
-import { getNetwork } from "@/lib/network";
+
+import globalLog from "@/lib/logger";
+
+const log = globalLog.getLogger("api/chain/position.ts");
 
 export function calculateYieldUntilMaturity(apy: number, maturity: dayjs.Dayjs): number {
   const _t = maturity.diff(dayjs(), "s") / ONE_YEAR_SECONDS;
@@ -132,7 +136,7 @@ export async function getPTPrice(
     const amountIn =
       decimals <= 12
         ? new BigNumber("0.001").times(new BigNumber("10").pow(decimals))
-        : new BigNumber("0.0000000001").times(new BigNumber("10").pow(decimals));
+        : new BigNumber("0.0000001").times(new BigNumber("10").pow(decimals));
 
     const request = {
       kind: 0, // 0 corresponds to the `GIVEN_IN` swap type
@@ -152,6 +156,7 @@ export async function getPTPrice(
 
     return ethersToBn(amountOut).div(amountIn);
   } catch (e) {
+    log.error("Error in `getPTPrice`:", e);
     return null;
   }
 }
@@ -408,7 +413,14 @@ export async function getAllPositions(account: Account, targetName?: string): Pr
     lpsharePositions.map(async (position) => {
       const balance = await tokenBuilder(position.series.pool.address).balanceOf(account.address);
       const sellPrice = await periphery.callStatic
-        .removeLiquidityToUnderlying(position.series.adapter, position.series.maturity, balance, [0, 0], 0)
+        .removeLiquidityAndUnwrapTarget(
+          position.series.adapter,
+          position.series.maturity,
+          balance,
+          [0, 0],
+          0,
+          true
+        )
         .then((sellPrice) => ethersToBn(sellPrice, position.series.pool.decimals))
         .catch(() => undefined); // occurs when we don't have approval
       return {
