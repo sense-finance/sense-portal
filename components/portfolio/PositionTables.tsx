@@ -102,7 +102,7 @@ const nameColumn = {
   },
 };
 
-const maturityColumn = (description) => ({
+const maturityColumn = (description: string) => ({
   Header: () => (
     <WithTooltip side="top" content={description}>
       Maturity
