@@ -143,8 +143,8 @@ export function useRemoveLiquidityPreview(
       const peripheryContract = await getContract("Periphery", true);
       const liquidityToTarget = outputToken.address === series.target;
       const removeLiquidity = liquidityToTarget
-        ? peripheryContract.callStatic.removeLiquidityToTarget
-        : peripheryContract.callStatic.removeLiquidityToUnderlying;
+        ? peripheryContract.callStatic.removeLiquidity
+        : peripheryContract.callStatic.removeLiquidityAndUnwrapTarget;
 
       log.debug(
         "Calling `Periphery.removeLiquidity*` with:",
