@@ -10,9 +10,13 @@ import { Position as GraphPosition, PTPosition, YTPosition, LpSharePosition } fr
 import { graphApi, backendApi } from "@/lib/api";
 import { getBalance } from "@/lib/api/chain/token";
 import { getBlockFinder } from "@/lib/chain/utils";
+import { getNetwork } from "@/lib/network";
 
 import { calculatePoolApy } from "./pool";
-import { getNetwork } from "@/lib/network";
+
+import globalLog from "@/lib/logger";
+
+const log = globalLog.getLogger("api/chain/position.ts");
 
 export function calculateYieldUntilMaturity(apy: number, maturity: dayjs.Dayjs): number {
   const _t = maturity.diff(dayjs(), "s") / ONE_YEAR_SECONDS;
@@ -152,6 +156,7 @@ export async function getPTPrice(
 
     return ethersToBn(amountOut).div(amountIn);
   } catch (e) {
+    log.error("Error in `getPTPrice`:", e);
     return null;
   }
 }
