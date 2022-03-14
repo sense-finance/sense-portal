@@ -3,7 +3,6 @@ import { Fragment, useMemo } from "react";
 import Skeleton from "react-loading-skeleton";
 import Link from "next/link";
 import { useTable, useSortBy } from "react-table";
-import { BigNumber } from "bignumber.js";
 import { Box, Spinner, Text, Flex, ThemeUIStyleObject } from "theme-ui";
 
 import WithTooltip from "@/components/WithTooltip";
