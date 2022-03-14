@@ -66,3 +66,5 @@ export const BETA_BANNER_KEY = "BETA_BANNER_v0.4.1";
 export const SHOW_FIXED_STEPS_KEY = "sense.show_fixed_steps";
 export const SHOW_POOL_STEPS_KEY = "sense.show_pool_steps";
 export const SHOW_USECASES_KEY = "sense.show_usecases";
+
+export const DISPLAY_NUMBER_THRESHOLD = 100_000;

@@ -2,7 +2,12 @@ import invariant from "tiny-invariant";
 import BigNumber from "bignumber.js";
 import { Contract } from "ethers";
 
-import { SupportedNetworks, ETHERSCAN_PREFIXES, ONE_HOUR_MS } from "@/lib/constants";
+import {
+  SupportedNetworks,
+  DISPLAY_NUMBER_THRESHOLD,
+  ETHERSCAN_PREFIXES,
+  ONE_HOUR_MS,
+} from "@/lib/constants";
 import tickerMeta, { TickerMetadata } from "@/lib/meta/ticker";
 import { dayjs } from "@/lib/dayjs";
 
@@ -216,6 +221,19 @@ export function bigNumberKFormat(num: BigNumber): string {
   const value = noUnit ? num : num.div(Math.pow(1000, typeIndex + 1));
   invariant(value, "bigNumberKFormat value undefined");
   return `${new Intl.NumberFormat().format(value.toNumber())}${noUnit ? "" : units[typeIndex]}`;
+}
+
+/**
+ * Given a number, if it is above `DISPLAY_NUMBER_THRESHOLD`, then return
+ * an appropriately formatted string in the form `> THRESHOLD`. Else,
+ * return the number as a string.
+ * @param num - The number to be formatted.
+ * @return A string representation of the abbreviated number.
+ */
+export function formatExtremeNumber(num: BigNumber): string {
+  return num.lt(DISPLAY_NUMBER_THRESHOLD)
+    ? num.toFormat(3)
+    : `>${bigNumberKFormat(new BigNumber(DISPLAY_NUMBER_THRESHOLD))}`;
 }
 
 export function capitalizeFirst(str: string): string {
