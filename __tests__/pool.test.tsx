@@ -35,13 +35,13 @@ jest.mock("@/lib/hooks/chain", () => {
         underlyingAmount: mockBN(0),
         issuedYTsAmount: mockBN(0),
         lpShareAmount: mockBN(0),
-      }
+      };
     },
     useRemoveLiquidityPreview() {
       return {
-      targetAmount: mockBN(0),
-      underlyingAmount: mockBN(0),
-      }
+        targetAmount: mockBN(0),
+        underlyingAmount: mockBN(0),
+      };
     },
     usePools() {
       return { pools: mockPools };

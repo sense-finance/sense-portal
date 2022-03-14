@@ -37,6 +37,7 @@ import { bnToEthers } from "@/lib/bignumber";
 import { getNetwork } from "@/lib/network";
 import { bigNumberKFormat } from "@/lib/utils";
 import globalLog from "@/lib/logger";
+import { getRatesDetailPath } from "@/lib/router";
 
 const log = globalLog.getLogger("EnterPanel.tsx");
 
@@ -211,7 +212,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
       `Sense was unable to add liquidity to the pool sP-${series.targetName} - ${series.targetName} with ${selectedTokenAmount} of ${selectedToken.name}.`,
       {
         mined: () => {
-          mutate("positions");
+          mutate(`${userAccount?.address}/positions/`);
           mutate(`${userAccount?.address}/positions/${series.targetName}`);
           mutateBalances();
           mutateYTsBalance(newYTBalance && ytDecimals && [newYTBalance, ytDecimals]);
@@ -254,7 +255,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
         }}
       >
         Earn yield by providing liquidity in the sP-{series.targetName} -{" "}
-        <NextLink href={`/${getNetwork()}/rates/${series.targetName}`} passHref>
+        <NextLink href={getRatesDetailPath(series.targetName)} passHref>
           <Link
             sx={{ variant: "links.nostyle", color: "primary", display: "inline-block", cursor: "pointer" }}
           >

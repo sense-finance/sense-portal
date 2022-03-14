@@ -130,25 +130,3 @@ export async function getContract(name: string, tryConnected = false): Promise<e
   const address = await findAddress(name, getNetwork());
   return getContractByAddressAndAbi(address, name, tryConnected);
 }
-
-/**
- * Returns an ethers contract instance with the Adapter abi
- * @param symbol - The symbol of the token
- */
-export async function getAdapter(symbol: string): Promise<ethers.Contract> {
-  const network = getNetwork();
-  const [tokenAddress, version, factoryContract] = await Promise.all([
-    findAddress(symbol, network),
-    getVersion(network),
-    getContract("MockFactory"),
-  ]);
-  const eventFilter = factoryContract.filters.AdapterAdded(null, tokenAddress);
-  const addresses = await factoryContract.queryFilter(eventFilter);
-  const decodedAddresses = addresses.map((a) => a.decode?.(a.data, a.topics));
-  const adapterAbi = await findAbi("BaseAdapter", version);
-
-  // TODO: fetch the correct adapter address from multiple adapters
-  const firstAdapterAddress = decodedAddresses[0] && decodedAddresses[0][0];
-  invariant(!!firstAdapterAddress, `Could not find adapter address for ${symbol}`);
-  return new ethers.Contract(firstAdapterAddress, adapterAbi, getProvider(getNetwork()));
-}

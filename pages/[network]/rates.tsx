@@ -24,7 +24,7 @@ import PrimaryLayout from "@/components/Layouts/Primary";
 import { getNetwork } from "@/lib/network";
 import Icon from "@/components/Icon";
 import { getSymbolOverview } from "@/lib/db";
-import { getTickerMetadata, doNothing } from "@/lib/utils";
+import { getTickerMetadata, doNothing, tickerToTarget } from "@/lib/utils";
 import useUiStore from "@/stores/ui";
 import Tooltip from "@/components/Tooltip";
 import KeyboardKey from "@/components/KeyboardKey";
@@ -34,6 +34,7 @@ import useAccountsStore from "@/stores/accounts";
 import GMTelescope from "@/components/rates/GMTelescope";
 import * as Dropdown from "@/components/Dropdown";
 import Hero from "@/components/Hero";
+import { getRatesDetailPath } from "@/lib/router";
 
 type Row = {
   symbol: string;
@@ -164,21 +165,21 @@ function ExtraYieldCell({ symbol }): JSX.Element {
         onClick={(e) => e.stopPropagation()}
       >
         <MenuItems>
-          <Link href={`/${getNetwork()}/rates/${symbol}?action=short`}>
+          <Link href={getRatesDetailPath(symbol, { action: "short" })}>
             <MenuItem sx={{ variant: "popover.item.primary" }} onSelect={doNothing}>
               <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
                 Earn fixed <Icon size="0.8rem" name="chevronRight" />
               </Flex>
             </MenuItem>
           </Link>
-          <Link href={`/${getNetwork()}/rates/${symbol}?action=long`}>
+          <Link href={getRatesDetailPath(symbol, { action: "long" })}>
             <MenuItem sx={{ variant: "popover.item.primary" }} onSelect={doNothing}>
               <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
                 Go Long <Icon size="0.8rem" name="chevronRight" />
               </Flex>
             </MenuItem>
           </Link>
-          <Link href={`/${getNetwork()}/rates/${symbol}?action=short`}>
+          <Link href={getRatesDetailPath(symbol, { action: "short" })}>
             <MenuItem sx={{ variant: "popover.item.primary" }} onSelect={doNothing}>
               <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
                 Go Short <Icon size="0.8rem" name="chevronRight" />
@@ -217,7 +218,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
     const filter = (data: any) =>
       (protocol === "default" || data.protocol === protocol) &&
       (underlying === "default" || data.underlying === underlying) &&
-      (!senseOnly || supportedTargets?.has(data.symbol)) &&
+      (!senseOnly || supportedTargets?.has(tickerToTarget(data.symbol))) &&
       (!inWalletOnly || !balances?.[data.symbol]?.balance.eq(0));
 
     return Object.entries(overview)
@@ -265,7 +266,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
         accessor: "extraYield",
         disableSortBy: true,
         Cell: ({ row }) =>
-          supportedTargets && supportedTargets.has(row.values.symbol) ? (
+          supportedTargets && supportedTargets.has(tickerToTarget(row.values.symbol)) ? (
             <ExtraYieldCell symbol={row.values.symbol} />
           ) : null,
       },

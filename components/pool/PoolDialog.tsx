@@ -90,7 +90,7 @@ export default function PoolDialog({
       >
         <div>
           <Flex sx={{ alignItems: "center" }}>
-            <SpaceName target={series.targetName} />
+            <SpaceName targetName={series.targetName} />
 
             <ExternalLink
               href={getEtherscanLink(getNetwork(), pool.address, "address")}

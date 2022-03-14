@@ -767,6 +767,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         {showApprovalButton && (
           <Button
             variant="primaryLarge"
+            disabled={isApprovalPending}
             loading={isApprovalPending}
             onClick={handleApprove}
             sx={{

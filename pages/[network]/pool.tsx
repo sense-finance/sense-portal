@@ -1,23 +1,40 @@
 /** @jsxImportSource theme-ui */
 import { useMemo, useReducer } from "react";
-import { Box, Text, Button, Flex, Heading, Card } from "theme-ui";
+import {
+  Box,
+  Text,
+  Button,
+  Flex,
+  Heading,
+  Card,
+  Divider as ThemeUIDivider,
+  DividerProps,
+  Switch,
+  Label,
+} from "theme-ui";
 import Head from "next/head";
 import { useTable, useSortBy, usePagination } from "react-table";
 import { useHotkeys } from "react-hotkeys-hook";
 import { useBreakpointIndex } from "@theme-ui/match-media";
+import Link from "next/link";
 import { Stack } from "raam";
+import Skeleton from "react-loading-skeleton";
+import { motion, AnimatePresence } from "framer-motion";
 
 import { usePools } from "@/lib/hooks";
 import { bigNumberKFormat } from "@/lib/utils";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
 import Hero from "@/components/Hero";
+import Step from "@/components/Step";
 import KeyboardKey from "@/components/KeyboardKey";
 import PoolDialog from "@/components/pool/PoolDialog";
 import Tooltip from "@/components/Tooltip";
 import WithTooltip from "@/components/WithTooltip";
 import { SpaceName } from "@/components/pool/Shared";
-import Skeleton from "react-loading-skeleton";
+import { getNetwork } from "@/lib/network";
+import useStickyState from "@/lib/hooks/useStickyState";
+import { SHOW_POOL_STEPS_KEY } from "@/lib/constants";
 
 const PAGE_SIZE = 12;
 
@@ -46,6 +63,12 @@ function ActionsCell({ row }): JSX.Element {
   );
 }
 
+function Divider(props: DividerProps): JSX.Element {
+  return (
+    <ThemeUIDivider {...props} aria-hidden="true" sx={{ borderColor: "primary", mx: 1, width: "5.1rem" }} />
+  );
+}
+
 function sortTvl(rowA: any, rowB: any, columnId: string | number) {
   const valA = rowA.values[columnId];
   const valB = rowB.values[columnId];
@@ -66,10 +89,10 @@ const columns = [
       </WithTooltip>
     ),
     id: "space",
-    accessor: "series.targetName",
+    accessor: "series",
     Cell: ({ value }) =>
       value ? (
-        <SpaceName target={value} />
+        <SpaceName targetName={value.targetName} />
       ) : (
         <Flex sx={{ alignItems: "center" }}>
           <Skeleton width={33} height={33} circle />
@@ -139,6 +162,11 @@ const columns = [
 export default function Pool(): JSX.Element {
   const bpi = useBreakpointIndex();
   const { pools } = usePools();
+  const [showSteps, setShowSteps] = useStickyState(false, SHOW_POOL_STEPS_KEY);
+
+  function handleStepsToggle() {
+    setShowSteps(!showSteps);
+  }
 
   const rows = useMemo(() => {
     return pools ?? [...Array(PAGE_SIZE).keys()];
@@ -183,26 +211,93 @@ export default function Pool(): JSX.Element {
 
       <Flex sx={{ mb: 8, pt: 5, zIndex: 1, justifyContent: "center" }}>
         <Card variant="cards.page">
-          <Box sx={{ width: "100%", pt: 3 }}>
-            <Heading
-              as="h1"
-              sx={{ fontSize: ["2.8rem", "4.0rem", "4.8rem"], fontWeight: "body", lineHeight: 1 }}
-            >
-              Overview of active Spaces
-            </Heading>
-            <Text
-              as="h2"
-              sx={{
-                pt: 3,
-                fontSize: 2,
-                fontFamily: "heading",
-                color: "highlightNeutral",
-                fontWeight: "body",
-              }}
-            >
-              Earn additional yield by adding liquidity to Sense Space AMM pools.
-            </Text>
-          </Box>
+          <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
+            <Box sx={{ pt: 3 }}>
+              <Heading
+                as="h1"
+                sx={{ fontSize: ["2.8rem", "4.0rem", "4.8rem"], fontWeight: "body", lineHeight: 1 }}
+              >
+                Overview of active Spaces
+              </Heading>
+              <Text
+                as="h2"
+                sx={{
+                  pt: 3,
+                  fontSize: 2,
+                  fontFamily: "heading",
+                  color: "highlightNeutral",
+                  fontWeight: "body",
+                }}
+              >
+                Earn a competitive variable yield by adding liquidity to Sense Space AMM pools.
+              </Text>
+            </Box>
+            <Flex sx={{ alignItems: "center" }}>
+              <div>
+                <Switch id="show-steps" variant="small" checked={showSteps} onChange={handleStepsToggle} />
+              </div>
+              <Label htmlFor="show-steps" sx={{ fontSize: 1 }}>
+                Steps
+              </Label>
+            </Flex>
+          </Flex>
+          <AnimatePresence>
+            {showSteps && (
+              <motion.div
+                key="steps"
+                initial={{ opacity: 0, height: 0, marginTop: 0 }}
+                animate={{ opacity: 1, height: "auto", marginTop: 64 }}
+                exit={{ opacity: 0, height: 0, marginTop: 0 }}
+                transition={{ type: "tween", ease: "easeOut" }}
+                sx={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                }}
+              >
+                <Step number="1">
+                  Click &quot;Open Position&quot; to open an LP position, add liquidity to a Space pool, and
+                  earn a variable APY in the underlying token.
+                </Step>
+                <Divider />
+                <Step number="2">
+                  Wait for maturity or withdraw early. See your Space LP shares in your{" "}
+                  <Link href={`/${getNetwork()}/`}>
+                    <a
+                      sx={{
+                        color: "primary",
+                        "&:hover": {
+                          color: "mutedPrimary",
+                          cursor: "pointer",
+                        },
+                      }}
+                    >
+                      Portfolio
+                    </a>
+                  </Link>
+                  .
+                </Step>
+                <Divider />
+                <Step number="3">
+                  At or after maturity, return to your{" "}
+                  <Link href={`/${getNetwork()}/`}>
+                    <a
+                      sx={{
+                        color: "primary",
+                        "&:hover": {
+                          color: "mutedPrimary",
+                          cursor: "pointer",
+                        },
+                      }}
+                    >
+                      Portfolio
+                    </a>
+                  </Link>{" "}
+                  and withdraw or migrate liquidity to a new Space pool.
+                </Step>
+              </motion.div>
+            )}
+          </AnimatePresence>
           <table
             {...table.getTableProps()}
             sx={{ width: "100%", borderSpacing: 0, borderCollapse: "separate", mt: 5 }}

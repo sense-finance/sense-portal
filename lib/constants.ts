@@ -6,19 +6,15 @@ export const GOERLI_VERSION = "v0.5.5-beta";
 
 export enum SupportedNetworks {
   ETH_MAINNET = "eth-mainnet",
-  ETH_KOVAN = "eth-kovan",
   ETH_GOERLI = "eth-goerli",
   ETH_LOCALHOST = "eth-localhost",
-  ETH_OBSIDIAN = "eth-obsidian",
-  ETH_OPAL = "eth-opal",
-  ETH_HELENITE = "eth-helenite",
+  ETH_EMERALD = "eth-emerald",
 }
 
 export const DEFAULT_NETWORK = SupportedNetworks.ETH_GOERLI;
 
 export const ETHERSCAN_PREFIXES = {
   [SupportedNetworks.ETH_MAINNET]: "",
-  [SupportedNetworks.ETH_KOVAN]: "kovan.",
   [SupportedNetworks.ETH_GOERLI]: "goerli.",
 };
 
@@ -53,8 +49,7 @@ export const FALLBACK_DECIMALS = 18;
 export const SENSE_FIXED_PRECISION = 18;
 
 export const VERSIONING_CONTRACT = "0xB6D6dD95cFcA9FFeA2E7a56b758543343958b49b";
-// v0.2.1 is the last version that doesn't have the Versioning contract, so default to that
-export const DEFAULT_TESTCHAIN_VERSION = "v0.2.1";
+export const DEFAULT_TESTCHAIN_VERSION = "v1.0.0";
 
 export const FIVE_SECONDS_MS = 5 * 1000;
 export const TEN_SECONDS_MS = 10 * 1000;
@@ -68,3 +63,6 @@ export const ONE_YEAR_SECONDS = (ONE_YEAR_DAYS * ONE_DAY_MS) / 1000;
 export const TICKER_REFRESH_RATE_MS = 5000;
 
 export const BETA_BANNER_KEY = "BETA_BANNER_v0.4.1";
+export const SHOW_FIXED_STEPS_KEY = "sense.show_fixed_steps";
+export const SHOW_POOL_STEPS_KEY = "sense.show_pool_steps";
+export const SHOW_USECASES_KEY = "sense.show_usecases";
