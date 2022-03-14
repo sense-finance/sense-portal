@@ -259,8 +259,8 @@ export function peripherySigToName(periphery: Contract, sig: string): string {
     case "addLiquidityFromUnderlying":
     case "addLiquidityFromTarget":
       return "Add Liquidity";
-    case "removeLiquidityToUnderlying":
-    case "removeLiquidityToTarget":
+    case "removeLiquidityAndUnwrapTarget":
+    case "removeLiquidity":
       return "Remove Liquidity";
     default: {
       const name = funcName.charAt(0).toUpperCase() + funcName.slice(1);
