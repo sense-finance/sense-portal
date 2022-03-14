@@ -136,7 +136,7 @@ export async function getPTPrice(
     const amountIn =
       decimals <= 12
         ? new BigNumber("0.001").times(new BigNumber("10").pow(decimals))
-        : new BigNumber("0.0000000001").times(new BigNumber("10").pow(decimals));
+        : new BigNumber("0.0000001").times(new BigNumber("10").pow(decimals));
 
     const request = {
       kind: 0, // 0 corresponds to the `GIVEN_IN` swap type
