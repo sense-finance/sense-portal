@@ -408,7 +408,14 @@ export async function getAllPositions(account: Account, targetName?: string): Pr
     lpsharePositions.map(async (position) => {
       const balance = await tokenBuilder(position.series.pool.address).balanceOf(account.address);
       const sellPrice = await periphery.callStatic
-        .removeLiquidityAndUnwrapTarget(position.series.adapter, position.series.maturity, balance, [0, 0], 0)
+        .removeLiquidityAndUnwrapTarget(
+          position.series.adapter,
+          position.series.maturity,
+          balance,
+          [0, 0],
+          0,
+          true
+        )
         .then((sellPrice) => ethersToBn(sellPrice, position.series.pool.decimals))
         .catch(() => undefined); // occurs when we don't have approval
       return {

@@ -167,7 +167,8 @@ export function useRemoveLiquidityPreview(
         // More info here:
         // https://github.com/balancer-labs/docs-developers/blob/main/resources/joins-and-exits/pool-exits.md#minamountsout
         [0, 0],
-        0
+        0,
+        true
       );
 
       const res = {
