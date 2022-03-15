@@ -1,23 +1,20 @@
 import { OpUnitType } from "dayjs";
 import { daysIntoYear } from "./utils";
 
-export const MAINNET_VERSION = "v0.5.0-beta";
+export const MAINNET_VERSION = "v1.0.0";
+export const GOERLI_VERSION = "v1.1.0";
 
 export enum SupportedNetworks {
   ETH_MAINNET = "eth-mainnet",
-  ETH_KOVAN = "eth-kovan",
   ETH_GOERLI = "eth-goerli",
   ETH_LOCALHOST = "eth-localhost",
-  ETH_OBSIDIAN = "eth-obsidian",
-  ETH_OPAL = "eth-opal",
-  ETH_HELENITE = "eth-helenite",
+  ETH_EMERALD = "eth-emerald",
 }
 
 export const DEFAULT_NETWORK = SupportedNetworks.ETH_GOERLI;
 
 export const ETHERSCAN_PREFIXES = {
   [SupportedNetworks.ETH_MAINNET]: "",
-  [SupportedNetworks.ETH_KOVAN]: "kovan.",
   [SupportedNetworks.ETH_GOERLI]: "goerli.",
 };
 
@@ -45,17 +42,20 @@ export const timeframes: readonly {
   { text: "1y", resolution: SupportedResolutions.DAILY, lookback: { interval: "years", period: 1 } },
 ] as const;
 
+export const TX_SLIPPAGES = [0.5, 1.0, 1.5];
+export const DEFAULT_SLIPPAGE = TX_SLIPPAGES[1];
+
 export const FALLBACK_DECIMALS = 18;
 export const SENSE_FIXED_PRECISION = 18;
 
 export const VERSIONING_CONTRACT = "0xB6D6dD95cFcA9FFeA2E7a56b758543343958b49b";
-// v0.2.1 is the last version that doesn't have the Versioning contract, so default to that
-export const DEFAULT_TESTCHAIN_VERSION = "v0.2.1";
+export const DEFAULT_TESTCHAIN_VERSION = "v1.0.0";
 
 export const FIVE_SECONDS_MS = 5 * 1000;
 export const TEN_SECONDS_MS = 10 * 1000;
 export const THIRTY_SECONDS = 3 * TEN_SECONDS_MS;
 export const ONE_MINUTE_MS = 60 * 1000;
+export const ONE_HOUR_MS = ONE_MINUTE_MS * 60;
 export const ONE_DAY_SECONDS = 24 * 60 * 60;
 export const ONE_DAY_MS = ONE_DAY_SECONDS * 1000;
 export const ONE_YEAR_DAYS = 365;
@@ -63,3 +63,6 @@ export const ONE_YEAR_SECONDS = (ONE_YEAR_DAYS * ONE_DAY_MS) / 1000;
 export const TICKER_REFRESH_RATE_MS = 5000;
 
 export const BETA_BANNER_KEY = "BETA_BANNER_v0.4.1";
+export const SHOW_FIXED_STEPS_KEY = "sense.show_fixed_steps";
+export const SHOW_POOL_STEPS_KEY = "sense.show_pool_steps";
+export const SHOW_USECASES_KEY = "sense.show_usecases";

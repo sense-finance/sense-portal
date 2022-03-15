@@ -10,7 +10,7 @@ import { dayjs } from "@/lib/dayjs";
 
 const MINT_AMOUNT = ethers.utils.parseEther("5");
 const redis = new Redis(process.env.REDIS_URL, { maxRetriesPerRequest: 5 });
-const TOKENS = ["cDAI", "cUSDT", "cUSDC", "cETH", "f8-DAI", "f6-DAI", "DAI", "USDC", "USDT", "WETH"];
+const TOKENS = ["cDAI", "cUSDC", "cETH", "DAI", "USDC", "WETH"];
 
 function getSupportedTokens(network: SupportedNetworks) {
   switch (network) {
@@ -60,12 +60,19 @@ async function mintTokens(network: SupportedNetworks, account: string): Promise<
   const mnemonic = process.env.MNEMONIC;
   if (!mnemonic) throw new Error(`Missing mnemonic for network ${network}`);
   const version = await getVersion(network);
-  const wallet = ethers.Wallet.fromMnemonic(mnemonic).connect(getProvider(network));
   const [mmAddr, mmAbi] = await Promise.all([
     findAddress("MultiMint", network),
     findAbi("MultiMint", version),
   ]);
-  const multiMint = new ethers.Contract(mmAddr, mmAbi, wallet);
+
+  let wallet = ethers.Wallet.fromMnemonic(mnemonic, `m/44'/60'/0'/0/0`).connect(getProvider(network));
+  let multiMint = new ethers.Contract(mmAddr, mmAbi, wallet);
+  const owner = await multiMint.owner();
+
+  if (owner.toLowerCase() !== wallet.address.toLowerCase()) {
+    wallet = ethers.Wallet.fromMnemonic(mnemonic, `m/44'/60'/0'/0/1`).connect(getProvider(network));
+    multiMint = new ethers.Contract(mmAddr, mmAbi, wallet);
+  }
 
   const targets = getSupportedTokens(network);
   const targetAddresses = await Promise.all(targets.map((target) => findAddress(target, network)));

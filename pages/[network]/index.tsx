@@ -4,6 +4,8 @@ import { Box, Grid, Flex, Heading, Text, Switch, Link, Label, ThemeUICSSObject }
 import BigNumber from "bignumber.js";
 import Head from "next/head";
 import Skeleton from "react-loading-skeleton";
+import { motion, AnimatePresence } from "framer-motion";
+import { useBreakpointIndex } from "@theme-ui/match-media";
 
 import PrimaryLayout from "@/components/Layouts/Primary";
 import { usePositions } from "@/lib/hooks";
@@ -14,6 +16,8 @@ import { backendApi } from "@/lib/api";
 import { bigNumberKFormat } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
 import Icon from "@/components/Icon";
+import useStickyState from "@/lib/hooks/useStickyState";
+import { SHOW_USECASES_KEY } from "@/lib/constants";
 
 function SummaryCard({
   name,
@@ -43,8 +47,8 @@ function SummaryCard({
 }
 
 interface PortfolioSummary {
-  zero: BigNumber;
-  claim: BigNumber;
+  pt: BigNumber;
+  yt: BigNumber;
   lpshare: BigNumber;
 }
 
@@ -60,12 +64,10 @@ async function getPortfolioSummary(positions: Position[]): Promise<PortfolioSumm
       }
       return acc;
     },
-    { zero: new BigNumber(0), claim: new BigNumber(0), lpshare: new BigNumber(0) }
+    { pt: new BigNumber(0), yt: new BigNumber(0), lpshare: new BigNumber(0) }
   );
   return summary;
 }
-
-const HIDE_USECASES_KEY = "sense.hide_usecases";
 
 function UseCase({
   header,
@@ -91,7 +93,7 @@ function UseCase({
             flexShrink: 0,
           }}
         />
-        <Text as="h2" sx={{ fontSize: "2.0rem", fontWeight: "normal", ml: 3 }}>
+        <Text as="h2" sx={{ fontSize: "2.0rem", fontWeight: "light", ml: 3 }}>
           {header}
         </Text>
       </Flex>
@@ -117,23 +119,15 @@ function UseCase({
 }
 
 export default function Home(): JSX.Element {
+  const bpi = useBreakpointIndex();
   const account = useAccountsStore((state) => state.currentAccount);
   const { positions } = usePositions(account);
-  const [hideUsecases, setHideUsecases] = useState(
-    typeof window !== "undefined" && window.localStorage.getItem(HIDE_USECASES_KEY) !== "true"
-  );
-
-  function onUseCasesToggle() {
-    if (typeof window === "undefined") return;
-    if (window.localStorage.getItem(HIDE_USECASES_KEY) === "true") {
-      window.localStorage.removeItem(HIDE_USECASES_KEY);
-    } else {
-      window.localStorage.setItem(HIDE_USECASES_KEY, "true");
-    }
-    setHideUsecases(window.localStorage.getItem(HIDE_USECASES_KEY) !== "true");
-  }
-
   const [summary, setSummary] = useState<PortfolioSummary | undefined>();
+  const [showUseCases, setShowUseCases] = useStickyState(false, SHOW_USECASES_KEY);
+
+  function handleUseCasesToggle() {
+    setShowUseCases(!showUseCases);
+  }
 
   useEffect(() => {
     if (!positions) return;
@@ -147,162 +141,167 @@ export default function Home(): JSX.Element {
       <Head>
         <title>Portfolio</title>
       </Head>
-      {account ? (
-        <div sx={{ mt: [-4, -5] }}>
+      <div sx={{ mt: [-4, -5] }}>
+        <AnimatePresence initial={false}>
+          {showUseCases && (
+            <motion.div
+              initial={{ opacity: 0, maxHeight: 0 }}
+              animate={{ opacity: 1, maxHeight: bpi > 1 ? 500 : 700 }}
+              exit={{ opacity: 0, maxHeight: 0 }}
+              transition={{ type: "tween", ease: "linear", duration: 0.2 }}
+              sx={{
+                overflow: "hidden",
+                boxSizing: "border-box",
+                boxShadow: "tableRow",
+              }}
+              aria-hidden={!showUseCases}
+            >
+              <div
+                sx={{
+                  px: [4, 7],
+                  py: [3, 5],
+                }}
+              >
+                <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
+                  <Heading
+                    sx={{
+                      fontSize: [5, 5, 7],
+                      color: "text",
+                      fontWeight: "normal",
+                    }}
+                  >
+                    Welcome to Sense!
+                  </Heading>
+                  <Flex sx={{ alignItems: "center" }}>
+                    <div>
+                      <Switch
+                        id="show-use-cases"
+                        variant="small"
+                        checked={showUseCases}
+                        onChange={handleUseCasesToggle}
+                      />
+                    </div>
+                    <Label htmlFor="show-use-cases" sx={{ fontSize: 1 }}>
+                      Use cases
+                    </Label>
+                  </Flex>
+                </Flex>
+
+                <Grid
+                  sx={{
+                    mt: [4, 5],
+                    px: [0, 0, 0, 4],
+                    gridTemplateColumns: ["1fr", "1fr", "repeat(3, 1fr)"],
+                    gap: [3, 3, 6],
+                    justifyItems: "center",
+                  }}
+                >
+                  <UseCase
+                    header="Explore and Trade Yields"
+                    bgRotation={0}
+                    body="Explore the universe of DeFi yields and take capital efficient long/short bets on future rates. Buy Yield Tokens to go long and Principal Tokens to go short the future implied APY."
+                    href={`/${getNetwork()}/rates`}
+                  />
+                  <UseCase
+                    header="Earn a Fixed Rate"
+                    bgRotation={180}
+                    body="Protect yourself from variable lending rates. Buy and hold Principal Tokens to earn a fixed APY."
+                    href={`/${getNetwork()}/fixed`}
+                  />
+                  <UseCase
+                    header="Add Liquidity to a Space Pool"
+                    bgRotation={140}
+                    body="Earn a variable APY from the on-chain fixed-income market by depositing liquidity on the Sense Space AMM."
+                    href={`/${getNetwork()}/pool`}
+                  />
+                </Grid>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        <div sx={{ px: [2, 4, 7] }}>
           <Box
             sx={{
-              opacity: hideUsecases ? 0 : 1,
-              maxHeight: hideUsecases ? 0 : [700, 700, 500, 500],
-              transition: hideUsecases
-                ? "opacity 0.2s, max-height 0.2s 0.2s"
-                : "opacity 0.2s 0.2s, max-height 0.2s",
-              overflow: "hidden",
-              boxSizing: "border-box",
-              boxShadow: "tableRow",
+              maxWidth: "150rem",
+              width: "100%",
+              mx: "auto",
+              px: [2, 4, 7],
+              mt: 5,
             }}
-            aria-hidden={hideUsecases}
           >
-            <div
+            <Grid
               sx={{
-                px: [4, 7],
-                py: [3, 5],
+                gridGap: [3, 5],
+                gridTemplateColumns: ["1fr", "1fr 1fr", "1fr 1fr", "repeat(4, 1fr)"],
               }}
             >
-              <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
-                <Heading
-                  sx={{
-                    fontSize: [5, 5, 7],
-                    color: "text",
-                    fontWeight: "normal",
-                  }}
-                >
-                  Welcome to Sense!
-                </Heading>
-                <Flex sx={{ alignItems: "center" }}>
-                  <div>
-                    <Switch
-                      id="use-cases"
-                      variant="small"
-                      checked={!hideUsecases}
-                      onChange={onUseCasesToggle}
-                    />
-                  </div>
-                  <Label htmlFor="use-cases" sx={{ fontSize: 1 }}>
-                    Use cases
-                  </Label>
-                </Flex>
-              </Flex>
+              <SummaryCard
+                sx={{ variant: "cards.primary", border: 0, p: 0, px: 3, py: 2 }}
+                name="Portfolio"
+                subtitle="Total value in Sense"
+                value={account ? summary?.yt.plus(summary?.pt).plus(summary?.lpshare) : new BigNumber(0)}
+              ></SummaryCard>
+              <SummaryCard
+                name="Principal Tokens"
+                subtitle="Total value of Principal Token Positions"
+                value={account ? summary?.pt : new BigNumber(0)}
+              ></SummaryCard>
+              <SummaryCard
+                name="Yield Tokens"
+                subtitle="Total value of Yield Token Positions"
+                value={account ? summary?.yt : new BigNumber(0)}
+              ></SummaryCard>
+              <SummaryCard
+                name="LP Shares"
+                subtitle="Total value of LP Shares"
+                value={account ? summary?.lpshare : new BigNumber(0)}
+              ></SummaryCard>
+            </Grid>
 
-              <Grid
+            <Flex sx={{ alignItems: "center", mt: 6, mb: 5 }}>
+              <Heading
                 sx={{
-                  mt: [4, 5],
-                  px: [0, 0, 0, 4],
-                  gridTemplateColumns: ["1fr", "1fr", "repeat(3, 1fr)"],
-                  gap: [3, 3, 6],
-                  justifyItems: "center",
+                  textAlign: ["center", "center", "left"],
+                  fontSize: [5, 6],
+                  fontWeight: "normal",
+                  color: "text",
+                  flexGrow: 1,
                 }}
               >
-                <UseCase
-                  header="Explore and Trade Yields"
-                  bgRotation={0}
-                  body="Explore the universe of DeFi yields and take capital efficient long/short bets on future rates. Buy Claims to go long and Zeros to go short the future implied APY."
-                  href={`/${getNetwork()}/rates`}
-                />
-                <UseCase
-                  header="Earn a Fixed Rate"
-                  bgRotation={180}
-                  body="Protect yourself from variable lending rates. Buy and hold Zeros to earn a fixed APY."
-                  href={`/${getNetwork()}/fixed`}
-                />
-                <UseCase
-                  header="Add Liquidity to a Space Pool"
-                  bgRotation={140}
-                  body="Earn a variable APY from the on-chain fixed-income market by depositing liquidity on the Sense Space AMM."
-                  href={`/${getNetwork()}/pool`}
-                />
-              </Grid>
-            </div>
-          </Box>
-          <div sx={{ px: [2, 4, 7] }}>
-            <Box
-              sx={{
-                maxWidth: "150rem",
-                width: "100%",
-                mx: "auto",
-                px: [2, 4, 7],
-                mt: 5,
-              }}
-            >
-              <Grid
+                Your Positions
+              </Heading>
+              <Flex
                 sx={{
-                  gridGap: [3, 5],
-                  gridTemplateColumns: ["1fr", "1fr 1fr", "1fr 1fr", "repeat(4, 1fr)"],
+                  alignItems: "center",
+                  opacity: showUseCases ? 0 : 1,
+                  transition: !showUseCases && "opacity 0.2s",
                 }}
+                aria-hidden={showUseCases}
               >
-                <SummaryCard
-                  sx={{ variant: "cards.primary", border: 0, p: 0, px: 3, py: 2 }}
-                  name="Portfolio"
-                  subtitle="Total value in Sense"
-                  value={summary?.claim.plus(summary?.zero).plus(summary?.lpshare)}
-                ></SummaryCard>
-                <SummaryCard
-                  name="Zeros"
-                  subtitle="Total value of Zero Positions"
-                  value={summary?.zero}
-                ></SummaryCard>
-                <SummaryCard
-                  name="Claim"
-                  subtitle="Total value of Claim Positions"
-                  value={summary?.claim}
-                ></SummaryCard>
-                <SummaryCard
-                  name="LP Shares"
-                  subtitle="Total value of LP Shares"
-                  value={summary?.lpshare}
-                ></SummaryCard>
-              </Grid>
-
-              <Flex sx={{ alignItems: "center", mt: 6, mb: 5 }}>
-                <Heading
-                  sx={{
-                    textAlign: ["center", "center", "left"],
-                    fontSize: [5, 6],
-                    fontWeight: "normal",
-                    color: "text",
-                    flexGrow: 1,
-                  }}
-                >
-                  Your Positions
-                </Heading>
-                <Flex
-                  sx={{
-                    alignItems: "center",
-                    opacity: hideUsecases ? 1 : 0,
-                    transition: hideUsecases && "opacity 0.2s",
-                  }}
-                  aria-hidden={!hideUsecases}
-                >
-                  <div>
-                    <Switch
-                      id="use-cases"
-                      variant="small"
-                      checked={!hideUsecases}
-                      onChange={onUseCasesToggle}
-                    />
-                  </div>
-                  <Label htmlFor="use-cases" sx={{ fontSize: 1 }}>
-                    Use cases
-                  </Label>
-                </Flex>
+                <div>
+                  <Switch
+                    id="use-cases"
+                    variant="small"
+                    checked={showUseCases}
+                    onChange={handleUseCasesToggle}
+                  />
+                </div>
+                <Label htmlFor="use-cases" sx={{ fontSize: 1 }}>
+                  Use cases
+                </Label>
               </Flex>
+            </Flex>
 
+            {account ? (
               <PositionsSection positions={positions} showName />
-            </Box>
-          </div>
+            ) : (
+              <Flex sx={{ m: 5, justifyContent: "center", px: [2, 4, 7] }}>
+                Connect your wallet to get started
+              </Flex>
+            )}
+          </Box>
         </div>
-      ) : (
-        <Flex sx={{ m: 5, justifyContent: "center", px: [2, 4, 7] }}>Please connect your wallet</Flex>
-      )}
+      </div>
     </PrimaryLayout>
   );
 }

@@ -22,15 +22,14 @@ export type Rate = {
 
 export interface FixedRate {
   series: SeriesWithPool;
-  targetName: string;
   impliedRate: BigNumber;
 }
 
 export type SeriesInitialized = {
   adapter: string;
   maturity: dayjs.Dayjs;
-  zero: string;
-  claim: string;
+  pt: string;
+  yt: string;
   sponsor: string;
   target: string;
   underlying: string;
@@ -66,8 +65,8 @@ export interface FixedTermToken extends Token {
   position: BigNumber;
 }
 
-export interface Zero extends FixedTermToken {
-  kind: "zero";
+export interface PT extends FixedTermToken {
+  kind: "pt";
   impliedApy: BigNumber;
   profitAndLoss: BigNumber;
   futurePosition: BigNumber;
@@ -75,8 +74,8 @@ export interface Zero extends FixedTermToken {
   // breakEvenApy: BigNumber;
 }
 
-export interface Claim extends FixedTermToken {
-  kind: "claim";
+export interface YT extends FixedTermToken {
+  kind: "yt";
   impliedApy: BigNumber;
   profitAndLoss: BigNumber;
   futurePosition: BigNumber;
@@ -91,8 +90,10 @@ export interface LPShare extends FixedTermToken {
   kind: "lpshare";
   // Relative contribution to Space liquidity
   share: BigNumber;
+  poolApy: BigNumber;
+  poolTvl: BigNumber;
   profitAndLoss: BigNumber | undefined;
 }
 
-export type Position = Zero | Claim | LPShare;
+export type Position = PT | YT | LPShare;
 export type Kind = Position["kind"];

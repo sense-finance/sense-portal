@@ -3,7 +3,7 @@ import dayjs from "dayjs";
 
 export const mockPositions = [
   {
-    kind: "claim",
+    kind: "yt",
     position: "0.013693263754853677501089",
     futurePosition: "0.0137222573191103106291059924889067241922",
     costBasis: "0.013645207789980569",
@@ -19,8 +19,8 @@ export const mockPositions = [
       "5": "0xA1071Ac1e5307E706757b54E6Cfa005794AB077A",
       adapter: "0xFe79B5c8A9F5317a35D8683085586ADdFe330d00",
       maturity: "2022-01-10T00:00:00.000Z",
-      zero: "0x90356957D96C40BeF331ed9Ff1Fc2AA2FD7d5D7d",
-      claim: "0xa7008aCCC0A102FDdF3A33959d6B80eC8343B3E8",
+      pt: "0x90356957D96C40BeF331ed9Ff1Fc2AA2FD7d5D7d",
+      yt: "0xa7008aCCC0A102FDdF3A33959d6B80eC8343B3E8",
       sponsor: "0xF13519734649F7464E5BE4aa91987A35594b2B16",
       target: "0xA1071Ac1e5307E706757b54E6Cfa005794AB077A",
       targetName: "f6-DAI",
@@ -33,7 +33,7 @@ export const mockPositions = [
     address: "0xa7008aCCC0A102FDdF3A33959d6B80eC8343B3E8",
   },
   {
-    kind: "zero",
+    kind: "pt",
     position: "1.100085906599267694471812946030565",
     futurePosition: "1.114094715401732866",
     costBasis: "1.1",
@@ -49,8 +49,8 @@ export const mockPositions = [
       "5": "0xA1071Ac1e5307E706757b54E6Cfa005794AB077A",
       adapter: "0xFe79B5c8A9F5317a35D8683085586ADdFe330d00",
       maturity: "2022-01-10T00:00:00.000Z",
-      zero: "0x90356957D96C40BeF331ed9Ff1Fc2AA2FD7d5D7d",
-      claim: "0xa7008aCCC0A102FDdF3A33959d6B80eC8343B3E8",
+      pt: "0x90356957D96C40BeF331ed9Ff1Fc2AA2FD7d5D7d",
+      yt: "0xa7008aCCC0A102FDdF3A33959d6B80eC8343B3E8",
       sponsor: "0xF13519734649F7464E5BE4aa91987A35594b2B16",
       target: "0xA1071Ac1e5307E706757b54E6Cfa005794AB077A",
       targetName: "f6-DAI",
@@ -60,7 +60,7 @@ export const mockPositions = [
     address: "0x90356957D96C40BeF331ed9Ff1Fc2AA2FD7d5D7d",
   },
   {
-    kind: "zero",
+    kind: "pt",
     position: "1.097995870657243165753110718473072",
     futurePosition: "1.133740337748953099",
     costBasis: "1.1",
@@ -76,8 +76,8 @@ export const mockPositions = [
       "5": "0xA1071Ac1e5307E706757b54E6Cfa005794AB077A",
       adapter: "0xFe79B5c8A9F5317a35D8683085586ADdFe330d00",
       maturity: "2022-01-17T00:00:00.000Z",
-      zero: "0x7AB484834f471fC0d1cB381Dc75d593bA86212B2",
-      claim: "0xBDCC61C47569a81147Baaf292c484c8a685cd3A9",
+      pt: "0x7AB484834f471fC0d1cB381Dc75d593bA86212B2",
+      yt: "0xBDCC61C47569a81147Baaf292c484c8a685cd3A9",
       sponsor: "0xF13519734649F7464E5BE4aa91987A35594b2B16",
       target: "0xA1071Ac1e5307E706757b54E6Cfa005794AB077A",
       targetName: "f6-DAI",
@@ -87,10 +87,10 @@ export const mockPositions = [
     address: "0x7AB484834f471fC0d1cB381Dc75d593bA86212B2",
   },
 ].map((p) => {
-  if (p.kind === "zero") {
+  if (p.kind === "pt") {
     return {
       ...p,
-      kind: "zero",
+      kind: "pt",
       position: new BigNumber(p.position),
       futurePosition: new BigNumber(p.futurePosition),
       costBasis: new BigNumber(p.costBasis),
@@ -104,10 +104,10 @@ export const mockPositions = [
         maturity: dayjs(p.series.maturity),
       },
     };
-  } else if (p.kind === "claim") {
+  } else if (p.kind === "yt") {
     return {
       ...p,
-      kind: "claim",
+      kind: "yt",
       position: new BigNumber(p.position),
       futurePosition: new BigNumber(p.futurePosition),
       costBasis: new BigNumber(p.costBasis),

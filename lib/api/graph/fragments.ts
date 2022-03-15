@@ -1,8 +1,8 @@
 export const SERIES_FRAGMENT = `fragment SeriesData on Serie {
   id
   target
-  zero
-  claim
+  pt
+  yt
   targetName
   underlying
   underlyingName

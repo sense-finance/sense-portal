@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useReducer, ReactNode, useState } from "react";
+import { useReducer, useState } from "react";
 import { useSWRConfig } from "swr";
 import { Box, Flex, Text, Heading, Close } from "theme-ui";
 import BigNumber from "bignumber.js";
@@ -9,7 +9,6 @@ import Skeleton from "react-loading-skeleton";
 import { FixedRate } from "@/types/models";
 import Button from "@/components/Button";
 import Input from "@/components/Input";
-import Icon from "@/components/Icon";
 import TokenSelector from "@/components/TokenSelector";
 import WithTooltip from "@/components/WithTooltip";
 import * as Dialog from "@/components/Dialog";
@@ -17,11 +16,11 @@ import useAccountsStore from "@/stores/accounts";
 import useTransactionsStore from "@/stores/transactions";
 import {
   useWalletBalances,
-  useZeroPrice,
+  usePTPrice,
   SwapDirection,
   useBigNumberInput,
   useAllowance,
-  useZeroCostBasis,
+  usePTCostBasis,
   useScale,
 } from "@/lib/hooks";
 import { approveAllowance } from "@/lib/api/chain";
@@ -30,8 +29,9 @@ import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 
 import globalLog from "@/lib/logger";
-import { FullValueTooltip } from "@/components/portfolio/Shared";
-import { bigNumberKFormat } from "@/lib/utils";
+import PreviewTx from "@/components/PreviewTx";
+import { TxSettings } from "@/components/TxSettings";
+import { DEFAULT_SLIPPAGE } from "@/lib/constants";
 const log = globalLog.getLogger("FixedDialog.tsx");
 
 interface FixedDialogProps {
@@ -40,58 +40,7 @@ interface FixedDialogProps {
   rate: FixedRate;
 }
 
-const headingStyle = {
-  color: "mutedNeutral",
-  fontSize: 3,
-  fontWeight: "300",
-};
-
 const MIN_ACCEPTED = 0;
-
-interface ZeroStatProps {
-  title: string | ReactNode;
-  unit?: string | ReactNode;
-  oldValue?: BigNumber;
-  newValue?: BigNumber;
-}
-
-function ZeroStat({ title, unit, oldValue, newValue }: ZeroStatProps): JSX.Element {
-  return (
-    <Flex sx={{ mt: 3, justifyContent: "space-between", alignItems: "center" }}>
-      <Flex sx={{ alignItems: "center" }}>
-        <Text variant="caps" sx={{ color: "highlightNeutral" }}>
-          {title}
-        </Text>
-      </Flex>
-      <Flex sx={{ alignItems: "center", justifyContent: "flex-end", fontSize: 1 }}>
-        {oldValue ? (
-          <FullValueTooltip value={oldValue}>
-            <Text sx={{ lineHeight: "1" }}>{bigNumberKFormat(oldValue)}</Text>
-          </FullValueTooltip>
-        ) : (
-          <Skeleton width={40} />
-        )}
-        <Icon name="arrowRight" sx={{ mx: 2 }} />
-        {newValue && oldValue ? (
-          <FullValueTooltip value={newValue}>
-            <Text
-              sx={{
-                display: "inline-block",
-                lineHeight: "1",
-                color: newValue.gt(oldValue) ? "success" : undefined,
-              }}
-            >
-              {bigNumberKFormat(newValue)}
-            </Text>
-          </FullValueTooltip>
-        ) : (
-          <Skeleton width={40} />
-        )}
-        <Text sx={{ pl: 1 }}>{unit}</Text>
-      </Flex>
-    </Flex>
-  );
-}
 
 export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProps): JSX.Element {
   const bpi = useBreakpointIndex();
@@ -99,16 +48,13 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
 
   const targetName = rate.series.targetName;
   const underlyingName = rate.series.underlyingName;
-  const { price: zeroPerTarget } = useZeroPrice({ series: rate.series, direction: SwapDirection.FromTarget });
-  const {
-    balance: zeroBalance,
-    costBasis,
-    mutate: mutateCostBasis,
-  } = useZeroCostBasis(rate.series, userAccount);
+  const { price: ptPerTarget } = usePTPrice({ series: rate.series, direction: SwapDirection.FromTarget });
+  const { balance: ptBalance, costBasis, mutate: mutateCostBasis } = usePTCostBasis(rate.series, userAccount);
 
   const { scale } = useScale(rate.series);
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const [amount, amountStr, onAmountChange, setAmount] = useBigNumberInput(new BigNumber(0));
+  const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
 
   const { balances, mutate: mutateBalances } = useWalletBalances(
     [targetName, underlyingName],
@@ -140,25 +86,25 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
 
   const swapUnderlying = selectedToken.name === underlyingName;
 
-  const zeroPerToken = scale && zeroPerTarget && (swapUnderlying ? zeroPerTarget.div(scale) : zeroPerTarget);
-  const zerosToPurchase = zeroPerToken && amount.times(zeroPerToken);
-  const newZeroBalance = zeroBalance && zerosToPurchase && zeroBalance.plus(zerosToPurchase);
+  const ptPerToken =
+    scale && ptPerTarget ? (swapUnderlying ? ptPerTarget.div(scale) : ptPerTarget) : undefined;
+  const ptsToPurchase = ptPerToken && amount.times(ptPerToken);
+  const newPTBalance = ptBalance && ptsToPurchase && ptBalance.plus(ptsToPurchase);
   const spentAmount = scale && (swapUnderlying ? amount : amount.times(scale));
   const newCostBasis = costBasis?.plus(spentAmount ?? new BigNumber(0));
-  const formattedZeroAmount =
-    zerosToPurchase && !zerosToPurchase.isZero() ? zerosToPurchase.toFormat(6) : "0.0";
+  const formattedPTAmount = ptsToPurchase && !ptsToPurchase.isZero() ? ptsToPurchase.toFormat(6) : "0.0";
 
   const oldProfit =
-    zeroBalance && costBasis && !costBasis.isZero()
-      ? zeroBalance.div(costBasis).minus(1).times(100)
+    ptBalance && costBasis && !costBasis.isZero()
+      ? ptBalance.div(costBasis).minus(1).times(100)
       : new BigNumber(0);
   const newProfit =
-    newZeroBalance && costBasis && newCostBasis && !newCostBasis.isZero()
-      ? newZeroBalance.div(newCostBasis).minus(1).times(100)
+    newPTBalance && costBasis && newCostBasis && !newCostBasis.isZero()
+      ? newPTBalance.div(newCostBasis).minus(1).times(100)
       : new BigNumber(0);
 
-  const oldYield = costBasis && zeroBalance?.minus(costBasis);
-  const newYield = costBasis && newCostBasis && newZeroBalance?.minus(newCostBasis);
+  const oldYield = costBasis && ptBalance?.minus(costBasis);
+  const newYield = costBasis && newCostBasis && newPTBalance?.minus(newCostBasis);
 
   const handleMaxClick = () => {
     setAmount(selectedToken.balance);
@@ -185,10 +131,10 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
 
     const periphery = await getContract("Periphery", true);
     const adapter = await getContractByAddressAndAbi(rate.series.adapter, "BaseAdapter");
-    const swapForZeros = swapUnderlying ? periphery.swapUnderlyingForZeros : periphery.swapTargetForZeros;
+    const swapForPTs = swapUnderlying ? periphery.swapUnderlyingForPTs : periphery.swapTargetForPTs;
 
     log.debug(
-      `Calling \`Periphery.${swapUnderlying ? "swapUnderlyingForZeros" : "swapTargetForZeros"}\` with:`,
+      `Calling \`Periphery.${swapUnderlying ? "swapUnderlyingForPTs" : "swapTargetForPTs"}\` with:`,
       JSON.stringify({
         adapter: adapter.address,
         maturity: rate.series.maturity.unix(),
@@ -199,22 +145,23 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
 
     track(
       () =>
-        swapForZeros(
+        swapForPTs(
           adapter.address,
           rate.series.maturity.unix(),
           bnToEthers(amount, selectedToken.decimals),
           MIN_ACCEPTED
         ),
-      `Swap ${amount.toFormat(6)} ${selectedToken.name} for zeros.`,
-      `Sense was unable to swap ${amount.toFormat(6)} ${selectedToken.name} for zeros.`,
+      `Swap ${amount.toFormat(6)} ${selectedToken.name} for Principal Tokens.`,
+      `Sense was unable to swap ${amount.toFormat(6)} ${selectedToken.name} for Principal Tokens.`,
       {
         mined: () => {
           mutateBalances();
           mutateCostBasis();
-          mutate("positions");
+          mutate(`${userAccount?.address}/positions/`);
           mutate(`${userAccount?.address}/positions/${targetName}`);
+          mutate(`${userAccount?.address}/history/swaps`);
         },
-        error: (error) => log.error(`Error on buy zero tx: ${JSON.stringify(error)}`),
+        error: (error) => log.error(`Error on buy Principal Token tx: ${JSON.stringify(error)}`),
         finally: toggleIsPending,
       }
     );
@@ -251,12 +198,12 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
           />
         </Flex>
         <Flex sx={{ flexDirection: "column", px: 3, pb: 3 }}>
-          <Heading as="h4" variant="microHeading" sx={{ ...headingStyle }}>
+          <Heading as="h3" variant="styles.h3" sx={{ color: "mutedNeutral" }}>
             Selected Term
           </Heading>
           <Flex
             sx={{
-              mt: 3,
+              mt: 2,
               p: 3,
               justifyContent: "space-between",
               alignItems: "center",
@@ -276,16 +223,16 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
           </Flex>
 
           <Heading
-            as="h4"
-            variant="microHeading"
+            as="h3"
+            variant="styles.h3"
             sx={{
-              ...headingStyle,
-              mt: 4,
+              mt: 3,
+              color: "mutedNeutral",
             }}
           >
             Enter Amount
           </Heading>
-          <Box mt={3}>
+          <Box mt={2}>
             <Input
               sx={{ pr: "9rem", pb: 5 }}
               variant="large"
@@ -329,8 +276,8 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
                 fontSize: 1,
               }}
             >
-              {zeroPerToken ? (
-                `1 ${selectedToken.name} = ${zeroPerToken.toFormat(6)} ${targetName} zeros`
+              {ptPerToken ? (
+                `1 ${selectedToken.name} = ${ptPerToken.toFormat(6)} ${targetName} PTs`
               ) : (
                 <Skeleton width={60} />
               )}
@@ -340,77 +287,82 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
           <Input
             id="token-input"
             variant="large"
-            value={formattedZeroAmount}
+            value={formattedPTAmount}
             readOnly
             sx={{
               pr: "16rem",
               backgroundColor: "transparent",
             }}
-            labelRight="Zeros to purchase"
+            labelRight="PTs to purchase"
           />
 
           <div
             sx={{
               mt: 4,
-              py: 4,
+              py: 3,
               borderTop: "0.1rem solid",
               borderBottom: "0.1rem solid",
               borderColor: "border",
             }}
           >
-            <Heading as="h4" variant="default" sx={headingStyle}>
+            <Heading as="h3" variant="styles.h3" sx={{ color: "mutedNeutral" }}>
               Review Transaction
             </Heading>
 
-            <div>
-              <ZeroStat
-                title="Zero Balance"
-                unit={`z${targetName}`}
-                oldValue={zeroBalance}
-                newValue={newZeroBalance}
-              />
-              <ZeroStat
-                unit="%"
-                title={
-                  <WithTooltip
-                    content={`The average profit from holding all your Zeros until maturity. The profit is denominated in % and is in terms of the Zero's underyling. E.g. for cDAI Zeros, the underlying is DAI.`}
-                  >
-                    Avg Profit
-                  </WithTooltip>
-                }
-                oldValue={oldProfit}
-                newValue={newProfit}
-              />
-              <ZeroStat
-                unit={underlyingName}
-                title={
-                  <WithTooltip
-                    content={`The amount of yield to earn if your Zeros are held until maturity. (${rate.series.maturity.format(
-                      "MMM Do, YYYY"
-                    )})`}
-                  >
-                    Yield
-                  </WithTooltip>
-                }
-                oldValue={oldYield}
-                newValue={newYield}
-              />
-              <ZeroStat
-                unit={underlyingName}
-                title={
-                  <WithTooltip
-                    content={`The amount of value returned from redeeming ${targetName} Zeros on or after its maturity. (${rate.series.maturity.format(
-                      "MMM Do, YYYY"
-                    )})`}
-                  >
-                    Position At Maturity
-                  </WithTooltip>
-                }
-                oldValue={zeroBalance}
-                newValue={newZeroBalance}
-              />
-            </div>
+            <PreviewTx
+              sx={{ mt: 3 }}
+              previews={[
+                {
+                  title: "Principal Token Balance",
+                  unit: `sP-${targetName}`,
+                  oldValue: ptBalance,
+                  newValue: newPTBalance,
+                },
+                {
+                  title: (
+                    <WithTooltip
+                      content={`The average profit from holding all your Principal Tokens until maturity. The profit is denominated in % and is in terms of the Principal Token's underyling. E.g. for cDAI Principal Tokens, the underlying is DAI.`}
+                    >
+                      Avg Profit
+                    </WithTooltip>
+                  ),
+                  unit: "%",
+                  oldValue: oldProfit,
+                  newValue: newProfit,
+                },
+                {
+                  title: (
+                    <WithTooltip
+                      content={`The amount of yield to earn if your Principal Tokens are held until maturity. (${rate.series.maturity.format(
+                        "MMM Do, YYYY"
+                      )})`}
+                    >
+                      Yield
+                    </WithTooltip>
+                  ),
+                  unit: underlyingName,
+                  oldValue: oldYield,
+                  newValue: newYield,
+                },
+                {
+                  title: (
+                    <WithTooltip
+                      content={`The amount of value returned from redeeming ${targetName} Principal Tokens on or after its maturity. (${rate.series.maturity.format(
+                        "MMM Do, YYYY"
+                      )})`}
+                    >
+                      Position At Maturity
+                    </WithTooltip>
+                  ),
+                  unit: underlyingName,
+                  oldValue: ptBalance,
+                  newValue: newPTBalance,
+                },
+              ]}
+            />
           </div>
+
+          <TxSettings sx={{ mt: 4 }} slippage={slippage} onSlippageChange={setSlippage} />
 
           <Button
             variant="primaryLarge"
@@ -425,6 +377,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
             <Button
               variant="primaryLarge"
               onClick={handleApprove}
+              disabled={isPending}
               loading={isPending}
               sx={{
                 mt: 2,

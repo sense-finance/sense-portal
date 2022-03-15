@@ -8,14 +8,14 @@ import knex from "knex";
  */
 
 // @ts-ignore
-let cachedApp = global.pg;
+let cachedApp = global.pgApp;
 // @ts-ignore
-let cachedRates = global.pg;
+let cachedRates = global.pgRates;
 
 // @ts-ignore
-if (!cachedApp) cachedApp = global.pg = {};
+if (!cachedApp) cachedApp = global.pgApp = {};
 // @ts-ignore
-if (!cachedRates) cachedRates = global.pg = {};
+if (!cachedRates) cachedRates = global.pgRates = {};
 
 export function getRatesDb() {
   if (!cachedRates.instance)

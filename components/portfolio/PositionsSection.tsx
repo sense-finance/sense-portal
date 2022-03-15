@@ -4,12 +4,12 @@ import Skeleton from "react-loading-skeleton";
 import { Flex } from "theme-ui";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 
-import { ZeroCard, ClaimCard, PoolPositionCard } from "@/components/portfolio/PositionCard";
+import { PTCard, YTCard, PoolPositionCard } from "@/components/portfolio/PositionCard";
 import { Kind, Position } from "@/types/models";
 import * as Radio from "@/components/RadioGroup";
 import PositionTables from "@/components/portfolio/PositionTables";
 
-const DEFAULT_KIND: Kind = "claim";
+const DEFAULT_KIND: Kind = "yt";
 
 interface PositionCardsProps {
   positions?: Position[];
@@ -31,10 +31,10 @@ function PositionCards({ positions }: PositionCardsProps): JSX.Element {
           {positions.map((p) => {
             const props = { key: `${p.series.adapter}-${p.series.maturity.unix()}-${p.kind}` };
             switch (p.kind) {
-              case "claim":
-                return <ClaimCard claim={p} {...props} hideBuy />;
-              case "zero":
-                return <ZeroCard zero={p} {...props} hideBuy />;
+              case "yt":
+                return <YTCard yt={p} {...props} hideBuy />;
+              case "pt":
+                return <PTCard pt={p} {...props} hideBuy />;
               case "lpshare":
                 return <PoolPositionCard position={p} key={p.address} />;
             }
@@ -70,6 +70,8 @@ export default function PositionsSection({ positions, showName }: PositionsSecti
 
   const handleKindChange = (newKind: Kind) => setKind(newKind);
 
+  const showOverflow = positions && positions?.filter((p) => p.kind === kind).length > 0;
+
   return (
     <>
       <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
@@ -89,11 +91,11 @@ export default function PositionsSection({ positions, showName }: PositionsSecti
               aria-label="Select Position Kind"
               sx={{ variant: "tab.group", borderBottom: "none" }}
             >
-              <KindRadioItem kind="claim" selected={kind === "claim"}>
-                Claims ({positions?.filter((p) => p.kind === "claim").length ?? 0})
+              <KindRadioItem kind="yt" selected={kind === "yt"}>
+                Yield Tokens ({positions?.filter((p) => p.kind === "yt").length ?? 0})
               </KindRadioItem>
-              <KindRadioItem kind="zero" selected={kind === "zero"}>
-                Zeros ({positions?.filter((p) => p.kind === "zero").length ?? 0})
+              <KindRadioItem kind="pt" selected={kind === "pt"}>
+                Principal Tokens ({positions?.filter((p) => p.kind === "pt").length ?? 0})
               </KindRadioItem>
               <KindRadioItem kind="lpshare" selected={kind === "lpshare"}>
                 LP Shares ({positions?.filter((p) => p.kind === "lpshare").length ?? 0})
@@ -104,7 +106,7 @@ export default function PositionsSection({ positions, showName }: PositionsSecti
           <div />
         )}
       </Flex>
-      <div sx={{ mt: 4, overflowX: "scroll" }}>
+      <div sx={{ mt: 4, overflowX: showOverflow ? "scroll" : "unset" }}>
         {isTableView ? (
           <PositionTables positions={positions} kind={kind} showName={showName} />
         ) : (

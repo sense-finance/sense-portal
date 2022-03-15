@@ -19,7 +19,11 @@ jest.mock("next/router", () => ({
 }));
 
 jest.mock("@/stores/accounts", () => {
-  return () => ({ connectAccount: jest.fn(), disconnectAccount: jest.fn(), address: "mock address" });
+  return () => ({
+    connectAccount: jest.fn(),
+    disconnectAccount: jest.fn(),
+    address: "0x0000000000000000000000000000000000000000",
+  });
 });
 
 jest.mock("@theme-ui/match-media", () => {
@@ -35,7 +39,7 @@ jest.mock("@/lib/api", () => {
     ...originalChainApi,
     chainApi: {
       ...originalChainApi.chainApi,
-      getActiveSeries: () => Promise.resolve(mockSeries)
+      getActiveSeries: () => Promise.resolve(mockSeries),
     },
   };
 });

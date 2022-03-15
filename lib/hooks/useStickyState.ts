@@ -10,11 +10,15 @@ export default function useStickyState<T>(defaultValue: T, key: string | null): 
     ];
   }
 
-  const [value, setValue] = useState(() => {
-    if (typeof window === "undefined") return null;
-    const stickyValue = window.localStorage.getItem(key);
-    return stickyValue !== null ? JSON.parse(stickyValue) : defaultValue;
-  });
+  const [value, setValue] = useState(defaultValue);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const item = window.localStorage.getItem(key);
+      const value = item !== null ? JSON.parse(item) : defaultValue;
+      setValue(value);
+    }
+  }, [typeof window]);
 
   useEffect(() => {
     if (typeof window !== "undefined") {

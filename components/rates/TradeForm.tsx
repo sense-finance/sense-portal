@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useEffect, useReducer, useState, ReactElement } from "react";
+import { useEffect, useReducer, useState, ReactElement, useMemo } from "react";
 import useSWR, { useSWRConfig } from "swr";
 import { Box, Flex, Spinner, ThemeUIStyleObject, Text } from "theme-ui";
 import * as RadioGroup from "@radix-ui/react-radio-group";
@@ -14,22 +14,28 @@ import Button from "@/components/Button";
 import Input from "@/components/Input";
 import TabHeader from "@/components/TabHeader";
 import useAccountsStore from "@/stores/accounts";
-import { getImpreciseImpliedRate, getClaimsIssuedPerTarget } from "@/lib/api/chain";
+import { getImpreciseImpliedRate, getYTsIssuedPerTarget, calculateYieldUntilMaturity } from "@/lib/api/chain";
 import {
   useAllowance,
-  useZeroPrice,
-  useClaimPrice,
+  usePTPrice,
+  useYTPrice,
   useActiveSeries,
   SwapDirection,
   useBigNumberInput,
   useWalletBalances,
   useScale,
+  usePositions,
+  useBalance,
 } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { bnToEthers } from "@/lib/bignumber";
 import { clamp } from "@/lib/bignumber";
 import globalLog from "@/lib/logger";
+import PreviewTx, { Preview } from "@/components/PreviewTx";
+import WithTooltip from "@/components/WithTooltip";
+import { TxSettings } from "@/components/TxSettings";
+import { DEFAULT_SLIPPAGE } from "@/lib/constants";
 
 const log = globalLog.getLogger("TradeForm.tsx");
 
@@ -39,7 +45,6 @@ export function isValidTradeType(action: string): boolean {
   return ["long", "short"].includes(action);
 }
 
-const MIN_ACCEPTED = 0;
 const CLAMP_LOWER_BOUND = new BigNumber(-1e6);
 const CLAMP_UPPER_BOUND = new BigNumber(1e6);
 
@@ -65,15 +70,15 @@ const getFormCopy = (
       return (
         <InfoBox sx={{ mt: 3 }}>
           <Text sx={{ fontWeight: "bold" }}>
-            Purchase {target} Claims to go long the future implied interest rate.
+            Purchase {target} Yield Tokens to go long the future implied interest rate.
           </Text>
           <br />
           You will profit if {target} delivers at least an avg of {impliedRate} until {date}.
           <Text sx={{ fontWeight: "bold", mt: 3, display: "block" }}>This Zap will:</Text>
           <ol sx={{ pl: 3, my: 0, "& li": { my: 2 } }}>
-            <li>Deposit {target} into Sense and issue Zeros & Claims</li>
-            <li>Sell Zeros for {target} on Sense Space</li>
-            <li>Return Claims and any leftover {target}.</li>
+            <li>Deposit {target} into Sense and issue Principal & Yield Tokens</li>
+            <li>Sell Principal Tokens for {target} on Sense Space</li>
+            <li>Return Yield Tokens and any leftover {target}.</li>
           </ol>
         </InfoBox>
       );
@@ -81,15 +86,17 @@ const getFormCopy = (
       return (
         <>
           <InfoBox sx={{ mt: 3 }}>
-            <Text sx={{ fontWeight: "bold" }}>Buy {target} Zeros to earn a fixed rate.</Text>
+            <Text sx={{ fontWeight: "bold" }}>Buy {target} Principal Tokens to earn a fixed rate.</Text>
             <br />
-            Hold Zeros until {date} to earn a fixed rate of {impliedRate} in DAI.
+            Hold Principal Tokens until {date} to earn a fixed rate of {impliedRate} in DAI.
           </InfoBox>
           <InfoBox sx={{ mt: 3 }}>
-            <Text sx={{ fontWeight: "bold" }}>Buy {target} Zeros to short the future implied rate.</Text>
+            <Text sx={{ fontWeight: "bold" }}>
+              Buy {target} Principal Tokens to short the future implied rate.
+            </Text>
             <br />
-            Sell Zeros before {date} to profit if the future implied interest rate drops below {impliedRate}{" "}
-            before {date}.
+            Sell Principal Tokens before {date} to profit if the future implied interest rate drops below{" "}
+            {impliedRate} before {date}.
           </InfoBox>
         </>
       );
@@ -135,13 +142,30 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const userAccount = useAccountsStore((state) => state.currentAccount);
   const { series } = useActiveSeries(target);
   const [selectedSeriesIndex, setSelectedSeriesIndex] = useState(0);
+  const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
   const selectedSeries = series && series[selectedSeriesIndex];
+  const {
+    positions,
+    mutate: mutatePositions,
+    isValidating: positionsIsValidating,
+  } = usePositions(userAccount, selectedSeries?.targetName);
 
   const [tradeType, setTradeType] = useState<TradeType>(type);
   const { balances, mutate: mutateBalances } = useWalletBalances(
     selectedSeries ? [selectedSeries.targetName, selectedSeries.underlyingName] : [],
     userAccount?.address
   );
+  const {
+    balance: ptBalance,
+    mutate: mutatePTBalance,
+    isValidating: ptBalanceIsValidating,
+  } = useBalance(selectedSeries?.pt, userAccount);
+  const {
+    balance: ytBalance,
+    mutate: mutateYTBalance,
+    isValidating: ytBalanceIsValidating,
+  } = useBalance(selectedSeries?.yt, userAccount);
+
   const tokens = selectedSeries
     ? [
         {
@@ -167,7 +191,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const [selectedTokenIdx, setSelectedTokenIdx] = useState(0);
   const selectedToken = tokens[selectedTokenIdx] || {};
   const isSwappingTarget = selectedSeries && selectedToken.name === selectedSeries.targetName;
-  const { allowance, mutate: mutateAllowance } = useAllowance(selectedToken.address, userAccount);
+  const { allowance, mutate: mutateAllowance } = useAllowance(selectedToken?.address, userAccount);
 
   useEffect(() => {
     if (!series || !maturity) return;
@@ -184,39 +208,51 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
 
   const formattedMaturity = selectedSeries && selectedSeries.maturity.format("MMM Do");
 
-  const wantsClaims = tradeType === "long";
-  const { price: zeroPrice } = useZeroPrice({
+  const wantsYTs = tradeType === "long";
+
+  const { price: ptPrice } = usePTPrice({
     series: selectedSeries,
     direction: SwapDirection.FromTarget,
   });
 
-  const { data: claimPrice } = useClaimPrice({
+  const { data: ytPrice } = useYTPrice({
     series: selectedSeries,
     direction: SwapDirection.FromTarget,
   });
 
-  const { price: targetPerZero } = useZeroPrice({
+  const { data: targetPerYT } = useYTPrice({
     series: selectedSeries,
     direction: SwapDirection.ToTarget,
   });
 
-  const { data: claimsIssuedPerTarget } = useSWR<BigNumber>(
+  const { price: targetPerPT } = usePTPrice({
+    series: selectedSeries,
+    direction: SwapDirection.ToTarget,
+  });
+
+  const { data: ytsIssuedPerTarget } = useSWR<BigNumber>(
     selectedSeries
-      ? `/series/${selectedSeries?.adapter}/${selectedSeries?.maturity}/claimsIssuedPerTarget`
+      ? `/series/${selectedSeries?.adapter}/${selectedSeries?.maturity}/ytsIssuedPerTarget`
       : null,
     () => {
       if (!selectedSeries) return new BigNumber(0);
-      return getClaimsIssuedPerTarget(selectedSeries);
+      return getYTsIssuedPerTarget(selectedSeries);
     }
   );
 
   const { data: scale } = useScale(selectedSeries);
-  const tokenPrice = wantsClaims ? claimPrice : zeroPrice;
+  const tokenPrice = wantsYTs ? ytPrice : ptPrice;
   const price = isSwappingTarget ? tokenPrice : scale && tokenPrice && tokenPrice.div(scale);
-  const yieldTokenAmount = wantsClaims ? claimsIssuedPerTarget?.times(amount) : price?.times(amount);
+  const yieldTokenBalance =
+    selectedSeries && !ptBalanceIsValidating && !ytBalanceIsValidating
+      ? wantsYTs
+        ? ytBalance
+        : ptBalance
+      : undefined;
+  const yieldTokenAmount = wantsYTs ? ytsIssuedPerTarget?.times(amount) : price?.times(amount);
   const formattedYTAmount =
     yieldTokenAmount && !yieldTokenAmount.isZero() ? yieldTokenAmount.toString() : "0.0";
-  const targetRefunded = yieldTokenAmount && targetPerZero?.times(yieldTokenAmount);
+  const targetRefunded = yieldTokenAmount && targetPerPT?.times(yieldTokenAmount);
 
   const handleDateChange = setSelectedSeriesIndex;
   const handleTradeTypeChange = (newType: TradeType) => setTradeType(newType);
@@ -241,84 +277,81 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   };
 
   const { mutate } = useSWRConfig();
-  const handleBuyingZeros = async () => {
+  const handleBuyingPTs = async () => {
     if (!selectedSeries) {
-      const errorMsg = "Cannot buy zeros: no selected series";
-      log.error(errorMsg);
-      return;
+      return log.error("Cannot buy Principal Tokens: no selected series");
+    } else if (!yieldTokenAmount) {
+      return log.error("Cannot buy Principal Tokens: no amount");
     }
     toggleIsPurchasePending();
 
     const periphery = await getContract("Periphery", true);
-    const swapZeros = isSwappingTarget ? periphery.swapTargetForZeros : periphery.swapUnderlyingForZeros;
+    const swapPTs = isSwappingTarget ? periphery.swapTargetForPTs : periphery.swapUnderlyingForPTs;
+    const minAccepted = bnToEthers(yieldTokenAmount.times(1 - slippage / 100), selectedSeries.decimals);
+    const _amount = bnToEthers(amount, selectedToken.decimals);
 
     log.debug(
-      `Calling \`Periphery.swap${isSwappingTarget ? "Target" : "Underlying"}ForZeros\` with:`,
+      `Calling \`Periphery.swap${isSwappingTarget ? "Target" : "Underlying"}ForPTs\` with:`,
       JSON.stringify({
         adapter: selectedSeries.adapter,
         maturity: selectedSeries.maturity.unix(),
-        amount: bnToEthers(amount, selectedToken.decimals).toString(),
-        minAccepted: MIN_ACCEPTED,
+        amount: _amount.toString(),
+        minAccepted: minAccepted.toString(),
       })
     );
 
     track(
-      () =>
-        swapZeros(
-          selectedSeries.adapter,
-          selectedSeries.maturity.unix(),
-          bnToEthers(amount, selectedToken.decimals),
-          MIN_ACCEPTED
-        ),
-      `Swap ${amount} ${selectedToken.name} for zeros.`,
-      `Sense was unable to swap ${amount} ${selectedToken.name} for zeros.`,
+      () => swapPTs(selectedSeries.adapter, selectedSeries.maturity.unix(), _amount, minAccepted),
+      `Swap ${amount} ${selectedToken.name} for Principal Tokens.`,
+      `Sense was unable to swap ${amount} ${selectedToken.name} for Principal Tokens.`,
       {
         mined: () => {
-          mutate(`${userAccount?.address}/positions/${target}`);
+          mutatePositions();
           mutateBalances();
+          mutatePTBalance();
+          mutate(`${userAccount?.address}/history/swaps`);
         },
-        error: (error) => log.error(`Error on buy zero tx: ${JSON.stringify(error)}`),
+        error: (error) => log.error(`Error on buy Principal Token tx: ${JSON.stringify(error)}`),
         finally: toggleIsPurchasePending,
       }
     );
   };
 
-  const handleBuyingClaims = async () => {
+  const handleBuyingYTs = async () => {
     if (!selectedSeries) {
-      const errorMsg = "Cannot buy claims: no selected series";
-      log.error(errorMsg);
-      return;
+      return log.error("Cannot buy Yield Tokens: no selected series");
+    } else if (!targetRefunded) {
+      return log.error("Cannot buy Principal Tokens: no target refund amount");
     }
     toggleIsPurchasePending();
 
     const periphery = await getContract("Periphery", true);
-    const swapClaims = isSwappingTarget ? periphery.swapTargetForClaims : periphery.swapUnderlyingForClaims;
+    const swapYTs = isSwappingTarget ? periphery.swapTargetForYTs : periphery.swapUnderlyingForYTs;
+    const _amount = bnToEthers(amount, selectedToken.decimals);
+    const minAccepted = bnToEthers(targetRefunded, selectedSeries.decimals);
+
     log.debug(
-      `Calling \`Periphery.swap${isSwappingTarget ? "Target" : "Underlying"}ForClaims\` with:`,
+      `Calling \`Periphery.swap${isSwappingTarget ? "Target" : "Underlying"}ForYTs\` with:`,
       JSON.stringify({
         adapter: selectedSeries.adapter,
         maturity: selectedSeries.maturity.unix(),
-        amount: bnToEthers(amount, selectedToken.decimals).toString(),
-        minAccepted: MIN_ACCEPTED,
+        amount: _amount.toString(),
+        minAccepted: minAccepted.toString(),
       })
     );
 
     track(
-      () =>
-        swapClaims(
-          selectedSeries.adapter,
-          selectedSeries.maturity.unix(),
-          bnToEthers(amount, selectedToken.decimals),
-          MIN_ACCEPTED
-        ),
-      `Swap ${amount} ${selectedToken.name} for claims.`,
-      `Sense was unable to swap ${amount} ${selectedToken.name} for claims.`,
+      () => swapYTs(selectedSeries.adapter, selectedSeries.maturity.unix(), _amount, minAccepted),
+      `Swap ${amount} ${selectedToken.name} for Yield Tokens.`,
+      `Sense was unable to swap ${amount} ${selectedToken.name} for Yield Tokens.`,
       {
         mined: () => {
-          mutate(`${userAccount?.address}/positions/${target}`);
+          mutatePositions();
           mutateBalances();
+          mutateYTBalance();
+          mutate(`${userAccount?.address}/history/swaps`);
         },
-        error: (error) => log.error(`Error on buy claim tx: ${JSON.stringify(error)}`),
+        error: (error) => log.error(`Error on buy Yield Token tx: ${JSON.stringify(error)}`),
         finally: toggleIsPurchasePending,
       }
     );
@@ -336,10 +369,10 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
 
   const impliedRate =
     scale &&
-    targetPerZero &&
+    targetPerPT &&
     selectedSeries &&
     selectedSeries.maturity &&
-    getImpreciseImpliedRate(targetPerZero.times(scale), new BigNumber(1), selectedSeries.maturity);
+    getImpreciseImpliedRate(targetPerPT.times(scale), new BigNumber(1), selectedSeries.maturity);
 
   const formattedImpliedRate = formatImpreciseNumber(impliedRate ?? new BigNumber(0));
   const impliedRateElement = (
@@ -364,20 +397,176 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     : `Approve Sense to spend your ${selectedToken.name}`;
 
   const buyButtonDisabled = !canBuy;
-  const buyButtonHandler = wantsClaims ? handleBuyingClaims : handleBuyingZeros;
+  const buyButtonHandler = wantsYTs ? handleBuyingYTs : handleBuyingPTs;
 
-  const defaultBuyButtonText = `Buy ${wantsClaims ? "Claims" : "Zeros"} with ${selectedToken.name}`;
+  const defaultBuyButtonText = `Buy ${wantsYTs ? "Yield Tokens" : "Principal Tokens"} with ${
+    selectedToken.name
+  }`;
   const balanceAwareBuyButtonText = !enoughBalance
     ? `Not enough ${selectedToken.name} balance`
     : defaultBuyButtonText;
 
-  const zeroAmountButtonText = amount.isZero()
+  const ptAmountButtonText = amount.isZero()
     ? `Select a ${selectedToken.name} amount`
     : balanceAwareBuyButtonText;
 
   const buyButtonText = !isWalletConnected
-    ? `Connect your wallet to buy ${wantsClaims ? "Claims" : "Zeros"}`
-    : zeroAmountButtonText;
+    ? `Connect your wallet to buy ${wantsYTs ? "Yield Tokens" : "Principal Tokens"}`
+    : ptAmountButtonText;
+
+  const relevantPosition = positions?.find(
+    (p) => p.kind === (wantsYTs ? "yt" : "pt") && p.series.maturity.isSame(selectedSeries?.maturity)
+  );
+  const costBasis = !positionsIsValidating ? relevantPosition?.costBasis ?? new BigNumber(0) : undefined;
+  const _ytBalance = !positionsIsValidating ? yieldTokenBalance : undefined;
+  const targetApy = relevantPosition?.apy ?? 0;
+  const previews = useMemo(() => {
+    if (!selectedSeries) return [];
+    if (!userAccount) return [];
+    const newYtBalance = yieldTokenAmount && _ytBalance?.plus(yieldTokenAmount);
+    const spentAmount =
+      scale && (selectedToken.name === selectedSeries.underlyingName ? amount : amount.times(scale));
+    const newCostBasis = costBasis?.plus(spentAmount ?? new BigNumber(0));
+
+    const shared = [
+      {
+        title: `${wantsYTs ? "Yield Token" : "Principal Token"} Balance`,
+        unit: `${wantsYTs ? "sY" : "sP"}-${selectedSeries.targetName}`,
+        oldValue: ytBalance,
+        newValue: newYtBalance,
+      },
+    ];
+    let ptRows: Preview[] = [];
+    let ytRows: Preview[] = [];
+    if (wantsYTs) {
+      const yieldUntilMaturity = calculateYieldUntilMaturity(targetApy, selectedSeries.maturity);
+      const oldUnderlying =
+        targetPerYT && scale && ytBalance
+          ? ytBalance.times(targetPerYT).times(scale).times(yieldUntilMaturity)
+          : undefined;
+      const newUnderlying =
+        targetPerYT && newYtBalance && scale
+          ? newYtBalance.times(targetPerYT).times(scale).times(yieldUntilMaturity)
+          : undefined;
+
+      const oldProfit =
+        oldUnderlying && costBasis
+          ? costBasis.isZero()
+            ? new BigNumber(0)
+            : oldUnderlying.div(costBasis).minus(1).times(100)
+          : undefined;
+      const newProfit =
+        newUnderlying && newCostBasis
+          ? newCostBasis.isZero()
+            ? new BigNumber(0)
+            : newUnderlying.div(newCostBasis).minus(1).times(100)
+          : undefined;
+
+      const oldYield = costBasis && oldUnderlying?.minus(costBasis);
+      const newYield = newCostBasis && newUnderlying?.minus(newCostBasis);
+
+      ytRows = [
+        {
+          title: (
+            <WithTooltip
+              content={`The estimated profit from holding all your Yield Tokens until maturity, assuming the Yield Token's target APY stays the same. The profit is denominated in % and is in terms of the Yield Tokens's underyling. E.g. for cDAI YTs, the underlying is DAI.`}
+            >
+              Estimated Profit
+            </WithTooltip>
+          ),
+          unit: "%",
+          oldValue: oldProfit,
+          newValue: newProfit,
+        },
+        {
+          title: (
+            <WithTooltip
+              content={`The amount of yield from holding all your Yield Tokens until maturity, assuming the Yield Token's target APY stays the same. (${selectedSeries?.maturity.format(
+                "MMM Do, YYYY"
+              )})`}
+            >
+              Yield
+            </WithTooltip>
+          ),
+          unit: selectedSeries?.underlyingName,
+          oldValue: oldYield,
+          newValue: newYield,
+        },
+      ];
+    } else {
+      const oldProfit =
+        ytBalance && costBasis
+          ? costBasis.isZero()
+            ? new BigNumber(0)
+            : ytBalance.div(costBasis).minus(1).times(100)
+          : undefined;
+      const newProfit =
+        newYtBalance && newCostBasis
+          ? newCostBasis.isZero()
+            ? new BigNumber(0)
+            : newYtBalance.div(newCostBasis).minus(1).times(100)
+          : undefined;
+
+      const oldYield = costBasis ? ytBalance?.minus(costBasis) : undefined;
+      const newYield = newCostBasis ? newYtBalance?.minus(newCostBasis) : undefined;
+      ptRows = [
+        {
+          title: (
+            <WithTooltip
+              content={`The average profit from holding all your Principal Tokens until maturity. The profit is denominated in % and is in terms of the Principal Token's underyling. E.g. for cDAI PTs, the underlying is DAI.`}
+            >
+              Avg Profit
+            </WithTooltip>
+          ),
+          unit: "%",
+          oldValue: oldProfit,
+          newValue: newProfit,
+        },
+        {
+          title: (
+            <WithTooltip
+              content={`The amount of yield to earn if your Principal Tokens are held until maturity. (${selectedSeries?.maturity.format(
+                "MMM Do, YYYY"
+              )})`}
+            >
+              Yield
+            </WithTooltip>
+          ),
+          unit: selectedSeries?.underlyingName,
+          oldValue: oldYield,
+          newValue: newYield,
+        },
+        {
+          title: (
+            <WithTooltip
+              content={`The amount of value returned from redeeming ${
+                selectedSeries?.targetName
+              } Principal Tokens on or after its maturity. (${selectedSeries?.maturity.format(
+                "MMM Do, YYYY"
+              )})`}
+            >
+              Position At Maturity
+            </WithTooltip>
+          ),
+          unit: selectedSeries?.underlyingName,
+          oldValue: ytBalance,
+          newValue: newYtBalance,
+        },
+      ];
+    }
+
+    return [...shared, ...ptRows, ...ytRows];
+  }, [
+    wantsYTs,
+    targetPerYT,
+    targetApy,
+    ytBalance,
+    amount,
+    costBasis,
+    yieldTokenAmount,
+    scale,
+    JSON.stringify(selectedSeries),
+  ]);
 
   return (
     <Box sx={{ width: "100%" }} {...props}>
@@ -508,7 +697,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           }}
         >
           {price ? (
-            `1 ${selectedToken.name} = ${price.toFormat(6)} ${target} ${wantsClaims ? "claims" : "zeros"}`
+            `1 ${selectedToken.name} = ${price.toFormat(6)} ${target} ${wantsYTs ? "YTs" : "PTs"}`
           ) : (
             <Skeleton width={60} />
           )}
@@ -525,35 +714,41 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         }}
         labelRight={
           <>
-            {wantsClaims ? "c" : "z"}
-            {target}:{formattedMaturity ? formattedMaturity : <Skeleton width={60} />}
+            {wantsYTs ? "sY" : "sP"}-{target}:
+            {formattedMaturity ? formattedMaturity : <Skeleton width={60} />}
           </>
         }
       />
-      {wantsClaims ? (
+      {wantsYTs ? (
         <Box sx={{ my: 1, textAlign: "right" }}>
           <Text sx={{ fontSize: 1, color: "neutral" }}>
             and ~{targetRefunded ? targetRefunded.toFormat(4) : <Skeleton width={60} />} {target}
           </Text>
         </Box>
       ) : null}
-      {/* <Flex
+
+      {userAccount && (
+        <div>
+          <div
             sx={{
-            py: 2,
-            px: 4,
-            border: "0.1rem solid",
-            borderColor: "border",
-            borderRadius: "small",
-            mt: 5,
-            backgroundColor: "transparent",
-            justifyContent: "space-between",
+              borderTop: "thin solid",
+              borderBottom: "thin solid",
+              borderColor: "border",
+              pt: 3,
+              pb: 4,
+              mt: 4,
             }}
-            >
-            <span>Slipagge Tolerance</span>
-            <span>{tolerance}</span>
-            </Flex> */}
+          >
+            <Text as="h3" sx={{ variant: "styles.h3", color: "mutedNeutral" }}>
+              Review Transaction
+            </Text>
+            <PreviewTx sx={{ mt: 3 }} previews={previews} />
+          </div>
+          <TxSettings slippage={slippage} onSlippageChange={setSlippage} sx={{ mt: 4 }} />
+        </div>
+      )}
       <div>
-        <Button variant="primaryLarge" onClick={buyButtonHandler} disabled={buyButtonDisabled} sx={{ mt: 3 }}>
+        <Button variant="primaryLarge" onClick={buyButtonHandler} disabled={buyButtonDisabled} sx={{ mt: 4 }}>
           {isPurchasePending ? (
             <div>
               Pending... <Spinner size={16} />
@@ -565,6 +760,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         {showApprovalButton && (
           <Button
             variant="primaryLarge"
+            disabled={isApprovalPending}
             loading={isApprovalPending}
             onClick={handleApprove}
             sx={{

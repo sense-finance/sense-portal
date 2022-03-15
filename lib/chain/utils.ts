@@ -49,7 +49,7 @@ class BlockFinder {
     const firstBlock = await this.getBlock(1);
     if (firstBlock.timestamp > timestampSecs) return firstBlock;
     const latestBlock = await this.getBlock("latest");
-    if (timestampSecs >= latestBlock.timestamp) return this.blockCache[latestBlock.timestamp];
+    if (timestampSecs >= latestBlock.timestamp) return this.blockCache[latestBlock.number];
     const avgBlockTime = (latestBlock.timestamp - firstBlock.timestamp) / latestBlock.number;
     const approxBlocksAgo = Math.round((latestBlock.timestamp - timestampSecs) / avgBlockTime);
     const expectedBlockNum = latestBlock.number - approxBlocksAgo;

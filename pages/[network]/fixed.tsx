@@ -10,6 +10,8 @@ import {
   Card,
   Divider as ThemeUIDivider,
   DividerProps,
+  Switch,
+  Label,
 } from "theme-ui";
 import Head from "next/head";
 import { useTable, useSortBy, usePagination } from "react-table";
@@ -19,12 +21,14 @@ import { Stack } from "raam";
 import Skeleton from "react-loading-skeleton";
 import Link from "next/link";
 import BigNumber from "bignumber.js";
+import { motion, AnimatePresence } from "framer-motion";
 
 import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
 import { useFixedRates, useWalletBalances } from "@/lib/hooks";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
 import Hero from "@/components/Hero";
+import Step from "@/components/Step";
 import FixedDialog from "@/components/fixed/FixedDialog";
 import TokenIcon from "@/components/TokenIcon";
 import KeyboardKey from "@/components/KeyboardKey";
@@ -34,14 +38,17 @@ import { getNetwork } from "@/lib/network";
 import useAccountsStore from "@/stores/accounts";
 import { FixedRate } from "@/types/models";
 import * as Dropdown from "@/components/Dropdown";
+import useStickyState from "@/lib/hooks/useStickyState";
+import { SHOW_FIXED_STEPS_KEY } from "@/lib/constants";
+import { getRatesDetailPath } from "@/lib/router";
 
 const PAGE_SIZE = 10;
 
 const columns = [
   {
-    Header: "Zeros",
+    Header: "Principal Tokens",
     id: "target",
-    accessor: "targetName",
+    accessor: "series.targetName",
     Cell: ({ value }) => (
       <Flex sx={{ alignItems: "center" }}>
         {value ? (
@@ -53,7 +60,7 @@ const columns = [
               sx={{ mb: 1 }}
             />{" "}
             <Box sx={{ pl: 2 }}>
-              <Link href={`/${getNetwork()}/rates/${value}`} passHref>
+              <Link href={getRatesDetailPath(value)} passHref>
                 <ThemeUILink
                   variant="links.nostyle"
                   sx={{
@@ -85,7 +92,7 @@ const columns = [
   },
   {
     Header: "Yield Source",
-    accessor: "targetName",
+    accessor: "series.targetName",
     id: "source",
     disableSortBy: true,
     Cell: ({ value }) =>
@@ -154,36 +161,10 @@ function ActionsCell({ row }): JSX.Element {
   );
 }
 
-function Step({ number, children }): JSX.Element {
-  return (
-    <Flex
-      sx={{
-        fontFamily: "heading",
-        justifyContent: "center",
-        alignItems: "center",
-      }}
-    >
-      <Flex
-        sx={{
-          flexShrink: 0,
-          width: 4,
-          height: 4,
-          backgroundColor: "primary",
-          borderRadius: "100%",
-          color: "white",
-          justifyContent: "center",
-          alignItems: "center",
-        }}
-      >
-        {number}
-      </Flex>
-      <Box sx={{ maxWidth: "18rem", pl: 2, fontWeight: 400, fontSize: 1 }}>{children}</Box>
-    </Flex>
-  );
-}
-
 function Divider(props: DividerProps): JSX.Element {
-  return <ThemeUIDivider {...props} sx={{ borderColor: "primary", mx: 1, width: "5.1rem" }} />;
+  return (
+    <ThemeUIDivider {...props} aria-hidden="true" sx={{ borderColor: "primary", mx: 1, width: "5.1rem" }} />
+  );
 }
 
 function getAPYRange(rates?: FixedRate[]): [BigNumber, BigNumber] {
@@ -202,6 +183,11 @@ function getAPYRange(rates?: FixedRate[]): [BigNumber, BigNumber] {
 export default function Fixed(): JSX.Element {
   const bpi = useBreakpointIndex();
   const { rates } = useFixedRates();
+  const [showSteps, setShowSteps] = useStickyState(false, SHOW_FIXED_STEPS_KEY);
+
+  function handleStepsToggle() {
+    setShowSteps(!showSteps);
+  }
 
   const underlyings = useMemo(() => {
     const underlyings = rates?.map((r) => r.series.underlyingName) ?? [];
@@ -235,7 +221,7 @@ export default function Fixed(): JSX.Element {
     const filteredRates =
       underlyingFilter === "default"
         ? filteredByMaturity
-        : filteredByMaturity.filter((rate) => getTargetUnderlying(rate.targetName) === underlyingFilter);
+        : filteredByMaturity.filter((rate) => rate.series.underlyingName === underlyingFilter);
 
     return filteredRates;
   }, [rates, maturityFilter, underlyingFilter]);
@@ -293,73 +279,100 @@ export default function Fixed(): JSX.Element {
 
       <Flex sx={{ mb: 8, pt: 5, zIndex: 1, justifyContent: "center" }}>
         <Card variant="cards.page">
-          <Box sx={{ width: "100%", pt: 3 }}>
-            <Heading
-              as="h1"
-              sx={{
-                fontSize: ["2.8rem", "4.0rem", "4.8rem"],
-                fontWeight: "body",
-                lineHeight: 1,
-              }}
-            >
-              Fixed Rates
-            </Heading>
-            <Text
-              as="h2"
-              sx={{
-                pt: 3,
-                fontSize: 2,
-                fontFamily: "heading",
-                color: "highlightNeutral",
-                fontWeight: "body",
-              }}
-            >
-              Buy and hold Zeros until maturity to earn a fixed APY on an underlying asset
-            </Text>
-          </Box>
-          <Flex sx={{ mt: 8, justifyContent: "space-between", alignItems: "center" }}>
-            <Step number="1">Filter the table by maturity and underlying token.</Step>
-            <Divider />
-            <Step number="2">
-              Click &quot;Fix Rate&quot; to buy Zeros and earn a fixed APY in the underlying token.
-            </Step>
-            <Divider />
-            <Step number="3">
-              Wait for maturity or sell your Zeros early. See your Zeros in your{" "}
-              <Link href={`/${getNetwork()}/`}>
-                <a
-                  sx={{
-                    color: "primary",
-                    "&:hover": {
-                      color: "mutedPrimary",
-                      cursor: "pointer",
-                    },
-                  }}
-                >
-                  Portfolio
-                </a>
-              </Link>
-              .
-            </Step>
-            <Divider />
-            <Step number="4">
-              Return to your{" "}
-              <Link href={`/${getNetwork()}/`}>
-                <a
-                  sx={{
-                    color: "primary",
-                    "&:hover": {
-                      color: "mutedPrimary",
-                      cursor: "pointer",
-                    },
-                  }}
-                >
-                  Portfolio
-                </a>
-              </Link>{" "}
-              to redeem your Zeros for your principal and yield.
-            </Step>
+          <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
+            <Box sx={{ width: "100%", pt: 3 }}>
+              <Heading
+                as="h1"
+                sx={{
+                  fontSize: ["2.8rem", "4.0rem", "4.8rem"],
+                  fontWeight: "body",
+                  lineHeight: 1,
+                }}
+              >
+                Fixed Rates
+              </Heading>
+              <Text
+                as="h2"
+                sx={{
+                  pt: 3,
+                  fontSize: 2,
+                  fontFamily: "heading",
+                  color: "highlightNeutral",
+                  fontWeight: "body",
+                }}
+              >
+                Buy and hold Principal Tokens until maturity to earn a fixed APY on an underlying asset
+              </Text>
+            </Box>
+
+            <Flex sx={{ alignItems: "center" }}>
+              <div>
+                <Switch id="show-steps" variant="small" checked={showSteps} onChange={handleStepsToggle} />
+              </div>
+              <Label htmlFor="show-steps" sx={{ fontSize: 1 }}>
+                Steps
+              </Label>
+            </Flex>
           </Flex>
+          <AnimatePresence>
+            {showSteps && (
+              <motion.div
+                key="steps"
+                initial={{ opacity: 0, height: 0, marginTop: 0 }}
+                animate={{ opacity: 1, height: "auto", marginTop: 64 }}
+                exit={{ opacity: 0, height: 0, marginTop: 0 }}
+                transition={{ type: "tween", ease: "easeOut" }}
+                sx={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                }}
+              >
+                <Step number="1">Filter the table by maturity and underlying token.</Step>
+                <Divider />
+                <Step number="2">
+                  Click &quot;Fix Rate&quot; to buy Principal Tokens and earn a fixed APY in the underlying
+                  token.
+                </Step>
+                <Divider />
+                <Step number="3">
+                  Wait for maturity or sell your Principal Tokens early. See your Principal Tokens in your{" "}
+                  <Link href={`/${getNetwork()}/`}>
+                    <a
+                      sx={{
+                        color: "primary",
+                        "&:hover": {
+                          color: "mutedPrimary",
+                          cursor: "pointer",
+                        },
+                      }}
+                    >
+                      Portfolio
+                    </a>
+                  </Link>
+                  .
+                </Step>
+                <Divider />
+                <Step number="4">
+                  Return to your{" "}
+                  <Link href={`/${getNetwork()}/`}>
+                    <a
+                      sx={{
+                        color: "primary",
+                        "&:hover": {
+                          color: "mutedPrimary",
+                          cursor: "pointer",
+                        },
+                      }}
+                    >
+                      Portfolio
+                    </a>
+                  </Link>{" "}
+                  to redeem your Principal Tokens for your principal and yield.
+                </Step>
+              </motion.div>
+            )}
+          </AnimatePresence>
           <Flex
             sx={{
               flexDirection: ["column", "row"],
@@ -495,6 +508,11 @@ export default function Fixed(): JSX.Element {
               })}
             </tbody>
           </table>
+          {rows.length === 0 && (
+            <Box sx={{ p: 4, textAlign: "center", color: "highlightNeutral" }}>
+              There are no active series
+            </Box>
+          )}
           <Flex sx={{ mx: 3, mt: 4, justifyContent: ["center", "flex-end"] }}>
             <Box>
               <Button
@@ -504,7 +522,7 @@ export default function Fixed(): JSX.Element {
                 disabled={!table.canPreviousPage}
               >
                 <Icon name="chevronLeft" size={["1.6rem", "1.2rem"]} />
-              </Button>
+              </Button>{" "}
               <Button
                 variant="secondary"
                 sx={{ border: "none", transition: "none" }}
@@ -512,7 +530,7 @@ export default function Fixed(): JSX.Element {
                 disabled={!table.canNextPage}
               >
                 <Icon name="chevronRight" size={["1.6rem", "1.2rem"]} />
-              </Button>
+              </Button>{" "}
               <Flex
                 sx={{ display: "inline-flex", alignItems: "center", color: "text", fontSize: ["1.8rem", 2] }}
               >

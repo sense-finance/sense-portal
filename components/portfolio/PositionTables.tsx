@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useMemo } from "react";
+import { Fragment, useMemo } from "react";
 import Skeleton from "react-loading-skeleton";
 import Link from "next/link";
 import { useTable, useSortBy } from "react-table";
@@ -10,16 +10,17 @@ import TokenIcon from "@/components/TokenIcon";
 import Icon from "@/components/Icon";
 import { Kind, Position } from "@/types/models";
 import {
-  ClaimPositionAction,
+  YTPositionAction,
   HighlightData,
-  ZeroPositionAction,
+  PTPositionAction,
   LPPositionAction,
   FullValueTooltip,
 } from "@/components/portfolio/Shared";
-import { smallValueFormat, getTickerMetadata } from "@/lib/utils";
+import { smallValueFormat, getTickerMetadata, getTargetUnderlying } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
 import { dayjs } from "@/lib/dayjs";
 import Button from "@/components/Button";
+import { getRatesDetailPath } from "@/lib/router";
 
 interface EmptyCopy {
   title: string;
@@ -29,10 +30,10 @@ interface EmptyCopy {
 
 function getEmptyCopy(kind: Kind): EmptyCopy {
   switch (kind) {
-    case "zero":
+    case "pt":
       return {
-        title: "You don't have any Zeros",
-        body: "Zeros represent the principal portion of a yield-bearing asset and are purchased to lend at a fixed APY or go short the future APY.",
+        title: "You don't have any Principal Tokens",
+        body: "Principal Tokens represent the principal portion of a yield-bearing asset and are purchased to lend at a fixed APY or go short the future APY.",
         buttons: [
           {
             text: "Earn a fixed APY",
@@ -44,10 +45,10 @@ function getEmptyCopy(kind: Kind): EmptyCopy {
           },
         ],
       };
-    case "claim":
+    case "yt":
       return {
-        title: "You don't have any Claims",
-        body: "Claims represent the yield portion of a yield-bearing asset and are purchased to long the future APY.",
+        title: "You don't have any Yield Tokens",
+        body: "Yield Tokens represent the yield portion of a yield-bearing asset and are purchased to long the future APY.",
         buttons: [
           {
             text: "Long the future APY",
@@ -58,7 +59,7 @@ function getEmptyCopy(kind: Kind): EmptyCopy {
     case "lpshare":
       return {
         title: "You don't have any Space LP Shares",
-        body: "Space LP shares represent a share of a Space AMM pool where Zeros and Claims of a particular series trade. Space LPs are principally protected and earn a variable yield.",
+        body: "Space LP shares represent a share of a Space AMM pool where Principal Tokens and Yield Tokens of a particular series trade. Space LPs are principally protected and earn a variable yield.",
         buttons: [
           {
             text: "Add liquidity to a Space Pool",
@@ -86,10 +87,10 @@ const nameColumn = {
     const series = row.original.series;
     const kind = row.original.kind;
     return (
-      <Link href={`/${getNetwork()}/rates/${series.targetName}`}>
+      <Link href={getRatesDetailPath(series.targetName)}>
         <Flex sx={{ display: "flex", alignItems: "center", cursor: "pointer" }}>
           <TokenIcon
-            token={series.underlyingName}
+            token={getTargetUnderlying(series.targetName) || series.underlyingName}
             protocol={getTickerMetadata(series.targetName)?.icon}
             assetType={kind !== "lpshare" ? kind : undefined}
             scale={2.8}
@@ -101,12 +102,9 @@ const nameColumn = {
   },
 };
 
-const maturityColumn = {
+const maturityColumn = (description) => ({
   Header: () => (
-    <WithTooltip
-      side="top"
-      content="Maturity is the date (00:00 UTC) that the asset matures, after which you can take appropriate actions to manage your matured position."
-    >
+    <WithTooltip side="top" content={description}>
       Maturity
     </WithTooltip>
   ),
@@ -127,14 +125,17 @@ const maturityColumn = {
     );
   },
   sortType: sortMaturity,
-};
+});
 
-const zeroColumns = [
+const ptColumns = [
+  maturityColumn(
+    "Maturity is the date (00:00 UTC) that the Principal Token matures. After this point, you'll be able to burn Principal Tokens and redeem the target from Sense."
+  ),
   {
     Header: () => (
       <WithTooltip
         side="top"
-        content={`Cost basis is the amount of total underlying that was spent to acquire Zeros.`}
+        content={`Cost basis is the amount of total underlying that was spent to acquire Principal Tokens.`}
       >
         Cost Basis
       </WithTooltip>
@@ -148,7 +149,10 @@ const zeroColumns = [
   },
   {
     Header: () => (
-      <WithTooltip side="top" content="This is the APY implied by the current market price of the Zero.">
+      <WithTooltip
+        side="top"
+        content="This is the APY implied by the current market price of the Principal Token."
+      >
         Future Implied APY
       </WithTooltip>
     ),
@@ -168,7 +172,7 @@ const zeroColumns = [
     Header: () => (
       <WithTooltip
         side="top"
-        content={`The instantaneous valuation of your Zero balance. It may seem lower than usual when the series is mature but not yet settled.`}
+        content={`The instantaneous valuation of your Principal Token balance. It may seem lower than usual when the series is mature but not yet settled.`}
       >
         Current Position
       </WithTooltip>
@@ -190,7 +194,7 @@ const zeroColumns = [
             <Text sx={{ color: "text", pl: 1 }}>
               <WithTooltip
                 side="bottom"
-                content={`Performance of your ${row.original.series.targetName} Zero balance since you were last flat.`}
+                content={`Performance of your Principal Tokens since you were last flat.`}
               >
                 {smallValueFormat(row.original.profitAndLoss, 3)}%
               </WithTooltip>
@@ -204,7 +208,7 @@ const zeroColumns = [
     Header: () => (
       <WithTooltip
         side="top"
-        content={`The amount of value returned from redeeming Zeros on or after its maturity.`}
+        content={`The amount of value returned from redeeming Principal Tokens on or after its maturity.`}
       >
         Future Position
       </WithTooltip>
@@ -225,12 +229,15 @@ const zeroColumns = [
   },
 ];
 
-const claimColumns = [
+const ytColumns = [
+  maturityColumn(
+    "Maturity is the date (00:00 UTC) that the Yield Token matures, after which no more potential yield will accrue to the Yield Tokens. After this point, you'll be able to Collect any remaining accrued yield."
+  ),
   {
     Header: () => (
       <WithTooltip
         side="top"
-        content={`Cost basis is the amount of total underlying that was spent to acquire Claims, minus any past yield collected from the position.`}
+        content={`Cost basis is the amount of total underlying that was spent to acquire Yield Tokens, minus any past yield collected from the position.`}
       >
         Cost Basis
       </WithTooltip>
@@ -257,7 +264,7 @@ const claimColumns = [
     Header: () => (
       <WithTooltip
         side="top"
-        content="Current APY of the underlying yield-bearing asset. For example, the yield-bearing asset in cUSDC Claims is cUSDC."
+        content="Current APY of the underlying yield-bearing asset. For example, the yield-bearing asset in cUSDC Yield Tokens is cUSDC."
       >
         Target Current APY
       </WithTooltip>
@@ -267,7 +274,10 @@ const claimColumns = [
   },
   {
     Header: () => (
-      <WithTooltip side="top" content="This is the APY implied by the current market price of the Zero.">
+      <WithTooltip
+        side="top"
+        content="This is the APY implied by the current market price of the Principal Token."
+      >
         Future Implied APY
       </WithTooltip>
     ),
@@ -278,7 +288,7 @@ const claimColumns = [
     Header: () => (
       <WithTooltip
         side="top"
-        content={`The amount of past yield that can be collected from your entire Claim balance right now. In other words, it's the accrued yield since the last time you collected.`}
+        content={`The amount of past yield that can be collected from your entire Yield Token balance right now. In other words, it's the accrued yield since the last time you collected.`}
       >
         Accrued Past Yield
       </WithTooltip>
@@ -292,7 +302,7 @@ const claimColumns = [
   },
   {
     Header: () => (
-      <WithTooltip side="top" content={`The instantaneous valuation of your Claim balance.`}>
+      <WithTooltip side="top" content={`The instantaneous valuation of your Yield Token balance.`}>
         Current Position
       </WithTooltip>
     ),
@@ -314,7 +324,7 @@ const claimColumns = [
               <Text sx={{ color: "text", pl: 1 }}>
                 <WithTooltip
                   side="bottom"
-                  content={`Performance of your Claim balance since you were last flat.`}
+                  content={`Performance of your Yield Token balance since you were last flat.`}
                 >
                   {smallValueFormat(row.original.profitAndLoss, 3)}%
                 </WithTooltip>
@@ -331,8 +341,8 @@ const claimColumns = [
       <WithTooltip
         content={
           <>
-            The amount of estimated future yield that can be collected from your entire Claim balance on or
-            after its maturity, minus any past yield collected from the position.
+            The amount of estimated future yield that can be collected from your entire Yield Token balance on
+            or after its maturity, minus any past yield collected from the position.
             <br />
             <br />
             NOTE: This is just an estimation.
@@ -352,6 +362,24 @@ const claimColumns = [
 ];
 
 const lpShareColumns = [
+  maturityColumn(
+    "Maturity is the date (00:00 UTC) that Spaces' Principal Tokens mature, after which Space LPs can exit their liquidity position with principal protection in underlying terms."
+  ),
+  {
+    Header: () => (
+      <WithTooltip
+        content={`The APY is calculated using the weighted average of the Target APY, Principal Token implied rate, and Space swap fees.`}
+      >
+        Pool APY
+      </WithTooltip>
+    ),
+    accessor: "poolApy",
+    Cell: ({ value }) => (
+      <FullValueTooltip value={value}>
+        <Text sx={cellText}>{value.toFormat(2)}%</Text>
+      </FullValueTooltip>
+    ),
+  },
   {
     Header: "Balance",
     accessor: "balance",
@@ -378,7 +406,7 @@ const lpShareColumns = [
     Header: () => (
       <WithTooltip
         side="top"
-        content={`Cost basis is the amount of total underlying that was spent to acquire Claims, minus any past yield collected from the position.`}
+        content={`Cost basis is the amount of total underlying that was spent to acquire LP shares.`}
       >
         Cost Basis
       </WithTooltip>
@@ -429,10 +457,10 @@ const lpShareColumns = [
 
 function getActionElement(position: Position) {
   switch (position.kind) {
-    case "claim":
-      return <ClaimPositionAction claim={position} />;
-    case "zero":
-      return <ZeroPositionAction zero={position} />;
+    case "yt":
+      return <YTPositionAction yt={position} />;
+    case "pt":
+      return <PTPositionAction pt={position} />;
     case "lpshare":
       return <LPPositionAction lpshare={position} />;
   }
@@ -446,10 +474,10 @@ const actionColumn = {
 
 function getColumns(kind: Kind): any[] {
   switch (kind) {
-    case "claim":
-      return claimColumns;
-    case "zero":
-      return zeroColumns;
+    case "yt":
+      return ytColumns;
+    case "pt":
+      return ptColumns;
     case "lpshare":
       return lpShareColumns;
   }
@@ -475,7 +503,7 @@ export default function PositionTables({
   const emptyCopy = getEmptyCopy(kind);
 
   const columns = useMemo(() => {
-    const cols = [maturityColumn, ...getColumns(kind), actionColumn];
+    const cols = [...getColumns(kind), actionColumn];
     if (showName) cols.unshift(nameColumn);
     return cols;
   }, [kind, showName]);
@@ -494,7 +522,10 @@ export default function PositionTables({
   }
 
   return rows && rows.length > 0 ? (
-    <table {...table.getTableProps()} sx={{ width: "100%", borderSpacing: 0, borderCollapse: "separate" }}>
+    <table
+      {...table.getTableProps()}
+      sx={{ width: "100%", borderSpacing: 0, borderCollapse: "separate", mb: 4 }}
+    >
       <thead>
         {table.headerGroups.map((headerGroup: any, i: number) => (
           <tr {...headerGroup.getHeaderGroupProps()} key={i}>
@@ -576,19 +607,19 @@ export default function PositionTables({
         maxWidth: "68rem",
         width: "100%",
         mx: "auto",
-        mt: 8,
+        my: 8,
       }}
     >
       <Text sx={{ fontSize: 3 }}>{emptyCopy.title}</Text>
       <Text sx={{ fontSize: 2, color: "mutedNeutral", mt: 3 }}>{emptyCopy.body}</Text>
       <Flex sx={{ justifyContent: "center", alignItems: "center", mt: 6 }}>
         {emptyCopy.buttons.map((btn, i) => (
-          <>
+          <Fragment key={btn.text}>
             <Link href={btn.href}>
               <Button>{btn.text}</Button>
             </Link>
             {i !== emptyCopy.buttons.length - 1 && <Text sx={{ mx: 3 }}>or</Text>}
-          </>
+          </Fragment>
         ))}
       </Flex>
     </Flex>

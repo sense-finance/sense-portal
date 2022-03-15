@@ -156,7 +156,7 @@ export default function PrimaryLayout({
             ) : null}
 
             <Flex sx={{ minHeight: "87vh", flexDirection: "column" }}>
-              <Box sx={{ width: "100%", flex: "1 1 auto", variant: "layout.main" }} {...props}>
+              <Box sx={{ width: "100%", flex: "1 1 auto" }} {...props}>
                 {children}
               </Box>
 
@@ -210,7 +210,7 @@ export default function PrimaryLayout({
                 {bpi !== 0 ? (
                   <>
                     <div sx={{ mx: "auto" }} />
-                    <div sx={{ p: 2, fontSize: [1, 2] }}>© 2021 Sense Finance</div>
+                    <div sx={{ p: 2, fontSize: [1, 2] }}>© 2022 Sense Finance</div>
                   </>
                 ) : null}
               </footer>

@@ -37,7 +37,7 @@ const metadata: TickerMetadata[] = [
     protocol: "Fuse",
     yieldSource: "Lending",
   },
-  { title: "LiDO", exp: /^(stETH)/, icon: "steth", protocol: "Lido", yieldSource: "Staking" },
+  { title: "LiDO", exp: /^(w?stETH)/, icon: "", protocol: "Lido", yieldSource: "Staking" },
   {
     title: "Yearn Vault v2",
     exp: /^yv([A-Z|1-9]+)/,
