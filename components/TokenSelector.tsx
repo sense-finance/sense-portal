@@ -45,7 +45,7 @@ export default function TokenSelector({
         )}
       </Dropdown.Button>
       <Dropdown.Popover {...props}>
-        <Dropdown.List sx={{ width: "16rem" }}>
+        <Dropdown.List sx={{ width: "fit-content" }}>
           {hasDefault ? <Dropdown.Option value="default">Select</Dropdown.Option> : undefined}
           {tokens.map((token) => (
             <Dropdown.Option
@@ -65,7 +65,7 @@ export default function TokenSelector({
                   />
                   <Text sx={{ pl: 2, fontSize: 2, fontWeight: "body" }}>{token.name}</Text>
                 </Flex>
-                <Text>{token.balance ? token.balance.toFormat(4) : "0.0000"}</Text>
+                <Text sx={{ pl: 3 }}>{token.balance ? token.balance.toFormat(4) : "0.0000"}</Text>
               </Flex>
             </Dropdown.Option>
           ))}

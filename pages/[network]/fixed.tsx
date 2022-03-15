@@ -398,7 +398,9 @@ export default function Fixed(): JSX.Element {
                           <Dropdown.Option
                             value={maturity}
                             key={maturity}
-                            label={`${maturity} (${minAPY.toFormat(2)}% - ${maxAPY.toFormat(2)}%)`}
+                            label={`${maturity} (${formatExtremeNumber(minAPY)}% - ${formatExtremeNumber(
+                              maxAPY
+                            )}%)`}
                             sx={{ color: "text" }}
                           >
                             {`${maturity} (${frequency.get(maturity)})`}
