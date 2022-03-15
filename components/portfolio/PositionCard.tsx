@@ -15,8 +15,14 @@ import {
 import { PT, YT, LPShare } from "@/types/models";
 import WithTooltip from "@/components/WithTooltip";
 import { dayjs } from "@/lib/dayjs";
-import { getNetwork } from "@/lib/network";
-import { getTargetUnderlying, getTickerMetadata, smallValueFormat, timeTil } from "@/lib/utils";
+import {
+  bigNumberKFormat,
+  formatExtremeNumber,
+  getTargetUnderlying,
+  getTickerMetadata,
+  smallValueFormat,
+  timeTil,
+} from "@/lib/utils";
 import { getRatesDetailPath } from "@/lib/router";
 
 interface PositionCardLayoutProps {
@@ -200,7 +206,7 @@ export function PTCard({ pt, hideBuy, ...props }: PropsWithChildren<PTCardProps>
               {targetName} Future Implied APY
             </WithTooltip>
           }
-          value={`${pt.impliedApy.toFixed(2)}%`}
+          value={`${formatExtremeNumber(pt.impliedApy)}%`}
         />
       </Grid>
 
@@ -251,6 +257,19 @@ export function PTCard({ pt, hideBuy, ...props }: PropsWithChildren<PTCardProps>
                 {pt.futurePosition.toFormat(4)} {underlyingName}
               </span>
             </FullValueTooltip>
+          }
+          info={
+            <>
+              Avg Profit:{" "}
+              <Text sx={{ color: "text", pl: 1 }}>
+                <WithTooltip
+                  side="bottom"
+                  content={`The average profit from holding all your Principal Tokens until maturity. The profit is denominated in % and is in terms of the Principal Token's underyling. E.g. for cDAI Principal Tokens, the underlying is DAI.`}
+                >
+                  {bigNumberKFormat(pt.balance.div(pt.costBasis).minus(1).times(100))}%
+                </WithTooltip>
+              </Text>
+            </>
           }
         />
       </Box>

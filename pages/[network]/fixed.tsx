@@ -23,7 +23,7 @@ import Link from "next/link";
 import BigNumber from "bignumber.js";
 import { motion, AnimatePresence } from "framer-motion";
 
-import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
+import { formatExtremeNumber, getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
 import { useFixedRates, useWalletBalances } from "@/lib/hooks";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
@@ -109,8 +109,12 @@ const columns = [
     Header: "Fixed APY",
     accessor: "impliedRate",
     sortType: sortRate,
-    Cell: ({ value }) =>
-      value ? <Text sx={{ fontSize: 4 }}>{value.toFormat(3)}%</Text> : <Skeleton width={100} height={34} />,
+    Cell: ({ value }: { value: BigNumber | undefined }) =>
+      value ? (
+        <Text sx={{ fontSize: 4 }}>{formatExtremeNumber(value)}%</Text>
+      ) : (
+        <Skeleton width={100} height={34} />
+      ),
   },
   {
     Header: () => <div sx={{ textAlign: "center", cursor: "default" }}>Actions</div>,

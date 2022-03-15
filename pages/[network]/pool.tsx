@@ -22,7 +22,7 @@ import Skeleton from "react-loading-skeleton";
 import { motion, AnimatePresence } from "framer-motion";
 
 import { usePools } from "@/lib/hooks";
-import { bigNumberKFormat } from "@/lib/utils";
+import { bigNumberKFormat, formatExtremeNumber } from "@/lib/utils";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
 import Hero from "@/components/Hero";
@@ -124,7 +124,7 @@ const columns = [
       value === null ? (
         "N/A"
       ) : value ? (
-        <Text sx={{ fontWeight: "normal" }}>{value.toFixed(2)}%</Text>
+        <Text sx={{ fontWeight: "normal" }}>{formatExtremeNumber(value)}%</Text>
       ) : (
         <Skeleton width={80} />
       ),
