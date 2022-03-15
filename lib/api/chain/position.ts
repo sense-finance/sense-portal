@@ -299,7 +299,7 @@ export async function getPTCostBasis(
     getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
   ]);
   const [_redeemEvents] = await Promise.all([
-    divider.queryFilter(divider.filters.PTRedeemed(series.adapter, series.maturity.unix(), null)),
+    divider.queryFilter(divider.filters.PrincipalRedeemed(series.adapter, series.maturity.unix(), null)),
   ]);
   const [totalPricePurchasedInUnderlying, _amountRedeemedUnderlying] = await Promise.all([
     calculatePurchasePricePTs(series, account, decimals.toNumber()),
@@ -549,6 +549,8 @@ function toPT(pt: PTPosition & { balance: BigNumber; apy: number }, series: Seri
     .div(totalPricePurchasedInUnderlying)
     .times(100);
 
+  const avgProfit = balance.div(costBasis).minus(1).times(100);
+
   return {
     kind: "pt",
     position: totalSellPriceInUnderlying,
@@ -560,6 +562,7 @@ function toPT(pt: PTPosition & { balance: BigNumber; apy: number }, series: Seri
     series,
     balance,
     address: series.pt,
+    avgProfit,
   };
 }
 

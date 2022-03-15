@@ -32,6 +32,8 @@ import globalLog from "@/lib/logger";
 import PreviewTx from "@/components/PreviewTx";
 import { TxSettings } from "@/components/TxSettings";
 import { DEFAULT_SLIPPAGE } from "@/lib/constants";
+import { formatExtremeNumber } from "@/lib/utils";
+
 const log = globalLog.getLogger("FixedDialog.tsx");
 
 interface FixedDialogProps {
@@ -219,7 +221,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
               </Text>
               <Text sx={{ color: "highlightNeutral" }}>{rate.series.maturity.fromNow(true)}</Text>
             </div>
-            <Text sx={{ fontSize: 4 }}>{rate.impliedRate.toFormat(3)}% APY</Text>
+            <Text sx={{ fontSize: 4 }}>{formatExtremeNumber(rate.impliedRate)}% APY</Text>
           </Flex>
 
           <Heading

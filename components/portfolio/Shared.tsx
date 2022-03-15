@@ -13,7 +13,6 @@ import CollectYTDialog from "@/components/portfolio/CollectYTDialog";
 import Icon from "@/components/Icon";
 import { useIsSeriesSettled } from "@/lib/hooks";
 import { dayjs } from "@/lib/dayjs";
-import { getNetwork } from "@/lib/network";
 import { PT, YT, LPShare } from "@/types/models";
 import { doNothing } from "@/lib/utils";
 import { getRatesDetailPath } from "@/lib/router";
@@ -26,7 +25,7 @@ const cardSectionStyle: ThemeUIStyleObject = {
 };
 
 interface HighlightDataProps {
-  title: ReactNode;
+  title?: ReactNode;
   body: ReactNode;
   info?: ReactNode;
   sx?: ThemeUIStyleObject;

@@ -72,6 +72,7 @@ export interface PT extends FixedTermToken {
   impliedApy: BigNumber;
   profitAndLoss: BigNumber;
   futurePosition: BigNumber;
+  avgProfit: BigNumber;
   // This may be used again in the future.
   // breakEvenApy: BigNumber;
 }
