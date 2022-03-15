@@ -63,7 +63,7 @@ interface IssuanceCapProps {
 }
 
 export default function IssuanceCap({ series, ...props }: IssuanceCapProps): JSX.Element | null {
-  return series && series.cap?.isGreaterThan(new BigNumber(TEN_TRILLION)) ? (
+  return series && series.cap?.isLessThan(new BigNumber(TEN_TRILLION)) ? (
     <IssuanceCapLayout {...props}>
       <IssuanceProgress balance={series.targetBalance} cap={series.cap} />
     </IssuanceCapLayout>

@@ -2,6 +2,7 @@ import BigNumber from "bignumber.js";
 
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { SeriesWithPool, SeriesInitialized } from "@/types/models";
+import { Series } from "@/lib/api/graph";
 import { SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { ethersToBn } from "@/lib/bignumber";
 import { graphApi } from "@/lib/api";
@@ -38,7 +39,7 @@ export async function getSeriesMScale(series: SeriesInitialized): Promise<BigNum
   return ethersToBn(seriesFromMapping.mscale, SENSE_FIXED_PRECISION);
 }
 
-export async function getAdapterCap(series: SeriesInitialized): Promise<BigNumber> {
+export async function getAdapterCap(series: SeriesInitialized | Series): Promise<BigNumber> {
   const divider = await getContract("Divider");
   const meta = await divider.adapterMeta(series.adapter);
 

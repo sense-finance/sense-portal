@@ -13,6 +13,8 @@ const log = globalLog.getLogger("hooks/chain/pool.ts");
 export function usePools() {
   const response = useSWR(`pools`, chainApi.getPools, { refreshInterval: ONE_DAY_MS });
 
+  if (response.error) log.error(response.error);
+
   return {
     pools: response.data,
     ...response,
