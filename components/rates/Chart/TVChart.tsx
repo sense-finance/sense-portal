@@ -232,6 +232,7 @@ function useChartingLib(
       invariant(timeframeCtx, "Should successfuly find timeframe.");
       try {
         const activeChart = chartWidget.current.activeChart();
+        activeChart.setAllPanesHeight([0.5, 0.5]);
         // If the resolution is changing, set the new resolution before updating the visible range.
         if (resolutionToMins(timeframeCtx.resolution) !== resolutionToMins(activeChart.resolution())) {
           activeChart.setResolution(timeframeCtx.resolution as ResolutionString, () => {

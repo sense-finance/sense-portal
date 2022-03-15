@@ -307,7 +307,7 @@ export default function Asset(): JSX.Element | null {
                 mb: 3,
               }}
             >
-              <Box sx={{ width: "100%", height: "50rem" }}>
+              <Box sx={{ width: "100%", height: "70rem" }}>
                 <Flex
                   sx={{
                     variant: "tab.group",

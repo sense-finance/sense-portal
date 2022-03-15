@@ -34,10 +34,12 @@ export type SeriesInitialized = {
   target: string;
   underlying: string;
   targetName: string;
+  targetBalance?: BigNumber;
   underlyingName: string;
   decimals: number;
   issuanceFee: BigNumber;
   scaleAtMaturity?: BigNumber;
+  cap?: BigNumber;
 };
 
 export interface Pool {

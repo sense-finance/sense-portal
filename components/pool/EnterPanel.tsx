@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useState, useReducer } from "react";
-import { Link, Flex, Heading, Grid, Label, Switch, Text } from "theme-ui";
+import { Box, Link, Flex, Heading, Grid, Label, Switch, Text } from "theme-ui";
 import NextLink from "next/link";
 import { TabPanel } from "@reach/tabs";
 import useSWR, { useSWRConfig } from "swr";
@@ -18,6 +18,7 @@ import Button from "@/components/Button";
 import PreviewTx from "@/components/PreviewTx";
 import { PoolStat } from "@/components/pool/Shared";
 import WithTooltip from "@/components/WithTooltip";
+import IssuanceCap from "@/components/IssuanceCap";
 import {
   useAllowance,
   useBalance,
@@ -359,8 +360,12 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
             />
           </div>
 
+          <Box pt={4}>
+            <IssuanceCap series={series} />
+          </Box>
+
           {isWalletConnected ? (
-            <Flex sx={{ pt: 4, gap: 2, flexWrap: "wrap" }}>
+            <Flex sx={{ pt: 2, gap: 2, flexWrap: "wrap" }}>
               <PreviewTx
                 sx={{ mt: 3, gridTemplateColumns: "1fr 20rem auto auto" }}
                 previews={[

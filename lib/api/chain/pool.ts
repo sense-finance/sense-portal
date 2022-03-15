@@ -6,9 +6,10 @@ import { Pool, SeriesInitialized } from "@/types/models";
 import { ethersToBn } from "@/lib/bignumber";
 import { graphApi, backendApi, chainApi } from "@/lib/api";
 import { getBlockFinder } from "@/lib/chain/utils";
-import { ONE_YEAR_DAYS, SENSE_FIXED_PRECISION } from "@/lib/constants";
+import { SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { getImpreciseImpliedRate } from "./position";
 import { getNetwork } from "@/lib/network";
+
 interface GetPoolResult extends Pool {
   series: SeriesInitialized;
   tvl: BigNumber | null;
@@ -103,15 +104,18 @@ export async function getPools(): Promise<GetPoolResult[]> {
       const pastPTBalance =
         _pastTokenBalances && ethersToBn(_pastTokenBalances.balances[ptIndex], pool.series.decimals);
 
-      const targetPerPT = await chainApi.getPTPrice(
-        space,
-        pool.poolId,
-        pool.series.pt,
-        pool.series.target,
-        tokenBalances.balances[ptIndex],
-        tokenBalances.balances[1 - ptIndex],
-        pool.decimals
-      );
+      const [targetPerPT, cap] = await Promise.all([
+        chainApi.getPTPrice(
+          space,
+          pool.poolId,
+          pool.series.pt,
+          pool.series.target,
+          tokenBalances.balances[ptIndex],
+          tokenBalances.balances[1 - ptIndex],
+          pool.decimals
+        ),
+        chainApi.getAdapterCap(pool.series),
+      ]);
 
       return {
         ...pool,
@@ -126,6 +130,7 @@ export async function getPools(): Promise<GetPoolResult[]> {
           ...pool.series,
           maturity: dayjs.unix(pool.series.maturity),
           issuanceFee: new BigNumber(pool.series.issuanceFee),
+          cap,
         },
       };
     })

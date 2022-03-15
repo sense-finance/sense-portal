@@ -405,7 +405,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
               >
                 <Dropdown.Button defaultSelected={ratesTableFilters.underlying === "default"} />
                 <Dropdown.Popover>
-                  <Dropdown.List sx={{ width: "16rem" }}>
+                  <Dropdown.List sx={{ width: "fit-content" }}>
                     {underlyings ? (
                       <>
                         <Dropdown.Option value="default">Select</Dropdown.Option>
@@ -413,7 +413,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                           <Dropdown.Option value={underlying} key={underlying} label={underlying}>
                             <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
                               <Text sx={{ fontSize: 2, fontWeight: "body" }}>{underlying}</Text>
-                              <Text>
+                              <Text sx={{ pl: 3 }}>
                                 {underlyingBalances !== undefined ? (
                                   underlyingBalances[underlying]?.balance.toFormat(4) ?? "0.0000"
                                 ) : (

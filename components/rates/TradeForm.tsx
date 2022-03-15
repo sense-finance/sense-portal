@@ -34,6 +34,7 @@ import { clamp } from "@/lib/bignumber";
 import globalLog from "@/lib/logger";
 import PreviewTx, { Preview } from "@/components/PreviewTx";
 import WithTooltip from "@/components/WithTooltip";
+import IssuanceCap from "@/components/IssuanceCap";
 import { TxSettings } from "@/components/TxSettings";
 import { DEFAULT_SLIPPAGE } from "@/lib/constants";
 
@@ -719,13 +720,19 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           </>
         }
       />
-      {wantsYTs ? (
+      {wantsYTs && (
         <Box sx={{ my: 1, textAlign: "right" }}>
           <Text sx={{ fontSize: 1, color: "neutral" }}>
             and ~{targetRefunded ? targetRefunded.toFormat(4) : <Skeleton width={60} />} {target}
           </Text>
         </Box>
-      ) : null}
+      )}
+
+      {wantsYTs && (
+        <Box pt={2}>
+          <IssuanceCap series={selectedSeries} />
+        </Box>
+      )}
 
       {userAccount && (
         <div>

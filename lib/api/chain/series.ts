@@ -2,11 +2,13 @@ import BigNumber from "bignumber.js";
 
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { SeriesWithPool, SeriesInitialized } from "@/types/models";
+import { Series } from "@/lib/api/graph";
 import { SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { ethersToBn } from "@/lib/bignumber";
 import { graphApi } from "@/lib/api";
 import { getNetwork } from "@/lib/network";
-import { getTargetPerPT } from "./position";
+import { getTargetPerPT } from ".";
+import { getBalance } from "./token";
 
 // Function to get all active series
 // @param target - the name of the target token, or leave empty for all series
@@ -15,8 +17,14 @@ import { getTargetPerPT } from "./position";
 export async function getActiveSeries(target?: string): Promise<SeriesWithPool[]> {
   const series = await graphApi.getActiveSeries(getNetwork(), target);
   const prices = await Promise.all(series.map((s) => getTargetPerPT(s)));
-
-  return series.filter((_s, i) => prices[i] !== null);
+  return Promise.all(
+    series
+      .filter((_s, i) => prices[i] !== null)
+      .map(async (s) => {
+        const [[balance], cap] = await Promise.all([getBalance(s.target, s.adapter), getAdapterCap(s)]);
+        return { ...s, targetBalance: balance, cap };
+      })
+  );
 }
 
 export async function getScale(series: SeriesInitialized): Promise<BigNumber> {
@@ -29,4 +37,11 @@ export async function getSeriesMScale(series: SeriesInitialized): Promise<BigNum
   const divider = await getContract("Divider");
   const seriesFromMapping = await divider.series(series.adapter, series.maturity.unix());
   return ethersToBn(seriesFromMapping.mscale, SENSE_FIXED_PRECISION);
+}
+
+export async function getAdapterCap(series: SeriesInitialized | Series): Promise<BigNumber> {
+  const divider = await getContract("Divider");
+  const meta = await divider.adapterMeta(series.adapter);
+
+  return ethersToBn(meta.guard, series.decimals);
 }

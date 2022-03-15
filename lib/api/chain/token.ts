@@ -6,6 +6,7 @@ import { getContract, getContractByAddressAndAbi, findAddress } from "@/lib/cont
 import { getNetwork } from "@/lib/network";
 import { FALLBACK_DECIMALS } from "@/lib/constants";
 import { ethersToBn } from "@/lib/bignumber";
+import { SeriesInitialized } from "@/types/models";
 
 export async function getWalletBalance(
   tokens: string[],
@@ -15,7 +16,7 @@ export async function getWalletBalance(
 
   const network = getNetwork();
   const addresses = await Promise.all(
-    tokens.filter((t) => !!t).map((t) => (isAddress(t) ? t : findAddress(t, network).catch((_) => undefined)))
+    tokens.filter((t) => !!t).map((t) => (isAddress(t) ? t : findAddress(t, network).catch(() => undefined)))
   );
   const balances = await Promise.all(
     addresses.map(async (addr) => {
