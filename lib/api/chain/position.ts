@@ -549,6 +549,8 @@ function toPT(pt: PTPosition & { balance: BigNumber; apy: number }, series: Seri
     .div(totalPricePurchasedInUnderlying)
     .times(100);
 
+  const avgProfit = balance.div(costBasis).minus(1).times(100);
+
   return {
     kind: "pt",
     position: totalSellPriceInUnderlying,
@@ -560,6 +562,7 @@ function toPT(pt: PTPosition & { balance: BigNumber; apy: number }, series: Seri
     series,
     balance,
     address: series.pt,
+    avgProfit,
   };
 }
 

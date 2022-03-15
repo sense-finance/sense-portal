@@ -218,34 +218,30 @@ const ptColumns = [
       </WithTooltip>
     ),
     accessor: "futurePosition",
-    Cell: ({ value, row }) => {
-      const avgProfit = row.original.balance.div(row.original.costBasis).minus(1).times(100);
-
-      return (
-        <HighlightData
-          body={
-            <FullValueTooltip value={value}>
-              <span>
-                {value.toFormat(4)} {row.original.series.underlyingName}
-              </span>
-            </FullValueTooltip>
-          }
-          info={
-            <>
-              Avg Profit:{" "}
-              <Text sx={{ color: "text", pl: 1 }}>
-                <WithTooltip
-                  side="bottom"
-                  content={`The average profit from holding all your Principal Tokens until maturity. The profit is denominated in % and is in terms of the Principal Token's underyling. E.g. for cDAI Principal Tokens, the underlying is DAI.`}
-                >
-                  {bigNumberKFormat(avgProfit)}%
-                </WithTooltip>
-              </Text>
-            </>
-          }
-        />
-      );
-    },
+    Cell: ({ value, row }) => (
+      <HighlightData
+        body={
+          <FullValueTooltip value={value}>
+            <span>
+              {value.toFormat(4)} {row.original.series.underlyingName}
+            </span>
+          </FullValueTooltip>
+        }
+        info={
+          <>
+            Avg Profit:{" "}
+            <Text sx={{ color: "text", pl: 1 }}>
+              <WithTooltip
+                side="bottom"
+                content={`The average profit from holding all your Principal Tokens until maturity. The profit is denominated in % and is in terms of the Principal Token's underyling. E.g. for cDAI Principal Tokens, the underlying is DAI.`}
+              >
+                {bigNumberKFormat(row.original.avgProfit)}%
+              </WithTooltip>
+            </Text>
+          </>
+        }
+      />
+    ),
   },
 ];
 
