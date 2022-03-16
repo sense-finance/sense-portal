@@ -214,7 +214,7 @@ export default function Header(props: HeaderProps): JSX.Element {
                   sx={{ border: 0, background: "unset", p: 0, cursor: "pointer" }}
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <Icon name="menu" sx={{ size: "1.8rem", color: "text" }} />
+                  <Icon name="menu" sx={{ size: "2.4rem", color: "text" }} />
                 </MenuButton>
                 <MenuPopover
                   role="menu"
