@@ -2,11 +2,16 @@
 import { PropsWithChildren } from "react";
 import { Box, Flex } from "theme-ui";
 
-interface StepProps {
+export interface StepProps {
   number: string;
+  maxWidth?: string;
 }
 
-export default function Step({ number, children }: PropsWithChildren<StepProps>): JSX.Element {
+export default function Step({
+  number,
+  maxWidth = "18rem",
+  children,
+}: PropsWithChildren<StepProps>): JSX.Element {
   return (
     <Flex
       sx={{
@@ -29,7 +34,7 @@ export default function Step({ number, children }: PropsWithChildren<StepProps>)
       >
         {number}
       </Flex>
-      <Box sx={{ maxWidth: "18rem", pl: 2, fontWeight: 400, fontSize: 1 }}>{children}</Box>
+      <Box sx={{ maxWidth, pl: 2, fontWeight: 400, fontSize: 1 }}>{children}</Box>
     </Flex>
   );
 }

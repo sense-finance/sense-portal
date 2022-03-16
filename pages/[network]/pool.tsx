@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useMemo, useReducer } from "react";
+import { useMemo, useReducer, PropsWithChildren } from "react";
 import {
   Box,
   Text,
@@ -26,7 +26,7 @@ import { bigNumberKFormat, formatExtremeNumber } from "@/lib/utils";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
 import Hero from "@/components/Hero";
-import Step from "@/components/Step";
+import { default as CustomStep, StepProps } from "@/components/Step";
 import KeyboardKey from "@/components/KeyboardKey";
 import PoolDialog from "@/components/pool/PoolDialog";
 import Tooltip from "@/components/Tooltip";
@@ -37,6 +37,10 @@ import useStickyState from "@/lib/hooks/useStickyState";
 import { SHOW_POOL_STEPS_KEY } from "@/lib/constants";
 
 const PAGE_SIZE = 12;
+
+function Step(props: PropsWithChildren<StepProps>): JSX.Element {
+  return <CustomStep maxWidth="28rem" {...props} />;
+}
 
 function ActionsCell({ row }): JSX.Element {
   const [isOpen, toggleIsOpen] = useReducer((prevIsOpen) => !prevIsOpen, false);
