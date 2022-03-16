@@ -115,7 +115,7 @@ function ThemeToggler(): JSX.Element {
             },
           }}
         />
-        <span sx={{ ml: 2 }}>{isDarkTheme ? "Dark" : "Light"} Mode</span>
+        <span sx={{ ml: 2 }}>{isDarkTheme ? "Light" : "Dark"} Mode</span>
       </Flex>
     </MenuItem>
   );
@@ -156,6 +156,7 @@ export default function Header(props: HeaderProps): JSX.Element {
     <Box
       as="header"
       sx={{
+        height: "7.5rem",
         width: "100%",
         zIndex: 2,
         position: "relative",
@@ -213,7 +214,7 @@ export default function Header(props: HeaderProps): JSX.Element {
                   sx={{ border: 0, background: "unset", p: 0, cursor: "pointer" }}
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <Icon name="menu" sx={{ size: "1.8rem", color: "text" }} />
+                  <Icon name="menu" sx={{ size: "2.4rem", color: "text" }} />
                 </MenuButton>
                 <MenuPopover
                   role="menu"

@@ -82,7 +82,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
     const idx = tokens.findIndex((t) => t.name === val);
     if (idx >= 0) setSelectedTokenIdx(idx);
   }
-  const [selectedTokenIdx, setSelectedTokenIdx] = useState(0);
+  const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
   const selectedToken = tokens[selectedTokenIdx];
   const { allowance, mutate: mutateAllowance } = useAllowance(selectedToken.address, userAccount);
 

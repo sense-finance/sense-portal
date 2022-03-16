@@ -6,7 +6,7 @@ import { Pool, SeriesInitialized } from "@/types/models";
 import { ethersToBn } from "@/lib/bignumber";
 import { graphApi, backendApi, chainApi } from "@/lib/api";
 import { getBlockFinder } from "@/lib/chain/utils";
-import { SENSE_FIXED_PRECISION } from "@/lib/constants";
+import { SENSE_FIXED_PRECISION, TEST_ADAPTER_ADDRESSES } from "@/lib/constants";
 import { getImpreciseImpliedRate } from "./position";
 import { getNetwork } from "@/lib/network";
 
@@ -73,8 +73,12 @@ export async function getPools(): Promise<GetPoolResult[]> {
     getContractBuilder("BaseAdapter"),
     getBlockFinder().getNearestBlockAfterTimestamp(aDayAgo),
   ]);
+
   // TODO(andrea): filter by active series on the backend
-  const relevantPools = pools.filter((p) => p.series.maturity > now);
+  const _relevantPools = pools.filter((p) => p.series.maturity > now);
+  // Filter out pools from test adapters
+  const relevantPools = _relevantPools.filter((p) => !TEST_ADAPTER_ADDRESSES.includes(p.series.adapter));
+
   const _prices = backendApi.getLatestRates(pools.map((p) => p.series.targetName));
   const _pools = Promise.all(
     relevantPools.map(async (pool) => {

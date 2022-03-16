@@ -155,7 +155,12 @@ export default function PrimaryLayout({
               </div>
             ) : null}
 
-            <Flex sx={{ minHeight: "87vh", flexDirection: "column" }}>
+            <Flex
+              sx={{
+                minHeight: "calc(100vh - 7.5rem)",
+                flexDirection: "column",
+              }}
+            >
               <Box sx={{ width: "100%", flex: "1 1 auto" }} {...props}>
                 {children}
               </Box>

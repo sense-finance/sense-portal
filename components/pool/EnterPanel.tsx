@@ -72,7 +72,7 @@ interface PanelProps {
 export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX.Element {
   const [sellYTs, setSellYTs] = useState(false);
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
-  const [selectedTokenIdx, setSelectedTokenIdx] = useState(0);
+  const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
 
   function onTokenChange(token: string) {
     const i = tokens.findIndex((t) => t.value === token);
@@ -298,12 +298,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
             into Space LP shares, and any extra {series.targetName}/YTs will be returned.
             <br />
             <br />
-            <span sx={{ display: "inline-flex", alignItems: "center" }}>
-              How does it work under the hood?{" "}
-              <Tooltip side="right" content={enterCopy(series)}>
-                <Icon name="info" sx={{ ml: 2, fill: "primary" }} />
-              </Tooltip>
-            </span>
+            <WithTooltip content={enterCopy(series)}>How does it work under the hood?</WithTooltip>
             <br />
             <br />
             <Link
@@ -321,13 +316,12 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
               <Switch id="sell-yts" onChange={handleCheckboxChange} />
             </div>
             <Label htmlFor="sell-yts" sx={{ fontSize: 1 }}>
-              Sell Yield Tokens in the same transaction?
-              <Tooltip
+              <WithTooltip
                 side="right"
                 content="If you’re a relatively large LP, consider not selling Yield Tokens in the same transaction, and rather sell Yield Tokens in chunks through numerous transactions."
               >
-                <Icon name="info" sx={{ ml: 2, fill: "primary" }} />
-              </Tooltip>
+                Sell Yield Tokens in the same transaction?
+              </WithTooltip>
             </Label>
           </Flex>
         </Flex>

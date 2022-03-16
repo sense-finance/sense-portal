@@ -1,4 +1,5 @@
 /** @jsxImportSource theme-ui */
+import { useState } from "react";
 import { Flex } from "theme-ui";
 import Tooltip from "@/components/Tooltip";
 import Icon from "@/components/Icon";
@@ -29,13 +30,22 @@ export function renderMsgWithPortfolioLink(message: string | null): JSX.Element 
   );
 }
 
+function ToastTooltip({ content, ...props }): JSX.Element {
+  const [isOpen, setIsOpen] = useState(false);
+  const handleOnOpenChange = (newIsOpen: boolean) => setIsOpen(newIsOpen);
+
+  return (
+    <Tooltip content={content} side="top" onOpenChange={handleOnOpenChange} {...props}>
+      <Icon name={isOpen ? "filledInfo" : "info"} sx={{ ml: 2, color: "red" }} />
+    </Tooltip>
+  );
+}
+
 export function renderMsgWithTooltip(message: string | null, content: string | null): JSX.Element {
   return (
     <Flex sx={{ alignItems: "center" }}>
       <span sx={{ color: "neutral" }}>{message}</span>
-      <Tooltip side="top" content={content}>
-        <Icon name="info" sx={{ ml: 2, fill: "red" }} />
-      </Tooltip>
+      <ToastTooltip content={content} />
     </Flex>
   );
 }
