@@ -1,0 +1,8 @@
+{
+    "TokenHandler": "0xBd16632BD820d931bf57F5Cf2D6A093866eB006B",
+    "Divider": "0x6961e8650A1548825f3e17335b7Db2158955C22f",
+    "PoolManager": "0xEBf829fB23bb3caf7eEeD89515264C18e2CE1dFb",
+    "SpaceFactory": "0x6633c65e9f80c65d98abde3f9f4e6e504f4d5352",
+    "Periphery": "0xe983Ec9a2314a46F2713A838349bB05f3e629FE5",
+    "EmergencyStop": "0x1CaAc05E37dfD5CB1A3B682Cdc6E6bF7a6e7Db9f"
+}
