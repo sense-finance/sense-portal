@@ -34,7 +34,6 @@ import { Pool, SeriesInitialized } from "@/types/models";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers } from "@/lib/bignumber";
-import { getNetwork } from "@/lib/network";
 import { bigNumberKFormat } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import { getRatesDetailPath } from "@/lib/router";
@@ -206,7 +205,12 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
           series.adapter,
           series.maturity.unix(),
           bnToEthers(selectedTokenAmount, selectedToken.decimals),
-          sellYTs ? 0 : 1
+          sellYTs ? 0 : 1,
+          // This final param is `minBptOut`, which is a guard where we can ensure users don't get fewer BPT
+          // back than they might expect (imagine a sandwhich attack where
+          // someone makes a big deposit moments before the `addLiquidity` goes through).
+          // TODO: utilize this better for user safety.
+          0
         ),
       `Add liquidity to the pool sP-${series.targetName} - ${series.targetName} with ${selectedTokenAmount} of ${selectedToken.name}.`,
       `Sense was unable to add liquidity to the pool sP-${series.targetName} - ${series.targetName} with ${selectedTokenAmount} of ${selectedToken.name}.`,
