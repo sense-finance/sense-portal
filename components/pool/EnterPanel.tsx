@@ -73,7 +73,7 @@ interface PanelProps {
 export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX.Element {
   const [sellYTs, setSellYTs] = useState(false);
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
-  const [selectedTokenIdx, setSelectedTokenIdx] = useState(0);
+  const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
 
   function onTokenChange(token: string) {
     const i = tokens.findIndex((t) => t.value === token);
