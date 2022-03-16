@@ -109,6 +109,9 @@ function UseCase({
           color: "primary",
           alignItems: "center",
           alignSelf: "end",
+          "&:hover": {
+            color: "mutedPrimary",
+          },
         }}
       >
         View all
