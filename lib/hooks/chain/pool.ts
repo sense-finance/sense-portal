@@ -102,7 +102,8 @@ export function useAddLiquidityPreview(
         series.adapter,
         series.maturity.unix(),
         bnToEthers(amount, inputToken.decimals),
-        opts.sellYTs ? 0 : 1
+        opts.sellYTs ? 0 : 1,
+        0
       );
 
       const res = {
