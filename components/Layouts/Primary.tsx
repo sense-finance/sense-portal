@@ -157,7 +157,7 @@ export default function PrimaryLayout({
 
             <Flex
               sx={{
-                minHeight: "calc(100vh - 75px)",
+                minHeight: "calc(100vh - 7.5rem)",
                 flexDirection: "column",
               }}
             >
