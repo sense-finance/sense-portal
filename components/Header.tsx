@@ -115,7 +115,7 @@ function ThemeToggler(): JSX.Element {
             },
           }}
         />
-        <span sx={{ ml: 2 }}>{isDarkTheme ? "Dark" : "Light"} Mode</span>
+        <span sx={{ ml: 2 }}>{isDarkTheme ? "Light" : "Dark"} Mode</span>
       </Flex>
     </MenuItem>
   );
