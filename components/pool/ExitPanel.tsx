@@ -33,7 +33,6 @@ import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { ethersToBn, bnToEthers } from "@/lib/bignumber";
 import { bigNumberKFormat } from "@/lib/utils";
-import { getNetwork } from "@/lib/network";
 import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE } from "@/lib/constants";
 import { getRatesDetailPath } from "@/lib/router";
@@ -283,20 +282,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
             in {series.underlyingName} terms.
             <br />
             <br />
-            <span sx={{ display: "inline-flex", alignItems: "center" }}>
-              How does it work under the hood?{" "}
-              <Tooltip
-                side="right"
-                content={exitCopy(series)}
-                sx={{
-                  width: 7,
-                  lineHeight: "default",
-                  borderRadius: "medium",
-                }}
-              >
-                <Icon name="info" sx={{ ml: 2, fill: "primary" }} />
-              </Tooltip>
-            </span>
+            <WithTooltip content={exitCopy(series)}>How does it work under the hood?</WithTooltip>
             <br />
             <br />
             <Link
