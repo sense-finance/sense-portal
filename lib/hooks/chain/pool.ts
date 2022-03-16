@@ -111,6 +111,7 @@ export function useAddLiquidityPreview(
         issuedYTsAmount: ethersToBn(issuedYTsAmount, series.decimals),
         lpShareAmount: ethersToBn(lpShareAmount, pool.decimals),
       };
+
       log.debug(
         "`Periphery.addLiquidity*` returned:",
         JSON.stringify({
@@ -119,9 +120,12 @@ export function useAddLiquidityPreview(
           lpShareAmount: res.lpShareAmount.toString(),
         })
       );
+
       return res;
     }
   );
+
+  if (response.error) log.error(response.error);
 
   return {
     targetAmount: response.data?.targetAmount,
@@ -192,6 +196,8 @@ export function useRemoveLiquidityPreview(
       return res;
     }
   );
+
+  if (response.error) log.error(response.error);
 
   return {
     targetAmount: response.data?.targetAmount,
