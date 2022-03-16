@@ -156,6 +156,7 @@ export default function Header(props: HeaderProps): JSX.Element {
     <Box
       as="header"
       sx={{
+        height: "7.5rem",
         width: "100%",
         zIndex: 2,
         position: "relative",
