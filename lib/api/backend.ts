@@ -2,6 +2,7 @@ import { stringifyUrl } from "query-string";
 import { dayjs } from "@/lib/dayjs";
 import { Rate, Timeseries } from "@/types/models";
 import { SupportedResolutions } from "@/lib/constants";
+import { targetToTicker } from "@/lib/utils";
 
 async function fetchJson(url: RequestInfo, init?: RequestInit): Promise<any> {
   const response = await fetch(url, init);
@@ -27,7 +28,7 @@ export async function getLatestRates(
   tickers: string[]
 ): Promise<{ [ticker: string]: { price: number; earn: number } }> {
   if (tickers.length === 0) return {};
-  const uniqueT = [...new Set(tickers)];
+  const uniqueT = [...new Set(tickers.map((t) => targetToTicker(t)))];
   return fetchJson(`/api/v0.1/rates/latest?${uniqueT.map((t) => `tickers=${t}`).join("&")}`);
 }
 
