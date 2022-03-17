@@ -26,6 +26,7 @@ import {
   useScale,
   usePositions,
   useBalance,
+  usePoolLiquidity,
 } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
@@ -231,6 +232,8 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     direction: SwapDirection.ToTarget,
   });
 
+  const { ptBalance: poolPTBalance } = usePoolLiquidity(selectedSeries);
+
   const { data: ytsIssuedPerTarget } = useSWR<BigNumber>(
     selectedSeries
       ? `/series/${selectedSeries?.adapter}/${selectedSeries?.maturity}/ytsIssuedPerTarget`
@@ -411,9 +414,14 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     ? `Select a ${selectedToken.name} amount`
     : balanceAwareBuyButtonText;
 
+  // FIXME: We need to calculate the amount of YTs we can sell to the user (the equivalent to
+  // `poolPTBalance` in yts)
+  const enoughLiquidity = yieldTokenAmount && poolPTBalance?.isGreaterThanOrEqualTo(yieldTokenAmount);
+  const enoughLiquidityButtonText = !enoughLiquidity ? `Not enough liquidity` : ptAmountButtonText;
+
   const buyButtonText = !isWalletConnected
     ? `Connect your wallet to buy ${wantsYTs ? "Yield Tokens" : "Principal Tokens"}`
-    : ptAmountButtonText;
+    : enoughLiquidityButtonText;
 
   const relevantPosition = positions?.find(
     (p) => p.kind === (wantsYTs ? "yt" : "pt") && p.series.maturity.isSame(selectedSeries?.maturity)

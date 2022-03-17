@@ -2,7 +2,7 @@ import BigNumber from "bignumber.js";
 
 import { dayjs } from "@/lib/dayjs";
 import { getContract, getContractBuilder } from "@/lib/contracts";
-import { Pool, SeriesInitialized } from "@/types/models";
+import { Pool, SeriesInitialized, SeriesWithPool } from "@/types/models";
 import { ethersToBn } from "@/lib/bignumber";
 import { graphApi, backendApi, chainApi } from "@/lib/api";
 import { getBlockFinder } from "@/lib/chain/utils";
@@ -167,4 +167,20 @@ export async function getPools(): Promise<GetPoolResult[]> {
       tvl,
     };
   });
+}
+
+export interface PoolLiquidity {
+  targetBalance: BigNumber;
+  ptBalance: BigNumber;
+}
+
+export async function getPoolLiquidity(series: SeriesWithPool): Promise<PoolLiquidity> {
+  const vault = await getContract("Vault");
+  const [tokens, balances] = await vault.getPoolTokens(series.pool.poolId);
+  const tIdx = tokens.findIndex((t: string) => t.toLowerCase() === series.target.toLowerCase());
+
+  const targetBalance = ethersToBn(balances[tIdx], series.decimals);
+  const ptBalance = ethersToBn(balances[1 - tIdx], series.decimals);
+
+  return { targetBalance, ptBalance };
 }
