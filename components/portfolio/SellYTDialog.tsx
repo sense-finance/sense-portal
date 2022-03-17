@@ -13,7 +13,7 @@ import { PositionDialog, GeneralPositionDialogProps } from "@/components/portfol
 
 import { getContract } from "@/lib/contracts";
 import { approveAllowance } from "@/lib/api/chain";
-import { useBigNumberInput } from "@/lib/hooks";
+import { useBigNumberInput, usePoolLiquidity } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import useAccountsStore from "@/stores/accounts";
 import { bnToEthers } from "@/lib/bignumber";
@@ -42,6 +42,7 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
     direction: SwapDirection.ToTarget,
   });
   const { scale } = useScale(series);
+  const { ptBalance: poolPTBalance } = usePoolLiquidity(series);
 
   const targetAmount = price ? price.times(ytAmount) : undefined;
   const underlyingAmount = scale && targetAmount?.times(scale);
@@ -102,9 +103,12 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
   const defaultButtonText = `Sell YTs for ${target}`;
   const balanceAwareButtonText = !enoughBalance ? `Not enough ${target} balance` : defaultButtonText;
 
-  const mountButtonText = ytAmount.isZero() ? `Select a ${target} amount` : balanceAwareButtonText;
+  const enoughLiquidity = ytAmount && poolPTBalance && poolPTBalance.gt(ytAmount);
+  const enoughLiquidityButtonText = !enoughLiquidity ? `Not enough liquidity` : balanceAwareButtonText;
 
-  const buttonText = !isWalletConnected ? `Connect your wallet to sell YTs` : mountButtonText;
+  const amountButtonText = ytAmount.isZero() ? `Select a ${target} amount` : enoughLiquidityButtonText;
+
+  const buttonText = !isWalletConnected ? `Connect your wallet to sell YTs` : amountButtonText;
   const title = `Sell ${target} Yield Tokens for ${target}`;
 
   const description = `Sell ${target} Yield Tokens for ${target} using liquidity from Sense Space.`;

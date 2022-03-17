@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
 import { useEffect, useReducer, useState, ReactElement, useMemo } from "react";
 import useSWR, { useSWRConfig } from "swr";
-import { Box, Flex, Spinner, ThemeUIStyleObject, Text } from "theme-ui";
+import { Box, Flex, Spinner, ThemeUIStyleObject, Text, Link } from "theme-ui";
 import * as RadioGroup from "@radix-ui/react-radio-group";
 import Skeleton from "react-loading-skeleton";
 import { ethers } from "ethers";
@@ -26,6 +26,7 @@ import {
   useScale,
   usePositions,
   useBalance,
+  usePoolLiquidity,
 } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
@@ -81,6 +82,14 @@ const getFormCopy = (
             <li>Sell Principal Tokens for {target} on Sense Space</li>
             <li>Return Yield Tokens and any leftover {target}.</li>
           </ol>
+          <Link
+            href="https://docs.sense.finance/docs/use-cases/#trading-future-yields"
+            target="_blank"
+            rel="noreferrer"
+            sx={{ fontSize: 1, pl: 1, variant: "links.nostyle", color: "primary", display: "inline-block" }}
+          >
+            Concrete Example of YT risk/return
+          </Link>
         </InfoBox>
       );
     case "short":
@@ -189,7 +198,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     const idx = tokens.findIndex((t) => t.name === val);
     if (idx >= 0) setSelectedTokenIdx(idx);
   }
-  const [selectedTokenIdx, setSelectedTokenIdx] = useState(0);
+  const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
   const selectedToken = tokens[selectedTokenIdx] || {};
   const isSwappingTarget = selectedSeries && selectedToken.name === selectedSeries.targetName;
   const { allowance, mutate: mutateAllowance } = useAllowance(selectedToken?.address, userAccount);
@@ -230,6 +239,8 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     series: selectedSeries,
     direction: SwapDirection.ToTarget,
   });
+
+  const { targetBalance: poolTargetBalance, ptBalance: poolPTBalance } = usePoolLiquidity(selectedSeries);
 
   const { data: ytsIssuedPerTarget } = useSWR<BigNumber>(
     selectedSeries
@@ -411,9 +422,15 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     ? `Select a ${selectedToken.name} amount`
     : balanceAwareBuyButtonText;
 
+  const enoughLiquidity =
+    yieldTokenAmount &&
+    targetRefunded &&
+    (wantsYTs ? poolTargetBalance?.gt(targetRefunded) : poolPTBalance?.gt(yieldTokenAmount));
+  const enoughLiquidityButtonText = !enoughLiquidity ? `Not enough liquidity` : ptAmountButtonText;
+
   const buyButtonText = !isWalletConnected
     ? `Connect your wallet to buy ${wantsYTs ? "Yield Tokens" : "Principal Tokens"}`
-    : ptAmountButtonText;
+    : enoughLiquidityButtonText;
 
   const relevantPosition = positions?.find(
     (p) => p.kind === (wantsYTs ? "yt" : "pt") && p.series.maturity.isSame(selectedSeries?.maturity)

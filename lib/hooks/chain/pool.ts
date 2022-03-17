@@ -7,6 +7,7 @@ import { TEN_SECONDS_MS, ONE_DAY_MS, SENSE_FIXED_PRECISION } from "@/lib/constan
 import globalLog from "@/lib/logger";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
+import { PoolLiquidity } from "@/lib/api/chain/pool";
 
 const log = globalLog.getLogger("hooks/chain/pool.ts");
 
@@ -223,6 +224,27 @@ export function useSwapFee(pool: Pool) {
   return {
     targetInSwapFee: response.data?.targetInSwapFee,
     zeroInSwapFee: response.data?.zeroInSwapFee,
+    ...response,
+  };
+}
+
+export function usePoolLiquidity(series?: SeriesWithPool) {
+  const response = useSWR<PoolLiquidity>(
+    series ? `/pool-liquidity/series/${series.adapter}/${series.maturity.unix()}/` : null,
+    () => {
+      if (!series) return { targetBalance: new BigNumber(0), ptBalance: new BigNumber(0) };
+      return chainApi.getPoolLiquidity(series);
+    },
+    { refreshInterval: TEN_SECONDS_MS }
+  );
+
+  if (response.error) log.error(response.error);
+
+  const { targetBalance, ptBalance } = response.data ?? {};
+
+  return {
+    targetBalance,
+    ptBalance,
     ...response,
   };
 }

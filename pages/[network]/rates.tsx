@@ -161,14 +161,14 @@ function ExtraYieldCell({ symbol }): JSX.Element {
       </MenuButton>
       <MenuPopover
         role="menu"
-        sx={{ variant: "popover.primary", minWidth: "15.2rem" }}
+        sx={{ variant: "popover.primary", minWidth: "23rem" }}
         onClick={(e) => e.stopPropagation()}
       >
         <MenuItems>
           <Link href={getRatesDetailPath(symbol, { action: "short" })}>
             <MenuItem sx={{ variant: "popover.item.primary" }} onSelect={doNothing}>
               <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-                Earn fixed <Icon size="0.8rem" name="chevronRight" />
+                Earn fixed/Go Short <Icon size="0.8rem" name="chevronRight" />
               </Flex>
             </MenuItem>
           </Link>
@@ -176,13 +176,6 @@ function ExtraYieldCell({ symbol }): JSX.Element {
             <MenuItem sx={{ variant: "popover.item.primary" }} onSelect={doNothing}>
               <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
                 Go Long <Icon size="0.8rem" name="chevronRight" />
-              </Flex>
-            </MenuItem>
-          </Link>
-          <Link href={getRatesDetailPath(symbol, { action: "short" })}>
-            <MenuItem sx={{ variant: "popover.item.primary" }} onSelect={doNothing}>
-              <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-                Go Short <Icon size="0.8rem" name="chevronRight" />
               </Flex>
             </MenuItem>
           </Link>
