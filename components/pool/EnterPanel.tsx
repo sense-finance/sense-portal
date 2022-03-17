@@ -3,7 +3,7 @@ import { useState, useReducer } from "react";
 import { Box, Link, Flex, Heading, Grid, Label, Switch, Text } from "theme-ui";
 import NextLink from "next/link";
 import { TabPanel } from "@reach/tabs";
-import useSWR, { useSWRConfig } from "swr";
+import { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
 import { dayjs } from "@/lib/dayjs";
@@ -13,9 +13,9 @@ import TokenSelector from "@/components/TokenSelector";
 import InfoBox from "@/components/InfoBox";
 import Input from "@/components/Input";
 import Tooltip from "@/components/Tooltip";
-import Icon from "@/components/Icon";
 import Button from "@/components/Button";
 import PreviewTx from "@/components/PreviewTx";
+import { TxSettings } from "@/components/TxSettings";
 import { PoolStat } from "@/components/pool/Shared";
 import WithTooltip from "@/components/WithTooltip";
 import IssuanceCap from "@/components/IssuanceCap";
@@ -37,6 +37,7 @@ import { bnToEthers } from "@/lib/bignumber";
 import { bigNumberKFormat } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import { getRatesDetailPath } from "@/lib/router";
+import { DEFAULT_SLIPPAGE } from "@/lib/constants";
 
 const log = globalLog.getLogger("EnterPanel.tsx");
 
@@ -73,6 +74,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
   const [sellYTs, setSellYTs] = useState(false);
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
+  const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
 
   function onTokenChange(token: string) {
     const i = tokens.findIndex((t) => t.value === token);
@@ -182,7 +184,12 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
 
   const { mutate } = useSWRConfig();
   const handleAddingLiquidity = async () => {
+    if (!lpShareAmount) return log.error("couldn't add liquidity: unknown amount of lp shares out");
+
     toggleIsPending();
+
+    const lpSharesExpected = lpShareAmount.times(1 - slippage / 100);
+    const minBptOut = bnToEthers(lpSharesExpected, series.decimals);
 
     log.debug(
       "Calling `Periphery.addLiquidity*` with:",
@@ -209,8 +216,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
           // This final param is `minBptOut`, which is a guard where we can ensure users don't get fewer BPT
           // back than they might expect (imagine a sandwhich attack where
           // someone makes a big deposit moments before the `addLiquidity` goes through).
-          // TODO: utilize this better for user safety.
-          0
+          minBptOut
         ),
       `Add liquidity to the pool sP-${series.targetName} - ${series.targetName} with ${selectedTokenAmount} of ${selectedToken.name}.`,
       `Sense was unable to add liquidity to the pool sP-${series.targetName} - ${series.targetName} with ${selectedTokenAmount} of ${selectedToken.name}.`,
@@ -399,6 +405,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
               <Text sx={{ fontSize: 2, color: "neutral" }}>Connect your wallet</Text>
             </Flex>
           )}
+          {userAccount && <TxSettings sx={{ mt: 4 }} slippage={slippage} onSlippageChange={setSlippage} />}
         </Flex>
       </Grid>
 
