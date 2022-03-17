@@ -232,7 +232,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     direction: SwapDirection.ToTarget,
   });
 
-  const { ptBalance: poolPTBalance } = usePoolLiquidity(selectedSeries);
+  const { targetBalance: poolTargetBalance, ptBalance: poolPTBalance } = usePoolLiquidity(selectedSeries);
 
   const { data: ytsIssuedPerTarget } = useSWR<BigNumber>(
     selectedSeries
@@ -414,9 +414,10 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     ? `Select a ${selectedToken.name} amount`
     : balanceAwareBuyButtonText;
 
-  // FIXME: We need to calculate the amount of YTs we can sell to the user (the equivalent to
-  // `poolPTBalance` in yts)
-  const enoughLiquidity = yieldTokenAmount && poolPTBalance?.isGreaterThanOrEqualTo(yieldTokenAmount);
+  const enoughLiquidity =
+    yieldTokenAmount &&
+    targetRefunded &&
+    (wantsYTs ? poolTargetBalance?.gt(targetRefunded) : poolPTBalance?.gt(yieldTokenAmount));
   const enoughLiquidityButtonText = !enoughLiquidity ? `Not enough liquidity` : ptAmountButtonText;
 
   const buyButtonText = !isWalletConnected
