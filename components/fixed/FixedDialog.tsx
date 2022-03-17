@@ -22,6 +22,7 @@ import {
   useAllowance,
   usePTCostBasis,
   useScale,
+  usePoolLiquidity,
 } from "@/lib/hooks";
 import { approveAllowance } from "@/lib/api/chain";
 import { bnToEthers } from "@/lib/bignumber";
@@ -85,14 +86,15 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
   const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
   const selectedToken = tokens[selectedTokenIdx];
   const { allowance, mutate: mutateAllowance } = useAllowance(selectedToken.address, userAccount);
+  const { targetBalance: poolTargetBalance, ptBalance: poolPTBalance } = usePoolLiquidity(rate.series);
 
-  const swapUnderlying = selectedToken.name === underlyingName;
+  const isSwappingUnderlying = selectedToken.name === underlyingName;
 
   const ptPerToken =
-    scale && ptPerTarget ? (swapUnderlying ? ptPerTarget.div(scale) : ptPerTarget) : undefined;
+    scale && ptPerTarget ? (isSwappingUnderlying ? ptPerTarget.div(scale) : ptPerTarget) : undefined;
   const ptsToPurchase = ptPerToken && amount.times(ptPerToken);
   const newPTBalance = ptBalance && ptsToPurchase && ptBalance.plus(ptsToPurchase);
-  const spentAmount = scale && (swapUnderlying ? amount : amount.times(scale));
+  const spentAmount = scale && (isSwappingUnderlying ? amount : amount.times(scale));
   const newCostBasis = costBasis?.plus(spentAmount ?? new BigNumber(0));
   const formattedPTAmount = ptsToPurchase && !ptsToPurchase.isZero() ? ptsToPurchase.toFormat(6) : "0.0";
 
@@ -133,10 +135,10 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
 
     const periphery = await getContract("Periphery", true);
     const adapter = await getContractByAddressAndAbi(rate.series.adapter, "BaseAdapter");
-    const swapForPTs = swapUnderlying ? periphery.swapUnderlyingForPTs : periphery.swapTargetForPTs;
+    const swapForPTs = isSwappingUnderlying ? periphery.swapUnderlyingForPTs : periphery.swapTargetForPTs;
 
     log.debug(
-      `Calling \`Periphery.${swapUnderlying ? "swapUnderlyingForPTs" : "swapTargetForPTs"}\` with:`,
+      `Calling \`Periphery.${isSwappingUnderlying ? "swapUnderlyingForPTs" : "swapTargetForPTs"}\` with:`,
       JSON.stringify({
         adapter: adapter.address,
         maturity: rate.series.maturity.unix(),
@@ -176,7 +178,10 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
     allowance.gt(0) &&
     amount.gt(0) &&
     selectedToken.balance &&
-    amount.lte(selectedToken.balance);
+    amount.lte(selectedToken.balance) &&
+    poolPTBalance &&
+    ptsToPurchase &&
+    poolPTBalance.gt(ptsToPurchase);
 
   return (
     <Dialog.Overlay isOpen={isOpen} onDismiss={onDismiss} sx={{ zIndex: 2 }}>
