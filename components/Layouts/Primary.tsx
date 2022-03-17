@@ -110,7 +110,7 @@ export default function PrimaryLayout({
               // mx: 8,
             }}
           >
-            <Header sx={{ pb: [4, 5] }} />
+            <Header />
 
             {showBanner && ["/[network]/rates", "/[network]/fixed", "/[network]/pool"].includes(pathname) ? (
               <div>

@@ -229,6 +229,7 @@ export default function Asset(): JSX.Element | null {
     <PrimaryLayout
       pageBackground={theme?.rawColors?.gradientBackground as string | undefined}
       sx={{
+        pt: [3, 4],
         width: "100%",
         maxWidth: "90%",
         mx: "auto",
@@ -243,7 +244,6 @@ export default function Asset(): JSX.Element | null {
           sx={{
             flexDirection: ["column", "column", "column", "row"],
             width: "100%",
-            mt: -2,
           }}
         >
           <Box sx={{ flexGrow: 1 }}>
