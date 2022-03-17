@@ -11,6 +11,7 @@ import { graphApi, backendApi } from "@/lib/api";
 import { getBalance } from "@/lib/api/chain/token";
 import { getBlockFinder } from "@/lib/chain/utils";
 import { getNetwork } from "@/lib/network";
+import { targetToTicker } from "@/lib/utils";
 
 import { calculatePoolApy } from "./pool";
 
@@ -135,7 +136,7 @@ export async function getPTPrice(
   try {
     const amountIn =
       decimals <= 12
-        ? new BigNumber("0.001").times(new BigNumber("10").pow(decimals))
+        ? new BigNumber("0.00001").times(new BigNumber("10").pow(decimals))
         : new BigNumber("0.0000001").times(new BigNumber("10").pow(decimals));
 
     const request = {
@@ -469,8 +470,8 @@ export async function getAllPositions(account: Account, targetName?: string): Pr
     .filter((p) => p.balance.gt(0))
     .map((p) => ({
       ...p,
-      apy: latestRates[p.series.targetName === "wstETH" ? "stETH" : p.series.targetName].earn,
-      targetPrice: latestRates[p.series.targetName === "wstETH" ? "stETH" : p.series.targetName].price,
+      apy: latestRates[targetToTicker(p.series.targetName)].earn,
+      targetPrice: latestRates[targetToTicker(p.series.targetName)].price,
     }))
     .map((p) => {
       switch (p.kind) {
