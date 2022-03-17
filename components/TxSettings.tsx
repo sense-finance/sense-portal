@@ -12,7 +12,7 @@ const selectedStyles = {
 
 interface TxSettingsProp {
   slippage: number;
-  onSlippageChange: (number) => void;
+  onSlippageChange: (newSlippage: number) => void;
   slippages?: number[];
   sx?: ThemeUIStyleObject;
 }
