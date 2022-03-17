@@ -480,9 +480,6 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
             : newUnderlying.div(newCostBasis).minus(1).times(100)
           : undefined;
 
-      const oldYield = costBasis && oldUnderlying?.minus(costBasis);
-      const newYield = newCostBasis && newUnderlying?.minus(newCostBasis);
-
       ytRows = [
         {
           title: (
@@ -495,20 +492,6 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           unit: "%",
           oldValue: oldProfit,
           newValue: newProfit,
-        },
-        {
-          title: (
-            <WithTooltip
-              content={`The amount of yield from holding all your Yield Tokens until maturity, assuming the Yield Token's target APY stays the same. (${selectedSeries?.maturity.format(
-                "MMM Do, YYYY"
-              )})`}
-            >
-              Yield
-            </WithTooltip>
-          ),
-          unit: selectedSeries?.underlyingName,
-          oldValue: oldYield,
-          newValue: newYield,
         },
       ];
     } else {
@@ -527,6 +510,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
 
       const oldYield = costBasis ? ytBalance?.minus(costBasis) : undefined;
       const newYield = newCostBasis ? newYtBalance?.minus(newCostBasis) : undefined;
+
       ptRows = [
         {
           title: (
