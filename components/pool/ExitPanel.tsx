@@ -12,7 +12,6 @@ import { dayjs } from "@/lib/dayjs";
 import InfoBox from "@/components/InfoBox";
 import Input from "@/components/Input";
 import Tooltip from "@/components/Tooltip";
-import Icon from "@/components/Icon";
 import Button from "@/components/Button";
 import PreviewTx from "@/components/PreviewTx";
 import { TxSettings } from "@/components/TxSettings";

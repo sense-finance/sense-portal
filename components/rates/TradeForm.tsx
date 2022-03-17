@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
 import { useEffect, useReducer, useState, ReactElement, useMemo } from "react";
 import useSWR, { useSWRConfig } from "swr";
-import { Box, Flex, Spinner, ThemeUIStyleObject, Text } from "theme-ui";
+import { Box, Flex, Spinner, ThemeUIStyleObject, Text, Link } from "theme-ui";
 import * as RadioGroup from "@radix-ui/react-radio-group";
 import Skeleton from "react-loading-skeleton";
 import { ethers } from "ethers";
@@ -82,6 +82,14 @@ const getFormCopy = (
             <li>Sell Principal Tokens for {target} on Sense Space</li>
             <li>Return Yield Tokens and any leftover {target}.</li>
           </ol>
+          <Link
+            href="https://docs.sense.finance/docs/use-cases/#trading-future-yields"
+            target="_blank"
+            rel="noreferrer"
+            sx={{ fontSize: 1, pl: 1, variant: "links.nostyle", color: "primary", display: "inline-block" }}
+          >
+            Concrete Example of YT risk/return
+          </Link>
         </InfoBox>
       );
     case "short":
