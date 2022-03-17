@@ -134,10 +134,8 @@ export async function getPTPrice(
   opts: { blockTag?: number } = {}
 ): Promise<BigNumber | null> {
   try {
-    const amountIn =
-      decimals <= 12
-        ? new BigNumber("0.00001").times(new BigNumber("10").pow(decimals))
-        : new BigNumber("0.0000001").times(new BigNumber("10").pow(decimals));
+    if (poolInBalance.eq(0) || poolOutBalance.eq(0)) return null;
+    const amountIn = ethers.BigNumber.from("1").mul(ethers.BigNumber.from("10").pow(decimals - 2));
 
     const request = {
       kind: 0, // 0 corresponds to the `GIVEN_IN` swap type
@@ -155,7 +153,7 @@ export async function getPTPrice(
     };
     const amountOut = await space.callStatic.onSwap(request, poolInBalance, poolOutBalance, opts);
 
-    return ethersToBn(amountOut).div(amountIn);
+    return ethersToBn(amountOut).div(ethersToBn(amountIn));
   } catch (e) {
     log.error("Error in `getPTPrice`:", e);
     return null;
