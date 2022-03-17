@@ -469,8 +469,8 @@ export async function getAllPositions(account: Account, targetName?: string): Pr
     .filter((p) => p.balance.gt(0))
     .map((p) => ({
       ...p,
-      apy: latestRates[p.series.targetName].earn,
-      targetPrice: latestRates[p.series.targetName].price,
+      apy: latestRates[p.series.targetName === "wstETH" ? "stETH" : p.series.targetName].earn,
+      targetPrice: latestRates[p.series.targetName === "wstETH" ? "stETH" : p.series.targetName].price,
     }))
     .map((p) => {
       switch (p.kind) {

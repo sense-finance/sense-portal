@@ -26,8 +26,10 @@ export async function getLatestRate(ticker: string): Promise<Rate> {
 export async function getLatestRates(
   tickers: string[]
 ): Promise<{ [ticker: string]: { price: number; earn: number } }> {
+  console.log(tickers, "tickers");
   if (tickers.length === 0) return {};
-  const uniqueT = [...new Set(tickers)];
+  let uniqueT = [...new Set(tickers)];
+  uniqueT = uniqueT.map((t) => (t === "wstETH" ? "stETH" : t));
   return fetchJson(`/api/v0.1/rates/latest?${uniqueT.map((t) => `tickers=${t}`).join("&")}`);
 }
 

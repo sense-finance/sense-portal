@@ -14,22 +14,24 @@ export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) 
   const priceSubquery = db("prices")
     .select("ticker", db.raw("(max(price) + min(price)) / 2 as price"))
     .max("timestamp")
-    .where("timestamp", ">", from)
+    // .where("timestamp", ">", from)
     .groupBy("ticker");
 
   const maxTimestampSubquery = db("rates")
     .select("ticker")
     .max("timestamp")
     .groupBy("ticker")
-    .where((builder) => tickers.reduce((builder, ticker) => builder.orWhere("rates.ticker", ticker), builder))
-    .andWhere("timestamp", ">", from);
+    .where((builder) =>
+      tickers.reduce((builder, ticker) => builder.orWhere("rates.ticker", ticker), builder)
+    );
+  // .andWhere("timestamp", ">", from);
 
   const rows = await db("rates")
     .with("max_times", maxTimestampSubquery)
     .with("recent_prices", priceSubquery)
     .select("rates.*", "recent_prices.price")
     .where((builder) => tickers.reduce((builder, ticker) => builder.orWhere("rates.ticker", ticker), builder))
-    .andWhere("timestamp", ">", from)
+    // .andWhere("timestamp", ">", from)
     .rightJoin("max_times", (builder) =>
       builder.on("max_times.ticker", "=", "rates.ticker").andOn("max_times.max", "=", "rates.timestamp")
     )
