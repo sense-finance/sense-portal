@@ -730,11 +730,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         </Box>
       )}
 
-      {wantsYTs && (
-        <Box pt={2}>
-          <IssuanceCap series={selectedSeries} />
-        </Box>
-      )}
+      {wantsYTs && <IssuanceCap series={selectedSeries} sx={{ mt: 2 }} />}
 
       {userAccount && (
         <div>

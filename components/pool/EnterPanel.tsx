@@ -364,9 +364,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
             />
           </div>
 
-          <Box pt={4}>
-            <IssuanceCap series={series} />
-          </Box>
+          <IssuanceCap series={series} sx={{ mt: 4 }} />
 
           {isWalletConnected ? (
             <Flex sx={{ pt: 2, gap: 2, flexWrap: "wrap" }}>

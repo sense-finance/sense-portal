@@ -66,11 +66,12 @@ export function calculatePoolApy(
 export async function getPools(): Promise<GetPoolResult[]> {
   const now = dayjs().unix();
   const aDayAgo = dayjs().subtract(1, "day").unix();
-  const [pools, vault, spaceBuilder, adapterBuilder, dayAgoBlock] = await Promise.all([
+  const [pools, vault, spaceBuilder, adapterBuilder, tokenBuilder, dayAgoBlock] = await Promise.all([
     graphApi.getPools(getNetwork()),
     getContract("Vault"),
     getContractBuilder("Space"),
     getContractBuilder("BaseAdapter"),
+    getContractBuilder("Token"),
     getBlockFinder().getNearestBlockAfterTimestamp(aDayAgo),
   ]);
 
@@ -87,6 +88,7 @@ export async function getPools(): Promise<GetPoolResult[]> {
         vault.getPoolTokens(pool.poolId),
         space.pti(),
         adapterBuilder(pool.series.adapter).callStatic.scale(),
+        tokenBuilder(pool.series.target).balanceOf(pool.series.adapter),
         space.ts(),
       ]);
       const _pastProm: Promise<{ balances: any[] } | undefined> = vault
@@ -96,7 +98,7 @@ export async function getPools(): Promise<GetPoolResult[]> {
       // balances, so the calculations below stay the same.
       // Ideally we'd start from `max(spaceDeployBlock, dayAgoBlock.number), but
       // finding the deploy block is expensive. We can consider caching it in the future.
-      const [tokenBalances, ptIndex, _scale, ts] = await _latestProm;
+      const [tokenBalances, ptIndex, _scale, _balance, ts] = await _latestProm;
       const _pastTokenBalances = await _pastProm;
 
       const scale = ethersToBn(_scale, SENSE_FIXED_PRECISION);
@@ -132,6 +134,7 @@ export async function getPools(): Promise<GetPoolResult[]> {
         ts: ethersToBn(ts, SENSE_FIXED_PRECISION),
         series: {
           ...pool.series,
+          targetBalance: ethersToBn(_balance, pool.series.decimals),
           maturity: dayjs.unix(pool.series.maturity),
           issuanceFee: new BigNumber(pool.series.issuanceFee),
           cap,
