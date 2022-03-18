@@ -198,12 +198,11 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
       ? lpShareBalance.div(lpShareTotalSupply).times(100)
       : new BigNumber(0);
 
-  const relativeShareDelta =
-    lpShareAmount && lpShareTotalSupply && allowance?.gt(0)
-      ? lpShareAmount.div(lpShareTotalSupply).times(-100)
+  const newRelativeShare =
+    lpShareAmount && lpShareBalance && lpShareTotalSupply
+      ? lpShareBalance?.minus(lpShareAmount).div(lpShareTotalSupply).times(100)
       : new BigNumber(0);
 
-  const newRelativeShare = oldRelativeShare.plus(relativeShareDelta);
   const newLPShareBalance = lpShareBalance?.minus(lpShareAmount ?? new BigNumber(0));
   const newTargetBalance = targetBalance?.plus(targetAmount ?? new BigNumber(0));
   const newUnderlyingBalance = underlyingBalance?.plus(underlyingAmount ?? new BigNumber(0));
@@ -330,7 +329,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
           </div>
 
           {isWalletConnected ? (
-            <Flex sx={{ pt: 4, gap: 2, flexWrap: "wrap" }}>
+            <Flex sx={{ mt: 2, gap: 2, flexWrap: "wrap" }}>
               <PreviewTx
                 sx={{ mt: 3, gridTemplateColumns: "1fr 20rem auto auto" }}
                 previews={[
