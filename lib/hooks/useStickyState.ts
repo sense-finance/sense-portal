@@ -1,15 +1,6 @@
 import { useEffect, useState } from "react";
 
-export default function useStickyState<T>(defaultValue: T, key: string | null): [T, (_: T) => void] {
-  if (key === null) {
-    return [
-      defaultValue,
-      () => {
-        // no-op setter if no key is given
-      },
-    ];
-  }
-
+export default function useStickyState<T>(defaultValue: T, key: string): [T, (_: T) => void] {
   const [value, setValue] = useState(defaultValue);
 
   useEffect(() => {
@@ -18,7 +9,7 @@ export default function useStickyState<T>(defaultValue: T, key: string | null): 
       const value = item !== null ? JSON.parse(item) : defaultValue;
       setValue(value);
     }
-  }, [typeof window]);
+  }, [defaultValue, key]);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
