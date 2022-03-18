@@ -152,6 +152,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const userAccount = useAccountsStore((state) => state.currentAccount);
   const { series } = useActiveSeries(target);
   const [selectedSeriesIndex, setSelectedSeriesIndex] = useState(0);
+  const [hidePreview, setHidePreview] = useState(false);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
   const selectedSeries = series && series[selectedSeriesIndex];
   const {
@@ -175,6 +176,10 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     mutate: mutateYTBalance,
     isValidating: ytBalanceIsValidating,
   } = useBalance(selectedSeries?.yt, userAccount);
+
+  useEffect(() => {
+    if (!positionsIsValidating && !ptBalanceIsValidating && !ytBalanceIsValidating) setHidePreview(false);
+  }, [positionsIsValidating, ptBalanceIsValidating, ytBalanceIsValidating]);
 
   const tokens = selectedSeries
     ? [
@@ -213,11 +218,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   }, [series, maturity]);
 
   const [amount, amountStr, onAmountChange, setAmount] = useBigNumberInput(new BigNumber(0));
-  // FIXME: https://linear.app/sense-finance/issue/ENG-84#comment-6536d384
-  // const tolerance = "2.00%";
-
   const formattedMaturity = selectedSeries && selectedSeries.maturity.format("MMM Do");
-
   const wantsYTs = tradeType === "long";
 
   const { price: ptPerTarget } = usePTPrice({
@@ -255,12 +256,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const { data: scale } = useScale(selectedSeries);
   const tPerTarget = wantsYTs ? ytPerTarget : ptPerTarget;
   const tPerTargetOrUnderlying = isSwappingTarget ? tPerTarget : scale && tPerTarget?.div(scale);
-  const tokenBalance =
-    selectedSeries && !ptBalanceIsValidating && !ytBalanceIsValidating
-      ? wantsYTs
-        ? ytBalance
-        : ptBalance
-      : undefined;
+  const tokenBalance = selectedSeries ? (wantsYTs ? ytBalance : ptBalance) : undefined;
   const targetAmount = isSwappingTarget ? amount : scale && amount.div(scale);
   const gainedAmount =
     targetAmount && (wantsYTs ? ytsIssuedPerTarget?.times(targetAmount) : tPerTarget?.times(targetAmount));
@@ -319,6 +315,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
       `Sense was unable to swap ${amount} ${selectedToken.name} for Principal Tokens.`,
       {
         mined: () => {
+          setHidePreview(true);
           mutatePositions();
           mutateBalances();
           mutatePTBalance();
@@ -359,6 +356,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
       `Sense was unable to swap ${amount} ${selectedToken.name} for Yield Tokens.`,
       {
         mined: () => {
+          setHidePreview(true);
           mutatePositions();
           mutateBalances();
           mutateYTBalance();
@@ -436,8 +434,8 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const relevantPosition = positions?.find(
     (p) => p.kind === (wantsYTs ? "yt" : "pt") && p.series.maturity.isSame(selectedSeries?.maturity)
   );
-  const costBasis = !positionsIsValidating ? relevantPosition?.costBasis ?? new BigNumber(0) : undefined;
-  const _tBalance = !positionsIsValidating ? tokenBalance : undefined;
+  const costBasis = !hidePreview ? relevantPosition?.costBasis ?? new BigNumber(0) : undefined;
+  const _tBalance = !hidePreview ? tokenBalance : undefined;
   const targetApy = relevantPosition?.apy ?? 0;
   const previews = useMemo(() => {
     if (!selectedSeries) return [];
