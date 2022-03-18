@@ -40,7 +40,20 @@ export default function PreviewTx({ previews, ...props }: PreviewTxProps): JSX.E
           <div sx={{ justifySelf: "end" }}>
             {oldValue ? (
               <FullValueTooltip value={oldValue}>
-                <Text sx={{ lineHeight: "1" }}>{bigNumberKFormat(oldValue)}</Text>
+                <Text
+                  sx={{
+                    lineHeight: "1",
+                    textOverflow: "ellipsis",
+                    overflow: "hidden",
+                    maxWidth: "7.3rem",
+                    display: "inline-block",
+                    verticalAlign: "middle",
+                  }}
+                >
+                  {oldValue.abs().lt(1000) && !oldValue.eq(0)
+                    ? oldValue.toFormat(3)
+                    : bigNumberKFormat(oldValue)}
+                </Text>
               </FullValueTooltip>
             ) : (
               <Skeleton width={40} />
@@ -51,12 +64,18 @@ export default function PreviewTx({ previews, ...props }: PreviewTxProps): JSX.E
             <FullValueTooltip value={newValue}>
               <Text
                 sx={{
+                  textOverflow: "ellipsis",
+                  overflow: "hidden",
+                  maxWidth: "7.3rem",
                   display: "inline-block",
-                  lineHeight: "1",
                   color: newValue.gt(oldValue) ? "success" : undefined,
+                  lineHeight: "1",
+                  verticalAlign: "middle",
                 }}
               >
-                {bigNumberKFormat(newValue)}
+                {newValue.abs().lt(1000) && !newValue.eq(0)
+                  ? newValue.toFormat(3)
+                  : bigNumberKFormat(newValue)}
               </Text>{" "}
               {unit}
             </FullValueTooltip>

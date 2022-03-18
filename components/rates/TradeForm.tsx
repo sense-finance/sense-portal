@@ -200,7 +200,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   }
   const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
   const selectedToken = tokens[selectedTokenIdx] || {};
-  const isSwappingTarget = selectedSeries && selectedToken.name === selectedSeries.targetName;
+  const isSwappingTarget = !selectedSeries || selectedToken.name === selectedSeries.targetName;
   const { allowance, mutate: mutateAllowance } = useAllowance(selectedToken?.address, userAccount);
 
   useEffect(() => {
@@ -220,12 +220,12 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
 
   const wantsYTs = tradeType === "long";
 
-  const { price: ptPrice } = usePTPrice({
+  const { price: ptPerTarget } = usePTPrice({
     series: selectedSeries,
     direction: SwapDirection.FromTarget,
   });
 
-  const { data: ytPrice } = useYTPrice({
+  const { data: ytPerTarget } = useYTPrice({
     series: selectedSeries,
     direction: SwapDirection.FromTarget,
   });
@@ -253,18 +253,19 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   );
 
   const { data: scale } = useScale(selectedSeries);
-  const tokenPrice = wantsYTs ? ytPrice : ptPrice;
-  const price = isSwappingTarget ? tokenPrice : scale && tokenPrice && tokenPrice.div(scale);
-  const yieldTokenBalance =
+  const tPerTarget = wantsYTs ? ytPerTarget : ptPerTarget;
+  const tPerTargetOrUnderlying = isSwappingTarget ? tPerTarget : scale && tPerTarget?.div(scale);
+  const tokenBalance =
     selectedSeries && !ptBalanceIsValidating && !ytBalanceIsValidating
       ? wantsYTs
         ? ytBalance
         : ptBalance
       : undefined;
-  const yieldTokenAmount = wantsYTs ? ytsIssuedPerTarget?.times(amount) : price?.times(amount);
-  const formattedYTAmount =
-    yieldTokenAmount && !yieldTokenAmount.isZero() ? yieldTokenAmount.toString() : "0.0";
-  const targetRefunded = yieldTokenAmount && targetPerPT?.times(yieldTokenAmount);
+  const targetAmount = isSwappingTarget ? amount : scale && amount.div(scale);
+  const gainedAmount =
+    targetAmount && (wantsYTs ? ytsIssuedPerTarget?.times(targetAmount) : tPerTarget?.times(targetAmount));
+  const formattedGainedAmount = gainedAmount && !gainedAmount.isZero() ? gainedAmount.toString() : "0.0";
+  const targetRefunded = wantsYTs ? gainedAmount && targetPerPT?.times(gainedAmount) : new BigNumber(0);
 
   const handleDateChange = setSelectedSeriesIndex;
   const handleTradeTypeChange = (newType: TradeType) => setTradeType(newType);
@@ -292,14 +293,14 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const handleBuyingPTs = async () => {
     if (!selectedSeries) {
       return log.error("Cannot buy Principal Tokens: no selected series");
-    } else if (!yieldTokenAmount) {
+    } else if (!gainedAmount) {
       return log.error("Cannot buy Principal Tokens: no amount");
     }
     toggleIsPurchasePending();
 
     const periphery = await getContract("Periphery", true);
     const swapPTs = isSwappingTarget ? periphery.swapTargetForPTs : periphery.swapUnderlyingForPTs;
-    const minAccepted = bnToEthers(yieldTokenAmount.times(1 - slippage / 100), selectedSeries.decimals);
+    const minAccepted = bnToEthers(gainedAmount.times(1 - slippage / 100), selectedSeries.decimals);
     const _amount = bnToEthers(amount, selectedToken.decimals);
 
     log.debug(
@@ -423,9 +424,9 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     : balanceAwareBuyButtonText;
 
   const enoughLiquidity =
-    yieldTokenAmount &&
+    gainedAmount &&
     targetRefunded &&
-    (wantsYTs ? poolTargetBalance?.gt(targetRefunded) : poolPTBalance?.gt(yieldTokenAmount));
+    (wantsYTs ? poolTargetBalance?.gt(targetRefunded) : poolPTBalance?.gt(gainedAmount));
   const enoughLiquidityButtonText = !enoughLiquidity ? `Not enough liquidity` : ptAmountButtonText;
 
   const buyButtonText = !isWalletConnected
@@ -436,49 +437,49 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     (p) => p.kind === (wantsYTs ? "yt" : "pt") && p.series.maturity.isSame(selectedSeries?.maturity)
   );
   const costBasis = !positionsIsValidating ? relevantPosition?.costBasis ?? new BigNumber(0) : undefined;
-  const _ytBalance = !positionsIsValidating ? yieldTokenBalance : undefined;
+  const _tBalance = !positionsIsValidating ? tokenBalance : undefined;
   const targetApy = relevantPosition?.apy ?? 0;
   const previews = useMemo(() => {
     if (!selectedSeries) return [];
     if (!userAccount) return [];
-    const newYtBalance = yieldTokenAmount && _ytBalance?.plus(yieldTokenAmount);
-    const spentAmount =
-      scale && (selectedToken.name === selectedSeries.underlyingName ? amount : amount.times(scale));
-    const newCostBasis = costBasis?.plus(spentAmount ?? new BigNumber(0));
+    const newTBalance = gainedAmount && _tBalance?.plus(gainedAmount);
+    const underlyingAmount = isSwappingTarget ? scale && amount.times(scale) : amount;
+    const underlyingRefunded = scale && targetRefunded?.times(scale);
+    const underlyingSpent = underlyingRefunded && underlyingAmount?.minus(underlyingRefunded);
+    const newCostBasis = (underlyingSpent && costBasis?.plus(underlyingSpent)) ?? new BigNumber(0);
 
     const shared = [
       {
         title: `${wantsYTs ? "Yield Token" : "Principal Token"} Balance`,
         unit: `${wantsYTs ? "sY" : "sP"}-${selectedSeries.targetName}`,
-        oldValue: ytBalance,
-        newValue: newYtBalance,
+        oldValue: _tBalance,
+        newValue: newTBalance,
       },
     ];
     let ptRows: Preview[] = [];
     let ytRows: Preview[] = [];
     if (wantsYTs) {
       const yieldUntilMaturity = calculateYieldUntilMaturity(targetApy, selectedSeries.maturity);
-      const oldUnderlying =
+      const oldFuturePosition =
         targetPerYT && scale && ytBalance
           ? ytBalance.times(targetPerYT).times(scale).times(yieldUntilMaturity)
           : undefined;
-      const newUnderlying =
-        targetPerYT && newYtBalance && scale
-          ? newYtBalance.times(targetPerYT).times(scale).times(yieldUntilMaturity)
+      const newFuturePosition =
+        targetPerYT && newTBalance && scale
+          ? newTBalance.times(targetPerYT).times(scale).times(yieldUntilMaturity)
           : undefined;
 
+      const oldYield = costBasis && oldFuturePosition?.minus(costBasis);
+      const newYield = newCostBasis && newFuturePosition?.minus(newCostBasis);
+
       const oldProfit =
-        oldUnderlying && costBasis
-          ? costBasis.isZero()
-            ? new BigNumber(0)
-            : oldUnderlying.div(costBasis).minus(1).times(100)
-          : undefined;
+        oldYield &&
+        costBasis &&
+        (costBasis.isZero() ? new BigNumber(0) : oldYield?.div(costBasis).times(100));
       const newProfit =
-        newUnderlying && newCostBasis
-          ? newCostBasis.isZero()
-            ? new BigNumber(0)
-            : newUnderlying.div(newCostBasis).minus(1).times(100)
-          : undefined;
+        newYield &&
+        newCostBasis &&
+        (newCostBasis.isZero() ? new BigNumber(0) : newYield?.div(newCostBasis).times(100));
 
       ytRows = [
         {
@@ -495,21 +496,21 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         },
       ];
     } else {
+      const oldYield = costBasis ? ptBalance?.minus(costBasis) : undefined;
+      const newYield = newCostBasis ? newTBalance?.minus(newCostBasis) : undefined;
+
       const oldProfit =
-        ytBalance && costBasis
+        ptBalance && costBasis
           ? costBasis.isZero()
             ? new BigNumber(0)
-            : ytBalance.div(costBasis).minus(1).times(100)
+            : oldYield?.div(costBasis).times(100)
           : undefined;
       const newProfit =
-        newYtBalance && newCostBasis
+        newTBalance && newCostBasis
           ? newCostBasis.isZero()
             ? new BigNumber(0)
-            : newYtBalance.div(newCostBasis).minus(1).times(100)
+            : newYield?.div(newCostBasis).times(100)
           : undefined;
-
-      const oldYield = costBasis ? ytBalance?.minus(costBasis) : undefined;
-      const newYield = newCostBasis ? newYtBalance?.minus(newCostBasis) : undefined;
 
       ptRows = [
         {
@@ -551,8 +552,8 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
             </WithTooltip>
           ),
           unit: selectedSeries?.underlyingName,
-          oldValue: ytBalance,
-          newValue: newYtBalance,
+          oldValue: _tBalance,
+          newValue: newTBalance,
         },
       ];
     }
@@ -565,7 +566,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     ytBalance,
     amount,
     costBasis,
-    yieldTokenAmount,
+    gainedAmount,
     scale,
     JSON.stringify(selectedSeries),
   ]);
@@ -698,8 +699,10 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
             fontSize: 1,
           }}
         >
-          {price ? (
-            `1 ${selectedToken.name} = ${price.toFormat(6)} ${target} ${wantsYTs ? "YTs" : "PTs"}`
+          {tPerTargetOrUnderlying ? (
+            `1 ${selectedToken.name} = ${tPerTargetOrUnderlying.toFormat(6)} ${target} ${
+              wantsYTs ? "YTs" : "PTs"
+            }`
           ) : (
             <Skeleton width={60} />
           )}
@@ -708,7 +711,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
       <Input
         id="token-input"
         variant="large"
-        value={formattedYTAmount}
+        value={formattedGainedAmount}
         readOnly
         sx={{
           pr: "16rem",
