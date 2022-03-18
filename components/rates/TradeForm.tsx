@@ -566,7 +566,13 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     costBasis,
     gainedAmount,
     scale,
-    JSON.stringify(selectedSeries),
+    selectedToken.name,
+    amount,
+    costBasis,
+    wantsYTs,
+    ytBalance,
+    targetApy,
+    targetPerYT,
   ]);
 
   return (
