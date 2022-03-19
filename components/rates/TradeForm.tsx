@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useEffect, useReducer, useState, ReactElement, useMemo } from "react";
+import { useEffect, useReducer, useState, ReactElement, useMemo, PropsWithChildren } from "react";
 import useSWR, { useSWRConfig } from "swr";
 import { Box, Flex, Spinner, ThemeUIStyleObject, Text, Link } from "theme-ui";
 import * as RadioGroup from "@radix-ui/react-radio-group";
@@ -10,7 +10,7 @@ import BigNumber from "bignumber.js";
 import TokenSelector from "@/components/TokenSelector";
 import Icon from "@/components/Icon";
 import InfoBox from "@/components/InfoBox";
-import Button from "@/components/Button";
+import Button, { ButtonProps } from "@/components/Button";
 import Input from "@/components/Input";
 import TabHeader from "@/components/TabHeader";
 import useAccountsStore from "@/stores/accounts";
@@ -64,9 +64,30 @@ function formatImpreciseNumber(value: BigNumber): string {
 const getFormCopy = (
   type: TradeType,
   target: string,
-  impliedRate: ReactElement,
-  date: ReactElement
+  impliedRate?: BigNumber | null,
+  maturity?: string
 ): ReactElement => {
+  const date = (
+    <span
+      sx={{
+        color: "primary",
+      }}
+    >
+      {maturity ? maturity : <Skeleton width={30} />}
+    </span>
+  );
+
+  const formattedImpliedRate = formatImpreciseNumber(impliedRate ?? new BigNumber(0));
+  const impliedRateElement = (
+    <span
+      sx={{
+        color: "primary",
+      }}
+    >
+      {impliedRate ? `${formattedImpliedRate}%` : <Skeleton width={30} />}
+    </span>
+  );
+
   switch (type) {
     case "long":
       return (
@@ -75,7 +96,7 @@ const getFormCopy = (
             Purchase {target} Yield Tokens to go long the future implied interest rate.
           </Text>
           <br />
-          You will profit if {target} delivers at least an avg of {impliedRate} until {date}.
+          You will profit if {target} delivers at least an avg of {impliedRateElement} until {date}.
           <Text sx={{ fontWeight: "bold", mt: 3, display: "block" }}>This Zap will:</Text>
           <ol sx={{ pl: 3, my: 0, "& li": { my: 2 } }}>
             <li>Deposit {target} into Sense and issue Principal & Yield Tokens</li>
@@ -98,7 +119,7 @@ const getFormCopy = (
           <InfoBox sx={{ mt: 3 }}>
             <Text sx={{ fontWeight: "bold" }}>Buy {target} Principal Tokens to earn a fixed rate.</Text>
             <br />
-            Hold Principal Tokens until {date} to earn a fixed rate of {impliedRate} in DAI.
+            Hold Principal Tokens until {date} to earn a fixed rate of {impliedRateElement} in DAI.
           </InfoBox>
           <InfoBox sx={{ mt: 3 }}>
             <Text sx={{ fontWeight: "bold" }}>
@@ -106,7 +127,7 @@ const getFormCopy = (
             </Text>
             <br />
             Sell Principal Tokens before {date} to profit if the future implied interest rate drops below{" "}
-            {impliedRate} before {date}.
+            {impliedRateElement} before {date}.
           </InfoBox>
         </>
       );
@@ -136,6 +157,55 @@ function TradeRadioItem({
     >
       <TabHeader selected={selected}>{children}</TabHeader>
     </RadioGroup.Item>
+  );
+}
+
+interface DateButtonProps extends ButtonProps {
+  selected: boolean;
+}
+
+function DateButton({
+  selected,
+  disabled,
+  children,
+  ...props
+}: PropsWithChildren<DateButtonProps>): JSX.Element {
+  return (
+    <Button
+      sx={{
+        color: "text",
+        flex: "1",
+        py: 1,
+        px: 3,
+        border: "0",
+        borderRadius: 0,
+        fontSize: 0,
+        ...(selected
+          ? {
+              backgroundColor: "highlightPrimary",
+              "&:hover": {
+                backgroundColor: "highlightPrimary",
+              },
+            }
+          : {
+              backgroundColor: "transparent",
+              "&:disabled": {
+                border: 0,
+              },
+              "&:hover": disabled
+                ? {
+                    bg: "unset",
+                    color: "primary",
+                  }
+                : {
+                    cursor: "default",
+                  },
+            }),
+      }}
+      {...props}
+    >
+      {children}
+    </Button>
   );
 }
 
@@ -199,11 +269,14 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         },
       ]
     : [];
-  function onTokenChange(val: string) {
+
+  const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
+
+  function handleTokenChange(val: string) {
     const idx = tokens.findIndex((t) => t.name === val);
     if (idx >= 0) setSelectedTokenIdx(idx);
   }
-  const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
+
   const selectedToken = tokens[selectedTokenIdx] || {};
   const isSwappingTarget = !selectedSeries || selectedToken.name === selectedSeries.targetName;
   const { allowance, mutate: mutateAllowance } = useAllowance(selectedToken?.address, userAccount);
@@ -211,15 +284,13 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   useEffect(() => {
     if (!series || !maturity) return;
     const seriesIndex = series.findIndex((s) => s.maturity.unix() === maturity);
-    if (seriesIndex !== -1) {
-      setSelectedSeriesIndex(seriesIndex);
-    }
+    if (seriesIndex !== -1) setSelectedSeriesIndex(seriesIndex);
+
     // TODO: show some kind of notification if the selected maturity is invalid
   }, [series, maturity]);
 
   const [amount, amountStr, onAmountChange, setAmount] = useBigNumberInput(new BigNumber(0));
   const formattedMaturity = selectedSeries && selectedSeries.maturity.format("MMM Do");
-  const wantsYTs = tradeType === "long";
 
   const { price: ptPerTarget } = usePTPrice({
     series: selectedSeries,
@@ -254,6 +325,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   );
 
   const { data: scale } = useScale(selectedSeries);
+  const wantsYTs = tradeType === "long";
   const tPerTarget = wantsYTs ? ytPerTarget : ptPerTarget;
   const tPerTargetOrUnderlying = isSwappingTarget ? tPerTarget : scale && tPerTarget?.div(scale);
   const tokenBalance = selectedSeries ? (wantsYTs ? ytBalance : ptBalance) : undefined;
@@ -368,16 +440,6 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     );
   };
 
-  const date = (
-    <span
-      sx={{
-        color: "primary",
-      }}
-    >
-      {formattedMaturity ? formattedMaturity : <Skeleton width={30} />}
-    </span>
-  );
-
   const impliedRate =
     scale &&
     targetPerPT &&
@@ -385,18 +447,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     selectedSeries.maturity &&
     getImpreciseImpliedRate(targetPerPT.times(scale), new BigNumber(1), selectedSeries.maturity);
 
-  const formattedImpliedRate = formatImpreciseNumber(impliedRate ?? new BigNumber(0));
-  const impliedRateElement = (
-    <span
-      sx={{
-        color: "primary",
-      }}
-    >
-      {impliedRate === undefined ? <Skeleton width={30} /> : `${formattedImpliedRate}%`}
-    </span>
-  );
-
-  const formCopy = getFormCopy(tradeType, target, impliedRateElement, date);
+  const formCopy = getFormCopy(tradeType, target, impliedRate, formattedMaturity);
   const isWalletConnected = !!userAccount;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
   const enoughBalance =
@@ -568,10 +619,8 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     scale,
     selectedToken.name,
     amount,
-    costBasis,
     wantsYTs,
     ytBalance,
-    targetApy,
     targetPerYT,
   ]);
 
@@ -620,44 +669,14 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           const date = currSeries?.maturity.format("MMM Do") ?? "-";
 
           return (
-            <Button
+            <DateButton
               onClick={() => handleDateChange(i)}
+              selected={selectedSeriesIndex === i}
               disabled={!currSeries}
               key={i}
-              sx={{
-                color: "text",
-                flex: "1",
-                py: 1,
-                px: 3,
-                border: "0",
-                borderRadius: 0,
-                fontSize: 0,
-                ...(i === selectedSeriesIndex
-                  ? {
-                      backgroundColor: "highlightPrimary",
-                      "&:hover": {
-                        backgroundColor: "highlightPrimary",
-                      },
-                    }
-                  : {
-                      backgroundColor: "transparent",
-                      "&:disabled": {
-                        border: 0,
-                      },
-                      "&:hover":
-                        series !== undefined
-                          ? {
-                              bg: "unset",
-                              color: "primary",
-                            }
-                          : {
-                              cursor: "default",
-                            },
-                    }),
-              }}
             >
-              {!series ? <Skeleton width={60} /> : <Text sx={{ width: "100%", fontSize: 1 }}>{date}</Text>}
-            </Button>
+              {series ? <Text sx={{ width: "100%", fontSize: 1 }}>{date}</Text> : <Skeleton width={60} />}
+            </DateButton>
           );
         })}
       </Flex>
@@ -668,7 +687,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
         placeholder="0.0"
         labelRight={
           selectedSeries ? (
-            <TokenSelector value={selectedToken.value} tokens={tokens} onChange={onTokenChange} />
+            <TokenSelector value={selectedToken.value} tokens={tokens} onChange={handleTokenChange} />
           ) : (
             <Skeleton width={30} />
           )

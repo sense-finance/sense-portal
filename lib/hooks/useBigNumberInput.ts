@@ -15,20 +15,23 @@ function useBigNumberInput(
     setValue(value);
   };
 
-  const onChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const newValueStr = e.currentTarget.value;
+  const onChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const newValueStr = e.currentTarget.value;
 
-    const regex = /^\d*\.?\d*$/;
-    if (!regex.test(newValueStr)) return; // only non-negative valid numbers
-    const newValue = new BigNumber(newValueStr && newValueStr !== "." ? newValueStr : "0");
-    setValueStr(newValueStr);
-    const invalidValue = (min && newValue.lt(min)) || (max && newValue.gt(max));
-    if (invalidValue) {
-      setError("Number too small or large");
-    }
+      const regex = /^\d*\.?\d*$/;
+      if (!regex.test(newValueStr)) return; // only non-negative valid numbers
+      const newValue = new BigNumber(newValueStr && newValueStr !== "." ? newValueStr : "0");
+      setValueStr(newValueStr);
+      const invalidValue = (min && newValue.lt(min)) || (max && newValue.gt(max));
+      if (invalidValue) {
+        setError("Number too small or large");
+      }
 
-    setValue(newValue);
-  }, []);
+      setValue(newValue);
+    },
+    [max, min]
+  );
 
   return [value, valueStr, onChange, setAmount, error];
 }
