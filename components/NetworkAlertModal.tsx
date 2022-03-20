@@ -5,7 +5,7 @@ import { useBreakpointIndex } from "@theme-ui/match-media";
 import { useRouter } from "next/router";
 
 import Icon from "./Icon";
-import { getNetwork, networkToRpc, formatNetworkName } from "@/lib/network";
+import { getNetwork, networkToRpc, formatNetworkName, isNetworkSupported } from "@/lib/network";
 import { SupportedNetworks, DEFAULT_NETWORK } from "@/lib/constants";
 import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 import * as Dialog from "./Dialog";
@@ -27,6 +27,7 @@ const NetworkAlertModal = ({
   const account = useAccountsStore((state) => state.currentAccount);
   const router = useRouter();
   const isLocalhost = getNetwork() === SupportedNetworks.ETH_LOCALHOST;
+  const walletNetworkSupported = walletNetworkName && isNetworkSupported(walletNetworkName);
 
   if (networkError === "NETWORK_MISMATCH") {
     return (
@@ -49,7 +50,7 @@ const NetworkAlertModal = ({
               switch your wallet.
             </Text>
 
-            {walletNetworkName ? (
+            {walletNetworkName && walletNetworkSupported ? (
               <Button
                 variant="secondaryOutline"
                 sx={{
@@ -78,7 +79,7 @@ const NetworkAlertModal = ({
                   p: 3,
                   textAlign: "left",
                 }}
-                onClick={() => switchWalletNetwork(account)}
+                onClick={() => switchWalletNetwork(getNetwork())}
               >
                 <Text>Switch wallet to {formatNetworkName(getNetwork())}</Text>{" "}
                 <Icon name="chevronRight" size={"1.2rem"} sx={{ ml: 2 }} />
@@ -126,7 +127,7 @@ const NetworkAlertModal = ({
 
             <Text sx={{ my: 3 }}>
               Your wallet is connected to an unsupported network. Please switch it to{" "}
-              {formatNetworkName(SupportedNetworks.ETH_GOERLI)} to continue.
+              {formatNetworkName(DEFAULT_NETWORK)} to continue.
             </Text>
 
             {!isLocalhost ? (
@@ -136,9 +137,9 @@ const NetworkAlertModal = ({
                   p: 3,
                   textAlign: "left",
                 }}
-                onClick={() => switchWalletNetwork(account)}
+                onClick={() => switchWalletNetwork(DEFAULT_NETWORK)}
               >
-                <Text>Switch wallet to {formatNetworkName(getNetwork())}</Text>{" "}
+                <Text>Switch wallet to {formatNetworkName(DEFAULT_NETWORK)}</Text>{" "}
                 <Icon name="chevronRight" size={"1.2rem"} sx={{ ml: 2 }} />
               </Button>
             ) : null}
