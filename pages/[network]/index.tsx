@@ -124,11 +124,12 @@ export default function Home(): JSX.Element {
   }
 
   useEffect(() => {
-    if (!positions) return;
-    getPortfolioSummary(positions).then((summary) => {
-      setSummary(summary);
-    });
-  }, [JSON.stringify(positions)]);
+    if (positions) {
+      getPortfolioSummary(positions).then((summary) => {
+        setSummary(summary);
+      });
+    }
+  }, [positions]);
 
   return (
     <PrimaryLayout>
@@ -165,19 +166,6 @@ export default function Home(): JSX.Element {
                 >
                   Welcome to Sense!
                 </Heading>
-                <Flex sx={{ alignItems: "center" }}>
-                  <div>
-                    <Switch
-                      id="show-use-cases"
-                      variant="small"
-                      checked={showUseCases}
-                      onChange={handleUseCasesToggle}
-                    />
-                  </div>
-                  <Label htmlFor="show-use-cases" sx={{ fontSize: 1 }}>
-                    Use cases
-                  </Label>
-                </Flex>
               </Flex>
 
               <Grid
@@ -311,23 +299,16 @@ export default function Home(): JSX.Element {
             >
               Your Positions
             </Heading>
-            <Flex
-              sx={{
-                alignItems: "center",
-                opacity: showUseCases ? 0 : 1,
-                transition: !showUseCases && "opacity 0.2s",
-              }}
-              aria-hidden={showUseCases}
-            >
+            <Flex sx={{ alignItems: "center" }}>
               <div>
                 <Switch
-                  id="use-cases"
+                  id="show-use-cases"
                   variant="small"
                   checked={showUseCases}
                   onChange={handleUseCasesToggle}
                 />
               </div>
-              <Label htmlFor="use-cases" sx={{ fontSize: 1 }}>
+              <Label htmlFor="show-use-cases" sx={{ fontSize: 1 }}>
                 Use cases
               </Label>
             </Flex>
