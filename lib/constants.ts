@@ -10,6 +10,8 @@ export enum SupportedNetworks {
   ETH_LOCALHOST = "eth-localhost",
   ETH_EMERALD = "eth-emerald",
 }
+export const SUPPORTED_CHAIN_IDS =
+  process.env.NEXT_PUBLIC_MAINNET_SUPPORTED === "true" ? [1, 5, 500100] : [5, 500100];
 
 export const DEFAULT_NETWORK = SupportedNetworks.ETH_GOERLI;
 

@@ -77,6 +77,13 @@ export function chainIdToNetworkName(chainId: number): SupportedNetworks {
   }
 }
 
+export function isNetworkSupported(network: SupportedNetworks): boolean {
+  return (
+    Object.values(SupportedNetworks).includes(network) &&
+    (network !== SupportedNetworks.ETH_MAINNET || process.env.NEXT_PUBLIC_MAINNET_SUPPORTED === "true")
+  );
+}
+
 // make a snap judgement about which network to use so that we can immediately start loading state
 function determineNetwork(): SupportedNetworks {
   if (typeof (global as any).__TESTCHAIN__ !== "undefined" && (global as any).__TESTCHAIN__) {

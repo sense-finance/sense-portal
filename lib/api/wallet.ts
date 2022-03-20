@@ -2,7 +2,7 @@ import globalLog from "@/lib/logger";
 import { findAddress, getContractByAddressAndAbi } from "@/lib/contracts";
 import { formatNetworkName, getNetwork, networkToRpc } from "@/lib/network";
 import { ethers } from "ethers";
-import { Account } from "@/types/models";
+import { SupportedNetworks } from "@/lib/constants";
 
 const log = globalLog.getLogger("wallet.ts");
 
@@ -33,8 +33,8 @@ export async function addTokenToWallet(ticker: string) {
   }
 }
 
-export async function switchWalletNetwork(account?: Account) {
-  const rpcUrl = networkToRpc(getNetwork());
+export async function switchWalletNetwork(network: SupportedNetworks) {
+  const rpcUrl = networkToRpc(network);
   const provider = new ethers.providers.JsonRpcProvider(rpcUrl);
   const { chainId } = await provider.getNetwork();
 
@@ -60,7 +60,7 @@ export async function switchWalletNetwork(account?: Account) {
           ],
         });
       } catch (addError) {
-        log.error(`Failed to add network${account ? "to " + account.name : ""}`);
+        log.error(`Failed to add network`);
       }
     }
   }
