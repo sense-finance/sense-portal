@@ -236,8 +236,6 @@ function ReviewTransactionSection({
 
   const isSwappingTarget = !series || selectedToken.name === series.targetName;
   const previews = useMemo(() => {
-    if (!series) return [];
-
     const relevantPosition = positions?.find(
       (p) => p.kind === (wantsYTs ? "yt" : "pt") && p.series.maturity.isSame(series?.maturity)
     );
@@ -768,7 +766,7 @@ export default function TradeForm({ target, ...props }: TradeFormProps): JSX.Ele
 
       {wantsYTs && <IssuanceCap series={selectedSeries} sx={{ mt: 2 }} />}
 
-      {userAccount && (
+      {userAccount && selectedSeries && (
         <div>
           <ReviewTransactionSection
             series={selectedSeries}
