@@ -12,8 +12,8 @@ jest.mock("next/router", () => ({
   useRouter() {
     return {
       route: "/[network]/rates",
-      pathname: "/eth-mainnet/rates",
-      query: { network: "eth-mainnet" },
+      pathname: "/eth-goerli/rates",
+      query: { network: "eth-goerli" },
       asPath: "",
     };
   },
