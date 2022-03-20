@@ -6,6 +6,7 @@ import * as RadioGroup from "@radix-ui/react-radio-group";
 import Skeleton from "react-loading-skeleton";
 import { ethers } from "ethers";
 import BigNumber from "bignumber.js";
+import { useRouter } from "next/router";
 
 import TokenSelector from "@/components/TokenSelector";
 import Icon from "@/components/Icon";
@@ -37,6 +38,8 @@ import WithTooltip from "@/components/WithTooltip";
 import IssuanceCap from "@/components/IssuanceCap";
 import { TxSettings } from "@/components/TxSettings";
 import { DEFAULT_SLIPPAGE } from "@/lib/constants";
+import toast from "react-hot-toast";
+import { ParsedUrlQuery } from "querystring";
 
 const log = globalLog.getLogger("TradeForm.tsx");
 
@@ -392,15 +395,28 @@ function ReviewTransactionSection({
     </div>
   );
 }
+function getMaturity(query: ParsedUrlQuery): number | undefined {
+  const parsedMaturity =
+    query.maturity && typeof query.maturity === "string" && Number.parseInt(query.maturity);
+  return parsedMaturity && !Number.isNaN(parsedMaturity) ? parsedMaturity : undefined;
+}
 
 type TradeFormProps = {
   target: string;
-  type: TradeType;
-  maturity?: number;
   sx?: ThemeUIStyleObject;
 };
 
-export default function TradeForm({ target, maturity, type, ...props }: TradeFormProps): JSX.Element {
+export default function TradeForm({ target, ...props }: TradeFormProps): JSX.Element {
+  const router = useRouter();
+  const query = router.query;
+  const [tradeType, setTradeType] = useState<TradeType>(() => {
+    const tradeType =
+      typeof query.action === "string" && isValidTradeType(query.action)
+        ? (query.action as TradeType)
+        : "short";
+    return tradeType;
+  });
+
   const [isPurchasePending, toggleIsPurchasePending] = useReducer((prevPending) => !prevPending, false);
   const [isApprovalPending, toggleIsApprovalPending] = useReducer((prevPending) => !prevPending, false);
   const userAccount = useAccountsStore((state) => state.currentAccount);
@@ -410,7 +426,6 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
   const selectedSeries = series && series[selectedSeriesIndex];
 
-  const [tradeType, setTradeType] = useState<TradeType>(type);
   const { balances, mutate: mutateBalances } = useWalletBalances(
     selectedSeries ? [selectedSeries.targetName, selectedSeries.underlyingName] : [],
     userAccount?.address
@@ -442,12 +457,12 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const { allowance, mutate: mutateAllowance } = useAllowance(selectedToken?.address, userAccount);
 
   useEffect(() => {
+    const maturity = getMaturity(query);
     if (!series || !maturity) return;
     const seriesIndex = series.findIndex((s) => s.maturity.unix() === maturity);
     if (seriesIndex !== -1) setSelectedSeriesIndex(seriesIndex);
-
-    // TODO: show some kind of notification if the selected maturity is invalid
-  }, [series, maturity]);
+    else toast.error(`No series found for maturity ${maturity}`);
+  }, [series, query]);
 
   const [amount, amountStr, onAmountChange, setAmount] = useBigNumberInput(new BigNumber(0));
   const formattedMaturity = selectedSeries && selectedSeries.maturity.format("MMM Do");

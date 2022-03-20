@@ -28,8 +28,7 @@ import ProtocolStatsSection from "@/components/rates/ProtocolStatsSection";
 import TokenIcon from "@/components/TokenIcon";
 import { backendApi } from "@/lib/api";
 import useAccountsStore from "@/stores/accounts";
-import TradeForm, { isValidTradeType, TradeType } from "@/components/rates/TradeForm";
-import { ParsedUrlQuery } from "querystring";
+import TradeForm from "@/components/rates/TradeForm";
 import PositionsSection from "@/components/portfolio/PositionsSection";
 import { addTokenToWallet } from "@/lib/api/wallet";
 import { getRatesDetailPath } from "@/lib/router";
@@ -115,20 +114,9 @@ const useRatesExporter = (ticker: string) =>
     [ticker]
   );
 
-function getMaturity(query: ParsedUrlQuery): number | undefined {
-  const parsedMaturity =
-    query.maturity && typeof query.maturity === "string" && Number.parseInt(query.maturity);
-  return parsedMaturity && !Number.isNaN(parsedMaturity) ? parsedMaturity : undefined;
-}
-
 export default function Asset(): JSX.Element | null {
   const router = useRouter();
   const query = router.query;
-  const maturity = getMaturity(query);
-  const tradeType =
-    typeof query.action === "string" && isValidTradeType(query.action)
-      ? (query.action as TradeType)
-      : "short";
 
   const userAccount = useAccountsStore((state) => state.currentAccount);
   const isWalletConnected = !!userAccount;
@@ -153,7 +141,7 @@ export default function Asset(): JSX.Element | null {
     ) {
       router.replace(`/404`);
     }
-  }, [lastMonthDaily]);
+  }, [lastMonthDaily, router]);
 
   // Share a chart subscription object between this wrapper and the internals.
   // The wrapper will push data from subscriptions while the chart internals subscribe to it.
@@ -170,7 +158,7 @@ export default function Asset(): JSX.Element | null {
     }
   }, [latestRate, chartSubRef]);
 
-  function onIntersect(entries: IntersectionObserverEntry[], observer: IntersectionObserver) {
+  function onIntersect(entries: IntersectionObserverEntry[]) {
     entries.forEach((entry) => {
       setShowScrollIndicator(!entry.isIntersecting && entry.boundingClientRect.bottom > window.scrollY);
     });
@@ -197,7 +185,7 @@ export default function Asset(): JSX.Element | null {
       positionObserver?.disconnect();
       positionObserver = null;
     };
-  }, [positions?.length]);
+  }, [positions]);
 
   const [timeframe, setTimeframe] = useState<typeof timeframes[number]["text"]>("7d");
 
@@ -356,8 +344,6 @@ export default function Asset(): JSX.Element | null {
               {isSupported && (
                 <TradeForm
                   target={target}
-                  type={tradeType}
-                  maturity={maturity}
                   sx={{
                     maxWidth: ["unset", "unset", "unset", "40rem"],
                     ml: [0, 0, 0, "8rem"],
