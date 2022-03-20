@@ -425,7 +425,14 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
             </>
           }
         />
-        <PoolStat title="Issuance Fee" value={`${issuanceFeeRate}%`} />
+        <PoolStat
+          title={
+            <WithTooltip content="The issuance fee is the fee charged when users issue new PTs and YTs for a series, and they are awarded to whomever settles that series. The purpose of the issuance fee is to incentivize proactive series sponsorship.">
+              Issuance Fee
+            </WithTooltip>
+          }
+          value={`${issuanceFeeRate}%`}
+        />
       </Grid>
 
       <Flex sx={{ mt: 7, justifyContent: "flex-end" }}>
