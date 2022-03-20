@@ -45,8 +45,8 @@ const roundedAverage = (timeframe: Timeseries, days: number): number => {
   return round(lastDays.reduce((acc, [, value]) => value + acc, 0) / lastDays.length, 2);
 };
 
-const useTimeframeDiff = (timeframe?: Timeseries | { error: unknown }, daysBack = 1) =>
-  useMemo(() => {
+function useTimeframeDiff(timeframe?: Timeseries | { error: unknown }, daysBack = 1) {
+  return useMemo(() => {
     if (timeframe !== undefined && Array.isArray(timeframe)) {
       const avg = roundedAverage(timeframe, daysBack);
       const dateRange = timeframe.slice(-daysBack * 2, -daysBack);
@@ -57,8 +57,8 @@ const useTimeframeDiff = (timeframe?: Timeseries | { error: unknown }, daysBack 
     } else {
       return new Array(2);
     }
-  }, [timeframe]);
-
+  }, [daysBack, timeframe]);
+}
 type ProtocolStatsSectionProps = {
   rate?: Rate;
 };
