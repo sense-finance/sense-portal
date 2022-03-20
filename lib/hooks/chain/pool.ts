@@ -43,11 +43,39 @@ export function usePTPrice({ series, direction }: SpotPriceParams) {
     },
     { refreshInterval: TEN_SECONDS_MS }
   );
-  const price = response.data;
+
   if (response.error) log.error(response.error);
 
   return {
-    price,
+    price: response.data,
+    ...response,
+  };
+}
+
+export function useTokenPrices(series) {
+  const response = useSWR(
+    series ? `/prices/series/${series.adapter}/${series.maturity.unix()}/` : null,
+    async () => {
+      if (!series) return [new BigNumber(0), new BigNumber(0), new BigNumber(0), new BigNumber(0)];
+      return Promise.all([
+        chainApi.getPTPerTarget(series),
+        chainApi.getTargetPerPT(series),
+        chainApi.getYTPerTarget(series),
+        chainApi.getTargetPerYT(series),
+      ]);
+    },
+    { refreshInterval: TEN_SECONDS_MS }
+  );
+
+  if (response.error) log.error(response.error);
+
+  const [ptPerTarget, targetPerPT, ytPerTarget, targetPerYT] = response?.data ?? [];
+
+  return {
+    ptPerTarget,
+    targetPerPT,
+    ytPerTarget,
+    targetPerYT,
     ...response,
   };
 }
