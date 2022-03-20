@@ -90,7 +90,7 @@ describe("Pool Page", () => {
 
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toBeInTheDocument();
-    expect(screen.getByText(/remove liquidity from the/i)).toBeInTheDocument();
+    expect(screen.getByText(/In a single transaction/)).toBeInTheDocument();
     expect(within(dialog).getAllByText(nameRegExp)).not.toHaveLength(0);
   });
 });
