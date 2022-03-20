@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { Box, Flex, Close, Text } from "theme-ui";
+import { Box, Flex, Text } from "theme-ui";
 import { lighten } from "@theme-ui/color";
 import { useRouter } from "next/router";
 import Link from "next/link";
@@ -8,8 +8,7 @@ import { useBreakpointIndex } from "@theme-ui/match-media";
 import Icon from "../Icon";
 import Header from "../Header";
 import { getNetwork } from "@/lib/network";
-import { SupportedNetworks, DEFAULT_NETWORK, BETA_BANNER_KEY } from "@/lib/constants";
-import useStickyState from "@/lib/hooks/useStickyState";
+import { SupportedNetworks, DEFAULT_NETWORK } from "@/lib/constants";
 
 type Props = {
   home?: boolean;
@@ -56,8 +55,6 @@ function SidebarElement({ page, title, icon }) {
   );
 }
 
-const BANNER_KEY = null;
-
 export default function PrimaryLayout({
   children,
   home = false,
@@ -76,10 +73,6 @@ export default function PrimaryLayout({
   if (isBrowser && router.query.network && !supportedNetworkQuery) {
     router.replace(`/${DEFAULT_NETWORK}`);
   }
-
-  const [showBanner, setShowBanner] = useStickyState(false, BANNER_KEY);
-
-  const { pathname } = router;
 
   return (
     <div sx={{ background: pageBackground, backgroundColor: pageBackground ? undefined : "muted" }}>
@@ -111,49 +104,6 @@ export default function PrimaryLayout({
             }}
           >
             <Header />
-
-            {showBanner && ["/[network]/rates", "/[network]/fixed", "/[network]/pool"].includes(pathname) ? (
-              <div>
-                <Flex sx={{ justifyContent: "center", zIndex: 1, position: "relative" }}>
-                  <Flex
-                    sx={{
-                      backgroundColor: "background",
-                      border: "0.1rem solid",
-                      borderColor: "border",
-                      boxShadow: "lightPrimary",
-                      position: "relative",
-                      borderRadius: "small",
-                      width: "100%",
-                      p: 5,
-                      py: 6,
-                      mx: [2, 5, 5, 9],
-                      mt: 5,
-                    }}
-                  >
-                    <Close
-                      sx={{
-                        position: "absolute",
-                        color: "text",
-                        right: 2,
-                        top: 2,
-                        cursor: "pointer",
-                        "&:hover": { cursor: "pointer", backgroundColor: "muted" },
-                      }}
-                      aria-label="close"
-                      onClick={() => setShowBanner(false)}
-                    />
-                    <Text sx={{ fontSize: 3 }}>
-                      Welcome to the Sense Portal Beta! Please connect your MetaMask up to Görli and head over
-                      to the{" "}
-                      <Link href={`/${getNetwork()}/faucet`}>
-                        <a onClick={() => setShowBanner(false)}>faucet</a>
-                      </Link>{" "}
-                      page to collect testnet tokens.
-                    </Text>
-                  </Flex>
-                </Flex>
-              </div>
-            ) : null}
 
             <Flex
               sx={{
