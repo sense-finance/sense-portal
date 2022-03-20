@@ -10,10 +10,14 @@ const log = globalLog.getLogger("hooks/chain/positions.ts");
 export function usePositions(account?: Account, targetName?: string) {
   const key = account ? `${account.address}/positions/${targetName}` : null;
 
-  const response = useSWR<Position[]>(key, async () => {
-    if (!account) return [];
-    return chainApi.getAllPositions(account, targetName);
-  });
+  const response = useSWR<Position[]>(
+    key,
+    async () => {
+      if (!account) return [];
+      return chainApi.getAllPositions(account, targetName);
+    },
+    { revalidateOnFocus: false }
+  );
 
   if (response.error) log.error(response.error);
 

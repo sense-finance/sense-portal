@@ -19,7 +19,9 @@ export function useFixedRates() {
           chainApi.getTargetPerPT(series),
           chainApi.getScale(series),
         ]);
+
         if (!targetPerPT) return undefined;
+
         return {
           series,
           impliedRate: chainApi.getImpreciseImpliedRate(
