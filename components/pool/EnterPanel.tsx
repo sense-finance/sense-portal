@@ -127,7 +127,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
   } = useBalance(pool.address, userAccount);
   const { scale } = useScale(series);
   const { totalSupply: lpShareTotalSupply } = useTotalSupply(pool.address);
-  const { targetInSwapFee, zeroInSwapFee } = useSwapFee(pool);
+  const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
 
   const {
     targetAmount,
@@ -466,7 +466,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
               </Tooltip>{" "}
               /{" "}
               <Tooltip content="Fee levied on yield when Principal Tokens are sold">
-                {zeroInSwapFee?.times(100).toFormat(2)}%
+                {ptInSwapFee?.times(100).toFormat(2)}%
               </Tooltip>
             </>
           }
