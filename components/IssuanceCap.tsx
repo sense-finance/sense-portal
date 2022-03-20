@@ -5,7 +5,6 @@ import BigNumber from "bignumber.js";
 import Tooltip from "@/components/Tooltip";
 import Icon from "@/components/Icon";
 import { SeriesInitialized } from "@/types/models";
-import { useBalance } from "@/lib/hooks";
 import { bigNumberKFormat } from "@/lib/utils";
 
 // Right now, the issuance cap is an arbitrarily large number, so we don't need
@@ -23,7 +22,7 @@ function IssuanceCapLayout({ children, ...props }): JSX.Element {
 
         <Tooltip
           side="top"
-          content="The Sense Protocol is currently under a guarded launch. The amount of Principal & Yield Tokens that can be issued is limited. Users will not be able to swap for claims or add liquidity after a series cap has been reached. However, Principal Tokens can still be swapped after hitting the cap."
+          content="The Sense Protocol is currently under a guarded launch. The amount of Principal & Yield Tokens that can be issued is limited. Users will not be able to swap for YTs or add liquidity after a series cap has been reached. However, Principal Tokens can still be swapped after hitting the cap."
         >
           <Icon name="info" sx={{ fill: "currentColor", display: "inline-flex", verticalAlign: "sub" }} />
         </Tooltip>
