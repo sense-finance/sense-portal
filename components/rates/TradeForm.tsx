@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useEffect, useReducer, useState, ReactElement, useMemo, PropsWithChildren } from "react";
-import useSWR, { useSWRConfig } from "swr";
+import { useSWRConfig } from "swr";
 import { Box, Flex, Spinner, ThemeUIStyleObject, Text, Link } from "theme-ui";
 import * as RadioGroup from "@radix-ui/react-radio-group";
 import Skeleton from "react-loading-skeleton";
@@ -14,7 +14,7 @@ import Button, { ButtonProps } from "@/components/Button";
 import Input from "@/components/Input";
 import TabHeader from "@/components/TabHeader";
 import useAccountsStore from "@/stores/accounts";
-import { getImpreciseImpliedRate, getYTsIssuedPerTarget, calculateYieldUntilMaturity } from "@/lib/api/chain";
+import { getImpreciseImpliedRate, calculateYieldUntilMaturity } from "@/lib/api/chain";
 import {
   useAllowance,
   useActiveSeries,
@@ -24,6 +24,7 @@ import {
   usePositions,
   useBalance,
   usePoolLiquidity,
+  useYTsIssuedPerTarget,
   useTokenPrices,
 } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
@@ -455,17 +456,9 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
 
   const { targetBalance: poolTargetBalance, ptBalance: poolPTBalance } = usePoolLiquidity(selectedSeries);
 
-  const { data: ytsIssuedPerTarget } = useSWR<BigNumber>(
-    selectedSeries
-      ? `/series/${selectedSeries?.adapter}/${selectedSeries?.maturity}/ytsIssuedPerTarget`
-      : null,
-    () => {
-      if (!selectedSeries) return new BigNumber(0);
-      return getYTsIssuedPerTarget(selectedSeries);
-    }
-  );
-
   const { scale } = useScale(selectedSeries);
+  const { ytsIssuedPerTarget } = useYTsIssuedPerTarget(selectedSeries);
+
   const wantsYTs = tradeType === "long";
   const tPerTarget = wantsYTs ? ytPerTarget : ptPerTarget;
   const tPerTargetOrUnderlying = isSwappingTarget ? tPerTarget : scale && tPerTarget?.div(scale);

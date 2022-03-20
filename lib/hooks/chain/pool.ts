@@ -22,6 +22,34 @@ export function usePools() {
   };
 }
 
+export function useTokenPrices(series) {
+  const response = useSWR(
+    series ? `/prices/series/${series.adapter}/${series.maturity.unix()}/` : null,
+    async () => {
+      if (!series) return [new BigNumber(0), new BigNumber(0), new BigNumber(0), new BigNumber(0)];
+      return Promise.all([
+        chainApi.getPTPerTarget(series),
+        chainApi.getTargetPerPT(series),
+        chainApi.getYTPerTarget(series),
+        chainApi.getTargetPerYT(series),
+      ]);
+    },
+    { refreshInterval: TEN_SECONDS_MS }
+  );
+
+  if (response.error) log.error(response.error);
+
+  const [ptPerTarget, targetPerPT, ytPerTarget, targetPerYT] = response?.data ?? [];
+
+  return {
+    ptPerTarget,
+    targetPerPT,
+    ytPerTarget,
+    targetPerYT,
+    ...response,
+  };
+}
+
 export enum SwapDirection {
   FromTarget,
   ToTarget,
@@ -52,34 +80,6 @@ export function usePTPrice({ series, direction }: SpotPriceParams) {
   };
 }
 
-export function useTokenPrices(series) {
-  const response = useSWR(
-    series ? `/prices/series/${series.adapter}/${series.maturity.unix()}/` : null,
-    async () => {
-      if (!series) return [new BigNumber(0), new BigNumber(0), new BigNumber(0), new BigNumber(0)];
-      return Promise.all([
-        chainApi.getPTPerTarget(series),
-        chainApi.getTargetPerPT(series),
-        chainApi.getYTPerTarget(series),
-        chainApi.getTargetPerYT(series),
-      ]);
-    },
-    { refreshInterval: TEN_SECONDS_MS }
-  );
-
-  if (response.error) log.error(response.error);
-
-  const [ptPerTarget, targetPerPT, ytPerTarget, targetPerYT] = response?.data ?? [];
-
-  return {
-    ptPerTarget,
-    targetPerPT,
-    ytPerTarget,
-    targetPerYT,
-    ...response,
-  };
-}
-
 export function useYTPrice({ series, direction }: SpotPriceParams) {
   const response = useSWR<BigNumber | null>(
     series ? `/price/yt/series/${series.adapter}/${series.maturity.unix()}/${direction}` : null,
@@ -95,6 +95,22 @@ export function useYTPrice({ series, direction }: SpotPriceParams) {
 
   return {
     price: response.data,
+    ...response,
+  };
+}
+
+export function useYTsIssuedPerTarget(series?: SeriesWithPool) {
+  const response = useSWR<BigNumber>(
+    series ? `/series/${series?.adapter}/${series?.maturity}/ytsIssuedPerTarget` : null,
+    () => {
+      if (!series) return new BigNumber(0);
+      return chainApi.getYTsIssuedPerTarget(series);
+    }
+  );
+  if (response.error) log.error(response.error);
+
+  return {
+    ytsIssuedPerTarget: response.data,
     ...response,
   };
 }
