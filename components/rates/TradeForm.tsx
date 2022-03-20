@@ -210,11 +210,13 @@ function DateButton({
 function ReviewTransactionSection({
   series,
   wantsYTs,
-  yieldTokenAmount,
+  gainedAmount,
   amount,
   selectedToken,
+  hidePreview,
+  setHidePreview,
 }): JSX.Element {
-  const { targetPerYT } = useTokenPrices(series);
+  const { targetPerPT, targetPerYT } = useTokenPrices(series);
   const userAccount = useAccountsStore((state) => state.currentAccount);
 
   const { balance: ptBalance, isValidating: ptBalanceIsValidating } = useBalance(series?.pt, userAccount);
@@ -224,61 +226,61 @@ function ReviewTransactionSection({
 
   const { scale } = useScale(series);
 
+  useEffect(() => {
+    if (!positionsIsValidating && !ptBalanceIsValidating && !ytBalanceIsValidating) setHidePreview(false);
+  }, [positionsIsValidating, ptBalanceIsValidating, setHidePreview, ytBalanceIsValidating]);
+
+  const isSwappingTarget = !series || selectedToken.name === series.targetName;
   const previews = useMemo(() => {
     if (!series) return [];
 
     const relevantPosition = positions?.find(
       (p) => p.kind === (wantsYTs ? "yt" : "pt") && p.series.maturity.isSame(series?.maturity)
     );
-    const costBasis = !positionsIsValidating ? relevantPosition?.costBasis ?? new BigNumber(0) : undefined;
-
-    const yieldTokenBalance =
-      series && !ptBalanceIsValidating && !ytBalanceIsValidating
-        ? wantsYTs
-          ? ytBalance
-          : ptBalance
-        : undefined;
-    const _ytBalance = !positionsIsValidating ? yieldTokenBalance : undefined;
-    const targetApy = relevantPosition?.apy ?? 0;
-
-    const newYtBalance = yieldTokenAmount && _ytBalance?.plus(yieldTokenAmount);
-    const spentAmount =
-      scale && (selectedToken.name === series.underlyingName ? amount : amount.times(scale));
-    const newCostBasis = costBasis?.plus(spentAmount ?? new BigNumber(0));
+    const tokenBalance = series ? (wantsYTs ? ytBalance : ptBalance) : undefined;
+    const _tBalance = !hidePreview ? tokenBalance : undefined;
+    const costBasis = !hidePreview ? relevantPosition?.costBasis ?? new BigNumber(0) : undefined;
+    const newTBalance = gainedAmount && _tBalance?.plus(gainedAmount);
+    const underlyingAmount = isSwappingTarget ? scale && amount.times(scale) : amount;
+    const targetRefunded = wantsYTs ? gainedAmount && targetPerPT?.times(gainedAmount) : new BigNumber(0);
+    const underlyingRefunded = scale && targetRefunded?.times(scale);
+    const underlyingSpent = underlyingRefunded && underlyingAmount?.minus(underlyingRefunded);
+    const newCostBasis = (underlyingSpent && costBasis?.plus(underlyingSpent)) ?? new BigNumber(0);
 
     const shared = [
       {
         title: `${wantsYTs ? "Yield Token" : "Principal Token"} Balance`,
         unit: `${wantsYTs ? "sY" : "sP"}-${series.targetName}`,
-        oldValue: ytBalance,
-        newValue: newYtBalance,
+        oldValue: _tBalance,
+        newValue: newTBalance,
       },
     ];
+
+    const targetApy = relevantPosition?.apy ?? 0;
     let ptRows: Preview[] = [];
     let ytRows: Preview[] = [];
     if (wantsYTs) {
       const yieldUntilMaturity = calculateYieldUntilMaturity(targetApy, series.maturity);
-      const oldUnderlying =
+      const oldFuturePosition =
         targetPerYT && scale && ytBalance
           ? ytBalance.times(targetPerYT).times(scale).times(yieldUntilMaturity)
           : undefined;
-      const newUnderlying =
-        targetPerYT && newYtBalance && scale
-          ? newYtBalance.times(targetPerYT).times(scale).times(yieldUntilMaturity)
+      const newFuturePosition =
+        targetPerYT && newTBalance && scale
+          ? newTBalance.times(targetPerYT).times(scale).times(yieldUntilMaturity)
           : undefined;
 
+      const oldYield = costBasis && oldFuturePosition?.minus(costBasis);
+      const newYield = newCostBasis && newFuturePosition?.minus(newCostBasis);
+
       const oldProfit =
-        oldUnderlying && costBasis
-          ? costBasis.isZero()
-            ? new BigNumber(0)
-            : oldUnderlying.div(costBasis).minus(1).times(100)
-          : undefined;
+        oldYield &&
+        costBasis &&
+        (costBasis.isZero() ? new BigNumber(0) : oldYield?.div(costBasis).times(100));
       const newProfit =
-        newUnderlying && newCostBasis
-          ? newCostBasis.isZero()
-            ? new BigNumber(0)
-            : newUnderlying.div(newCostBasis).minus(1).times(100)
-          : undefined;
+        newYield &&
+        newCostBasis &&
+        (newCostBasis.isZero() ? new BigNumber(0) : newYield?.div(newCostBasis).times(100));
 
       ytRows = [
         {
@@ -295,21 +297,21 @@ function ReviewTransactionSection({
         },
       ];
     } else {
+      const oldYield = costBasis ? ptBalance?.minus(costBasis) : undefined;
+      const newYield = newCostBasis ? newTBalance?.minus(newCostBasis) : undefined;
+
       const oldProfit =
-        ytBalance && costBasis
+        ptBalance && costBasis
           ? costBasis.isZero()
             ? new BigNumber(0)
-            : ytBalance.div(costBasis).minus(1).times(100)
+            : oldYield?.div(costBasis).times(100)
           : undefined;
       const newProfit =
-        newYtBalance && newCostBasis
+        newTBalance && newCostBasis
           ? newCostBasis.isZero()
             ? new BigNumber(0)
-            : newYtBalance.div(newCostBasis).minus(1).times(100)
+            : newYield?.div(newCostBasis).times(100)
           : undefined;
-
-      const oldYield = costBasis ? ytBalance?.minus(costBasis) : undefined;
-      const newYield = newCostBasis ? newYtBalance?.minus(newCostBasis) : undefined;
 
       ptRows = [
         {
@@ -349,8 +351,8 @@ function ReviewTransactionSection({
             </WithTooltip>
           ),
           unit: series?.underlyingName,
-          oldValue: ytBalance,
-          newValue: newYtBalance,
+          oldValue: _tBalance,
+          newValue: newTBalance,
         },
       ];
     }
@@ -359,16 +361,15 @@ function ReviewTransactionSection({
   }, [
     series,
     positions,
-    positionsIsValidating,
-    ptBalanceIsValidating,
-    ytBalanceIsValidating,
     wantsYTs,
     ytBalance,
     ptBalance,
-    yieldTokenAmount,
+    hidePreview,
+    gainedAmount,
+    isSwappingTarget,
     scale,
-    selectedToken.name,
     amount,
+    targetPerPT,
     targetPerYT,
   ]);
 
@@ -414,25 +415,6 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     userAccount?.address
   );
 
-  const { balance: ptBalance, isValidating: ptBalanceIsValidating } = useBalance(
-    selectedSeries?.pt,
-    userAccount
-  );
-
-  const { balance: ytBalance, isValidating: ytBalanceIsValidating } = useBalance(
-    selectedSeries?.yt,
-    userAccount
-  );
-
-  const { positions, isValidating: positionsIsValidating } = usePositions(
-    userAccount,
-    selectedSeries?.targetName
-  );
-
-  useEffect(() => {
-    if (!positionsIsValidating && !ptBalanceIsValidating && !ytBalanceIsValidating) setHidePreview(false);
-  }, [positionsIsValidating, ptBalanceIsValidating, ytBalanceIsValidating]);
-
   const tokens = selectedSeries
     ? [
         {
@@ -469,7 +451,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const [amount, amountStr, onAmountChange, setAmount] = useBigNumberInput(new BigNumber(0));
   const formattedMaturity = selectedSeries && selectedSeries.maturity.format("MMM Do");
 
-  const { ptPerTarget, targetPerPT, ytPerTarget, targetPerYT } = useTokenPrices(selectedSeries);
+  const { ptPerTarget, targetPerPT, ytPerTarget } = useTokenPrices(selectedSeries);
 
   const { targetBalance: poolTargetBalance, ptBalance: poolPTBalance } = usePoolLiquidity(selectedSeries);
 
@@ -487,7 +469,6 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
   const wantsYTs = tradeType === "long";
   const tPerTarget = wantsYTs ? ytPerTarget : ptPerTarget;
   const tPerTargetOrUnderlying = isSwappingTarget ? tPerTarget : scale && tPerTarget?.div(scale);
-  const tokenBalance = selectedSeries ? (wantsYTs ? ytBalance : ptBalance) : undefined;
   const targetAmount = isSwappingTarget ? amount : scale && amount.div(scale);
   const gainedAmount =
     targetAmount && (wantsYTs ? ytsIssuedPerTarget?.times(targetAmount) : tPerTarget?.times(targetAmount));
@@ -646,148 +627,6 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     ? `Connect your wallet to buy ${wantsYTs ? "Yield Tokens" : "Principal Tokens"}`
     : enoughLiquidityButtonText;
 
-  const relevantPosition = positions?.find(
-    (p) => p.kind === (wantsYTs ? "yt" : "pt") && p.series.maturity.isSame(selectedSeries?.maturity)
-  );
-  const costBasis = !hidePreview ? relevantPosition?.costBasis ?? new BigNumber(0) : undefined;
-  const _tBalance = !hidePreview ? tokenBalance : undefined;
-  const targetApy = relevantPosition?.apy ?? 0;
-  const previews = useMemo(() => {
-    if (!selectedSeries) return [];
-    if (!userAccount) return [];
-    const newTBalance = gainedAmount && _tBalance?.plus(gainedAmount);
-    const underlyingAmount = isSwappingTarget ? scale && amount.times(scale) : amount;
-    const underlyingRefunded = scale && targetRefunded?.times(scale);
-    const underlyingSpent = underlyingRefunded && underlyingAmount?.minus(underlyingRefunded);
-    const newCostBasis = (underlyingSpent && costBasis?.plus(underlyingSpent)) ?? new BigNumber(0);
-
-    const shared = [
-      {
-        title: `${wantsYTs ? "Yield Token" : "Principal Token"} Balance`,
-        unit: `${wantsYTs ? "sY" : "sP"}-${selectedSeries.targetName}`,
-        oldValue: _tBalance,
-        newValue: newTBalance,
-      },
-    ];
-    let ptRows: Preview[] = [];
-    let ytRows: Preview[] = [];
-    if (wantsYTs) {
-      const yieldUntilMaturity = calculateYieldUntilMaturity(targetApy, selectedSeries.maturity);
-      const oldFuturePosition =
-        targetPerYT && scale && ytBalance
-          ? ytBalance.times(targetPerYT).times(scale).times(yieldUntilMaturity)
-          : undefined;
-      const newFuturePosition =
-        targetPerYT && newTBalance && scale
-          ? newTBalance.times(targetPerYT).times(scale).times(yieldUntilMaturity)
-          : undefined;
-
-      const oldYield = costBasis && oldFuturePosition?.minus(costBasis);
-      const newYield = newCostBasis && newFuturePosition?.minus(newCostBasis);
-
-      const oldProfit =
-        oldYield &&
-        costBasis &&
-        (costBasis.isZero() ? new BigNumber(0) : oldYield?.div(costBasis).times(100));
-      const newProfit =
-        newYield &&
-        newCostBasis &&
-        (newCostBasis.isZero() ? new BigNumber(0) : newYield?.div(newCostBasis).times(100));
-
-      ytRows = [
-        {
-          title: (
-            <WithTooltip
-              content={`The estimated profit from holding all your Yield Tokens until maturity, assuming the Yield Token's target APY stays the same. The profit is denominated in % and is in terms of the Yield Tokens's underyling. E.g. for cDAI YTs, the underlying is DAI.`}
-            >
-              Estimated Profit
-            </WithTooltip>
-          ),
-          unit: "%",
-          oldValue: oldProfit,
-          newValue: newProfit,
-        },
-      ];
-    } else {
-      const oldYield = costBasis ? ptBalance?.minus(costBasis) : undefined;
-      const newYield = newCostBasis ? newTBalance?.minus(newCostBasis) : undefined;
-
-      const oldProfit =
-        ptBalance && costBasis
-          ? costBasis.isZero()
-            ? new BigNumber(0)
-            : oldYield?.div(costBasis).times(100)
-          : undefined;
-      const newProfit =
-        newTBalance && newCostBasis
-          ? newCostBasis.isZero()
-            ? new BigNumber(0)
-            : newYield?.div(newCostBasis).times(100)
-          : undefined;
-
-      ptRows = [
-        {
-          title: (
-            <WithTooltip
-              content={`The average profit from holding all your Principal Tokens until maturity. The profit is denominated in % and is in terms of the Principal Token's underyling. E.g. for cDAI PTs, the underlying is DAI.`}
-            >
-              Avg Profit
-            </WithTooltip>
-          ),
-          unit: "%",
-          oldValue: oldProfit,
-          newValue: newProfit,
-        },
-        {
-          title: (
-            <WithTooltip
-              content={`The amount of yield to earn if your Principal Tokens are held until maturity. (${selectedSeries?.maturity.format(
-                "MMM Do, YYYY"
-              )})`}
-            >
-              Yield
-            </WithTooltip>
-          ),
-          unit: selectedSeries?.underlyingName,
-          oldValue: oldYield,
-          newValue: newYield,
-        },
-        {
-          title: (
-            <WithTooltip
-              content={`The amount of value returned from redeeming ${
-                selectedSeries?.targetName
-              } Principal Tokens on or after its maturity. (${selectedSeries?.maturity.format(
-                "MMM Do, YYYY"
-              )})`}
-            >
-              Position At Maturity
-            </WithTooltip>
-          ),
-          unit: selectedSeries?.underlyingName,
-          oldValue: _tBalance,
-          newValue: newTBalance,
-        },
-      ];
-    }
-
-    return [...shared, ...ptRows, ...ytRows];
-  }, [
-    wantsYTs,
-    targetPerYT,
-    targetApy,
-    ytBalance,
-    amount,
-    costBasis,
-    gainedAmount,
-    scale,
-    selectedToken.name,
-    amount,
-    wantsYTs,
-    ytBalance,
-    targetPerYT,
-  ]);
-
   return (
     <Box sx={{ width: "100%" }} {...props}>
       <RadioGroup.Root
@@ -926,9 +765,11 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
           <ReviewTransactionSection
             series={selectedSeries}
             wantsYTs={wantsYTs}
-            yieldTokenAmount={gainedAmount}
+            gainedAmount={gainedAmount}
             amount={amount}
             selectedToken={selectedToken}
+            hidePreview={hidePreview}
+            setHidePreview={setHidePreview}
           />
           <TxSettings slippage={slippage} onSlippageChange={setSlippage} sx={{ mt: 4 }} />
         </div>
