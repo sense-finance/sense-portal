@@ -125,11 +125,17 @@ export default function Home(): JSX.Element {
 
   useEffect(() => {
     if (positions) {
-      getPortfolioSummary(positions).then((summary) => {
-        setSummary(summary);
+      getPortfolioSummary(positions).then((newSummary) => {
+        if (
+          summary &&
+          (!newSummary.pt.isEqualTo(summary.pt) ||
+            !newSummary.yt.isEqualTo(summary.yt) ||
+            !newSummary.lpshare.isEqualTo(summary.lpshare))
+        )
+          setSummary(newSummary);
       });
     }
-  }, [positions]);
+  }, [positions, summary]);
 
   return (
     <PrimaryLayout>
