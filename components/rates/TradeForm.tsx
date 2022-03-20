@@ -63,7 +63,8 @@ function formatImpreciseNumber(value: BigNumber): string {
 
 const getFormCopy = (
   type: TradeType,
-  target: string,
+  target: string | undefined,
+  underlying: string | undefined,
   impliedRate: ReactElement,
   date: ReactElement
 ): ReactElement => {
@@ -98,7 +99,8 @@ const getFormCopy = (
           <InfoBox sx={{ mt: 3 }}>
             <Text sx={{ fontWeight: "bold" }}>Buy {target} Principal Tokens to earn a fixed rate.</Text>
             <br />
-            Hold Principal Tokens until {date} to earn a fixed rate of {impliedRate} in DAI.
+            Hold Principal Tokens until {date} to earn a fixed rate of {impliedRate} in{" "}
+            {underlying ? underlying : <Skeleton width={30} />}.
           </InfoBox>
           <InfoBox sx={{ mt: 3 }}>
             <Text sx={{ fontWeight: "bold" }}>
@@ -397,7 +399,13 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     </span>
   );
 
-  const formCopy = getFormCopy(tradeType, target, impliedRateElement, date);
+  const formCopy = getFormCopy(
+    tradeType,
+    selectedSeries?.targetName,
+    selectedSeries?.underlyingName,
+    impliedRateElement,
+    date
+  );
   const isWalletConnected = !!userAccount;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
   const enoughBalance =
