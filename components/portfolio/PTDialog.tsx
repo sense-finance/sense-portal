@@ -153,13 +153,14 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
       ? `Sell ${target} Principal Tokens`
       : `Redeem ${target} PTs 1-for-1 with ${underlying} worth of ${target}`;
   const description =
-    action === "sell"
-      ? `Sell your ${target} Principal Tokens at a rate of ~${
-          price ? price.toFixed(3) : <Skeleton />
-        } per ${assetName}. If you choose not to sell ${target} Principal Tokens and hold until ${maturity.format(
-          "MMM Do"
-        )}, you'll earn a fixed rate of ${impliedRate?.toFormat(6) ?? <Skeleton width={30} />}%.`
-      : undefined;
+    action === "sell" ? (
+      <>
+        Sell your {target} PTs at a rate of ~{price?.toFixed(3) ?? <Skeleton width={30} />}{" "}
+        {series.underlyingName} per {assetName}. If you choose not to sell {target} Principal Tokens and hold
+        until {maturity.format("MMM Do")}, you&apos;ll earn a fixed rate of{" "}
+        {impliedRate?.toFormat(6) ?? <Skeleton width={30} />}% in {series.underlyingName}.
+      </>
+    ) : undefined;
 
   return (
     <PositionDialog {...props} position={pt} title={title} description={description}>
