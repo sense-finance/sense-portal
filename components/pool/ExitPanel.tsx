@@ -1,7 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useState, useReducer } from "react";
 import { Link, Flex, Heading, Text, Grid, Label, Switch } from "theme-ui";
-import NextLink from "next/link";
 import { TabPanel } from "@reach/tabs";
 import { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
@@ -34,7 +33,6 @@ import { ethersToBn, bnToEthers } from "@/lib/bignumber";
 import { bigNumberKFormat } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE } from "@/lib/constants";
-import { getRatesDetailPath } from "@/lib/router";
 
 const log = globalLog.getLogger("ExitPanel.tsx");
 

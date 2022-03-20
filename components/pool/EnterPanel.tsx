@@ -1,7 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useState, useReducer } from "react";
 import { Link, Flex, Heading, Grid, Label, Switch, Text } from "theme-ui";
-import NextLink from "next/link";
 import { TabPanel } from "@reach/tabs";
 import { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
@@ -36,7 +35,6 @@ import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers } from "@/lib/bignumber";
 import { bigNumberKFormat } from "@/lib/utils";
 import globalLog from "@/lib/logger";
-import { getRatesDetailPath } from "@/lib/router";
 import { DEFAULT_SLIPPAGE } from "@/lib/constants";
 
 const log = globalLog.getLogger("EnterPanel.tsx");
@@ -71,7 +69,7 @@ interface PanelProps {
 }
 
 export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX.Element {
-  const [sellYTs, setSellYTs] = useState(false);
+  const [sellYTs, setSellYTs] = useState(true);
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
@@ -277,7 +275,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
 
           <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
             <div>
-              <Switch id="sell-yts" onChange={handleCheckboxChange} />
+              <Switch id="sell-yts" onChange={handleCheckboxChange} defaultChecked={sellYTs} />
             </div>
             <Label htmlFor="sell-yts" sx={{ fontSize: 1 }}>
               <WithTooltip
