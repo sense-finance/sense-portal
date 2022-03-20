@@ -11,6 +11,7 @@ import {
   DividerProps,
   Switch,
   Label,
+  Link as ThemeUILink,
 } from "theme-ui";
 import Head from "next/head";
 import { useTable, useSortBy, usePagination } from "react-table";
@@ -233,8 +234,24 @@ export default function Pool(): JSX.Element {
                   fontWeight: "body",
                 }}
               >
-                Earn a competitive variable yield by adding liquidity to Sense Space AMM pools.
+                Hold your LP position until series maturity to be principally protected in underlying terms.
               </Text>
+              <ThemeUILink
+                href="https://docs.sense.finance/docs/use-cases/#providing-liquidity"
+                target="_blank"
+                rel="noreferrer"
+                sx={{
+                  variant: "links.nostyle",
+                  color: "primary",
+                  display: "inline-block",
+                  fontSize: 1,
+                  "&:hover": {
+                    color: "mutedPrimary",
+                  },
+                }}
+              >
+                Learn More.
+              </ThemeUILink>
             </Box>
             <Flex sx={{ alignItems: "center" }}>
               <div>

@@ -227,49 +227,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
 
   return (
     <TabPanel sx={{ pt: 5 }}>
-      <Heading
-        as="h4"
-        variant="microHeading"
-        sx={{
-          color: "text",
-          fontSize: 2,
-          fontWeight: "body",
-        }}
-      >
-        Remove liquidity from the sP-{series.targetName} -{" "}
-        <NextLink href={getRatesDetailPath(series.targetName)} passHref>
-          <Link
-            sx={{ variant: "links.nostyle", color: "primary", display: "inline-block", cursor: "pointer" }}
-          >
-            {series.targetName}
-          </Link>
-        </NextLink>{" "}
-        Space AMM Pool.
-      </Heading>
-      <Heading
-        as="h5"
-        variant="microHeading"
-        sx={{
-          py: 2,
-          color: "mutedNeutral",
-          fontSize: 1,
-          fontWeight: "body",
-          display: "inline-block",
-        }}
-      >
-        If you hold your LP position until series maturity you will be principally protected in{" "}
-        {series.underlyingName} terms.
-      </Heading>
-      <Link
-        href="https://medium.com/sensefinance/introducing-sense-space-85a949087209"
-        target="_blank"
-        rel="noreferrer"
-        sx={{ fontSize: 1, pl: 1, variant: "links.nostyle", color: "primary", display: "inline-block" }}
-      >
-        Learn More.
-      </Link>
-
-      <Grid columns={2} gap={7} sx={{ py: 4, borderBottom: "0.1rem solid", borderBottomColor: "border" }}>
+      <Grid columns={2} gap={7} sx={{ pb: 4, borderBottom: "0.1rem solid", borderBottomColor: "border" }}>
         <Flex sx={{ flexDirection: "column" }}>
           <InfoBox sx={{ fontSize: "1.2rem" }}>
             In a single transaction, your Space LP shares will be converted into {series.underlyingName} or{" "}
