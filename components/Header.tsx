@@ -320,9 +320,19 @@ const MobileMenu = ({ hide, router }) => {
           ) : null
         )}
         <Divider sx={{ width: "100%" }} />
-        <Link href={{ pathname: "/faq" }}>
-          <NavLink>FAQ</NavLink>
-        </Link>
+        <NavLink
+          href="https://docs.sense.finance/docs/faq/"
+          target="_blank"
+          rel="noreferrer"
+          sx={{
+            variant: "links.nostyle",
+            display: "flex",
+            alignItems: "center",
+          }}
+        >
+          FAQ
+          <Icon name="arrowTopRight" size={3} sx={{ mb: 2, mx: 2 }} />
+        </NavLink>
         <NavLink
           href="https://sensefinance.notion.site/Sense-is-Hiring-46803aea92234788b8a4621fa3b46ac2"
           target="_blank"
@@ -337,7 +347,7 @@ const MobileMenu = ({ hide, router }) => {
           <Icon name="arrowTopRight" size={3} sx={{ mb: 2, mx: 2 }} />
         </NavLink>
         <NavLink
-          href="https://docs.sense.finance/rates-api/"
+          href="https://docs.sense.finance/developers/rates-api/"
           target="_blank"
           rel="noreferrer"
           sx={{
