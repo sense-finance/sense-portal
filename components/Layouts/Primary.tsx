@@ -7,7 +7,7 @@ import { useBreakpointIndex } from "@theme-ui/match-media";
 
 import Icon from "../Icon";
 import Header from "../Header";
-import { getNetwork } from "@/lib/network";
+import { getNetwork, isNetworkSupported } from "@/lib/network";
 import { SupportedNetworks, DEFAULT_NETWORK } from "@/lib/constants";
 
 type Props = {
@@ -67,8 +67,7 @@ export default function PrimaryLayout({
   const bpi = useBreakpointIndex();
 
   const isBrowser = typeof window !== "undefined";
-  // @ts-ignore
-  const supportedNetworkQuery = Object.values(SupportedNetworks).includes(router.query.network);
+  const supportedNetworkQuery = isNetworkSupported(router.query.network as SupportedNetworks);
   // if there's a network in the url but it's not known or supported, switch to the default
   if (isBrowser && router.query.network && !supportedNetworkQuery) {
     router.replace(`/${DEFAULT_NETWORK}`);

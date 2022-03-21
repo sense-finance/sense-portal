@@ -135,7 +135,8 @@ export async function getPTPrice(
 ): Promise<BigNumber | null> {
   try {
     if (poolInBalance.eq(0) || poolOutBalance.eq(0)) return null;
-    const amountIn = ethers.BigNumber.from("1").mul(ethers.BigNumber.from("10").pow(decimals - 2));
+    let amountIn = ethers.BigNumber.from("1").mul(ethers.BigNumber.from("10").pow(decimals - 2));
+    if (poolInBalance.lt(amountIn)) amountIn = poolInBalance;
 
     const request = {
       kind: 0, // 0 corresponds to the `GIVEN_IN` swap type
@@ -298,7 +299,7 @@ export async function getPTCostBasis(
     getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
   ]);
   const [_redeemEvents] = await Promise.all([
-    divider.queryFilter(divider.filters.PrincipalRedeemed(series.adapter, series.maturity.unix(), null)),
+    divider.queryFilter(divider.filters.PTRedeemed(series.adapter, series.maturity.unix(), null)),
   ]);
   const [totalPricePurchasedInUnderlying, _amountRedeemedUnderlying] = await Promise.all([
     calculatePurchasePricePTs(series, account, decimals.toNumber()),

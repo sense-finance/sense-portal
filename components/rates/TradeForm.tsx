@@ -40,6 +40,7 @@ import { TxSettings } from "@/components/TxSettings";
 import { DEFAULT_SLIPPAGE } from "@/lib/constants";
 import toast from "react-hot-toast";
 import { ParsedUrlQuery } from "querystring";
+import { SeriesWithPool } from "@/types/models";
 
 const log = globalLog.getLogger("TradeForm.tsx");
 
@@ -65,21 +66,25 @@ function formatImpreciseNumber(value: BigNumber): string {
 
 const getFormCopy = (
   type: TradeType,
-  target: string,
   impliedRate?: BigNumber | null,
-  maturity?: string
+  series?: SeriesWithPool
 ): ReactElement => {
+  const maturity = series?.maturity ? series.maturity : <Skeleton width={30} />;
+  const target = series?.targetName ? series.targetName : <Skeleton width={30} />;
+  const underlying = series?.underlyingName ? series.underlyingName : <Skeleton width={30} />;
+
+  const formattedImpliedRate = formatImpreciseNumber(impliedRate ?? new BigNumber(0));
+
   const date = (
     <span
       sx={{
         color: "primary",
       }}
     >
-      {maturity ? maturity : <Skeleton width={30} />}
+      {maturity}
     </span>
   );
 
-  const formattedImpliedRate = formatImpreciseNumber(impliedRate ?? new BigNumber(0));
   const impliedRateElement = (
     <span
       sx={{
@@ -121,7 +126,8 @@ const getFormCopy = (
           <InfoBox sx={{ mt: 3 }}>
             <Text sx={{ fontWeight: "bold" }}>Buy {target} Principal Tokens to earn a fixed rate.</Text>
             <br />
-            Hold Principal Tokens until {date} to earn a fixed rate of {impliedRateElement} in DAI.
+            Hold Principal Tokens until {date} to earn a fixed rate of {impliedRate} in{" "}
+            {underlying ? underlying : <Skeleton width={30} />}.
           </InfoBox>
           <InfoBox sx={{ mt: 3 }}>
             <Text sx={{ fontWeight: "bold" }}>
@@ -604,7 +610,8 @@ export default function TradeForm({ target, ...props }: TradeFormProps): JSX.Ele
     selectedSeries.maturity &&
     getImpreciseImpliedRate(targetPerPT.times(scale), new BigNumber(1), selectedSeries.maturity);
 
-  const formCopy = getFormCopy(tradeType, target, impliedRate, formattedMaturity);
+  const formCopy = getFormCopy(tradeType, impliedRate, selectedSeries);
+
   const isWalletConnected = !!userAccount;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
   const enoughBalance =

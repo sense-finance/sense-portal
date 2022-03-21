@@ -9,8 +9,8 @@ jest.mock("next/router", () => ({
   useRouter() {
     return {
       route: "/[network]/pool",
-      pathname: "/eth-mainnet/pool",
-      query: { network: "eth-mainnet" },
+      pathname: "/eth-goerli/pool",
+      query: { network: "eth-goerli" },
       asPath: "",
     };
   },
@@ -90,7 +90,7 @@ describe("Pool Page", () => {
 
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toBeInTheDocument();
-    expect(screen.getByText(/remove liquidity from the/i)).toBeInTheDocument();
+    expect(screen.getByText(/In a single transaction/)).toBeInTheDocument();
     expect(within(dialog).getAllByText(nameRegExp)).not.toHaveLength(0);
   });
 });

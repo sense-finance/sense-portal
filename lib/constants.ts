@@ -1,7 +1,7 @@
 import { OpUnitType } from "dayjs";
 import { daysIntoYear } from "./utils";
 
-export const MAINNET_VERSION = "v1.1.1";
+export const MAINNET_VERSION = "v1.2.0";
 export const GOERLI_VERSION = "v1.1.0";
 
 export enum SupportedNetworks {
@@ -10,6 +10,8 @@ export enum SupportedNetworks {
   ETH_LOCALHOST = "eth-localhost",
   ETH_EMERALD = "eth-emerald",
 }
+export const SUPPORTED_CHAIN_IDS =
+  process.env.NEXT_PUBLIC_MAINNET_SUPPORTED === "true" ? [1, 5, 500100] : [5, 500100];
 
 export const DEFAULT_NETWORK = SupportedNetworks.ETH_GOERLI;
 

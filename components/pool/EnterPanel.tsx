@@ -1,7 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useState, useReducer } from "react";
-import { Box, Link, Flex, Heading, Grid, Label, Switch, Text } from "theme-ui";
-import NextLink from "next/link";
+import { Link, Flex, Heading, Grid, Label, Switch, Text } from "theme-ui";
 import { TabPanel } from "@reach/tabs";
 import { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
@@ -36,7 +35,6 @@ import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers } from "@/lib/bignumber";
 import { bigNumberKFormat } from "@/lib/utils";
 import globalLog from "@/lib/logger";
-import { getRatesDetailPath } from "@/lib/router";
 import { DEFAULT_SLIPPAGE } from "@/lib/constants";
 
 const log = globalLog.getLogger("EnterPanel.tsx");
@@ -71,7 +69,7 @@ interface PanelProps {
 }
 
 export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX.Element {
-  const [sellYTs, setSellYTs] = useState(false);
+  const [sellYTs, setSellYTs] = useState(true);
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
@@ -255,49 +253,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
 
   return (
     <TabPanel sx={{ pt: 5 }}>
-      <Heading
-        as="h4"
-        variant="microHeading"
-        sx={{
-          color: "text",
-          fontSize: 2,
-          fontWeight: "body",
-        }}
-      >
-        Earn yield by providing liquidity in the sP-{series.targetName} -{" "}
-        <NextLink href={getRatesDetailPath(series.targetName)} passHref>
-          <Link
-            sx={{ variant: "links.nostyle", color: "primary", display: "inline-block", cursor: "pointer" }}
-          >
-            {series.targetName}
-          </Link>
-        </NextLink>{" "}
-        Space AMM Pool.
-      </Heading>
-      <Heading
-        as="h5"
-        variant="microHeading"
-        sx={{
-          py: 2,
-          color: "mutedNeutral",
-          fontSize: 1,
-          fontWeight: "body",
-          display: "inline-block",
-        }}
-      >
-        Hold your LP position until series maturity to be principally protected in {series.underlyingName}{" "}
-        terms.
-      </Heading>
-      <Link
-        href="https://medium.com/sensefinance/introducing-sense-space-85a949087209"
-        target="_blank"
-        rel="noreferrer"
-        sx={{ pl: 1, variant: "links.nostyle", color: "primary", display: "inline-block", fontSize: 1 }}
-      >
-        Learn More.
-      </Link>
-
-      <Grid columns={2} gap={7} sx={{ py: 4, borderBottom: "0.1rem solid", borderBottomColor: "border" }}>
+      <Grid columns={2} gap={7} sx={{ pb: 4, borderBottom: "0.1rem solid", borderBottomColor: "border" }}>
         <Flex sx={{ flexDirection: "column" }}>
           <InfoBox sx={{ fontSize: "1.2rem" }}>
             In a single transaction, your {series.underlyingName} or {series.targetName} will be converted
@@ -319,7 +275,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
 
           <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
             <div>
-              <Switch id="sell-yts" onChange={handleCheckboxChange} />
+              <Switch id="sell-yts" onChange={handleCheckboxChange} defaultChecked={sellYTs} />
             </div>
             <Label htmlFor="sell-yts" sx={{ fontSize: 1 }}>
               <WithTooltip
@@ -471,7 +427,14 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
             </>
           }
         />
-        <PoolStat title="Issuance Fee" value={`${issuanceFeeRate}%`} />
+        <PoolStat
+          title={
+            <WithTooltip content="The issuance fee is the fee charged when users issue new PTs and YTs for a series, and they are awarded to whomever settles that series. The purpose of the issuance fee is to incentivize proactive series sponsorship.">
+              Issuance Fee
+            </WithTooltip>
+          }
+          value={`${issuanceFeeRate}%`}
+        />
       </Grid>
 
       <Flex sx={{ mt: 7, justifyContent: "flex-end" }}>
