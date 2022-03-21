@@ -183,10 +183,11 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
   const { mutate } = useSWRConfig();
   const handleAddingLiquidity = async () => {
     if (!totalLpShareAmount) return log.error("couldn't add liquidity: unknown amount of lp shares out");
+    if (!lpShareDelta) return log.error("couldn't add liquidity: unknown amount of existing lp shares");
 
     toggleIsPending();
 
-    const minBptOut = bnToEthers(totalLpShareAmount.times(1 - slippage / 100), pool.decimals);
+    const minBptOut = bnToEthers(lpShareDelta.times(1 - slippage / 100), pool.decimals);
     log.debug(
       "Calling `Periphery.addLiquidity*` with:",
       JSON.stringify({
