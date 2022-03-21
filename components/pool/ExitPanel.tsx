@@ -76,6 +76,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
     decimals: targetDecimals,
     mutate: mutateTargetBalance,
   } = useBalance(series.target, userAccount);
+  const { balance: ptBalance, mutate: mutatePtBalance } = useBalance(series.pt, userAccount);
   const {
     balance: underlyingBalance,
     decimals: underlyingDecimals,
@@ -92,6 +93,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
   const {
     targetAmount,
     underlyingAmount,
+    ptAmount,
     mutate: mutateLiquidityPreview,
   } = useRemoveLiquidityPreview(
     { ...series, pool },
@@ -302,7 +304,19 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
                     oldValue: liquidityToTarget ? targetBalance : underlyingBalance,
                     newValue: liquidityToTarget ? newTargetBalance : newUnderlyingBalance,
                   },
-                ]}
+                ].concat(
+                  ptAmount && ptAmount.gt(0)
+                    ? [
+                        {
+                          title: `pt-${
+                            liquidityToTarget ? series.targetName : series.underlyingName
+                          } Balance`,
+                          oldValue: ptBalance,
+                          newValue: ptBalance?.plus(ptAmount),
+                        },
+                      ]
+                    : []
+                )}
               />
             </Flex>
           ) : (

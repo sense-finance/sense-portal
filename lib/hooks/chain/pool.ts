@@ -169,7 +169,7 @@ export function useRemoveLiquidityPreview(
       // TODO: handle `removeLiquidity` when it return a `zBal` (PT balance) as well,
       // which occurs when the Series is past maturity and the Periphery is unable to redeem the Principal Tokens it removes from the pool.
       // This is an edge case and will only happen when principal redemption is "restricted".
-      const { uBal, tBal } = await removeLiquidity(
+      const { uBal, tBal, ptBal } = await removeLiquidity(
         series.adapter,
         series.maturity.unix(),
         amount,
@@ -188,12 +188,14 @@ export function useRemoveLiquidityPreview(
       const res = {
         targetAmount: ethersToBn(liquidityToTarget ? tBal : 0, series.decimals),
         underlyingAmount: ethersToBn(liquidityToTarget ? 0 : uBal, outputToken.decimals),
+        ptAmount: ethersToBn(ptBal, series.decimals),
       };
       log.debug(
         "`Periphery.removeLiquidity*` returned:",
         JSON.stringify({
           underlyingAmount: res.underlyingAmount.toString(),
           targetAmount: res.targetAmount.toString(),
+          ptAmount: res.ptAmount.toString(),
         })
       );
       return res;
@@ -205,6 +207,7 @@ export function useRemoveLiquidityPreview(
   return {
     targetAmount: response.data?.targetAmount,
     underlyingAmount: response.data?.underlyingAmount,
+    ptAmount: response.data?.ptAmount,
     ...response,
   };
 }
