@@ -65,8 +65,14 @@ async function mintTokens(network: SupportedNetworks, account: string): Promise<
     findAbi("MultiMint", version),
   ]);
 
-  const wallet = ethers.Wallet.fromMnemonic(mnemonic, `m/44'/60'/0'/0/0`).connect(getProvider(network));
-  const multiMint = new ethers.Contract(mmAddr, mmAbi, wallet);
+  let wallet = ethers.Wallet.fromMnemonic(mnemonic, `m/44'/60'/0'/0/0`).connect(getProvider(network));
+  let multiMint = new ethers.Contract(mmAddr, mmAbi, wallet);
+  const owner = await multiMint.owner();
+
+  if (owner.toLowerCase() !== wallet.address.toLowerCase()) {
+    wallet = ethers.Wallet.fromMnemonic(mnemonic, `m/44'/60'/0'/0/1`).connect(getProvider(network));
+    multiMint = new ethers.Contract(mmAddr, mmAbi, wallet);
+  }
 
   const targets = getSupportedTokens(network);
   const targetAddresses = await Promise.all(targets.map((target) => findAddress(target, network)));
