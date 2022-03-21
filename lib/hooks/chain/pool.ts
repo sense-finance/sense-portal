@@ -85,24 +85,26 @@ export function useAddLiquidityPreview(
     async () => {
       const periphery = await getContract("Periphery", true);
       const addLiquidity =
-        inputToken.address === series.target
+        inputToken.address.toLowerCase() === series.target.toLowerCase()
           ? periphery.callStatic.addLiquidityFromTarget
           : periphery.callStatic.addLiquidityFromUnderlying;
+      const amountIn = bnToEthers(amount, inputToken.decimals);
 
       log.debug(
         "Calling `Periphery.addLiquidity*` with:",
         JSON.stringify({
           adapter: series.adapter,
           maturity: series.maturity.unix(),
-          amount: bnToEthers(amount, inputToken.decimals).toString(),
+          amount: amountIn.toString(),
           mode: opts.sellYTs ? "sell yts" : "hodl yts",
+          minBptOut: 0,
         })
       );
 
       const [targetAmount, issuedYTsAmount, lpShareAmount] = await addLiquidity(
         series.adapter,
         series.maturity.unix(),
-        bnToEthers(amount, inputToken.decimals),
+        amountIn,
         opts.sellYTs ? 0 : 1,
         0
       );
@@ -110,7 +112,7 @@ export function useAddLiquidityPreview(
       const res = {
         targetAmount: ethersToBn(targetAmount, series.decimals),
         issuedYTsAmount: ethersToBn(issuedYTsAmount, series.decimals),
-        lpShareAmount: ethersToBn(lpShareAmount, pool.decimals),
+        totalLpShareAmount: ethersToBn(lpShareAmount, pool.decimals),
       };
 
       log.debug(
@@ -118,7 +120,7 @@ export function useAddLiquidityPreview(
         JSON.stringify({
           targetAmount: res.targetAmount.toString(),
           issuedYTsAmount: res.issuedYTsAmount.toString(),
-          lpShareAmount: res.lpShareAmount.toString(),
+          totalLpShareAmount: res.totalLpShareAmount.toString(),
         })
       );
 
@@ -131,7 +133,7 @@ export function useAddLiquidityPreview(
   return {
     targetAmount: response.data?.targetAmount,
     issuedYTsAmount: response.data?.issuedYTsAmount,
-    lpShareAmount: response.data?.lpShareAmount,
+    totalLpShareAmount: response.data?.totalLpShareAmount,
     ...response,
   };
 }
