@@ -217,6 +217,10 @@ function DateButton({
   );
 }
 
+function accountStoreSelector(state) {
+  return state.currentAccount?.address;
+}
+
 function ReviewTransactionSection({
   series,
   wantsYTs,
@@ -227,7 +231,7 @@ function ReviewTransactionSection({
   setHidePreview,
 }): JSX.Element {
   const { targetPerPT, targetPerYT } = useTokenPrices(series);
-  const userAddress = useAccountsStore((state) => state.currentAccount?.address);
+  const userAddress = useAccountsStore(accountStoreSelector);
 
   const { balance: ptBalance, isValidating: ptBalanceIsValidating } = useBalance(series?.pt, userAddress);
 

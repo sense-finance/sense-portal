@@ -8,7 +8,7 @@ import globalLog from "@/lib/logger";
 const log = globalLog.getLogger("hooks/chain/positions.ts");
 
 export function usePositions(address?: string, targetName?: string) {
-  const key = address ? `${address}/positions/${targetName}` : null;
+  const key = address ? (targetName ? `${address}/positions/${targetName}` : `${address}/positions/`) : null;
 
   const response = useSWR<Position[]>(
     key,
