@@ -76,6 +76,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
     decimals: targetDecimals,
     mutate: mutateTargetBalance,
   } = useBalance(series.target, userAccount);
+  const { balance: ptBalance, mutate: mutatePtBalance } = useBalance(series.pt, userAccount);
   const {
     balance: underlyingBalance,
     decimals: underlyingDecimals,
@@ -92,14 +93,16 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
   const {
     targetAmount,
     underlyingAmount,
+    ptAmount,
     mutate: mutateLiquidityPreview,
   } = useRemoveLiquidityPreview(
-    series,
+    { ...series, pool },
     allowance?.isZero() ? new BigNumber(0) : lpShareAmount,
     liquidityToTarget
       ? { address: series.target, decimals: series.decimals }
       : { address: series.underlying, decimals: underlyingDecimals?.toNumber() }
   );
+  const tExpected = liquidityToTarget ? targetAmount : scale && underlyingAmount?.div(scale);
 
   const handleMaxClick = () => setLPShareAmount(lpShareBalance);
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -128,28 +131,23 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
   const handleRemovingLiquidity = async () => {
     if (!lpShareTotalSupply) return log.error("couldn't remove liquidity: missing total supply");
     if (!scale) return log.error("couldn't remove liquidity: missing scale");
-    if (!targetAmount || !underlyingAmount)
+    if (!targetAmount || !underlyingAmount || !tExpected)
       return log.error("couldn't remove liquidity: unknown amount of target or underlying out");
     toggleIsPending();
     const vault = await getContract("Vault");
     const { balances, tokens } = await vault.getPoolTokens(pool.poolId);
     const ptIndex = tokens.findIndex((t: string) => t.toLowerCase() === series.pt.toLowerCase());
     const ptBalance = ethersToBn(balances[ptIndex], series.decimals);
-    const ytBalance = ethersToBn(balances[1 - ptIndex], series.decimals);
+    const tBalance = ethersToBn(balances[1 - ptIndex], series.decimals);
     const shareRemoved = lpShareAmount.div(lpShareTotalSupply);
-    const tExpected = shareRemoved.times(ytBalance);
-    const ptExpected = shareRemoved.times(ptBalance);
+    const tExpectedFromRemove = shareRemoved.times(tBalance);
+    const ptExpectedFromRemove = shareRemoved.times(ptBalance);
 
     const minAmountsOut: ethers.BigNumber[] = [];
-    minAmountsOut[ptIndex] = bnToEthers(ptExpected.times(1 - slippage / 100), series.decimals);
-    minAmountsOut[1 - ptIndex] = bnToEthers(tExpected.times(1 - slippage / 100), series.decimals);
-    const ptExpectedFromSwap = liquidityToTarget
-      ? targetAmount.minus(tExpected).times(1 - slippage / 100)
-      : underlyingAmount
-          .div(scale)
-          .minus(tExpected)
-          .times(1 - slippage / 100);
-    const minAccepted = bnToEthers(ptExpectedFromSwap, series.decimals);
+    minAmountsOut[ptIndex] = bnToEthers(ptExpectedFromRemove.times(1 - slippage / 100), series.decimals);
+    minAmountsOut[1 - ptIndex] = bnToEthers(tExpectedFromRemove.times(1 - slippage / 100), series.decimals);
+    const tExpectedFromSwap = tExpected.minus(tExpectedFromRemove).times(1 - slippage / 100);
+    const minAccepted = bnToEthers(tExpectedFromSwap, series.decimals);
     const lpAmount = bnToEthers(lpShareAmount, pool.decimals);
 
     log.debug(
@@ -160,6 +158,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
         amount: lpAmount.toString(),
         minAmountsOut: minAmountsOut.map((m) => m.toString()),
         minAccepted: minAccepted.toString(),
+        intoTarget: true,
       })
     );
 
@@ -305,7 +304,19 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
                     oldValue: liquidityToTarget ? targetBalance : underlyingBalance,
                     newValue: liquidityToTarget ? newTargetBalance : newUnderlyingBalance,
                   },
-                ]}
+                ].concat(
+                  ptAmount && ptAmount.gt(0)
+                    ? [
+                        {
+                          title: `pt-${
+                            liquidityToTarget ? series.targetName : series.underlyingName
+                          } Balance`,
+                          oldValue: ptBalance,
+                          newValue: ptBalance?.plus(ptAmount),
+                        },
+                      ]
+                    : []
+                )}
               />
             </Flex>
           ) : (

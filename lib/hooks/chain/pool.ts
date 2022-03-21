@@ -139,14 +139,14 @@ export function useAddLiquidityPreview(
 }
 
 export function useRemoveLiquidityPreview(
-  series: SeriesInitialized,
-  amount: BigNumber,
+  series: SeriesWithPool,
+  _amount: BigNumber,
   outputToken: { address: string; decimals?: number }
 ) {
   const response = useSWR(
-    amount.isZero()
+    _amount.isZero()
       ? null
-      : `${series.adapter}/${series.maturity.unix()}/remove-liquidity/${amount.toFixed()}/${
+      : `${series.adapter}/${series.maturity.unix()}/remove-liquidity/${_amount.toFixed()}/${
           outputToken.address
         }`,
     async () => {
@@ -155,24 +155,26 @@ export function useRemoveLiquidityPreview(
       const removeLiquidity = liquidityToTarget
         ? peripheryContract.callStatic.removeLiquidity
         : peripheryContract.callStatic.removeLiquidityAndUnwrapTarget;
+      const amount = bnToEthers(_amount, series.pool.decimals);
 
       log.debug(
         "Calling `Periphery.removeLiquidity*` with:",
         JSON.stringify({
           adapter: series.adapter,
           maturity: series.maturity.unix(),
-          amount: bnToEthers(amount, outputToken.decimals).toString(),
+          amount: amount.toString(),
           minAmountsOut: [0, 0],
           minAccepted: 0,
+          intoTarget: true,
         })
       );
       // TODO: handle `removeLiquidity` when it return a `zBal` (PT balance) as well,
       // which occurs when the Series is past maturity and the Periphery is unable to redeem the Principal Tokens it removes from the pool.
       // This is an edge case and will only happen when principal redemption is "restricted".
-      const { uBal, tBal } = await removeLiquidity(
+      const { uBal, tBal, ptBal } = await removeLiquidity(
         series.adapter,
         series.maturity.unix(),
-        bnToEthers(amount, outputToken.decimals).toString(),
+        amount,
         // Since we are using this to know the amount we're getting, these can be dummy values.
         // More info here:
         // https://github.com/balancer-labs/docs-developers/blob/main/resources/joins-and-exits/pool-exits.md#minamountsout
@@ -188,12 +190,14 @@ export function useRemoveLiquidityPreview(
       const res = {
         targetAmount: ethersToBn(liquidityToTarget ? tBal : 0, series.decimals),
         underlyingAmount: ethersToBn(liquidityToTarget ? 0 : uBal, outputToken.decimals),
+        ptAmount: ethersToBn(ptBal, series.decimals),
       };
       log.debug(
         "`Periphery.removeLiquidity*` returned:",
         JSON.stringify({
           underlyingAmount: res.underlyingAmount.toString(),
           targetAmount: res.targetAmount.toString(),
+          ptAmount: res.ptAmount.toString(),
         })
       );
       return res;
@@ -205,6 +209,7 @@ export function useRemoveLiquidityPreview(
   return {
     targetAmount: response.data?.targetAmount,
     underlyingAmount: response.data?.underlyingAmount,
+    ptAmount: response.data?.ptAmount,
     ...response,
   };
 }
