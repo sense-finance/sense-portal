@@ -129,7 +129,7 @@ export default function PrimaryLayout({
                   fontSize: 2,
                 }}
               >
-                {bpi !== 0 ? <div sx={{ pl: 2, mr: 3, opacity: 0.5, fontSize: [2, 2] }}>v0.1</div> : null}
+                {bpi !== 0 ? <div sx={{ pl: 2, mr: 3, opacity: 0.5, fontSize: [2, 2] }}>v1.0</div> : null}
                 <a
                   target="_blank"
                   href="https://discord.gg/krVGnQgSzG"

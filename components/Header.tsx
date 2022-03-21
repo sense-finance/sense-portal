@@ -237,7 +237,7 @@ export default function Header(props: HeaderProps): JSX.Element {
                     </a>
                     <a
                       sx={{ variant: "links.nostyle" }}
-                      href="https://docs.sense.finance/rates-api/"
+                      href="https://docs.sense.finance/developers/rates-api/"
                       target="_blank"
                       rel="noreferrer"
                     >
@@ -248,14 +248,19 @@ export default function Header(props: HeaderProps): JSX.Element {
                         </Flex>
                       </MenuItem>
                     </a>
-                    <Link href="/faq">
+                    <a
+                      sx={{ variant: "links.nostyle" }}
+                      href="https://docs.sense.finance/docs/faq/"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
                       <MenuItem sx={{ variant: "popover.item.primary", color: "text" }} onSelect={doNothing}>
                         <Flex sx={{ alignItems: "center" }}>
                           <Icon name="questionMark" sx={{ size: "2.4rem" }} />
                           <span sx={{ ml: 2 }}>FAQ</span>
                         </Flex>
                       </MenuItem>
-                    </Link>
+                    </a>
                     <ThemeToggler />
                   </MenuItems>
                 </MenuPopover>
