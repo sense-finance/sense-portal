@@ -9,6 +9,7 @@ import { getBlockFinder } from "@/lib/chain/utils";
 import { SENSE_FIXED_PRECISION, TEST_ADAPTER_ADDRESSES } from "@/lib/constants";
 import { getImpreciseImpliedRate } from "./position";
 import { getNetwork } from "@/lib/network";
+import { targetToTicker } from "@/lib/utils";
 
 interface GetPoolResult extends Pool {
   series: SeriesInitialized;
@@ -144,7 +145,7 @@ export async function getPools(): Promise<GetPoolResult[]> {
   );
   const [poolsWithData, prices] = await Promise.all([_pools, _prices]);
   return poolsWithData.map((p) => {
-    const targetPrice = prices[p.series.targetName];
+    const targetPrice = prices[targetToTicker(p.series.targetName)];
 
     const apy =
       p.targetPerPT !== null
