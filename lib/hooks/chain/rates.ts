@@ -20,8 +20,7 @@ export function useTimeseries(
     () => {
       if (!ticker) return;
       return backendApi.getTimeseries(ticker, from, to, resolution);
-    },
-    { revalidateOnFocus: false }
+    }
   );
 
   return {
