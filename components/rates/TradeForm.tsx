@@ -475,9 +475,15 @@ export default function TradeForm({ target, ...props }: TradeFormProps): JSX.Ele
   const wantsYTs = tradeType === "long";
   const tPerTarget = wantsYTs ? ytPerTarget : ptPerTarget;
   const tPerTargetOrUnderlying = isSwappingTarget ? tPerTarget : scale && tPerTarget?.div(scale);
-  const targetAmount = isSwappingTarget ? amount : scale && amount.div(scale);
-  const gainedAmount =
-    targetAmount && (wantsYTs ? ytsIssuedPerTarget?.times(targetAmount) : tPerTarget?.times(targetAmount));
+  const targetAmount = useMemo(
+    () => (isSwappingTarget ? amount : scale && amount.div(scale)),
+    [amount, isSwappingTarget, scale]
+  );
+  const gainedAmount = useMemo(
+    () =>
+      targetAmount && (wantsYTs ? ytsIssuedPerTarget?.times(targetAmount) : tPerTarget?.times(targetAmount)),
+    [tPerTarget, targetAmount, wantsYTs, ytsIssuedPerTarget]
+  );
   const formattedGainedAmount = gainedAmount && !gainedAmount.isZero() ? gainedAmount.toString() : "0.0";
   const targetRefunded = wantsYTs ? gainedAmount && targetPerPT?.times(gainedAmount) : new BigNumber(0);
 

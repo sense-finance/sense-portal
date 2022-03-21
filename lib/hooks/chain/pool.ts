@@ -94,6 +94,7 @@ export function useYTPrice({ series, direction }: SpotPriceParams) {
     },
     { refreshInterval: TEN_SECONDS_MS }
   );
+
   if (response.error) log.error(response.error);
 
   return {
@@ -111,6 +112,7 @@ export function useYTsIssuedPerTarget(series?: SeriesWithPool) {
     },
     { refreshInterval: TEN_SECONDS_MS }
   );
+
   if (response.error) log.error(response.error);
 
   return {
