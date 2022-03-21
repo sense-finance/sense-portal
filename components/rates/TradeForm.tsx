@@ -340,7 +340,7 @@ export default function TradeForm({ target, maturity, type, ...props }: TradeFor
     const periphery = await getContract("Periphery", true);
     const swapYTs = isSwappingTarget ? periphery.swapTargetForYTs : periphery.swapUnderlyingForYTs;
     const _amount = bnToEthers(amount, selectedToken.decimals);
-    const minAccepted = bnToEthers(targetRefunded, selectedSeries.decimals);
+    const minAccepted = bnToEthers(targetRefunded.times(1 - slippage / 100), selectedSeries.decimals);
 
     log.debug(
       `Calling \`Periphery.swap${isSwappingTarget ? "Target" : "Underlying"}ForYTs\` with:`,
