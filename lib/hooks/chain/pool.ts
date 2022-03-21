@@ -137,14 +137,14 @@ export function useAddLiquidityPreview(
 }
 
 export function useRemoveLiquidityPreview(
-  series: SeriesInitialized,
-  amount: BigNumber,
+  series: SeriesWithPool,
+  _amount: BigNumber,
   outputToken: { address: string; decimals?: number }
 ) {
   const response = useSWR(
-    amount.isZero()
+    _amount.isZero()
       ? null
-      : `${series.adapter}/${series.maturity.unix()}/remove-liquidity/${amount.toFixed()}/${
+      : `${series.adapter}/${series.maturity.unix()}/remove-liquidity/${_amount.toFixed()}/${
           outputToken.address
         }`,
     async () => {
@@ -153,15 +153,17 @@ export function useRemoveLiquidityPreview(
       const removeLiquidity = liquidityToTarget
         ? peripheryContract.callStatic.removeLiquidity
         : peripheryContract.callStatic.removeLiquidityAndUnwrapTarget;
+      const amount = bnToEthers(_amount, series.pool.decimals);
 
       log.debug(
         "Calling `Periphery.removeLiquidity*` with:",
         JSON.stringify({
           adapter: series.adapter,
           maturity: series.maturity.unix(),
-          amount: bnToEthers(amount, outputToken.decimals).toString(),
+          amount: amount.toString(),
           minAmountsOut: [0, 0],
           minAccepted: 0,
+          intoTarget: true,
         })
       );
       // TODO: handle `removeLiquidity` when it return a `zBal` (PT balance) as well,
@@ -170,7 +172,7 @@ export function useRemoveLiquidityPreview(
       const { uBal, tBal } = await removeLiquidity(
         series.adapter,
         series.maturity.unix(),
-        bnToEthers(amount, outputToken.decimals).toString(),
+        amount,
         // Since we are using this to know the amount we're getting, these can be dummy values.
         // More info here:
         // https://github.com/balancer-labs/docs-developers/blob/main/resources/joins-and-exits/pool-exits.md#minamountsout
