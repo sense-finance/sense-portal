@@ -1,4 +1,5 @@
 import BigNumber from "bignumber.js";
+import { ethers } from "ethers";
 
 import { dayjs } from "@/lib/dayjs";
 import { getContract, getContractBuilder } from "@/lib/contracts";
@@ -79,7 +80,9 @@ export async function getPools(): Promise<GetPoolResult[]> {
   // TODO(andrea): filter by active series on the backend
   const _relevantPools = pools.filter((p) => p.series.maturity > now);
   // Filter out pools from test adapters
-  const relevantPools = _relevantPools.filter((p) => !TEST_ADAPTER_ADDRESSES.includes(p.series.adapter));
+  const relevantPools = _relevantPools.filter(
+    (p) => !TEST_ADAPTER_ADDRESSES.includes(ethers.utils.getAddress(p.series.adapter))
+  );
 
   const _prices = backendApi.getLatestRates(pools.map((p) => p.series.targetName));
   const _pools = Promise.all(

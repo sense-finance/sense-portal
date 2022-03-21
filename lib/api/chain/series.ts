@@ -1,4 +1,5 @@
 import BigNumber from "bignumber.js";
+import { ethers } from "ethers";
 
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { SeriesWithPool, SeriesInitialized } from "@/types/models";
@@ -19,10 +20,10 @@ export async function getActiveSeries(target?: string): Promise<SeriesWithPool[]
   const prices = await Promise.all(series.map((s) => getTargetPerPT(s)));
   return Promise.all(
     series
-      // Filter out series from test adapters
-      .filter((s) => !TEST_ADAPTER_ADDRESSES.includes(s.adapter))
       // Filter out series that are not initialized
       .filter((_s, i) => prices[i] !== null)
+      // Filter out series from test adapters
+      .filter((s) => !TEST_ADAPTER_ADDRESSES.includes(ethers.utils.getAddress(s.adapter)))
       .map(async (s) => {
         const [[balance], cap] = await Promise.all([getBalance(s.target, s.adapter), getAdapterCap(s)]);
         return { ...s, targetBalance: balance, cap };
