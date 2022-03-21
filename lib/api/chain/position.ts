@@ -3,7 +3,7 @@ import { ethers } from "ethers";
 
 import { dayjs } from "@/lib/dayjs";
 import { getContract, getContractByAddressAndAbi, getContractBuilder } from "@/lib/contracts";
-import { SeriesWithPool, SeriesInitialized, Position, Account, YT, PT, LPShare } from "@/types/models";
+import { SeriesWithPool, SeriesInitialized, Position, YT, PT, LPShare } from "@/types/models";
 import { ONE_YEAR_SECONDS, SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { ethersToBn } from "@/lib/bignumber";
 import { Position as GraphPosition, PTPosition, YTPosition, LpSharePosition } from "@/lib/api/graph";
@@ -186,7 +186,7 @@ interface SeriesWithData extends SeriesWithPool {
 
 export async function calculatePurchasePricePTs(
   series: SeriesInitialized,
-  account: Account,
+  address: string,
   decimals: number
 ): Promise<BigNumber> {
   const [periphery, spaceFactory, adapter] = await Promise.all([
@@ -204,7 +204,7 @@ export async function calculatePurchasePricePTs(
   const [buys, buysUnderlying, sells, sellsUnderlying] = await Promise.all([
     periphery.queryFilter(
       periphery.filters.Swapped(
-        account.address,
+        address,
         poolId,
         null,
         null,
@@ -215,7 +215,7 @@ export async function calculatePurchasePricePTs(
     ),
     periphery.queryFilter(
       periphery.filters.Swapped(
-        account.address,
+        address,
         poolId,
         null,
         null,
@@ -229,7 +229,7 @@ export async function calculatePurchasePricePTs(
     ),
     periphery.queryFilter(
       periphery.filters.Swapped(
-        account.address,
+        address,
         poolId,
         null,
         null,
@@ -240,7 +240,7 @@ export async function calculatePurchasePricePTs(
     ),
     periphery.queryFilter(
       periphery.filters.Swapped(
-        account.address,
+        address,
         poolId,
         null,
         null,
@@ -290,9 +290,9 @@ export async function calculatePurchasePricePTs(
 
 export async function getPTCostBasis(
   series: SeriesInitialized,
-  account: Account
+  address: string
 ): Promise<[BigNumber, BigNumber, BigNumber]> {
-  const [balance, decimals] = await getBalance(series.pt, account.address);
+  const [balance, decimals] = await getBalance(series.pt, address);
   if (balance.lte(0)) return [balance, decimals, new BigNumber(0)];
   const [divider, adapter] = await Promise.all([
     getContract("Divider"),
@@ -302,7 +302,7 @@ export async function getPTCostBasis(
     divider.queryFilter(divider.filters.PTRedeemed(series.adapter, series.maturity.unix(), null)),
   ]);
   const [totalPricePurchasedInUnderlying, _amountRedeemedUnderlying] = await Promise.all([
-    calculatePurchasePricePTs(series, account, decimals.toNumber()),
+    calculatePurchasePricePTs(series, address, decimals.toNumber()),
     Promise.all(
       _redeemEvents.map(async (evt) => {
         if (!evt.args) return new BigNumber(0);
@@ -322,7 +322,7 @@ export async function getPTCostBasis(
   return [balance, decimals, costBasis];
 }
 
-export async function getAllPositions(account: Account, targetName?: string): Promise<Position[]> {
+export async function getAllPositions(address: string, targetName?: string): Promise<Position[]> {
   const [
     vault,
     periphery,
@@ -339,7 +339,7 @@ export async function getAllPositions(account: Account, targetName?: string): Pr
     getContractBuilder("Space"),
     getContractBuilder("Token"),
     getContractBuilder("YT"),
-    graphApi.getPositions(getNetwork(), account.address, targetName),
+    graphApi.getPositions(getNetwork(), address, targetName),
     getBlockFinder().getNearestBlockAfterTimestamp(dayjs().subtract(1, "day").unix()),
   ]);
 
@@ -411,7 +411,7 @@ export async function getAllPositions(account: Account, targetName?: string): Pr
 
   const _lpShares = Promise.all(
     lpsharePositions.map(async (position) => {
-      const balance = await tokenBuilder(position.series.pool.address).balanceOf(account.address);
+      const balance = await tokenBuilder(position.series.pool.address).balanceOf(address);
       const sellPrice = await periphery.callStatic
         .removeLiquidityAndUnwrapTarget(
           position.series.adapter,
@@ -434,7 +434,7 @@ export async function getAllPositions(account: Account, targetName?: string): Pr
   const _yts = Promise.all(
     ytpositions.map(async (position) => {
       const [balance, accruedYield] = await Promise.all([
-        tokenBuilder(position.series.yt).balanceOf(account.address),
+        tokenBuilder(position.series.yt).balanceOf(address),
         ytBuilder(position.series.yt, true)
           .callStatic.collect()
           .catch(() => undefined),
@@ -449,7 +449,7 @@ export async function getAllPositions(account: Account, targetName?: string): Pr
 
   const _pts = Promise.all(
     ptpositions.map(async (position) => {
-      const balance = await tokenBuilder(position.series.pt).balanceOf(account.address);
+      const balance = await tokenBuilder(position.series.pt).balanceOf(address);
       return {
         ...position,
         balance: ethersToBn(balance, position.series.decimals),

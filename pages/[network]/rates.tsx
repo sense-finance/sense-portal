@@ -195,9 +195,9 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
 
   const bpi = useBreakpointIndex();
   const { supportedTargets } = useSenseSupported();
-  const account = useAccountsStore((state) => state.currentAccount);
+  const userAddress = useAccountsStore((state) => state.currentAccount?.address);
   const tokens = useMemo(() => Object.keys(overview), [overview]);
-  const { balances } = useWalletBalances(tokens, account?.address);
+  const { balances } = useWalletBalances(tokens, userAddress);
   const router = useRouter();
 
   useEffect(() => {
@@ -269,8 +269,8 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
       ? unfiltered
       : unfiltered.filter((column) => column.Header !== "30d APY");
 
-    return account ? bigScreenColumns : bigScreenColumns.filter((column) => column.Header !== "Balance");
-  }, [rows, account?.address, bpi, JSON.stringify(supportedTargets)]);
+    return userAddress ? bigScreenColumns : bigScreenColumns.filter((column) => column.Header !== "Balance");
+  }, [rows, userAddress, bpi, JSON.stringify(supportedTargets)]);
 
   const table = useTable(
     {
@@ -317,7 +317,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
     () => (overview ? [...new Set(Object.values(overview).map((d: any) => d.underlying))].sort() : undefined),
     [overview]
   );
-  const { balances: underlyingBalances } = useWalletBalances(underlyings ?? [], account?.address);
+  const { balances: underlyingBalances } = useWalletBalances(underlyings ?? [], userAddress);
 
   return (
     <PrimaryLayout showFooter={false} showHeader={false}>
@@ -441,7 +441,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
               </div>
             </Flex>
 
-            {account && (
+            {userAddress && (
               <Flex sx={{ alignItems: "center", justifyContent: "center", ml: 3 }}>
                 <Label htmlFor="in-wallet" sx={{ fontSize: 2, flex: 1, mr: 2 }}>
                   In-wallet

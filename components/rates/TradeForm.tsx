@@ -69,7 +69,7 @@ const getFormCopy = (
   impliedRate?: BigNumber | null,
   series?: SeriesWithPool
 ): ReactElement => {
-  const maturity = series?.maturity ? series.maturity : <Skeleton width={30} />;
+  const maturity = series?.maturity ? series.maturity.format("MMM Do") : <Skeleton width={30} />;
   const target = series?.targetName ? series.targetName : <Skeleton width={30} />;
   const underlying = series?.underlyingName ? series.underlyingName : <Skeleton width={30} />;
 
@@ -126,7 +126,7 @@ const getFormCopy = (
           <InfoBox sx={{ mt: 3 }}>
             <Text sx={{ fontWeight: "bold" }}>Buy {target} Principal Tokens to earn a fixed rate.</Text>
             <br />
-            Hold Principal Tokens until {date} to earn a fixed rate of {impliedRate} in{" "}
+            Hold Principal Tokens until {date} to earn a fixed rate of {impliedRateElement} in{" "}
             {underlying ? underlying : <Skeleton width={30} />}.
           </InfoBox>
           <InfoBox sx={{ mt: 3 }}>
@@ -227,12 +227,12 @@ function ReviewTransactionSection({
   setHidePreview,
 }): JSX.Element {
   const { targetPerPT, targetPerYT } = useTokenPrices(series);
-  const userAccount = useAccountsStore((state) => state.currentAccount);
+  const userAddress = useAccountsStore((state) => state.currentAccount?.address);
 
-  const { balance: ptBalance, isValidating: ptBalanceIsValidating } = useBalance(series?.pt, userAccount);
+  const { balance: ptBalance, isValidating: ptBalanceIsValidating } = useBalance(series?.pt, userAddress);
 
-  const { balance: ytBalance, isValidating: ytBalanceIsValidating } = useBalance(series?.yt, userAccount);
-  const { positions, isValidating: positionsIsValidating } = usePositions(userAccount, series?.targetName);
+  const { balance: ytBalance, isValidating: ytBalanceIsValidating } = useBalance(series?.yt, userAddress);
+  const { positions, isValidating: positionsIsValidating } = usePositions(userAddress, series?.targetName);
 
   const { scale } = useScale(series);
 
@@ -423,7 +423,7 @@ export default function TradeForm({ target, ...props }: TradeFormProps): JSX.Ele
 
   const [isPurchasePending, toggleIsPurchasePending] = useReducer((prevPending) => !prevPending, false);
   const [isApprovalPending, toggleIsApprovalPending] = useReducer((prevPending) => !prevPending, false);
-  const userAccount = useAccountsStore((state) => state.currentAccount);
+  const userAddress = useAccountsStore((state) => state.currentAccount?.address);
   const { series } = useActiveSeries(target);
   const [selectedSeriesIndex, setSelectedSeriesIndex] = useState(0);
   const [hidePreview, setHidePreview] = useState(false);
@@ -432,7 +432,7 @@ export default function TradeForm({ target, ...props }: TradeFormProps): JSX.Ele
 
   const { balances, mutate: mutateBalances } = useWalletBalances(
     selectedSeries ? [selectedSeries.targetName, selectedSeries.underlyingName] : [],
-    userAccount?.address
+    userAddress
   );
 
   const tokens = selectedSeries
@@ -458,7 +458,7 @@ export default function TradeForm({ target, ...props }: TradeFormProps): JSX.Ele
 
   const selectedToken = tokens[selectedTokenIdx] || {};
   const isSwappingTarget = !selectedSeries || selectedToken.name === selectedSeries.targetName;
-  const { allowance, mutate: mutateAllowance } = useAllowance(selectedToken?.address, userAccount);
+  const { allowance, mutate: mutateAllowance } = useAllowance(selectedToken?.address, userAddress);
 
   useEffect(() => {
     const maturity = getMaturity(query);
@@ -547,9 +547,9 @@ export default function TradeForm({ target, ...props }: TradeFormProps): JSX.Ele
         mined: () => {
           setHidePreview(true);
           mutateBalances();
-          mutate(`${userAccount?.address}/balance/${selectedSeries?.pt}`);
-          mutate(`${userAccount?.address}/history/swaps`);
-          mutate(`${userAccount?.address}/positions/${selectedSeries.targetName}`);
+          mutate(`${userAddress}/balance/${selectedSeries?.pt}`);
+          mutate(`${userAddress}/history/swaps`);
+          mutate(`${userAddress}/positions/${selectedSeries.targetName}`);
         },
         error: (error) => log.error(`Error on buy Principal Token tx: ${JSON.stringify(error)}`),
         finally: toggleIsPurchasePending,
@@ -588,9 +588,9 @@ export default function TradeForm({ target, ...props }: TradeFormProps): JSX.Ele
         mined: () => {
           setHidePreview(true);
           mutateBalances();
-          mutate(`${userAccount?.address}/balance/${selectedSeries?.yt}`);
-          mutate(`${userAccount?.address}/positions/${selectedSeries.targetName}`);
-          mutate(`${userAccount?.address}/history/swaps`);
+          mutate(`${userAddress}/balance/${selectedSeries?.yt}`);
+          mutate(`${userAddress}/positions/${selectedSeries.targetName}`);
+          mutate(`${userAddress}/history/swaps`);
         },
         error: (error) => log.error(`Error on buy Yield Token tx: ${JSON.stringify(error)}`),
         finally: toggleIsPurchasePending,
@@ -612,7 +612,7 @@ export default function TradeForm({ target, ...props }: TradeFormProps): JSX.Ele
 
   const formCopy = getFormCopy(tradeType, impliedRate, selectedSeries);
 
-  const isWalletConnected = !!userAccount;
+  const isWalletConnected = !!userAddress;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
   const enoughBalance =
     selectedToken.balance && !amount.isZero() && selectedToken.balance.isGreaterThanOrEqualTo(amount);
@@ -779,7 +779,7 @@ export default function TradeForm({ target, ...props }: TradeFormProps): JSX.Ele
 
       {wantsYTs && <IssuanceCap series={selectedSeries} sx={{ mt: 2 }} />}
 
-      {userAccount && selectedSeries && (
+      {userAddress && selectedSeries && (
         <div>
           <ReviewTransactionSection
             series={selectedSeries}

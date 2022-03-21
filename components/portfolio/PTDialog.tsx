@@ -47,9 +47,9 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
 
   const [ptAmount, ptAmountStr, onPTAmountChange, setPTAmount] = useBigNumberInput(new BigNumber(0.0));
-  const userAccount = useAccountsStore((state) => state.currentAccount);
-  const { balance: ptBalance, decimals, mutate: mutatePTBalance } = useBalance(address, userAccount);
-  const { allowance, mutate: mutateAllowance } = useAllowance(address, userAccount);
+  const userAddress = useAccountsStore((state) => state.currentAccount?.address);
+  const { balance: ptBalance, decimals, mutate: mutatePTBalance } = useBalance(address, userAddress);
+  const { allowance, mutate: mutateAllowance } = useAllowance(address, userAddress);
 
   const { price } = usePTPrice({
     series,
@@ -103,8 +103,8 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
       {
         mined: () => {
           mutatePTBalance();
-          mutate(`${userAccount?.address}/positions/`);
-          mutate(`${userAccount?.address}/positions/${target}`);
+          mutate(`${userAddress}/positions/`);
+          mutate(`${userAddress}/positions/${target}`);
         },
         error: (error) => log.error(`Error when trying to sell Principal Tokens: ${JSON.stringify(error)}`),
         finally: toggleIsSwapPending,
@@ -122,8 +122,8 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
       {
         mined: () => {
           mutatePTBalance();
-          mutate(`${userAccount?.address}/positions/`);
-          mutate(`${userAccount?.address}/positions/${target}`);
+          mutate(`${userAddress}/positions/`);
+          mutate(`${userAddress}/positions/${target}`);
         },
         error: (error) => log.error(`Error when trying to redeem Principal Tokens: ${JSON.stringify(error)}`),
         finally: toggleIsSwapPending,
@@ -135,7 +135,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
 
   const assetName = `sP-${target}`;
 
-  const isWalletConnected = !!userAccount;
+  const isWalletConnected = !!userAddress;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
   const enoughBalance = ptBalance && !ptAmount.isZero() && ptBalance.isGreaterThanOrEqualTo(ptAmount);
   const canDoAction =

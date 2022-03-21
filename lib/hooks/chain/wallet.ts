@@ -2,18 +2,18 @@ import useSWR from "swr";
 import BigNumber from "bignumber.js";
 
 import { chainApi } from "@/lib/api";
-import { Account } from "@/types/models";
-import { findAddress } from "@/lib/contracts";
 import { TEN_SECONDS_MS, FIVE_SECONDS_MS } from "@/lib/constants";
 import globalLog from "@/lib/logger";
-import { getNetwork } from "@/lib/network";
 
 const log = globalLog.getLogger("hooks/chain/wallet.ts");
 
-export function useWalletBalances(tokens: string[], user?: string) {
+export function useWalletBalances(tokens: string[], address?: string) {
   const response = useSWR(
-    user ? `${user}/balance/${tokens.join(",")}` : null,
-    () => chainApi.getWalletBalance(tokens, user),
+    address ? `${address}/balance/${tokens.join(",")}` : null,
+    () => {
+      if (!address) return {};
+      return chainApi.getWalletBalance(tokens, address);
+    },
     { refreshInterval: TEN_SECONDS_MS }
   );
 
@@ -27,12 +27,12 @@ export function useWalletBalances(tokens: string[], user?: string) {
 
 type BalanceTuple = [BigNumber, BigNumber];
 
-export function useBalance(tokenAddress?: string, user?: Account) {
+export function useBalance(tokenAddress?: string, address?: string) {
   const response = useSWR<BalanceTuple>(
-    user && tokenAddress ? `${user}/balance/${tokenAddress}` : null,
+    address && tokenAddress ? `${address}/balance/${tokenAddress}` : null,
     async () => {
-      if (!tokenAddress) return [new BigNumber(0), new BigNumber(1)];
-      return chainApi.getBalance(tokenAddress, user?.address);
+      if (!tokenAddress || !address) return [new BigNumber(0), new BigNumber(1)];
+      return chainApi.getBalance(tokenAddress, address);
     }
   );
 
@@ -58,10 +58,13 @@ export function useTotalSupply(tokenAddress: string) {
   };
 }
 
-export function useAllowance(tokenAddress?: string, user?: Account) {
+export function useAllowance(tokenAddress?: string, address?: string) {
   const response = useSWR<[BigNumber, BigNumber]>(
-    user && tokenAddress ? `${tokenAddress}/allowance/${user?.address}` : null,
-    async () => chainApi.getAllowance(user?.address ?? "", tokenAddress ?? ""),
+    address && tokenAddress ? `${tokenAddress}/allowance/${address}` : null,
+    async () => {
+      if (!address || !tokenAddress) return [new BigNumber(0), new BigNumber(0)];
+      return chainApi.getAllowance(tokenAddress, address);
+    },
     { refreshInterval: (data) => (data?.[0].isZero() ? FIVE_SECONDS_MS : 0) }
   );
 

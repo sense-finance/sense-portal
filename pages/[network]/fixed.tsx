@@ -199,8 +199,8 @@ export default function Fixed(): JSX.Element {
   }, [rates]);
   const [underlyingFilter, setUnderlyingFilter] = useState("default");
 
-  const account = useAccountsStore((state) => state.currentAccount);
-  const { balances } = useWalletBalances(underlyings, account?.address);
+  const userAddress = useAccountsStore((state) => state.currentAccount?.address);
+  const { balances } = useWalletBalances(underlyings, userAddress);
 
   const _maturities = useMemo(
     () => rates?.map((rate) => rate.series.maturity.format("MMM Do, YYYY")) ?? [],
@@ -230,7 +230,7 @@ export default function Fixed(): JSX.Element {
     return filteredRates;
   }, [rates, maturityFilter, underlyingFilter]);
 
-  const isWalletConnected = !!account;
+  const isWalletConnected = !!userAddress;
   const _columns = useMemo(() => (isWalletConnected ? columns : columns.slice(0, -1)), [isWalletConnected]);
 
   const table = useTable(

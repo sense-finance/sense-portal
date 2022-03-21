@@ -114,8 +114,8 @@ function UseCase({
 
 export default function Home(): JSX.Element {
   const bpi = useBreakpointIndex();
-  const account = useAccountsStore((state) => state.currentAccount);
-  const { positions } = usePositions(account);
+  const userAddress = useAccountsStore((state) => state.currentAccount?.address);
+  const { positions } = usePositions(userAddress);
   const [summary, setSummary] = useState<PortfolioSummary | undefined>();
   const [showUseCases, setShowUseCases] = useStickyState(false, SHOW_USECASES_KEY);
 
@@ -127,10 +127,11 @@ export default function Home(): JSX.Element {
     if (positions) {
       getPortfolioSummary(positions).then((newSummary) => {
         if (
-          summary &&
-          (!newSummary.pt.isEqualTo(summary.pt) ||
-            !newSummary.yt.isEqualTo(summary.yt) ||
-            !newSummary.lpshare.isEqualTo(summary.lpshare))
+          summary === undefined ||
+          (summary &&
+            (!newSummary.pt.isEqualTo(summary.pt) ||
+              !newSummary.yt.isEqualTo(summary.yt) ||
+              !newSummary.lpshare.isEqualTo(summary.lpshare)))
         )
           setSummary(newSummary);
       });
@@ -274,22 +275,22 @@ export default function Home(): JSX.Element {
               sx={{ variant: "cards.primary", border: 0, p: 0, px: 3, py: 2 }}
               name="Portfolio"
               subtitle="Total value in Sense"
-              value={account ? summary?.yt.plus(summary?.pt).plus(summary?.lpshare) : new BigNumber(0)}
+              value={userAddress ? summary?.yt.plus(summary?.pt).plus(summary?.lpshare) : new BigNumber(0)}
             ></SummaryCard>
             <SummaryCard
               name="Principal Tokens"
               subtitle="Total value of Principal Token Positions"
-              value={account ? summary?.pt : new BigNumber(0)}
+              value={userAddress ? summary?.pt : new BigNumber(0)}
             ></SummaryCard>
             <SummaryCard
               name="Yield Tokens"
               subtitle="Total value of Yield Token Positions"
-              value={account ? summary?.yt : new BigNumber(0)}
+              value={userAddress ? summary?.yt : new BigNumber(0)}
             ></SummaryCard>
             <SummaryCard
               name="LP Shares"
               subtitle="Total value of LP Shares"
-              value={account ? summary?.lpshare : new BigNumber(0)}
+              value={userAddress ? summary?.lpshare : new BigNumber(0)}
             ></SummaryCard>
           </Grid>
 
@@ -320,7 +321,7 @@ export default function Home(): JSX.Element {
             </Flex>
           </Flex>
 
-          {account ? (
+          {userAddress ? (
             <PositionsSection positions={positions} showName />
           ) : (
             <Flex sx={{ m: 5, justifyContent: "center", px: [2, 4, 7] }}>

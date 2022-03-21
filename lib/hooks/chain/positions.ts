@@ -2,19 +2,19 @@ import useSWR from "swr";
 import BigNumber from "bignumber.js";
 
 import { chainApi } from "@/lib/api";
-import { Account, Position, SeriesInitialized } from "@/types/models";
+import { Position, SeriesInitialized } from "@/types/models";
 import globalLog from "@/lib/logger";
 
 const log = globalLog.getLogger("hooks/chain/positions.ts");
 
-export function usePositions(account?: Account, targetName?: string) {
-  const key = account ? `${account.address}/positions/${targetName}` : null;
+export function usePositions(address?: string, targetName?: string) {
+  const key = address ? `${address}/positions/${targetName}` : null;
 
   const response = useSWR<Position[]>(
     key,
     async () => {
-      if (!account) return [];
-      return chainApi.getAllPositions(account, targetName);
+      if (!address) return [];
+      return chainApi.getAllPositions(address, targetName);
     },
     { revalidateOnFocus: false }
   );
@@ -27,13 +27,13 @@ export function usePositions(account?: Account, targetName?: string) {
   };
 }
 
-export function usePTCostBasis(series?: SeriesInitialized, account?: Account) {
+export function usePTCostBasis(series?: SeriesInitialized, address?: string) {
   const response = useSWR<[BigNumber, BigNumber, BigNumber]>(
-    account && series ? `/pt-cost-basis/${account.address}/${series.adapter}/${series.maturity}` : null,
+    address && series ? `/pt-cost-basis/${address}/${series.adapter}/${series.maturity}` : null,
     () => {
-      if (!account || !series) return [new BigNumber(0), new BigNumber(0), new BigNumber(0)];
+      if (!address || !series) return [new BigNumber(0), new BigNumber(0), new BigNumber(0)];
 
-      return chainApi.getPTCostBasis(series, account);
+      return chainApi.getPTCostBasis(series, address);
     }
   );
 

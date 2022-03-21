@@ -123,7 +123,7 @@ export default function Asset(): JSX.Element | null {
 
   const ticker = query.ticker?.toString() ?? "";
   const target = tickerToTarget(ticker);
-  const { positions } = usePositions(userAccount, target);
+  const { positions } = usePositions(userAccount?.address, target);
 
   const { rate: latestRate } = useRate(ticker);
   const { supportedTargets } = useSenseSupported();

@@ -79,7 +79,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
     if (i !== -1) setSelectedTokenIdx(i);
   }
 
-  const userAccount = useAccountsStore((state) => state.currentAccount);
+  const userAddress = useAccountsStore((state) => state.currentAccount?.address);
   const [
     selectedTokenAmount,
     selectedTokenAmountStr,
@@ -90,7 +90,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
   // Rationale: we want to easily switch between them.
   const { balances, mutate: mutateBalances } = useWalletBalances(
     [series.targetName, series.underlyingName],
-    userAccount?.address
+    userAddress
   );
 
   const tokens = [
@@ -115,14 +115,14 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
     balance: ytBalance,
     decimals: ytDecimals,
     mutate: mutateYTsBalance,
-  } = useBalance(series.yt, userAccount);
-  const { allowance, mutate: mutateAllowance } = useAllowance(selectedToken.address, userAccount);
+  } = useBalance(series.yt, userAddress);
+  const { allowance, mutate: mutateAllowance } = useAllowance(selectedToken.address, userAddress);
 
   const {
     balance: lpShareBalance,
     decimals: lpShareDecimals,
     mutate: mutateLPShareBalance,
-  } = useBalance(pool.address, userAccount);
+  } = useBalance(pool.address, userAddress);
   const { scale } = useScale(series);
   const { totalSupply: lpShareTotalSupply } = useTotalSupply(pool.address);
   const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
@@ -220,13 +220,13 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
       `Sense was unable to add liquidity to the pool sP-${series.targetName} - ${series.targetName} with ${selectedTokenAmount} of ${selectedToken.name}.`,
       {
         mined: () => {
-          mutate(`${userAccount?.address}/positions/`);
-          mutate(`${userAccount?.address}/positions/${series.targetName}`);
+          mutate(`${userAddress}/positions/`);
+          mutate(`${userAddress}/positions/${series.targetName}`);
           mutateBalances();
           mutateYTsBalance(newYTBalance && ytDecimals && [newYTBalance, ytDecimals]);
           mutateLPShareBalance(newLPShareBalance && lpShareDecimals && [newLPShareBalance, lpShareDecimals]);
           mutateLiquidityPreview();
-          mutate(`${userAccount?.address}/history/swaps`);
+          mutate(`${userAddress}/history/swaps`);
         },
         error: (error) => log.error(`Error on add liquidity tx: ${JSON.stringify(error)}`),
         finally: toggleIsPending,
@@ -234,7 +234,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
     );
   };
 
-  const isWalletConnected = !!userAccount;
+  const isWalletConnected = !!userAddress;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
   const [buttonTextBeforeMaturity, buttonHandler, buttonDisabledBeforeMaturity] = showApprovalButton
     ? ["Approve", handleApprove, false]
@@ -359,7 +359,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
               <Text sx={{ fontSize: 2, color: "neutral" }}>Connect your wallet</Text>
             </Flex>
           )}
-          {userAccount && <TxSettings sx={{ mt: 4 }} slippage={slippage} onSlippageChange={setSlippage} />}
+          {userAddress && <TxSettings sx={{ mt: 4 }} slippage={slippage} onSlippageChange={setSlippage} />}
         </Flex>
       </Grid>
 
