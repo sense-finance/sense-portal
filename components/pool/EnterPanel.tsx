@@ -130,7 +130,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
   const {
     targetAmount,
     issuedYTsAmount,
-    lpShareAmount,
+    totalLpShareAmount,
     mutate: mutateLiquidityPreview,
   } = useAddLiquidityPreview(
     pool,
@@ -140,18 +140,18 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
     { sellYTs }
   );
   const underlyingAmount = scale && targetAmount?.times(scale);
+
+  const lpShareDelta = lpShareBalance && totalLpShareAmount?.minus(lpShareBalance);
+  const newLPTotalSupply = lpShareDelta && lpShareTotalSupply?.plus(lpShareDelta);
   const oldRelativeShare =
     lpShareBalance && lpShareTotalSupply && !lpShareTotalSupply.isZero()
       ? lpShareBalance.div(lpShareTotalSupply).times(100)
       : new BigNumber(0);
-  const relativeShareDelta =
-    lpShareAmount && lpShareTotalSupply
-      ? lpShareTotalSupply.isZero()
-        ? new BigNumber(100)
-        : lpShareAmount.div(lpShareTotalSupply).times(100)
-      : new BigNumber(0);
-  const newRelativeShare = BigNumber.min(oldRelativeShare.plus(relativeShareDelta), 100);
-  const newLPShareBalance = lpShareBalance?.plus(lpShareAmount ?? new BigNumber(0));
+  const newRelativeShare =
+    totalLpShareAmount && newLPTotalSupply
+      ? totalLpShareAmount.div(newLPTotalSupply).times(100)
+      : oldRelativeShare;
+  const newLPShareBalance = totalLpShareAmount ?? lpShareBalance;
   const newYTBalance = ytBalance?.plus(issuedYTsAmount ?? new BigNumber(0));
   const newSelectedTokenAmount = selectedToken?.balance
     ?.minus(selectedTokenAmount)
@@ -182,13 +182,11 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
 
   const { mutate } = useSWRConfig();
   const handleAddingLiquidity = async () => {
-    if (!lpShareAmount) return log.error("couldn't add liquidity: unknown amount of lp shares out");
+    if (!totalLpShareAmount) return log.error("couldn't add liquidity: unknown amount of lp shares out");
 
     toggleIsPending();
 
-    const lpSharesExpected = lpShareAmount.times(1 - slippage / 100);
-    const minBptOut = bnToEthers(lpSharesExpected, series.decimals);
-
+    const minBptOut = bnToEthers(totalLpShareAmount.times(1 - slippage / 100), pool.decimals);
     log.debug(
       "Calling `Periphery.addLiquidity*` with:",
       JSON.stringify({
@@ -196,6 +194,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
         maturity: series.maturity.unix(),
         amount: bnToEthers(selectedTokenAmount, selectedToken.decimals).toString(),
         mode: sellYTs ? "sell yts" : "hodl yts",
+        minBptOut: minBptOut.toString(),
       })
     );
 
