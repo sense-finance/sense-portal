@@ -148,14 +148,14 @@ export async function getPools(): Promise<GetPoolResult[]> {
   );
   const [poolsWithData, prices] = await Promise.all([_pools, _prices]);
   return poolsWithData.map((p) => {
-    const targetPrice = prices[targetToTicker(p.series.targetName)];
+    const underlyingPrice = prices[targetToTicker(p.series.targetName)];
 
     const apy =
       p.targetPerPT !== null
         ? calculatePoolApy(
             p.ts,
             p.targetPerPT,
-            targetPrice?.earn ?? 0,
+            underlyingPrice?.earn ?? 0,
             p.scale,
             p.series.maturity,
             { pt: p.ptBalance, target: p.targetBalance },
@@ -165,9 +165,10 @@ export async function getPools(): Promise<GetPoolResult[]> {
           )
         : null;
     const tvl =
-      p.targetPerPT === null || !targetPrice
+      p.targetPerPT === null || !underlyingPrice
         ? null
-        : p.ptBalance.times(p.targetPerPT).plus(p.targetBalance).times(targetPrice.price);
+        : p.ptBalance.times(p.targetPerPT).plus(p.targetBalance).times(p.scale).times(underlyingPrice.price);
+
     return {
       ...p,
       apy,
