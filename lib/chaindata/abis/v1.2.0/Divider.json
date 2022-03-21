@@ -290,6 +290,31 @@
     "anonymous": false,
     "inputs": [
       {
+        "indexed": true,
+        "internalType": "address",
+        "name": "adapter",
+        "type": "address"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "maturity",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "redeemed",
+        "type": "uint256"
+      }
+    ],
+    "name": "PTRedeemed",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
         "indexed": false,
         "internalType": "address",
         "name": "account",
@@ -323,31 +348,6 @@
       }
     ],
     "name": "PermissionlessChanged",
-    "type": "event"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
-      {
-        "indexed": true,
-        "internalType": "address",
-        "name": "adapter",
-        "type": "address"
-      },
-      {
-        "indexed": true,
-        "internalType": "uint256",
-        "name": "maturity",
-        "type": "uint256"
-      },
-      {
-        "indexed": false,
-        "internalType": "uint256",
-        "name": "redeemed",
-        "type": "uint256"
-      }
-    ],
-    "name": "PrincipalRedeemed",
     "type": "event"
   },
   {
@@ -570,11 +570,6 @@
         "internalType": "uint256",
         "name": "guard",
         "type": "uint256"
-      },
-      {
-        "internalType": "uint8",
-        "name": "uDecimals",
-        "type": "uint8"
       },
       {
         "internalType": "uint248",
