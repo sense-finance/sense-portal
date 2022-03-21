@@ -185,13 +185,17 @@ function ExtraYieldCell({ symbol }): JSX.Element {
   );
 }
 
+function uiStoreSelector(state: {
+  ratesTableFilters: any;
+  setRatesTableFilter: any;
+  setSenseOnly: any;
+  setInWalletOnly: any;
+}) {
+  return [state.ratesTableFilters, state.setRatesTableFilter, state.setSenseOnly, state.setInWalletOnly];
+}
+
 export default function Rates({ overview }: InferGetStaticPropsType<typeof getStaticProps>): JSX.Element {
-  const [ratesTableFilters, setRatesTableFilter, setSenseOnly, setInWalletOnly] = useUiStore((state) => [
-    state.ratesTableFilters,
-    state.setRatesTableFilter,
-    state.setSenseOnly,
-    state.setInWalletOnly,
-  ]);
+  const [ratesTableFilters, setRatesTableFilter, setSenseOnly, setInWalletOnly] = useUiStore(uiStoreSelector);
 
   const bpi = useBreakpointIndex();
   const { supportedTargets } = useSenseSupported();
@@ -202,7 +206,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
 
   useEffect(() => {
     setSenseOnly(router.query.sense === "true");
-  }, [JSON.stringify(router.query.sense)]);
+  }, [router.query.sense, setSenseOnly]);
 
   const rows = useMemo(() => {
     if (overview === undefined) return [];
@@ -217,7 +221,14 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
     return Object.entries(overview)
       .map((entry) => getRow(entry, supportedTargets, balances))
       .filter(filter);
-  }, [overview, balances, ratesTableFilters, JSON.stringify(supportedTargets)]);
+  }, [
+    overview,
+    ratesTableFilters,
+    supportedTargets,
+    // FIXME: We should find a way to memoize the balances. If we remove the JSON.stringify,
+    // breaks pagination.
+    JSON.stringify(balances),
+  ]);
 
   const columns = useMemo(() => {
     const bigScreen = bpi >= 3;
@@ -270,7 +281,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
       : unfiltered.filter((column) => column.Header !== "30d APY");
 
     return userAddress ? bigScreenColumns : bigScreenColumns.filter((column) => column.Header !== "Balance");
-  }, [rows, userAddress, bpi, JSON.stringify(supportedTargets)]);
+  }, [bpi, userAddress, supportedTargets]);
 
   const table = useTable(
     {
@@ -296,7 +307,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
       if (table.canNextPage) table.nextPage();
     },
     {},
-    [table.canNextPage, table.nextPage, table.pageIndex]
+    [table.canNextPage, table.nextPage]
   );
 
   useHotkeys(
@@ -305,7 +316,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
       if (table.canPreviousPage) table.previousPage();
     },
     {},
-    [table.canNextPage, table.nextPage, table.pageIndex]
+    [table.canNextPage, table.nextPage]
   );
 
   const protocols = useMemo(
@@ -561,7 +572,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
               <Button
                 variant="secondary"
                 sx={{ border: "none" }}
-                onClick={table.previousPage}
+                onClick={() => table.previousPage()}
                 disabled={!table.canPreviousPage}
               >
                 <Icon name="chevronLeft" size={["1.6rem", "1.2rem"]} />
@@ -569,7 +580,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
               <Button
                 variant="secondary"
                 sx={{ border: "none" }}
-                onClick={table.nextPage}
+                onClick={() => table.nextPage()}
                 disabled={!table.canNextPage}
               >
                 <Icon name="chevronRight" size={["1.6rem", "1.2rem"]} />
