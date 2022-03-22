@@ -43,11 +43,11 @@ function getEmptyCopy(kind: Kind): EmptyCopy {
         buttons: [
           {
             text: "Earn a fixed APY",
-            href: `/${getNetwork()}/rates`,
+            href: `/${getNetwork()}/rates?sense=true`,
           },
           {
             text: "Short the future APY",
-            href: `/${getNetwork()}/rates`,
+            href: `/${getNetwork()}/rates?sense=true`,
           },
         ],
       };
@@ -58,7 +58,7 @@ function getEmptyCopy(kind: Kind): EmptyCopy {
         buttons: [
           {
             text: "Long the future APY",
-            href: `/${getNetwork()}/rates`,
+            href: `/${getNetwork()}/rates?sense=true`,
           },
         ],
       };
