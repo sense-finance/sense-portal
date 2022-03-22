@@ -583,7 +583,7 @@ function toLPShare(
   );
   const poolTargetBalance = series.pool.targetBalance;
   const poolPTBalance = series.pool.ptBalance;
-  const share = balance.div(lpTotalSupply);
+  const share = balance.div(lpTotalSupply).times(100);
   const position = poolTargetBalance
     .plus(poolPTBalance.times(series.pool.targetPerPT))
     .div(lpTotalSupply)
