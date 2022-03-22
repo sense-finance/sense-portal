@@ -112,15 +112,11 @@ export async function getPools(): Promise<GetPoolResult[]> {
         _pastTokenBalances && ethersToBn(_pastTokenBalances.balances[ptIndex], pool.series.decimals);
 
       const [targetPerPT, cap] = await Promise.all([
-        chainApi.getPTPrice(
-          space,
-          pool.poolId,
-          pool.series.pt,
-          pool.series.target,
-          tokenBalances.balances[ptIndex],
-          tokenBalances.balances[1 - ptIndex],
-          pool.decimals
-        ),
+        chainApi._getTargetPerPT(space, pool.series, {
+          poolId: pool.poolId,
+          targetBalance: tokenBalances.balances[1 - ptIndex],
+          ptBalance: tokenBalances.balances[ptIndex],
+        }),
         chainApi.getAdapterCap(pool.series),
       ]);
 

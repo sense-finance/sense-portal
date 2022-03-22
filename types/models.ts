@@ -100,3 +100,8 @@ export interface LPShare extends FixedTermToken {
 
 export type Position = PT | YT | LPShare;
 export type Kind = Position["kind"];
+
+export enum SwapKind {
+  GIVEN_IN = 0,
+  GIVEN_OUT = 1,
+}
