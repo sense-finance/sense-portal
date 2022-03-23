@@ -78,7 +78,6 @@ async function mintTokens(network: SupportedNetworks, account: string): Promise<
   const targetAddresses = await Promise.all(targets.map((target) => findAddress(target, network)));
   const amounts = targetAddresses.map(() => MINT_AMOUNT);
   await multiMint.mint(targetAddresses, amounts, account);
-  return;
 
   await redis.set(cacheKey, dayjs().add(24, "hour").unix().toString());
   await redis.expire(cacheKey, ONE_DAY_SECONDS);
