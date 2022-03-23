@@ -236,13 +236,29 @@ function ReviewTransactionSection({
   const { balance: ptBalance, isValidating: ptBalanceIsValidating } = useBalance(series?.pt, userAddress);
 
   const { balance: ytBalance, isValidating: ytBalanceIsValidating } = useBalance(series?.yt, userAddress);
+  const { balance: targetBalance, isValidating: targetBalanceIsValidating } = useBalance(
+    series?.target,
+    userAddress
+  );
   const { positions, isValidating: positionsIsValidating } = usePositions(userAddress, series?.targetName);
 
   const { scale } = useScale(series);
 
   useEffect(() => {
-    if (!positionsIsValidating && !ptBalanceIsValidating && !ytBalanceIsValidating) setHidePreview(false);
-  }, [positionsIsValidating, ptBalanceIsValidating, setHidePreview, ytBalanceIsValidating]);
+    const pendingValidations = [
+      ptBalanceIsValidating,
+      ytBalanceIsValidating,
+      targetBalanceIsValidating,
+      positionsIsValidating,
+    ];
+    if (pendingValidations.includes(true)) setHidePreview(false);
+  }, [
+    positionsIsValidating,
+    ptBalanceIsValidating,
+    setHidePreview,
+    targetBalanceIsValidating,
+    ytBalanceIsValidating,
+  ]);
 
   const isSwappingTarget = !series || selectedToken.name === series.targetName;
   const previews = useMemo(() => {
@@ -254,6 +270,7 @@ function ReviewTransactionSection({
     const costBasis = !hidePreview ? relevantPosition?.costBasis ?? new BigNumber(0) : undefined;
     const newTBalance = gainedAmount && _tBalance?.plus(gainedAmount);
     const underlyingAmount = isSwappingTarget ? scale && amount.times(scale) : amount;
+    const targetAmount = underlyingAmount.div(scale);
     const targetRefunded = wantsYTs ? gainedAmount && targetPerPT?.times(gainedAmount) : new BigNumber(0);
     const underlyingRefunded = scale && targetRefunded?.times(scale);
     const underlyingSpent = underlyingRefunded && underlyingAmount?.minus(underlyingRefunded);
@@ -261,7 +278,7 @@ function ReviewTransactionSection({
 
     const shared = [
       {
-        title: `${wantsYTs ? "Yield Token" : "Principal Token"} Balance`,
+        title: `${wantsYTs ? "YT" : "PT"} Balance`,
         unit: `${wantsYTs ? "sY" : "sP"}-${series.targetName}`,
         oldValue: _tBalance,
         newValue: newTBalance,
@@ -294,7 +311,16 @@ function ReviewTransactionSection({
         newCostBasis &&
         (newCostBasis.isZero() ? new BigNumber(0) : newYield?.div(newCostBasis).times(100));
 
+      const oldTarget = targetBalance;
+      const newTarget = targetBalance?.minus(targetAmount).plus(targetRefunded);
+
       ytRows = [
+        {
+          title: `${series.targetName} Balance`,
+          unit: series.targetName,
+          oldValue: oldTarget,
+          newValue: newTarget,
+        },
         {
           title: (
             <WithTooltip
@@ -773,15 +799,7 @@ export default function TradeForm({ target, ...props }: TradeFormProps): JSX.Ele
           </>
         }
       />
-      {wantsYTs && (
-        <Box sx={{ my: 1, textAlign: "right" }}>
-          <Text sx={{ fontSize: 1, color: "neutral" }}>
-            and ~{targetRefunded ? targetRefunded.toFormat(4) : <Skeleton width={60} />} {target}
-          </Text>
-        </Box>
-      )}
-
-      {wantsYTs && <IssuanceCap series={selectedSeries} token={selectedToken} sx={{ mt: 2 }} />}
+      {wantsYTs && <IssuanceCap series={selectedSeries} token={selectedToken} sx={{ mt: 4 }} />}
 
       {userAddress && selectedSeries && (
         <div>
