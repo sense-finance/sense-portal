@@ -286,6 +286,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
               </WithTooltip>
             </Label>
           </Flex>
+          <IssuanceCap series={series} token={selectedToken} sx={{ mt: 4 }} />
         </Flex>
 
         <Flex sx={{ flexDirection: "column" }}>
@@ -319,8 +320,6 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
               onChange={handleSelectedTokenAmountChange}
             />
           </div>
-
-          <IssuanceCap series={series} sx={{ mt: 4 }} />
 
           {isWalletConnected ? (
             <Flex sx={{ pt: 2, gap: 2, flexWrap: "wrap" }}>
