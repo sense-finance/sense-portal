@@ -750,12 +750,13 @@ export default function TradeForm({ target, ...props }: TradeFormProps): JSX.Ele
             fontSize: 1,
           }}
         >
-          {enoughLiquidity &&
-            (tOrUPerTarget ? (
-              `1 ${selectedToken.name} = ${tOrUPerTarget.toFormat(6)} ${target} ${wantsYTs ? "YTs" : "PTs"}`
-            ) : (
-              <Skeleton width={60} />
-            ))}
+          {enoughLiquidity && (
+            <>
+              1 {selectedToken.name} ={" "}
+              {tOrUPerTarget ? tOrUPerTarget.toFormat(6) : <Skeleton width={30} sx={{ mx: 1 }} />} {target}{" "}
+              {wantsYTs ? "YTs" : "PTs"}
+            </>
+          )}
         </span>
       </Flex>
       <Input
