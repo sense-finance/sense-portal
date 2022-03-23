@@ -799,7 +799,7 @@ export default function TradeForm({ target, ...props }: TradeFormProps): JSX.Ele
           </>
         }
       />
-      {wantsYTs && <IssuanceCap series={selectedSeries} token={selectedToken} sx={{ mt: 2 }} />}
+      {wantsYTs && <IssuanceCap series={selectedSeries} token={selectedToken} sx={{ mt: 4 }} />}
 
       {userAddress && selectedSeries && (
         <div>
