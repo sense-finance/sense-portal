@@ -31,6 +31,7 @@ export enum SupportedResolutions {
 export const TEST_ADAPTER_ADDRESSES = [
   "0xf3b7ecc8238f5d6ec6c8d31d667ddd1c2a708a8c",
   "0xf61c68a42fe0d7aa22182953b0f4ad5960f1e439",
+  "0x76702D538cdA84592eb00f95e1c0fbad3Ee8645A",
 ];
 
 export const timeframes: readonly {

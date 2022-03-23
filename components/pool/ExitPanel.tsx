@@ -64,32 +64,32 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
 
-  const userAccount = useAccountsStore((state) => state.currentAccount);
+  const userAddress = useAccountsStore((state) => state.currentAccount?.address);
   const [lpShareAmount, lpShareAmountStr, handleLPShareAmountShare, setLPShareAmount] = useBigNumberInput(
     new BigNumber(0)
   );
 
   const { scale } = useScale(series);
-  const { allowance, mutate: mutateAllowance } = useAllowance(pool.address, userAccount);
+  const { allowance, mutate: mutateAllowance } = useAllowance(pool.address, userAddress);
   const {
     balance: targetBalance,
     decimals: targetDecimals,
     mutate: mutateTargetBalance,
-  } = useBalance(series.target, userAccount);
-  const { balance: ptBalance, mutate: mutatePtBalance } = useBalance(series.pt, userAccount);
+  } = useBalance(series.target, userAddress);
+  const { balance: ptBalance } = useBalance(series.pt, userAddress);
   const {
     balance: underlyingBalance,
     decimals: underlyingDecimals,
     mutate: mutateUnderlyingBalance,
-  } = useBalance(series.underlying, userAccount);
+  } = useBalance(series.underlying, userAddress);
   const {
     balance: lpShareBalance,
     decimals: lpShareDecimals,
     mutate: mutateLPShareBalance,
-  } = useBalance(pool.address, userAccount);
+  } = useBalance(pool.address, userAddress);
   const { totalSupply: lpShareTotalSupply } = useTotalSupply(pool.address);
 
-  const { targetInSwapFee, zeroInSwapFee } = useSwapFee(pool);
+  const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
   const {
     targetAmount,
     underlyingAmount,
@@ -174,15 +174,15 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
       `Sense was unable to remove liquidity from the pool sP-${series.targetName} - ${series.targetName}.`,
       {
         mined: () => {
-          mutate(`${userAccount?.address}/positions/`);
-          mutate(`${userAccount?.address}/positions/${series.targetName}`);
+          mutate(`${userAddress}/positions/`);
+          mutate(`${userAddress}/positions/${series.targetName}`);
           mutateTargetBalance(newTargetBalance && targetDecimals && [newTargetBalance, targetDecimals]);
           mutateUnderlyingBalance(
             newUnderlyingBalance && underlyingDecimals && [newUnderlyingBalance, underlyingDecimals]
           );
           mutateLPShareBalance(newLPShareBalance && lpShareDecimals && [newLPShareBalance, lpShareDecimals]);
           mutateLiquidityPreview();
-          mutate(`${userAccount?.address}/history/swaps`);
+          mutate(`${userAddress}/history/swaps`);
         },
         error: (error) => log.error(`Error on remove liquidity tx: ${JSON.stringify(error)}`),
         finally: toggleIsPending,
@@ -207,7 +207,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
   const issuanceFeeRate = series.issuanceFee.times(100).toFixed(2);
   const seriesMatureButUnsettled = series.maturity.isBefore(dayjs()) && !series.scaleAtMaturity;
 
-  const isWalletConnected = !!userAccount;
+  const isWalletConnected = !!userAddress;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
   const [buttonText, buttonHandler, buttonDisabled] = showApprovalButton
     ? ["Approve", handleApprove, isPending]
@@ -324,7 +324,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
               <Text sx={{ fontSize: 2, color: "neutral" }}>Connect your wallet</Text>
             </Flex>
           )}
-          {userAccount && <TxSettings sx={{ mt: 4 }} slippage={slippage} onSlippageChange={setSlippage} />}
+          {userAddress && <TxSettings sx={{ mt: 4 }} slippage={slippage} onSlippageChange={setSlippage} />}
         </Flex>
       </Grid>
 
@@ -387,7 +387,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
               </Tooltip>{" "}
               /{" "}
               <Tooltip content="Fee levied on yield when Principal Tokens are sold">
-                {zeroInSwapFee?.times(100).toFormat(2)}%
+                {ptInSwapFee?.times(100).toFormat(2)}%
               </Tooltip>
             </>
           }

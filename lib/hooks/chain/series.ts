@@ -4,7 +4,7 @@ import BigNumber from "bignumber.js";
 
 import { chainApi } from "@/lib/api";
 import { SeriesInitialized, SeriesWithPool } from "@/types/models";
-import { ONE_DAY_MS } from "@/lib/constants";
+import { ONE_DAY_MS, TEN_SECONDS_MS } from "@/lib/constants";
 import globalLog from "@/lib/logger";
 
 const log = globalLog.getLogger("hooks/chain/series.ts");
@@ -13,6 +13,7 @@ export function useActiveSeries(targetName?: string) {
   const key = targetName ? `${targetName}/series` : `series`;
   const response = useSWR<SeriesWithPool[]>(key, () => chainApi.getActiveSeries(targetName), {
     refreshInterval: ONE_DAY_MS,
+    revalidateOnFocus: false,
   });
 
   if (response.error) log.error(response.error);
@@ -25,8 +26,8 @@ export function useActiveSeries(targetName?: string) {
 
 export function useSenseSupported() {
   const response = useActiveSeries();
-  const _targets = (response.series ?? []).map((s) => s.targetName);
-  const supportedTargets = useMemo(() => new Set(_targets), [JSON.stringify(_targets)]);
+  const _targets = useMemo(() => (response.series ?? []).map((s) => s.targetName), [response.series]);
+  const supportedTargets = useMemo(() => new Set(_targets), [_targets]);
 
   return {
     supportedTargets,
@@ -56,7 +57,8 @@ export function useScale(series?: SeriesInitialized) {
     () => {
       if (!series) return new BigNumber(0);
       return chainApi.getScale(series);
-    }
+    },
+    { refreshInterval: TEN_SECONDS_MS }
   );
 
   return {

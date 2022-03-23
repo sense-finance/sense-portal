@@ -33,9 +33,9 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
   const [isSwapPending, toggleIsSwapPending] = React.useReducer((prevPending) => !prevPending, false);
   const [isApprovalPending, toggleIsApprovalPending] = React.useReducer((prevPending) => !prevPending, false);
   const [ytAmount, ytAmountStr, onYTAmountChange, setYTAmount] = useBigNumberInput(new BigNumber(0));
-  const userAccount = useAccountsStore((state) => state.currentAccount);
-  const { balance: ytBalance, decimals, mutate: mutateYTBalance } = useBalance(address, userAccount);
-  const { allowance, mutate: mutateAllowance } = useAllowance(address, userAccount);
+  const userAddress = useAccountsStore((state) => state.currentAccount?.address);
+  const { balance: ytBalance, decimals, mutate: mutateYTBalance } = useBalance(address, userAddress);
+  const { allowance, mutate: mutateAllowance } = useAllowance(address, userAddress);
 
   const { price } = useYTPrice({
     series,
@@ -78,8 +78,8 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
       {
         mined: () => {
           mutateYTBalance();
-          mutate(`${userAccount?.address}/positions/`);
-          mutate(`${userAccount?.address}/positions/${target}`);
+          mutate(`${userAddress}/positions/`);
+          mutate(`${userAddress}/positions/${target}`);
         },
         error: (error) => log.error(`Error when selling Yield Tokens: ${JSON.stringify(error)}`),
         finally: toggleIsSwapPending,
@@ -89,7 +89,7 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
 
   const assetName = `sY-${target}`;
 
-  const isWalletConnected = !!userAccount;
+  const isWalletConnected = !!userAddress;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
   const enoughBalance = ytBalance && !ytAmount.isZero() && ytBalance.isGreaterThanOrEqualTo(ytAmount);
   const canSell = isWalletConnected && !showApprovalButton && enoughBalance && !isSwapPending;

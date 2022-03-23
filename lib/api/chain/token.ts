@@ -6,14 +6,11 @@ import { getContract, getContractByAddressAndAbi, findAddress } from "@/lib/cont
 import { getNetwork } from "@/lib/network";
 import { FALLBACK_DECIMALS } from "@/lib/constants";
 import { ethersToBn } from "@/lib/bignumber";
-import { SeriesInitialized } from "@/types/models";
 
 export async function getWalletBalance(
   tokens: string[],
-  user?: string
+  user: string
 ): Promise<{ [token: string]: { balance: BigNumber; decimals: number } }> {
-  if (!user) return {};
-
   const network = getNetwork();
   const addresses = await Promise.all(
     tokens.filter((t) => !!t).map((t) => (isAddress(t) ? t : findAddress(t, network).catch(() => undefined)))
@@ -40,9 +37,9 @@ export async function getTotalSupply(tokenAddress: string): Promise<BigNumber> {
   return bnTotalSupply.div(new BigNumber(10).pow(bnDec));
 }
 
-export async function getBalance(tokenAddress: string, user?: string): Promise<[BigNumber, BigNumber]> {
+export async function getBalance(tokenAddress: string, address: string): Promise<[BigNumber, BigNumber]> {
   const contract = await getContractByAddressAndAbi(tokenAddress, "Token");
-  const [balance, decimals] = await Promise.all([contract.balanceOf(user), contract.decimals()]);
+  const [balance, decimals] = await Promise.all([contract.balanceOf(address), contract.decimals()]);
   const bnBalance = ethersToBn(balance);
   const bnDec = ethersToBn(decimals ?? FALLBACK_DECIMALS);
 
@@ -50,8 +47,8 @@ export async function getBalance(tokenAddress: string, user?: string): Promise<[
 }
 
 export async function getAllowance(
-  accountAddress: string,
-  tokenAddress: string
+  tokenAddress: string,
+  accountAddress: string
 ): Promise<[BigNumber, BigNumber]> {
   const [periphery, contract] = await Promise.all([
     getContract("Periphery"),

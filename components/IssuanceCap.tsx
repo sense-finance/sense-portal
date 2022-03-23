@@ -6,6 +6,7 @@ import Tooltip from "@/components/Tooltip";
 import Icon from "@/components/Icon";
 import { SeriesInitialized } from "@/types/models";
 import { bigNumberKFormat } from "@/lib/utils";
+import { useScale } from "../lib/hooks";
 
 // Right now, the issuance cap is an arbitrarily large number, so we don't need
 // show it. This number is arbitrarily large as well, so we only show the cap if it
@@ -33,11 +34,22 @@ function IssuanceCapLayout({ children, ...props }): JSX.Element {
 }
 
 interface IssuanceProgressProps {
-  balance?: BigNumber;
+  series?: SeriesInitialized;
   cap?: BigNumber;
+  token?: {
+    name: string;
+  };
 }
 
-function IssuanceProgress({ balance, cap }: IssuanceProgressProps): JSX.Element {
+function IssuanceProgress({ series, token, cap }: IssuanceProgressProps): JSX.Element {
+  const { scale } = useScale(series);
+  const tokenIsTarget = token?.name === series?.targetName;
+
+  const balance = tokenIsTarget
+    ? series?.targetBalance
+    : series?.targetBalance?.times(scale ?? new BigNumber(0));
+  const _cap = tokenIsTarget ? cap : cap?.times(scale ?? new BigNumber(0));
+
   return (
     <>
       <Flex sx={{ mt: 3, justifyContent: "space-between", alignItems: "center" }}>
@@ -46,11 +58,15 @@ function IssuanceProgress({ balance, cap }: IssuanceProgressProps): JSX.Element 
       </Flex>
 
       <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
-        <p sx={{ m: 0, pr: 3, color: "primary" }}>{bigNumberKFormat(balance ?? new BigNumber(0))}</p>
-        <Progress max={cap?.toFormat(0)} value={balance?.toFormat(3)} sx={{ backgroundColor: "background" }}>
-          {cap?.toFormat()}
+        <p sx={{ m: 0, pr: 3, color: "primary" }}>
+          {bigNumberKFormat(balance ?? new BigNumber(0))} {token?.name ?? ""}
+        </p>
+        <Progress value={balance?.toFormat(3)} max={_cap?.toFormat()} sx={{ backgroundColor: "background" }}>
+          {_cap?.toFormat()}
         </Progress>
-        <p sx={{ m: 0, pl: 3, color: "primary" }}>{bigNumberKFormat(cap ?? new BigNumber(0))}</p>
+        <p sx={{ m: 0, pl: 3, color: "primary", textAlign: "right" }}>
+          {bigNumberKFormat(_cap ?? new BigNumber(0))} {token?.name ?? ""}
+        </p>
       </Flex>
     </>
   );
@@ -59,12 +75,15 @@ function IssuanceProgress({ balance, cap }: IssuanceProgressProps): JSX.Element 
 interface IssuanceCapProps {
   series?: SeriesInitialized;
   sx?: ThemeUIStyleObject;
+  token?: {
+    name: string;
+  };
 }
 
-export default function IssuanceCap({ series, ...props }: IssuanceCapProps): JSX.Element | null {
-  return series && series.cap?.isLessThan(new BigNumber(TEN_TRILLION)) ? (
+export default function IssuanceCap({ series, token, ...props }: IssuanceCapProps): JSX.Element | null {
+  return series && token && series.cap?.isLessThan(new BigNumber(TEN_TRILLION)) ? (
     <IssuanceCapLayout {...props}>
-      <IssuanceProgress balance={series.targetBalance} cap={series.cap} />
+      <IssuanceProgress series={series} token={token} cap={series.cap} />
     </IssuanceCapLayout>
   ) : null;
 }

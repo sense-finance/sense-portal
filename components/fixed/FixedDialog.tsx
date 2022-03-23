@@ -47,22 +47,19 @@ const MIN_ACCEPTED = 0;
 
 export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProps): JSX.Element {
   const bpi = useBreakpointIndex();
-  const userAccount = useAccountsStore((state) => state.currentAccount);
+  const userAddress = useAccountsStore((state) => state.currentAccount?.address);
 
   const targetName = rate.series.targetName;
   const underlyingName = rate.series.underlyingName;
   const { price: ptPerTarget } = usePTPrice({ series: rate.series, direction: SwapDirection.FromTarget });
-  const { balance: ptBalance, costBasis, mutate: mutateCostBasis } = usePTCostBasis(rate.series, userAccount);
+  const { balance: ptBalance, costBasis, mutate: mutateCostBasis } = usePTCostBasis(rate.series, userAddress);
 
   const { scale } = useScale(rate.series);
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const [amount, amountStr, onAmountChange, setAmount] = useBigNumberInput(new BigNumber(0));
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
 
-  const { balances, mutate: mutateBalances } = useWalletBalances(
-    [targetName, underlyingName],
-    userAccount?.address
-  );
+  const { balances, mutate: mutateBalances } = useWalletBalances([targetName, underlyingName], userAddress);
   const tokens = [
     {
       name: targetName,
@@ -85,8 +82,8 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
   }
   const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
   const selectedToken = tokens[selectedTokenIdx];
-  const { allowance, mutate: mutateAllowance } = useAllowance(selectedToken.address, userAccount);
-  const { targetBalance: poolTargetBalance, ptBalance: poolPTBalance } = usePoolLiquidity(rate.series);
+  const { allowance, mutate: mutateAllowance } = useAllowance(selectedToken.address, userAddress);
+  const { ptBalance: poolPTBalance } = usePoolLiquidity(rate.series);
 
   const isSwappingUnderlying = selectedToken.name === underlyingName;
 
@@ -161,9 +158,9 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
         mined: () => {
           mutateBalances();
           mutateCostBasis();
-          mutate(`${userAccount?.address}/positions/`);
-          mutate(`${userAccount?.address}/positions/${targetName}`);
-          mutate(`${userAccount?.address}/history/swaps`);
+          mutate(`${userAddress}/positions/`);
+          mutate(`${userAddress}/positions/${targetName}`);
+          mutate(`${userAddress}/history/swaps`);
         },
         error: (error) => log.error(`Error on buy Principal Token tx: ${JSON.stringify(error)}`),
         finally: toggleIsPending,
@@ -171,7 +168,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
     );
   };
 
-  const isWalletConnected = !!userAccount;
+  const isWalletConnected = !!userAddress;
   const canBuy =
     !isPending &&
     allowance &&

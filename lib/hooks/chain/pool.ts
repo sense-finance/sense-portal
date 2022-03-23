@@ -12,12 +12,43 @@ import { PoolLiquidity } from "@/lib/api/chain/pool";
 const log = globalLog.getLogger("hooks/chain/pool.ts");
 
 export function usePools() {
-  const response = useSWR(`pools`, chainApi.getPools, { refreshInterval: ONE_DAY_MS });
+  const response = useSWR(`pools`, chainApi.getPools, {
+    revalidateOnFocus: false,
+    refreshInterval: ONE_DAY_MS,
+  });
 
   if (response.error) log.error(response.error);
 
   return {
     pools: response.data,
+    ...response,
+  };
+}
+
+export function useTokenPrices(series) {
+  const response = useSWR(
+    series ? `/prices/series/${series.adapter}/${series.maturity.unix()}/` : null,
+    async () => {
+      if (!series) return [new BigNumber(0), new BigNumber(0), new BigNumber(0), new BigNumber(0)];
+      return Promise.all([
+        chainApi.getPTPerTarget(series),
+        chainApi.getTargetPerPT(series),
+        chainApi.getYTPerTarget(series),
+        chainApi.getTargetPerYT(series),
+      ]);
+    },
+    { refreshInterval: TEN_SECONDS_MS }
+  );
+
+  if (response.error) log.error(response.error);
+
+  const [ptPerTarget, targetPerPT, ytPerTarget, targetPerYT] = response?.data ?? [];
+
+  return {
+    ptPerTarget,
+    targetPerPT,
+    ytPerTarget,
+    targetPerYT,
     ...response,
   };
 }
@@ -43,11 +74,11 @@ export function usePTPrice({ series, direction }: SpotPriceParams) {
     },
     { refreshInterval: TEN_SECONDS_MS }
   );
-  const price = response.data;
+
   if (response.error) log.error(response.error);
 
   return {
-    price,
+    price: response.data,
     ...response,
   };
 }
@@ -63,10 +94,29 @@ export function useYTPrice({ series, direction }: SpotPriceParams) {
     },
     { refreshInterval: TEN_SECONDS_MS }
   );
+
   if (response.error) log.error(response.error);
 
   return {
     price: response.data,
+    ...response,
+  };
+}
+
+export function useYTsIssuedPerTarget(series?: SeriesWithPool) {
+  const response = useSWR<BigNumber>(
+    series ? `/series/${series?.adapter}/${series?.maturity}/ytsIssuedPerTarget` : null,
+    () => {
+      if (!series) return new BigNumber(0);
+      return chainApi.getYTsIssuedPerTarget(series);
+    },
+    { refreshInterval: TEN_SECONDS_MS }
+  );
+
+  if (response.error) log.error(response.error);
+
+  return {
+    ytsIssuedPerTarget: response.data,
     ...response,
   };
 }
@@ -215,22 +265,24 @@ export function useRemoveLiquidityPreview(
 }
 
 export function useSwapFee(pool: Pool) {
-  const response = useSWR<{ targetInSwapFee: BigNumber; zeroInSwapFee: BigNumber }>(
+  const response = useSWR<{ targetInSwapFee: BigNumber; ptInSwapFee: BigNumber }>(
     pool ? `/pool/${pool.poolId}/swap-fees` : null,
     async () => {
       const space = await getContractByAddressAndAbi(pool.address, "Space");
       const [g1, g2] = await Promise.all([space.g1(), space.g2()]);
       return {
         targetInSwapFee: new BigNumber(1).minus(ethersToBn(g1, SENSE_FIXED_PRECISION)),
-        zeroInSwapFee: ethersToBn(g2, SENSE_FIXED_PRECISION).minus(1),
+        ptInSwapFee: ethersToBn(g2, SENSE_FIXED_PRECISION).minus(1),
       };
-    }
+    },
+    { revalidateOnFocus: false }
   );
+
   if (response.error) log.error(response.error);
 
   return {
     targetInSwapFee: response.data?.targetInSwapFee,
-    zeroInSwapFee: response.data?.zeroInSwapFee,
+    ptInSwapFee: response.data?.ptInSwapFee,
     ...response,
   };
 }

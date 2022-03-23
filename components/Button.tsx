@@ -1,14 +1,14 @@
 /** @jsxImportSource theme-ui */
 import { forwardRef, PropsWithChildren } from "react";
-import { Button, ButtonProps, Spinner, ThemeUIStyleObject } from "theme-ui";
+import { Button, ButtonProps as ThemeUIButtonProps, Spinner, ThemeUIStyleObject } from "theme-ui";
 
-interface CustomButtonProps extends ButtonProps {
+export interface ButtonProps extends ThemeUIButtonProps {
   loading?: boolean;
   sx?: ThemeUIStyleObject;
 }
 
-export default forwardRef<HTMLButtonElement, PropsWithChildren<CustomButtonProps>>(
-  ({ children, loading, ...props }: PropsWithChildren<CustomButtonProps>, ref): JSX.Element => {
+export default forwardRef<HTMLButtonElement, PropsWithChildren<ButtonProps>>(
+  ({ children, loading, ...props }: PropsWithChildren<ButtonProps>, ref): JSX.Element => {
     return (
       <Button ref={ref} sx={{ display: "inline-flex", alignItems: "center" }} {...props}>
         {loading ? (

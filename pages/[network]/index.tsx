@@ -114,8 +114,8 @@ function UseCase({
 
 export default function Home(): JSX.Element {
   const bpi = useBreakpointIndex();
-  const account = useAccountsStore((state) => state.currentAccount);
-  const { positions } = usePositions(account);
+  const userAddress = useAccountsStore((state) => state.currentAccount?.address);
+  const { positions } = usePositions(userAddress);
   const [summary, setSummary] = useState<PortfolioSummary | undefined>();
   const [showUseCases, setShowUseCases] = useStickyState(false, SHOW_USECASES_KEY);
 
@@ -124,11 +124,19 @@ export default function Home(): JSX.Element {
   }
 
   useEffect(() => {
-    if (!positions) return;
-    getPortfolioSummary(positions).then((summary) => {
-      setSummary(summary);
-    });
-  }, [JSON.stringify(positions)]);
+    if (positions) {
+      getPortfolioSummary(positions).then((newSummary) => {
+        if (
+          summary === undefined ||
+          (summary &&
+            (!newSummary.pt.isEqualTo(summary.pt) ||
+              !newSummary.yt.isEqualTo(summary.yt) ||
+              !newSummary.lpshare.isEqualTo(summary.lpshare)))
+        )
+          setSummary(newSummary);
+      });
+    }
+  }, [positions, summary]);
 
   return (
     <PrimaryLayout>
@@ -165,19 +173,6 @@ export default function Home(): JSX.Element {
                 >
                   Welcome to Sense!
                 </Heading>
-                <Flex sx={{ alignItems: "center" }}>
-                  <div>
-                    <Switch
-                      id="show-use-cases"
-                      variant="small"
-                      checked={showUseCases}
-                      onChange={handleUseCasesToggle}
-                    />
-                  </div>
-                  <Label htmlFor="show-use-cases" sx={{ fontSize: 1 }}>
-                    Use cases
-                  </Label>
-                </Flex>
               </Flex>
 
               <Grid
@@ -280,22 +275,22 @@ export default function Home(): JSX.Element {
               sx={{ variant: "cards.primary", border: 0, p: 0, px: 3, py: 2 }}
               name="Portfolio"
               subtitle="Total value in Sense"
-              value={account ? summary?.yt.plus(summary?.pt).plus(summary?.lpshare) : new BigNumber(0)}
+              value={userAddress ? summary?.yt.plus(summary?.pt).plus(summary?.lpshare) : new BigNumber(0)}
             ></SummaryCard>
             <SummaryCard
               name="Principal Tokens"
               subtitle="Total value of Principal Token Positions"
-              value={account ? summary?.pt : new BigNumber(0)}
+              value={userAddress ? summary?.pt : new BigNumber(0)}
             ></SummaryCard>
             <SummaryCard
               name="Yield Tokens"
               subtitle="Total value of Yield Token Positions"
-              value={account ? summary?.yt : new BigNumber(0)}
+              value={userAddress ? summary?.yt : new BigNumber(0)}
             ></SummaryCard>
             <SummaryCard
               name="LP Shares"
               subtitle="Total value of LP Shares"
-              value={account ? summary?.lpshare : new BigNumber(0)}
+              value={userAddress ? summary?.lpshare : new BigNumber(0)}
             ></SummaryCard>
           </Grid>
 
@@ -311,29 +306,22 @@ export default function Home(): JSX.Element {
             >
               Your Positions
             </Heading>
-            <Flex
-              sx={{
-                alignItems: "center",
-                opacity: showUseCases ? 0 : 1,
-                transition: !showUseCases && "opacity 0.2s",
-              }}
-              aria-hidden={showUseCases}
-            >
+            <Flex sx={{ alignItems: "center" }}>
               <div>
                 <Switch
-                  id="use-cases"
+                  id="show-use-cases"
                   variant="small"
                   checked={showUseCases}
                   onChange={handleUseCasesToggle}
                 />
               </div>
-              <Label htmlFor="use-cases" sx={{ fontSize: 1 }}>
+              <Label htmlFor="show-use-cases" sx={{ fontSize: 1 }}>
                 Use cases
               </Label>
             </Flex>
           </Flex>
 
-          {account ? (
+          {userAddress ? (
             <PositionsSection positions={positions} showName />
           ) : (
             <Flex sx={{ m: 5, justifyContent: "center", px: [2, 4, 7] }}>

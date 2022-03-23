@@ -185,24 +185,28 @@ function ExtraYieldCell({ symbol }): JSX.Element {
   );
 }
 
+function uiStoreSelector(state: {
+  ratesTableFilters: any;
+  setRatesTableFilter: any;
+  setSenseOnly: any;
+  setInWalletOnly: any;
+}) {
+  return [state.ratesTableFilters, state.setRatesTableFilter, state.setSenseOnly, state.setInWalletOnly];
+}
+
 export default function Rates({ overview }: InferGetStaticPropsType<typeof getStaticProps>): JSX.Element {
-  const [ratesTableFilters, setRatesTableFilter, setSenseOnly, setInWalletOnly] = useUiStore((state) => [
-    state.ratesTableFilters,
-    state.setRatesTableFilter,
-    state.setSenseOnly,
-    state.setInWalletOnly,
-  ]);
+  const [ratesTableFilters, setRatesTableFilter, setSenseOnly, setInWalletOnly] = useUiStore(uiStoreSelector);
 
   const bpi = useBreakpointIndex();
   const { supportedTargets } = useSenseSupported();
-  const account = useAccountsStore((state) => state.currentAccount);
+  const userAddress = useAccountsStore((state) => state.currentAccount?.address);
   const tokens = useMemo(() => Object.keys(overview), [overview]);
-  const { balances } = useWalletBalances(tokens, account?.address);
+  const { balances } = useWalletBalances(tokens, userAddress);
   const router = useRouter();
 
   useEffect(() => {
     setSenseOnly(router.query.sense === "true");
-  }, [JSON.stringify(router.query.sense)]);
+  }, [router.query.sense, setSenseOnly]);
 
   const rows = useMemo(() => {
     if (overview === undefined) return [];
@@ -217,7 +221,14 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
     return Object.entries(overview)
       .map((entry) => getRow(entry, supportedTargets, balances))
       .filter(filter);
-  }, [overview, balances, ratesTableFilters, JSON.stringify(supportedTargets)]);
+  }, [
+    overview,
+    ratesTableFilters,
+    supportedTargets,
+    // FIXME: We should find a way to memoize the balances. If we remove the JSON.stringify,
+    // breaks pagination.
+    JSON.stringify(balances),
+  ]);
 
   const columns = useMemo(() => {
     const bigScreen = bpi >= 3;
@@ -269,8 +280,8 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
       ? unfiltered
       : unfiltered.filter((column) => column.Header !== "30d APY");
 
-    return account ? bigScreenColumns : bigScreenColumns.filter((column) => column.Header !== "Balance");
-  }, [rows, account?.address, bpi, JSON.stringify(supportedTargets)]);
+    return userAddress ? bigScreenColumns : bigScreenColumns.filter((column) => column.Header !== "Balance");
+  }, [bpi, userAddress, supportedTargets]);
 
   const table = useTable(
     {
@@ -296,7 +307,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
       if (table.canNextPage) table.nextPage();
     },
     {},
-    [table.canNextPage, table.nextPage, table.pageIndex]
+    [table.canNextPage, table.nextPage]
   );
 
   useHotkeys(
@@ -305,7 +316,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
       if (table.canPreviousPage) table.previousPage();
     },
     {},
-    [table.canNextPage, table.nextPage, table.pageIndex]
+    [table.canNextPage, table.nextPage]
   );
 
   const protocols = useMemo(
@@ -317,7 +328,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
     () => (overview ? [...new Set(Object.values(overview).map((d: any) => d.underlying))].sort() : undefined),
     [overview]
   );
-  const { balances: underlyingBalances } = useWalletBalances(underlyings ?? [], account?.address);
+  const { balances: underlyingBalances } = useWalletBalances(underlyings ?? [], userAddress);
 
   return (
     <PrimaryLayout showFooter={false} showHeader={false}>
@@ -441,7 +452,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
               </div>
             </Flex>
 
-            {account && (
+            {userAddress && (
               <Flex sx={{ alignItems: "center", justifyContent: "center", ml: 3 }}>
                 <Label htmlFor="in-wallet" sx={{ fontSize: 2, flex: 1, mr: 2 }}>
                   In-wallet
@@ -561,7 +572,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
               <Button
                 variant="secondary"
                 sx={{ border: "none" }}
-                onClick={table.previousPage}
+                onClick={() => table.previousPage()}
                 disabled={!table.canPreviousPage}
               >
                 <Icon name="chevronLeft" size={["1.6rem", "1.2rem"]} />
@@ -569,7 +580,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
               <Button
                 variant="secondary"
                 sx={{ border: "none" }}
-                onClick={table.nextPage}
+                onClick={() => table.nextPage()}
                 disabled={!table.canNextPage}
               >
                 <Icon name="chevronRight" size={["1.6rem", "1.2rem"]} />
