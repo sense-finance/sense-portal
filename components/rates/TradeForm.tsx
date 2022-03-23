@@ -27,6 +27,7 @@ import {
   usePoolLiquidity,
   useYTsIssuedPerTarget,
   useTokenPrices,
+  useSwapToPTorYTPreview,
 } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
@@ -475,27 +476,19 @@ export default function TradeForm({ target, ...props }: TradeFormProps): JSX.Ele
   const [amount, amountStr, onAmountChange, setAmount] = useBigNumberInput(new BigNumber(0));
   const formattedMaturity = selectedSeries && selectedSeries.maturity.format("MMM Do");
 
-  const { ptPerTarget, targetPerPT, ytPerTarget } = useTokenPrices(selectedSeries);
-
-  const { targetBalance: poolTargetBalance, ptBalance: poolPTBalance } = usePoolLiquidity(selectedSeries);
-
   const { scale } = useScale(selectedSeries);
-  const { ytsIssuedPerTarget } = useYTsIssuedPerTarget(selectedSeries);
-
   const wantsYTs = tradeType === "long";
+  const { tokenOut: gainedAmount, targetOut: targetRefunded } = useSwapToPTorYTPreview(
+    selectedSeries?.pool,
+    selectedSeries,
+    amount,
+    selectedToken,
+    wantsYTs
+  );
+  const { ptPerTarget, targetPerPT, ytPerTarget } = useTokenPrices(selectedSeries);
   const tPerTarget = wantsYTs ? ytPerTarget : ptPerTarget;
   const tPerTargetOrUnderlying = isSwappingTarget ? tPerTarget : scale && tPerTarget?.div(scale);
-  const targetAmount = useMemo(
-    () => (isSwappingTarget ? amount : scale && amount.div(scale)),
-    [amount, isSwappingTarget, scale]
-  );
-  const gainedAmount = useMemo(
-    () =>
-      targetAmount && (wantsYTs ? ytsIssuedPerTarget?.times(targetAmount) : tPerTarget?.times(targetAmount)),
-    [tPerTarget, targetAmount, wantsYTs, ytsIssuedPerTarget]
-  );
   const formattedGainedAmount = gainedAmount && !gainedAmount.isZero() ? gainedAmount.toString() : "0.0";
-  const targetRefunded = wantsYTs ? gainedAmount && targetPerPT?.times(gainedAmount) : new BigNumber(0);
 
   const handleDateChange = setSelectedSeriesIndex;
   const handleTradeTypeChange = (newType: TradeType) => setTradeType(newType);
@@ -640,10 +633,7 @@ export default function TradeForm({ target, ...props }: TradeFormProps): JSX.Ele
     ? `Select a ${selectedToken.name} amount`
     : balanceAwareBuyButtonText;
 
-  const enoughLiquidity =
-    gainedAmount &&
-    targetRefunded &&
-    (wantsYTs ? poolTargetBalance?.gt(targetRefunded) : poolPTBalance?.gt(gainedAmount));
+  const enoughLiquidity = gainedAmount !== null;
   const enoughLiquidityButtonText = !enoughLiquidity ? `Not enough liquidity` : ptAmountButtonText;
 
   const buyButtonText = !isWalletConnected
@@ -783,7 +773,7 @@ export default function TradeForm({ target, ...props }: TradeFormProps): JSX.Ele
 
       {wantsYTs && <IssuanceCap series={selectedSeries} token={selectedToken} sx={{ mt: 2 }} />}
 
-      {userAddress && selectedSeries && (
+      {userAddress && selectedSeries && enoughLiquidity && (
         <div>
           <ReviewTransactionSection
             series={selectedSeries}

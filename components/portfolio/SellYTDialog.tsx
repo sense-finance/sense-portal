@@ -13,7 +13,7 @@ import { PositionDialog, GeneralPositionDialogProps } from "@/components/portfol
 
 import { getContract } from "@/lib/contracts";
 import { approveAllowance } from "@/lib/api/chain";
-import { useBigNumberInput, usePoolLiquidity } from "@/lib/hooks";
+import { useBigNumberInput, usePoolLiquidity, useSwapFromPTorYTPreview } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import useAccountsStore from "@/stores/accounts";
 import { bnToEthers } from "@/lib/bignumber";
@@ -42,9 +42,7 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
     direction: SwapDirection.ToTarget,
   });
   const { scale } = useScale(series);
-  const { ptBalance: poolPTBalance } = usePoolLiquidity(series);
-
-  const targetAmount = price ? price.times(ytAmount) : undefined;
+  const { tokenOut: targetAmount } = useSwapFromPTorYTPreview(series?.pool, series, ytAmount, true);
   const underlyingAmount = scale && targetAmount?.times(scale);
   const formattedTargetAmount = targetAmount && !targetAmount.isZero() ? targetAmount.toFixed(5) : "0.0";
   const formattedUnderlyingAmount =
@@ -103,7 +101,7 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
   const defaultButtonText = `Sell YTs for ${target}`;
   const balanceAwareButtonText = !enoughBalance ? `Not enough ${target} balance` : defaultButtonText;
 
-  const enoughLiquidity = ytAmount && poolPTBalance && poolPTBalance.gt(ytAmount);
+  const enoughLiquidity = targetAmount !== null;
   const enoughLiquidityButtonText = !enoughLiquidity ? `Not enough liquidity` : balanceAwareButtonText;
 
   const amountButtonText = ytAmount.isZero() ? `Select a ${target} amount` : enoughLiquidityButtonText;

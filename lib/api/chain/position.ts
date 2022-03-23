@@ -3,9 +3,9 @@ import { ethers } from "ethers";
 
 import { dayjs } from "@/lib/dayjs";
 import { getContract, getContractByAddressAndAbi, getContractBuilder } from "@/lib/contracts";
-import { SeriesWithPool, SeriesInitialized, Position, YT, PT, LPShare, SwapKind } from "@/types/models";
+import { SeriesWithPool, SeriesInitialized, Position, YT, PT, LPShare, SwapKind, Pool } from "@/types/models";
 import { ONE_YEAR_SECONDS, SENSE_FIXED_PRECISION } from "@/lib/constants";
-import { ethersToBn } from "@/lib/bignumber";
+import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { Position as GraphPosition, PTPosition, YTPosition, LpSharePosition } from "@/lib/api/graph";
 import { graphApi, backendApi } from "@/lib/api";
 import { getBalance } from "@/lib/api/chain/token";
@@ -127,17 +127,20 @@ export async function _getPTPerTarget(
   pool: { poolId: string; targetBalance: ethers.BigNumber; ptBalance: ethers.BigNumber },
   opts: { blockTag?: number } = {}
 ): Promise<BigNumber | null> {
-  return onSwap(
+  if (pool.targetBalance.eq(0) || pool.ptBalance.eq(0)) return null;
+  const amount = ethers.BigNumber.from("1").mul(ethers.BigNumber.from("10").pow(series.decimals - 2));
+  const swappedOut = await onSwap(
     space,
     SwapKind.GIVEN_IN,
     pool.poolId,
+    amount,
     series.target,
     series.pt,
     pool.targetBalance,
     pool.ptBalance,
-    series.decimals,
     opts
   );
+  return swappedOut ? ethersToBn(swappedOut, series.decimals).div(ethersToBn(amount, series.decimals)) : null;
 }
 
 export async function _getTargetPerPT(
@@ -146,17 +149,67 @@ export async function _getTargetPerPT(
   pool: { poolId: string; targetBalance: ethers.BigNumber; ptBalance: ethers.BigNumber },
   opts: { blockTag?: number } = {}
 ): Promise<BigNumber | null> {
-  return onSwap(
+  if (pool.targetBalance.eq(0) || pool.ptBalance.eq(0)) return null;
+  let amount = ethers.BigNumber.from("1").mul(ethers.BigNumber.from("10").pow(series.decimals - 2));
+  if (amount.gt(pool.targetBalance)) amount = pool.targetBalance;
+
+  const swappedIn = await onSwap(
     space,
     SwapKind.GIVEN_OUT,
     pool.poolId,
+    amount,
     series.pt,
     series.target,
     pool.ptBalance,
     pool.targetBalance,
-    series.decimals,
     opts
   );
+  return swappedIn ? ethersToBn(amount, series.decimals).div(ethersToBn(swappedIn, series.decimals)) : null;
+}
+
+export async function swapTargetForPT(
+  series: SeriesInitialized,
+  pool: Pool,
+  amount: BigNumber,
+  swapKind: SwapKind = SwapKind.GIVEN_IN
+): Promise<BigNumber | null> {
+  const [vault, space] = await Promise.all([
+    getContract("Vault"),
+    getContractByAddressAndAbi(pool.address, "Space"),
+  ]);
+  const { balances, tokens } = await vault.getPoolTokens(pool.poolId);
+  const tIndex = tokens.findIndex((t: string) => t.toLowerCase() === series.target.toLowerCase());
+  const swappedOut = await onSwap(
+    space,
+    swapKind,
+    pool.poolId,
+    bnToEthers(amount, series.decimals),
+    series.target,
+    series.pt,
+    balances[tIndex],
+    balances[1 - tIndex]
+  );
+  return swappedOut ? ethersToBn(swappedOut, series.decimals) : null;
+}
+
+export async function swapPTForTarget(series: SeriesInitialized, pool: Pool, amount: BigNumber) {
+  const [vault, space] = await Promise.all([
+    getContract("Vault"),
+    getContractByAddressAndAbi(pool.address, "Space"),
+  ]);
+  const { balances, tokens } = await vault.getPoolTokens(pool.poolId);
+  const tIndex = tokens.findIndex((t: string) => t.toLowerCase() === series.target.toLowerCase());
+  const swappedOut = await onSwap(
+    space,
+    SwapKind.GIVEN_IN,
+    pool.poolId,
+    bnToEthers(amount, series.decimals),
+    series.pt,
+    series.target,
+    balances[1 - tIndex],
+    balances[tIndex]
+  );
+  return swappedOut ? ethersToBn(swappedOut, series.decimals) : null;
 }
 
 // Get Principal Token price. Returns `undefined` if there is insufficient liquidity to
@@ -165,24 +218,19 @@ async function onSwap(
   space: ethers.Contract,
   swapKind: SwapKind,
   poolId: string,
+  amount: ethers.BigNumber,
   tokenIn: string,
   tokenOut: string,
   poolInBalance: ethers.BigNumber,
   poolOutBalance: ethers.BigNumber,
-  decimals: number,
   opts: { blockTag?: number } = {}
-): Promise<BigNumber | null> {
+): Promise<ethers.BigNumber | null> {
   try {
-    if (poolInBalance.eq(0) || poolOutBalance.eq(0)) return null;
-    let givenAmount = ethers.BigNumber.from("1").mul(ethers.BigNumber.from("10").pow(decimals - 2));
-    if (swapKind === SwapKind.GIVEN_IN && poolInBalance.lt(givenAmount)) givenAmount = poolInBalance;
-    if (swapKind === SwapKind.GIVEN_OUT && poolOutBalance.lt(givenAmount)) givenAmount = poolOutBalance;
-
     const request = {
       kind: swapKind,
       tokenIn: tokenIn,
       tokenOut: tokenOut,
-      amount: givenAmount,
+      amount,
       poolId,
       // Space doesn't directly use any of the following data from `SwapRequest`,
       // so the values don't matter as much, but we need to fill them so that
@@ -193,12 +241,8 @@ async function onSwap(
       userData: "0x",
     };
     const swappedAmount = await space.callStatic.onSwap(request, poolInBalance, poolOutBalance, opts);
-    const amountIn = swapKind === SwapKind.GIVEN_IN ? givenAmount : swappedAmount;
-    const amountOut = swapKind === SwapKind.GIVEN_IN ? swappedAmount : givenAmount;
-
-    return ethersToBn(amountOut).div(ethersToBn(amountIn));
+    return swappedAmount;
   } catch (e) {
-    log.error("Error in `getPTPrice`:", e);
     return null;
   }
 }
