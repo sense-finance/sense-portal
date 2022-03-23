@@ -49,7 +49,6 @@ function IssuanceProgress({ series, token, cap }: IssuanceProgressProps): JSX.El
     ? series?.targetBalance
     : series?.targetBalance?.times(scale ?? new BigNumber(0));
   const _cap = tokenIsTarget ? cap : cap?.times(scale ?? new BigNumber(0));
-  console.log(series?.cap?.toString(), balance?.toString(), _cap?.toString());
 
   return (
     <>
