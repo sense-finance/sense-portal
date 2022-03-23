@@ -2,12 +2,13 @@ import useSWR from "swr";
 import BigNumber from "bignumber.js";
 
 import { chainApi } from "@/lib/api";
-import { SeriesWithPool, SeriesInitialized, Pool } from "@/types/models";
+import { SeriesWithPool, SeriesInitialized, Pool, SwapKind } from "@/types/models";
 import { TEN_SECONDS_MS, ONE_DAY_MS, SENSE_FIXED_PRECISION } from "@/lib/constants";
 import globalLog from "@/lib/logger";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { PoolLiquidity } from "@/lib/api/chain/pool";
+import { useScale } from "./series";
 
 const log = globalLog.getLogger("hooks/chain/pool.ts");
 
@@ -117,6 +118,85 @@ export function useYTsIssuedPerTarget(series?: SeriesWithPool) {
 
   return {
     ytsIssuedPerTarget: response.data,
+    ...response,
+  };
+}
+
+export function useSwapFromPTorYTPreview(
+  pool: Pool | undefined,
+  series: SeriesInitialized | undefined,
+  amount: BigNumber,
+  fromYTs: boolean
+) {
+  const { scale } = useScale(series);
+  const response = useSWR(
+    !scale || !series || !pool
+      ? null
+      : `${series.adapter}/${series.maturity.unix()}/swap-from-pt-yt/${amount.toFixed()}/${fromYTs}`,
+    async () => {
+      if (!scale || !series || !pool) return null;
+      if (amount.isZero()) return new BigNumber(0);
+      if (fromYTs) {
+        const targetCombined = amount.div(scale);
+        const targetIn = await chainApi.swapTargetForPT(series, pool, amount, SwapKind.GIVEN_OUT);
+        return targetIn ? targetCombined.minus(targetIn) : null;
+      } else {
+        return chainApi.swapPTForTarget(series, pool, amount);
+      }
+    },
+    { refreshInterval: TEN_SECONDS_MS }
+  );
+
+  if (response.error) log.error(response.error);
+
+  return {
+    tokenOut: response.data,
+    ...response,
+  };
+}
+
+export function useSwapToPTorYTPreview(
+  pool: Pool | undefined,
+  series: SeriesInitialized | undefined,
+  amount: BigNumber,
+  inputToken: { address?: string },
+  toYTs: boolean
+) {
+  const { scale } = useScale(series);
+  const response = useSWR(
+    !scale || !series || !pool || !inputToken.address
+      ? null
+      : `${series.adapter}/${series.maturity.unix()}/swap-to-pt-yt/${
+          inputToken.address
+        }/${amount.toFixed()}/${toYTs}`,
+    async () => {
+      if (!scale || !series || !pool || !inputToken.address) return { tokenOut: null, targetOut: null };
+      if (amount.isZero()) return { tokenOut: new BigNumber(0), targetOut: new BigNumber(0) };
+      const targetIn = inputToken.address.toLowerCase() === series.underlying ? amount.div(scale) : amount;
+
+      if (toYTs) {
+        const underlyingIn = targetIn.times(scale);
+        const ytsOut = underlyingIn.minus(underlyingIn.times(series.issuanceFee));
+        const targetOut = await chainApi.swapPTForTarget(series, pool, ytsOut);
+        return {
+          tokenOut: targetOut ? ytsOut : null,
+          targetOut,
+        };
+      } else {
+        return {
+          tokenOut: await chainApi.swapTargetForPT(series, pool, targetIn),
+          targetOut: new BigNumber(0),
+        };
+      }
+    },
+    { refreshInterval: TEN_SECONDS_MS }
+  );
+
+  if (response.error) log.error(response.error);
+
+  return {
+    tokenOut: response.data?.tokenOut,
+    targetOut: response.data?.targetOut,
     ...response,
   };
 }

@@ -26,6 +26,7 @@ import {
   useIsSeriesSettled,
   usePoolLiquidity,
   SwapDirection,
+  useSwapFromPTorYTPreview,
 } from "@/lib/hooks";
 import { capitalizeFirst } from "@/lib/utils";
 import { DEFAULT_SLIPPAGE } from "@/lib/constants";
@@ -57,12 +58,12 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   });
   const { scale: currentScale } = useScale(series);
   const { scaleAtMaturity } = useIsSeriesSettled(series);
-  const { targetBalance: poolTargetBalance } = usePoolLiquidity(series);
 
   const impliedRate = pt.futurePosition.dividedBy(pt.costBasis);
+  const { tokenOut } = useSwapFromPTorYTPreview(series?.pool, series, ptAmount, false);
+  const enoughLiquidity = action !== "sell" || tokenOut !== null;
 
-  const targetAmount =
-    action === "sell" ? price?.times(ptAmount) : scaleAtMaturity && ptAmount.dividedBy(scaleAtMaturity);
+  const targetAmount = action === "sell" ? tokenOut : scaleAtMaturity && ptAmount.dividedBy(scaleAtMaturity);
   const underlyingAmount = action === "sell" ? currentScale && targetAmount?.times(currentScale) : ptAmount;
   const formattedTargetAmount = targetAmount && !targetAmount.isZero() ? targetAmount.toFixed(5) : "0.0";
   const formattedUnderlyingAmount =
@@ -145,7 +146,6 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   const defaultButtonText = `${capitalizeFirst(action)} PTs for ${target}`;
   const balanceAwareButtonText = !enoughBalance ? `Not enough ${assetName} balance` : defaultButtonText;
   const ptAmountButtonText = ptAmount.isZero() ? `Select a ${assetName} amount` : balanceAwareButtonText;
-  const enoughLiquidity = targetAmount && poolTargetBalance && poolTargetBalance.gt(targetAmount);
   const enoughLiquidityButtonText = !enoughLiquidity ? `Not enough liquidity` : ptAmountButtonText;
   const buttonText = !isWalletConnected ? `Connect your wallet to ${action} PTs` : enoughLiquidityButtonText;
   const title =
