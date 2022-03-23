@@ -24,8 +24,6 @@ import {
   useScale,
   usePositions,
   useBalance,
-  usePoolLiquidity,
-  useYTsIssuedPerTarget,
   useTokenPrices,
   useSwapToPTorYTPreview,
 } from "@/lib/hooks";
@@ -485,9 +483,23 @@ export default function TradeForm({ target, ...props }: TradeFormProps): JSX.Ele
     selectedToken,
     wantsYTs
   );
+
+  const targetAmount = scale && (isSwappingTarget ? amount : amount.div(scale));
   const { ptPerTarget, targetPerPT, ytPerTarget } = useTokenPrices(selectedSeries);
-  const tPerTarget = wantsYTs ? ytPerTarget : ptPerTarget;
-  const tPerTargetOrUnderlying = isSwappingTarget ? tPerTarget : scale && tPerTarget?.div(scale);
+  const _ptPerTarget =
+    targetAmount && targetAmount.isZero()
+      ? ptPerTarget
+      : targetAmount && gainedAmount !== null
+      ? gainedAmount?.div(targetAmount)
+      : undefined;
+  const _ytPerTarget =
+    targetAmount && targetAmount.isZero()
+      ? ytPerTarget
+      : targetAmount && targetRefunded && gainedAmount && gainedAmount !== null
+      ? gainedAmount.div(targetAmount.minus(targetRefunded))
+      : undefined;
+  const tPerTarget = wantsYTs ? _ytPerTarget : _ptPerTarget;
+  const tOrUPerTarget = isSwappingTarget ? tPerTarget : scale && tPerTarget?.div(scale);
   const formattedGainedAmount = gainedAmount && !gainedAmount.isZero() ? gainedAmount.toString() : "0.0";
 
   const handleDateChange = setSelectedSeriesIndex;
@@ -738,13 +750,12 @@ export default function TradeForm({ target, ...props }: TradeFormProps): JSX.Ele
             fontSize: 1,
           }}
         >
-          {tPerTargetOrUnderlying ? (
-            `1 ${selectedToken.name} = ${tPerTargetOrUnderlying.toFormat(6)} ${target} ${
-              wantsYTs ? "YTs" : "PTs"
-            }`
-          ) : (
-            <Skeleton width={60} />
-          )}
+          {enoughLiquidity &&
+            (tOrUPerTarget ? (
+              `1 ${selectedToken.name} = ${tOrUPerTarget.toFormat(6)} ${target} ${wantsYTs ? "YTs" : "PTs"}`
+            ) : (
+              <Skeleton width={60} />
+            ))}
         </span>
       </Flex>
       <Input
@@ -763,7 +774,7 @@ export default function TradeForm({ target, ...props }: TradeFormProps): JSX.Ele
           </>
         }
       />
-      {wantsYTs && (
+      {wantsYTs && targetRefunded !== null && (
         <Box sx={{ my: 1, textAlign: "right" }}>
           <Text sx={{ fontSize: 1, color: "neutral" }}>
             and ~{targetRefunded ? targetRefunded.toFormat(4) : <Skeleton width={60} />} {target}

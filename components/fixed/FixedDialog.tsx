@@ -97,6 +97,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
 
   const ptPerToken =
     scale && ptPerTarget ? (isSwappingUnderlying ? ptPerTarget.div(scale) : ptPerTarget) : undefined;
+  const effectivePtPerToken = amount.isZero() ? ptPerToken : ptsToPurchase && ptsToPurchase.div(amount);
   const newPTBalance =
     ptBalance && ptsToPurchase && ptsToPurchase !== null ? ptBalance.plus(ptsToPurchase) : undefined;
   const spentAmount = scale && (isSwappingUnderlying ? amount : amount.times(scale));
@@ -287,10 +288,16 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
                 fontSize: 1,
               }}
             >
-              {ptPerToken ? (
-                `1 ${selectedToken.name} = ${ptPerToken.toFormat(6)} ${targetName} PTs`
-              ) : (
-                <Skeleton width={60} />
+              {enoughLiquidity && (
+                <>
+                  1 {selectedToken.name} ={" "}
+                  {effectivePtPerToken ? (
+                    effectivePtPerToken.toFormat(6)
+                  ) : (
+                    <Skeleton width={30} sx={{ mx: 1 }} />
+                  )}{" "}
+                  {targetName} PTs
+                </>
               )}
             </span>
           </Flex>

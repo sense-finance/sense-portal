@@ -36,11 +36,6 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
   const { balance: ytBalance, decimals, mutate: mutateYTBalance } = useBalance(address, userAddress);
   const { allowance, mutate: mutateAllowance } = useAllowance(address, userAddress);
-
-  const { price } = useYTPrice({
-    series,
-    direction: SwapDirection.ToTarget,
-  });
   const { scale } = useScale(series);
   const { tokenOut: targetAmount } = useSwapFromPTorYTPreview(series?.pool, series, ytAmount, true);
   const underlyingAmount = scale && targetAmount?.times(scale);

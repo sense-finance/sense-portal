@@ -178,7 +178,7 @@ export function useSwapToPTorYTPreview(
         const ytsOut = underlyingIn.minus(underlyingIn.times(series.issuanceFee));
         const targetOut = await chainApi.swapPTForTarget(series, pool, ytsOut);
         return {
-          tokenOut: ytsOut,
+          tokenOut: targetOut ? ytsOut : null,
           targetOut,
         };
       } else {
