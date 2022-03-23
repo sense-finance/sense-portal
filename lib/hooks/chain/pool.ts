@@ -143,7 +143,8 @@ export function useSwapFromPTorYTPreview(
       } else {
         return chainApi.swapPTForTarget(series, pool, amount);
       }
-    }
+    },
+    { refreshInterval: TEN_SECONDS_MS }
   );
 
   if (response.error) log.error(response.error);
@@ -187,7 +188,8 @@ export function useSwapToPTorYTPreview(
           targetOut: new BigNumber(0),
         };
       }
-    }
+    },
+    { refreshInterval: TEN_SECONDS_MS }
   );
 
   if (response.error) log.error(response.error);
