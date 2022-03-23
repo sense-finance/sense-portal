@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useState, useReducer } from "react";
+import { useState, useReducer, useMemo } from "react";
 import { Link, Flex, Heading, Grid, Label, Switch, Text } from "theme-ui";
 import { TabPanel } from "@reach/tabs";
 import { useSWRConfig } from "swr";
@@ -24,7 +24,6 @@ import {
   useBigNumberInput,
   useTotalSupply,
   useWalletBalances,
-  useScale,
   useAddLiquidityPreview,
   useSwapFee,
 } from "@/lib/hooks";
@@ -60,6 +59,14 @@ interface PanelProps {
   onDismiss: () => void;
 }
 
+interface Token {
+  name: string;
+  address: string;
+  value: string;
+  balance?: BigNumber;
+  decimals: number;
+}
+
 export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX.Element {
   const [sellYTs, setSellYTs] = useState(true);
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
@@ -78,30 +85,35 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
     handleSelectedTokenAmountChange,
     setSelectedTokenAmount,
   ] = useBigNumberInput(new BigNumber(0));
-  // The possible options for tokens are always a tuple of [target, underlying].
-  // Rationale: we want to easily switch between them.
   const { balances, mutate: mutateBalances } = useWalletBalances(
     [series.targetName, series.underlyingName],
     userAddress
   );
 
-  const tokens = [
-    {
-      name: series.targetName,
-      address: series.target,
-      value: series.target,
-      balance: balances?.[series.targetName].balance,
-      decimals: series.decimals,
-    },
-    {
-      name: series.underlyingName,
-      address: series.underlying,
-      value: series.underlying,
-      balance: balances?.[series.underlyingName].balance,
-      decimals: balances?.[series.underlyingName].decimals,
-    },
-  ];
+  // The possible options for tokens are always a tuple of [target, underlying].
+  // Rationale: we want to easily switch between them.
+  const tokens = useMemo<Token[]>(
+    () => [
+      {
+        name: series.targetName,
+        address: series.target,
+        value: series.target,
+        balance: balances?.[series.targetName].balance,
+        decimals: series.decimals,
+      },
+      {
+        name: series.underlyingName,
+        address: series.underlying,
+        value: series.underlying,
+        balance: balances?.[series.underlyingName].balance,
+        decimals: balances?.[series.underlyingName].decimals,
+      },
+    ],
+    [series, JSON.stringify(balances)]
+  );
+
   const selectedToken = tokens[selectedTokenIdx];
+  const [target] = tokens;
   const liquidityFromTarget = selectedToken.address === series.target;
   const {
     balance: ytBalance,
@@ -115,7 +127,6 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
     decimals: lpShareDecimals,
     mutate: mutateLPShareBalance,
   } = useBalance(pool.address, userAddress);
-  const { scale } = useScale(series);
   const { totalSupply: lpShareTotalSupply } = useTotalSupply(pool.address);
   const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
 
@@ -131,7 +142,6 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
     selectedToken,
     { sellYTs }
   );
-  const underlyingAmount = scale && targetAmount?.times(scale);
 
   const lpShareDelta = lpShareBalance && totalLpShareAmount?.minus(lpShareBalance);
   const newLPTotalSupply = lpShareDelta && lpShareTotalSupply?.plus(lpShareDelta);
@@ -145,9 +155,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
       : oldRelativeShare;
   const newLPShareBalance = totalLpShareAmount ?? lpShareBalance;
   const newYTBalance = ytBalance?.plus(issuedYTsAmount ?? new BigNumber(0));
-  const newSelectedTokenAmount = selectedToken?.balance
-    ?.minus(selectedTokenAmount)
-    .plus((selectedToken.address === series.target ? targetAmount : underlyingAmount) ?? new BigNumber(0));
+  const newTargetAmount = target.balance?.plus(targetAmount ?? new BigNumber(0));
   const issuanceFeeRate = series.issuanceFee.times(100).toFixed(2);
 
   const handleMaxClick = () => setSelectedTokenAmount(selectedToken.balance);
@@ -333,10 +341,10 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
                   },
                   sellYTs
                     ? {
-                        title: `${selectedToken.name} Balance`,
-                        unit: selectedToken.name,
-                        oldValue: selectedToken.balance,
-                        newValue: newSelectedTokenAmount,
+                        title: `${target.name} Balance`,
+                        unit: target.name,
+                        oldValue: target.balance,
+                        newValue: newTargetAmount,
                       }
                     : {
                         title: "YT Balance",

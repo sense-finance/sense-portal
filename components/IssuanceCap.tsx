@@ -61,7 +61,7 @@ function IssuanceProgress({ series, token, cap }: IssuanceProgressProps): JSX.El
         <p sx={{ m: 0, pr: 3, color: "primary" }}>
           {bigNumberKFormat(balance ?? new BigNumber(0))} {token?.name ?? ""}
         </p>
-        <Progress value={balance?.toFormat(3)} max={_cap?.toFormat()} sx={{ backgroundColor: "background" }}>
+        <Progress value={balance?.toNumber()} max={_cap?.toNumber()} sx={{ backgroundColor: "background" }}>
           {_cap?.toFormat()}
         </Progress>
         <p sx={{ m: 0, pl: 3, color: "primary", textAlign: "right" }}>
