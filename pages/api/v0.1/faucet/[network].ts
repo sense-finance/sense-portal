@@ -3,12 +3,12 @@ import withApiHandler from "@/lib/api/withApiHandler";
 import { ethers } from "ethers";
 import Redis from "ioredis";
 
-import { findAddress, findAbi } from "@/lib/contracts";
+import { findAddress, findAbi, getContractBuilder } from "@/lib/contracts";
 import { getProvider, getVersion } from "@/lib/network";
 import { SupportedNetworks, ONE_DAY_SECONDS } from "@/lib/constants";
 import { dayjs } from "@/lib/dayjs";
 
-const MINT_AMOUNT = ethers.utils.parseEther("5");
+const MINT_AMOUNT = ethers.BigNumber.from(5);
 const redis = new Redis(process.env.REDIS_URL, { maxRetriesPerRequest: 5 });
 const TOKENS = ["cDAI", "cUSDC", "cETH", "cWBTC"];
 
@@ -74,11 +74,12 @@ async function mintTokens(network: SupportedNetworks, account: string): Promise<
     multiMint = new ethers.Contract(mmAddr, mmAbi, wallet);
   }
 
+  const tokenBuilder = await getContractBuilder("Token");
   const targets = getSupportedTokens(network);
   const targetAddresses = await Promise.all(targets.map((target) => findAddress(target, network)));
-  const amounts = targetAddresses.map(() => MINT_AMOUNT);
+  const targetDecimals = await Promise.all(targetAddresses.map((addr) => tokenBuilder(addr).decimals()));
+  const amounts = targetDecimals.map((decimals) => MINT_AMOUNT.mul(ethers.BigNumber.from(10).pow(decimals)));
   await multiMint.mint(targetAddresses, amounts, account);
-  return;
 
   await redis.set(cacheKey, dayjs().add(24, "hour").unix().toString());
   await redis.expire(cacheKey, ONE_DAY_SECONDS);

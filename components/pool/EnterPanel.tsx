@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useState, useReducer } from "react";
+import { useState, useReducer, useMemo } from "react";
 import { Link, Flex, Heading, Grid, Label, Switch, Text } from "theme-ui";
 import { TabPanel } from "@reach/tabs";
 import { useSWRConfig } from "swr";
@@ -24,7 +24,6 @@ import {
   useBigNumberInput,
   useTotalSupply,
   useWalletBalances,
-  useScale,
   useAddLiquidityPreview,
   useSwapFee,
 } from "@/lib/hooks";
@@ -39,24 +38,16 @@ import { DEFAULT_SLIPPAGE } from "@/lib/constants";
 
 const log = globalLog.getLogger("EnterPanel.tsx");
 
-function enterCopy(series: SeriesInitialized): JSX.Element {
+function enterCopy(series: SeriesInitialized, tokenName: string): JSX.Element {
   return (
     <>
       <strong>This Zap will:</strong>
       <br />
       <ol sx={{ pl: 3, my: 0, "& li": { my: 2 } }}>
-        <li>
-          Split up your {series.targetName} or {series.underlyingName} into two parts.
-        </li>
-        <li>
-          Deposit one part of {series.targetName} or {series.underlyingName} into Sense and issue Principal
-          Tokens & Yield Tokens.
-        </li>
-        <li>
-          Deposit another part of {series.targetName} or {series.underlyingName} and freshly minted Principal
-          Tokens into Space.
-        </li>
-        <li>(Optional) Sell Yield Tokens.</li>
+        <li>Split up your {tokenName} into two parts.</li>
+        <li>Deposit one part of {tokenName} into Sense and issue Principal Tokens & Yield Tokens.</li>
+        <li>Deposit another part of {series.targetName} and freshly minted Principal Tokens into Space.</li>
+        <li>(Optional) Sell Yield Tokens for {series.targetName}.</li>
       </ol>
     </>
   );
@@ -66,6 +57,14 @@ interface PanelProps {
   pool: Pool & { tvl?: BigNumber };
   series: SeriesInitialized;
   onDismiss: () => void;
+}
+
+interface Token {
+  name: string;
+  address: string;
+  value: string;
+  balance?: BigNumber;
+  decimals: number;
 }
 
 export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX.Element {
@@ -86,30 +85,35 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
     handleSelectedTokenAmountChange,
     setSelectedTokenAmount,
   ] = useBigNumberInput(new BigNumber(0));
-  // The possible options for tokens are always a tuple of [target, underlying].
-  // Rationale: we want to easily switch between them.
   const { balances, mutate: mutateBalances } = useWalletBalances(
     [series.targetName, series.underlyingName],
     userAddress
   );
 
-  const tokens = [
-    {
-      name: series.targetName,
-      address: series.target,
-      value: series.target,
-      balance: balances?.[series.targetName].balance,
-      decimals: series.decimals,
-    },
-    {
-      name: series.underlyingName,
-      address: series.underlying,
-      value: series.underlying,
-      balance: balances?.[series.underlyingName].balance,
-      decimals: balances?.[series.underlyingName].decimals,
-    },
-  ];
+  // The possible options for tokens are always a tuple of [target, underlying].
+  // Rationale: we want to easily switch between them.
+  const tokens = useMemo<Token[]>(
+    () => [
+      {
+        name: series.targetName,
+        address: series.target,
+        value: series.target,
+        balance: balances?.[series.targetName].balance,
+        decimals: series.decimals,
+      },
+      {
+        name: series.underlyingName,
+        address: series.underlying,
+        value: series.underlying,
+        balance: balances?.[series.underlyingName].balance,
+        decimals: balances?.[series.underlyingName].decimals,
+      },
+    ],
+    [series, JSON.stringify(balances)]
+  );
+
   const selectedToken = tokens[selectedTokenIdx];
+  const [target] = tokens;
   const liquidityFromTarget = selectedToken.address === series.target;
   const {
     balance: ytBalance,
@@ -123,7 +127,6 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
     decimals: lpShareDecimals,
     mutate: mutateLPShareBalance,
   } = useBalance(pool.address, userAddress);
-  const { scale } = useScale(series);
   const { totalSupply: lpShareTotalSupply } = useTotalSupply(pool.address);
   const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
 
@@ -139,7 +142,6 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
     selectedToken,
     { sellYTs }
   );
-  const underlyingAmount = scale && targetAmount?.times(scale);
 
   const lpShareDelta = lpShareBalance && totalLpShareAmount?.minus(lpShareBalance);
   const newLPTotalSupply = lpShareDelta && lpShareTotalSupply?.plus(lpShareDelta);
@@ -153,9 +155,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
       : oldRelativeShare;
   const newLPShareBalance = totalLpShareAmount ?? lpShareBalance;
   const newYTBalance = ytBalance?.plus(issuedYTsAmount ?? new BigNumber(0));
-  const newSelectedTokenAmount = selectedToken?.balance
-    ?.minus(selectedTokenAmount)
-    .plus((selectedToken.address === series.target ? targetAmount : underlyingAmount) ?? new BigNumber(0));
+  const newTargetAmount = target.balance?.plus(targetAmount ?? new BigNumber(0));
   const issuanceFeeRate = series.issuanceFee.times(100).toFixed(2);
 
   const handleMaxClick = () => setSelectedTokenAmount(selectedToken.balance);
@@ -256,15 +256,17 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
       <Grid columns={2} gap={7} sx={{ pb: 4, borderBottom: "0.1rem solid", borderBottomColor: "border" }}>
         <Flex sx={{ flexDirection: "column" }}>
           <InfoBox sx={{ fontSize: "1.2rem" }}>
-            In a single transaction, your {series.underlyingName} or {series.targetName} will be converted
-            into Space LP shares, and any extra {series.targetName}/YTs will be returned.
+            In a single transaction, your {selectedToken.name} will be converted into Space LP shares, and any
+            extra {series.targetName}/YTs will be returned.
             <br />
             <br />
-            <WithTooltip content={enterCopy(series)}>How does it work under the hood?</WithTooltip>
+            <WithTooltip content={enterCopy(series, selectedToken.name)}>
+              How does it work under the hood?
+            </WithTooltip>
             <br />
             <br />
             <Link
-              href="https://docs.sense.finance/docs/core-concepts/#sense-space-🌌"
+              href="https://docs.sense.finance/docs/use-cases/#providing-liquidity"
               target="_blank"
               rel="noreferrer"
               sx={{ variant: "links.nostyle", color: "primary", display: "inline-block" }}
@@ -339,10 +341,10 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
                   },
                   sellYTs
                     ? {
-                        title: `${selectedToken.name} Balance`,
-                        unit: selectedToken.name,
-                        oldValue: selectedToken.balance,
-                        newValue: newSelectedTokenAmount,
+                        title: `${target.name} Balance`,
+                        unit: target.name,
+                        oldValue: target.balance,
+                        newValue: newTargetAmount,
                       }
                     : {
                         title: "YT Balance",

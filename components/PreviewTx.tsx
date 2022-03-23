@@ -68,7 +68,12 @@ export default function PreviewTx({ previews, ...props }: PreviewTxProps): JSX.E
                   overflow: "hidden",
                   maxWidth: "7.3rem",
                   display: "inline-block",
-                  color: newValue.gt(oldValue) ? "success" : undefined,
+                  color:
+                    newValue.isZero() || newValue.isEqualTo(oldValue)
+                      ? "text"
+                      : newValue.gt(oldValue)
+                      ? "success"
+                      : "error",
                   lineHeight: "1",
                   verticalAlign: "middle",
                 }}
