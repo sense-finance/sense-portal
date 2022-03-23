@@ -126,57 +126,57 @@ export function useAddLiquidityPreview(
   series: SeriesInitialized,
   amount: BigNumber,
   inputToken: { address: string; decimals?: number },
+
   opts: { sellYTs: boolean }
 ) {
-  const response = useSWR(
-    amount.isZero() || !inputToken.decimals
-      ? null
-      : `${series.adapter}/${series.maturity.unix()}/add-liquidity/${amount.toFixed()}/${inputToken.address}`,
-    async () => {
-      const periphery = await getContract("Periphery", true);
-      const addLiquidity =
-        inputToken.address.toLowerCase() === series.target.toLowerCase()
-          ? periphery.callStatic.addLiquidityFromTarget
-          : periphery.callStatic.addLiquidityFromUnderlying;
-      const amountIn = bnToEthers(amount, inputToken.decimals);
+  const key =
+    !amount.isZero() && inputToken.decimals
+      ? `${series.adapter}/${series.maturity.unix()}/add-liquidity/${amount.toFixed()}/${inputToken.address}`
+      : null;
+  const response = useSWR(key, async () => {
+    const periphery = await getContract("Periphery", true);
+    const addLiquidity =
+      inputToken.address.toLowerCase() === series.target.toLowerCase()
+        ? periphery.callStatic.addLiquidityFromTarget
+        : periphery.callStatic.addLiquidityFromUnderlying;
+    const amountIn = bnToEthers(amount, inputToken.decimals);
 
-      log.debug(
-        "Calling `Periphery.addLiquidity*` with:",
-        JSON.stringify({
-          adapter: series.adapter,
-          maturity: series.maturity.unix(),
-          amount: amountIn.toString(),
-          mode: opts.sellYTs ? "sell yts" : "hodl yts",
-          minBptOut: 0,
-        })
-      );
+    log.error(
+      "Calling `Periphery.addLiquidity*` with:",
+      JSON.stringify({
+        adapter: series.adapter,
+        maturity: series.maturity.unix(),
+        amount: amountIn.toString(),
+        mode: opts.sellYTs ? "sell yts" : "hodl yts",
+        minBptOut: 0,
+      })
+    );
 
-      const [targetAmount, issuedYTsAmount, lpShareAmount] = await addLiquidity(
-        series.adapter,
-        series.maturity.unix(),
-        amountIn,
-        opts.sellYTs ? 0 : 1,
-        0
-      );
+    const [targetAmount, issuedYTsAmount, lpShareAmount] = await addLiquidity(
+      series.adapter,
+      series.maturity.unix(),
+      amountIn,
+      opts.sellYTs ? 0 : 1,
+      0
+    );
 
-      const res = {
-        targetAmount: ethersToBn(targetAmount, series.decimals),
-        issuedYTsAmount: ethersToBn(issuedYTsAmount, series.decimals),
-        totalLpShareAmount: ethersToBn(lpShareAmount, pool.decimals),
-      };
+    const res = {
+      targetAmount: ethersToBn(targetAmount, series.decimals),
+      issuedYTsAmount: ethersToBn(issuedYTsAmount, series.decimals),
+      totalLpShareAmount: ethersToBn(lpShareAmount, pool.decimals),
+    };
 
-      log.debug(
-        "`Periphery.addLiquidity*` returned:",
-        JSON.stringify({
-          targetAmount: res.targetAmount.toString(),
-          issuedYTsAmount: res.issuedYTsAmount.toString(),
-          totalLpShareAmount: res.totalLpShareAmount.toString(),
-        })
-      );
+    log.error(
+      "`Periphery.addLiquidity*` returned:",
+      JSON.stringify({
+        targetAmount: res.targetAmount.toString(),
+        issuedYTsAmount: res.issuedYTsAmount.toString(),
+        totalLpShareAmount: res.totalLpShareAmount.toString(),
+      })
+    );
 
-      return res;
-    }
-  );
+    return res;
+  });
 
   if (response.error) log.error(response.error);
 
