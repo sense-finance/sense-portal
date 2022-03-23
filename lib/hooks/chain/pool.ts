@@ -138,8 +138,8 @@ export function useSwapFromPTorYTPreview(
       if (amount.isZero()) return new BigNumber(0);
       if (fromYTs) {
         const targetCombined = amount.div(scale);
-        const targetOut = await chainApi.swapTargetForPT(series, pool, amount, SwapKind.GIVEN_OUT);
-        return targetOut ? targetCombined.minus(targetOut) : null;
+        const targetIn = await chainApi.swapTargetForPT(series, pool, amount, SwapKind.GIVEN_OUT);
+        return targetIn ? targetCombined.minus(targetIn) : null;
       } else {
         return chainApi.swapPTForTarget(series, pool, amount);
       }
