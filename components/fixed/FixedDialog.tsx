@@ -23,6 +23,7 @@ import {
   usePTCostBasis,
   useScale,
   usePoolLiquidity,
+  useSwapToPTorYTPreview,
 } from "@/lib/hooks";
 import { approveAllowance } from "@/lib/api/chain";
 import { bnToEthers } from "@/lib/bignumber";
@@ -83,14 +84,22 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
   const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
   const selectedToken = tokens[selectedTokenIdx];
   const { allowance, mutate: mutateAllowance } = useAllowance(selectedToken.address, userAddress);
-  const { ptBalance: poolPTBalance } = usePoolLiquidity(rate.series);
+  const { tokenOut: ptsToPurchase } = useSwapToPTorYTPreview(
+    rate.series.pool,
+    rate.series,
+    amount,
+    selectedToken,
+    false
+  );
+  const enoughLiquidity = ptsToPurchase !== null;
 
   const isSwappingUnderlying = selectedToken.name === underlyingName;
 
   const ptPerToken =
     scale && ptPerTarget ? (isSwappingUnderlying ? ptPerTarget.div(scale) : ptPerTarget) : undefined;
-  const ptsToPurchase = ptPerToken && amount.times(ptPerToken);
-  const newPTBalance = ptBalance && ptsToPurchase && ptBalance.plus(ptsToPurchase);
+  const effectivePtPerToken = amount.isZero() ? ptPerToken : ptsToPurchase && ptsToPurchase.div(amount);
+  const newPTBalance =
+    ptBalance && ptsToPurchase && ptsToPurchase !== null ? ptBalance.plus(ptsToPurchase) : undefined;
   const spentAmount = scale && (isSwappingUnderlying ? amount : amount.times(scale));
   const newCostBasis = costBasis?.plus(spentAmount ?? new BigNumber(0));
   const formattedPTAmount = ptsToPurchase && !ptsToPurchase.isZero() ? ptsToPurchase.toFormat(6) : "0.0";
@@ -176,9 +185,8 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
     amount.gt(0) &&
     selectedToken.balance &&
     amount.lte(selectedToken.balance) &&
-    poolPTBalance &&
-    ptsToPurchase &&
-    poolPTBalance.gt(ptsToPurchase);
+    enoughLiquidity &&
+    ptsToPurchase;
 
   return (
     <Dialog.Overlay isOpen={isOpen} onDismiss={onDismiss} sx={{ zIndex: 2 }}>
@@ -280,10 +288,16 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
                 fontSize: 1,
               }}
             >
-              {ptPerToken ? (
-                `1 ${selectedToken.name} = ${ptPerToken.toFormat(6)} ${targetName} PTs`
-              ) : (
-                <Skeleton width={60} />
+              {enoughLiquidity && (
+                <>
+                  1 {selectedToken.name} ={" "}
+                  {effectivePtPerToken ? (
+                    effectivePtPerToken.toFormat(6)
+                  ) : (
+                    <Skeleton width={30} sx={{ mx: 1 }} />
+                  )}{" "}
+                  {targetName} PTs
+                </>
               )}
             </span>
           </Flex>
@@ -300,73 +314,77 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
             labelRight="PTs to purchase"
           />
 
-          <div
-            sx={{
-              mt: 4,
-              py: 3,
-              borderTop: "0.1rem solid",
-              borderBottom: "0.1rem solid",
-              borderColor: "border",
-            }}
-          >
-            <Heading as="h3" variant="styles.h3" sx={{ color: "mutedNeutral" }}>
-              Review Transaction
-            </Heading>
+          {enoughLiquidity && (
+            <div
+              sx={{
+                mt: 4,
+                py: 3,
+                borderTop: "0.1rem solid",
+                borderBottom: "0.1rem solid",
+                borderColor: "border",
+              }}
+            >
+              <Heading as="h3" variant="styles.h3" sx={{ color: "mutedNeutral" }}>
+                Review Transaction
+              </Heading>
 
-            <PreviewTx
-              sx={{ mt: 3 }}
-              previews={[
-                {
-                  title: "Principal Token Balance",
-                  unit: `sP-${targetName}`,
-                  oldValue: ptBalance,
-                  newValue: newPTBalance,
-                },
-                {
-                  title: (
-                    <WithTooltip
-                      content={`The average profit from holding all your Principal Tokens until maturity. The profit is denominated in % and is in terms of the Principal Token's underyling. E.g. for cDAI Principal Tokens, the underlying is DAI.`}
-                    >
-                      Avg Profit
-                    </WithTooltip>
-                  ),
-                  unit: "%",
-                  oldValue: oldProfit,
-                  newValue: newProfit,
-                },
-                {
-                  title: (
-                    <WithTooltip
-                      content={`The amount of yield to earn if your Principal Tokens are held until maturity. (${rate.series.maturity.format(
-                        "MMM Do, YYYY"
-                      )})`}
-                    >
-                      Yield
-                    </WithTooltip>
-                  ),
-                  unit: underlyingName,
-                  oldValue: oldYield,
-                  newValue: newYield,
-                },
-                {
-                  title: (
-                    <WithTooltip
-                      content={`The amount of value returned from redeeming ${targetName} Principal Tokens on or after its maturity. (${rate.series.maturity.format(
-                        "MMM Do, YYYY"
-                      )})`}
-                    >
-                      Position At Maturity
-                    </WithTooltip>
-                  ),
-                  unit: underlyingName,
-                  oldValue: ptBalance,
-                  newValue: newPTBalance,
-                },
-              ]}
-            />
-          </div>
+              <PreviewTx
+                sx={{ mt: 3 }}
+                previews={[
+                  {
+                    title: "Principal Token Balance",
+                    unit: `sP-${targetName}`,
+                    oldValue: ptBalance,
+                    newValue: newPTBalance,
+                  },
+                  {
+                    title: (
+                      <WithTooltip
+                        content={`The average profit from holding all your Principal Tokens until maturity. The profit is denominated in % and is in terms of the Principal Token's underyling. E.g. for cDAI Principal Tokens, the underlying is DAI.`}
+                      >
+                        Avg Profit
+                      </WithTooltip>
+                    ),
+                    unit: "%",
+                    oldValue: oldProfit,
+                    newValue: newProfit,
+                  },
+                  {
+                    title: (
+                      <WithTooltip
+                        content={`The amount of yield to earn if your Principal Tokens are held until maturity. (${rate.series.maturity.format(
+                          "MMM Do, YYYY"
+                        )})`}
+                      >
+                        Yield
+                      </WithTooltip>
+                    ),
+                    unit: underlyingName,
+                    oldValue: oldYield,
+                    newValue: newYield,
+                  },
+                  {
+                    title: (
+                      <WithTooltip
+                        content={`The amount of value returned from redeeming ${targetName} Principal Tokens on or after its maturity. (${rate.series.maturity.format(
+                          "MMM Do, YYYY"
+                        )})`}
+                      >
+                        Position At Maturity
+                      </WithTooltip>
+                    ),
+                    unit: underlyingName,
+                    oldValue: ptBalance,
+                    newValue: newPTBalance,
+                  },
+                ]}
+              />
+            </div>
+          )}
 
-          <TxSettings sx={{ mt: 4 }} slippage={slippage} onSlippageChange={setSlippage} />
+          {enoughLiquidity && (
+            <TxSettings sx={{ mt: 4 }} slippage={slippage} onSlippageChange={setSlippage} />
+          )}
 
           <Button
             variant="primaryLarge"
@@ -375,7 +393,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
             loading={allowance && allowance.gt(0) && isPending}
             sx={{ mt: 4 }}
           >
-            Buy
+            {enoughLiquidity ? "Buy" : "Not enough liquidity"}
           </Button>
           {allowance && allowance.eq(0) ? (
             <Button
