@@ -561,7 +561,9 @@ export default function TradeForm({ target, ...props }: TradeFormProps): JSX.Ele
 
     const periphery = await getContract("Periphery", true);
     const swapPTs = isSwappingTarget ? periphery.swapTargetForPTs : periphery.swapUnderlyingForPTs;
-    const minAccepted = bnToEthers(gainedAmount.times(1 - slippage / 100), selectedSeries.decimals);
+    // FIXME: use user input for slippage
+    const _slippage = isSwappingTarget ? slippage : 10;
+    const minAccepted = bnToEthers(gainedAmount.times(1 - _slippage / 100), selectedSeries.decimals);
     const _amount = bnToEthers(amount, selectedToken.decimals);
 
     log.debug(
@@ -603,7 +605,9 @@ export default function TradeForm({ target, ...props }: TradeFormProps): JSX.Ele
     const periphery = await getContract("Periphery", true);
     const swapYTs = isSwappingTarget ? periphery.swapTargetForYTs : periphery.swapUnderlyingForYTs;
     const _amount = bnToEthers(amount, selectedToken.decimals);
-    const minAccepted = bnToEthers(targetRefunded.times(1 - slippage / 100), selectedSeries.decimals);
+    // FIXME: use user input for slippage
+    const _slippage = isSwappingTarget ? slippage : 10;
+    const minAccepted = bnToEthers(targetRefunded.times(1 - _slippage / 100), selectedSeries.decimals);
 
     log.debug(
       `Calling \`Periphery.swap${isSwappingTarget ? "Target" : "Underlying"}ForYTs\` with:`,
