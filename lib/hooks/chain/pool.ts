@@ -221,7 +221,7 @@ export function useAddLiquidityPreview(
         : periphery.callStatic.addLiquidityFromUnderlying;
     const amountIn = bnToEthers(amount, inputToken.decimals);
 
-    log.error(
+    log.debug(
       "Calling `Periphery.addLiquidity*` with:",
       JSON.stringify({
         adapter: series.adapter,
@@ -246,7 +246,7 @@ export function useAddLiquidityPreview(
       totalLpShareAmount: ethersToBn(lpShareAmount, pool.decimals),
     };
 
-    log.error(
+    log.debug(
       "`Periphery.addLiquidity*` returned:",
       JSON.stringify({
         targetAmount: res.targetAmount.toString(),
