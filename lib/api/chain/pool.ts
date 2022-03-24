@@ -83,10 +83,12 @@ export async function getPools(): Promise<GetPoolResult[]> {
   const relevantPools = _relevantPools.filter(
     (p) => !TEST_ADAPTER_ADDRESSES.includes(ethers.utils.getAddress(p.series.adapter))
   );
+  // Filter out wstETH for now.
+  const noWstEthPools = relevantPools.filter((p) => p.series.targetName !== "wstETH");
 
   const _prices = backendApi.getLatestRates(pools.map((p) => p.series.targetName));
   const _pools = Promise.all(
-    relevantPools.map(async (pool) => {
+    noWstEthPools.map(async (pool) => {
       const space = spaceBuilder(pool.address);
       const _latestProm = Promise.all([
         vault.getPoolTokens(pool.poolId),
