@@ -472,7 +472,7 @@ export default function Fixed(): JSX.Element {
                 </tr>
               ))}
             </thead>
-            <motion.tbody layout {...table.getTableBodyProps()}>
+            <tbody {...table.getTableBodyProps()}>
               {table.page.map((row: any, ridx: number) => {
                 const key = row.original.series
                   ? `${row.original.series.target}-${row.original.series.maturity}`
@@ -512,7 +512,7 @@ export default function Fixed(): JSX.Element {
                   </tr>
                 );
               })}
-            </motion.tbody>
+            </tbody>
           </table>
           {rows.length === 0 && (
             <Box sx={{ p: 4, textAlign: "center", color: "highlightNeutral" }}>
