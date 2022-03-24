@@ -76,3 +76,5 @@ export const SHOW_POOL_STEPS_KEY = "sense.show_pool_steps";
 export const SHOW_USECASES_KEY = "sense.show_usecases";
 
 export const DISPLAY_NUMBER_THRESHOLD = 100_000;
+
+export const WETH_ADDR = "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2";
