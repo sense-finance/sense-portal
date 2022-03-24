@@ -16,6 +16,7 @@ import { dayjs } from "@/lib/dayjs";
 import { PT, YT, LPShare } from "@/types/models";
 import { doNothing } from "@/lib/utils";
 import { getRatesDetailPath } from "@/lib/router";
+import { DEPRECATED_ADAPTERS } from "@/lib/constants";
 
 const menuItemStyles = { variant: "popover.item.primary" };
 
@@ -180,6 +181,8 @@ export function YTPositionAction({ yt, hideBuy, ...props }: YTPositionActionProp
     setDialogAction(undefined);
   }
 
+  const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(yt.series.adapter.toLowerCase());
+
   return (
     <Flex
       sx={{
@@ -189,7 +192,7 @@ export function YTPositionAction({ yt, hideBuy, ...props }: YTPositionActionProp
       {...props}
     >
       <ManageDropdown>
-        {!isMatured && !hideBuy && (
+        {!isMatured && !hideBuy && !isDeprecatedAdapter && (
           <Link
             href={getRatesDetailPath(yt.series.targetName, {
               action: "long",

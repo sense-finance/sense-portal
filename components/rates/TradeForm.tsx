@@ -36,7 +36,7 @@ import PreviewTx, { Preview } from "@/components/PreviewTx";
 import WithTooltip from "@/components/WithTooltip";
 import IssuanceCap from "@/components/IssuanceCap";
 import { TxSettings } from "@/components/TxSettings";
-import { DEFAULT_SLIPPAGE, WETH_ADDR } from "@/lib/constants";
+import { DEFAULT_SLIPPAGE, DEPRECATED_ADAPTERS, WETH_ADDR } from "@/lib/constants";
 import toast from "react-hot-toast";
 import { ParsedUrlQuery } from "querystring";
 import { SeriesWithPool } from "@/types/models";
@@ -673,8 +673,15 @@ export default function TradeForm({ target, ...props }: TradeFormProps): JSX.Ele
 
   const enoughLiquidity = gainedAmount !== null;
   const enoughLiquidityButtonText = !enoughLiquidity ? `Not enough liquidity` : ptAmountButtonText;
+
+  const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(selectedSeries?.adapter.toLowerCase() ?? "");
   const canBuy =
-    isWalletConnected && !showApprovalButton && enoughLiquidity && enoughBalance && !isPurchasePending;
+    isWalletConnected &&
+    !showApprovalButton &&
+    enoughLiquidity &&
+    enoughBalance &&
+    !isPurchasePending &&
+    !isDeprecatedAdapter;
   const buyButtonDisabled = !canBuy;
   const buyButtonHandler = wantsYTs ? handleBuyingYTs : handleBuyingPTs;
 

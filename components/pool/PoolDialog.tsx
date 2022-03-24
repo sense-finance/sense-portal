@@ -15,6 +15,7 @@ import { getNetwork } from "@/lib/network";
 import EnterPanel from "@/components/pool/EnterPanel";
 import ExitPanel from "@/components/pool/ExitPanel";
 import { SpaceName } from "@/components/pool/Shared";
+import { DEPRECATED_ADAPTERS } from "../../lib/constants";
 
 interface PoolDialogProps {
   pool: Pool & { tvl?: BigNumber };
@@ -74,6 +75,7 @@ export default function PoolDialog({
 
   const now = dayjs();
   const isMatured = now.unix() >= series.maturity.unix();
+  const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(series.adapter.toLowerCase());
 
   return (
     <Dialog.Overlay isOpen={isOpen} onDismiss={onDismiss} sx={{ zIndex: 2 }}>
@@ -126,7 +128,7 @@ export default function PoolDialog({
               }}
             >
               <Grid sx={{ gridGap: 8, gridTemplateColumns: `repeat(${isMatured ? 2 : 3}, auto)` }}>
-                {isMatured ? (
+                {isMatured || isDeprecatedAdapter ? (
                   <>
                     <Tab active={tabIndex === 0}>Remove</Tab>
                     <Tab active={tabIndex === 1}>Migrate</Tab>
