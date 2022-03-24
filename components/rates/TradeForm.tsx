@@ -284,31 +284,31 @@ function ReviewTransactionSection({
       },
     ];
 
-    const targetApy = relevantPosition?.apy ?? 0;
     let ptRows: Preview[] = [];
     let ytRows: Preview[] = [];
     if (wantsYTs) {
-      const yieldUntilMaturity = calculateYieldUntilMaturity(targetApy, series.maturity);
-      const oldFuturePosition =
-        targetPerYT && scale && ytBalance
-          ? ytBalance.times(targetPerYT).times(scale).times(yieldUntilMaturity)
-          : undefined;
-      const newFuturePosition =
-        targetPerYT && newTBalance && scale
-          ? newTBalance.times(targetPerYT).times(scale).times(yieldUntilMaturity)
-          : undefined;
+      // const targetApy = relevantPosition?.apy ?? 0;
+      // const yieldUntilMaturity = calculateYieldUntilMaturity(targetApy, series.maturity);
+      // const oldFuturePosition =
+      //   targetPerYT && scale && ytBalance
+      //     ? ytBalance.times(targetPerYT).times(scale).times(yieldUntilMaturity)
+      //     : undefined;
+      // const newFuturePosition =
+      //   targetPerYT && newTBalance && scale
+      //     ? newTBalance.times(targetPerYT).times(scale).times(yieldUntilMaturity)
+      //     : undefined;
 
-      const oldYield = costBasis && oldFuturePosition?.minus(costBasis);
-      const newYield = newCostBasis && newFuturePosition?.minus(newCostBasis);
+      // const oldYield = costBasis && oldFuturePosition?.minus(costBasis);
+      // const newYield = newCostBasis && newFuturePosition?.minus(newCostBasis);
 
-      const oldProfit =
-        oldYield &&
-        costBasis &&
-        (costBasis.isZero() ? new BigNumber(0) : oldYield?.div(costBasis).times(100));
-      const newProfit =
-        newYield &&
-        newCostBasis &&
-        (newCostBasis.isZero() ? new BigNumber(0) : newYield?.div(newCostBasis).times(100));
+      // const oldProfit =
+      //   oldYield &&
+      //   costBasis &&
+      //   (costBasis.isZero() ? new BigNumber(0) : oldYield?.div(costBasis).times(100));
+      // const newProfit =
+      //   newYield &&
+      //   newCostBasis &&
+      //   (newCostBasis.isZero() ? new BigNumber(0) : newYield?.div(newCostBasis).times(100));
 
       const oldTarget = targetBalance;
       const newTarget = targetBalance?.minus(targetAmount).plus(targetRefunded);
@@ -320,18 +320,18 @@ function ReviewTransactionSection({
           oldValue: oldTarget,
           newValue: newTarget,
         },
-        {
-          title: (
-            <WithTooltip
-              content={`The estimated profit from holding all your Yield Tokens until maturity, assuming the Yield Token's target APY stays the same. The profit is denominated in % and is in terms of the Yield Tokens's underyling. E.g. for cDAI YTs, the underlying is DAI.`}
-            >
-              Estimated Profit
-            </WithTooltip>
-          ),
-          unit: "%",
-          oldValue: oldProfit,
-          newValue: newProfit,
-        },
+        // {
+        //   title: (
+        //     <WithTooltip
+        //       content={`The estimated profit from holding all your Yield Tokens until maturity, assuming the Yield Token's target APY stays the same. The profit is denominated in % and is in terms of the Yield Tokens's underyling. E.g. for cDAI YTs, the underlying is DAI.`}
+        //     >
+        //       Estimated Profit
+        //     </WithTooltip>
+        //   ),
+        //   unit: "%",
+        //   oldValue: oldProfit,
+        //   newValue: newProfit,
+        // },
       ];
     } else {
       const oldYield = costBasis ? ptBalance?.minus(costBasis) : undefined;

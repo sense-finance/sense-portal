@@ -249,24 +249,24 @@ const ytColumns = [
   maturityColumn(
     "Maturity is the date (00:00 UTC) that the Yield Token matures, after which no more potential yield will accrue to the Yield Tokens. After this point, you'll be able to Collect any remaining accrued yield."
   ),
-  {
-    Header: () => (
-      <WithTooltip
-        side="top"
-        content={`Cost basis is the amount of total underlying that was spent to acquire Yield Tokens, minus any past yield collected from the position.`}
-      >
-        Cost Basis
-      </WithTooltip>
-    ),
-    accessor: "costBasis",
-    Cell: ({ value, row }) => (
-      <FullValueTooltip value={value}>
-        <Text sx={cellText}>
-          {value.toFormat(4)} {row.original.series.underlyingName}
-        </Text>
-      </FullValueTooltip>
-    ),
-  },
+  // {
+  //   Header: () => (
+  //     <WithTooltip
+  //       side="top"
+  //       content={`Cost basis is the amount of total underlying that was spent to acquire Yield Tokens, minus any past yield collected from the position.`}
+  //     >
+  //       Cost Basis
+  //     </WithTooltip>
+  //   ),
+  //   accessor: "costBasis",
+  //   Cell: ({ value, row }) => (
+  //     <FullValueTooltip value={value}>
+  //       <Text sx={cellText}>
+  //         {value.toFormat(4)} {row.original.series.underlyingName}
+  //       </Text>
+  //     </FullValueTooltip>
+  //   ),
+  // },
   {
     Header: "Balance",
     accessor: "balance",
@@ -333,19 +333,19 @@ const ytColumns = [
               </span>
             </FullValueTooltip>
           }
-          info={
-            <>
-              Profit / Loss:{" "}
-              <Text sx={{ color: "text", pl: 1 }}>
-                <WithTooltip
-                  side="bottom"
-                  content={`Performance of your Yield Token balance since you were last flat.`}
-                >
-                  {smallValueFormat(row.original.profitAndLoss, 3)}%
-                </WithTooltip>
-              </Text>
-            </>
-          }
+          // info={
+          //   <>
+          //     Profit / Loss:{" "}
+          //     <Text sx={{ color: "text", pl: 1 }}>
+          //       <WithTooltip
+          //         side="bottom"
+          //         content={`Performance of your Yield Token balance since you were last flat.`}
+          //       >
+          //         {smallValueFormat(row.original.profitAndLoss, 3)}%
+          //       </WithTooltip>
+          //     </Text>
+          //   </>
+          // }
         />
       ) : (
         <Skeleton />
@@ -417,22 +417,22 @@ const lpShareColumns = [
       </FullValueTooltip>
     ),
   },
-  {
-    Header: () => (
-      <WithTooltip
-        side="top"
-        content={`Cost basis is the amount of total underlying that was spent to acquire LP shares.`}
-      >
-        Cost Basis
-      </WithTooltip>
-    ),
-    accessor: "costBasis",
-    Cell: ({ value, row }) => (
-      <FullValueTooltip value={value}>
-        <Text sx={cellText}>{`${value.toFormat(3)} ${row.original.series.underlyingName}`}</Text>
-      </FullValueTooltip>
-    ),
-  },
+  // {
+  //   Header: () => (
+  //     <WithTooltip
+  //       side="top"
+  //       content={`Cost basis is the amount of total underlying that was spent to acquire LP shares.`}
+  //     >
+  //       Cost Basis
+  //     </WithTooltip>
+  //   ),
+  //   accessor: "costBasis",
+  //   Cell: ({ value, row }) => (
+  //     <FullValueTooltip value={value}>
+  //       <Text sx={cellText}>{`${value.toFormat(3)} ${row.original.series.underlyingName}`}</Text>
+  //     </FullValueTooltip>
+  //   ),
+  // },
   {
     Header: () => (
       <WithTooltip side="top" content={`The instantaneous valuation of your Space LP liquidity share.`}>
