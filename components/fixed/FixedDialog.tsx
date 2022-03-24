@@ -22,7 +22,6 @@ import {
   useAllowance,
   usePTCostBasis,
   useScale,
-  usePoolLiquidity,
   useSwapToPTorYTPreview,
 } from "@/lib/hooks";
 import { approveAllowance } from "@/lib/api/chain";

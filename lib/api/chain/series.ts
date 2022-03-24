@@ -4,7 +4,7 @@ import { ethers } from "ethers";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { SeriesWithPool, SeriesInitialized } from "@/types/models";
 import { Series } from "@/lib/api/graph";
-import { SENSE_FIXED_PRECISION, TEST_ADAPTER_ADDRESSES } from "@/lib/constants";
+import { PT_PRICE_THRESHOLD, SENSE_FIXED_PRECISION, TEST_ADAPTER_ADDRESSES } from "@/lib/constants";
 import { ethersToBn } from "@/lib/bignumber";
 import { graphApi } from "@/lib/api";
 import { getNetwork } from "@/lib/network";
@@ -21,8 +21,15 @@ export async function getActiveSeries(target?: string): Promise<SeriesWithPool[]
   return Promise.all(
     series
       // Filter out series that are not initialized
-      .filter((_s, i) => prices[i] !== null)
-      // Filter out series from test adapters
+      // and series for which PT price is too low.
+      .filter((_s, i) => {
+        // It seems typescript can't tell that price[i] is not null when we do
+        // prices[i] !== null && prices[i]...
+        //                       ^^^^^^^^
+        const price = prices[i];
+        return price !== null && price.isGreaterThan(PT_PRICE_THRESHOLD);
+      })
+      // Filter out series from test adapters.
       .filter((s) => !TEST_ADAPTER_ADDRESSES.includes(ethers.utils.getAddress(s.adapter)))
       .map(async (s) => {
         const [[balance], cap] = await Promise.all([getBalance(s.target, s.adapter), getAdapterCap(s)]);

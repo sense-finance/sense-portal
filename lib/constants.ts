@@ -76,3 +76,5 @@ export const SHOW_POOL_STEPS_KEY = "sense.show_pool_steps";
 export const SHOW_USECASES_KEY = "sense.show_usecases";
 
 export const DISPLAY_NUMBER_THRESHOLD = 100_000;
+// Non-thorough threshold for displaying pools in the UI.
+export const PT_PRICE_THRESHOLD = 0.00002;

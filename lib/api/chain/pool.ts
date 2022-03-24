@@ -7,7 +7,7 @@ import { Pool, SeriesInitialized, SeriesWithPool } from "@/types/models";
 import { ethersToBn } from "@/lib/bignumber";
 import { graphApi, backendApi, chainApi } from "@/lib/api";
 import { getBlockFinder } from "@/lib/chain/utils";
-import { SENSE_FIXED_PRECISION, TEST_ADAPTER_ADDRESSES } from "@/lib/constants";
+import { PT_PRICE_THRESHOLD, SENSE_FIXED_PRECISION, TEST_ADAPTER_ADDRESSES } from "@/lib/constants";
 import { getImpreciseImpliedRate } from "./position";
 import { getNetwork } from "@/lib/network";
 import { targetToTicker } from "@/lib/utils";
@@ -143,34 +143,43 @@ export async function getPools(): Promise<GetPoolResult[]> {
     })
   );
   const [poolsWithData, prices] = await Promise.all([_pools, _prices]);
-  return poolsWithData.map((p) => {
-    const underlyingPrice = prices[targetToTicker(p.series.targetName)];
+  return (
+    poolsWithData
+      .map((p) => {
+        const underlyingPrice = prices[targetToTicker(p.series.targetName)];
 
-    const apy =
-      p.targetPerPT !== null
-        ? calculatePoolApy(
-            p.ts,
-            p.targetPerPT,
-            underlyingPrice?.earn ?? 0,
-            p.scale,
-            p.series.maturity,
-            { pt: p.ptBalance, target: p.targetBalance },
-            p.pastTargetBalance && p.pastPTBalance
-              ? { pt: p.pastPTBalance, target: p.pastTargetBalance }
-              : undefined
-          )
-        : null;
-    const tvl =
-      p.targetPerPT === null || !underlyingPrice
-        ? null
-        : p.ptBalance.times(p.targetPerPT).plus(p.targetBalance).times(p.scale).times(underlyingPrice.price);
+        const apy =
+          p.targetPerPT !== null
+            ? calculatePoolApy(
+                p.ts,
+                p.targetPerPT,
+                underlyingPrice?.earn ?? 0,
+                p.scale,
+                p.series.maturity,
+                { pt: p.ptBalance, target: p.targetBalance },
+                p.pastTargetBalance && p.pastPTBalance
+                  ? { pt: p.pastPTBalance, target: p.pastTargetBalance }
+                  : undefined
+              )
+            : null;
+        const tvl =
+          p.targetPerPT === null || !underlyingPrice
+            ? null
+            : p.ptBalance
+                .times(p.targetPerPT)
+                .plus(p.targetBalance)
+                .times(p.scale)
+                .times(underlyingPrice.price);
 
-    return {
-      ...p,
-      apy,
-      tvl,
-    };
-  });
+        return {
+          ...p,
+          apy,
+          tvl,
+        };
+      })
+      // Filter out series for which PT price is too low.
+      .filter((p) => p.targetPerPT === null || p.targetPerPT.isGreaterThan(PT_PRICE_THRESHOLD))
+  );
 }
 
 export interface PoolLiquidity {
