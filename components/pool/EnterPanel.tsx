@@ -257,6 +257,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
       onClick={buttonHandler}
       disabled={buttonDisabled}
       loading={isPending}
+      error={!!liquidityPreviewError}
       sx={{
         py: 1,
         px: 4,
