@@ -13,7 +13,7 @@ export enum SupportedNetworks {
 export const SUPPORTED_CHAIN_IDS =
   process.env.NEXT_PUBLIC_MAINNET_SUPPORTED === "true" ? [1, 5, 500100] : [5, 500100];
 
-export const DEFAULT_NETWORK = SupportedNetworks.ETH_GOERLI;
+export const DEFAULT_NETWORK = SupportedNetworks.ETH_MAINNET;
 
 export const ETHERSCAN_PREFIXES = {
   [SupportedNetworks.ETH_MAINNET]: "",
