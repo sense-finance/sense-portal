@@ -36,7 +36,7 @@ import PreviewTx, { Preview } from "@/components/PreviewTx";
 import WithTooltip from "@/components/WithTooltip";
 import IssuanceCap from "@/components/IssuanceCap";
 import { TxSettings } from "@/components/TxSettings";
-import { DEFAULT_SLIPPAGE } from "@/lib/constants";
+import { DEFAULT_SLIPPAGE, WETH_ADDR } from "@/lib/constants";
 import toast from "react-hot-toast";
 import { ParsedUrlQuery } from "querystring";
 import { SeriesWithPool } from "@/types/models";
@@ -562,7 +562,7 @@ export default function TradeForm({ target, ...props }: TradeFormProps): JSX.Ele
     const periphery = await getContract("Periphery", true);
     const swapPTs = isSwappingTarget ? periphery.swapTargetForPTs : periphery.swapUnderlyingForPTs;
     // FIXME: use user input for slippage
-    const _slippage = isSwappingTarget ? slippage : 10;
+    const _slippage = selectedToken.address === WETH_ADDR ? 10 : slippage;
     const minAccepted = bnToEthers(gainedAmount.times(1 - _slippage / 100), selectedSeries.decimals);
     const _amount = bnToEthers(amount, selectedToken.decimals);
 
@@ -606,7 +606,7 @@ export default function TradeForm({ target, ...props }: TradeFormProps): JSX.Ele
     const swapYTs = isSwappingTarget ? periphery.swapTargetForYTs : periphery.swapUnderlyingForYTs;
     const _amount = bnToEthers(amount, selectedToken.decimals);
     // FIXME: use user input for slippage
-    const _slippage = isSwappingTarget ? slippage : 10;
+    const _slippage = selectedToken.address === WETH_ADDR ? 10 : slippage;
     const minAccepted = bnToEthers(targetRefunded.times(1 - _slippage / 100), selectedSeries.decimals);
 
     log.debug(
