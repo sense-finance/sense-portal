@@ -599,7 +599,9 @@ function toYT(
     series.maturity
   );
 
-  const profitAndLoss = position.div(costBasis).minus(1).times(100);
+  const totalCollectedInUnderlying =
+    (series.scale && totalPastYieldCollected.times(series.scale)) ?? new BigNumber(0);
+  const profitAndLoss = position.plus(totalCollectedInUnderlying).div(costBasis).minus(1).times(100);
 
   return {
     kind: "yt",
