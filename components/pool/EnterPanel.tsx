@@ -135,6 +135,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
     issuedYTsAmount,
     totalLpShareAmount,
     mutate: mutateLiquidityPreview,
+    error: liquidityPreviewError,
   } = useAddLiquidityPreview(
     pool,
     series,
@@ -249,7 +250,22 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
   const now = dayjs();
   const isMatured = now.unix() >= series.maturity.unix();
   const buttonText = isMatured ? "Series Past Maturity" : buttonTextBeforeMaturity;
-  const buttonDisabled = isMatured || buttonDisabledBeforeMaturity || isPending;
+  const buttonDisabled = isMatured || buttonDisabledBeforeMaturity || isPending || liquidityPreviewError;
+  const button = (
+    <Button
+      variant="primary"
+      onClick={buttonHandler}
+      disabled={buttonDisabled}
+      loading={isPending}
+      error={!!liquidityPreviewError}
+      sx={{
+        py: 1,
+        px: 4,
+      }}
+    >
+      {buttonText}
+    </Button>
+  );
 
   return (
     <TabPanel sx={{ pt: 5 }}>
@@ -443,19 +459,19 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
           Close
         </Button>
 
-        <Button
-          variant="primary"
-          onClick={buttonHandler}
-          disabled={buttonDisabled}
-          loading={isPending}
-          sx={{
-            ml: 7,
-            py: 1,
-            px: 4,
-          }}
-        >
-          {buttonText}
-        </Button>
+        <div sx={{ ml: 7 }}>
+          {liquidityPreviewError && sellYTs ? (
+            <Tooltip
+              content={
+                'This transaction will fail. If you\'re a large LP, consider deactivating the "Sell Yield Tokens in the same transaction" option, as there may be insufficient liquidity in the pool.'
+              }
+            >
+              {button}
+            </Tooltip>
+          ) : (
+            button
+          )}
+        </div>
       </Flex>
     </TabPanel>
   );
