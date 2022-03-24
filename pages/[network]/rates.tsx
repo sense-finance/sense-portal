@@ -444,6 +444,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                 <Switch
                   id="sense-supported"
                   disabled={!supportedTargets}
+                  checked={ratesTableFilters.senseOnly}
                   defaultChecked={ratesTableFilters.senseOnly}
                   onChange={(e) => {
                     setSenseOnly(e.target.checked);
@@ -461,6 +462,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                   <Switch
                     id="in-wallet"
                     disabled={!balances}
+                    checked={ratesTableFilters.inWalletOnly}
                     defaultChecked={ratesTableFilters.inWalletOnly}
                     onChange={(e) => {
                       setInWalletOnly(e.target.checked);
