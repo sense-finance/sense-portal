@@ -587,11 +587,11 @@ function toYT(
     new BigNumber(yt.sellPriceInUnderlying)
   );
   const costBasis = totalPricePurchasedInUnderlying.minus(totalPastYieldCollected);
-  const totalSellPriceInUnderlying = targetPerYT.times(balance).times(series.scale);
   const position = targetPerYT
     .times(balance)
     .plus(accruedYield ?? new BigNumber(0))
     .times(series.scale);
+
   const futurePosition = position.times(calculateYieldUntilMaturity(apy, series.maturity));
   const impliedApy = getImpreciseImpliedRate(
     series.pool.targetPerPT.times(series.scale),
@@ -599,12 +599,9 @@ function toYT(
     series.maturity
   );
 
-  const profitAndLoss = totalSellPriceInUnderlying
-    .plus(totalPastYieldCollected)
-    .plus(accruedYield ?? new BigNumber(0))
-    .minus(totalPricePurchasedInUnderlying)
-    .div(totalPricePurchasedInUnderlying)
-    .times(100);
+  const totalCollectedInUnderlying =
+    (series.scale && totalPastYieldCollected.times(series.scale)) ?? new BigNumber(0);
+  const profitAndLoss = position.plus(totalCollectedInUnderlying).div(costBasis).minus(1).times(100);
 
   return {
     kind: "yt",
