@@ -269,7 +269,7 @@ function ReviewTransactionSection({
     const costBasis = !hidePreview ? relevantPosition?.costBasis ?? new BigNumber(0) : undefined;
     const newTBalance = gainedAmount && _tBalance?.plus(gainedAmount);
     const underlyingAmount = isSwappingTarget ? scale && amount.times(scale) : amount;
-    const targetAmount = underlyingAmount.div(scale);
+    const targetAmount = underlyingAmount?.div(scale) ?? new BigNumber(0);
     const targetRefunded = wantsYTs ? gainedAmount && targetPerPT?.times(gainedAmount) : new BigNumber(0);
     const underlyingRefunded = scale && targetRefunded?.times(scale);
     const underlyingSpent = underlyingRefunded && underlyingAmount?.minus(underlyingRefunded);

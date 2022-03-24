@@ -357,7 +357,7 @@ export default function Pool(): JSX.Element {
                 </tr>
               ))}
             </thead>
-            <motion.tbody layout {...table.getTableBodyProps()}>
+            <tbody {...table.getTableBodyProps()}>
               {table.page.map((row: any, i: number) => {
                 table.prepareRow(row);
 
@@ -395,7 +395,7 @@ export default function Pool(): JSX.Element {
                   </tr>
                 );
               })}
-            </motion.tbody>
+            </tbody>
           </table>
 
           {rows.length === 0 ? (
