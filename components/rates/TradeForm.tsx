@@ -513,19 +513,19 @@ export default function TradeForm({ target, ...props }: TradeFormProps): JSX.Ele
   const targetAmount = scale && (isSwappingTarget ? amount : amount.div(scale));
   const { ptPerTarget, targetPerPT, ytPerTarget } = useTokenPrices(selectedSeries);
   const _ptPerTarget =
-    targetAmount && targetAmount.isZero()
+    !targetAmount || targetAmount.isZero()
       ? ptPerTarget
       : targetAmount && gainedAmount !== null
       ? gainedAmount?.div(targetAmount)
       : undefined;
   const _ytPerTarget =
-    targetAmount && targetAmount.isZero()
+    !targetAmount || targetAmount.isZero()
       ? ytPerTarget
       : targetAmount && targetRefunded && gainedAmount && gainedAmount !== null
       ? gainedAmount.div(targetAmount.minus(targetRefunded))
       : undefined;
   const tPerTarget = wantsYTs ? _ytPerTarget : _ptPerTarget;
-  const tOrUPerTarget = isSwappingTarget ? tPerTarget : scale && tPerTarget?.div(scale);
+  const tPerTargetOrUnderlying = isSwappingTarget ? tPerTarget : scale && tPerTarget?.div(scale);
   const formattedGainedAmount = gainedAmount && !gainedAmount.isZero() ? gainedAmount.toString() : "0.0";
 
   const handleDateChange = setSelectedSeriesIndex;
@@ -655,14 +655,10 @@ export default function TradeForm({ target, ...props }: TradeFormProps): JSX.Ele
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
   const enoughBalance =
     selectedToken.balance && !amount.isZero() && selectedToken.balance.isGreaterThanOrEqualTo(amount);
-  const canBuy = isWalletConnected && !showApprovalButton && enoughBalance && !isPurchasePending;
 
   const approveButtonText = isApprovalPending
     ? "Pending..."
     : `Approve Sense to spend your ${selectedToken.name}`;
-
-  const buyButtonDisabled = !canBuy;
-  const buyButtonHandler = wantsYTs ? handleBuyingYTs : handleBuyingPTs;
 
   const defaultBuyButtonText = `Buy ${wantsYTs ? "Yield Tokens" : "Principal Tokens"} with ${
     selectedToken.name
@@ -677,6 +673,10 @@ export default function TradeForm({ target, ...props }: TradeFormProps): JSX.Ele
 
   const enoughLiquidity = gainedAmount !== null;
   const enoughLiquidityButtonText = !enoughLiquidity ? `Not enough liquidity` : ptAmountButtonText;
+  const canBuy =
+    isWalletConnected && !showApprovalButton && enoughLiquidity && enoughBalance && !isPurchasePending;
+  const buyButtonDisabled = !canBuy;
+  const buyButtonHandler = wantsYTs ? handleBuyingYTs : handleBuyingPTs;
 
   const buyButtonText = !isWalletConnected
     ? `Connect your wallet to buy ${wantsYTs ? "Yield Tokens" : "Principal Tokens"}`
@@ -783,8 +783,12 @@ export default function TradeForm({ target, ...props }: TradeFormProps): JSX.Ele
           {enoughLiquidity && (
             <>
               1 {selectedToken.name} ={" "}
-              {tOrUPerTarget ? tOrUPerTarget.toFormat(6) : <Skeleton width={30} sx={{ mx: 1 }} />} {target}{" "}
-              {wantsYTs ? "YTs" : "PTs"}
+              {tPerTargetOrUnderlying ? (
+                tPerTargetOrUnderlying.toFormat(6)
+              ) : (
+                <Skeleton width={30} sx={{ mx: 1 }} />
+              )}{" "}
+              {target} {wantsYTs ? "YTs" : "PTs"}
             </>
           )}
         </span>
