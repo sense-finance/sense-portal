@@ -176,7 +176,10 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
       `Authorize Sense to spend ${selectedToken.name}.`,
       `Unable to authorize Sense to spend ${selectedToken.name}.`,
       {
-        mined: () => mutateAllowance(),
+        mined: () => {
+          mutateAllowance();
+          mutateLiquidityPreview();
+        },
         error: (error) => log.error(`Error on the approve tx: ${JSON.stringify(error)}`),
         finally: toggleIsPending,
       }

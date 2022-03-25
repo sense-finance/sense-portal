@@ -120,7 +120,10 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
       `Authorize Sense to spend LP Shares of pool sP-${series.targetName} - ${series.targetName}.`,
       `Unable to authorize Sense to spend LP Shares of sP-${series.targetName} - ${series.targetName}.`,
       {
-        mined: () => mutateAllowance(),
+        mined: () => {
+          mutateAllowance();
+          mutateLiquidityPreview();
+        },
         error: (error) => log.error(`Error on the approve tx: ${JSON.stringify(error)}`),
         finally: toggleIsPending,
       }
