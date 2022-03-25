@@ -74,10 +74,12 @@ async function mintTokens(network: SupportedNetworks, account: string): Promise<
     multiMint = new ethers.Contract(mmAddr, mmAbi, wallet);
   }
 
-  const tokenBuilder = await getContractBuilder("Token");
+  const tokenAbi = await findAbi("Token", version);
   const targets = getSupportedTokens(network);
   const targetAddresses = await Promise.all(targets.map((target) => findAddress(target, network)));
-  const targetDecimals = await Promise.all(targetAddresses.map((addr) => tokenBuilder(addr).decimals()));
+  const targetDecimals = await Promise.all(
+    targetAddresses.map((addr) => new ethers.Contract(addr, tokenAbi, wallet).decimals())
+  );
   const amounts = targetDecimals.map((decimals) => MINT_AMOUNT.mul(ethers.BigNumber.from(10).pow(decimals)));
   await multiMint.mint(targetAddresses, amounts, account);
 
