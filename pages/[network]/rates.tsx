@@ -57,11 +57,14 @@ function getRow(
   const daily = data.daily || [];
 
   const last7 = daily.slice(-7);
-  const avg7D = round(last7.reduce((acc: number, [, value]) => value + acc, 0) / 7, 2);
+  const avg7D = round(
+    last7.reduce((acc: number, [, value]) => value + acc, 0) / Math.min(7, last7.length || 1),
+    2
+  );
 
   const last30 = daily.slice(-30);
   const avg30D = round(
-    last30.reduce((acc: number, [, value]) => value + acc, 0) / Math.min(30, daily.length),
+    last30.reduce((acc: number, [, value]) => value + acc, 0) / Math.min(30, last30.length || 1),
     2
   );
 
@@ -119,6 +122,7 @@ function HistoricalGraphCell({ value }): JSX.Element | null {
   const innerWidth = width - margin.left - margin.right;
   const innerHeight = height - margin.top - margin.bottom;
 
+  if (rawDaily.length < 2) return <></>;
   const color = rawDaily[rawDaily.length - 1][1] < rawDaily[0][1] ? "red" : "green";
   const dateScale = scaleTime({
     range: [margin.left, innerWidth + margin.left],
