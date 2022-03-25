@@ -2,7 +2,7 @@
 import { jsx } from "theme-ui";
 
 type Props = {
-  children: React.ReactNode;
+  children: React.ReactChild;
   sidebar: React.ReactNode;
   sticky?: boolean;
 };

@@ -1,36 +1,34 @@
 import { InjectedConnector } from "@web3-react/injected-connector";
 import { WalletConnectConnector } from "@web3-react/walletconnect-connector";
-import { WalletLinkConnector } from "@web3-react/walletlink-connector";
+// import { WalletLinkConnector } from "@web3-react/walletlink-connector";
 import { AbstractConnector } from "@web3-react/abstract-connector";
-import { networkToRpc } from "./network";
-import { SupportedNetworks } from "./constants";
+import { networkToRpc, chainIdToNetworkName } from "@/lib/network";
+import { SUPPORTED_CHAIN_IDS } from "@/lib/constants";
 
-const POLLING_INTERVAL = 12000;
-
-export const getLibrary = (provider, connector) => ({ provider, connector });
-
-export type ConnectorName = "MetaMask" | "WalletConnect" | "WalletLink" | "Trezor" | "Ledger";
+export type ConnectorName = "metaMask" | "walletConnect" | "walletLink";
 
 export const injectedConnector = new InjectedConnector({
-  supportedChainIds: [1, 42, 999],
+  supportedChainIds: SUPPORTED_CHAIN_IDS,
 });
 
 export const connectors: Array<[ConnectorName, AbstractConnector]> = [
-  ["MetaMask", injectedConnector],
+  ["metaMask", injectedConnector],
   [
-    "WalletConnect",
+    "walletConnect",
     new WalletConnectConnector({
-      rpc: { 1: networkToRpc(SupportedNetworks.ETH_MAINNET, "infura") },
+      rpc: SUPPORTED_CHAIN_IDS.reduce((acc, chainId) => {
+        acc[chainId] = networkToRpc(chainIdToNetworkName(chainId), "alchemy");
+        return acc;
+      }, {}),
       bridge: "https://bridge.walletconnect.org",
       qrcode: true,
-      pollingInterval: POLLING_INTERVAL,
     }),
   ],
-  [
-    "WalletLink",
-    new WalletLinkConnector({
-      url: networkToRpc(SupportedNetworks.ETH_MAINNET, "infura"),
-      appName: "sense",
-    }),
-  ],
+  // [
+  //   "walletLink",
+  //   new WalletLinkConnector({
+  //     url: networkToRpc(SupportedNetworks.ETH_MAINNET, "alchemy"),
+  //     appName: "sense",
+  //   }),
+  // ],
 ];

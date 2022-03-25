@@ -1,0 +1,415 @@
+/** @jsxImportSource theme-ui */
+import { useReducer, useState } from "react";
+import { useSWRConfig } from "swr";
+import { Box, Flex, Text, Heading, Close } from "theme-ui";
+import BigNumber from "bignumber.js";
+import { useBreakpointIndex } from "@theme-ui/match-media";
+import Skeleton from "react-loading-skeleton";
+
+import { FixedRate } from "@/types/models";
+import Button from "@/components/Button";
+import Input from "@/components/Input";
+import TokenSelector from "@/components/TokenSelector";
+import WithTooltip from "@/components/WithTooltip";
+import * as Dialog from "@/components/Dialog";
+import useAccountsStore from "@/stores/accounts";
+import useTransactionsStore from "@/stores/transactions";
+import {
+  useWalletBalances,
+  usePTPrice,
+  SwapDirection,
+  useBigNumberInput,
+  useAllowance,
+  usePTCostBasis,
+  useScale,
+  usePoolLiquidity,
+  useSwapToPTorYTPreview,
+} from "@/lib/hooks";
+import { approveAllowance } from "@/lib/api/chain";
+import { bnToEthers } from "@/lib/bignumber";
+import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
+import { fadeIn, slideUp } from "@/lib/animation/keyframes";
+
+import globalLog from "@/lib/logger";
+import PreviewTx from "@/components/PreviewTx";
+import { TxSettings } from "@/components/TxSettings";
+import { DEFAULT_SLIPPAGE } from "@/lib/constants";
+import { formatExtremeNumber } from "@/lib/utils";
+
+const log = globalLog.getLogger("FixedDialog.tsx");
+
+interface FixedDialogProps {
+  isOpen: boolean;
+  onDismiss: () => any;
+  rate: FixedRate;
+}
+
+const MIN_ACCEPTED = 0;
+
+export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProps): JSX.Element {
+  const bpi = useBreakpointIndex();
+  const userAddress = useAccountsStore((state) => state.currentAccount?.address);
+
+  const targetName = rate.series.targetName;
+  const underlyingName = rate.series.underlyingName;
+  const { price: ptPerTarget } = usePTPrice({ series: rate.series, direction: SwapDirection.FromTarget });
+  const { balance: ptBalance, costBasis, mutate: mutateCostBasis } = usePTCostBasis(rate.series, userAddress);
+
+  const { scale } = useScale(rate.series);
+  const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
+  const [amount, amountStr, onAmountChange, setAmount] = useBigNumberInput(new BigNumber(0));
+  const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
+
+  const { balances, mutate: mutateBalances } = useWalletBalances([targetName, underlyingName], userAddress);
+  const tokens = [
+    {
+      name: targetName,
+      value: targetName,
+      address: rate.series.target,
+      balance: balances?.[targetName].balance,
+      decimals: balances?.[targetName].decimals,
+    },
+    {
+      name: underlyingName,
+      value: underlyingName,
+      address: rate.series.underlying,
+      balance: balances?.[underlyingName].balance,
+      decimals: balances?.[underlyingName].decimals,
+    },
+  ];
+  function onTokenChange(val: string) {
+    const idx = tokens.findIndex((t) => t.name === val);
+    if (idx >= 0) setSelectedTokenIdx(idx);
+  }
+  const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
+  const selectedToken = tokens[selectedTokenIdx];
+  const { allowance, mutate: mutateAllowance } = useAllowance(selectedToken.address, userAddress);
+  const { tokenOut: ptsToPurchase } = useSwapToPTorYTPreview(
+    rate.series.pool,
+    rate.series,
+    amount,
+    selectedToken,
+    false
+  );
+  const enoughLiquidity = ptsToPurchase !== null;
+
+  const isSwappingUnderlying = selectedToken.name === underlyingName;
+
+  const ptPerToken =
+    scale && ptPerTarget ? (isSwappingUnderlying ? ptPerTarget.div(scale) : ptPerTarget) : undefined;
+  const effectivePtPerToken = amount.isZero() ? ptPerToken : ptsToPurchase && ptsToPurchase.div(amount);
+  const newPTBalance =
+    ptBalance && ptsToPurchase && ptsToPurchase !== null ? ptBalance.plus(ptsToPurchase) : undefined;
+  const spentAmount = scale && (isSwappingUnderlying ? amount : amount.times(scale));
+  const newCostBasis = costBasis?.plus(spentAmount ?? new BigNumber(0));
+  const formattedPTAmount = ptsToPurchase && !ptsToPurchase.isZero() ? ptsToPurchase.toFormat(6) : "0.0";
+
+  const oldProfit =
+    ptBalance && costBasis && !costBasis.isZero()
+      ? ptBalance.div(costBasis).minus(1).times(100)
+      : new BigNumber(0);
+  const newProfit =
+    newPTBalance && costBasis && newCostBasis && !newCostBasis.isZero()
+      ? newPTBalance.div(newCostBasis).minus(1).times(100)
+      : new BigNumber(0);
+
+  const oldYield = costBasis && ptBalance?.minus(costBasis);
+  const newYield = costBasis && newCostBasis && newPTBalance?.minus(newCostBasis);
+
+  const handleMaxClick = () => {
+    setAmount(selectedToken.balance);
+  };
+
+  const track = useTransactionsStore((state) => state.track);
+  const handleApprove = async () => {
+    toggleIsPending();
+    track(
+      () => approveAllowance(selectedToken.address),
+      `Authorize Sense to spend your ${selectedToken.name}.`,
+      `Unable to authorize Sense to spend your ${selectedToken.name}.`,
+      {
+        mined: () => mutateAllowance(),
+        error: (error) => log.error(`Error on approve tx: ${JSON.stringify(error)}`),
+        finally: toggleIsPending,
+      }
+    );
+  };
+
+  const { mutate } = useSWRConfig();
+  const handleBuy = async () => {
+    toggleIsPending();
+
+    const periphery = await getContract("Periphery", true);
+    const adapter = await getContractByAddressAndAbi(rate.series.adapter, "BaseAdapter");
+    const swapForPTs = isSwappingUnderlying ? periphery.swapUnderlyingForPTs : periphery.swapTargetForPTs;
+
+    log.debug(
+      `Calling \`Periphery.${isSwappingUnderlying ? "swapUnderlyingForPTs" : "swapTargetForPTs"}\` with:`,
+      JSON.stringify({
+        adapter: adapter.address,
+        maturity: rate.series.maturity.unix(),
+        amount: bnToEthers(amount, selectedToken.decimals).toString(),
+        minAccepted: MIN_ACCEPTED,
+      })
+    );
+
+    track(
+      () =>
+        swapForPTs(
+          adapter.address,
+          rate.series.maturity.unix(),
+          bnToEthers(amount, selectedToken.decimals),
+          MIN_ACCEPTED
+        ),
+      `Swap ${amount.toFormat(6)} ${selectedToken.name} for Principal Tokens.`,
+      `Sense was unable to swap ${amount.toFormat(6)} ${selectedToken.name} for Principal Tokens.`,
+      {
+        mined: () => {
+          mutateBalances();
+          mutateCostBasis();
+          mutate(`${userAddress}/positions/`);
+          mutate(`${userAddress}/positions/${targetName}`);
+          mutate(`${userAddress}/history/swaps`);
+        },
+        error: (error) => log.error(`Error on buy Principal Token tx: ${JSON.stringify(error)}`),
+        finally: toggleIsPending,
+      }
+    );
+  };
+
+  const isWalletConnected = !!userAddress;
+  const canBuy =
+    !isPending &&
+    allowance &&
+    allowance.gt(0) &&
+    amount.gt(0) &&
+    selectedToken.balance &&
+    amount.lte(selectedToken.balance) &&
+    enoughLiquidity &&
+    ptsToPurchase;
+
+  return (
+    <Dialog.Overlay isOpen={isOpen} onDismiss={onDismiss} sx={{ zIndex: 2 }}>
+      <Dialog.Content
+        aria-label="Open Fixed Rate"
+        sx={{
+          ...(bpi === 0
+            ? { variant: "dialog.mobile", animation: `${slideUp} 350ms ease` }
+            : { variant: "dialog.desktop", animation: `${fadeIn} 350ms ease`, maxWidth: "46rem" }),
+          px: 2,
+          py: 2,
+          overflow: "hidden",
+          borderRadius: "medium",
+        }}
+      >
+        <Flex sx={{ justifyContent: "flex-end", flex: 1 }}>
+          <Close
+            aria-label="close"
+            sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }}
+            onClick={onDismiss}
+          />
+        </Flex>
+        <Flex sx={{ flexDirection: "column", px: 3, pb: 3 }}>
+          <Heading as="h3" variant="styles.h3" sx={{ color: "mutedNeutral" }}>
+            Selected Term
+          </Heading>
+          <Flex
+            sx={{
+              mt: 2,
+              p: 3,
+              justifyContent: "space-between",
+              alignItems: "center",
+              borderRadius: "medium",
+              borderStyle: "solid",
+              borderWidth: "0.1rem",
+              borderColor: "border",
+            }}
+          >
+            <div>
+              <Text sx={{ display: "block", fontWeight: "bold" }}>
+                {rate.series.maturity.format("MMM DD, YYYY")}
+              </Text>
+              <Text sx={{ color: "highlightNeutral" }}>{rate.series.maturity.fromNow(true)}</Text>
+            </div>
+            <Text sx={{ fontSize: 4 }}>{formatExtremeNumber(rate.impliedRate)}% APY</Text>
+          </Flex>
+
+          <Heading
+            as="h3"
+            variant="styles.h3"
+            sx={{
+              mt: 3,
+              color: "mutedNeutral",
+            }}
+          >
+            Enter Amount
+          </Heading>
+          <Box mt={2}>
+            <Input
+              sx={{ pr: "9rem", pb: 5 }}
+              variant="large"
+              placeholder="0.0"
+              labelRight={
+                <TokenSelector
+                  value={selectedToken.value}
+                  tokens={tokens}
+                  onChange={onTokenChange}
+                  sx={{ zIndex: 3 }}
+                />
+              }
+              value={amountStr}
+              onChange={onAmountChange}
+              after={
+                isWalletConnected ? (
+                  <div>
+                    Balance: {selectedToken.balance?.toFormat(6) ?? <Skeleton width={65} />}{" "}
+                    <Button variant="link" disabled={!selectedToken.balance} onClick={handleMaxClick}>
+                      MAX
+                    </Button>
+                  </div>
+                ) : (
+                  "Connect your wallet."
+                )
+              }
+            />
+          </Box>
+          <Flex
+            sx={{
+              justifyContent: "center",
+            }}
+          >
+            <span
+              sx={{
+                display: "inline-flex",
+                alignItems: "center",
+                color: "neutral",
+                py: 2,
+                fontFamily: "body",
+                fontSize: 1,
+              }}
+            >
+              {enoughLiquidity && (
+                <>
+                  1 {selectedToken.name} ={" "}
+                  {effectivePtPerToken ? (
+                    effectivePtPerToken.toFormat(6)
+                  ) : (
+                    <Skeleton width={30} sx={{ mx: 1 }} />
+                  )}{" "}
+                  {targetName} PTs
+                </>
+              )}
+            </span>
+          </Flex>
+
+          <Input
+            id="token-input"
+            variant="large"
+            value={formattedPTAmount}
+            readOnly
+            sx={{
+              pr: "16rem",
+              backgroundColor: "transparent",
+            }}
+            labelRight="PTs to purchase"
+          />
+
+          {enoughLiquidity && (
+            <div
+              sx={{
+                mt: 4,
+                py: 3,
+                borderTop: "0.1rem solid",
+                borderBottom: "0.1rem solid",
+                borderColor: "border",
+              }}
+            >
+              <Heading as="h3" variant="styles.h3" sx={{ color: "mutedNeutral" }}>
+                Review Transaction
+              </Heading>
+
+              <PreviewTx
+                sx={{ mt: 3 }}
+                previews={[
+                  {
+                    title: "Principal Token Balance",
+                    unit: `sP-${targetName}`,
+                    oldValue: ptBalance,
+                    newValue: newPTBalance,
+                  },
+                  {
+                    title: (
+                      <WithTooltip
+                        content={`The average profit from holding all your Principal Tokens until maturity. The profit is denominated in % and is in terms of the Principal Token's underyling. E.g. for cDAI Principal Tokens, the underlying is DAI.`}
+                      >
+                        Avg Profit
+                      </WithTooltip>
+                    ),
+                    unit: "%",
+                    oldValue: oldProfit,
+                    newValue: newProfit,
+                  },
+                  {
+                    title: (
+                      <WithTooltip
+                        content={`The amount of yield to earn if your Principal Tokens are held until maturity. (${rate.series.maturity.format(
+                          "MMM Do, YYYY"
+                        )})`}
+                      >
+                        Yield
+                      </WithTooltip>
+                    ),
+                    unit: underlyingName,
+                    oldValue: oldYield,
+                    newValue: newYield,
+                  },
+                  {
+                    title: (
+                      <WithTooltip
+                        content={`The amount of value returned from redeeming ${targetName} Principal Tokens on or after its maturity. (${rate.series.maturity.format(
+                          "MMM Do, YYYY"
+                        )})`}
+                      >
+                        Position At Maturity
+                      </WithTooltip>
+                    ),
+                    unit: underlyingName,
+                    oldValue: ptBalance,
+                    newValue: newPTBalance,
+                  },
+                ]}
+              />
+            </div>
+          )}
+
+          {enoughLiquidity && (
+            <TxSettings sx={{ mt: 4 }} slippage={slippage} onSlippageChange={setSlippage} />
+          )}
+
+          <Button
+            variant="primaryLarge"
+            onClick={handleBuy}
+            disabled={!canBuy}
+            loading={allowance && allowance.gt(0) && isPending}
+            sx={{ mt: 4 }}
+          >
+            {enoughLiquidity ? "Buy" : "Not enough liquidity"}
+          </Button>
+          {allowance && allowance.eq(0) ? (
+            <Button
+              variant="primaryLarge"
+              onClick={handleApprove}
+              disabled={isPending}
+              loading={isPending}
+              sx={{
+                mt: 2,
+              }}
+            >
+              Approve spending your {selectedToken.name}
+            </Button>
+          ) : null}
+        </Flex>
+      </Dialog.Content>
+    </Dialog.Overlay>
+  );
+}

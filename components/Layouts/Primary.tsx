@@ -1,27 +1,27 @@
 /** @jsxImportSource theme-ui */
-import { Box, Flex, NavLink, Themed, Text, Heading, Switch, Divider, jsx } from "theme-ui";
+import { Box, Flex, Text } from "theme-ui";
 import { lighten } from "@theme-ui/color";
 import { useRouter } from "next/router";
 import Link from "next/link";
-import { useWeb3React } from "@web3-react/core";
+import { useBreakpointIndex } from "@theme-ui/match-media";
 
 import Icon from "../Icon";
 import Header from "../Header";
-import { getNetwork } from "../../lib/network";
-import { SupportedNetworks, DEFAULT_NETWORK } from "../../lib/constants";
-import { useBreakpointIndex } from "@theme-ui/match-media";
+import { getNetwork, isNetworkSupported } from "@/lib/network";
+import { SupportedNetworks, DEFAULT_NETWORK } from "@/lib/constants";
 
 type Props = {
   home?: boolean;
   showHeader?: boolean;
   showFooter?: boolean;
+  pageBackground?: string;
 };
 
 function SidebarElement({ page, title, icon }) {
   const router = useRouter();
 
   return (
-    <Box sx={{ overflow: "hidden", mb: 2 }}>
+    <Box sx={{ overflow: "hidden" }}>
       <Link href={`/${getNetwork()}${page}`}>
         <Box
           sx={{
@@ -60,21 +60,21 @@ export default function PrimaryLayout({
   home = false,
   showFooter = true,
   showHeader = true,
+  pageBackground,
   ...props
-}: React.PropsWithChildren<Props> & { sx?: any }) {
+}: React.PropsWithChildren<Props> & { sx?: any }): JSX.Element {
   const router = useRouter();
   const bpi = useBreakpointIndex();
 
   const isBrowser = typeof window !== "undefined";
-  // @ts-ignore
-  const supportedNetworkQuery = Object.values(SupportedNetworks).includes(router.query.network);
+  const supportedNetworkQuery = isNetworkSupported(router.query.network as SupportedNetworks);
   // if there's a network in the url but it's not known or supported, switch to the default
   if (isBrowser && router.query.network && !supportedNetworkQuery) {
     router.replace(`/${DEFAULT_NETWORK}`);
   }
 
   return (
-    <div sx={{ backgroundColor: "#f7f8f9" }}>
+    <div sx={{ background: pageBackground, backgroundColor: pageBackground ? undefined : "muted" }}>
       {/* Body */}
       <Flex
         sx={{
@@ -89,7 +89,6 @@ export default function PrimaryLayout({
           sx={{
             width: "100%",
             flex: "1 1 auto",
-            variant: "layout.main",
             position: "relative",
           }}
         >
@@ -105,8 +104,13 @@ export default function PrimaryLayout({
           >
             <Header />
 
-            <Flex sx={{ minHeight: "87vh", flexDirection: "column" }}>
-              <Box sx={{ width: "100%", flex: "1 1 auto", variant: "layout.main" }} {...props}>
+            <Flex
+              sx={{
+                minHeight: "calc(100vh - 7.5rem)",
+                flexDirection: "column",
+              }}
+            >
+              <Box sx={{ width: "100%", flex: "1 1 auto" }} {...props}>
                 {children}
               </Box>
 
@@ -125,7 +129,7 @@ export default function PrimaryLayout({
                   fontSize: 2,
                 }}
               >
-                {bpi !== 0 ? <div sx={{ pl: 2, mr: 3, opacity: 0.5, fontSize: [2, 2] }}>v0.1</div> : null}
+                {bpi !== 0 ? <div sx={{ pl: 2, mr: 3, opacity: 0.5, fontSize: [2, 2] }}>v1.0</div> : null}
                 <a
                   target="_blank"
                   href="https://discord.gg/krVGnQgSzG"
@@ -160,7 +164,7 @@ export default function PrimaryLayout({
                 {bpi !== 0 ? (
                   <>
                     <div sx={{ mx: "auto" }} />
-                    <div sx={{ p: 2, fontSize: [1, 2] }}>© 2021 Sense Finance</div>
+                    <div sx={{ p: 2, fontSize: [1, 2] }}>© 2022 Sense Finance</div>
                   </>
                 ) : null}
               </footer>

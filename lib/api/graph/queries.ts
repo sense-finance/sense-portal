@@ -1,0 +1,88 @@
+import { SERIES_FRAGMENT, POOL_FRAGMENT } from "./fragments";
+
+export const SERIES_QUERY = `query($maturity: Int) {
+  series(where: { maturity_gt: $maturity }) {
+    ...SeriesData
+    pool {
+      ...PoolData
+    }
+  }
+}
+${SERIES_FRAGMENT}
+${POOL_FRAGMENT}
+`;
+
+export const SERIES_TARGET_QUERY = `query($maturity: Int, $targetName: String) {
+  series(where: { maturity_gt: $maturity, targetName: $targetName }) {
+    ...SeriesData
+    pool {
+      ...PoolData
+    }
+  }
+}
+${SERIES_FRAGMENT}
+${POOL_FRAGMENT}
+`;
+
+export const POOL_QUERY = `query {
+  pools {
+    ...PoolData
+    series {
+      ...SeriesData
+    }
+  }
+}
+${SERIES_FRAGMENT}
+${POOL_FRAGMENT}`;
+
+export const POOL_BY_IDS_QUERY = `query($poolIds: String[]) {
+  pools(where: { poolId_in: $poolIds }) {
+    ...PoolData
+    series {
+      ...SeriesData
+    }
+  }
+}
+${SERIES_FRAGMENT}
+${POOL_FRAGMENT}`;
+
+export const POSITIONS_QUERY = `query($owner: String) {
+ytpositions(where: {owner: $owner, purchasePriceInUnderlying_gt: 0}) {
+  series {
+    ...SeriesData
+    pool {
+      ...PoolData
+    }
+  }
+  kind
+  collected
+  sellPriceInUnderlying
+  purchasePriceInUnderlying
+}
+ptpositions(where: {owner: $owner, purchasePriceInUnderlying_gt: 0}) {
+  series {
+    ...SeriesData
+    pool {
+      ...PoolData
+    }
+  }
+  kind
+  redeemed
+  sellPriceInUnderlying
+  purchasePriceInUnderlying
+}
+lpsharePositions(where: {owner: $owner, purchasePriceInUnderlying_gt: 0}) {
+  series {
+    ...SeriesData
+    pool {
+      ...PoolData
+    }
+  }
+  kind
+  sellPriceInUnderlying
+  purchasePriceInUnderlying
+}
+}
+${SERIES_FRAGMENT}
+${POOL_FRAGMENT}
+`;

@@ -1,9 +1,17 @@
 import invariant from "tiny-invariant";
+import BigNumber from "bignumber.js";
+import { Contract } from "ethers";
 
-import { SupportedNetworks, ETHERSCAN_PREFIXES } from "./constants";
-import tickerTitles from "./meta/tickerTitles";
+import {
+  SupportedNetworks,
+  DISPLAY_NUMBER_THRESHOLD,
+  ETHERSCAN_PREFIXES,
+  ONE_HOUR_MS,
+} from "@/lib/constants";
+import tickerMeta, { TickerMetadata } from "@/lib/meta/ticker";
+import { dayjs } from "@/lib/dayjs";
 
-export function formatAddress(address: string) {
+export function formatAddress(address: string): string {
   return address.slice(0, 7) + "..." + address.slice(-4);
 }
 
@@ -25,15 +33,7 @@ export function getEtherscanLink(
   }
 }
 
-export async function fetchJson(url: RequestInfo, init?: RequestInit): Promise<any> {
-  const response = await fetch(url, init);
-  const json = await response.json();
-
-  if (!response.ok) throw new Error(`${response.statusText}: ${json.error?.message || JSON.stringify(json)}`);
-  return json;
-}
-
-export function daysIntoYear(date) {
+export function daysIntoYear(date: Date): number {
   return (
     (Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - Date.UTC(date.getFullYear(), 0, 0)) /
     24 /
@@ -49,7 +49,7 @@ export function daysIntoYear(date) {
  * @param arr - An array of objects with identical keys
  * @param name - The name for the export (if e.g. `data` is passed in, the downloaded file will be `data.csv`)
  */
-export function exportAsCsv<T>(arr: T[], _name: string) {
+export function exportAsCsv<T>(arr: T[], _name: string): void {
   invariant(typeof window !== "undefined", "exportCsv can only be run client-side");
 
   const csvString = [Object.keys(arr[0])]
@@ -75,7 +75,7 @@ export function exportAsCsv<T>(arr: T[], _name: string) {
   }
 }
 
-export function exportAsJson(jsonData, _name: string) {
+export function exportAsJson(jsonData: unknown, _name: string): void {
   const dataStr = JSON.stringify(jsonData);
   const dataUri = "data:application/json;charset=utf-8," + encodeURIComponent(dataStr);
 
@@ -117,6 +117,39 @@ export function resolutionToMins(resolution: string): number {
 }
 
 /**
+ * Given two times, returning a formatted string representing the time remaining
+ * until timeFrom reaches timeTo.
+ *
+ * @param timeFrom
+ * @param timeTo
+ * @return A string with the format [month]M [days]D [hours]H. If time remaining is less than
+ * one hour, then return the time remaining in minutes.
+ */
+export function timeTil(timeFrom: dayjs.Dayjs, timeTo: dayjs.Dayjs): string {
+  if (timeTo.diff(timeFrom) < ONE_HOUR_MS) {
+    const minDiff = timeTo.diff(timeFrom, "m");
+    return `${minDiff} min${minDiff === 1 ? "" : "s"} ago`;
+  } else {
+    let remaining = timeFrom;
+    const mDiff = timeTo.diff(remaining, "M");
+    const mStr = mDiff > 0 ? `${mDiff}M ` : "";
+
+    remaining = remaining.add(mDiff, "month");
+
+    const dDiff = timeTo.diff(remaining, "d");
+    const dStr = dDiff > 0 ? `${dDiff}D ` : "";
+
+    remaining = remaining.add(dDiff, "day");
+
+    const hDiff = timeTo.diff(remaining, "h");
+    const hStr = hDiff > 0 ? `${hDiff}H ` : "";
+
+    remaining = remaining.add(hDiff, "hour");
+    return `${mStr}${dStr}${hStr}`;
+  }
+}
+
+/**
  * Given lower and upper bounds, return a random number within the interval.
  * @param min - The inclusive lower bound.
  * @param max - The exclusive upper bound.
@@ -149,11 +182,123 @@ export function range(start: number, end?: number, step = 1): number[] {
   return output;
 }
 
-export function getTickerTitle(ticker: string): string {
-  for (const { exp, title } of tickerTitles) {
+export function getTickerMetadata(ticker: string): TickerMetadata | undefined {
+  for (const meta of tickerMeta) {
+    const { exp } = meta;
     if (exp.test(ticker)) {
-      return title;
+      return meta;
     }
   }
-  return "";
+}
+
+export function getTargetUnderlying(target: string): string | undefined {
+  for (const { exp } of tickerMeta) {
+    const match = exp.exec(target);
+    if (match && match.length > 0) {
+      return match[1];
+    }
+  }
+}
+
+export function moneyStr(value?: number | bigint, decimals = 2): string {
+  return Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: decimals,
+  }).format(value ?? 0);
+}
+
+/**
+ * Abbreviate large numbers with k formating (44,000 -> 44.000k, 1,233,000 -> 1.233M)
+ * @param num - The number to be formatted.
+ * @return A string representation of the abbreviated number.
+ */
+export function bigNumberKFormat(num: BigNumber): string {
+  const units = ["k", "m", "b", "t", "p", "e", "z", "y"];
+  let typeIndex = Math.floor(num.div(10).toFixed(0).length / 3) - 1;
+  typeIndex = typeIndex >= units.length ? 7 : typeIndex; // if the number out of range
+  const noUnit = typeIndex < 0; // if the number is smaller than 1,000
+  const value = noUnit ? num : num.div(Math.pow(1000, typeIndex + 1));
+  invariant(value, "bigNumberKFormat value undefined");
+  return `${new Intl.NumberFormat().format(value.toNumber())}${noUnit ? "" : units[typeIndex]}`;
+}
+
+/**
+ * Given a number, if it is above `DISPLAY_NUMBER_THRESHOLD`, then return
+ * an appropriately formatted string in the form `> THRESHOLD`. Else,
+ * return the number as a string.
+ * @param num - The number to be formatted.
+ * @return A string representation of the abbreviated number.
+ */
+export function formatExtremeNumber(num: BigNumber): string {
+  return num.lt(DISPLAY_NUMBER_THRESHOLD)
+    ? num.toFormat(3)
+    : `>${bigNumberKFormat(new BigNumber(DISPLAY_NUMBER_THRESHOLD))}`;
+}
+
+export function capitalizeFirst(str: string): string {
+  return str.charAt(0).toUpperCase() + str.slice(1);
+}
+
+// Used when a type demands a function as an argument, such as @reach/menu-button's
+// MenuItem's onSelect prop.
+/* eslint-disable  @typescript-eslint/no-empty-function */
+export function doNothing(): void {}
+
+/**
+ * Shows small negative numbers as 0 when they are smaller than 1 * 10^-dp.
+ * smallValueFormat(-0.0001, 3) -> 0.000
+ * @param v - The number to be formatted
+ * @param dp - The number of decimal places to crop to
+ * @return A string representing the formatted number.
+ **/
+// So we take the absolute value so it shows up as 0.00% instead.
+export function smallValueFormat(v: BigNumber, dp: number): string {
+  return v.isNegative() && v.gt(new BigNumber(1).div(10 ** dp).negated())
+    ? v.abs().toFormat(dp)
+    : v.toFormat(3);
+}
+
+let sigToNameCache: { [hash: string]: string } = {};
+function populateSigCache(periphery: Contract) {
+  sigToNameCache = Object.values(periphery.interface.functions).reduce<{ [hash: string]: string }>(
+    (acc, f: { name: string }) => {
+      acc[periphery.interface.getSighash(f.name)] = f.name;
+      return acc;
+    },
+    {}
+  );
+}
+
+export function peripherySigToName(periphery: Contract, sig: string): string {
+  if (Object.keys(sigToNameCache).length === 0) populateSigCache(periphery);
+  const funcName = sigToNameCache[sig];
+  switch (funcName) {
+    case "addLiquidityFromUnderlying":
+    case "addLiquidityFromTarget":
+      return "Add Liquidity";
+    case "removeLiquidityAndUnwrapTarget":
+    case "removeLiquidity":
+      return "Remove Liquidity";
+    default: {
+      const name = funcName.charAt(0).toUpperCase() + funcName.slice(1);
+      return name.replace(/([0-9A-Z])/g, " $&");
+    }
+  }
+}
+
+export function tickerToTarget(ticker: string): string {
+  if (ticker === "stETH") {
+    return "wstETH";
+  } else {
+    return ticker;
+  }
+}
+
+export function targetToTicker(target: string): string {
+  if (target === "wstETH") {
+    return "stETH";
+  } else {
+    return target;
+  }
 }

@@ -2,9 +2,9 @@
 import { useState } from "react";
 import { ThemeUIStyleObject } from "theme-ui";
 import { keyframes } from "@emotion/react";
-import { random, range } from "../lib/utils";
-import { usePrefersReducedMotion } from "../lib/hooks/usePrefersReducedMotion";
-import { useRandomInterval } from "../lib/hooks/useRandomInterval";
+import { random, range } from "@/lib/utils";
+import { usePrefersReducedMotion } from "@/lib/hooks";
+import { useRandomInterval } from "@/lib/hooks";
 
 // Default color is a bright yellow
 const DEFAULT_COLOR = "hsl(50deg, 100%, 50%)";
@@ -30,8 +30,8 @@ function generateSparkle(color: string = DEFAULT_COLOR): Sparkle {
     color,
     size: random(10, 20),
     positionStyles: {
-      top: `${random(0, 100)}%`,
-      left: `${random(0, 100)}%`,
+      top: `${random(-50, 70)}%`,
+      left: `${random(-50, 70)}%`,
       zIndex: 2,
     },
   };

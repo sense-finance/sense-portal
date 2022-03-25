@@ -1,12 +1,11 @@
 /** @jsxImportSource theme-ui */
-import * as React from "react";
+import { ReactNode, PropsWithChildren } from "react";
 import * as RadixTooltip from "@radix-ui/react-tooltip";
-import { slideDownAndFade, slideLeftAndFade, slideRightAndFade, slideUpAndFade } from "../lib/keyframes";
 
 type RootAndContentProps = RadixTooltip.TooltipProps & RadixTooltip.TooltipContentProps;
 
-interface TooltipProps extends RootAndContentProps {
-  content: React.ReactNode;
+export interface TooltipProps extends RootAndContentProps {
+  content: ReactNode;
 }
 
 export default function Tooltip({
@@ -18,7 +17,7 @@ export default function Tooltip({
   delayDuration = 100,
   skipDelayDuration = 300,
   ...props
-}: React.PropsWithChildren<TooltipProps>): JSX.Element {
+}: PropsWithChildren<TooltipProps>): JSX.Element {
   return (
     <RadixTooltip.Root
       delayDuration={delayDuration}
@@ -27,27 +26,18 @@ export default function Tooltip({
       onOpenChange={onOpenChange}
       skipDelayDuration={skipDelayDuration}
     >
-      <RadixTooltip.Trigger asChild>{children}</RadixTooltip.Trigger>
+      <RadixTooltip.Trigger asChild>
+        {/* This div was added as RadixTooltip.Trigger does not seem to work
+          when the trigger element is a button, or a text node. */}
+        <div tabIndex={0} sx={{ display: "inline-block" }}>
+          {children}
+        </div>
+      </RadixTooltip.Trigger>
       <RadixTooltip.Content
         sideOffset={8}
         sx={{
-          borderRadius: "small",
-          p: 3,
-          fontSize: 1,
-          lineHeight: "condensedUltra",
-          color: "text",
-          backgroundColor: "background",
-          boxShadow: "primary",
-          "@media (prefers-reduced-motion: no-preference)": {
-            animationTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)",
-            willChange: "transform, opacity",
-            '&[data-state="delayed-open"]': {
-              '&[data-side="top"]': { animation: `${slideDownAndFade} 200ms` },
-              '&[data-side="right"]': { animation: `${slideLeftAndFade} 200ms` },
-              '&[data-side="bottom"]': { animation: `${slideUpAndFade} 200ms` },
-              '&[data-side="left"]': { animation: `${slideRightAndFade} 200ms` },
-            },
-          },
+          variant: "tooltips.default",
+          maxWidth: "30rem",
         }}
         {...props}
       >

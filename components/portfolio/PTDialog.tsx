@@ -1,0 +1,225 @@
+/** @jsxImportSource theme-ui */
+import { useReducer, useState } from "react";
+import Skeleton from "react-loading-skeleton";
+import { Box } from "theme-ui";
+import BigNumber from "bignumber.js";
+import { useSWRConfig } from "swr";
+
+import { PT } from "@/types/models";
+import Input from "@/components/Input";
+import Button from "@/components/Button";
+import EtherscanLink from "@/components/EtherscanLink";
+import { TxSettings } from "@/components/TxSettings";
+import { PositionDialog, GeneralPositionDialogProps } from "@/components/portfolio/PositionDialog";
+
+import { getContract } from "@/lib/contracts";
+import { approveAllowance } from "@/lib/api/chain";
+import useBigNumberInput from "@/lib/hooks/useBigNumberInput";
+import useTransactionsStore from "@/stores/transactions";
+import useAccountsStore from "@/stores/accounts";
+import { bnToEthers } from "@/lib/bignumber";
+import {
+  useAllowance,
+  useBalance,
+  usePTPrice,
+  useScale,
+  useIsSeriesSettled,
+  usePoolLiquidity,
+  SwapDirection,
+  useSwapFromPTorYTPreview,
+} from "@/lib/hooks";
+import { capitalizeFirst } from "@/lib/utils";
+import { DEFAULT_SLIPPAGE } from "@/lib/constants";
+
+import globalLog from "@/lib/logger";
+const log = globalLog.getLogger("PTDialog.tsx");
+
+interface SellPTDialogProps extends GeneralPositionDialogProps {
+  pt: PT;
+  action: "sell" | "redeem";
+}
+
+export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): JSX.Element {
+  const { address, series } = pt;
+  const { targetName: target, underlyingName: underlying, maturity } = series;
+
+  const [isSwapPending, toggleIsSwapPending] = useReducer((prevPending) => !prevPending, false);
+  const [isApprovalPending, toggleIsApprovalPending] = useReducer((prevPending) => !prevPending, false);
+  const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
+
+  const [ptAmount, ptAmountStr, onPTAmountChange, setPTAmount] = useBigNumberInput(new BigNumber(0.0));
+  const userAddress = useAccountsStore((state) => state.currentAccount?.address);
+  const { balance: ptBalance, decimals, mutate: mutatePTBalance } = useBalance(address, userAddress);
+  const { allowance, mutate: mutateAllowance } = useAllowance(address, userAddress);
+
+  const { price } = usePTPrice({
+    series,
+    direction: SwapDirection.ToTarget,
+  });
+  const { scale: currentScale } = useScale(series);
+  const { scaleAtMaturity } = useIsSeriesSettled(series);
+
+  const impliedRate = pt.futurePosition.dividedBy(pt.costBasis);
+  const { tokenOut } = useSwapFromPTorYTPreview(series?.pool, series, ptAmount, false);
+  const enoughLiquidity = action !== "sell" || tokenOut !== null;
+
+  const targetAmount = action === "sell" ? tokenOut : scaleAtMaturity && ptAmount.dividedBy(scaleAtMaturity);
+  const underlyingAmount = action === "sell" ? currentScale && targetAmount?.times(currentScale) : ptAmount;
+  const formattedTargetAmount = targetAmount && !targetAmount.isZero() ? targetAmount.toFixed(5) : "0.0";
+  const formattedUnderlyingAmount =
+    underlyingAmount && !underlyingAmount.isZero() ? underlyingAmount.toFixed(5) : "0.0";
+
+  const track = useTransactionsStore((state) => state.track);
+  const handleApprove = async () => {
+    toggleIsApprovalPending();
+
+    track(
+      () => approveAllowance(address),
+      `Authorize Sense to spend your ${target} Principal Tokens from this series.`,
+      `Unable to authorize Sense to spend ${target} Principal Tokens from this series.`,
+      {
+        mined: () => mutateAllowance(),
+        error: (error) => log.error(`Error on the approve tx: ${JSON.stringify(error)}`),
+        finally: toggleIsApprovalPending,
+      }
+    );
+  };
+
+  const { mutate } = useSWRConfig();
+  const handleSell = async () => {
+    toggleIsSwapPending();
+    if (!targetAmount) return log.error("cannot sell pts: unknown target amount");
+    const periphery = await getContract("Periphery", true);
+    const minAccepted = targetAmount.times(1 - slippage / 100);
+    track(
+      () =>
+        periphery.swapPTsForTarget(
+          pt.series.adapter,
+          maturity.unix(),
+          bnToEthers(ptAmount, decimals),
+          bnToEthers(minAccepted, decimals)
+        ),
+      `Swap Principal Tokens for ${ptAmount} ${target}.`,
+      `Sense was unable to swap Principal Tokens for ${ptAmount} ${target}.`,
+      {
+        mined: () => {
+          mutatePTBalance();
+          mutate(`${userAddress}/positions/`);
+          mutate(`${userAddress}/positions/${target}`);
+        },
+        error: (error) => log.error(`Error when trying to sell Principal Tokens: ${JSON.stringify(error)}`),
+        finally: toggleIsSwapPending,
+      }
+    );
+  };
+
+  const handleRedeem = async () => {
+    toggleIsSwapPending();
+    const divider = await getContract("Divider", true);
+    track(
+      async () => divider.redeemPT(pt.series.adapter, maturity.unix(), bnToEthers(ptAmount, decimals)),
+      `Redeem ${ptAmount.toFormat(4)} Principal Tokens 1-for-1 with ${underlying} worth of ${target}`,
+      `Sense was unable to redeem your Principal Tokens.`,
+      {
+        mined: () => {
+          mutatePTBalance();
+          mutate(`${userAddress}/positions/`);
+          mutate(`${userAddress}/positions/${target}`);
+        },
+        error: (error) => log.error(`Error when trying to redeem Principal Tokens: ${JSON.stringify(error)}`),
+        finally: toggleIsSwapPending,
+      }
+    );
+  };
+
+  const handleMaxClick = () => setPTAmount(ptBalance);
+
+  const assetName = `sP-${target}`;
+
+  const isWalletConnected = !!userAddress;
+  const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
+  const enoughBalance = ptBalance && !ptAmount.isZero() && ptBalance.isGreaterThanOrEqualTo(ptAmount);
+  const canDoAction =
+    isWalletConnected && !showApprovalButton && enoughBalance && !isSwapPending && targetAmount;
+
+  const approveButtonText = `Approve spending your ${target} PTs from this series`;
+  const defaultButtonText = `${capitalizeFirst(action)} PTs for ${target}`;
+  const balanceAwareButtonText = !enoughBalance ? `Not enough ${assetName} balance` : defaultButtonText;
+  const ptAmountButtonText = ptAmount.isZero() ? `Select a ${assetName} amount` : balanceAwareButtonText;
+  const enoughLiquidityButtonText = !enoughLiquidity ? `Not enough liquidity` : ptAmountButtonText;
+  const buttonText = !isWalletConnected ? `Connect your wallet to ${action} PTs` : enoughLiquidityButtonText;
+  const title =
+    action === "sell"
+      ? `Sell ${target} Principal Tokens`
+      : `Redeem ${target} PTs 1-for-1 with ${underlying} worth of ${target}`;
+  const description =
+    action === "sell" ? (
+      <>
+        Sell your {target} PTs at a rate of ~{price?.toFixed(3) ?? <Skeleton width={30} />}{" "}
+        {series.underlyingName} per {assetName}. If you choose not to sell {target} Principal Tokens and hold
+        until {maturity.format("MMM Do")}, you&apos;ll earn a fixed rate of{" "}
+        {impliedRate?.toFormat(6) ?? <Skeleton width={30} />}% in {series.underlyingName}.
+      </>
+    ) : undefined;
+
+  return (
+    <PositionDialog {...props} position={pt} title={title} description={description}>
+      <Box sx={{ mt: 5, width: "100%" }}>
+        <Input
+          variant="large"
+          id="target-input"
+          value={ptAmountStr}
+          onChange={onPTAmountChange}
+          sx={{
+            pr: "9rem",
+            pb: 5,
+          }}
+          after={
+            isWalletConnected ? (
+              <div>
+                Balance: {ptBalance?.toFixed() ?? <Skeleton />}{" "}
+                <Button variant="link" disabled={!ptBalance} onClick={handleMaxClick}>
+                  MAX
+                </Button>
+              </div>
+            ) : (
+              "Connect your wallet."
+            )
+          }
+          labelRight={target ? assetName : <Skeleton width={30} />}
+        />
+        <TxSettings sx={{ mt: 4 }} slippage={slippage} onSlippageChange={setSlippage} />
+        <Button
+          variant="primaryLarge"
+          loading={isSwapPending}
+          onClick={action === "sell" ? handleSell : handleRedeem}
+          disabled={!canDoAction}
+          sx={{ mt: 4 }}
+        >
+          {buttonText}
+        </Button>
+        {showApprovalButton && (
+          <Button
+            variant="primaryLarge"
+            onClick={handleApprove}
+            loading={isApprovalPending}
+            disabled={isApprovalPending}
+            sx={{
+              mt: 2,
+            }}
+          >
+            {approveButtonText}
+          </Button>
+        )}
+        {targetAmount && (
+          <p sx={{ textAlign: "center", fontSize: 2 }}>
+            {action === "sell" ? "Purchased" : "Redeem"}: ~
+            <span sx={{ color: "primary" }}>{formattedTargetAmount}</span> {target} = ~
+            <span sx={{ color: "primary" }}>{formattedUnderlyingAmount}</span> {underlying}
+          </p>
+        )}
+        <EtherscanLink address={address} />
+      </Box>
+    </PositionDialog>
+  );
+}

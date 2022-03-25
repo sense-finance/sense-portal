@@ -1,30 +1,30 @@
 import create from "zustand";
+import { ethers } from "ethers";
 
-import Account from "../types/account";
+import { Account } from "@/types/models";
 
 // TODO do we need the address type (eg metamask) in here?
+// TODO are we listening to account changes correctly?
 type Store = {
   currentAccount?: Account;
-  setAccount: (account: Account) => void;
+  signer?: ethers.Signer;
+  connectAccount: (account: Account, signer: ethers.Signer) => void;
   disconnectAccount: () => void;
 };
 
 const useAccountsStore = create<Store>((set) => ({
   currentAccount: undefined,
+  signer: undefined,
 
-  setAccount: (account: Account) => {
-    set({ currentAccount: account });
+  connectAccount: (account, signer) => {
+    set({ currentAccount: account, signer });
   },
 
-  // explicitly setting this as `undefined` is an anti-pattern, but it's only a bandaid until
-  // disconnect functionality is added to dai.js
-  disconnectAccount: async () => {
-    set({ currentAccount: undefined });
+  // explicitly setting this as `undefined` is an anti-pattern, but it's only a bandaid
+  disconnectAccount: () => {
+    set({ currentAccount: undefined, signer: undefined });
   },
 }));
 
 // if we are on the browser start listening for account changes as soon as possible
-// if (typeof window !== "undefined") {
-//   accountsApi.getState().addAccountsListener();
-// }
 export default useAccountsStore;

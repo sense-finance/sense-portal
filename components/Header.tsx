@@ -1,6 +1,7 @@
 /** @jsxImportSource theme-ui */
-import { useState, useEffect } from "react";
+import { useReducer, useEffect, PropsWithChildren } from "react";
 import Link from "next/link";
+import { Menu, MenuItems, MenuPopover, MenuButton, MenuItem } from "@reach/menu-button";
 import { useRouter } from "next/router";
 import {
   Flex,
@@ -10,45 +11,152 @@ import {
   Box,
   IconButton,
   Text,
-  useColorMode,
-  useThemeUI,
   Divider,
-  Link as ExternalLink,
-  jsx,
+  ThemeUIStyleObject,
+  useColorMode,
 } from "theme-ui";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 
-// import Search from './Search';
-import Icon from "./Icon";
-// import AccountSelect from './Header/AccountSelect';
-import { ColorModes, SupportedNetworks } from "../lib/constants";
-import useAccountsStore from "../stores/accounts";
+import Icon from "@/components/Icon";
+import AccountSelect from "@/components/header/AccountSelect";
+import { SupportedNetworks } from "@/lib/constants";
+import { ColorModes } from "@/lib/theme/palette";
+import { doNothing } from "@/lib/utils";
 
-export default function Header(props): JSX.Element {
+const linkStyles = {
+  mt: "0.1rem",
+  cursor: "pointer",
+  px: 4,
+  py: 2,
+  borderRadius: "medium",
+  fontFamily: "heading",
+  "&:hover": {
+    backgroundColor: "muted",
+  },
+};
+
+interface HeaderTabProps {
+  href: string;
+  active: boolean;
+}
+
+function HeaderTab({ children, active, href }: PropsWithChildren<HeaderTabProps>): JSX.Element {
+  return (
+    <Link href={href}>
+      <Text
+        sx={
+          active
+            ? {
+                ...linkStyles,
+                backgroundColor: "highlightPrimary",
+                "&:hover": {
+                  backgroundColor: "highlightPrimary",
+                  color: "text",
+                },
+              }
+            : {
+                ...linkStyles,
+                backgroundColor: "background",
+                "&:hover": {
+                  backgroundColor: "background",
+                  color: "primary",
+                },
+              }
+        }
+      >
+        {children}
+      </Text>
+    </Link>
+  );
+}
+
+function ThemeToggler(): JSX.Element {
+  const [colorMode, setColorMode] = useColorMode();
+  const isDarkTheme = colorMode === ColorModes.DARK;
+
+  const handleClick = (e: any): void => {
+    e.stopPropagation();
+
+    setColorMode(isDarkTheme ? ColorModes.LIGHT : ColorModes.DARK);
+  };
+
+  return (
+    <MenuItem
+      sx={{ variant: "popover.item.primary", color: "text" }}
+      onMouseUp={handleClick}
+      onSelect={doNothing}
+    >
+      <Flex sx={{ alignItems: "center" }}>
+        <span
+          sx={{
+            // Screen-reader only text
+            position: "absolute",
+            width: "1rem",
+            height: "1rem",
+            padding: 0,
+            margin: "-1rem",
+            overflow: "hidden",
+            clip: "rect(0,0,0,0)",
+            whiteSpace: "nowrap",
+            borderWidth: 0,
+          }}
+        >
+          Toggle theme
+        </span>
+        <Icon
+          name={isDarkTheme ? "moon" : "sun"}
+          sx={{
+            ml: -"0.2rem",
+            size: "2.4rem",
+            color: "text",
+            backgroundColor: "transparent",
+            "&:hover": {
+              transform: "scale(1.1)",
+            },
+          }}
+        />
+        <span sx={{ ml: 2 }}>{isDarkTheme ? "Light" : "Dark"} Mode</span>
+      </Flex>
+    </MenuItem>
+  );
+}
+
+const NAV_PAGES = [
+  {
+    path: "rates",
+    title: "Yields",
+    // allowedNetworks defaults to all networks
+  },
+  {
+    path: "fixed",
+    title: "Fixed Rates",
+  },
+  {
+    path: "pool",
+    title: "Pool",
+  },
+  {
+    path: "faucet",
+    title: "Faucet",
+    allowedNetworks: [SupportedNetworks.ETH_GOERLI],
+  },
+];
+
+interface HeaderProps {
+  sx?: ThemeUIStyleObject;
+}
+
+export default function Header(props: HeaderProps): JSX.Element {
   const router = useRouter();
-  const [showMobileMenu, setShowMobileMenu] = useState(false);
+  const network = (router?.query?.network ?? SupportedNetworks.ETH_MAINNET) as SupportedNetworks;
+  const [showMobileMenu, toggleShowMobileMenu] = useReducer((prevShow) => !prevShow, false);
   const bpi = useBreakpointIndex();
-  const [mode, setMode] = useColorMode();
-
-  // Dark/Light theme selector
-  // const { theme } = useThemeUI() as any;
-  // const cycleMode = () => {
-  //   const modes = Object.values(ColorModes) as string[];
-  //   const i = modes.indexOf(mode);
-  //   const next = modes[(i + 1) % modes.length];
-  //   setMode(next);
-  // };
-
-  // Connected wallet account data
-  // const account = useAccountsStore((state) => state.currentAccount);
 
   return (
     <Box
       as="header"
-      pb={[4, 5]}
       sx={{
-        display: "flex",
-        justifyContent: "space-between",
+        height: "7.5rem",
         width: "100%",
         zIndex: 2,
         position: "relative",
@@ -56,144 +164,175 @@ export default function Header(props): JSX.Element {
       {...props}
     >
       <Flex
-        sx={{ flexDirection: "row", alignItems: "center", width: "100%", zIndex: 2, position: "relative" }}
+        sx={{
+          width: "100%",
+          alignItems: "center",
+          backgroundColor: "background",
+          borderBottom: "0.1rem solid",
+          borderColor: "border",
+          py: 3,
+        }}
       >
         <Flex
           sx={{
             width: "100%",
             justifyContent: "space-between",
-            position: "relative",
-            alignItems: "center",
-            backgroundColor: "white",
-            borderBottom: "0.1rem solid",
-            borderColor: "#dee2e4",
-            py: 3,
-            px: 3,
+            maxWidth: "90%",
+            mx: "auto",
           }}
         >
-          <Flex sx={{ width: "20.0rem", m: 0, p: 0 }}>
-            <Link href="/eth-mainnet/rates">
+          <Flex sx={{ m: 0, p: 0, gap: 7 }}>
+            <Link href={`/${network}/`}>
               <Icon name="logoWithText" sx={{ width: "11.0rem", height: "100%", cursor: "pointer" }} />
             </Link>
+            {bpi > 1 && (
+              <Flex sx={{ alignItems: "center" }}>
+                <HeaderTab href={`/${network}`} active={router.asPath === `/${network}`}>
+                  Portfolio
+                </HeaderTab>
+                {NAV_PAGES.map((page) =>
+                  !page.allowedNetworks || page.allowedNetworks.includes(network) ? (
+                    <HeaderTab
+                      key={page.path}
+                      href={`/${network}/${page.path}`}
+                      active={router.pathname.includes(page.path)}
+                    >
+                      {page.title}
+                    </HeaderTab>
+                  ) : null
+                )}
+              </Flex>
+            )}
           </Flex>
 
-          {bpi <= 1 ? (
-            <IconButton
-              aria-label="Show menu"
-              ml="3"
-              sx={{
-                height: "2.8rem",
-                width: "2.4rem",
-                p: 0,
-              }}
-              onClick={() => setShowMobileMenu(true)}
-            >
-              <Icon name="menu" sx={{ width: "1.8rem" }} />
-            </IconButton>
-          ) : (
-            <>
-              <ExternalLink
-                href="https://sensefinance.notion.site/Sense-is-Hiring-46803aea92234788b8a4621fa3b46ac2"
-                target="_blank"
-                rel="noreferrer"
-                sx={{
-                  variant: "links.nostyle",
-                }}
-              >
-                <Text sx={{ fontWeight: 500, fontFamily: "heading" }}>We&apos;re hiring</Text>
-              </ExternalLink>
-              <Flex sx={{ width: "20.0rem", justifyContent: "flex-end" }}>
-                <ExternalLink
-                  href="https://docs.sense.finance/rates-api/"
-                  target="_blank"
-                  rel="noreferrer"
-                  sx={{
-                    variant: "links.nostyle",
-                    display: "flex",
-                    alignItems: "center",
-                  }}
+          <Flex sx={{ alignItems: "center", gap: 4 }}>
+            <AccountSelect sx={{ display: ["hidden", "auto"] }} />
+
+            {bpi >= 1 ? (
+              <Menu>
+                <MenuButton
+                  sx={{ border: 0, background: "unset", p: 0, cursor: "pointer" }}
+                  onClick={(e) => e.stopPropagation()}
                 >
-                  <Text
-                    sx={{
-                      ml: 2,
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      px: 3,
-                      py: 2,
-                      borderRadius: "medium",
-                      transition: "background-color 0.2s ease",
-                      fontFamily: "heading",
-                      "&:hover": {
-                        backgroundColor: "muted",
-                      },
-                    }}
-                  >
-                    API Docs
-                    <Icon name="arrowTopRight" size={"0.8rem"} sx={{ opacity: 0.8, mb: 2, ml: 1, mr: 2 }} />
-                  </Text>
-                </ExternalLink>
-                <Link href="/faq">
-                  <Text
-                    sx={{
-                      mr: 2,
-                      cursor: "pointer",
-                      px: 3,
-                      py: 2,
-                      borderRadius: "medium",
-                      transition: "background-color 0.2s ease",
-                      fontFamily: "TT Hoves",
-                      "&:hover": {
-                        backgroundColor: "muted",
-                      },
-                    }}
-                  >
-                    FAQ
-                  </Text>
-                </Link>
-              </Flex>
-            </>
-          )}
+                  <Icon name="menu" sx={{ size: "2.4rem", color: "text" }} />
+                </MenuButton>
+                <MenuPopover
+                  role="menu"
+                  sx={{ variant: "popover.primary", minWidth: "15.8rem", zIndex: 2, py: 2, mt: 2 }}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <MenuItems>
+                    <a
+                      sx={{ variant: "links.nostyle" }}
+                      href="https://sensefinance.notion.site/Sense-is-Hiring-46803aea92234788b8a4621fa3b46ac2"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <MenuItem sx={{ variant: "popover.item.primary", color: "text" }} onSelect={doNothing}>
+                        <Flex sx={{ alignItems: "center" }}>
+                          <Icon name="personAdd" sx={{ size: "2.4rem" }} />
+                          <span sx={{ ml: 2 }}>We&apos;re hiring</span>
+                        </Flex>
+                      </MenuItem>
+                    </a>
+                    <a
+                      sx={{ variant: "links.nostyle" }}
+                      href="https://docs.sense.finance/developers/rates-api/"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <MenuItem sx={{ variant: "popover.item.primary", color: "text" }} onSelect={doNothing}>
+                        <Flex sx={{ alignItems: "center" }}>
+                          <Icon name="externalLink" sx={{ size: "2.4rem" }} />
+                          <span sx={{ ml: 2 }}>API Docs</span>
+                        </Flex>
+                      </MenuItem>
+                    </a>
+                    <a
+                      sx={{ variant: "links.nostyle" }}
+                      href="https://docs.sense.finance/docs/faq/"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <MenuItem sx={{ variant: "popover.item.primary", color: "text" }} onSelect={doNothing}>
+                        <Flex sx={{ alignItems: "center" }}>
+                          <Icon name="questionMark" sx={{ size: "2.4rem" }} />
+                          <span sx={{ ml: 2 }}>FAQ</span>
+                        </Flex>
+                      </MenuItem>
+                    </a>
+                    <ThemeToggler />
+                  </MenuItems>
+                </MenuPopover>
+              </Menu>
+            ) : (
+              <IconButton
+                aria-label="Show menu"
+                ml="3"
+                sx={{
+                  height: "2.8rem",
+                  width: "2.4rem",
+                  p: 0,
+                }}
+                onClick={toggleShowMobileMenu}
+              >
+                <Icon name="menu" sx={{ width: "1.8rem" }} />
+              </IconButton>
+            )}
+          </Flex>
+          {showMobileMenu && <MobileMenu hide={toggleShowMobileMenu} router={router} />}
         </Flex>
-
-        {/* <IconButton sx={{ ml: 2 }} onClick={cycleMode}>
-          <Icon name={mode === "default" ? "sun" : "moon"} sx={{ color: "text" }} />
-        </IconButton> */}
-
-        {showMobileMenu && <MobileMenu hide={() => setShowMobileMenu(false)} router={router} />}
       </Flex>
     </Box>
   );
 }
 
 const MobileMenu = ({ hide, router }) => {
+  const network = router?.query?.network ?? SupportedNetworks.ETH_MAINNET;
   useEffect(() => {
     router.events.on("routeChangeComplete", hide);
   }, []);
 
   return (
-    <Container variant="modal" sx={{ zIndex: 2 }}>
+    <Container variant="modal" sx={{ zIndex: 2, overflowY: "scroll" }}>
       <Close ml="auto" sx={{ display: ["block"], "> svg": { size: [4] } }} onClick={hide} />
       <Flex
         sx={{
           flexDirection: "column",
           alignItems: "flex-start",
-          mt: 4,
+          mt: 3,
           justifyContent: "space-between",
           height: "40vh",
           "> a": {
-            fontSize: 6,
+            fontSize: 5,
           },
         }}
       >
-        <Link href={{ pathname: "/" }}>
-          <NavLink>Home</NavLink>
+        <Link href={{ pathname: `/${network}/` }}>
+          <NavLink>Portfolio</NavLink>
         </Link>
         <Divider sx={{ width: "100%" }} />
-        <Link href={{ pathname: "/faq" }}>
-          <NavLink>FAQ</NavLink>
-        </Link>
+        {NAV_PAGES.map((tab) =>
+          !tab.allowedNetworks || tab.allowedNetworks.includes(network) ? (
+            <Link href={{ pathname: `/${network}/${tab.path}` }}>
+              <NavLink>{tab.title}</NavLink>
+            </Link>
+          ) : null
+        )}
         <Divider sx={{ width: "100%" }} />
+        <NavLink
+          href="https://docs.sense.finance/docs/faq/"
+          target="_blank"
+          rel="noreferrer"
+          sx={{
+            variant: "links.nostyle",
+            display: "flex",
+            alignItems: "center",
+          }}
+        >
+          FAQ
+          <Icon name="arrowTopRight" size={3} sx={{ mb: 2, mx: 2 }} />
+        </NavLink>
         <NavLink
           href="https://sensefinance.notion.site/Sense-is-Hiring-46803aea92234788b8a4621fa3b46ac2"
           target="_blank"
@@ -205,12 +344,10 @@ const MobileMenu = ({ hide, router }) => {
           }}
         >
           We&apos;re Hiring
-          <Icon name="arrowTopRight" size={4} sx={{ mb: 2, mx: 2 }} />
+          <Icon name="arrowTopRight" size={3} sx={{ mb: 2, mx: 2 }} />
         </NavLink>
-        <Divider sx={{ width: "100%" }} />
-
         <NavLink
-          href="https://docs.sense.finance/rates-api/"
+          href="https://docs.sense.finance/developers/rates-api/"
           target="_blank"
           rel="noreferrer"
           sx={{
@@ -220,7 +357,7 @@ const MobileMenu = ({ hide, router }) => {
           }}
         >
           API Docs
-          <Icon name="arrowTopRight" size={4} sx={{ mb: 2, mx: 2 }} />
+          <Icon name="arrowTopRight" size={3} sx={{ mb: 2, mx: 2 }} />
         </NavLink>
       </Flex>
     </Container>

@@ -1,5 +1,4 @@
 /** @jsxImportSource theme-ui */
-import { jsx } from "theme-ui";
 import { useEffect, useRef } from "react";
 import { Box } from "theme-ui";
 import dynamic from "next/dynamic";

@@ -1,5 +1,4 @@
 /** @jsxImportSource theme-ui */
-import { jsx } from "theme-ui";
 import { useEffect } from "react";
 import lottie from "lottie-web";
 

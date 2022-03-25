@@ -1,193 +1,293 @@
 /** @jsxImportSource theme-ui */
-import { Box, Text, Button, Flex, Heading, Card, Grid, Divider } from "theme-ui";
-import { GetStaticPathsResult, GetStaticPropsResult, InferGetStaticPropsType } from "next";
-import Link from "next/link";
-import Head from "next/head";
 import { useEffect, useMemo } from "react";
+import { Box, Text, Button, Flex, Heading, Card, Switch, Label, useThemeUI } from "theme-ui";
+import { GetStaticPathsResult, GetStaticPropsResult, InferGetStaticPropsType } from "next";
+import { Menu, MenuItems, MenuButton, MenuItem, MenuPopover } from "@reach/menu-button";
+import Link from "next/link";
+import { useRouter } from "next/router";
+import Head from "next/head";
+import dayjs from "dayjs";
 import { useTable, useSortBy, usePagination } from "react-table";
 import round from "lodash/round";
 import { Area } from "@visx/shape";
 import { curveMonotoneX } from "@visx/curve";
 import { max, extent, min } from "d3-array";
 import { scaleTime, scaleLinear } from "@visx/scale";
-import { ListboxInput, ListboxButton, ListboxPopover, ListboxList, ListboxOption } from "@reach/listbox";
 import { useHotkeys } from "react-hotkeys-hook";
 import Skeleton from "react-loading-skeleton";
 import { useBreakpointIndex } from "@theme-ui/match-media";
-import Image from "next/image";
 import { Stack } from "raam";
+import BigNumber from "bignumber.js";
 
-import { fadeIn } from "@/lib/keyframes";
+import cache from "@/lib/api/cache";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import { getNetwork } from "@/lib/network";
 import Icon from "@/components/Icon";
-import { getSymbolOverview } from "@/lib/api/db";
-import { getTickerTitle } from "@/lib/utils";
+import { getSymbolOverview } from "@/lib/db";
+import { getTickerMetadata, doNothing, tickerToTarget } from "@/lib/utils";
 import useUiStore from "@/stores/ui";
 import Tooltip from "@/components/Tooltip";
 import KeyboardKey from "@/components/KeyboardKey";
+import { SupportedNetworks } from "@/lib/constants";
+import { useWalletBalances, useSenseSupported } from "@/lib/hooks";
+import useAccountsStore from "@/stores/accounts";
+import GMTelescope from "@/components/rates/GMTelescope";
+import * as Dropdown from "@/components/Dropdown";
+import Hero from "@/components/Hero";
+import { getRatesDetailPath } from "@/lib/router";
+
+type Row = {
+  symbol: string;
+  balance?: string;
+  current: number;
+  avg7D: number;
+  avg30D: number;
+  rawDaily: [string, number][];
+  extraYield: boolean;
+  protocol: string;
+  underlying: string;
+};
+
+function getRow(
+  entry: [string, any],
+  supportedTargets?: Set<string>,
+  balances?: { [token: string]: { balance: BigNumber; decimals: number } }
+): Row {
+  const [symbol, data] = entry;
+  const daily = data.daily || [];
+
+  const last7 = daily.slice(-7);
+  const avg7D = round(
+    last7.reduce((acc: number, [, value]) => value + acc, 0) / Math.min(7, last7.length || 1),
+    2
+  );
+
+  const last30 = daily.slice(-30);
+  const avg30D = round(
+    last30.reduce((acc: number, [, value]) => value + acc, 0) / Math.min(30, last30.length || 1),
+    2
+  );
+
+  const balance = balances?.[symbol]?.balance.toFormat(4) ?? "0.0000";
+
+  return {
+    symbol,
+    balance,
+    current: round(data.latest, 2),
+    avg7D,
+    avg30D,
+    rawDaily: daily,
+    extraYield: (supportedTargets && supportedTargets.has(symbol)) ?? false,
+    protocol: data.protocol,
+    underlying: data.underlying,
+  };
+}
+
+function SymbolCell({ value }): JSX.Element {
+  const title = getTickerMetadata(value)?.title;
+
+  return title ? (
+    <Flex sx={{ position: "relative", cursor: "pointer" }} key={value}>
+      <Text sx={{ fontWeight: "bold", position: "relative", whiteSpace: "nowrap" }}>{value}</Text>
+      <Text sx={{ fontSize: 0, position: "absolute", top: "2.2rem", whiteSpace: "nowrap", color: "neutral" }}>
+        {title}
+      </Text>
+    </Flex>
+  ) : (
+    <Text sx={{ fontWeight: "bold", cursor: "pointer" }}>{value}</Text>
+  );
+}
+
+function PercentageCell({ value }): JSX.Element {
+  return <Text>{value}%</Text>;
+}
+
+function SuspenseCell({ value }): JSX.Element {
+  return value ? <Text>{value}</Text> : <Skeleton width={35} />;
+}
+
+function HistoricalGraphCell({ value }): JSX.Element | null {
+  const bpi = useBreakpointIndex();
+  const { theme } = useThemeUI();
+  const medScreen = bpi == 2;
+  const smallScreen = bpi <= 1;
+
+  if (!value) return null;
+
+  const rawDaily: [string, number][] = value.map(([date, value]) => [date, round(value, 3)]);
+  const width = smallScreen ? 60 : medScreen ? 100 : 136;
+  const height = 40;
+  const margin = { top: 5, right: 5, bottom: 5, left: 5 };
+
+  const innerWidth = width - margin.left - margin.right;
+  const innerHeight = height - margin.top - margin.bottom;
+
+  if (rawDaily.length < 2) return <></>;
+  const color = rawDaily[rawDaily.length - 1][1] < rawDaily[0][1] ? "red" : "green";
+  const dateScale = scaleTime({
+    range: [margin.left, innerWidth + margin.left],
+    domain: extent(rawDaily, (d: any) => new Date(d[0])) as [Date, Date],
+  });
+
+  const rateScale = scaleLinear({
+    range: [innerHeight + margin.top, margin.top],
+    domain: [min(rawDaily, (d: any) => d[1]), max(rawDaily, (d: any) => d[1])],
+    nice: true,
+  });
+
+  const colors = {
+    green: theme?.rawColors?.success as string | undefined,
+    red: theme?.rawColors?.warning as string | undefined,
+  };
+
+  return (
+    <svg width={width} height={40}>
+      <Area
+        data={rawDaily}
+        x={(d) => dateScale(new Date(d[0]))}
+        y={(d) => rateScale(d[1])}
+        strokeWidth={2}
+        stroke={colors[color]}
+        curve={curveMonotoneX}
+      />
+    </svg>
+  );
+}
+
+function ExtraYieldCell({ symbol }): JSX.Element {
+  return (
+    <Menu>
+      <MenuButton
+        sx={{ variant: "buttons.primaryOutline", p: "1.1rem", m: "0 auto" }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <Icon name="threeDots" size="1.4rem" />
+      </MenuButton>
+      <MenuPopover
+        role="menu"
+        sx={{ variant: "popover.primary", minWidth: "23rem" }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <MenuItems>
+          <Link href={getRatesDetailPath(symbol, { action: "short" })}>
+            <MenuItem sx={{ variant: "popover.item.primary" }} onSelect={doNothing}>
+              <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
+                Earn fixed/Go Short <Icon size="0.8rem" name="chevronRight" />
+              </Flex>
+            </MenuItem>
+          </Link>
+          <Link href={getRatesDetailPath(symbol, { action: "long" })}>
+            <MenuItem sx={{ variant: "popover.item.primary" }} onSelect={doNothing}>
+              <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
+                Go Long <Icon size="0.8rem" name="chevronRight" />
+              </Flex>
+            </MenuItem>
+          </Link>
+        </MenuItems>
+      </MenuPopover>
+    </Menu>
+  );
+}
+
+function uiStoreSelector(state: {
+  ratesTableFilters: any;
+  setRatesTableFilter: any;
+  setSenseOnly: any;
+  setInWalletOnly: any;
+}) {
+  return [state.ratesTableFilters, state.setRatesTableFilter, state.setSenseOnly, state.setInWalletOnly];
+}
 
 export default function Rates({ overview }: InferGetStaticPropsType<typeof getStaticProps>): JSX.Element {
-  const [ratesTableFilters, setRatesTableFilter] = useUiStore((state) => [
-    state.ratesTableFilters,
-    state.setRatesTableFilter,
-  ]);
+  const [ratesTableFilters, setRatesTableFilter, setSenseOnly, setInWalletOnly] = useUiStore(uiStoreSelector);
 
   const bpi = useBreakpointIndex();
+  const { supportedTargets } = useSenseSupported();
+  const userAddress = useAccountsStore((state) => state.currentAccount?.address);
+  const tokens = useMemo(() => Object.keys(overview), [overview]);
+  const { balances } = useWalletBalances(tokens, userAddress);
+  const router = useRouter();
+
+  useEffect(() => {
+    setSenseOnly(router.query.sense === "true");
+  }, [router.query.sense, setSenseOnly]);
 
   const rows = useMemo(() => {
     if (overview === undefined) return [];
-    const _rows: {
-      symbol: string;
-      current: number;
-      avg7D: number;
-      avg30D: number;
-      rawDaily: [string, number][];
-    }[] = [];
 
-    const data = { ...overview };
-    const filterProtocol = ratesTableFilters.protocol;
-    if (filterProtocol !== "default") {
-      for (const symbol in data) {
-        if (data[symbol].protocol !== filterProtocol) {
-          delete data[symbol];
-        }
-      }
-    }
+    const { protocol, underlying, senseOnly, inWalletOnly } = ratesTableFilters;
+    const filter = (data: any) =>
+      (protocol === "default" || data.protocol === protocol) &&
+      (underlying === "default" || data.underlying === underlying) &&
+      (!senseOnly || supportedTargets?.has(tickerToTarget(data.symbol))) &&
+      (!inWalletOnly || !balances?.[data.symbol]?.balance.eq(0));
 
-    const filterUnderlying = ratesTableFilters.underlying;
-    if (filterUnderlying !== "default") {
-      for (const symbol in data) {
-        if (data[symbol].underlying !== filterUnderlying) {
-          delete data[symbol];
-        }
-      }
-    }
-    for (const symbol in data) {
-      const daily = data[symbol].daily;
-
-      const last7 = daily.slice(-7);
-      const avg7D = round(last7.reduce((acc, [_, value]) => value + acc, 0) / 7, 2);
-
-      const last30 = daily.slice(-30);
-      const avg30D = round(
-        last30.reduce((acc, [_, value]) => value + acc, 0) / Math.min(30, daily.length),
-        2
-      );
-
-      _rows.push({
-        symbol,
-        current: round(data[symbol].latest, 2),
-        avg7D,
-        avg30D,
-        rawDaily: daily,
-      });
-    }
-    return _rows;
-  }, [overview, ratesTableFilters]);
+    return Object.entries(overview)
+      .map((entry) => getRow(entry, supportedTargets, balances))
+      .filter(filter);
+  }, [
+    overview,
+    ratesTableFilters,
+    supportedTargets,
+    // FIXME: We should find a way to memoize the balances. If we remove the JSON.stringify,
+    // breaks pagination.
+    JSON.stringify(balances),
+  ]);
 
   const columns = useMemo(() => {
-    const medScreen = bpi == 2;
-    const smallScreen = bpi <= 1;
-    let _columns = [
+    const bigScreen = bpi >= 3;
+
+    const unfiltered = [
       {
         Header: "Symbol",
         accessor: "symbol",
-        Cell: ({ value }) => {
-          const title = getTickerTitle(value);
-          if (title === null) {
-            return <Text sx={{ fontWeight: "bold", cursor: "pointer" }}>{value}</Text>;
-          } else {
-            return (
-              <Flex sx={{ position: "relative", cursor: "pointer" }} key={value}>
-                <Text sx={{ fontWeight: "bold", position: "relative", whiteSpace: "nowrap" }}>{value}</Text>
-                <Text sx={{ fontSize: 0, position: "absolute", top: "2.2rem", whiteSpace: "nowrap" }}>
-                  {title}
-                </Text>
-              </Flex>
-            );
-          }
-        },
+        Cell: SymbolCell,
+      },
+      {
+        Header: "Balance",
+        accessor: "balance",
+        Cell: SuspenseCell,
       },
       {
         Header: "APY",
         accessor: "current",
-        Cell: ({ value }) => <Text>{value}%</Text>,
+        Cell: PercentageCell,
       },
       {
         Header: "7d APY",
         accessor: "avg7D",
-        Cell: ({ value }) => <Text>{value}%</Text>,
+        Cell: PercentageCell,
       },
       {
         Header: "30d APY",
         accessor: "avg30D",
-        Cell: ({ value }) => <Text>{value}%</Text>,
+        Cell: PercentageCell,
       },
       {
         Header: "Last 30 Days",
         accessor: "rawDaily",
-        Cell: ({ value: _v }) => {
-          if (!_v) return null;
-          const rawDaily: [string, number][] = _v.map(([date, value]) => [date, round(value, 3)]);
-          const width = smallScreen ? 60 : medScreen ? 100 : 136;
-          const height = 40;
-          const margin = { top: 5, right: 5, bottom: 5, left: 5 };
-
-          const innerWidth = width - margin.left - margin.right;
-          const innerHeight = height - margin.top - margin.bottom;
-
-          const color = rawDaily[rawDaily.length - 1][1] < rawDaily[0][1] ? "red" : "green";
-          const dateScale = scaleTime({
-            range: [margin.left, innerWidth + margin.left],
-            domain: extent(rawDaily, (d) => new Date(d[0])) as [Date, Date],
-          });
-
-          const rateScale = scaleLinear({
-            range: [innerHeight + margin.top, margin.top],
-            domain: [min(rawDaily, (d) => d[1]), max(rawDaily, (d) => d[1])],
-            nice: true,
-          });
-
-          const colors = {
-            green: "#58BD7D",
-            red: "#FF6838",
-          };
-
-          return (
-            <svg width={width} height={40}>
-              <Area
-                data={rawDaily}
-                x={(d) => dateScale(new Date(d[0]))}
-                y={(d) => rateScale(d[1])}
-                strokeWidth={2}
-                stroke={colors[color]}
-                curve={curveMonotoneX}
-              />
-            </svg>
-          );
-        },
+        disableSortBy: true,
+        Cell: HistoricalGraphCell,
+      },
+      {
+        Header: "Extra Yield",
+        accessor: "extraYield",
+        disableSortBy: true,
+        Cell: ({ row }) =>
+          supportedTargets && supportedTargets.has(tickerToTarget(row.values.symbol)) ? (
+            <ExtraYieldCell symbol={row.values.symbol} />
+          ) : null,
       },
     ];
-    if (medScreen || smallScreen) {
-      _columns = _columns.filter((column) => column.Header !== "30d APY");
-    }
-    return _columns;
-  }, [rows, bpi]);
 
-  const {
-    getTableProps,
-    getTableBodyProps,
-    headerGroups,
-    prepareRow,
-    page,
-    canPreviousPage,
-    canNextPage,
-    pageCount,
-    nextPage,
-    previousPage,
-    state: { pageIndex },
-  } = useTable(
+    const bigScreenColumns = bigScreen
+      ? unfiltered
+      : unfiltered.filter((column) => column.Header !== "30d APY");
+
+    return userAddress ? bigScreenColumns : bigScreenColumns.filter((column) => column.Header !== "Balance");
+  }, [bpi, userAddress, supportedTargets]);
+
+  const table = useTable(
     {
       columns,
       data: rows,
@@ -205,270 +305,229 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
     usePagination
   );
 
-  // If the page index changes, scroll to top
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pageIndex]);
-
   useHotkeys(
-    "j",
+    "right",
     () => {
-      if (canNextPage) nextPage();
+      if (table.canNextPage) table.nextPage();
     },
     {},
-    [canNextPage, nextPage, pageIndex]
+    [table.canNextPage, table.nextPage]
   );
 
   useHotkeys(
-    "k",
+    "left",
     () => {
-      if (canPreviousPage) previousPage();
+      if (table.canPreviousPage) table.previousPage();
     },
     {},
-    [canNextPage, nextPage, pageIndex]
+    [table.canNextPage, table.nextPage]
   );
 
-  const protocols = useMemo(() => {
-    if (!overview) {
-      return undefined;
-    } else {
-      // @ts-ignore
-      return [...new Set(Object.values(overview).map((d) => d.protocol))].sort();
-    }
-  }, [overview]);
+  const protocols = useMemo(
+    () => (overview ? [...new Set(Object.values(overview).map((d: any) => d.protocol))].sort() : undefined),
+    [overview]
+  );
 
-  const underlyings = useMemo(() => {
-    if (!overview) {
-      return undefined;
-    } else {
-      // @ts-ignore
-      return [...new Set(Object.values(overview).map((d) => d.underlying))].sort();
-    }
-  }, [overview]);
+  const underlyings = useMemo<string[] | undefined>(
+    () => (overview ? [...new Set(Object.values(overview).map((d: any) => d.underlying))].sort() : undefined),
+    [overview]
+  );
+  const { balances: underlyingBalances } = useWalletBalances(underlyings ?? [], userAddress);
 
   return (
     <PrimaryLayout showFooter={false} showHeader={false}>
       <Head>
-        <title>Rates Overview</title>
+        <title>Explore and Trade DeFi Yields</title>
       </Head>
-      <div
-        sx={{
-          top: 72,
-          left: 0,
-          right: 0,
-          zIndex: 0,
-          height: ["50.0rem", "50.0rem", "50.0rem", "50.0rem", "60.0rem"], // 52.8rem
-          position: "absolute",
-          ".rates-hero": {
-            // borderRadius: "roundish",
-          },
-        }}
-      >
-        <Image
-          src="/images/hero-gradient-3.png"
-          layout="fill"
-          loading="eager"
-          className="rates-hero"
-          quality={50}
-        />
-      </div>
+      <Hero />
 
-      <Flex sx={{ my: 8, mt: [3, 8], pt: 5, zIndex: 1, justifyContent: "center" }}>
+      <Flex sx={{ mb: 8, pt: 5, zIndex: 1, justifyContent: "center" }}>
         <Card
+          variant="cards.page"
           sx={{
-            backgroundColor: "white",
-            animation: `${fadeIn} 750ms ease`,
-            borderRadius: ["0rem", "0rem", "0rem", "roundish"],
-            width: "100%",
-            boxShadow: "lightPrimary",
-            border: "none",
-            maxWidth: "128.0rem",
-            px: [2, 4, 6, 8, 9],
-            py: [3, 8, 8, 8, 8],
-            mx: [0, 0, 0, 8, 9],
-            height: "100%",
-            zIndex: 1,
             position: "relative",
           }}
         >
-          {/* <Icon
-            name="telescope"
-            sx={{ mr: 3, position: "absolute", top: 16, left: 16, width: "2.4rem", height: "auto" }}
-          /> */}
-
-          <Box sx={{ width: "100%", textAlign: "center", mt: 5, mb: [3, 5] }}>
+          <Box sx={{ width: "100%", pt: 3 }}>
             <Heading
               as="h1"
-              sx={{ fontSize: ["2.8rem", "4.0rem", "4.8rem"], zIndex: 1, position: "relative" }}
+              sx={{
+                fontSize: ["2.8rem", "4.0rem", "4.8rem"],
+                fontWeight: "body",
+                lineHeight: 1,
+              }}
             >
-              Explore DeFi Yields
+              Explore and Trade DeFi Yields
             </Heading>
-          </Box>
-          <Box>
-            <Grid
+            <Text
+              as="h2"
               sx={{
-                alignItems: "center",
-                width: "100%",
-                mb: 3,
-                mx: 3,
+                pt: 3,
+                fontSize: 2,
+                fontFamily: "heading",
+                color: "highlightGray",
+                fontWeight: "body",
               }}
-              columns="repeat(4, min-content)"
             >
-              {/* <Button
-                onClick={() => setFilterBtn("MOST ACTIVE")}
-                sx={{
-                  backgroundColor: "inherit",
-                  color: "text",
-                  width: "fit-content",
-                  px: 3,
-                  py: 1,
-                  borderRadius: "medium",
-                  transition: "background 0.15s ease, color 0.15s ease",
-                  ...(filterBtn === "MOST ACTIVE" && {
-                    backgroundColor: "#353945",
-                    color: "white",
-                  }),
-                }}
+              Take long/short bets on the future yields of Sense-supported assets
+            </Text>
+          </Box>
+          <Flex
+            sx={{
+              flexDirection: ["column", "row"],
+              alignItems: "center",
+              width: "auto",
+              mt: [3, 5],
+              mx: [4, 0],
+            }}
+          >
+            <Dropdown.Root title="Protocol" sx={{ ml: -0 }}>
+              <Dropdown.Input
+                defaultValue={ratesTableFilters.protocol}
+                onChange={(value) => setRatesTableFilter("protocol", value)}
               >
-                Most Active
-              </Button> */}
-            </Grid>
+                <Dropdown.Button defaultSelected={ratesTableFilters.protocol === "default"} />
+                <Dropdown.Popover>
+                  <Dropdown.List>
+                    {protocols ? (
+                      <>
+                        <Dropdown.Option value="default">Select</Dropdown.Option>
+                        {protocols.map((protocol) => (
+                          <Dropdown.Option value={protocol} key={protocol}>
+                            {protocol}
+                          </Dropdown.Option>
+                        ))}
+                      </>
+                    ) : (
+                      <Skeleton width={80} />
+                    )}
+                  </Dropdown.List>
+                </Dropdown.Popover>
+              </Dropdown.Input>
+            </Dropdown.Root>
 
-            <Flex
-              sx={{
-                flexDirection: ["column", "row"],
-                alignItems: "center",
-                justifyContent: "center",
-                width: "auto",
-                mb: 3,
-                mx: [4, 0],
-              }}
-            >
-              <Flex sx={{ alignItems: "center", mr: 2 }}>
-                <Text>Protocol</Text>
-                <ListboxInput
-                  defaultValue={ratesTableFilters.protocol}
-                  onChange={(value) => setRatesTableFilter("protocol", value)}
-                >
-                  <ListboxButton
-                    arrow={
-                      <Flex>
-                        <Icon name="chevronDown" size={"1.2rem"} sx={{ color: "text" }} />
-                      </Flex>
-                    }
-                    sx={{
-                      border: "none",
-                      cursor: "pointer",
-                      color: ratesTableFilters.protocol === "default" ? "#777e90" : "text",
-                      opacity: ratesTableFilters.protocol === "default" ? 0.75 : 1,
-                    }}
-                  />
-                  <ListboxPopover sx={{ zIndex: 1 }}>
-                    <ListboxList>
-                      {protocols ? (
-                        <>
-                          <ListboxOption value="default">Select</ListboxOption>
-                          {protocols.map((protocol) => (
-                            <ListboxOption value={protocol} key={protocol}>
-                              {protocol}
-                            </ListboxOption>
-                          ))}
-                        </>
-                      ) : (
-                        <Skeleton width={80} />
-                      )}
-                    </ListboxList>
-                  </ListboxPopover>
-                </ListboxInput>
-              </Flex>
+            <Dropdown.Root title="Underlying">
+              <Dropdown.Input
+                defaultValue={ratesTableFilters.underlying}
+                onChange={(value) => setRatesTableFilter("underlying", value)}
+              >
+                <Dropdown.Button defaultSelected={ratesTableFilters.underlying === "default"} />
+                <Dropdown.Popover>
+                  <Dropdown.List sx={{ width: "fit-content" }}>
+                    {underlyings ? (
+                      <>
+                        <Dropdown.Option value="default">Select</Dropdown.Option>
+                        {underlyings.map((underlying) => (
+                          <Dropdown.Option value={underlying} key={underlying} label={underlying}>
+                            <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
+                              <Text sx={{ fontSize: 2, fontWeight: "body" }}>{underlying}</Text>
+                              <Text sx={{ pl: 3 }}>
+                                {underlyingBalances !== undefined ? (
+                                  underlyingBalances[underlying]?.balance.toFormat(4) ?? "0.0000"
+                                ) : (
+                                  <Skeleton />
+                                )}
+                              </Text>
+                            </Flex>
+                          </Dropdown.Option>
+                        ))}
+                      </>
+                    ) : (
+                      <Skeleton width={80} />
+                    )}
+                  </Dropdown.List>
+                </Dropdown.Popover>
+              </Dropdown.Input>
+            </Dropdown.Root>
 
-              <Flex sx={{ alignItems: "center", ml: 2 }}>
-                <Text>Underlying</Text>
-                <ListboxInput
-                  defaultValue={ratesTableFilters.underlying}
-                  onChange={(value) => setRatesTableFilter("underlying", value)}
-                >
-                  <ListboxButton
-                    arrow={
-                      <Flex>
-                        <Icon name="chevronDown" size={"1.2rem"} sx={{ color: "text" }} />
-                      </Flex>
-                    }
-                    sx={{
-                      border: "none",
-                      cursor: "pointer",
-                      color: ratesTableFilters.underlying === "default" ? "#777e90" : "text",
-                      opacity: ratesTableFilters.underlying === "default" ? 0.75 : 1,
-                    }}
-                  />
-                  <ListboxPopover sx={{ zIndex: 1 }}>
-                    <ListboxList>
-                      {underlyings ? (
-                        <>
-                          <ListboxOption value="default">Select</ListboxOption>
-                          {underlyings.map((underlying) => (
-                            <ListboxOption value={underlying} key={underlying}>
-                              {underlying}
-                            </ListboxOption>
-                          ))}
-                        </>
-                      ) : (
-                        <Skeleton width={80} />
-                      )}
-                    </ListboxList>
-                  </ListboxPopover>
-                </ListboxInput>
-              </Flex>
+            <Flex sx={{ alignItems: "center", justifyContent: "center", ml: 3 }}>
+              <Label htmlFor="sense-supported" sx={{ fontSize: 2, flex: 1, mr: 2 }}>
+                Sense-supported
+              </Label>
+              <div>
+                <Switch
+                  id="sense-supported"
+                  disabled={!supportedTargets}
+                  checked={ratesTableFilters.senseOnly}
+                  defaultChecked={ratesTableFilters.senseOnly}
+                  onChange={(e) => {
+                    setSenseOnly(e.target.checked);
+                  }}
+                />
+              </div>
             </Flex>
-          </Box>
-          <table {...getTableProps()} sx={{ width: "100%", borderSpacing: 0 }}>
-            <thead sx={{ borderBottom: "0.1rem solid #E6E8EC" }}>
-              {headerGroups.map((headerGroup, i) => (
+
+            {userAddress && (
+              <Flex sx={{ alignItems: "center", justifyContent: "center", ml: 3 }}>
+                <Label htmlFor="in-wallet" sx={{ fontSize: 2, flex: 1, mr: 2 }}>
+                  In-wallet
+                </Label>
+                <div>
+                  <Switch
+                    id="in-wallet"
+                    disabled={!balances}
+                    checked={ratesTableFilters.inWalletOnly}
+                    defaultChecked={ratesTableFilters.inWalletOnly}
+                    onChange={(e) => {
+                      setInWalletOnly(e.target.checked);
+                    }}
+                  />
+                </div>
+              </Flex>
+            )}
+          </Flex>
+          <table
+            {...table.getTableProps()}
+            sx={{ width: "100%", borderSpacing: 0, borderCollapse: "separate", mt: 3 }}
+          >
+            <thead>
+              {table.headerGroups.map((headerGroup: any, i: number) => (
                 <tr {...headerGroup.getHeaderGroupProps()} key={i}>
-                  {headerGroup.headers.map((column, j) => (
+                  {headerGroup.headers.map((column: any, j: number) => (
                     <th
-                      {...column.getHeaderProps(
-                        column.id !== "rawDaily" ? column.getSortByToggleProps() : undefined
-                      )}
+                      {...column.getHeaderProps(column.getSortByToggleProps())}
                       sx={{
-                        p: 3,
-                        px: [2, 4, 6],
-                        pr: j === 0 ? [4, 4] : null,
-                        textAlign: "left",
-                        cursor: "default !important",
+                        py: 2,
+                        textAlign: j === 6 ? "center" : "left",
                       }}
                       key={`${i}${j}`}
                     >
                       <Text
-                        sx={{ color: "#777E90", fontWeight: "body", fontSize: [1, 2], cursor: "pointer" }}
+                        sx={{
+                          color: "neutral",
+                          letterSpacing: "0.075rem",
+                          textTransform: "uppercase",
+                          fontWeight: "body",
+                          fontSize: 0,
+                          cursor: column.disableSortBy ? "default" : "pointer",
+                        }}
                       >
                         {column.render("Header")}
-                        <span sx={{ alignItems: "center", ml: 2 }}>
-                          {column.isSorted ? (
-                            column.isSortedDesc ? (
-                              <Icon name="chevronDown" size={"1.2rem"} />
-                            ) : (
-                              <Icon name="chevronUp" size={"1.2rem"} />
-                            )
-                          ) : null}
-                        </span>
+                        {column.isSorted ? (
+                          <span sx={{ alignItems: "center", ml: 2 }}>
+                            <Icon name={column.isSortedDesc ? "chevronDown" : "chevronUp"} size={"1.2rem"} />
+                          </span>
+                        ) : null}
                       </Text>
                     </th>
                   ))}
                 </tr>
               ))}
             </thead>
-            <tbody {...getTableBodyProps()}>
-              {page.map((row) => {
-                prepareRow(row);
+            <tbody {...table.getTableBodyProps()}>
+              {table.page.map((row: any) => {
+                table.prepareRow(row);
+
                 return (
                   <Link href={`/${getNetwork()}/rates/${row.values.symbol}`} key={row.values.symbol}>
                     <tr
                       {...row.getRowProps()}
+                      title={`${row.values.symbol} details page`}
                       sx={{
                         transition: "background 0.15s ease",
                         "&:hover": {
                           bg: "muted",
+                          cursor: "pointer",
                         },
                         "td:first-of-type": {
                           borderTopLeftRadius: "medium",
@@ -480,15 +539,23 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                         },
                       }}
                     >
-                      {row.cells.map((cell, i) => (
+                      {row.cells.map((cell: any, cidx: number) => (
                         <td
                           {...cell.getCellProps()}
+                          key={cidx}
                           sx={{
-                            p: 3,
-                            px: [2, 4, 6],
-                            width: i === row.cells.length - 1 ? "1%" : null, // don't stretch the last cell of each row
+                            py: 3,
+                            px: cidx === 0 ? [3, 3, 3, 4] : 0,
+                            overflow: "hidden",
+                            width:
+                              cidx === row.cells.length - 2
+                                ? "1%"
+                                : cidx === row.cells.length - 1
+                                ? "10rem"
+                                : null, // don't stretch the second last cell (the graph) of each row
+                            transition: "opacity 0.2s ease",
+                            opacity: cell.column.id === "extraYield" && !supportedTargets ? 0 : 1,
                           }}
-                          key={i}
                         >
                           {cell.render("Cell")}
                         </td>
@@ -500,60 +567,42 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
             </tbody>
           </table>
 
-          <Flex sx={{ mx: 3, mt: 4, justifyContent: ["center", "space-between"] }}>
-            {/* <Button onClick={() => gotoPage(0)} disabled={!canPreviousPage}>
-              {"<<"}
-            </Button>{" "} */}
-            <div />
+          {bpi > 0 ? (
+            <Flex sx={{ position: "absolute", bottom: 4, left: [3, 3, 3, 4] }}>
+              <GMTelescope />
+            </Flex>
+          ) : null}
+
+          <Flex sx={{ mx: 3, mt: 4, justifyContent: ["center", "flex-end"] }}>
             <Box>
               <Button
-                sx={{
-                  backgroundColor: "inherit",
-                  color: "text",
-                  width: "fit-content",
-                  px: 3,
-                  py: 1,
-                  borderRadius: "roundish",
-                  "&:disabled": {
-                    opacity: 0.5,
-                    cursor: "default",
-                  },
-                }}
-                onClick={() => previousPage()}
-                disabled={!canPreviousPage}
+                variant="secondary"
+                sx={{ border: "none" }}
+                onClick={() => table.previousPage()}
+                disabled={!table.canPreviousPage}
               >
                 <Icon name="chevronLeft" size={["1.6rem", "1.2rem"]} />
               </Button>{" "}
               <Button
-                sx={{
-                  backgroundColor: "inherit",
-                  color: "text",
-                  width: "fit-content",
-                  px: 3,
-                  py: 1,
-                  borderRadius: "roundish",
-                  "&:disabled": {
-                    opacity: 0.5,
-                    cursor: "default",
-                  },
-                }}
-                onClick={() => nextPage()}
-                disabled={!canNextPage}
+                variant="secondary"
+                sx={{ border: "none" }}
+                onClick={() => table.nextPage()}
+                disabled={!table.canNextPage}
               >
                 <Icon name="chevronRight" size={["1.6rem", "1.2rem"]} />
               </Button>{" "}
               <Flex
                 sx={{ display: "inline-flex", alignItems: "center", color: "text", fontSize: ["1.8rem", 2] }}
               >
-                <span>
-                  Page <strong>{pageIndex + 1} </strong>of <strong>{pageCount}</strong>{" "}
+                <span sx={{ pl: 2 }}>
+                  Page <strong>{table.state.pageIndex + 1} </strong>of{" "}
+                  <strong>{Math.max(table.pageCount, 1)}</strong>{" "}
                 </span>
                 {bpi > 0 ? (
                   <Flex sx={{ ml: 2 }}>
                     <Tooltip
                       sx={{
                         width: "18rem",
-                        borderRadius: "medium",
                       }}
                       content={
                         <Stack gap={2}>
@@ -561,17 +610,19 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                           <Stack gap={2}>
                             <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
                               Next page
-                              <KeyboardKey>j</KeyboardKey>
+                              <KeyboardKey>→</KeyboardKey>
                             </Flex>
                             <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
                               Previous page
-                              <KeyboardKey>k</KeyboardKey>
+                              <KeyboardKey>←</KeyboardKey>
                             </Flex>
                           </Stack>
                         </Stack>
                       }
                     >
-                      <Icon name="info" sx={{ mb: "0.2rem", color: "text", opacity: 0.75 }} />
+                      <Flex sx={{ alignItems: "center" }}>
+                        <Icon name="info" sx={{ mb: 1, color: "text", opacity: 0.75 }} />
+                      </Flex>
                     </Tooltip>
                   </Flex>
                 ) : null}
@@ -584,8 +635,8 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
   );
 }
 export async function getStaticProps(): Promise<GetStaticPropsResult<any>> {
-  // TODO: parameterized page size and sort
-  const overview = await getSymbolOverview();
+  const now = dayjs();
+  const overview = await cache("overview", getSymbolOverview, now.endOf("hour").diff(now, "seconds"));
 
   if (!overview) {
     return {
@@ -597,10 +648,10 @@ export async function getStaticProps(): Promise<GetStaticPropsResult<any>> {
     props: {
       overview,
     },
-    revalidate: 10,
+    revalidate: 60,
   };
 }
 
 export async function getStaticPaths(): Promise<GetStaticPathsResult<any>> {
-  return { paths: [{ params: { network: "eth-mainnet" } }], fallback: "blocking" };
+  return { paths: [{ params: { network: SupportedNetworks.ETH_MAINNET } }], fallback: "blocking" };
 }

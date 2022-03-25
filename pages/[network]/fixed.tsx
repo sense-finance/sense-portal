@@ -1,0 +1,580 @@
+/** @jsxImportSource theme-ui */
+import { useMemo, useState, useReducer } from "react";
+import {
+  Box,
+  Text,
+  Button,
+  Flex,
+  Link as ThemeUILink,
+  Heading,
+  Card,
+  Divider as ThemeUIDivider,
+  DividerProps,
+  Switch,
+  Label,
+} from "theme-ui";
+import Head from "next/head";
+import { useTable, useSortBy, usePagination } from "react-table";
+import { useHotkeys } from "react-hotkeys-hook";
+import { useBreakpointIndex } from "@theme-ui/match-media";
+import { Stack } from "raam";
+import Skeleton from "react-loading-skeleton";
+import Link from "next/link";
+import BigNumber from "bignumber.js";
+import { motion, AnimatePresence } from "framer-motion";
+
+import { formatExtremeNumber, getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
+import { useFixedRates, useWalletBalances } from "@/lib/hooks";
+import PrimaryLayout from "@/components/Layouts/Primary";
+import Icon from "@/components/Icon";
+import Hero from "@/components/Hero";
+import Step from "@/components/Step";
+import FixedDialog from "@/components/fixed/FixedDialog";
+import TokenIcon from "@/components/TokenIcon";
+import KeyboardKey from "@/components/KeyboardKey";
+import Tooltip from "@/components/Tooltip";
+import TokenSelector from "@/components/TokenSelector";
+import { getNetwork } from "@/lib/network";
+import useAccountsStore from "@/stores/accounts";
+import { FixedRate } from "@/types/models";
+import * as Dropdown from "@/components/Dropdown";
+import useStickyState from "@/lib/hooks/useStickyState";
+import { SHOW_FIXED_STEPS_KEY } from "@/lib/constants";
+import { getRatesDetailPath } from "@/lib/router";
+
+const PAGE_SIZE = 10;
+
+const columns = [
+  {
+    Header: "Principal Tokens",
+    id: "target",
+    accessor: "series.targetName",
+    Cell: ({ value }) => (
+      <Flex sx={{ alignItems: "center" }}>
+        {value ? (
+          <>
+            <TokenIcon
+              token={getTargetUnderlying(value) ?? value}
+              protocol={getTickerMetadata(value)?.icon}
+              scale={3}
+              sx={{ mb: 1 }}
+            />{" "}
+            <Box sx={{ pl: 2 }}>
+              <Link href={getRatesDetailPath(value)} passHref>
+                <ThemeUILink
+                  variant="links.nostyle"
+                  sx={{
+                    color: "primary",
+                    display: "block",
+                    cursor: "pointer",
+                    lineHeight: 1,
+                    "&:hover": {
+                      color: "mutedPrimary",
+                    },
+                  }}
+                >
+                  {value}
+                </ThemeUILink>
+              </Link>
+              <Text sx={{ fontSize: 1, color: "neutral", lineHeight: 1 }}>
+                {getTickerMetadata(value)?.protocol ?? null}
+              </Text>
+            </Box>
+          </>
+        ) : (
+          <>
+            <Skeleton width={33} height={33} circle />
+            <Skeleton width={45} sx={{ ml: 3 }} />
+          </>
+        )}
+      </Flex>
+    ),
+  },
+  {
+    Header: "Yield Source",
+    accessor: "series.targetName",
+    id: "source",
+    disableSortBy: true,
+    Cell: ({ value }) =>
+      value ? <Text>{getTickerMetadata(value)?.yieldSource}</Text> : <Skeleton width={120} height={23} />,
+  },
+  {
+    Header: "Maturity",
+    accessor: "series.maturity",
+    sortType: sortMaturity,
+    Cell: ({ value }) =>
+      value ? <Text>{value.format("MMM Do, YYYY")}</Text> : <Skeleton width={120} height={23} />,
+  },
+  {
+    Header: "Fixed APY",
+    accessor: "impliedRate",
+    sortType: sortRate,
+    Cell: ({ value }: { value: BigNumber | undefined }) =>
+      value ? (
+        <Text sx={{ fontSize: 4 }}>{formatExtremeNumber(value)}%</Text>
+      ) : (
+        <Skeleton width={100} height={34} />
+      ),
+  },
+  {
+    Header: () => <div sx={{ textAlign: "center", cursor: "default" }}>Actions</div>,
+    id: "actions",
+    Cell: ({ row }) =>
+      row.original.series !== undefined ? (
+        <ActionsCell row={row} />
+      ) : (
+        <Flex sx={{ justifyContent: "center" }}>
+          <Skeleton width={110} height={34} />
+        </Flex>
+      ),
+  },
+];
+
+function sortMaturity(rowA: any, rowB: any, columnId: string | number) {
+  return rowA.values[columnId].unix() - rowB.values[columnId].unix();
+}
+
+function sortRate(rowA: any, rowB: any, columnId: string | number) {
+  if (!rowA.values[columnId]) return 0;
+  return rowA.values[columnId].minus(rowB.values[columnId]).toNumber();
+}
+
+function ActionsCell({ row }): JSX.Element {
+  const [isOpen, toggleIsOpen] = useReducer((prevIsOpen) => !prevIsOpen, false);
+
+  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    toggleIsOpen();
+  };
+
+  return (
+    <div sx={{ width: "16rem", m: "0 auto" }}>
+      <Button
+        variant="primaryOutline"
+        sx={{
+          px: 3,
+          py: 1,
+          m: "0 auto",
+        }}
+        onClick={handleClick}
+      >
+        Fix Rate
+      </Button>
+      {isOpen && <FixedDialog isOpen={isOpen} onDismiss={toggleIsOpen} rate={row.original} />}
+    </div>
+  );
+}
+
+function Divider(props: DividerProps): JSX.Element {
+  return (
+    <ThemeUIDivider {...props} aria-hidden="true" sx={{ borderColor: "primary", mx: 1, width: "5.1rem" }} />
+  );
+}
+
+function getAPYRange(rates?: FixedRate[]): [BigNumber, BigNumber] {
+  if (rates === undefined || rates.length === 0) return [new BigNumber(0), new BigNumber(0)];
+
+  let min = rates[0];
+  let max = rates[0];
+  for (let i = 1; i < rates.length; i++) {
+    if (rates[i].impliedRate.isLessThan(min.impliedRate)) min = rates[i];
+    if (rates[i].impliedRate.isGreaterThan(max.impliedRate)) max = rates[i];
+  }
+
+  return [min.impliedRate, max.impliedRate];
+}
+
+export default function Fixed(): JSX.Element {
+  const bpi = useBreakpointIndex();
+  const { rates } = useFixedRates();
+  const [showSteps, setShowSteps] = useStickyState(false, SHOW_FIXED_STEPS_KEY);
+
+  function handleStepsToggle() {
+    setShowSteps(!showSteps);
+  }
+
+  const underlyings = useMemo(() => {
+    const underlyings = rates?.map((r) => r.series.underlyingName) ?? [];
+    return [...new Set(underlyings)];
+  }, [rates]);
+  const [underlyingFilter, setUnderlyingFilter] = useState("default");
+
+  const userAddress = useAccountsStore((state) => state.currentAccount?.address);
+  const { balances } = useWalletBalances(underlyings, userAddress);
+
+  const _maturities = useMemo(
+    () => rates?.map((rate) => rate.series.maturity.format("MMM Do, YYYY")) ?? [],
+    [rates]
+  );
+
+  const frequency = useMemo(
+    () => _maturities.reduce((acc, e) => acc.set(e, (acc.get(e) || 0) + 1), new Map()),
+    [_maturities]
+  );
+  const maturities = frequency.keys();
+  const [maturityFilter, setMaturityFilter] = useState("default");
+
+  const rows = useMemo(() => {
+    if (rates === undefined) return [...Array(PAGE_SIZE).keys()];
+
+    const filteredByMaturity =
+      maturityFilter === "default"
+        ? rates
+        : rates.filter((rate) => rate.series.maturity.format("MMM Do, YYYY") === maturityFilter);
+
+    const filteredRates =
+      underlyingFilter === "default"
+        ? filteredByMaturity
+        : filteredByMaturity.filter((rate) => rate.series.underlyingName === underlyingFilter);
+
+    return filteredRates;
+  }, [rates, maturityFilter, underlyingFilter]);
+
+  const isWalletConnected = !!userAddress;
+  const _columns = useMemo(() => (isWalletConnected ? columns : columns.slice(0, -1)), [isWalletConnected]);
+
+  const table = useTable(
+    {
+      columns: _columns,
+      data: rows,
+      initialState: {
+        pageSize: PAGE_SIZE,
+        sortBy: [
+          {
+            id: "impliedRate",
+            desc: true,
+          },
+        ],
+      },
+    },
+    useSortBy,
+    usePagination
+  );
+
+  useHotkeys(
+    "right",
+    () => {
+      if (table.canNextPage) table.nextPage();
+    },
+    {},
+    [table.canNextPage, table.nextPage, table.pageIndex]
+  );
+
+  useHotkeys(
+    "left",
+    () => {
+      if (table.canPreviousPage) table.previousPage();
+    },
+    {},
+    [table.canNextPage, table.nextPage, table.pageIndex]
+  );
+
+  const [minAPY, maxAPY] = useMemo(
+    () => getAPYRange(rates === undefined ? [] : (rows as FixedRate[])),
+    [rates, rows]
+  );
+
+  return (
+    <PrimaryLayout showFooter={false} showHeader={false}>
+      <Head>
+        <title>Fixed Rates</title>
+      </Head>
+      <Hero rotation={180} />
+
+      <Flex sx={{ mb: 8, pt: 5, zIndex: 1, justifyContent: "center" }}>
+        <Card variant="cards.page">
+          <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
+            <Box sx={{ width: "100%", pt: 3 }}>
+              <Heading
+                as="h1"
+                sx={{
+                  fontSize: ["2.8rem", "4.0rem", "4.8rem"],
+                  fontWeight: "body",
+                  lineHeight: 1,
+                }}
+              >
+                Fixed Rates
+              </Heading>
+              <Text
+                as="h2"
+                sx={{
+                  pt: 3,
+                  fontSize: 2,
+                  fontFamily: "heading",
+                  color: "highlightNeutral",
+                  fontWeight: "body",
+                }}
+              >
+                Buy and hold Principal Tokens until maturity to earn a fixed APY on an underlying asset
+              </Text>
+            </Box>
+
+            <Flex sx={{ alignItems: "center" }}>
+              <div>
+                <Switch id="show-steps" variant="small" checked={showSteps} onChange={handleStepsToggle} />
+              </div>
+              <Label htmlFor="show-steps" sx={{ fontSize: 1 }}>
+                Steps
+              </Label>
+            </Flex>
+          </Flex>
+          <AnimatePresence>
+            {showSteps && (
+              <motion.div
+                key="steps"
+                initial={{ opacity: 0, height: 0, marginTop: 0 }}
+                animate={{ opacity: 1, height: "auto", marginTop: 64 }}
+                exit={{ opacity: 0, height: 0, marginTop: 0 }}
+                transition={{ type: "tween", ease: "easeOut" }}
+                sx={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                }}
+              >
+                <Step number="1">Filter the table by maturity and underlying token.</Step>
+                <Divider />
+                <Step number="2">
+                  Click &quot;Fix Rate&quot; to buy Principal Tokens and earn a fixed APY in the underlying
+                  token.
+                </Step>
+                <Divider />
+                <Step number="3">
+                  Wait for maturity or sell your Principal Tokens early. See your Principal Tokens in your{" "}
+                  <Link href={`/${getNetwork()}/`}>
+                    <a
+                      sx={{
+                        color: "primary",
+                        "&:hover": {
+                          color: "mutedPrimary",
+                          cursor: "pointer",
+                        },
+                      }}
+                    >
+                      Portfolio
+                    </a>
+                  </Link>
+                  .
+                </Step>
+                <Divider />
+                <Step number="4">
+                  Return to your{" "}
+                  <Link href={`/${getNetwork()}/`}>
+                    <a
+                      sx={{
+                        color: "primary",
+                        "&:hover": {
+                          color: "mutedPrimary",
+                          cursor: "pointer",
+                        },
+                      }}
+                    >
+                      Portfolio
+                    </a>
+                  </Link>{" "}
+                  to redeem your Principal Tokens for your principal and yield.
+                </Step>
+              </motion.div>
+            )}
+          </AnimatePresence>
+          <Flex
+            sx={{
+              flexDirection: ["column", "row"],
+              alignItems: "center",
+              width: "auto",
+              mt: [3, 7],
+              mx: [4, 0],
+            }}
+          >
+            <Dropdown.Root title="Maturity" sx={{ ml: -0 }}>
+              <Dropdown.Input defaultValue={maturityFilter} onChange={setMaturityFilter}>
+                <Dropdown.Button defaultSelected={maturityFilter === "default"} />
+                <Dropdown.Popover>
+                  <Dropdown.List>
+                    {maturities ? (
+                      <>
+                        <Dropdown.Option value="default">Select</Dropdown.Option>
+                        {Array.from(maturities).map((maturity) => (
+                          <Dropdown.Option
+                            value={maturity}
+                            key={maturity}
+                            label={`${maturity} (${formatExtremeNumber(minAPY)}% - ${formatExtremeNumber(
+                              maxAPY
+                            )}%)`}
+                            sx={{ color: "text" }}
+                          >
+                            {`${maturity} (${frequency.get(maturity)})`}
+                          </Dropdown.Option>
+                        ))}
+                      </>
+                    ) : (
+                      <Skeleton width={80} />
+                    )}
+                  </Dropdown.List>
+                </Dropdown.Popover>
+              </Dropdown.Input>
+            </Dropdown.Root>
+
+            {underlyings ? (
+              <Dropdown.Root title="Underlying">
+                <TokenSelector
+                  hideIcon
+                  hasDefault
+                  tokens={underlyings.map((t) => ({
+                    name: t,
+                    value: t,
+                    balance: balances && balances[t].balance,
+                  }))}
+                  value={underlyingFilter}
+                  onChange={setUnderlyingFilter}
+                />
+              </Dropdown.Root>
+            ) : (
+              <Skeleton />
+            )}
+          </Flex>
+          <table
+            {...table.getTableProps()}
+            sx={{ width: "100%", borderSpacing: 0, borderCollapse: "separate", mt: 3 }}
+          >
+            <thead>
+              {table.headerGroups.map((headerGroup: any, i: number) => (
+                <tr {...headerGroup.getHeaderGroupProps()} key={i}>
+                  {headerGroup.headers.map((column: any) => (
+                    <th
+                      {...column.getHeaderProps(column.getSortByToggleProps())}
+                      key={column.Header}
+                      sx={{
+                        py: 2,
+                        textAlign: "left",
+                        pointerEvents: rates === undefined ? "none" : "auto",
+                      }}
+                    >
+                      <Text
+                        sx={{
+                          color: "neutral",
+                          letterSpacing: "0.075rem",
+                          textTransform: "uppercase",
+                          fontWeight: "body",
+                          fontSize: 0,
+                          cursor: column.disableSortBy ? "default" : "pointer",
+                        }}
+                      >
+                        {column.render("Header")}
+                        {column.isSorted ? (
+                          <span sx={{ alignItems: "center", ml: 2 }}>
+                            <Icon name={column.isSortedDesc ? "chevronDown" : "chevronUp"} size={"1.2rem"} />
+                          </span>
+                        ) : null}
+                      </Text>
+                    </th>
+                  ))}
+                </tr>
+              ))}
+            </thead>
+            <tbody {...table.getTableBodyProps()}>
+              {table.page.map((row: any, ridx: number) => {
+                const key = row.original.series
+                  ? `${row.original.series.target}-${row.original.series.maturity}`
+                  : ridx;
+                table.prepareRow(row);
+
+                return (
+                  <tr
+                    {...row.getRowProps()}
+                    key={key}
+                    sx={{
+                      transition: "background 0.15s ease",
+                      "&:hover": { bg: "muted" },
+                      "td:first-of-type": {
+                        borderTopLeftRadius: "medium",
+                        borderBottomLeftRadius: "medium",
+                      },
+                      "td:last-of-type": {
+                        borderTopRightRadius: "medium",
+                        borderBottomRightRadius: "medium",
+                      },
+                    }}
+                  >
+                    {row.cells.map((cell: any, cidx: number) => (
+                      <td
+                        {...cell.getCellProps()}
+                        sx={{
+                          py: [3, 3, 3, 4],
+                          px: cidx === 0 ? [3, 3, 3, 4] : 0,
+                          overflow: "hidden",
+                        }}
+                        key={`${key}-${cidx}`}
+                      >
+                        {cell.render("Cell")}
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          {rows.length === 0 && (
+            <Box sx={{ p: 4, textAlign: "center", color: "highlightNeutral" }}>
+              There are no active series
+            </Box>
+          )}
+          <Flex sx={{ mx: 3, mt: 4, justifyContent: ["center", "flex-end"] }}>
+            <Box>
+              <Button
+                variant="secondary"
+                sx={{ border: "none", transition: "none" }}
+                onClick={table.previousPage}
+                disabled={!table.canPreviousPage}
+              >
+                <Icon name="chevronLeft" size={["1.6rem", "1.2rem"]} />
+              </Button>{" "}
+              <Button
+                variant="secondary"
+                sx={{ border: "none", transition: "none" }}
+                onClick={table.nextPage}
+                disabled={!table.canNextPage}
+              >
+                <Icon name="chevronRight" size={["1.6rem", "1.2rem"]} />
+              </Button>{" "}
+              <Flex
+                sx={{ display: "inline-flex", alignItems: "center", color: "text", fontSize: ["1.8rem", 2] }}
+              >
+                <span sx={{ pl: 2 }}>
+                  Page <strong>{table.state.pageIndex + 1} </strong>of{" "}
+                  <strong>{Math.max(table.pageCount, 1)}</strong>{" "}
+                </span>
+                {bpi > 0 ? (
+                  <Flex sx={{ ml: 2 }}>
+                    <Tooltip
+                      sx={{ width: "18rem" }}
+                      content={
+                        <Stack gap={2}>
+                          <strong sx={{ fontSize: 2 }}>Shortcuts</strong>
+                          <Stack gap={2}>
+                            <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
+                              Next page
+                              <KeyboardKey>→</KeyboardKey>
+                            </Flex>
+                            <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
+                              Previous page
+                              <KeyboardKey>←</KeyboardKey>
+                            </Flex>
+                          </Stack>
+                        </Stack>
+                      }
+                    >
+                      <Flex sx={{ alignItems: "center" }}>
+                        <Icon name="info" sx={{ mb: 1, color: "text", opacity: 0.75 }} />
+                      </Flex>
+                    </Tooltip>
+                  </Flex>
+                ) : null}
+              </Flex>
+            </Box>
+          </Flex>
+        </Card>
+      </Flex>
+    </PrimaryLayout>
+  );
+}

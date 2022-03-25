@@ -1,0 +1,49 @@
+export interface Series {
+  id: string;
+  target: string;
+  pt: string;
+  yt: string;
+  sponsor: string;
+  targetName: string;
+  decimals: number;
+  underlying: string;
+  underlyingName: string;
+  adapter: string;
+  maturity: number;
+  issuanceFee: string;
+  mscale: string;
+}
+
+export interface Pool {
+  poolId: string;
+  address: string;
+  decimals: number;
+  series: Series;
+}
+
+export interface Position {
+  kind: "yt" | "pt" | "lpshare";
+  sellPriceInUnderlying: string;
+  purchasePriceInUnderlying: string;
+  series: Series & { pool: Pool };
+}
+
+export interface YTPosition extends Position {
+  kind: "yt";
+  collected: string;
+}
+
+export interface PTPosition extends Position {
+  kind: "pt";
+  redeemed: string;
+}
+
+export interface LpSharePosition extends Position {
+  kind: "lpshare";
+}
+
+export interface Positions {
+  ytpositions: YTPosition[];
+  ptpositions: PTPosition[];
+  lpsharePositions: LpSharePosition[];
+}

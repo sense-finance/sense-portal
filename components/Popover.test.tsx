@@ -1,5 +1,5 @@
 import * as React from "react";
-import { render, screen } from "../test/test-utils";
+import { render, screen } from "@/test/test-utils";
 import userEvent from "@testing-library/user-event";
 import Popover from "./Popover";
 
@@ -22,9 +22,9 @@ describe("Popover", () => {
     expect(heading).toBeInTheDocument();
 
     userEvent.click(heading);
-    expect(await screen.findByRole("button", { name: /close/i })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
 
     userEvent.click(heading);
-    expect(screen.queryByRole("button", { name: /close/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });

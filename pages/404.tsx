@@ -1,10 +1,10 @@
 /** @jsxImportSource theme-ui */
-import { Flex, Image, jsx } from "theme-ui";
+import { Flex, Image } from "theme-ui";
 import Link from "next/link";
 
-import Icon from "../components/Icon";
+import Icon from "@/components/Icon";
 
-export default function Custom404() {
+export default function Custom404(): JSX.Element {
   return (
     <Flex sx={{ alignItems: "center", flexDirection: "column", p: 8 }}>
       <Link href="/">
