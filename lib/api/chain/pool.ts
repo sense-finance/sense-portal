@@ -7,7 +7,7 @@ import { Pool, SeriesInitialized, SeriesWithPool } from "@/types/models";
 import { ethersToBn } from "@/lib/bignumber";
 import { graphApi, backendApi, chainApi } from "@/lib/api";
 import { getBlockFinder } from "@/lib/chain/utils";
-import { SENSE_FIXED_PRECISION, TEST_ADAPTER_ADDRESSES } from "@/lib/constants";
+import { SENSE_FIXED_PRECISION, TEST_ADAPTER_ADDRESSES, DEPRECATED_ADAPTERS } from "@/lib/constants";
 import { getImpreciseImpliedRate } from "./position";
 import { getNetwork } from "@/lib/network";
 import { targetToTicker } from "@/lib/utils";
@@ -83,8 +83,10 @@ export async function getPools(): Promise<GetPoolResult[]> {
   const relevantPools = _relevantPools.filter(
     (p) => !TEST_ADAPTER_ADDRESSES.includes(ethers.utils.getAddress(p.series.adapter))
   );
-  // Filter out wstETH for now.
-  const noWstEthPools = relevantPools.filter((p) => p.series.targetName !== "wstETH");
+  // Filter out deprecated adapters
+  const noWstEthPools = relevantPools.filter(
+    (p) => !DEPRECATED_ADAPTERS.includes(p.series.adapter.toLowerCase())
+  );
 
   const _prices = backendApi.getLatestRates(pools.map((p) => p.series.targetName));
   const _pools = Promise.all(
