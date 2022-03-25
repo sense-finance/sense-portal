@@ -34,7 +34,10 @@ export const TEST_ADAPTER_ADDRESSES = [
   "0x76702D538cdA84592eb00f95e1c0fbad3Ee8645A",
 ];
 
-export const DEPRECATED_ADAPTERS = ["0x9f1e828ebca376fdb613aa513308769c83c451bc"];
+export const DEPRECATED_ADAPTERS = [
+  "0x9f1e828ebca376fdb613aa513308769c83c451bc",
+  "0xe917edbbd4abcb9d995ce2126e93a02ca144f3b4",
+];
 
 export const timeframes: readonly {
   text: "7d" | "1m" | "3m" | "ytd" | "1y";
