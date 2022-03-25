@@ -156,7 +156,9 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
       : oldRelativeShare;
   const newLPShareBalance = totalLpShareAmount ?? lpShareBalance;
   const newYTBalance = ytBalance?.plus(issuedYTsAmount ?? new BigNumber(0));
-  const newTargetAmount = target.balance?.plus(targetAmount ?? new BigNumber(0));
+  const newTargetAmount = target.balance
+    ?.minus(selectedToken.address === series.target ? selectedTokenAmount : new BigNumber(0))
+    .plus(targetAmount ?? new BigNumber(0));
   const issuanceFeeRate = series.issuanceFee.times(100).toFixed(2);
 
   const handleMaxClick = () => setSelectedTokenAmount(selectedToken.balance);
