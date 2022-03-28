@@ -20,37 +20,17 @@ import "@/public/fonts/fonts.css";
 
 import theme from "@/lib/theme";
 import NotificationsManager from "@/components/NotificationsManager";
-import globalLog from "@/lib/logger";
-
-const log = globalLog.getLogger("_app.tsx");
-
-// This is a workaround to Next's router not working very well after
-// `ErrorBoundary` renders the fallback component.
-// See https://github.com/sense-finance/sense-portal/pull/182#discussion_r812960042
-// for more context.
-function Fallback({ error, resetErrorBoundary }): null {
-  log.error("Error boundary caught:", error?.message);
-  toast.error("An error occurred. Please try again later.");
-
-  React.useLayoutEffect(() => {
-    resetErrorBoundary();
-  }, [resetErrorBoundary]);
-
-  return null;
-}
+import Error from "@/pages/error";
 
 function Providers({ children }): JSX.Element {
   const { theme } = useThemeUI();
-  const router = useRouter();
-
-  const handleReset = () => router.push("/error");
 
   return (
     <SkeletonTheme
       color={theme?.rawColors?.primary as string | undefined}
       highlightColor={theme?.rawColors?.muted as string | undefined}
     >
-      <ErrorBoundary FallbackComponent={Fallback} onReset={handleReset}>
+      <ErrorBoundary FallbackComponent={Error}>
         <Web3ReactProvider getLibrary={(provider) => new Web3Provider(provider)}>
           <SWRConfig value={{ fetcher: (url) => fetch(url).then((r) => r.json()) }}>
             <NotificationsManager />
