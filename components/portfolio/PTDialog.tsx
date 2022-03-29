@@ -44,13 +44,16 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   const { targetName: target, underlyingName: underlying, maturity } = series;
 
   const [isSwapPending, toggleIsSwapPending] = useReducer((prevPending) => !prevPending, false);
-  const [isApprovalPending, toggleIsApprovalPending] = useReducer((prevPending) => !prevPending, false);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
 
   const [ptAmount, ptAmountStr, onPTAmountChange, setPTAmount] = useBigNumberInput(new BigNumber(0.0));
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
   const { balance: ptBalance, decimals, mutate: mutatePTBalance } = useBalance(address, userAddress);
-  const { allowance, mutate: mutateAllowance } = useAllowance(address, userAddress);
+  const {
+    allowance,
+    approve: handleApprove,
+    isPending: isApprovalPending,
+  } = useAllowance({ address, name: `${target} Principal Tokens from this series` }, userAddress);
 
   const { price } = usePTPrice({
     series,
@@ -70,20 +73,6 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
     underlyingAmount && !underlyingAmount.isZero() ? underlyingAmount.toFixed(5) : "0.0";
 
   const track = useTransactionsStore((state) => state.track);
-  const handleApprove = async () => {
-    toggleIsApprovalPending();
-
-    track(
-      () => approveAllowance(address),
-      `Authorize Sense to spend your ${target} Principal Tokens from this series.`,
-      `Unable to authorize Sense to spend ${target} Principal Tokens from this series.`,
-      {
-        mined: () => mutateAllowance(),
-        error: (error) => log.error(`Error on the approve tx: ${JSON.stringify(error)}`),
-        finally: toggleIsApprovalPending,
-      }
-    );
-  };
 
   const { mutate } = useSWRConfig();
   const handleSell = async () => {

@@ -4,7 +4,6 @@ import { useSWRConfig } from "swr";
 import { Box, Flex, Spinner, ThemeUIStyleObject, Text, Link } from "theme-ui";
 import * as RadioGroup from "@radix-ui/react-radio-group";
 import Skeleton from "react-loading-skeleton";
-import { ethers } from "ethers";
 import BigNumber from "bignumber.js";
 import { useRouter } from "next/router";
 
@@ -15,7 +14,7 @@ import Button, { ButtonProps } from "@/components/Button";
 import Input from "@/components/Input";
 import TabHeader from "@/components/TabHeader";
 import useAccountsStore from "@/stores/accounts";
-import { getImpreciseImpliedRate, calculateYieldUntilMaturity } from "@/lib/api/chain";
+import { getImpreciseImpliedRate } from "@/lib/api/chain";
 import {
   useAllowance,
   useActiveSeries,
@@ -28,7 +27,7 @@ import {
   useSwapToPTorYTPreview,
 } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
-import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
+import { getContract } from "@/lib/contracts";
 import { bnToEthers } from "@/lib/bignumber";
 import { clamp } from "@/lib/bignumber";
 import globalLog from "@/lib/logger";
@@ -451,7 +450,6 @@ export default function TradeForm({ target, ...props }: TradeFormProps): JSX.Ele
   });
 
   const [isPurchasePending, toggleIsPurchasePending] = useReducer((prevPending) => !prevPending, false);
-  const [isApprovalPending, toggleIsApprovalPending] = useReducer((prevPending) => !prevPending, false);
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
   const { series } = useActiveSeries(target);
   const [selectedSeriesIndex, setSelectedSeriesIndex] = useState(0);
@@ -487,7 +485,11 @@ export default function TradeForm({ target, ...props }: TradeFormProps): JSX.Ele
 
   const selectedToken = tokens[selectedTokenIdx] || {};
   const isSwappingTarget = !selectedSeries || selectedToken.name === selectedSeries.targetName;
-  const { allowance, mutate: mutateAllowance } = useAllowance(selectedToken?.address, userAddress);
+  const {
+    allowance,
+    approve: handleApprove,
+    isPending: isApprovalPending,
+  } = useAllowance(selectedToken, userAddress);
 
   useEffect(() => {
     const maturity = getMaturity(query);
@@ -533,22 +535,6 @@ export default function TradeForm({ target, ...props }: TradeFormProps): JSX.Ele
   const handleMaxClick = () => setAmount(selectedToken.balance);
 
   const track = useTransactionsStore((state) => state.track);
-  const handleApprove = async () => {
-    toggleIsApprovalPending();
-    const token = await getContractByAddressAndAbi(selectedToken.address, "Token", true);
-    const peripheryContract = await getContract("Periphery", true);
-
-    track(
-      () => token.approve(peripheryContract.address, ethers.constants.MaxUint256),
-      `Authorize Sense to spend ${selectedToken.name}.`,
-      `Unable to authorize Sense to spend ${selectedToken.name}.`,
-      {
-        mined: () => mutateAllowance(),
-        error: (error) => log.error(`Error on the approve tx: ${JSON.stringify(error)}`),
-        finally: toggleIsApprovalPending,
-      }
-    );
-  };
 
   const { mutate } = useSWRConfig();
   const handleBuyingPTs = async () => {

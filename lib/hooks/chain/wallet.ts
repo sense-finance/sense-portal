@@ -1,9 +1,13 @@
+import { ethers } from "ethers";
 import useSWR from "swr";
 import BigNumber from "bignumber.js";
 
 import { chainApi } from "@/lib/api";
 import { TEN_SECONDS_MS, FIVE_SECONDS_MS } from "@/lib/constants";
 import globalLog from "@/lib/logger";
+import { useReducer } from "react";
+import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
+import useTransactionsStore from "@/stores/transactions";
 
 const log = globalLog.getLogger("hooks/chain/wallet.ts");
 
@@ -58,15 +62,42 @@ export function useTotalSupply(tokenAddress: string) {
   };
 }
 
-export function useAllowance(tokenAddress?: string, address?: string) {
+export function useAllowance(
+  token?: { address?: string; name?: string },
+  accountAddress?: string,
+  onApproveCallback?: () => void
+) {
+  const track = useTransactionsStore((state) => state.track);
+  const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const response = useSWR<[BigNumber, BigNumber]>(
-    address && tokenAddress ? `${tokenAddress}/allowance/${address}` : null,
+    accountAddress && token && token.address ? `${token.address}/allowance/${accountAddress}` : null,
     async () => {
-      if (!address || !tokenAddress) return [new BigNumber(0), new BigNumber(0)];
-      return chainApi.getAllowance(tokenAddress, address);
+      if (!accountAddress || !token || !token.address) return [new BigNumber(0), new BigNumber(0)];
+      return chainApi.getAllowance(token.address, accountAddress);
     },
     { refreshInterval: (data) => (data?.[0].isZero() ? FIVE_SECONDS_MS : 0) }
   );
+
+  const approve = async () => {
+    if (!token || !token.address || !accountAddress) return;
+    toggleIsPending();
+    const tokenContract = await getContractByAddressAndAbi(token.address, "Token", true);
+    const peripheryContract = await getContract("Periphery", true);
+
+    track(
+      () => tokenContract.approve(peripheryContract.address, ethers.constants.MaxUint256),
+      `Authorize Sense to spend ${token.name}.`,
+      `Unable to authorize Sense to spend ${token.name}.`,
+      {
+        mined: () => {
+          response.mutate();
+          if (onApproveCallback) onApproveCallback();
+        },
+        error: (error) => log.error(`Error on the approve tx: ${JSON.stringify(error)}`),
+        finally: toggleIsPending,
+      }
+    );
+  };
 
   if (response.error) log.error(response.error);
 
@@ -75,6 +106,8 @@ export function useAllowance(tokenAddress?: string, address?: string) {
   return {
     allowance,
     decimals,
+    isPending,
+    approve,
     ...response,
   };
 }

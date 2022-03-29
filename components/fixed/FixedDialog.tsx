@@ -56,7 +56,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
   const { balance: ptBalance, costBasis, mutate: mutateCostBasis } = usePTCostBasis(rate.series, userAddress);
 
   const { scale } = useScale(rate.series);
-  const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
+  const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const [amount, amountStr, onAmountChange, setAmount] = useBigNumberInput(new BigNumber(0));
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
 
@@ -83,7 +83,12 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
   }
   const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
   const selectedToken = tokens[selectedTokenIdx];
-  const { allowance, mutate: mutateAllowance } = useAllowance(selectedToken.address, userAddress);
+  const {
+    allowance,
+    approve: handleApprove,
+    isPending: isApprovalPending,
+  } = useAllowance(selectedToken, userAddress);
+  const isPending = _isPending || isApprovalPending;
   const { tokenOut: ptsToPurchase } = useSwapToPTorYTPreview(
     rate.series.pool,
     rate.series,
@@ -121,20 +126,6 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
   };
 
   const track = useTransactionsStore((state) => state.track);
-  const handleApprove = async () => {
-    toggleIsPending();
-    track(
-      () => approveAllowance(selectedToken.address),
-      `Authorize Sense to spend your ${selectedToken.name}.`,
-      `Unable to authorize Sense to spend your ${selectedToken.name}.`,
-      {
-        mined: () => mutateAllowance(),
-        error: (error) => log.error(`Error on approve tx: ${JSON.stringify(error)}`),
-        finally: toggleIsPending,
-      }
-    );
-  };
-
   const { mutate } = useSWRConfig();
   const handleBuy = async () => {
     toggleIsPending();
