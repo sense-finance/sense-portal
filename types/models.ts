@@ -96,6 +96,7 @@ export interface LPShare extends FixedTermToken {
   poolApy: BigNumber;
   poolTvl: BigNumber;
   profitAndLoss: BigNumber | undefined;
+  price: number | undefined;
 }
 
 export type Position = PT | YT | LPShare;

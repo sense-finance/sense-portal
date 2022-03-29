@@ -450,19 +450,35 @@ const lpShareColumns = [
           </FullValueTooltip>
         }
         info={
-          row.original.profitAndLoss ? (
-            <>
-              Profit / Loss:{" "}
-              <Text sx={{ color: "text", pl: 1 }}>
-                <WithTooltip
-                  content={`Performance of your ${row.original.series.targetName} Space LP liquidity share since you were last flat.`}
-                >
-                  {smallValueFormat(row.original.profitAndLoss, 3)}% in {row.original.series.underlyingName}{" "}
-                  terms
-                </WithTooltip>
+          <div>
+            {row.original.price && (
+              <Text
+                sx={{
+                  display: "inline-block",
+                  mt: -1,
+                  mb: 1,
+                  color: "success",
+                  fontSize: 1,
+                  fontWeight: 500,
+                }}
+              >
+                ~ ${value.times(row.original.price).toFormat(2)} USD
               </Text>
-            </>
-          ) : null
+            )}
+            {row.original.profitAndLoss ? (
+              <Flex sx={{ alignItems: "center" }}>
+                Profit / Loss:{" "}
+                <Text sx={{ color: "text", pl: 1 }}>
+                  <WithTooltip
+                    content={`Performance of your ${row.original.series.targetName} Space LP liquidity share since you were last flat.`}
+                  >
+                    {smallValueFormat(row.original.profitAndLoss, 3)}% in {row.original.series.underlyingName}{" "}
+                    terms
+                  </WithTooltip>
+                </Text>
+              </Flex>
+            ) : null}
+          </div>
         }
       />
     ),
