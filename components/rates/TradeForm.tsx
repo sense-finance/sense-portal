@@ -446,7 +446,7 @@ export default function TradeForm({
     if (defaultMaturity && series) {
       setSelectedSeriesIndex(series.findIndex((s) => s.maturity.unix() === defaultMaturity));
     }
-  }, [defaultMaturity, JSON.stringify(series?.map((s) => s.maturity.unix()))]);
+  }, [defaultMaturity, series]);
 
   const [isPurchasePending, toggleIsPurchasePending] = useReducer((prevPending) => !prevPending, false);
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
