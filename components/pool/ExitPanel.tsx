@@ -27,7 +27,7 @@ import {
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { Pool, SeriesInitialized } from "@/types/models";
-import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
+import { getContract } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { ethersToBn, bnToEthers } from "@/lib/bignumber";
 import { bigNumberKFormat } from "@/lib/utils";
@@ -61,7 +61,7 @@ interface PanelProps {
 
 export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.Element {
   const [liquidityToTarget, setLiquidityToTarget] = useState(false);
-  const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
+  const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
 
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
@@ -70,12 +70,21 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
   );
 
   const { scale } = useScale(series);
-  const { allowance, mutate: mutateAllowance } = useAllowance(pool.address, userAddress);
+  const {
+    allowance,
+    approve: handleApprove,
+    isPending: isApprovalPending,
+  } = useAllowance(
+    { address: pool.address, name: `LP Shares of pool sP-${series.targetName} - ${series.targetName}` },
+    userAddress
+  );
   const {
     balance: targetBalance,
     decimals: targetDecimals,
     mutate: mutateTargetBalance,
   } = useBalance(series.target, userAddress);
+  const isPending = _isPending || isApprovalPending;
+
   const { balance: ptBalance } = useBalance(series.pt, userAddress);
   const {
     balance: underlyingBalance,
@@ -109,26 +118,6 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
     setLiquidityToTarget(e.target.checked);
 
   const track = useTransactionsStore((state) => state.track);
-  const handleApprove = async () => {
-    toggleIsPending();
-
-    const poolContract = await getContractByAddressAndAbi(pool.address, "Token", true);
-    const peripheryContract = await getContract("Periphery");
-
-    track(
-      () => poolContract.approve(peripheryContract.address, ethers.constants.MaxUint256),
-      `Authorize Sense to spend LP Shares of pool sP-${series.targetName} - ${series.targetName}.`,
-      `Unable to authorize Sense to spend LP Shares of sP-${series.targetName} - ${series.targetName}.`,
-      {
-        mined: () => {
-          mutateAllowance();
-          mutateLiquidityPreview();
-        },
-        error: (error) => log.error(`Error on the approve tx: ${JSON.stringify(error)}`),
-        finally: toggleIsPending,
-      }
-    );
-  };
 
   const { mutate } = useSWRConfig();
   const handleRemovingLiquidity = async () => {

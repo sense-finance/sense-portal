@@ -28,7 +28,7 @@ import ProtocolStatsSection from "@/components/rates/ProtocolStatsSection";
 import TokenIcon from "@/components/TokenIcon";
 import { backendApi } from "@/lib/api";
 import useAccountsStore from "@/stores/accounts";
-import TradeForm from "@/components/rates/TradeForm";
+import TradeForm, { isValidTradeType, TradeType } from "@/components/rates/TradeForm";
 import PositionsSection from "@/components/portfolio/PositionsSection";
 import { addTokenToWallet } from "@/lib/api/wallet";
 import { getRatesDetailPath } from "@/lib/router";
@@ -117,6 +117,19 @@ const useRatesExporter = (ticker: string) =>
 export default function Asset(): JSX.Element | null {
   const router = useRouter();
   const query = router.query;
+
+  const [defaultTradeType] = useState<TradeType>(() => {
+    const tradeType =
+      typeof query.action === "string" && isValidTradeType(query.action)
+        ? (query.action as TradeType)
+        : "short";
+    return tradeType;
+  });
+  const [defaultMaturity] = useState<undefined | number>(() => {
+    const parsedMaturity =
+      query.maturity && typeof query.maturity === "string" && Number.parseInt(query.maturity);
+    return parsedMaturity && !Number.isNaN(parsedMaturity) ? parsedMaturity : undefined;
+  });
 
   const userAccount = useAccountsStore((state) => state.currentAccount);
   const isWalletConnected = !!userAccount;
@@ -344,6 +357,8 @@ export default function Asset(): JSX.Element | null {
               {isSupported && (
                 <TradeForm
                   target={target}
+                  defaultTradeType={defaultTradeType}
+                  defaultMaturity={defaultMaturity}
                   sx={{
                     maxWidth: ["unset", "unset", "unset", "40rem"],
                     ml: [0, 0, 0, "8rem"],

@@ -1,12 +1,11 @@
 /** @jsxImportSource theme-ui */
-import { useState, useReducer, useMemo } from "react";
+import { useState, useReducer } from "react";
 import { Link, Flex, Heading, Grid, Label, Switch, Text } from "theme-ui";
 import { TabPanel } from "@reach/tabs";
 import { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
 import { dayjs } from "@/lib/dayjs";
-import { ethers } from "ethers";
 
 import TokenSelector from "@/components/TokenSelector";
 import InfoBox from "@/components/InfoBox";
@@ -23,13 +22,13 @@ import {
   useBalance,
   useBigNumberInput,
   useTotalSupply,
-  useWalletBalances,
   useAddLiquidityPreview,
   useSwapFee,
+  useValidTokenTender,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { Pool, SeriesInitialized } from "@/types/models";
-import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
+import { getContract } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers } from "@/lib/bignumber";
 import { bigNumberKFormat } from "@/lib/utils";
@@ -69,7 +68,6 @@ interface Token {
 
 export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX.Element {
   const [sellYTs, setSellYTs] = useState(false);
-  const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
 
@@ -85,32 +83,8 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
     handleSelectedTokenAmountChange,
     setSelectedTokenAmount,
   ] = useBigNumberInput(new BigNumber(0));
-  const { balances, mutate: mutateBalances } = useWalletBalances(
-    [series.targetName, series.underlyingName],
-    userAddress
-  );
 
-  // The possible options for tokens are always a tuple of [target, underlying].
-  // Rationale: we want to easily switch between them.
-  const tokens = useMemo<Token[]>(
-    () => [
-      {
-        name: series.targetName,
-        address: series.target,
-        value: series.target,
-        balance: balances?.[series.targetName].balance,
-        decimals: series.decimals,
-      },
-      {
-        name: series.underlyingName,
-        address: series.underlying,
-        value: series.underlying,
-        balance: balances?.[series.underlyingName].balance,
-        decimals: balances?.[series.underlyingName].decimals,
-      },
-    ],
-    [series, JSON.stringify(balances)]
-  );
+  const { tokens, mutate: mutateBalances } = useValidTokenTender(series, userAddress);
 
   const selectedToken = tokens[selectedTokenIdx];
   const [target] = tokens;
@@ -120,7 +94,13 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
     decimals: ytDecimals,
     mutate: mutateYTsBalance,
   } = useBalance(series.yt, userAddress);
-  const { allowance, mutate: mutateAllowance } = useAllowance(selectedToken.address, userAddress);
+  const {
+    allowance,
+    approve: handleApprove,
+    isPending: isApprovalPending,
+  } = useAllowance(selectedToken, userAddress, () => mutateLiquidityPreview());
+  const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
+  const isPending = _isPending || isApprovalPending;
 
   const {
     balance: lpShareBalance,
@@ -165,26 +145,6 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => setSellYTs(e.target.checked);
 
   const track = useTransactionsStore((state) => state.track);
-  const handleApprove = async () => {
-    toggleIsPending();
-
-    const selectedTokenContract = await getContractByAddressAndAbi(selectedToken.address, "Token", true);
-    const peripheryContract = await getContract("Periphery");
-
-    track(
-      () => selectedTokenContract.approve(peripheryContract.address, ethers.constants.MaxUint256),
-      `Authorize Sense to spend ${selectedToken.name}.`,
-      `Unable to authorize Sense to spend ${selectedToken.name}.`,
-      {
-        mined: () => {
-          mutateAllowance();
-          mutateLiquidityPreview();
-        },
-        error: (error) => log.error(`Error on the approve tx: ${JSON.stringify(error)}`),
-        finally: toggleIsPending,
-      }
-    );
-  };
 
   const { mutate } = useSWRConfig();
   const handleAddingLiquidity = async () => {

@@ -5,6 +5,7 @@ import BigNumber from "bignumber.js";
 import { chainApi } from "@/lib/api";
 import { SeriesInitialized, SeriesWithPool } from "@/types/models";
 import { ONE_DAY_MS, TEN_SECONDS_MS } from "@/lib/constants";
+import { useWalletBalances } from "./wallet";
 import globalLog from "@/lib/logger";
 
 const log = globalLog.getLogger("hooks/chain/series.ts");
@@ -64,5 +65,37 @@ export function useScale(series?: SeriesInitialized) {
   return {
     scale: response.data,
     ...response,
+  };
+}
+
+export function useValidTokenTender(series?: SeriesInitialized, accountAddress?: string) {
+  const { balances, mutate: mutateBalances } = useWalletBalances(
+    series ? [series.target, series.underlying] : [],
+    accountAddress
+  );
+  const tokens = useMemo(() => {
+    return series
+      ? [
+          {
+            name: series.targetName,
+            value: series.targetName,
+            address: series.target,
+            balance: balances?.[series.target].balance,
+            decimals: balances?.[series.target].decimals,
+          },
+          {
+            name: series.underlyingName,
+            value: series.underlyingName,
+            address: series.underlying,
+            balance: balances?.[series.underlying].balance,
+            decimals: balances?.[series.underlying].decimals,
+          },
+        ]
+      : [];
+  }, [series, JSON.stringify(balances)]);
+
+  return {
+    tokens,
+    mutate: mutateBalances,
   };
 }

@@ -31,11 +31,14 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
   const { targetName: target, underlyingName: underlying, maturity } = series;
 
   const [isSwapPending, toggleIsSwapPending] = React.useReducer((prevPending) => !prevPending, false);
-  const [isApprovalPending, toggleIsApprovalPending] = React.useReducer((prevPending) => !prevPending, false);
   const [ytAmount, ytAmountStr, onYTAmountChange, setYTAmount] = useBigNumberInput(new BigNumber(0));
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
   const { balance: ytBalance, decimals, mutate: mutateYTBalance } = useBalance(address, userAddress);
-  const { allowance, mutate: mutateAllowance } = useAllowance(address, userAddress);
+  const {
+    allowance,
+    approve: handleApprove,
+    isPending: isApprovalPending,
+  } = useAllowance({ address, name: "Yield Tokens from this series" }, userAddress);
   const { scale } = useScale(series);
   const { tokenOut: targetAmount } = useSwapFromPTorYTPreview(series?.pool, series, ytAmount, true);
   const underlyingAmount = scale && targetAmount?.times(scale);
@@ -45,20 +48,6 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
   const handleMaxClick = () => setYTAmount(ytBalance);
 
   const track = useTransactionsStore((state) => state.track);
-  const handleApprove = async () => {
-    toggleIsApprovalPending();
-
-    track(
-      () => approveAllowance(address),
-      `Authorize Sense to spend your Yield Tokens from this series.`,
-      `Unable to authorize Sense to spend your Yield Tokens from this series.`,
-      {
-        mined: () => mutateAllowance(),
-        error: (error) => log.error(`Error on approve tx: ${JSON.stringify(error)}`),
-        finally: toggleIsApprovalPending,
-      }
-    );
-  };
 
   const { mutate } = useSWRConfig();
   const handleSell = async () => {
