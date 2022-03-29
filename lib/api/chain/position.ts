@@ -503,7 +503,10 @@ export async function getAllPositions(address: string, targetName?: string): Pro
 
   const _lpShares = Promise.all(
     lpsharePositions.map(async (position) => {
-      const balance = await tokenBuilder(position.series.pool.address).balanceOf(address);
+      const [balance, prices] = await Promise.all([
+        tokenBuilder(position.series.pool.address).balanceOf(address),
+        backendApi.getLatestPrices([position.series.underlyingName]),
+      ]);
       const sellPrice = await periphery.callStatic
         .removeLiquidityAndUnwrapTarget(
           position.series.adapter,
@@ -519,6 +522,7 @@ export async function getAllPositions(address: string, targetName?: string): Pro
         ...position,
         balance: ethersToBn(balance, position.series.pool.decimals),
         sellPrice,
+        price: prices[position.series.underlyingName],
       };
     })
   );
@@ -659,12 +663,13 @@ function toLPShare(
   lpShare: LpSharePosition & {
     balance: BigNumber;
     sellPrice: BigNumber | undefined;
+    price: number | undefined;
     apy: number;
     targetPrice: number;
   },
   series: SeriesWithData
 ): LPShare {
-  const { balance, sellPrice, series: _series } = lpShare;
+  const { balance, sellPrice, price, series: _series } = lpShare;
   const lpTotalSupply = series.pool.totalSupply;
 
   const totalPricePurchasedInUnderlying = new BigNumber(lpShare.purchasePriceInUnderlying).minus(
@@ -709,5 +714,6 @@ function toLPShare(
     balance,
     poolApy,
     poolTvl,
+    price,
   };
 }
