@@ -427,35 +427,35 @@ function ReviewTransactionSection({
     </div>
   );
 }
-function getMaturity(query: ParsedUrlQuery): number | undefined {
-  const parsedMaturity =
-    query.maturity && typeof query.maturity === "string" && Number.parseInt(query.maturity);
-  return parsedMaturity && !Number.isNaN(parsedMaturity) ? parsedMaturity : undefined;
-}
 
 type TradeFormProps = {
   target: string;
+  defaultTradeType?: TradeType;
+  defaultMaturity?: number;
   sx?: ThemeUIStyleObject;
 };
 
-export default function TradeForm({ target, ...props }: TradeFormProps): JSX.Element {
-  const router = useRouter();
-  const query = router.query;
-  const [tradeType, setTradeType] = useState<TradeType>(() => {
-    const tradeType =
-      typeof query.action === "string" && isValidTradeType(query.action)
-        ? (query.action as TradeType)
-        : "short";
-    return tradeType;
-  });
+export default function TradeForm({
+  target,
+  defaultTradeType,
+  defaultMaturity,
+  ...props
+}: TradeFormProps): JSX.Element {
+  const { series } = useActiveSeries(target);
+  const [selectedSeriesIndex, setSelectedSeriesIndex] = useState(0);
+  const selectedSeries = series && series[selectedSeriesIndex];
+  const [tradeType, setTradeType] = useState(defaultTradeType || "short");
+  useEffect(() => {
+    if (defaultMaturity && series) {
+      setSelectedSeriesIndex(series.findIndex((s) => s.maturity.unix() === defaultMaturity));
+    }
+  }, [defaultMaturity, JSON.stringify(series?.map((s) => s.maturity.unix()))]);
 
   const [isPurchasePending, toggleIsPurchasePending] = useReducer((prevPending) => !prevPending, false);
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
-  const { series } = useActiveSeries(target);
-  const [selectedSeriesIndex, setSelectedSeriesIndex] = useState(0);
+
   const [hidePreview, setHidePreview] = useState(false);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
-  const selectedSeries = series && series[selectedSeriesIndex];
 
   const { balances, mutate: mutateBalances } = useWalletBalances(
     selectedSeries ? [selectedSeries.targetName, selectedSeries.underlyingName] : [],
@@ -490,14 +490,6 @@ export default function TradeForm({ target, ...props }: TradeFormProps): JSX.Ele
     approve: handleApprove,
     isPending: isApprovalPending,
   } = useAllowance(selectedToken, userAddress);
-
-  useEffect(() => {
-    const maturity = getMaturity(query);
-    if (!series || !maturity) return;
-    const seriesIndex = series.findIndex((s) => s.maturity.unix() === maturity);
-    if (seriesIndex !== -1) setSelectedSeriesIndex(seriesIndex);
-    else toast.error(`No series found for maturity ${maturity}`);
-  }, [series, query]);
 
   const [amount, amountStr, onAmountChange, setAmount] = useBigNumberInput(new BigNumber(0));
   const formattedMaturity = selectedSeries && selectedSeries.maturity.format("MMM Do");
