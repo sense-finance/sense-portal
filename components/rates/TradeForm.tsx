@@ -5,7 +5,6 @@ import { Box, Flex, Spinner, ThemeUIStyleObject, Text, Link } from "theme-ui";
 import * as RadioGroup from "@radix-ui/react-radio-group";
 import Skeleton from "react-loading-skeleton";
 import BigNumber from "bignumber.js";
-import { useRouter } from "next/router";
 
 import TokenSelector from "@/components/TokenSelector";
 import Icon from "@/components/Icon";
@@ -19,12 +18,12 @@ import {
   useAllowance,
   useActiveSeries,
   useBigNumberInput,
-  useWalletBalances,
   useScale,
   usePositions,
   useBalance,
   useTokenPrices,
   useSwapToPTorYTPreview,
+  useValidTokenTender,
 } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { getContract } from "@/lib/contracts";
@@ -36,8 +35,6 @@ import WithTooltip from "@/components/WithTooltip";
 import IssuanceCap from "@/components/IssuanceCap";
 import { TxSettings } from "@/components/TxSettings";
 import { DEFAULT_SLIPPAGE, DEPRECATED_ADAPTERS, WETH_ADDR } from "@/lib/constants";
-import toast from "react-hot-toast";
-import { ParsedUrlQuery } from "querystring";
 import { SeriesWithPool } from "@/types/models";
 
 const log = globalLog.getLogger("TradeForm.tsx");
@@ -454,37 +451,16 @@ export default function TradeForm({
   const [isPurchasePending, toggleIsPurchasePending] = useReducer((prevPending) => !prevPending, false);
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
 
-  const [hidePreview, setHidePreview] = useState(false);
-  const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
-
-  const { balances, mutate: mutateBalances } = useWalletBalances(
-    selectedSeries ? [selectedSeries.targetName, selectedSeries.underlyingName] : [],
-    userAddress
-  );
-
-  const tokens = selectedSeries
-    ? [
-        {
-          name: selectedSeries.targetName,
-          value: selectedSeries.targetName,
-          address: selectedSeries.target,
-          balance: balances?.[selectedSeries.targetName].balance,
-          decimals: balances?.[selectedSeries.targetName].decimals,
-        },
-        {
-          name: selectedSeries.underlyingName,
-          value: selectedSeries.underlyingName,
-          address: selectedSeries.underlying,
-          balance: balances?.[selectedSeries.underlyingName].balance,
-          decimals: balances?.[selectedSeries.underlyingName].decimals,
-        },
-      ]
-    : [];
-
+  const { tokens, mutate: mutateTokenBalances } = useValidTokenTender(selectedSeries, userAddress);
   const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
-
   const selectedToken = tokens[selectedTokenIdx] || {};
+  function handleTokenChange(val: string) {
+    const idx = tokens.findIndex((t) => t.name === val);
+    if (idx >= 0) setSelectedTokenIdx(idx);
+  }
+
   const isSwappingTarget = !selectedSeries || selectedToken.name === selectedSeries.targetName;
+
   const {
     allowance,
     approve: handleApprove,
@@ -503,6 +479,8 @@ export default function TradeForm({
     selectedToken,
     wantsYTs
   );
+  const [hidePreview, setHidePreview] = useState(false);
+  const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
 
   const targetAmount = scale && (isSwappingTarget ? amount : amount.div(scale));
   const { ptPerTarget, targetPerPT, ytPerTarget } = useTokenPrices(selectedSeries);
@@ -561,7 +539,7 @@ export default function TradeForm({
       {
         mined: () => {
           setHidePreview(true);
-          mutateBalances();
+          mutateTokenBalances();
           mutate(`${userAddress}/balance/${selectedSeries?.pt}`);
           mutate(`${userAddress}/history/swaps`);
           mutate(`${userAddress}/positions/${selectedSeries.targetName}`);
@@ -604,7 +582,7 @@ export default function TradeForm({
       {
         mined: () => {
           setHidePreview(true);
-          mutateBalances();
+          mutateTokenBalances();
           mutate(`${userAddress}/balance/${selectedSeries?.yt}`);
           mutate(`${userAddress}/positions/${selectedSeries.targetName}`);
           mutate(`${userAddress}/history/swaps`);
@@ -614,11 +592,6 @@ export default function TradeForm({
       }
     );
   };
-
-  function handleTokenChange(val: string) {
-    const idx = tokens.findIndex((t) => t.name === val);
-    if (idx >= 0) setSelectedTokenIdx(idx);
-  }
 
   const impliedRate =
     scale &&

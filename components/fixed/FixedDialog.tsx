@@ -15,17 +15,15 @@ import * as Dialog from "@/components/Dialog";
 import useAccountsStore from "@/stores/accounts";
 import useTransactionsStore from "@/stores/transactions";
 import {
-  useWalletBalances,
   usePTPrice,
   SwapDirection,
   useBigNumberInput,
   useAllowance,
   usePTCostBasis,
   useScale,
-  usePoolLiquidity,
   useSwapToPTorYTPreview,
+  useValidTokenTender,
 } from "@/lib/hooks";
-import { approveAllowance } from "@/lib/api/chain";
 import { bnToEthers } from "@/lib/bignumber";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { fadeIn, slideUp } from "@/lib/animation/keyframes";
@@ -60,23 +58,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
   const [amount, amountStr, onAmountChange, setAmount] = useBigNumberInput(new BigNumber(0));
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
 
-  const { balances, mutate: mutateBalances } = useWalletBalances([targetName, underlyingName], userAddress);
-  const tokens = [
-    {
-      name: targetName,
-      value: targetName,
-      address: rate.series.target,
-      balance: balances?.[targetName].balance,
-      decimals: balances?.[targetName].decimals,
-    },
-    {
-      name: underlyingName,
-      value: underlyingName,
-      address: rate.series.underlying,
-      balance: balances?.[underlyingName].balance,
-      decimals: balances?.[underlyingName].decimals,
-    },
-  ];
+  const { tokens, mutate: mutateBalances } = useValidTokenTender(rate.series, userAddress);
   function onTokenChange(val: string) {
     const idx = tokens.findIndex((t) => t.name === val);
     if (idx >= 0) setSelectedTokenIdx(idx);

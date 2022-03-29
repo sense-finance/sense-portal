@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useState, useReducer, useMemo } from "react";
+import { useState, useReducer } from "react";
 import { Link, Flex, Heading, Grid, Label, Switch, Text } from "theme-ui";
 import { TabPanel } from "@reach/tabs";
 import { useSWRConfig } from "swr";
@@ -22,9 +22,9 @@ import {
   useBalance,
   useBigNumberInput,
   useTotalSupply,
-  useWalletBalances,
   useAddLiquidityPreview,
   useSwapFee,
+  useValidTokenTender,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { Pool, SeriesInitialized } from "@/types/models";
@@ -83,32 +83,8 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
     handleSelectedTokenAmountChange,
     setSelectedTokenAmount,
   ] = useBigNumberInput(new BigNumber(0));
-  const { balances, mutate: mutateBalances } = useWalletBalances(
-    [series.targetName, series.underlyingName],
-    userAddress
-  );
 
-  // The possible options for tokens are always a tuple of [target, underlying].
-  // Rationale: we want to easily switch between them.
-  const tokens = useMemo<Token[]>(
-    () => [
-      {
-        name: series.targetName,
-        address: series.target,
-        value: series.target,
-        balance: balances?.[series.targetName].balance,
-        decimals: series.decimals,
-      },
-      {
-        name: series.underlyingName,
-        address: series.underlying,
-        value: series.underlying,
-        balance: balances?.[series.underlyingName].balance,
-        decimals: balances?.[series.underlyingName].decimals,
-      },
-    ],
-    [series, JSON.stringify(balances)]
-  );
+  const { tokens, mutate: mutateBalances } = useValidTokenTender(series, userAddress);
 
   const selectedToken = tokens[selectedTokenIdx];
   const [target] = tokens;
