@@ -462,7 +462,7 @@ const lpShareColumns = [
                   fontWeight: 500,
                 }}
               >
-                ~ ${value.times(row.original.price).toFormat(2)} USD
+                ~ ${bigNumberKFormat(value.times(row.original.price))} USD
               </Text>
             )}
             {row.original.profitAndLoss ? (
