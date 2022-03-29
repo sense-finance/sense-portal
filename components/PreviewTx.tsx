@@ -14,7 +14,7 @@ interface PreviewValueProps {
   sx?: ThemeUIStyleObject;
 }
 
-export function PreviewValue({ value, unit, ...props }: PreviewValueProps): JSX.Element {
+function PreviewValue({ value, unit, ...props }: PreviewValueProps): JSX.Element {
   return value ? (
     <FullValueTooltip value={value}>
       <PreviewText {...props}>
@@ -33,7 +33,7 @@ interface PreviewTextProps {
   sx?: ThemeUIStyleObject;
 }
 
-export function PreviewText({ children, ...props }: PropsWithChildren<PreviewTextProps>): JSX.Element {
+function PreviewText({ children, ...props }: PropsWithChildren<PreviewTextProps>): JSX.Element {
   return (
     <Text
       sx={{
@@ -59,7 +59,7 @@ export interface PreviewData {
   unit?: string;
 }
 
-export function PreviewRow({ title, oldValue, newValue, unit }: PropsWithChildren<PreviewData>): JSX.Element {
+function PreviewRow({ title, oldValue, newValue, unit }: PropsWithChildren<PreviewData>): JSX.Element {
   const hasLoaded = oldValue && newValue;
   return (
     <>
@@ -90,7 +90,7 @@ interface PreviewRootProps {
   sx?: ThemeUIStyleObject;
 }
 
-export function PreviewRoot({ children, ...props }: PropsWithChildren<PreviewRootProps>): JSX.Element {
+function PreviewRoot({ children, ...props }: PropsWithChildren<PreviewRootProps>): JSX.Element {
   return (
     <Grid
       sx={{
@@ -106,3 +106,13 @@ export function PreviewRoot({ children, ...props }: PropsWithChildren<PreviewRoo
     </Grid>
   );
 }
+
+const Root = PreviewRoot;
+const Row = PreviewRow;
+
+const PreviewTx = {
+  Root,
+  Row,
+};
+
+export default PreviewTx;

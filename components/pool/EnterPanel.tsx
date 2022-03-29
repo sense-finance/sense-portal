@@ -13,7 +13,7 @@ import InfoBox from "@/components/InfoBox";
 import Input from "@/components/Input";
 import Tooltip from "@/components/Tooltip";
 import Button from "@/components/Button";
-import { PreviewRow, PreviewRoot } from "@/components/PreviewTx";
+import PreviewTx from "@/components/PreviewTx";
 import { TxSettings } from "@/components/TxSettings";
 import { PoolStat } from "@/components/pool/Shared";
 import WithTooltip from "@/components/WithTooltip";
@@ -377,9 +377,9 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
 
           {isWalletConnected ? (
             <Flex sx={{ pt: 2, gap: 2, flexWrap: "wrap" }}>
-              <PreviewRoot sx={{ mt: 3, gridTemplateColumns: "1fr 20rem auto auto" }}>
+              <PreviewTx.Root sx={{ mt: 3, gridTemplateColumns: "1fr 20rem auto auto" }}>
                 {previews.map((row) => (
-                  <PreviewRow
+                  <PreviewTx.Row
                     key={row.key}
                     oldValue={row.oldValue}
                     newValue={row.newValue}
@@ -387,7 +387,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
                     unit={row.unit}
                   />
                 ))}
-              </PreviewRoot>
+              </PreviewTx.Root>
             </Flex>
           ) : (
             <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100%" }}>

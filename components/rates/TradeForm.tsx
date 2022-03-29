@@ -32,7 +32,7 @@ import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { bnToEthers } from "@/lib/bignumber";
 import { clamp } from "@/lib/bignumber";
 import globalLog from "@/lib/logger";
-import { PreviewData, PreviewRow, PreviewRoot } from "@/components/PreviewTx";
+import PreviewTx from "@/components/PreviewTx";
 import WithTooltip from "@/components/WithTooltip";
 import IssuanceCap from "@/components/IssuanceCap";
 import { TxSettings } from "@/components/TxSettings";
@@ -430,9 +430,9 @@ function ReviewTransactionSection({
       <Text as="h3" sx={{ variant: "styles.h3", color: "mutedNeutral" }}>
         Review Transaction
       </Text>
-      <PreviewRoot sx={{ mt: 3 }}>
+      <PreviewTx.Root sx={{ mt: 3 }}>
         {previews.map((row) => (
-          <PreviewRow
+          <PreviewTx.Row
             key={row.key}
             oldValue={row.oldValue}
             newValue={row.newValue}
@@ -454,7 +454,7 @@ function ReviewTransactionSection({
         >
           {series.maturity.format("MMM Do, YYYY")}
         </Text>
-      </PreviewRoot>
+      </PreviewTx.Root>
     </div>
   );
 }

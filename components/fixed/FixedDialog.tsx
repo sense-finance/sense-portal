@@ -30,7 +30,7 @@ import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 
 import globalLog from "@/lib/logger";
-import { PreviewRow, PreviewRoot } from "@/components/PreviewTx";
+import PreviewTx from "@/components/PreviewTx";
 import { TxSettings } from "@/components/TxSettings";
 import { DEFAULT_SLIPPAGE } from "@/lib/constants";
 import { formatExtremeNumber } from "@/lib/utils";
@@ -380,9 +380,9 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
                 Review Transaction
               </Heading>
 
-              <PreviewRoot sx={{ mt: 3 }}>
+              <PreviewTx.Root sx={{ mt: 3 }}>
                 {previews.map((row) => (
-                  <PreviewRow
+                  <PreviewTx.Row
                     key={row.key}
                     oldValue={row.oldValue}
                     newValue={row.newValue}
@@ -390,7 +390,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
                     unit={row.unit}
                   />
                 ))}
-              </PreviewRoot>
+              </PreviewTx.Root>
             </div>
           )}
 
