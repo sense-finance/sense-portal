@@ -409,7 +409,11 @@ export async function getPTCostBasis(
   return [balance, decimals, costBasis];
 }
 
-export async function getAllPositions(address: string, targetName?: string): Promise<Position[]> {
+export async function getAllPositions(
+  address: string,
+  targetName?: string,
+  maturity?: dayjs.Dayjs
+): Promise<Position[]> {
   const [
     vault,
     periphery,
@@ -426,7 +430,7 @@ export async function getAllPositions(address: string, targetName?: string): Pro
     getContractBuilder("Space"),
     getContractBuilder("Token"),
     getContractBuilder("YT"),
-    graphApi.getPositions(getNetwork(), address, targetName),
+    graphApi.getPositions(getNetwork(), address, targetName, maturity?.unix()),
     getBlockFinder().getNearestBlockAfterTimestamp(dayjs().subtract(1, "day").unix()),
   ]);
 

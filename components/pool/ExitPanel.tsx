@@ -277,39 +277,31 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
 
           {isWalletConnected ? (
             <Flex sx={{ mt: 2, gap: 2, flexWrap: "wrap" }}>
-              <PreviewTx
-                sx={{ mt: 3, gridTemplateColumns: "1fr 20rem auto auto" }}
-                previews={[
-                  {
-                    title: "LP Share Balance",
-                    oldValue: lpShareBalance,
-                    newValue: newLPShareBalance,
-                  },
-                  {
-                    title: "Relative Share",
-                    unit: "%",
-                    oldValue: oldRelativeShare,
-                    newValue: newRelativeShare,
-                  },
-                  {
-                    title: `${liquidityToTarget ? series.targetName : series.underlyingName} Balance`,
-                    oldValue: liquidityToTarget ? targetBalance : underlyingBalance,
-                    newValue: liquidityToTarget ? newTargetBalance : newUnderlyingBalance,
-                  },
-                ].concat(
-                  ptAmount && ptAmount.gt(0)
-                    ? [
-                        {
-                          title: `pt-${
-                            liquidityToTarget ? series.targetName : series.underlyingName
-                          } Balance`,
-                          oldValue: ptBalance,
-                          newValue: ptBalance?.plus(ptAmount),
-                        },
-                      ]
-                    : []
+              <PreviewTx.Container sx={{ mt: 3, gridTemplateColumns: "1fr 20rem auto auto" }}>
+                <PreviewTx.Row
+                  title="LP Share Balance"
+                  oldValue={lpShareBalance}
+                  newValue={newLPShareBalance}
+                />
+                <PreviewTx.Row
+                  title="Relative Share"
+                  unit="%"
+                  oldValue={oldRelativeShare}
+                  newValue={newRelativeShare}
+                />
+                <PreviewTx.Row
+                  title={`${liquidityToTarget ? series.targetName : series.underlyingName} Balance`}
+                  oldValue={liquidityToTarget ? targetBalance : underlyingBalance}
+                  newValue={liquidityToTarget ? newTargetBalance : newUnderlyingBalance}
+                />
+                {ptAmount && ptAmount.gt(0) && (
+                  <PreviewTx.Row
+                    title={`pt-${liquidityToTarget ? series.targetName : series.underlyingName} Balance`}
+                    oldValue={ptBalance}
+                    newValue={ptBalance?.plus(ptAmount)}
+                  />
                 )}
-              />
+              </PreviewTx.Container>
             </Flex>
           ) : (
             <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100%" }}>

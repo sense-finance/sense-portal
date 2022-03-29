@@ -306,35 +306,34 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
 
           {isWalletConnected ? (
             <Flex sx={{ pt: 2, gap: 2, flexWrap: "wrap" }}>
-              <PreviewTx
-                sx={{ mt: 3, gridTemplateColumns: "1fr 20rem auto auto" }}
-                previews={[
-                  {
-                    title: "LP Share Balance",
-                    oldValue: lpShareBalance,
-                    newValue: newLPShareBalance,
-                  },
-                  {
-                    title: "Relative Share",
-                    unit: "%",
-                    oldValue: oldRelativeShare,
-                    newValue: newRelativeShare,
-                  },
-                  sellYTs
-                    ? {
-                        title: `${target.name} Balance`,
-                        unit: target.name,
-                        oldValue: target.balance,
-                        newValue: newTargetAmount,
-                      }
-                    : {
-                        title: "YT Balance",
-                        unit: `sY-${series.targetName}`,
-                        oldValue: ytBalance,
-                        newValue: newYTBalance,
-                      },
-                ]}
-              />
+              <PreviewTx.Container sx={{ mt: 3, gridTemplateColumns: "1fr 20rem auto auto" }}>
+                <PreviewTx.Row
+                  title="LP Share Balance"
+                  oldValue={lpShareBalance}
+                  newValue={newLPShareBalance}
+                />
+                <PreviewTx.Row
+                  title="Relative Share"
+                  unit="%"
+                  oldValue={oldRelativeShare}
+                  newValue={newRelativeShare}
+                />
+                {sellYTs ? (
+                  <PreviewTx.Row
+                    title={`${target.name} Balance`}
+                    unit={target.name}
+                    oldValue={target.balance}
+                    newValue={newTargetAmount}
+                  />
+                ) : (
+                  <PreviewTx.Row
+                    title="YT Balance"
+                    unit={`sY-${series.targetName}`}
+                    oldValue={ytBalance}
+                    newValue={newYTBalance}
+                  />
+                )}
+              </PreviewTx.Container>
             </Flex>
           ) : (
             <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100%" }}>
