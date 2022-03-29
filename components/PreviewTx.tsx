@@ -1,26 +1,96 @@
 /** @jsxImportSource theme-ui */
-import { ReactNode, Fragment } from "react";
+import { ReactNode, PropsWithChildren } from "react";
 import BigNumber from "bignumber.js";
-import { Text, Grid, ThemeUICSSObject } from "theme-ui";
+import { Text, Grid, ThemeUIStyleObject } from "theme-ui";
 import Skeleton from "react-loading-skeleton";
 
 import { bigNumberKFormat } from "@/lib/utils";
 import { FullValueTooltip } from "@/components/portfolio/Shared";
 import Icon from "@/components/Icon";
 
-export interface Preview {
+interface PreviewValueProps {
+  value?: BigNumber;
+  unit?: string;
+  sx?: ThemeUIStyleObject;
+}
+
+export function PreviewValue({ value, unit, ...props }: PreviewValueProps): JSX.Element {
+  return value ? (
+    <FullValueTooltip value={value}>
+      <PreviewText {...props}>
+        {value.abs().lt(1000) && !value.eq(0) ? value.toFormat(3) : bigNumberKFormat(value)}
+      </PreviewText>{" "}
+      {unit}
+    </FullValueTooltip>
+  ) : (
+    <div>
+      <Skeleton width={40} /> {unit}
+    </div>
+  );
+}
+
+interface PreviewTextProps {
+  sx?: ThemeUIStyleObject;
+}
+
+export function PreviewText({ children, ...props }: PropsWithChildren<PreviewTextProps>): JSX.Element {
+  return (
+    <Text
+      sx={{
+        lineHeight: "1",
+        textOverflow: "ellipsis",
+        overflow: "hidden",
+        maxWidth: "7.3rem",
+        display: "inline-block",
+        verticalAlign: "middle",
+      }}
+      {...props}
+    >
+      {children}
+    </Text>
+  );
+}
+
+export interface PreviewData {
+  key: string;
   title: ReactNode;
   oldValue?: BigNumber;
   newValue?: BigNumber;
   unit?: string;
 }
 
-interface PreviewTxProps {
-  previews: Preview[];
-  sx?: ThemeUICSSObject;
+export function PreviewRow({ title, oldValue, newValue, unit }: PropsWithChildren<PreviewData>): JSX.Element {
+  const hasLoaded = oldValue && newValue;
+  return (
+    <>
+      <Text variant="caps" sx={{ color: "highlightNeutral", whiteSpace: "nowrap" }}>
+        {title}
+      </Text>
+      <div sx={{ justifySelf: "end" }}>
+        <PreviewValue value={oldValue} />
+      </div>
+      <Icon name="arrowRight" sx={{ mx: 2 }} />
+      <PreviewValue
+        value={hasLoaded ? newValue : undefined}
+        unit={unit}
+        sx={{
+          color:
+            hasLoaded && !newValue.isZero() && !newValue.isEqualTo(oldValue)
+              ? newValue.gt(oldValue)
+                ? "success"
+                : "error"
+              : "text",
+        }}
+      />
+    </>
+  );
 }
 
-export default function PreviewTx({ previews, ...props }: PreviewTxProps): JSX.Element {
+interface PreviewRootProps {
+  sx?: ThemeUIStyleObject;
+}
+
+export function PreviewRoot({ children, ...props }: PropsWithChildren<PreviewRootProps>): JSX.Element {
   return (
     <Grid
       sx={{
@@ -32,65 +102,7 @@ export default function PreviewTx({ previews, ...props }: PreviewTxProps): JSX.E
       }}
       {...props}
     >
-      {previews.map(({ oldValue, newValue, title, unit }, index) => (
-        <Fragment key={index}>
-          <Text variant="caps" sx={{ color: "highlightNeutral", whiteSpace: "nowrap" }}>
-            {title}
-          </Text>
-          <div sx={{ justifySelf: "end" }}>
-            {oldValue ? (
-              <FullValueTooltip value={oldValue}>
-                <Text
-                  sx={{
-                    lineHeight: "1",
-                    textOverflow: "ellipsis",
-                    overflow: "hidden",
-                    maxWidth: "7.3rem",
-                    display: "inline-block",
-                    verticalAlign: "middle",
-                  }}
-                >
-                  {oldValue.abs().lt(1000) && !oldValue.eq(0)
-                    ? oldValue.toFormat(3)
-                    : bigNumberKFormat(oldValue)}
-                </Text>
-              </FullValueTooltip>
-            ) : (
-              <Skeleton width={40} />
-            )}
-          </div>
-          <Icon name="arrowRight" sx={{ mx: 2 }} />
-          {newValue && oldValue ? (
-            <FullValueTooltip value={newValue}>
-              <Text
-                sx={{
-                  textOverflow: "ellipsis",
-                  overflow: "hidden",
-                  maxWidth: "7.3rem",
-                  display: "inline-block",
-                  color:
-                    newValue.isZero() || newValue.isEqualTo(oldValue)
-                      ? "text"
-                      : newValue.gt(oldValue)
-                      ? "success"
-                      : "error",
-                  lineHeight: "1",
-                  verticalAlign: "middle",
-                }}
-              >
-                {newValue.abs().lt(1000) && !newValue.eq(0)
-                  ? newValue.toFormat(3)
-                  : bigNumberKFormat(newValue)}
-              </Text>{" "}
-              {unit}
-            </FullValueTooltip>
-          ) : (
-            <div>
-              <Skeleton width={40} /> {unit}
-            </div>
-          )}
-        </Fragment>
-      ))}
+      {children}
     </Grid>
   );
 }

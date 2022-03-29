@@ -12,7 +12,7 @@ import InfoBox from "@/components/InfoBox";
 import Input from "@/components/Input";
 import Tooltip from "@/components/Tooltip";
 import Button from "@/components/Button";
-import PreviewTx from "@/components/PreviewTx";
+import { PreviewRow, PreviewRoot } from "@/components/PreviewTx";
 import { TxSettings } from "@/components/TxSettings";
 import { PoolStat } from "@/components/pool/Shared";
 import WithTooltip from "@/components/WithTooltip";
@@ -225,6 +225,39 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
           isPending,
       ];
 
+  const previews = [
+    {
+      key: "LP Share Balance",
+      title: "LP Share Balance",
+      oldValue: lpShareBalance,
+      newValue: newLPShareBalance,
+    },
+    {
+      key: "Relative Share",
+      title: "Relative Share",
+      unit: "%",
+      oldValue: oldRelativeShare,
+      newValue: newRelativeShare,
+    },
+    {
+      key: "Token Balance",
+      title: `${liquidityToTarget ? series.targetName : series.underlyingName} Balance`,
+      oldValue: liquidityToTarget ? targetBalance : underlyingBalance,
+      newValue: liquidityToTarget ? newTargetBalance : newUnderlyingBalance,
+    },
+  ].concat(
+    ptAmount && ptAmount.gt(0)
+      ? [
+          {
+            key: "PT Balance",
+            title: `pt-${liquidityToTarget ? series.targetName : series.underlyingName} Balance`,
+            oldValue: ptBalance,
+            newValue: ptBalance?.plus(ptAmount),
+          },
+        ]
+      : []
+  );
+
   return (
     <TabPanel sx={{ pt: 5 }}>
       <Grid columns={2} gap={7} sx={{ pb: 4, borderBottom: "0.1rem solid", borderBottomColor: "border" }}>
@@ -288,39 +321,17 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
 
           {isWalletConnected ? (
             <Flex sx={{ mt: 2, gap: 2, flexWrap: "wrap" }}>
-              <PreviewTx
-                sx={{ mt: 3, gridTemplateColumns: "1fr 20rem auto auto" }}
-                previews={[
-                  {
-                    title: "LP Share Balance",
-                    oldValue: lpShareBalance,
-                    newValue: newLPShareBalance,
-                  },
-                  {
-                    title: "Relative Share",
-                    unit: "%",
-                    oldValue: oldRelativeShare,
-                    newValue: newRelativeShare,
-                  },
-                  {
-                    title: `${liquidityToTarget ? series.targetName : series.underlyingName} Balance`,
-                    oldValue: liquidityToTarget ? targetBalance : underlyingBalance,
-                    newValue: liquidityToTarget ? newTargetBalance : newUnderlyingBalance,
-                  },
-                ].concat(
-                  ptAmount && ptAmount.gt(0)
-                    ? [
-                        {
-                          title: `pt-${
-                            liquidityToTarget ? series.targetName : series.underlyingName
-                          } Balance`,
-                          oldValue: ptBalance,
-                          newValue: ptBalance?.plus(ptAmount),
-                        },
-                      ]
-                    : []
-                )}
-              />
+              <PreviewRoot sx={{ mt: 3, gridTemplateColumns: "1fr 20rem auto auto" }}>
+                {previews.map((row) => (
+                  <PreviewRow
+                    key={row.key}
+                    oldValue={row.oldValue}
+                    newValue={row.newValue}
+                    title={row.title}
+                    unit={row.unit}
+                  />
+                ))}
+              </PreviewRoot>
             </Flex>
           ) : (
             <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100%" }}>

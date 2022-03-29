@@ -15,7 +15,7 @@ import { getNetwork } from "@/lib/network";
 import EnterPanel from "@/components/pool/EnterPanel";
 import ExitPanel from "@/components/pool/ExitPanel";
 import { SpaceName } from "@/components/pool/Shared";
-import { DEPRECATED_ADAPTERS } from "../../lib/constants";
+import { DEPRECATED_ADAPTERS } from "@/lib/constants";
 
 interface PoolDialogProps {
   pool: Pool & { tvl?: BigNumber };
