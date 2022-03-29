@@ -30,7 +30,7 @@ import { getContract } from "@/lib/contracts";
 import { bnToEthers } from "@/lib/bignumber";
 import { clamp } from "@/lib/bignumber";
 import globalLog from "@/lib/logger";
-import PreviewTx, { Preview } from "@/components/PreviewTx";
+import PreviewTx, { PreviewData } from "@/components/PreviewTx";
 import WithTooltip from "@/components/WithTooltip";
 import IssuanceCap from "@/components/IssuanceCap";
 import { TxSettings } from "@/components/TxSettings";
@@ -273,6 +273,7 @@ function ReviewTransactionSection({
 
     const shared = [
       {
+        key: "Balance",
         title: `${wantsYTs ? "YT" : "PT"} Balance`,
         unit: `${wantsYTs ? "sY" : "sP"}-${series.targetName}`,
         oldValue: _tBalance,
@@ -280,8 +281,8 @@ function ReviewTransactionSection({
       },
     ];
 
-    let ptRows: Preview[] = [];
-    let ytRows: Preview[] = [];
+    let ptRows: PreviewData[] = [];
+    let ytRows: PreviewData[] = [];
     if (wantsYTs) {
       // const targetApy = relevantPosition?.apy ?? 0;
       // const yieldUntilMaturity = calculateYieldUntilMaturity(targetApy, series.maturity);
@@ -311,12 +312,14 @@ function ReviewTransactionSection({
 
       ytRows = [
         {
+          key: "Target Balance",
           title: `${series.targetName} Balance`,
           unit: series.targetName,
           oldValue: oldTarget,
           newValue: newTarget,
         },
         // {
+        //  key: "Estimated Profit",
         //   title: (
         //     <WithTooltip
         //       content={`The estimated profit from holding all your Yield Tokens until maturity, assuming the Yield Token's target APY stays the same. The profit is denominated in % and is in terms of the Yield Tokens's underyling. E.g. for cDAI YTs, the underlying is DAI.`}
@@ -348,6 +351,7 @@ function ReviewTransactionSection({
 
       ptRows = [
         {
+          key: "Avg Profit",
           title: (
             <WithTooltip
               content={`The average profit from holding all your Principal Tokens until maturity. The profit is denominated in % and is in terms of the Principal Token's underyling. E.g. for cDAI PTs, the underlying is DAI.`}
@@ -360,6 +364,7 @@ function ReviewTransactionSection({
           newValue: newProfit,
         },
         {
+          key: "Yield",
           title: (
             <WithTooltip
               content={`The amount of yield to earn if your Principal Tokens are held until maturity. (${series?.maturity.format(
@@ -374,6 +379,7 @@ function ReviewTransactionSection({
           newValue: newYield,
         },
         {
+          key: "Position At Maturity",
           title: (
             <WithTooltip
               content={`The amount of value returned from redeeming ${
@@ -392,18 +398,18 @@ function ReviewTransactionSection({
 
     return [...shared, ...ptRows, ...ytRows];
   }, [
-    series,
+    amount,
+    gainedAmount,
+    hidePreview,
+    isSwappingTarget,
     positions,
+    ptBalance,
+    scale,
+    series,
+    targetBalance,
+    targetPerPT,
     wantsYTs,
     ytBalance,
-    ptBalance,
-    hidePreview,
-    gainedAmount,
-    isSwappingTarget,
-    scale,
-    amount,
-    targetPerPT,
-    targetPerYT,
   ]);
 
   return (
@@ -420,7 +426,31 @@ function ReviewTransactionSection({
       <Text as="h3" sx={{ variant: "styles.h3", color: "mutedNeutral" }}>
         Review Transaction
       </Text>
-      <PreviewTx sx={{ mt: 3 }} previews={previews} />
+      <PreviewTx.Root sx={{ mt: 3 }}>
+        {previews.map((row) => (
+          <PreviewTx.Row
+            key={row.key}
+            oldValue={row.oldValue}
+            newValue={row.newValue}
+            title={row.title}
+            unit={row.unit}
+          />
+        ))}
+        <Text variant="caps" sx={{ color: "highlightNeutral", whiteSpace: "nowrap" }}>
+          Maturity
+        </Text>
+        <Text
+          sx={{
+            gridColumn: "span 3",
+            display: "inline-block",
+            color: "text",
+            lineHeight: "1",
+            verticalAlign: "middle",
+          }}
+        >
+          {series.maturity.format("MMM Do, YYYY")}
+        </Text>
+      </PreviewTx.Root>
     </div>
   );
 }

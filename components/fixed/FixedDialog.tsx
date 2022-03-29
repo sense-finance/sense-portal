@@ -161,6 +161,59 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
     enoughLiquidity &&
     ptsToPurchase;
 
+  const previews = [
+    {
+      key: "Principal Token Balance",
+      title: "Principal Token Balance",
+      unit: `sP-${targetName}`,
+      oldValue: ptBalance,
+      newValue: newPTBalance,
+    },
+    {
+      key: "Avg Profit",
+      title: (
+        <WithTooltip
+          content={`The average profit from holding all your Principal Tokens until maturity. The profit is denominated in % and is in terms of the Principal Token's underyling. E.g. for cDAI Principal Tokens, the underlying is DAI.`}
+        >
+          Avg Profit
+        </WithTooltip>
+      ),
+      unit: "%",
+      oldValue: oldProfit,
+      newValue: newProfit,
+    },
+    {
+      key: "Yield",
+      title: (
+        <WithTooltip
+          content={`The amount of yield to earn if your Principal Tokens are held until maturity. (${rate.series.maturity.format(
+            "MMM Do, YYYY"
+          )})`}
+        >
+          Yield
+        </WithTooltip>
+      ),
+      unit: underlyingName,
+      oldValue: oldYield,
+      newValue: newYield,
+    },
+    {
+      key: "Position At Maturity",
+      title: (
+        <WithTooltip
+          content={`The amount of value returned from redeeming ${targetName} Principal Tokens on or after its maturity. (${rate.series.maturity.format(
+            "MMM Do, YYYY"
+          )})`}
+        >
+          Position At Maturity
+        </WithTooltip>
+      ),
+      unit: underlyingName,
+      oldValue: ptBalance,
+      newValue: newPTBalance,
+    },
+  ];
+
   return (
     <Dialog.Overlay isOpen={isOpen} onDismiss={onDismiss} sx={{ zIndex: 2 }}>
       <Dialog.Content
@@ -301,57 +354,17 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
                 Review Transaction
               </Heading>
 
-              <PreviewTx
-                sx={{ mt: 3 }}
-                previews={[
-                  {
-                    title: "Principal Token Balance",
-                    unit: `sP-${targetName}`,
-                    oldValue: ptBalance,
-                    newValue: newPTBalance,
-                  },
-                  {
-                    title: (
-                      <WithTooltip
-                        content={`The average profit from holding all your Principal Tokens until maturity. The profit is denominated in % and is in terms of the Principal Token's underyling. E.g. for cDAI Principal Tokens, the underlying is DAI.`}
-                      >
-                        Avg Profit
-                      </WithTooltip>
-                    ),
-                    unit: "%",
-                    oldValue: oldProfit,
-                    newValue: newProfit,
-                  },
-                  {
-                    title: (
-                      <WithTooltip
-                        content={`The amount of yield to earn if your Principal Tokens are held until maturity. (${rate.series.maturity.format(
-                          "MMM Do, YYYY"
-                        )})`}
-                      >
-                        Yield
-                      </WithTooltip>
-                    ),
-                    unit: underlyingName,
-                    oldValue: oldYield,
-                    newValue: newYield,
-                  },
-                  {
-                    title: (
-                      <WithTooltip
-                        content={`The amount of value returned from redeeming ${targetName} Principal Tokens on or after its maturity. (${rate.series.maturity.format(
-                          "MMM Do, YYYY"
-                        )})`}
-                      >
-                        Position At Maturity
-                      </WithTooltip>
-                    ),
-                    unit: underlyingName,
-                    oldValue: ptBalance,
-                    newValue: newPTBalance,
-                  },
-                ]}
-              />
+              <PreviewTx.Root sx={{ mt: 3 }}>
+                {previews.map((row) => (
+                  <PreviewTx.Row
+                    key={row.key}
+                    oldValue={row.oldValue}
+                    newValue={row.newValue}
+                    title={row.title}
+                    unit={row.unit}
+                  />
+                ))}
+              </PreviewTx.Root>
             </div>
           )}
 
