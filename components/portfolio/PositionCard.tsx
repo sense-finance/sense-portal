@@ -172,7 +172,7 @@ function PositionCardLayout({
               fontWeight: 600,
             }}
           >
-            Decommissioned
+            Deprecated
           </Text>
         )}
 

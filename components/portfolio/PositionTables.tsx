@@ -115,7 +115,7 @@ const nameColumn = {
                 fontWeight: 600,
               }}
             >
-              Decommissioned
+              Deprecated
             </Text>
           )}
         </div>
