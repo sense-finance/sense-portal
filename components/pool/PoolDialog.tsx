@@ -76,6 +76,7 @@ export default function PoolDialog({
   const now = dayjs();
   const isMatured = now.unix() >= series.maturity.unix();
   const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(series.adapter.toLowerCase());
+  const showEnterPanel = !isMatured && !isDeprecatedAdapter;
 
   return (
     <Dialog.Overlay isOpen={isOpen} onDismiss={onDismiss} sx={{ zIndex: 2 }}>
@@ -128,23 +129,23 @@ export default function PoolDialog({
               }}
             >
               <Grid sx={{ gridGap: 8, gridTemplateColumns: `repeat(${isMatured ? 2 : 3}, auto)` }}>
-                {isMatured || isDeprecatedAdapter ? (
-                  <>
-                    <Tab active={tabIndex === 0}>Remove</Tab>
-                    <Tab active={tabIndex === 1}>Migrate</Tab>
-                  </>
-                ) : (
+                {showEnterPanel ? (
                   <>
                     <Tab active={tabIndex === 0}>Add</Tab>
                     <Tab active={tabIndex === 1}>Remove</Tab>
                     <Tab active={tabIndex === 2}>Migrate</Tab>
+                  </>
+                ) : (
+                  <>
+                    <Tab active={tabIndex === 0}>Remove</Tab>
+                    <Tab active={tabIndex === 1}>Migrate</Tab>
                   </>
                 )}
               </Grid>
             </TabList>
 
             <TabPanels>
-              {!isMatured && <EnterPanel pool={pool} series={series} onDismiss={onDismiss} />}
+              {showEnterPanel && <EnterPanel pool={pool} series={series} onDismiss={onDismiss} />}
               <ExitPanel pool={pool} series={series} onDismiss={onDismiss} />
               <TabPanel>
                 <Flex sx={{ height: 8, justifyContent: "center", alignItems: "center" }}>
