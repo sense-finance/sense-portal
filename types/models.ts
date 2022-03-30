@@ -66,7 +66,7 @@ export interface FixedTermToken extends Token {
   // The current worth of FixedTermToken in underlying
   position: BigNumber;
   // The current price of underlying in USD
-  priceUSD?: number;
+  underlyingPriceUSD?: number;
 }
 
 export interface PT extends FixedTermToken {

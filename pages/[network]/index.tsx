@@ -54,7 +54,7 @@ interface PortfolioSummary {
 async function getPortfolioSummary(positions: Position[]): Promise<PortfolioSummary> {
   const summary = positions.reduce(
     (acc, position) => {
-      const price = position.priceUSD;
+      const price = position.underlyingPriceUSD;
       if (!price || acc[position.kind].isNaN()) {
         acc[position.kind] = new BigNumber(NaN);
       } else {

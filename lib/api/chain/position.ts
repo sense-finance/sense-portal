@@ -565,7 +565,7 @@ export async function getAllPositions(address: string, targetName?: string): Pro
       ...p,
       apy: latestRates[targetToTicker(p.series.targetName)].earn,
       targetPrice: latestRates[targetToTicker(p.series.targetName)].price,
-      priceUSD: latestPrices[p.series.underlyingName],
+      underlyingPriceUSD: latestPrices[p.series.underlyingName],
     }))
     .map((p) => {
       switch (p.kind) {
@@ -584,11 +584,11 @@ function toYT(
     accruedYield: BigNumber | undefined;
     balance: BigNumber;
     apy: number;
-    priceUSD?: number;
+    underlyingPriceUSD?: number;
   },
   series: SeriesWithData
 ): YT {
-  const { balance, accruedYield, apy, priceUSD } = yt;
+  const { balance, accruedYield, apy, underlyingPriceUSD } = yt;
   const targetPerYT = new BigNumber(1).div(series.scale).minus(new BigNumber(1).div(series.pool.ptPerTarget));
   const totalPastYieldCollected = new BigNumber(yt.collected);
   const totalPricePurchasedInUnderlying = new BigNumber(yt.purchasePriceInUnderlying).minus(
@@ -625,15 +625,15 @@ function toYT(
     accruedYieldInUnderlying: accruedYield && accruedYield.times(series.scale),
     balance,
     address: series.yt,
-    priceUSD,
+    underlyingPriceUSD,
   };
 }
 
 function toPT(
-  pt: PTPosition & { balance: BigNumber; apy: number; priceUSD?: number },
+  pt: PTPosition & { balance: BigNumber; apy: number; underlyingPriceUSD?: number },
   series: SeriesWithData
 ): PT {
-  const { balance, apy, priceUSD } = pt;
+  const { balance, apy, underlyingPriceUSD } = pt;
   const amountRedeemedUnderlying = new BigNumber(pt.redeemed);
   const totalPricePurchasedInUnderlying = new BigNumber(pt.purchasePriceInUnderlying).minus(
     new BigNumber(pt.sellPriceInUnderlying)
@@ -664,7 +664,7 @@ function toPT(
     balance,
     address: series.pt,
     avgProfit,
-    priceUSD,
+    underlyingPriceUSD,
   };
 }
 
@@ -674,11 +674,11 @@ function toLPShare(
     sellPrice: BigNumber | undefined;
     apy: number;
     targetPrice: number;
-    priceUSD?: number;
+    underlyingPriceUSD?: number;
   },
   series: SeriesWithData
 ): LPShare {
-  const { balance, sellPrice, priceUSD, series: _series } = lpShare;
+  const { balance, sellPrice, underlyingPriceUSD, series: _series } = lpShare;
   const lpTotalSupply = series.pool.totalSupply;
 
   const totalPricePurchasedInUnderlying = new BigNumber(lpShare.purchasePriceInUnderlying).minus(
@@ -723,6 +723,6 @@ function toLPShare(
     balance,
     poolApy,
     poolTvl,
-    priceUSD,
+    underlyingPriceUSD,
   };
 }

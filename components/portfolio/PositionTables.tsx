@@ -194,7 +194,7 @@ const ptColumns = [
         }
         info={
           <div>
-            {row.original.priceUSD && (
+            {row.original.underlyingPriceUSD && (
               <Text
                 sx={{
                   display: "inline-block",
@@ -204,7 +204,7 @@ const ptColumns = [
                   fontSize: 1,
                 }}
               >
-                ${bigNumberKFormat(value.times(row.original.priceUSD))} USD
+                ${bigNumberKFormat(value.times(row.original.underlyingPriceUSD))} USD
               </Text>
             )}
             {row.original.profitAndLoss ? (
@@ -352,7 +352,7 @@ const ytColumns = [
           }
           info={
             <div>
-              {row.original.priceUSD && (
+              {row.original.underlyingPriceUSD && (
                 <Text
                   sx={{
                     display: "inline-block",
@@ -362,7 +362,7 @@ const ytColumns = [
                     fontSize: 1,
                   }}
                 >
-                  ${bigNumberKFormat(value.times(row.original.priceUSD))} USD
+                  ${bigNumberKFormat(value.times(row.original.underlyingPriceUSD))} USD
                 </Text>
               )}
               {/* row.original.profitAndLoss ? (
@@ -485,7 +485,7 @@ const lpShareColumns = [
         }
         info={
           <div>
-            {row.original.priceUSD && (
+            {row.original.underlyingPriceUSD && (
               <Text
                 sx={{
                   display: "inline-block",
@@ -495,7 +495,7 @@ const lpShareColumns = [
                   fontSize: 1,
                 }}
               >
-                ${bigNumberKFormat(value.times(row.original.priceUSD))} USD
+                ${bigNumberKFormat(value.times(row.original.underlyingPriceUSD))} USD
               </Text>
             )}
             {row.original.profitAndLoss ? (
