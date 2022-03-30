@@ -12,7 +12,6 @@ import { usePositions } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import PositionsSection from "@/components/portfolio/PositionsSection";
 import { Position } from "@/types/models";
-import { backendApi } from "@/lib/api";
 import { bigNumberKFormat } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
 import Icon from "@/components/Icon";
@@ -53,15 +52,15 @@ interface PortfolioSummary {
 }
 
 async function getPortfolioSummary(positions: Position[]): Promise<PortfolioSummary> {
-  const prices = await backendApi.getLatestPrices(positions.map((p) => p.series.underlyingName));
   const summary = positions.reduce(
     (acc, position) => {
-      const price = prices[position.series.underlyingName];
+      const price = position.priceUSD;
       if (!price || acc[position.kind].isNaN()) {
         acc[position.kind] = new BigNumber(NaN);
       } else {
         acc[position.kind] = acc[position.kind].plus(position.position.times(price));
       }
+
       return acc;
     },
     { pt: new BigNumber(0), yt: new BigNumber(0), lpshare: new BigNumber(0) }
