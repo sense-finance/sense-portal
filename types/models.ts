@@ -65,6 +65,8 @@ export interface FixedTermToken extends Token {
   costBasis: BigNumber;
   // The current worth of FixedTermToken in underlying
   position: BigNumber;
+  // The current price of underlying in USD
+  underlyingPriceUSD?: number;
 }
 
 export interface PT extends FixedTermToken {
@@ -96,7 +98,6 @@ export interface LPShare extends FixedTermToken {
   poolApy: BigNumber;
   poolTvl: BigNumber;
   profitAndLoss: BigNumber | undefined;
-  price: number | undefined;
 }
 
 export type Position = PT | YT | LPShare;

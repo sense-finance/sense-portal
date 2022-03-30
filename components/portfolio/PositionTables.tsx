@@ -193,17 +193,34 @@ const ptColumns = [
           </FullValueTooltip>
         }
         info={
-          <>
-            Profit / Loss:{" "}
-            <Text sx={{ color: "text", pl: 1 }}>
-              <WithTooltip
-                side="bottom"
-                content={`Performance of your Principal Tokens since you were last flat.`}
+          <div>
+            {row.original.underlyingPriceUSD && (
+              <Text
+                sx={{
+                  display: "inline-block",
+                  mt: -1,
+                  mb: 1,
+                  color: "neutral",
+                  fontSize: 1,
+                }}
               >
-                {smallValueFormat(row.original.profitAndLoss, 3)}%
-              </WithTooltip>
-            </Text>
-          </>
+                ${bigNumberKFormat(value.times(row.original.underlyingPriceUSD))} USD
+              </Text>
+            )}
+            {row.original.profitAndLoss ? (
+              <Flex sx={{ alignItems: "center" }}>
+                Profit / Loss:{" "}
+                <Text sx={{ color: "text", pl: 1 }}>
+                  <WithTooltip
+                    side="bottom"
+                    content={`Performance of your Principal Tokens since you were last flat.`}
+                  >
+                    {smallValueFormat(row.original.profitAndLoss, 3)}%
+                  </WithTooltip>
+                </Text>
+              </Flex>
+            ) : null}
+          </div>
         }
       />
     ),
@@ -333,19 +350,36 @@ const ytColumns = [
               </span>
             </FullValueTooltip>
           }
-          // info={
-          //   <>
-          //     Profit / Loss:{" "}
-          //     <Text sx={{ color: "text", pl: 1 }}>
-          //       <WithTooltip
-          //         side="bottom"
-          //         content={`Performance of your Yield Token balance since you were last flat.`}
-          //       >
-          //         {smallValueFormat(row.original.profitAndLoss, 3)}%
-          //       </WithTooltip>
-          //     </Text>
-          //   </>
-          // }
+          info={
+            <div>
+              {row.original.underlyingPriceUSD && (
+                <Text
+                  sx={{
+                    display: "inline-block",
+                    mt: -1,
+                    mb: 1,
+                    color: "neutral",
+                    fontSize: 1,
+                  }}
+                >
+                  ${bigNumberKFormat(value.times(row.original.underlyingPriceUSD))} USD
+                </Text>
+              )}
+              {/* row.original.profitAndLoss ? (
+              <Flex sx={{ alignItems: "center" }}>
+               Profit / Loss:{" "}
+               <Text sx={{ color: "text", pl: 1 }}>
+                 <WithTooltip
+                   side="bottom"
+                   content={`Performance of your Yield Token balance since you were last flat.`}
+                 >
+                   {smallValueFormat(row.original.profitAndLoss, 3)}%
+                 </WithTooltip>
+               </Text>
+              </Flex>
+            ) : null */}
+            </div>
+          }
         />
       ) : (
         <Skeleton />
@@ -451,18 +485,17 @@ const lpShareColumns = [
         }
         info={
           <div>
-            {row.original.price && (
+            {row.original.underlyingPriceUSD && (
               <Text
                 sx={{
                   display: "inline-block",
                   mt: -1,
                   mb: 1,
-                  color: "success",
+                  color: "neutral",
                   fontSize: 1,
-                  fontWeight: 500,
                 }}
               >
-                ~ ${bigNumberKFormat(value.times(row.original.price))} USD
+                ${bigNumberKFormat(value.times(row.original.underlyingPriceUSD))} USD
               </Text>
             )}
             {row.original.profitAndLoss ? (
