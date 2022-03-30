@@ -27,6 +27,7 @@ import { getNetwork } from "@/lib/network";
 import { dayjs } from "@/lib/dayjs";
 import Button from "@/components/Button";
 import { getRatesDetailPath } from "@/lib/router";
+import { DEPRECATED_ADAPTERS } from "@/lib/constants";
 
 interface EmptyCopy {
   title: string;
@@ -92,17 +93,32 @@ const nameColumn = {
   Cell: ({ row }) => {
     const series = row.original.series;
     const kind = row.original.kind;
+    const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(series.adapter.toLowerCase());
     return (
       <Link href={getRatesDetailPath(series.targetName)}>
-        <Flex sx={{ display: "flex", alignItems: "center", cursor: "pointer" }}>
-          <TokenIcon
-            token={getTargetUnderlying(series.targetName) || series.underlyingName}
-            protocol={getTickerMetadata(series.targetName)?.icon}
-            assetType={kind !== "lpshare" ? kind : undefined}
-            scale={2.8}
-          />
-          <Text sx={{ fontSize: 2, ml: 2, fontWeight: "bold" }}>{series.targetName}</Text>
-        </Flex>
+        <div>
+          <Flex sx={{ display: "flex", alignItems: "center", cursor: "pointer" }}>
+            <TokenIcon
+              token={getTargetUnderlying(series.targetName) || series.underlyingName}
+              protocol={getTickerMetadata(series.targetName)?.icon}
+              assetType={kind !== "lpshare" ? kind : undefined}
+              scale={2.8}
+            />
+            <Text sx={{ fontSize: 2, ml: 2, fontWeight: "bold" }}>{series.targetName}</Text>
+          </Flex>
+          {isDeprecatedAdapter && (
+            <Text
+              sx={{
+                display: "inline-block",
+                color: "warning",
+                fontSize: 0,
+                fontWeight: 600,
+              }}
+            >
+              Decommissioned
+            </Text>
+          )}
+        </div>
       </Link>
     );
   },
