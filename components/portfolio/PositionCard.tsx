@@ -12,7 +12,7 @@ import {
   HighlightData,
   FullValueTooltip,
 } from "@/components/portfolio/Shared";
-import { PT, YT, LPShare } from "@/types/models";
+import { PT, YT, LPShare, SeriesWithPool } from "@/types/models";
 import WithTooltip from "@/components/WithTooltip";
 import { dayjs } from "@/lib/dayjs";
 import {
@@ -24,11 +24,12 @@ import {
   timeTil,
 } from "@/lib/utils";
 import { getRatesDetailPath } from "@/lib/router";
+import { DEPRECATED_ADAPTERS } from "@/lib/constants";
 
 interface PositionCardLayoutProps {
   title: string;
   maturity: dayjs.Dayjs;
-  target: string;
+  series: SeriesWithPool;
   assetType?: "pt" | "yt";
 }
 
@@ -85,7 +86,7 @@ const maturityIndicatorStyles = {
 
 function PositionCardLayout({
   title,
-  target,
+  series,
   assetType,
   maturity,
   children,
@@ -94,10 +95,15 @@ function PositionCardLayout({
   const now = dayjs();
   const isMatured = now.unix() >= maturity.unix();
 
+  const target = series.targetName;
+  const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(series.adapter.toLowerCase());
+
   return (
     <Flex sx={{ flexDirection: "column", flexBasis: ["32rem", "34rem"] }} {...props}>
       {isMatured ? (
-        <Flex sx={{ backgroundColor: "success", ...maturityIndicatorStyles }}>
+        <Flex
+          sx={{ backgroundColor: isDeprecatedAdapter ? "warning" : "success", ...maturityIndicatorStyles }}
+        >
           <Icon name="tada" size={"1.6rem"} />
           <Text
             sx={{ pl: 2, fontSize: 0, fontWeight: "bold", textTransform: "uppercase", color: "background" }}
@@ -106,7 +112,9 @@ function PositionCardLayout({
           </Text>
         </Flex>
       ) : (
-        <Flex sx={{ backgroundColor: "primary", ...maturityIndicatorStyles }}>
+        <Flex
+          sx={{ backgroundColor: isDeprecatedAdapter ? "warning" : "primary", ...maturityIndicatorStyles }}
+        >
           <Icon name="clock" size={"1.6rem"} />
           <Text
             sx={{ pl: 2, fontSize: 0, fontWeight: "bold", textTransform: "uppercase", color: "background" }}
@@ -153,6 +161,21 @@ function PositionCardLayout({
           </Flex>
         </Link>
 
+        {isDeprecatedAdapter && (
+          <Text
+            sx={{
+              mt: 2,
+              textAlign: "center",
+              display: "inline-block",
+              color: "warning",
+              fontSize: 2,
+              fontWeight: 600,
+            }}
+          >
+            Decommissioned
+          </Text>
+        )}
+
         {children}
       </Flex>
     </Flex>
@@ -163,7 +186,7 @@ export function PTCard({ pt, hideBuy, ...props }: PropsWithChildren<PTCardProps>
   const { targetName, underlyingName } = pt.series;
   return (
     <PositionCardLayout
-      target={targetName}
+      series={pt.series}
       title={`${targetName} Principal Tokens`}
       assetType="pt"
       maturity={pt.series.maturity}
@@ -301,7 +324,7 @@ export function YTCard({ yt, hideBuy, ...props }: PropsWithChildren<YTCardProps>
   //   </>
   return (
     <PositionCardLayout
-      target={targetName}
+      series={yt.series}
       title={`${targetName} Yield Tokens`}
       assetType="yt"
       maturity={yt.series.maturity}
@@ -434,7 +457,7 @@ export function PoolPositionCard({
 
   return (
     <PositionCardLayout
-      target={targetName}
+      series={position.series}
       assetType="pt"
       title={`${targetName} Space LP Shares`}
       maturity={position.series.maturity}
