@@ -12,7 +12,7 @@ import InfoBox from "@/components/InfoBox";
 import Input from "@/components/Input";
 import Tooltip from "@/components/Tooltip";
 import Button from "@/components/Button";
-import PreviewTx from "@/components/PreviewTx";
+import PreviewTx, { PreviewData } from "@/components/PreviewTx";
 import { TxSettings } from "@/components/TxSettings";
 import { PoolStat } from "@/components/pool/Shared";
 import WithTooltip from "@/components/WithTooltip";
@@ -301,7 +301,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
           oldValue: ytBalance,
           newValue: newYTBalance,
         },
-    sellYTs || true
+    sellYTs
       ? {
           key: "Implied Rate",
           title: "Implied Rate",
@@ -311,7 +311,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
           hideFullValue: true,
         }
       : undefined,
-  ].filter((p) => !!p);
+  ].filter((p) => !!p) as PreviewData[];
 
   return (
     <TabPanel sx={{ pt: 5 }}>

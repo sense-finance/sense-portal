@@ -33,7 +33,7 @@ export async function getActiveSeries(target?: string): Promise<SeriesWithPool[]
           ...s,
           targetBalance: balance,
           cap,
-          pool: { ...s.pool, initialScale: new BigNumber(s.pool.initialScale) },
+          pool: { ...s.pool },
         };
       })
   );
