@@ -9,6 +9,8 @@ import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { PoolLiquidity } from "@/lib/api/chain/pool";
 import { useScale } from "./series";
 import globalLog from "@/lib/logger";
+import { useTotalSupply } from "./wallet";
+import { getImpreciseImpliedRate, _getTargetPerPT } from "@/lib/api/chain";
 
 const log = globalLog.getLogger("hooks/chain/pool.ts");
 
@@ -206,7 +208,6 @@ export function useAddLiquidityPreview(
   series: SeriesInitialized,
   amount: BigNumber,
   inputToken: { address: string; decimals?: number },
-
   opts: { sellYTs: boolean }
 ) {
   const key =
@@ -344,10 +345,11 @@ export function useRemoveLiquidityPreview(
   };
 }
 
-export function useSwapFee(pool: Pool) {
+export function useSwapFee(pool?: Pool) {
   const response = useSWR<{ targetInSwapFee: BigNumber; ptInSwapFee: BigNumber }>(
     pool ? `/pool/${pool.poolId}/swap-fees` : null,
     async () => {
+      if (!pool) return { targetInSwapFee: new BigNumber(0), ptInSwapFee: new BigNumber(0) };
       const space = await getContractByAddressAndAbi(pool.address, "Space");
       const [g1, g2] = await Promise.all([space.g1(), space.g2()]);
       return {
@@ -367,12 +369,12 @@ export function useSwapFee(pool: Pool) {
   };
 }
 
-export function usePoolLiquidity(series?: SeriesWithPool) {
+export function usePoolLiquidity(series?: SeriesInitialized, pool?: Pool) {
   const response = useSWR<PoolLiquidity>(
-    series ? `/pool-liquidity/series/${series.adapter}/${series.maturity.unix()}/` : null,
+    series && pool ? `/pool-liquidity/series/${series.adapter}/${series.maturity.unix()}/` : null,
     () => {
-      if (!series) return { targetBalance: new BigNumber(0), ptBalance: new BigNumber(0) };
-      return chainApi.getPoolLiquidity(series);
+      if (!series || !pool) return { targetBalance: new BigNumber(0), ptBalance: new BigNumber(0) };
+      return chainApi.getPoolLiquidity(series, pool);
     },
     { refreshInterval: TEN_SECONDS_MS }
   );
@@ -385,5 +387,75 @@ export function usePoolLiquidity(series?: SeriesWithPool) {
     targetBalance,
     ptBalance,
     ...response,
+  };
+}
+
+export function useImpliedRateChange(
+  series?: SeriesInitialized,
+  pool?: Pool,
+  targetDelta?: BigNumber,
+  ptDelta?: BigNumber,
+  lpShareDelta?: BigNumber
+) {
+  const { scale } = useScale(series);
+  const {
+    targetBalance,
+    ptBalance,
+    isValidating: poolLiquidityIsValidating,
+  } = usePoolLiquidity(series, pool);
+  const { totalSupply, isValidating: totalSupplyIsValidating } = useTotalSupply(pool?.address);
+  const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
+
+  // uint256 impliedRate = balancePT.add(totalSupply())
+  // .divDown(balanceTarget.mulDown(_initScale));
+
+  // const impliedRateBeforeResp = useSWR<BigNumber | null>(
+  //   series && pool && targetDelta && ptDelta && targetBalance && ptBalance && scale ? `implied-rate/${pool.poolId}/${targetBalance.toFixed(6)}/${ptBalance.toFixed(6)}` : null,
+  //   async () => {
+  //     if (!series || !pool || !targetDelta || !ptDelta || !targetBalance || !ptBalance || !scale || !totalSupply) return null
+  //     // const space = await getContractByAddressAndAbi(pool.address, "Space")
+  //     // const targetPerPT = await _getTargetPerPT(space, series, { poolId: pool.poolId, targetBalance: bnToEthers(targetBalance, series.decimals), ptBalance: bnToEthers(ptBalance, series.decimals) })
+  //     // console.log("COOO", targetBalance.toFixed(), ptBalance.toFixed(), targetPerPT?.toFixed(), targetPerPT?.times(scale).toFixed())
+  //     // return targetPerPT ? getImpreciseImpliedRate(targetPerPT.times(scale), new BigNumber(1), series.maturity) : null
+  //     return ptBalance.plus(totalSupply).div(targetBalance.times(scale)).minus(1).times(100)
+  //   },
+  // );
+
+  // const impliedRateAfterResp = useSWR<BigNumber | null>(
+  //   series && pool && targetDelta && ptDelta && targetBalance && ptBalance && scale ? `implied-rate/${pool.poolId}/${targetBalance.toFixed(6)}/${ptBalance.toFixed(6)}/${targetDelta.toFixed(6)}/${ptDelta.toFixed(6)}` : null,
+  //   async () => {
+  //     if (!series || !pool || !targetDelta || !ptDelta || !targetBalance || !ptBalance || !scale || !totalSupply || !lpShareDelta) return null
+  //     // const space = await getContractByAddressAndAbi(pool.address, "Space")
+  //     // const newTargetBalance = bnToEthers(targetBalance.plus(targetDelta), series.decimals)
+  //     // const newPTBalance = bnToEthers(ptBalance.plus(ptDelta), series.decimals)
+  //     // const targetPerPT = await _getTargetPerPT(space, series, { poolId: pool.poolId, targetBalance: newTargetBalance, ptBalance: newPTBalance })
+  //     // console.log("AY", newTargetBalance.toString(), newPTBalance.toString(), targetPerPT?.toFixed(), targetPerPT?.times(scale).toFixed())
+  //     // return targetPerPT ? getImpreciseImpliedRate(targetPerPT.times(scale), new BigNumber(1), series.maturity) : null
+
+  //   },
+  // );
+
+  return {
+    impliedRateBefore:
+      targetBalance &&
+      ptBalance &&
+      totalSupply &&
+      scale &&
+      ptBalance.plus(totalSupply).div(targetBalance.times(scale)).minus(1).times(100),
+    impliedRateAfter:
+      targetBalance &&
+      ptBalance &&
+      totalSupply &&
+      scale &&
+      ptDelta &&
+      lpShareDelta &&
+      targetDelta &&
+      ptBalance
+        .plus(ptDelta)
+        .plus(totalSupply.plus(lpShareDelta))
+        .div(targetBalance.plus(targetDelta).times(scale))
+        .minus(1)
+        .times(100),
+    isValidating: poolLiquidityIsValidating || totalSupplyIsValidating,
   };
 }

@@ -12,7 +12,7 @@ import useTransactionsStore from "@/stores/transactions";
 const log = globalLog.getLogger("hooks/chain/wallet.ts");
 
 export function useWalletBalances(tokens: string[], address?: string) {
-  const response = useSWR(
+  const response = useSWR<{ [name: string]: { balance: BigNumber; decimals: number } }>(
     address ? `${address}/balance/${tokens.join(",")}` : null,
     () => {
       if (!address) return {};
@@ -51,8 +51,11 @@ export function useBalance(tokenAddress?: string, address?: string) {
   };
 }
 
-export function useTotalSupply(tokenAddress: string) {
-  const response = useSWR<BigNumber>(tokenAddress, async () => chainApi.getTotalSupply(tokenAddress));
+export function useTotalSupply(tokenAddress?: string) {
+  const response = useSWR<BigNumber>(tokenAddress ? `totalSupply/${tokenAddress}` : null, () => {
+    if (!tokenAddress) return new BigNumber(0);
+    return chainApi.getTotalSupply(tokenAddress);
+  });
 
   if (response.error) log.error(response.error);
 
