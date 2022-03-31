@@ -95,7 +95,10 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
       new BigNumber(1),
       rate.series.maturity
     );
-
+  const formattedEffectiveImpreciseRate =
+    effectiveImpreciseRate === null
+      ? "---"
+      : effectiveImpreciseRate && formatExtremeNumber(effectiveImpreciseRate);
   const newPTBalance =
     ptBalance && ptsToPurchase && ptsToPurchase !== null ? ptBalance.plus(ptsToPurchase) : undefined;
   const spentAmount = scale && (isSwappingUnderlying ? amount : amount.times(scale));
@@ -269,8 +272,8 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
               <Text sx={{ color: "highlightNeutral" }}>{rate.series.maturity.fromNow(true)}</Text>
             </div>
             <Text sx={{ fontSize: 4 }}>
-              {effectiveImpreciseRate ? (
-                formatExtremeNumber(effectiveImpreciseRate)
+              {formattedEffectiveImpreciseRate ? (
+                formattedEffectiveImpreciseRate
               ) : (
                 <Skeleton width={60} height={20} sx={{ mx: 1 }} />
               )}
