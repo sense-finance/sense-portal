@@ -12,7 +12,7 @@ import InfoBox from "@/components/InfoBox";
 import Input from "@/components/Input";
 import Tooltip from "@/components/Tooltip";
 import Button from "@/components/Button";
-import PreviewTx from "@/components/PreviewTx";
+import PreviewTx, { PreviewData } from "@/components/PreviewTx";
 import { TxSettings } from "@/components/TxSettings";
 import { PoolStat } from "@/components/pool/Shared";
 import WithTooltip from "@/components/WithTooltip";
@@ -24,6 +24,7 @@ import {
   useSwapFee,
   useScale,
   useTotalSupply,
+  useImpliedRateChange,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { Pool, SeriesInitialized } from "@/types/models";
@@ -106,12 +107,21 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
     mutate: mutateLiquidityPreview,
   } = useRemoveLiquidityPreview(
     { ...series, pool },
-    allowance?.isZero() ? new BigNumber(0) : lpShareAmount,
+    allowance?.gt(0) ? lpShareAmount : new BigNumber(0),
     liquidityToTarget
       ? { address: series.target, decimals: series.decimals }
       : { address: series.underlying, decimals: underlyingDecimals?.toNumber() }
   );
   const tExpected = liquidityToTarget ? targetAmount : scale && underlyingAmount?.div(scale);
+
+  const lpShareDelta = lpShareAmount?.negated();
+  const { impliedRateBefore, impliedRateAfter } = useImpliedRateChange(
+    series,
+    pool,
+    tExpected?.negated() ?? new BigNumber(0),
+    new BigNumber(0),
+    lpShareDelta ?? new BigNumber(0)
+  );
 
   const handleMaxClick = () => setLPShareAmount(lpShareBalance);
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -189,7 +199,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
 
   const newRelativeShare =
     lpShareAmount && lpShareBalance && lpShareTotalSupply
-      ? lpShareBalance?.minus(lpShareAmount).div(lpShareTotalSupply).times(100)
+      ? lpShareBalance?.minus(lpShareAmount).div(lpShareTotalSupply.minus(lpShareAmount)).times(100)
       : new BigNumber(0);
 
   const newLPShareBalance = lpShareBalance?.minus(lpShareAmount ?? new BigNumber(0));
@@ -214,7 +224,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
           isPending,
       ];
 
-  const previews = [
+  const _previews: PreviewData[] = [
     {
       key: "LP Share Balance",
       title: "LP Share Balance",
@@ -234,7 +244,9 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
       oldValue: liquidityToTarget ? targetBalance : underlyingBalance,
       newValue: liquidityToTarget ? newTargetBalance : newUnderlyingBalance,
     },
-  ].concat(
+  ];
+
+  const previews = _previews.concat(
     ptAmount && ptAmount.gt(0)
       ? [
           {
@@ -244,7 +256,15 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
             newValue: ptBalance?.plus(ptAmount),
           },
         ]
-      : []
+      : [
+          {
+            key: "Implied Rate",
+            title: "Implied Rate",
+            unit: "%",
+            oldValue: impliedRateBefore || undefined,
+            newValue: impliedRateAfter || undefined,
+          },
+        ]
   );
 
   return (

@@ -162,8 +162,10 @@ export function useSwapToPTorYTPreview(
   series: SeriesInitialized | undefined,
   amount: BigNumber,
   inputToken: { address?: string },
-  toYTs: boolean
+  toYTs: boolean,
+  kind?: SwapKind
 ) {
+  if (!kind) kind = SwapKind.GIVEN_IN;
   const { scale } = useScale(series);
   const response = useSWR(
     !scale || !series || !pool || !inputToken.address
@@ -179,14 +181,14 @@ export function useSwapToPTorYTPreview(
       if (toYTs) {
         const underlyingIn = targetIn.times(scale);
         const ytsOut = underlyingIn.minus(underlyingIn.times(series.issuanceFee));
-        const targetOut = await chainApi.swapPTForTarget(series, pool, ytsOut);
+        const targetOut = await chainApi.swapPTForTarget(series, pool, ytsOut, kind);
         return {
           tokenOut: targetOut ? ytsOut : null,
           targetOut,
         };
       } else {
         return {
-          tokenOut: await chainApi.swapTargetForPT(series, pool, targetIn),
+          tokenOut: await chainApi.swapTargetForPT(series, pool, targetIn, kind),
           targetOut: new BigNumber(0),
         };
       }

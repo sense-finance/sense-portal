@@ -192,7 +192,12 @@ export async function swapTargetForPT(
   return swappedOut ? ethersToBn(swappedOut, series.decimals) : null;
 }
 
-export async function swapPTForTarget(series: SeriesInitialized, pool: Pool, amount: BigNumber) {
+export async function swapPTForTarget(
+  series: SeriesInitialized,
+  pool: Pool,
+  amount: BigNumber,
+  swapKind: SwapKind = SwapKind.GIVEN_IN
+) {
   const [vault, space] = await Promise.all([
     getContract("Vault"),
     getContractByAddressAndAbi(pool.address, "Space"),
@@ -201,7 +206,7 @@ export async function swapPTForTarget(series: SeriesInitialized, pool: Pool, amo
   const tIndex = tokens.findIndex((t: string) => t.toLowerCase() === series.target.toLowerCase());
   const swappedOut = await onSwap(
     space,
-    SwapKind.GIVEN_IN,
+    swapKind,
     pool.poolId,
     bnToEthers(amount, series.decimals),
     series.pt,

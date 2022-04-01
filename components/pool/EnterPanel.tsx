@@ -28,9 +28,10 @@ import {
   useImpliedRateChange,
   useScale,
   usePoolLiquidity,
+  useSwapToPTorYTPreview,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
-import { Pool, SeriesInitialized } from "@/types/models";
+import { Pool, SeriesInitialized, SwapKind } from "@/types/models";
 import { getContract } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers } from "@/lib/bignumber";
@@ -128,6 +129,15 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
     { sellYTs }
   );
 
+  const { tokenOut: targetNeededToBuyPTs } = useSwapToPTorYTPreview(
+    pool,
+    series,
+    issuedYTsAmount || new BigNumber(0),
+    { address: series.target },
+    false,
+    SwapKind.GIVEN_OUT
+  );
+
   const { scale } = useScale(series);
   const targetAmountIn =
     scale &&
@@ -143,8 +153,13 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
         scale.times(new BigNumber(1).minus(series.issuanceFee)).times(targetBalance).plus(ptBalance)
       )
     );
-  const targetDelta =
-    targetForIssuance && targetAmount && targetAmountIn?.minus(targetForIssuance).minus(targetAmount);
+
+  const targetDelta = sellYTs
+    ? targetAmount &&
+      targetForIssuance &&
+      targetNeededToBuyPTs &&
+      targetAmountIn?.minus(targetForIssuance).plus(targetNeededToBuyPTs)
+    : targetForIssuance && targetAmountIn?.minus(targetForIssuance);
   const ptDelta = sellYTs ? new BigNumber(0) : issuedYTsAmount;
   const lpShareDelta = lpShareBalance && totalLpShareAmount?.minus(lpShareBalance);
   const { impliedRateBefore, impliedRateAfter } = useImpliedRateChange(

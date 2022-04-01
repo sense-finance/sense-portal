@@ -252,12 +252,8 @@ function ReviewTransactionSection({
   const targetAmount = (scale && underlyingAmount?.div(scale)) ?? new BigNumber(0);
   const targetRefunded = wantsYTs ? gainedAmount && targetPerPT?.times(gainedAmount) : new BigNumber(0);
 
-  const targetDelta = !gainedAmount
-    ? new BigNumber(0)
-    : wantsYTs
-    ? targetRefunded && targetAmount?.minus(targetRefunded)
-    : targetAmount;
-  const ptDelta = wantsYTs ? gainedAmount : gainedAmount?.times(-1);
+  const targetDelta = !gainedAmount ? new BigNumber(0) : wantsYTs ? targetRefunded?.negated() : targetAmount;
+  const ptDelta = wantsYTs ? gainedAmount : gainedAmount?.negated();
   const {
     impliedRateBefore,
     impliedRateAfter,

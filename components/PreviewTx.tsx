@@ -53,7 +53,6 @@ function PreviewText({ children, ...props }: PropsWithChildren<PreviewTextProps>
 }
 
 export interface PreviewData {
-  key: string;
   title: ReactNode;
   oldValue?: BigNumber | null;
   newValue?: BigNumber | null;
