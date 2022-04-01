@@ -3,7 +3,7 @@ import BigNumber from "bignumber.js";
 
 import { chainApi } from "@/lib/api";
 import { SeriesWithPool, SeriesInitialized, Pool, SwapKind } from "@/types/models";
-import { TEN_SECONDS_MS, ONE_DAY_MS, SENSE_FIXED_PRECISION } from "@/lib/constants";
+import { TEN_SECONDS_MS, ONE_DAY_MS, SENSE_FIXED_PRECISION, ONE_YEAR_SECONDS } from "@/lib/constants";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { PoolLiquidity } from "@/lib/api/chain/pool";
@@ -406,42 +406,65 @@ export function useImpliedRateChange(
   const { totalSupply, isValidating: totalSupplyIsValidating } = useTotalSupply(pool?.address);
   const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
 
-  // uint256 impliedRate = balancePT.add(totalSupply())
-  // .divDown(balanceTarget.mulDown(_initScale));
+  const { data: impliedRateBeforeResp } = useSWR<BigNumber | null>(
+    series && pool && ptDelta && targetBalance && ptBalance && totalSupply && scale
+      ? `implied-rate/${pool.poolId}/${targetBalance.toFixed(6)}/${ptBalance.toFixed(
+          6
+        )}/${totalSupply.toFixed(6)}`
+      : null,
+    async () => {
+      if (!series || !pool || !ptDelta || !targetBalance || !ptBalance || !scale || !totalSupply) return null;
+      const initScale = await chainApi.getPoolInitScale(pool);
+      const ts = await chainApi.getPoolTimestretch(pool);
+      const tsPeriodPerYear = new BigNumber(ONE_YEAR_SECONDS).div(ts);
 
-  // const impliedRateBeforeResp = useSWR<BigNumber | null>(
-  //   series && pool && targetDelta && ptDelta && targetBalance && ptBalance && scale ? `implied-rate/${pool.poolId}/${targetBalance.toFixed(6)}/${ptBalance.toFixed(6)}` : null,
-  //   async () => {
-  //     if (!series || !pool || !targetDelta || !ptDelta || !targetBalance || !ptBalance || !scale || !totalSupply) return null
-  //     // const space = await getContractByAddressAndAbi(pool.address, "Space")
-  //     // const targetPerPT = await _getTargetPerPT(space, series, { poolId: pool.poolId, targetBalance: bnToEthers(targetBalance, series.decimals), ptBalance: bnToEthers(ptBalance, series.decimals) })
-  //     // console.log("COOO", targetBalance.toFixed(), ptBalance.toFixed(), targetPerPT?.toFixed(), targetPerPT?.times(scale).toFixed())
-  //     // return targetPerPT ? getImpreciseImpliedRate(targetPerPT.times(scale), new BigNumber(1), series.maturity) : null
-  //     return ptBalance.plus(totalSupply).div(targetBalance.times(scale)).minus(1).times(100)
-  //   },
-  // );
+      return new BigNumber(
+        ptBalance.plus(totalSupply).div(targetBalance.times(initScale)).toNumber() **
+          // Convert rate per timestretch period to an annual rate
+          tsPeriodPerYear.toNumber() -
+          1
+      ).times(100);
+    }
+  );
 
-  // const impliedRateAfterResp = useSWR<BigNumber | null>(
-  //   series && pool && targetDelta && ptDelta && targetBalance && ptBalance && scale ? `implied-rate/${pool.poolId}/${targetBalance.toFixed(6)}/${ptBalance.toFixed(6)}/${targetDelta.toFixed(6)}/${ptDelta.toFixed(6)}` : null,
-  //   async () => {
-  //     if (!series || !pool || !targetDelta || !ptDelta || !targetBalance || !ptBalance || !scale || !totalSupply || !lpShareDelta) return null
-  //     // const space = await getContractByAddressAndAbi(pool.address, "Space")
-  //     // const newTargetBalance = bnToEthers(targetBalance.plus(targetDelta), series.decimals)
-  //     // const newPTBalance = bnToEthers(ptBalance.plus(ptDelta), series.decimals)
-  //     // const targetPerPT = await _getTargetPerPT(space, series, { poolId: pool.poolId, targetBalance: newTargetBalance, ptBalance: newPTBalance })
-  //     // console.log("AY", newTargetBalance.toString(), newPTBalance.toString(), targetPerPT?.toFixed(), targetPerPT?.times(scale).toFixed())
-  //     // return targetPerPT ? getImpreciseImpliedRate(targetPerPT.times(scale), new BigNumber(1), series.maturity) : null
+  const { data: impliedRateAfterResp } = useSWR<BigNumber | null>(
+    series && pool && targetDelta && ptDelta && targetBalance && ptBalance && totalSupply && scale
+      ? `implied-rate/${pool.poolId}/${targetBalance.toFixed(6)}/${ptBalance.toFixed(
+          6
+        )}/${totalSupply.toFixed(6)}/${targetDelta.toFixed(6)}/${ptDelta.toFixed(6)}`
+      : null,
+    async () => {
+      if (
+        !series ||
+        !pool ||
+        !targetDelta ||
+        !ptDelta ||
+        !targetBalance ||
+        !ptBalance ||
+        !scale ||
+        !totalSupply ||
+        !lpShareDelta
+      )
+        return null;
+      const initScale = await chainApi.getPoolInitScale(pool);
+      const ts = await chainApi.getPoolTimestretch(pool);
+      const tsPeriodPerYear = new BigNumber(ONE_YEAR_SECONDS).div(ts);
 
-  //   },
-  // );
+      return new BigNumber(
+        ptBalance
+          .plus(ptDelta)
+          .plus(totalSupply.plus(lpShareDelta))
+          .div(targetBalance.plus(targetDelta).times(initScale))
+          .toNumber() **
+          // Convert rate per timestretch period to an annual rate
+          tsPeriodPerYear.toNumber() -
+          1
+      ).times(100);
+    }
+  );
 
   return {
-    impliedRateBefore:
-      targetBalance &&
-      ptBalance &&
-      totalSupply &&
-      scale &&
-      ptBalance.plus(totalSupply).div(targetBalance.times(scale)).minus(1).times(100),
+    impliedRateBefore: targetBalance && ptBalance && totalSupply && scale && impliedRateBeforeResp,
     impliedRateAfter:
       targetBalance &&
       ptBalance &&
@@ -450,12 +473,7 @@ export function useImpliedRateChange(
       ptDelta &&
       lpShareDelta &&
       targetDelta &&
-      ptBalance
-        .plus(ptDelta)
-        .plus(totalSupply.plus(lpShareDelta))
-        .div(targetBalance.plus(targetDelta).times(scale))
-        .minus(1)
-        .times(100),
+      impliedRateAfterResp,
     isValidating: poolLiquidityIsValidating || totalSupplyIsValidating,
   };
 }
