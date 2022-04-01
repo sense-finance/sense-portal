@@ -272,7 +272,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
               <Text sx={{ color: "highlightNeutral" }}>{rate.series.maturity.fromNow(true)}</Text>
             </div>
             <Text sx={{ fontSize: 4 }}>
-              {formattedEffectiveImpreciseRate ? (
+              {formattedEffectiveImpreciseRate === undefined ? (
                 formattedEffectiveImpreciseRate
               ) : (
                 <Skeleton width={60} height={20} sx={{ mx: 1 }} />
