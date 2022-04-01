@@ -241,6 +241,7 @@ async function onSwap(
       userData: "0x",
     };
     const swappedAmount = await space.callStatic.onSwap(request, poolInBalance, poolOutBalance, opts);
+    if (swappedAmount.gt(poolOutBalance)) return null;
     return swappedAmount;
   } catch (e) {
     return null;
