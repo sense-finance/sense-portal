@@ -2,14 +2,19 @@ import BigNumber from "bignumber.js";
 import { ethers } from "ethers";
 
 import { dayjs } from "@/lib/dayjs";
-import { getContract, getContractBuilder } from "@/lib/contracts";
+import { getContract, getContractBuilder, getContractByAddressAndAbi } from "@/lib/contracts";
 import { Pool, SeriesInitialized } from "@/types/models";
 import { ethersToBn } from "@/lib/bignumber";
 import { graphApi, backendApi, chainApi } from "@/lib/api";
 import { getBlockFinder } from "@/lib/chain/utils";
-import { SENSE_FIXED_PRECISION, TEST_ADAPTER_ADDRESSES, DEPRECATED_ADAPTERS } from "@/lib/constants";
+import {
+  SENSE_FIXED_PRECISION,
+  TEST_ADAPTER_ADDRESSES,
+  DEPRECATED_ADAPTERS,
+  SPACE_INIT_SCALE_SLOT_NUMBER,
+} from "@/lib/constants";
 import { getImpreciseImpliedRate } from "./position";
-import { getNetwork } from "@/lib/network";
+import { getNetwork, getProvider } from "@/lib/network";
 import { targetToTicker } from "@/lib/utils";
 
 interface GetPoolResult extends Pool {
@@ -191,4 +196,16 @@ export async function getPoolLiquidity(series: SeriesInitialized, pool: Pool): P
   const ptBalance = ethersToBn(balances[1 - tIdx], series.decimals);
 
   return { targetBalance, ptBalance };
+}
+
+export async function getPoolInitScale(pool: Pool): Promise<BigNumber> {
+  const provider = getProvider(getNetwork());
+  return new BigNumber(await provider.getStorageAt(pool.address, SPACE_INIT_SCALE_SLOT_NUMBER)).div(
+    new BigNumber(10).pow(SENSE_FIXED_PRECISION)
+  );
+}
+
+export async function getPoolTimestretch(pool: Pool): Promise<BigNumber> {
+  const space = await getContractByAddressAndAbi(pool.address, "Space");
+  return new BigNumber(1).div(ethersToBn(await space.ts(), SENSE_FIXED_PRECISION));
 }
