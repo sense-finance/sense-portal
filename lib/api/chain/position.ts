@@ -426,7 +426,7 @@ export async function getAllPositions(address: string, targetName?: string): Pro
     getContractBuilder("Space"),
     getContractBuilder("Token"),
     getContractBuilder("YT"),
-    graphApi.getPositions(getNetwork(), address, targetName),
+    graphApi.getPositions(getNetwork(), "0x942f9ce5d9a33a82f88d233aeb3292e680230348", targetName),
     getBlockFinder().getNearestBlockAfterTimestamp(dayjs().subtract(1, "day").unix()),
   ]);
 
