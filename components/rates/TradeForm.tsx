@@ -306,8 +306,8 @@ function ReviewTransactionSection({
       },
     ];
 
-    let ptRows: PreviewData[] = [];
-    let ytRows: PreviewData[] = [];
+    let ptRows: (PreviewData & { key: string })[] = [];
+    let ytRows: (PreviewData & { key: string })[] = [];
     if (wantsYTs) {
       // const targetApy = relevantPosition?.apy ?? 0;
       // const yieldUntilMaturity = calculateYieldUntilMaturity(targetApy, series.maturity);
@@ -476,20 +476,7 @@ function ReviewTransactionSection({
             hideFullValue={row.hideFullValue}
           />
         ))}
-        <Text variant="caps" sx={{ color: "highlightNeutral", whiteSpace: "nowrap" }}>
-          Maturity
-        </Text>
-        <Text
-          sx={{
-            gridColumn: "span 3",
-            display: "inline-block",
-            color: "text",
-            lineHeight: "1",
-            verticalAlign: "middle",
-          }}
-        >
-          {series.maturity.format("MMM Do, YYYY")}
-        </Text>
+        <PreviewTx.InfoRow title="Maturity" value={series.maturity.format("MMM Do, YYYY")} />
       </PreviewTx.Root>
     </div>
   );

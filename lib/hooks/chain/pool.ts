@@ -10,7 +10,7 @@ import { PoolLiquidity } from "@/lib/api/chain/pool";
 import { useScale } from "./series";
 import globalLog from "@/lib/logger";
 import { useTotalSupply } from "./wallet";
-import { getImpreciseImpliedRate, _getTargetPerPT } from "@/lib/api/chain";
+import { _getTargetPerPT } from "@/lib/api/chain";
 
 const log = globalLog.getLogger("hooks/chain/pool.ts");
 
@@ -212,11 +212,16 @@ export function useAddLiquidityPreview(
   inputToken: { address: string; decimals?: number },
   opts: { sellYTs: boolean }
 ) {
-  const key =
-    !amount.isZero() && inputToken.decimals
-      ? `${series.adapter}/${series.maturity.unix()}/add-liquidity/${amount.toFixed()}/${inputToken.address}`
-      : null;
+  const key = inputToken.decimals
+    ? `${series.adapter}/${series.maturity.unix()}/add-liquidity/${amount.toFixed()}/${inputToken.address}`
+    : null;
   const response = useSWR(key, async () => {
+    if (amount.isZero())
+      return {
+        targetAmount: new BigNumber(0),
+        issuedYTsAmount: new BigNumber(0),
+        totalLpShareAmount: undefined,
+      };
     const periphery = await getContract("Periphery", true);
     const addLiquidity =
       inputToken.address.toLowerCase() === series.target.toLowerCase()
@@ -277,12 +282,16 @@ export function useRemoveLiquidityPreview(
   outputToken: { address: string; decimals?: number }
 ) {
   const response = useSWR(
-    _amount.isZero()
-      ? null
-      : `${series.adapter}/${series.maturity.unix()}/remove-liquidity/${_amount.toFixed()}/${
-          outputToken.address
-        }`,
+    `${series.adapter}/${series.maturity.unix()}/remove-liquidity/${_amount.toFixed()}/${
+      outputToken.address
+    }`,
     async () => {
+      if (_amount.isZero())
+        return {
+          targetAmount: new BigNumber(0),
+          underlyingAmount: new BigNumber(0),
+          ptAmount: new BigNumber(0),
+        };
       const peripheryContract = await getContract("Periphery", true);
       const liquidityToTarget = outputToken.address === series.target;
       const removeLiquidity = liquidityToTarget
@@ -404,36 +413,51 @@ export function useImpliedRateChange(
     targetBalance,
     ptBalance,
     isValidating: poolLiquidityIsValidating,
+    mutate: mutatePoolLiquidity,
   } = usePoolLiquidity(series, pool);
-  const { totalSupply, isValidating: totalSupplyIsValidating } = useTotalSupply(pool?.address);
-  const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
+  const {
+    totalSupply,
+    isValidating: totalSupplyIsValidating,
+    mutate: mutateTotalSupply,
+  } = useTotalSupply(pool?.address);
 
-  const { data: impliedRateBeforeResp } = useSWR<BigNumber | null>(
-    series && pool && ptDelta && targetBalance && ptBalance && totalSupply && scale
+  const { data: impliedRateBeforeResp, isValidating: impliedRateBeforeIsValidating } =
+    useSWR<BigNumber | null>(
+      series && pool && targetBalance && ptBalance && totalSupply && scale
+        ? `implied-rate/${pool.poolId}/${targetBalance.toFixed(6)}/${ptBalance.toFixed(
+            6
+          )}/${totalSupply.toFixed(6)}`
+        : null,
+      async () => {
+        if (!series || !pool || !targetBalance || !ptBalance || !scale || !totalSupply) return null;
+        const initScale = await chainApi.getPoolInitScale(pool);
+        const ts = await chainApi.getPoolTimestretch(pool);
+        const tsPeriodPerYear = new BigNumber(ONE_YEAR_SECONDS).div(ts);
+
+        return new BigNumber(
+          ptBalance.plus(totalSupply).div(targetBalance.times(initScale)).toNumber() **
+            // Convert rate per timestretch period to an annual rate
+            tsPeriodPerYear.toNumber() -
+            1
+        ).times(100);
+      }
+    );
+
+  const { data: impliedRateAfterResp, isValidating: impliedRateAfterIsValidating } = useSWR<BigNumber | null>(
+    series &&
+      pool &&
+      targetDelta &&
+      ptDelta &&
+      targetBalance &&
+      ptBalance &&
+      totalSupply &&
+      scale &&
+      lpShareDelta
       ? `implied-rate/${pool.poolId}/${targetBalance.toFixed(6)}/${ptBalance.toFixed(
           6
-        )}/${totalSupply.toFixed(6)}`
-      : null,
-    async () => {
-      if (!series || !pool || !ptDelta || !targetBalance || !ptBalance || !scale || !totalSupply) return null;
-      const initScale = await chainApi.getPoolInitScale(pool);
-      const ts = await chainApi.getPoolTimestretch(pool);
-      const tsPeriodPerYear = new BigNumber(ONE_YEAR_SECONDS).div(ts);
-
-      return new BigNumber(
-        ptBalance.plus(totalSupply).div(targetBalance.times(initScale)).toNumber() **
-          // Convert rate per timestretch period to an annual rate
-          tsPeriodPerYear.toNumber() -
-          1
-      ).times(100);
-    }
-  );
-
-  const { data: impliedRateAfterResp } = useSWR<BigNumber | null>(
-    series && pool && targetDelta && ptDelta && targetBalance && ptBalance && totalSupply && scale
-      ? `implied-rate/${pool.poolId}/${targetBalance.toFixed(6)}/${ptBalance.toFixed(
+        )}/${totalSupply.toFixed(6)}/${targetDelta.toFixed(6)}/${ptDelta.toFixed(6)}/${lpShareDelta.toFixed(
           6
-        )}/${totalSupply.toFixed(6)}/${targetDelta.toFixed(6)}/${ptDelta.toFixed(6)}`
+        )}`
       : null,
     async () => {
       if (
@@ -476,6 +500,14 @@ export function useImpliedRateChange(
       lpShareDelta &&
       targetDelta &&
       impliedRateAfterResp,
-    isValidating: poolLiquidityIsValidating || totalSupplyIsValidating,
+    isValidating:
+      poolLiquidityIsValidating ||
+      totalSupplyIsValidating ||
+      impliedRateBeforeIsValidating ||
+      impliedRateAfterIsValidating,
+    mutate: () => {
+      mutatePoolLiquidity();
+      mutateTotalSupply();
+    },
   };
 }

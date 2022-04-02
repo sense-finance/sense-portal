@@ -94,6 +94,32 @@ function PreviewRow({
   );
 }
 
+interface PreviewInfoRowProps {
+  title: ReactNode;
+  value: ReactNode;
+}
+
+function PreviewInfoRow({ title, value }: PropsWithChildren<PreviewInfoRowProps>): JSX.Element {
+  return (
+    <>
+      <Text variant="caps" sx={{ color: "highlightNeutral", whiteSpace: "nowrap" }}>
+        {title}
+      </Text>
+      <Text
+        sx={{
+          gridColumn: "span 3",
+          display: "inline-block",
+          color: "text",
+          lineHeight: "1",
+          verticalAlign: "middle",
+        }}
+      >
+        {value}
+      </Text>
+    </>
+  );
+}
+
 interface PreviewRootProps {
   sx?: ThemeUIStyleObject;
 }
@@ -117,10 +143,12 @@ function PreviewRoot({ children, ...props }: PropsWithChildren<PreviewRootProps>
 
 const Root = PreviewRoot;
 const Row = PreviewRow;
+const InfoRow = PreviewInfoRow;
 
 const PreviewTx = {
   Root,
   Row,
+  InfoRow,
 };
 
 export default PreviewTx;

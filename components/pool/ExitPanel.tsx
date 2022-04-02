@@ -105,6 +105,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
     underlyingAmount,
     ptAmount,
     mutate: mutateLiquidityPreview,
+    error: liquidityPreviewError,
   } = useRemoveLiquidityPreview(
     { ...series, pool },
     allowance?.gt(0) ? lpShareAmount : new BigNumber(0),
@@ -114,13 +115,14 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
   );
   const tExpected = liquidityToTarget ? targetAmount : scale && underlyingAmount?.div(scale);
 
-  const lpShareDelta = lpShareAmount?.negated();
+  const lpShareDelta =
+    lpShareAmount && lpShareBalance && BigNumber.min(lpShareAmount, lpShareBalance).negated();
   const { impliedRateBefore, impliedRateAfter } = useImpliedRateChange(
     series,
     pool,
-    tExpected?.negated() ?? new BigNumber(0),
+    tExpected?.negated(),
     new BigNumber(0),
-    lpShareDelta ?? new BigNumber(0)
+    lpShareDelta
   );
 
   const handleMaxClick = () => setLPShareAmount(lpShareBalance);
@@ -198,8 +200,8 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
       : new BigNumber(0);
 
   const newRelativeShare =
-    lpShareAmount && lpShareBalance && lpShareTotalSupply
-      ? lpShareBalance?.minus(lpShareAmount).div(lpShareTotalSupply.minus(lpShareAmount)).times(100)
+    lpShareAmount && lpShareBalance && lpShareTotalSupply && lpShareAmount.lt(lpShareBalance)
+      ? lpShareBalance.minus(lpShareAmount).div(lpShareTotalSupply.minus(lpShareAmount)).times(100)
       : new BigNumber(0);
 
   const newLPShareBalance = lpShareBalance?.minus(lpShareAmount ?? new BigNumber(0));
@@ -210,21 +212,23 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
   const seriesMatureButUnsettled = series.maturity.isBefore(dayjs()) && !series.scaleAtMaturity;
 
   const isWalletConnected = !!userAddress;
+  const enoughBalance = lpShareBalance && lpShareAmount.lte(lpShareBalance);
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
   const [buttonText, buttonHandler, buttonDisabled] = showApprovalButton
     ? ["Approve", handleApprove, isPending]
     : [
-        "Remove Liquidity",
+        enoughBalance ? "Remove Liquidity" : "Not enough balance",
         handleRemovingLiquidity,
         seriesMatureButUnsettled ||
+          liquidityPreviewError ||
           (!scale && !liquidityToTarget) ||
           lpShareAmount.isZero() ||
           lpShareBalance?.isZero() ||
-          (lpShareBalance && lpShareAmount.isGreaterThan(lpShareBalance)) ||
+          !enoughBalance ||
           isPending,
       ];
 
-  const _previews: PreviewData[] = [
+  const _previews: (PreviewData & { key: string })[] = [
     {
       key: "LP Share Balance",
       title: "LP Share Balance",
@@ -261,8 +265,9 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
             key: "Implied Rate",
             title: "Implied Rate",
             unit: "%",
-            oldValue: impliedRateBefore || undefined,
-            newValue: impliedRateAfter || undefined,
+            oldValue: impliedRateBefore,
+            newValue: !liquidityPreviewError ? impliedRateAfter : null,
+            hideFullValue: true,
           },
         ]
   );
@@ -338,6 +343,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
                     newValue={row.newValue}
                     title={row.title}
                     unit={row.unit}
+                    hideFullValue={row.hideFullValue}
                   />
                 ))}
               </PreviewTx.Root>

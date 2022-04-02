@@ -161,13 +161,13 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
       targetAmountIn?.minus(targetForIssuance).plus(targetNeededToBuyPTs)
     : targetForIssuance && targetAmountIn?.minus(targetForIssuance);
   const ptDelta = sellYTs ? new BigNumber(0) : issuedYTsAmount;
-  const lpShareDelta = lpShareBalance && totalLpShareAmount?.minus(lpShareBalance);
+  const lpShareDelta = lpShareBalance && (totalLpShareAmount ?? lpShareBalance).minus(lpShareBalance);
   const { impliedRateBefore, impliedRateAfter } = useImpliedRateChange(
     series,
     pool,
-    targetDelta ?? new BigNumber(0),
-    ptDelta ?? new BigNumber(0),
-    lpShareDelta ?? new BigNumber(0)
+    targetDelta !== null ? targetDelta : undefined,
+    ptDelta,
+    lpShareDelta
   );
 
   const newLPTotalSupply = lpShareDelta && lpShareTotalSupply?.plus(lpShareDelta);
@@ -321,8 +321,8 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
           key: "Implied Rate",
           title: "Implied Rate",
           unit: "%",
-          oldValue: impliedRateBefore && impliedRateBefore.dp(3),
-          newValue: impliedRateAfter && impliedRateAfter.dp(3),
+          oldValue: impliedRateBefore?.dp(3),
+          newValue: !liquidityPreviewError ? impliedRateAfter?.dp(3) : null,
           hideFullValue: true,
         }
       : undefined,
