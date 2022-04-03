@@ -52,6 +52,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
   const targetName = rate.series.targetName;
   const underlyingName = rate.series.underlyingName;
   const { price: ptPerTarget } = usePTPrice({ series: rate.series, direction: SwapDirection.FromTarget });
+  const { price: targetPerPT } = usePTPrice({ series: rate.series, direction: SwapDirection.ToTarget });
   const { balance: ptBalance, costBasis, mutate: mutateCostBasis } = usePTCostBasis(rate.series, userAddress);
 
   const { scale } = useScale(rate.series);
@@ -84,9 +85,12 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
   const isSwappingUnderlying = selectedToken.name === underlyingName;
 
   const ptPerToken =
-    scale && ptPerTarget ? (isSwappingUnderlying ? ptPerTarget.div(scale) : ptPerTarget) : undefined;
+    scale && ptPerTarget ? (isSwappingUnderlying ? ptPerTarget.times(scale) : ptPerTarget) : undefined;
+  const tokenPerPT =
+    scale && targetPerPT ? (isSwappingUnderlying ? targetPerPT.times(scale) : targetPerPT) : undefined;
   const effectivePtPerToken = amount.isZero() ? ptPerToken : ptsToPurchase && ptsToPurchase.div(amount);
-  const effectiveTokenPerPT = effectivePtPerToken && new BigNumber(1).div(effectivePtPerToken);
+  const effectiveTokenPerPT =
+    ptsToPurchase && (ptsToPurchase.isZero() || amount.isZero() ? tokenPerPT : amount.div(ptsToPurchase));
   const effectiveImpreciseRate =
     effectiveTokenPerPT &&
     scale &&
@@ -272,7 +276,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
               <Text sx={{ color: "highlightNeutral" }}>{rate.series.maturity.fromNow(true)}</Text>
             </div>
             <Text sx={{ fontSize: 4 }}>
-              {formattedEffectiveImpreciseRate === undefined ? (
+              {formattedEffectiveImpreciseRate !== undefined ? (
                 formattedEffectiveImpreciseRate
               ) : (
                 <Skeleton width={60} height={20} sx={{ mx: 1 }} />
