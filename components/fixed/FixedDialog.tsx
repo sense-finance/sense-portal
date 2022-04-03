@@ -27,6 +27,7 @@ import {
 import { bnToEthers } from "@/lib/bignumber";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { fadeIn, slideUp } from "@/lib/animation/keyframes";
+import { chainApi } from "@/lib/api";
 
 import globalLog from "@/lib/logger";
 import PreviewTx from "@/components/PreviewTx";
@@ -51,6 +52,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
   const targetName = rate.series.targetName;
   const underlyingName = rate.series.underlyingName;
   const { price: ptPerTarget } = usePTPrice({ series: rate.series, direction: SwapDirection.FromTarget });
+  const { price: targetPerPT } = usePTPrice({ series: rate.series, direction: SwapDirection.ToTarget });
   const { balance: ptBalance, costBasis, mutate: mutateCostBasis } = usePTCostBasis(rate.series, userAddress);
 
   const { scale } = useScale(rate.series);
@@ -84,7 +86,23 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
 
   const ptPerToken =
     scale && ptPerTarget ? (isSwappingUnderlying ? ptPerTarget.div(scale) : ptPerTarget) : undefined;
+  const tokenPerPT =
+    scale && targetPerPT ? (isSwappingUnderlying ? targetPerPT.times(scale) : targetPerPT) : undefined;
   const effectivePtPerToken = amount.isZero() ? ptPerToken : ptsToPurchase && ptsToPurchase.div(amount);
+  const effectiveTokenPerPT =
+    ptsToPurchase && (ptsToPurchase.isZero() || amount.isZero() ? tokenPerPT : amount.div(ptsToPurchase));
+  const effectiveImpreciseRate =
+    effectiveTokenPerPT &&
+    scale &&
+    chainApi.getImpreciseImpliedRate(
+      isSwappingUnderlying ? effectiveTokenPerPT : effectiveTokenPerPT.times(scale),
+      new BigNumber(1),
+      rate.series.maturity
+    );
+  const formattedEffectiveImpreciseRate =
+    effectiveImpreciseRate === null
+      ? "---"
+      : effectiveImpreciseRate && formatExtremeNumber(effectiveImpreciseRate);
   const newPTBalance =
     ptBalance && ptsToPurchase && ptsToPurchase !== null ? ptBalance.plus(ptsToPurchase) : undefined;
   const spentAmount = scale && (isSwappingUnderlying ? amount : amount.times(scale));
@@ -257,7 +275,14 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
               </Text>
               <Text sx={{ color: "highlightNeutral" }}>{rate.series.maturity.fromNow(true)}</Text>
             </div>
-            <Text sx={{ fontSize: 4 }}>{formatExtremeNumber(rate.impliedRate)}% APY</Text>
+            <Text sx={{ fontSize: 4 }}>
+              {formattedEffectiveImpreciseRate !== undefined ? (
+                formattedEffectiveImpreciseRate
+              ) : (
+                <Skeleton width={60} height={20} sx={{ mx: 1 }} />
+              )}
+              % APY
+            </Text>
           </Flex>
 
           <Heading
