@@ -430,16 +430,7 @@ export function useImpliedRateChange(
         : null,
       async () => {
         if (!series || !pool || !targetBalance || !ptBalance || !scale || !totalSupply) return null;
-        const initScale = await chainApi.getPoolInitScale(pool);
-        const ts = await chainApi.getPoolTimestretch(pool);
-        const tsPeriodPerYear = new BigNumber(ONE_YEAR_SECONDS).div(ts);
-
-        return new BigNumber(
-          ptBalance.plus(totalSupply).div(targetBalance.times(initScale)).toNumber() **
-            // Convert rate per timestretch period to an annual rate
-            tsPeriodPerYear.toNumber() -
-            1
-        ).times(100);
+        return chainApi.calculateImpliedRate(pool, ptBalance, targetBalance, totalSupply);
       }
     );
 
@@ -472,20 +463,12 @@ export function useImpliedRateChange(
         !lpShareDelta
       )
         return null;
-      const initScale = await chainApi.getPoolInitScale(pool);
-      const ts = await chainApi.getPoolTimestretch(pool);
-      const tsPeriodPerYear = new BigNumber(ONE_YEAR_SECONDS).div(ts);
-
-      return new BigNumber(
-        ptBalance
-          .plus(ptDelta)
-          .plus(totalSupply.plus(lpShareDelta))
-          .div(targetBalance.plus(targetDelta).times(initScale))
-          .toNumber() **
-          // Convert rate per timestretch period to an annual rate
-          tsPeriodPerYear.toNumber() -
-          1
-      ).times(100);
+      return chainApi.calculateImpliedRate(
+        pool,
+        ptBalance.plus(ptDelta),
+        targetBalance.plus(targetDelta),
+        totalSupply.plus(lpShareDelta)
+      );
     }
   );
 

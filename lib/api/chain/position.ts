@@ -7,7 +7,7 @@ import { SeriesWithPool, SeriesInitialized, Position, YT, PT, LPShare, SwapKind,
 import { ONE_YEAR_SECONDS, SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { Position as GraphPosition, PTPosition, YTPosition, LpSharePosition } from "@/lib/api/graph";
-import { graphApi, backendApi } from "@/lib/api";
+import { graphApi, backendApi, chainApi } from "@/lib/api";
 import { getBalance } from "@/lib/api/chain/token";
 import { getBlockFinder } from "@/lib/chain/utils";
 import { getNetwork } from "@/lib/network";
@@ -273,6 +273,7 @@ interface SeriesWithData extends SeriesWithPool {
     targetPerPT: BigNumber;
     ptPerTarget: BigNumber;
     totalSupply: BigNumber;
+    impliedApy: BigNumber;
   } & SeriesWithPool["pool"];
 }
 
@@ -449,6 +450,7 @@ export async function getAllPositions(address: string, targetName?: string): Pro
       const ts = spaceBuilder(series.pool.address)
         .ts()
         .then((ts) => ethersToBn(ts, SENSE_FIXED_PRECISION));
+      const initScale = chainApi.getPoolInitScale(series.pool);
       const poolData = vault
         .getPoolTokens(series.pool.poolId)
         .then(async ([tokens, balances]) => {
@@ -484,22 +486,35 @@ export async function getAllPositions(address: string, targetName?: string): Pro
         .then(async ([tokens, balances]) => {
           const tIdx = tokens.findIndex((t: string) => t.toLowerCase() === series.target.toLowerCase());
           return {
-            pastTargetBalance: ethersToBn(balances[tIdx], series.pool.decimals),
-            pastPTBalance: ethersToBn(balances[1 - tIdx], series.pool.decimals),
+            pastTargetBalance: ethersToBn(balances[tIdx], series.decimals),
+            pastPTBalance: ethersToBn(balances[1 - tIdx], series.decimals),
           };
         })
         .catch(() => ({}));
       const totalSupply = tokenBuilder(series.pool.address)
         .totalSupply()
         .then((s: ethers.BigNumber) => ethersToBn(s, series.pool.decimals));
-      return Promise.all([scale, poolData, pastPoolData, totalSupply, ts]).then(
-        ([scale, poolData, pastPoolData, totalSupply, ts]) => ({
+      return Promise.all([scale, poolData, pastPoolData, totalSupply, ts, initScale]).then(
+        ([scale, poolData, pastPoolData, totalSupply, ts, initScale]) => ({
           ...series,
           maturity: dayjs.unix(series.maturity),
           issuanceFee: new BigNumber(series.issuanceFee),
           scale,
           ts,
-          pool: { ...series.pool, ...poolData, totalSupply, ...pastPoolData, ts },
+          pool: {
+            ...series.pool,
+            ...poolData,
+            totalSupply,
+            ...pastPoolData,
+            ts,
+            impliedApy: chainApi._calculateImpliedRate(
+              poolData.ptBalance,
+              poolData.targetBalance,
+              totalSupply,
+              new BigNumber(1).div(ts),
+              initScale
+            ),
+          },
         })
       );
     })
@@ -606,11 +621,6 @@ function toYT(
     .times(series.scale);
 
   const futurePosition = position.times(calculateYieldUntilMaturity(apy, series.maturity));
-  const impliedApy = getImpreciseImpliedRate(
-    series.pool.targetPerPT.times(series.scale),
-    new BigNumber(1),
-    series.maturity
-  );
 
   const totalCollectedInUnderlying =
     (series.scale && totalPastYieldCollected.times(series.scale)) ?? new BigNumber(0);
@@ -624,7 +634,7 @@ function toYT(
     profitAndLoss,
     accruedPastYield: totalPastYieldCollected,
     series,
-    impliedApy,
+    impliedApy: series.pool.impliedApy,
     apy,
     accruedYieldInTarget: accruedYield,
     accruedYieldInUnderlying: accruedYield && accruedYield.times(series.scale),
@@ -645,11 +655,6 @@ function toPT(
   );
   const totalSellPriceInUnderlying = series.pool.targetPerPT.times(balance).times(series.scale);
   const costBasis = totalPricePurchasedInUnderlying.minus(amountRedeemedUnderlying);
-  const impliedApy = getImpreciseImpliedRate(
-    series.pool.targetPerPT.times(series.scale),
-    new BigNumber(1),
-    series.maturity
-  );
   const profitAndLoss = totalSellPriceInUnderlying
     .minus(totalPricePurchasedInUnderlying)
     .div(totalPricePurchasedInUnderlying)
@@ -661,7 +666,7 @@ function toPT(
     kind: "pt",
     position: totalSellPriceInUnderlying,
     futurePosition: balance,
-    impliedApy,
+    impliedApy: series.pool.impliedApy,
     costBasis,
     profitAndLoss,
     apy,

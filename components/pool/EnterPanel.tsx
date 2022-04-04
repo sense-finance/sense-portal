@@ -331,7 +331,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
           hideFullValue: true,
         }
       : undefined,
-  ].filter((p) => !!p) as PreviewData[];
+  ].filter((p) => !!p) as (PreviewData & { key: string })[];
 
   return (
     <TabPanel sx={{ pt: 5 }}>

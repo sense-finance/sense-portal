@@ -12,6 +12,7 @@ import {
   TEST_ADAPTER_ADDRESSES,
   DEPRECATED_ADAPTERS,
   SPACE_INIT_SCALE_SLOT_NUMBER,
+  ONE_YEAR_SECONDS,
 } from "@/lib/constants";
 import { getImpreciseImpliedRate } from "./position";
 import { getNetwork, getProvider } from "@/lib/network";
@@ -29,6 +30,40 @@ interface GetPoolResult extends Pool {
 interface PoolBalance {
   target: BigNumber;
   pt: BigNumber;
+}
+
+export async function calculateImpliedRate(
+  pool: Pool,
+  ptBalance: BigNumber,
+  targetBalance: BigNumber,
+  lpTotalSupply: BigNumber
+) {
+  const initScale = await chainApi.getPoolInitScale(pool);
+  const ts = await chainApi.getPoolTimestretch(pool);
+  return _calculateImpliedRate(ptBalance, targetBalance, lpTotalSupply, ts, initScale);
+}
+
+export function _calculateImpliedRate(
+  ptBalance: BigNumber,
+  targetBalance: BigNumber,
+  lpTotalSupply: BigNumber,
+  ts: BigNumber,
+  initScale: BigNumber
+) {
+  const tsPeriodPerYear = new BigNumber(ONE_YEAR_SECONDS).div(ts);
+  console.log(
+    ptBalance.toFixed(),
+    targetBalance.toFixed(),
+    lpTotalSupply.toFixed(),
+    ts.toFixed(),
+    initScale.toFixed()
+  );
+  return new BigNumber(
+    ptBalance.plus(lpTotalSupply).div(targetBalance.times(initScale)).toNumber() **
+      // Convert rate per timestretch period to an annual rate
+      tsPeriodPerYear.toNumber() -
+      1
+  ).times(100);
 }
 
 export function calculatePoolApy(

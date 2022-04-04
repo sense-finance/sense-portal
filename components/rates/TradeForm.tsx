@@ -222,6 +222,8 @@ interface ReviewTransactionSectionProps {
   wantsYTs: boolean;
   gainedAmount: BigNumber | undefined;
   amount: BigNumber;
+  impliedRateBefore?: BigNumber | null;
+  impliedRateAfter?: BigNumber | null;
   selectedToken: { name: string };
   hidePreview: boolean;
   setHidePreview: (boolean) => void;
@@ -232,6 +234,8 @@ function ReviewTransactionSection({
   wantsYTs,
   gainedAmount,
   amount,
+  impliedRateBefore,
+  impliedRateAfter,
   selectedToken,
   hidePreview,
   setHidePreview,
@@ -251,27 +255,12 @@ function ReviewTransactionSection({
   const underlyingAmount = isSwappingTarget ? scale && amount.times(scale) : amount;
   const targetAmount = (scale && underlyingAmount?.div(scale)) ?? new BigNumber(0);
   const targetRefunded = wantsYTs ? gainedAmount && targetPerPT?.times(gainedAmount) : new BigNumber(0);
-
-  const targetDelta = !gainedAmount ? new BigNumber(0) : wantsYTs ? targetRefunded?.negated() : targetAmount;
-  const ptDelta = wantsYTs ? gainedAmount : gainedAmount?.negated();
-  const {
-    impliedRateBefore,
-    impliedRateAfter,
-    isValidating: impliedRateIsValidating,
-  } = useImpliedRateChange(
-    series,
-    series?.pool,
-    targetDelta ?? new BigNumber(0),
-    ptDelta || new BigNumber(0),
-    new BigNumber(0)
-  );
   useEffect(() => {
     const pendingValidations = [
       ptBalanceIsValidating,
       ytBalanceIsValidating,
       targetBalanceIsValidating,
       positionsIsValidating,
-      impliedRateIsValidating,
     ];
     if (pendingValidations.includes(true)) setHidePreview(false);
   }, [
@@ -280,7 +269,6 @@ function ReviewTransactionSection({
     setHidePreview,
     targetBalanceIsValidating,
     ytBalanceIsValidating,
-    impliedRateIsValidating,
   ]);
 
   const previews = useMemo(() => {
@@ -650,14 +638,26 @@ export default function TradeForm({
     );
   };
 
-  const impliedRate =
-    scale &&
+  scale &&
     targetPerPT &&
     selectedSeries &&
     selectedSeries.maturity &&
     getImpreciseImpliedRate(targetPerPT.times(scale), new BigNumber(1), selectedSeries.maturity);
 
-  const formCopy = getFormCopy(tradeType, impliedRate, selectedSeries);
+  const targetDelta = !gainedAmount ? new BigNumber(0) : wantsYTs ? targetRefunded?.negated() : targetAmount;
+  const ptDelta = wantsYTs ? gainedAmount : gainedAmount?.negated();
+  const {
+    impliedRateBefore,
+    impliedRateAfter,
+    isValidating: impliedRateIsValidating,
+  } = useImpliedRateChange(
+    selectedSeries,
+    selectedSeries?.pool,
+    targetDelta ?? new BigNumber(0),
+    ptDelta || new BigNumber(0),
+    new BigNumber(0)
+  );
+  const formCopy = getFormCopy(tradeType, impliedRateBefore, selectedSeries);
 
   const isWalletConnected = !!userAddress;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
@@ -834,6 +834,8 @@ export default function TradeForm({
             gainedAmount={gainedAmount}
             amount={amount}
             selectedToken={selectedToken}
+            impliedRateBefore={impliedRateBefore}
+            impliedRateAfter={impliedRateAfter}
             hidePreview={hidePreview}
             setHidePreview={setHidePreview}
           />
