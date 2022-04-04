@@ -117,13 +117,11 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
 
   const lpShareDelta =
     lpShareAmount && lpShareBalance && BigNumber.min(lpShareAmount, lpShareBalance).negated();
-  const { impliedRateBefore, impliedRateAfter } = useImpliedRateChange(
-    series,
-    pool,
-    tExpected?.negated(),
-    new BigNumber(0),
-    lpShareDelta
-  );
+  const {
+    impliedRateBefore,
+    impliedRateAfter,
+    mutate: mutateImpliedRate,
+  } = useImpliedRateChange(series, pool, tExpected?.negated(), new BigNumber(0), lpShareDelta);
 
   const handleMaxClick = () => setLPShareAmount(lpShareBalance);
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -186,6 +184,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
           );
           mutateLPShareBalance(newLPShareBalance && lpShareDecimals && [newLPShareBalance, lpShareDecimals]);
           mutateLiquidityPreview();
+          mutateImpliedRate();
           mutate(`${userAddress}/history/swaps`);
         },
         error: (error) => log.error(`Error on remove liquidity tx: ${JSON.stringify(error)}`),

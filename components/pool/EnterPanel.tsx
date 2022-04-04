@@ -162,7 +162,11 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
     : targetForIssuance && targetAmountIn?.minus(targetForIssuance);
   const ptDelta = sellYTs ? new BigNumber(0) : issuedYTsAmount;
   const lpShareDelta = lpShareBalance && (totalLpShareAmount ?? lpShareBalance).minus(lpShareBalance);
-  const { impliedRateBefore, impliedRateAfter } = useImpliedRateChange(
+  const {
+    impliedRateBefore,
+    impliedRateAfter,
+    mutate: mutateImpliedRate,
+  } = useImpliedRateChange(
     series,
     pool,
     targetDelta !== null ? targetDelta : undefined,
@@ -240,6 +244,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
           mutate(`${userAddress}/history/swaps`);
           mutatePoolLiquidity();
           mutateTotalSupply();
+          mutateImpliedRate();
         },
         error: (error) => log.error(`Error on add liquidity tx: ${JSON.stringify(error)}`),
         finally: toggleIsPending,
