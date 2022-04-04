@@ -82,12 +82,12 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
   );
   const enoughLiquidity = ptsToPurchase !== null;
 
-  const isSwappingUnderlying = selectedToken.name === underlyingName;
+  const isSwappingTarget = selectedToken.name === targetName;
 
   const ptPerToken =
-    scale && ptPerTarget ? (isSwappingUnderlying ? ptPerTarget.div(scale) : ptPerTarget) : undefined;
+    scale && ptPerTarget ? (isSwappingTarget ? ptPerTarget : ptPerTarget.div(scale)) : undefined;
   const tokenPerPT =
-    scale && targetPerPT ? (isSwappingUnderlying ? targetPerPT.times(scale) : targetPerPT) : undefined;
+    scale && targetPerPT ? (isSwappingTarget ? targetPerPT : targetPerPT.times(scale)) : undefined;
   const effectivePtPerToken = amount.isZero() ? ptPerToken : ptsToPurchase && ptsToPurchase.div(amount);
   const effectiveTokenPerPT =
     ptsToPurchase && (ptsToPurchase.isZero() || amount.isZero() ? tokenPerPT : amount.div(ptsToPurchase));
@@ -95,7 +95,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
     effectiveTokenPerPT &&
     scale &&
     chainApi.getImpreciseImpliedRate(
-      isSwappingUnderlying ? effectiveTokenPerPT : effectiveTokenPerPT.times(scale),
+      isSwappingTarget ? effectiveTokenPerPT.times(scale) : effectiveTokenPerPT,
       new BigNumber(1),
       rate.series.maturity
     );
@@ -105,7 +105,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
       : effectiveImpreciseRate && formatExtremeNumber(effectiveImpreciseRate);
   const newPTBalance =
     ptBalance && ptsToPurchase && ptsToPurchase !== null ? ptBalance.plus(ptsToPurchase) : undefined;
-  const spentAmount = scale && (isSwappingUnderlying ? amount : amount.times(scale));
+  const spentAmount = scale && (isSwappingTarget ? amount.times(scale) : amount);
   const newCostBasis = costBasis?.plus(spentAmount ?? new BigNumber(0));
   const formattedPTAmount = ptsToPurchase && !ptsToPurchase.isZero() ? ptsToPurchase.toFormat(6) : "0.0";
 
@@ -132,10 +132,10 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
 
     const periphery = await getContract("Periphery", true);
     const adapter = await getContractByAddressAndAbi(rate.series.adapter, "BaseAdapter");
-    const swapForPTs = isSwappingUnderlying ? periphery.swapUnderlyingForPTs : periphery.swapTargetForPTs;
+    const swapForPTs = isSwappingTarget ? periphery.swapTargetForPTs : periphery.swapUnderlyingForPTs;
 
     log.debug(
-      `Calling \`Periphery.${isSwappingUnderlying ? "swapUnderlyingForPTs" : "swapTargetForPTs"}\` with:`,
+      `Calling \`Periphery.${isSwappingTarget ? "swapTargetForPTs" : "swapUnderlyingForPTs"}\` with:`,
       JSON.stringify({
         adapter: adapter.address,
         maturity: rate.series.maturity.unix(),
