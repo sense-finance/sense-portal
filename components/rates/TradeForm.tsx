@@ -544,6 +544,19 @@ export default function TradeForm({
   const tPerTarget = wantsYTs ? _ytPerTarget : _ptPerTarget;
   const tPerTargetOrUnderlying = isSwappingTarget ? tPerTarget : scale && tPerTarget?.div(scale);
   const formattedGainedAmount = gainedAmount && !gainedAmount.isZero() ? gainedAmount.toString() : "0.0";
+  const targetDelta = !gainedAmount ? new BigNumber(0) : wantsYTs ? targetRefunded?.negated() : targetAmount;
+  const ptDelta = wantsYTs ? gainedAmount : gainedAmount?.negated();
+  const {
+    impliedRateBefore,
+    impliedRateAfter,
+    mutate: mutateImpliedRate,
+  } = useImpliedRateChange(
+    selectedSeries,
+    selectedSeries?.pool,
+    targetDelta ?? new BigNumber(0),
+    ptDelta || new BigNumber(0),
+    new BigNumber(0)
+  );
 
   const handleDateChange = setSelectedSeriesIndex;
   const handleTradeTypeChange = (newType: TradeType) => setTradeType(newType);
@@ -588,6 +601,7 @@ export default function TradeForm({
           mutate(`${userAddress}/balance/${selectedSeries?.pt}`);
           mutate(`${userAddress}/history/swaps`);
           mutate(`${userAddress}/positions/${selectedSeries.targetName}`);
+          mutateImpliedRate();
         },
         error: (error) => log.error(`Error on buy Principal Token tx: ${JSON.stringify(error)}`),
         finally: toggleIsPurchasePending,
@@ -631,32 +645,13 @@ export default function TradeForm({
           mutate(`${userAddress}/balance/${selectedSeries?.yt}`);
           mutate(`${userAddress}/positions/${selectedSeries.targetName}`);
           mutate(`${userAddress}/history/swaps`);
+          mutateImpliedRate();
         },
         error: (error) => log.error(`Error on buy Yield Token tx: ${JSON.stringify(error)}`),
         finally: toggleIsPurchasePending,
       }
     );
   };
-
-  scale &&
-    targetPerPT &&
-    selectedSeries &&
-    selectedSeries.maturity &&
-    getImpreciseImpliedRate(targetPerPT.times(scale), new BigNumber(1), selectedSeries.maturity);
-
-  const targetDelta = !gainedAmount ? new BigNumber(0) : wantsYTs ? targetRefunded?.negated() : targetAmount;
-  const ptDelta = wantsYTs ? gainedAmount : gainedAmount?.negated();
-  const {
-    impliedRateBefore,
-    impliedRateAfter,
-    isValidating: impliedRateIsValidating,
-  } = useImpliedRateChange(
-    selectedSeries,
-    selectedSeries?.pool,
-    targetDelta ?? new BigNumber(0),
-    ptDelta || new BigNumber(0),
-    new BigNumber(0)
-  );
   const formCopy = getFormCopy(tradeType, impliedRateBefore, selectedSeries);
 
   const isWalletConnected = !!userAddress;

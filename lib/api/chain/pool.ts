@@ -51,13 +51,6 @@ export function _calculateImpliedRate(
   initScale: BigNumber
 ) {
   const tsPeriodPerYear = new BigNumber(ONE_YEAR_SECONDS).div(ts);
-  console.log(
-    ptBalance.toFixed(),
-    targetBalance.toFixed(),
-    lpTotalSupply.toFixed(),
-    ts.toFixed(),
-    initScale.toFixed()
-  );
   return new BigNumber(
     ptBalance.plus(lpTotalSupply).div(targetBalance.times(initScale)).toNumber() **
       // Convert rate per timestretch period to an annual rate
