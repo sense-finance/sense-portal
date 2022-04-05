@@ -452,7 +452,6 @@ function ReviewTransactionSection({
             hideFullValue={row.hideFullValue}
           />
         ))}
-        <PreviewTx.InfoRow title="Maturity" value={series.maturity.format("MMM Do, YYYY")} />
         <PreviewTx.InfoRow
           title={
             <WithTooltip content="This is the pre-trade effective implied rate.">
@@ -469,6 +468,7 @@ function ReviewTransactionSection({
             )
           }
         />
+        <PreviewTx.InfoRow title="Maturity" value={series.maturity.format("MMM Do, YYYY")} />
       </PreviewTx.Root>
     </div>
   );
