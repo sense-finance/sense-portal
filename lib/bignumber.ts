@@ -33,3 +33,7 @@ export function sum(arr: BigNumber[]): BigNumber {
 export function clamp(bn: BigNumber, lower: BigNumber, upper: BigNumber): BigNumber {
   return bn.isLessThan(lower) ? lower : bn.isGreaterThan(upper) ? upper : bn;
 }
+
+export function percentageDiff(start: BigNumber, end: BigNumber): BigNumber {
+  return end.div(start).minus(1).abs().times(100);
+}

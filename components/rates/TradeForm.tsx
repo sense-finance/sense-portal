@@ -28,15 +28,16 @@ import {
 } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { getContract } from "@/lib/contracts";
-import { bnToEthers } from "@/lib/bignumber";
+import { bnToEthers, percentageDiff } from "@/lib/bignumber";
 import { clamp } from "@/lib/bignumber";
 import globalLog from "@/lib/logger";
 import PreviewTx, { PreviewData } from "@/components/PreviewTx";
 import WithTooltip from "@/components/WithTooltip";
 import IssuanceCap from "@/components/IssuanceCap";
 import { TxSettings } from "@/components/TxSettings";
-import { DEFAULT_SLIPPAGE, DEPRECATED_ADAPTERS, WETH_ADDR } from "@/lib/constants";
+import { DEFAULT_SLIPPAGE, DEPRECATED_ADAPTERS, PRICE_IMPACT_LIMIT_PC, WETH_ADDR } from "@/lib/constants";
 import { SeriesWithPool } from "@/types/models";
+import { PriceImpactWarning } from "../PriceImpactWarning";
 
 const log = globalLog.getLogger("TradeForm.tsx");
 
@@ -558,6 +559,9 @@ export default function TradeForm({
     new BigNumber(0)
   );
 
+  const priceImpact =
+    impliedRateBefore && impliedRateAfter && percentageDiff(impliedRateBefore, impliedRateAfter);
+  const showImpactWarning = priceImpact?.gt(PRICE_IMPACT_LIMIT_PC);
   const handleDateChange = setSelectedSeriesIndex;
   const handleTradeTypeChange = (newType: TradeType) => setTradeType(newType);
   const handleMaxClick = () => setAmount(selectedToken.balance);
@@ -836,6 +840,13 @@ export default function TradeForm({
           />
           <TxSettings slippage={slippage} onSlippageChange={setSlippage} sx={{ mt: 4 }} />
         </div>
+      )}
+
+      {showImpactWarning && (
+        <PriceImpactWarning sx={{ mt: 2 }}>
+          Your transaction will impact the implied rate by {priceImpact?.toFormat(2)}%. Consider trading with
+          a smaller amount.
+        </PriceImpactWarning>
       )}
       <div>
         <Button variant="primaryLarge" onClick={buyButtonHandler} disabled={buyButtonDisabled} sx={{ mt: 4 }}>
