@@ -12,7 +12,7 @@ import InfoBox from "@/components/InfoBox";
 import Input from "@/components/Input";
 import Tooltip from "@/components/Tooltip";
 import Button from "@/components/Button";
-import PreviewTx from "@/components/PreviewTx";
+import PreviewTx, { PreviewData } from "@/components/PreviewTx";
 import { TxSettings } from "@/components/TxSettings";
 import { PoolStat } from "@/components/pool/Shared";
 import WithTooltip from "@/components/WithTooltip";
@@ -25,9 +25,13 @@ import {
   useAddLiquidityPreview,
   useSwapFee,
   useValidTokenTender,
+  useImpliedRateChange,
+  useScale,
+  usePoolLiquidity,
+  useSwapToPTorYTPreview,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
-import { Pool, SeriesInitialized } from "@/types/models";
+import { Pool, SeriesInitialized, SwapKind } from "@/types/models";
 import { getContract } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers } from "@/lib/bignumber";
@@ -107,7 +111,8 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
     decimals: lpShareDecimals,
     mutate: mutateLPShareBalance,
   } = useBalance(pool.address, userAddress);
-  const { totalSupply: lpShareTotalSupply } = useTotalSupply(pool.address);
+  const { totalSupply: lpShareTotalSupply, mutate: mutateTotalSupply } = useTotalSupply(pool.address);
+  const { targetBalance, ptBalance, mutate: mutatePoolLiquidity } = usePoolLiquidity(series, pool);
   const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
 
   const {
@@ -124,7 +129,51 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
     { sellYTs }
   );
 
-  const lpShareDelta = lpShareBalance && totalLpShareAmount?.minus(lpShareBalance);
+  const { tokenOut: targetNeededToBuyPTs } = useSwapToPTorYTPreview(
+    pool,
+    series,
+    issuedYTsAmount || new BigNumber(0),
+    { address: series.target },
+    false,
+    SwapKind.GIVEN_OUT
+  );
+
+  const { scale } = useScale(series);
+  const targetAmountIn =
+    scale &&
+    (selectedToken.address.toLowerCase() === series.target.toLowerCase()
+      ? selectedTokenAmount
+      : selectedTokenAmount.div(scale));
+  const targetForIssuance =
+    scale &&
+    ptBalance &&
+    targetBalance &&
+    targetAmountIn?.times(
+      ptBalance.div(
+        scale.times(new BigNumber(1).minus(series.issuanceFee)).times(targetBalance).plus(ptBalance)
+      )
+    );
+
+  const targetDelta = sellYTs
+    ? targetAmount &&
+      targetForIssuance &&
+      targetNeededToBuyPTs &&
+      targetAmountIn?.minus(targetForIssuance).plus(targetNeededToBuyPTs)
+    : targetForIssuance && targetAmountIn?.minus(targetForIssuance);
+  const ptDelta = sellYTs ? new BigNumber(0) : issuedYTsAmount;
+  const lpShareDelta = lpShareBalance && (totalLpShareAmount ?? lpShareBalance).minus(lpShareBalance);
+  const {
+    impliedRateBefore,
+    impliedRateAfter,
+    mutate: mutateImpliedRate,
+  } = useImpliedRateChange(
+    series,
+    pool,
+    targetDelta !== null ? targetDelta : undefined,
+    ptDelta,
+    lpShareDelta
+  );
+
   const newLPTotalSupply = lpShareDelta && lpShareTotalSupply?.plus(lpShareDelta);
   const oldRelativeShare =
     lpShareBalance && lpShareTotalSupply && !lpShareTotalSupply.isZero()
@@ -193,6 +242,9 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
           mutateLPShareBalance(newLPShareBalance && lpShareDecimals && [newLPShareBalance, lpShareDecimals]);
           mutateLiquidityPreview();
           mutate(`${userAddress}/history/swaps`);
+          mutatePoolLiquidity();
+          mutateTotalSupply();
+          mutateImpliedRate();
         },
         error: (error) => log.error(`Error on add liquidity tx: ${JSON.stringify(error)}`),
         finally: toggleIsPending,
@@ -214,15 +266,23 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
 
   const now = dayjs();
   const isMatured = now.unix() >= series.maturity.unix();
-  const buttonText = isMatured ? "Series Past Maturity" : buttonTextBeforeMaturity;
-  const buttonDisabled = isMatured || buttonDisabledBeforeMaturity || isPending || liquidityPreviewError;
+  const notEnoughBalance = !!selectedToken.balance?.lt(selectedTokenAmount);
+  const buttonText = isMatured
+    ? "Series Past Maturity"
+    : notEnoughBalance
+    ? "Not enough balance"
+    : buttonTextBeforeMaturity;
+
+  const previewFailed = !!liquidityPreviewError && !notEnoughBalance;
+  const buttonDisabled =
+    isMatured || buttonDisabledBeforeMaturity || isPending || liquidityPreviewError || notEnoughBalance;
   const button = (
     <Button
       variant="primary"
       onClick={buttonHandler}
       disabled={buttonDisabled}
       loading={isPending}
-      error={!!liquidityPreviewError}
+      error={previewFailed}
       sx={{
         py: 1,
         px: 4,
@@ -261,7 +321,17 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
           oldValue: ytBalance,
           newValue: newYTBalance,
         },
-  ];
+    sellYTs
+      ? {
+          key: "Implied Rate",
+          title: "Implied Rate",
+          unit: "%",
+          oldValue: impliedRateBefore?.dp(3),
+          newValue: !liquidityPreviewError ? impliedRateAfter?.dp(3) : null,
+          hideFullValue: true,
+        }
+      : undefined,
+  ].filter((p) => !!p) as (PreviewData & { key: string })[];
 
   return (
     <TabPanel sx={{ pt: 5 }}>
@@ -345,6 +415,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
                     newValue={row.newValue}
                     title={row.title}
                     unit={row.unit}
+                    hideFullValue={row.hideFullValue}
                   />
                 ))}
               </PreviewTx.Root>
@@ -438,7 +509,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
         </Button>
 
         <div sx={{ ml: 7 }}>
-          {liquidityPreviewError && sellYTs ? (
+          {previewFailed && sellYTs ? (
             <Tooltip
               content={
                 'This transaction will fail. If you\'re a large LP, consider deactivating the "Sell Yield Tokens in the same transaction" option, as there may be insufficient liquidity in the pool.'

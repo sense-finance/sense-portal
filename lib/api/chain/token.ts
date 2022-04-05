@@ -30,11 +30,7 @@ export async function getWalletBalance(
 export async function getTotalSupply(tokenAddress: string): Promise<BigNumber> {
   const contract = await getContractByAddressAndAbi(tokenAddress, "Token");
   const [decimals, totalSupply] = await Promise.all([contract.decimals(), contract.totalSupply()]);
-
-  const bnTotalSupply = ethersToBn(totalSupply);
-  const bnDec = ethersToBn(decimals ?? FALLBACK_DECIMALS);
-
-  return bnTotalSupply.div(new BigNumber(10).pow(bnDec));
+  return ethersToBn(totalSupply, decimals);
 }
 
 export async function getBalance(tokenAddress: string, address: string): Promise<[BigNumber, BigNumber]> {

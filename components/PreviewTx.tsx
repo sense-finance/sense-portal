@@ -9,14 +9,15 @@ import { FullValueTooltip } from "@/components/portfolio/Shared";
 import Icon from "@/components/Icon";
 
 interface PreviewValueProps {
-  value?: BigNumber;
+  value?: BigNumber | null;
   unit?: string;
+  hideFullValue?: boolean;
   sx?: ThemeUIStyleObject;
 }
 
-function PreviewValue({ value, unit, ...props }: PreviewValueProps): JSX.Element {
+function PreviewValue({ value, unit, hideFullValue, ...props }: PreviewValueProps): JSX.Element {
   return value ? (
-    <FullValueTooltip value={value}>
+    <FullValueTooltip value={value} hide={hideFullValue}>
       <PreviewText {...props}>
         {value.abs().lt(1000) && !value.eq(0) ? value.toFormat(3) : bigNumberKFormat(value)}
       </PreviewText>{" "}
@@ -24,7 +25,7 @@ function PreviewValue({ value, unit, ...props }: PreviewValueProps): JSX.Element
     </FullValueTooltip>
   ) : (
     <div>
-      <Skeleton width={40} /> {unit}
+      {value === null ? "N/A" : <Skeleton width={40} />} {unit}
     </div>
   );
 }
@@ -52,36 +53,69 @@ function PreviewText({ children, ...props }: PropsWithChildren<PreviewTextProps>
 }
 
 export interface PreviewData {
-  key: string;
   title: ReactNode;
-  oldValue?: BigNumber;
-  newValue?: BigNumber;
+  oldValue?: BigNumber | null;
+  newValue?: BigNumber | null;
   unit?: string;
+  hideFullValue?: boolean;
 }
 
-function PreviewRow({ title, oldValue, newValue, unit }: PropsWithChildren<PreviewData>): JSX.Element {
-  const hasLoaded = oldValue && newValue;
+function PreviewRow({
+  title,
+  oldValue,
+  newValue,
+  unit,
+  hideFullValue,
+}: PropsWithChildren<PreviewData>): JSX.Element {
+  const hasLoaded = oldValue !== undefined && newValue !== undefined;
   return (
     <>
       <Text variant="caps" sx={{ color: "highlightNeutral", whiteSpace: "nowrap" }}>
         {title}
       </Text>
       <div sx={{ justifySelf: "end" }}>
-        <PreviewValue value={oldValue} />
+        <PreviewValue value={oldValue} hideFullValue={hideFullValue} />
       </div>
       <Icon name="arrowRight" sx={{ mx: 2 }} />
       <PreviewValue
         value={hasLoaded ? newValue : undefined}
         unit={unit}
+        hideFullValue={hideFullValue}
         sx={{
           color:
-            hasLoaded && !newValue.isZero() && !newValue.isEqualTo(oldValue)
+            hasLoaded && newValue && oldValue && !newValue.isZero() && !newValue.isEqualTo(oldValue)
               ? newValue.gt(oldValue)
                 ? "success"
                 : "error"
               : "text",
         }}
       />
+    </>
+  );
+}
+
+interface PreviewInfoRowProps {
+  title: ReactNode;
+  value: ReactNode;
+}
+
+function PreviewInfoRow({ title, value }: PropsWithChildren<PreviewInfoRowProps>): JSX.Element {
+  return (
+    <>
+      <Text variant="caps" sx={{ color: "highlightNeutral", whiteSpace: "nowrap" }}>
+        {title}
+      </Text>
+      <Text
+        sx={{
+          gridColumn: "span 3",
+          display: "inline-block",
+          color: "text",
+          lineHeight: "1",
+          verticalAlign: "middle",
+        }}
+      >
+        {value}
+      </Text>
     </>
   );
 }
@@ -109,10 +143,12 @@ function PreviewRoot({ children, ...props }: PropsWithChildren<PreviewRootProps>
 
 const Root = PreviewRoot;
 const Row = PreviewRow;
+const InfoRow = PreviewInfoRow;
 
 const PreviewTx = {
   Root,
   Row,
+  InfoRow,
 };
 
 export default PreviewTx;

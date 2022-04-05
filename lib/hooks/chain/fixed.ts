@@ -15,20 +15,19 @@ export function useFixedRates() {
   const response = useSWR<FixedRate[]>(shouldFetchRates ? "fixed-rates" : null, async () => {
     const rates = await Promise.all(
       (series as SeriesWithPool[]).map(async (series) => {
-        const [targetPerPT, scale] = await Promise.all([
-          chainApi.getTargetPerPT(series),
-          chainApi.getScale(series),
+        const [{ targetBalance, ptBalance }, totalSupply] = await Promise.all([
+          chainApi.getPoolLiquidity(series, series.pool),
+          chainApi.getTotalSupply(series.pool.address),
         ]);
-
-        if (!targetPerPT) return undefined;
-
+        const impliedRate = await chainApi.calculateImpliedRate(
+          series.pool,
+          ptBalance,
+          targetBalance,
+          totalSupply
+        );
         return {
           series,
-          impliedRate: chainApi.getImpreciseImpliedRate(
-            targetPerPT.times(scale),
-            new BigNumber(1),
-            series.maturity
-          ),
+          impliedRate,
         };
       })
     );

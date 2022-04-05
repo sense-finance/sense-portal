@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
 import { useReducer, useState } from "react";
 import Skeleton from "react-loading-skeleton";
-import { Box } from "theme-ui";
+import { Box, Text } from "theme-ui";
 import BigNumber from "bignumber.js";
 import { useSWRConfig } from "swr";
 
@@ -10,10 +10,10 @@ import Input from "@/components/Input";
 import Button from "@/components/Button";
 import EtherscanLink from "@/components/EtherscanLink";
 import { TxSettings } from "@/components/TxSettings";
+import PreviewTx from "@/components/PreviewTx";
 import { PositionDialog, GeneralPositionDialogProps } from "@/components/portfolio/PositionDialog";
 
 import { getContract } from "@/lib/contracts";
-import { approveAllowance } from "@/lib/api/chain";
 import useBigNumberInput from "@/lib/hooks/useBigNumberInput";
 import useTransactionsStore from "@/stores/transactions";
 import useAccountsStore from "@/stores/accounts";
@@ -24,9 +24,9 @@ import {
   usePTPrice,
   useScale,
   useIsSeriesSettled,
-  usePoolLiquidity,
   SwapDirection,
   useSwapFromPTorYTPreview,
+  useImpliedRateChange,
 } from "@/lib/hooks";
 import { capitalizeFirst } from "@/lib/utils";
 import { DEFAULT_SLIPPAGE } from "@/lib/constants";
@@ -48,7 +48,8 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
 
   const [ptAmount, ptAmountStr, onPTAmountChange, setPTAmount] = useBigNumberInput(new BigNumber(0.0));
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
-  const { balance: ptBalance, decimals, mutate: mutatePTBalance } = useBalance(address, userAddress);
+  const { balance: ptBalance, mutate: mutatePTBalance } = useBalance(address, userAddress);
+  const { balance: targetBalance, mutate: mutateTargetBalance } = useBalance(series.target, userAddress);
   const {
     allowance,
     approve: handleApprove,
@@ -71,6 +72,11 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   const formattedTargetAmount = targetAmount && !targetAmount.isZero() ? targetAmount.toFixed(5) : "0.0";
   const formattedUnderlyingAmount =
     underlyingAmount && !underlyingAmount.isZero() ? underlyingAmount.toFixed(5) : "0.0";
+  const {
+    impliedRateAfter,
+    impliedRateBefore,
+    mutate: mutateImpliedRate,
+  } = useImpliedRateChange(series, series.pool, tokenOut?.negated(), ptAmount, new BigNumber(0));
 
   const track = useTransactionsStore((state) => state.track);
 
@@ -85,14 +91,16 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
         periphery.swapPTsForTarget(
           pt.series.adapter,
           maturity.unix(),
-          bnToEthers(ptAmount, decimals),
-          bnToEthers(minAccepted, decimals)
+          bnToEthers(ptAmount, series.decimals),
+          bnToEthers(minAccepted, series.decimals)
         ),
       `Swap Principal Tokens for ${ptAmount} ${target}.`,
       `Sense was unable to swap Principal Tokens for ${ptAmount} ${target}.`,
       {
         mined: () => {
           mutatePTBalance();
+          mutateTargetBalance();
+          mutateImpliedRate();
           mutate(`${userAddress}/positions/`);
           mutate(`${userAddress}/positions/${target}`);
         },
@@ -106,7 +114,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
     toggleIsSwapPending();
     const divider = await getContract("Divider", true);
     track(
-      async () => divider.redeemPT(pt.series.adapter, maturity.unix(), bnToEthers(ptAmount, decimals)),
+      async () => divider.redeemPT(pt.series.adapter, maturity.unix(), bnToEthers(ptAmount, series.decimals)),
       `Redeem ${ptAmount.toFormat(4)} Principal Tokens 1-for-1 with ${underlying} worth of ${target}`,
       `Sense was unable to redeem your Principal Tokens.`,
       {
@@ -177,7 +185,47 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
           }
           labelRight={target ? assetName : <Skeleton width={30} />}
         />
-        <TxSettings sx={{ mt: 4 }} slippage={slippage} onSlippageChange={setSlippage} />
+        {action === "sell" && enoughLiquidity && (
+          <div
+            sx={{
+              mt: 4,
+              pt: 3,
+              pb: 4,
+              borderTop: "thin solid",
+              borderBottom: "thin solid",
+              borderColor: "border",
+            }}
+          >
+            <Text as="h3" sx={{ variant: "styles.h3", color: "mutedNeutral" }}>
+              Review Transaction
+            </Text>
+            <PreviewTx.Root sx={{ mt: 3 }}>
+              <PreviewTx.Row
+                title="PT Balance"
+                oldValue={ptBalance}
+                newValue={ptBalance?.minus(ptAmount)}
+                unit={assetName}
+              />
+              <PreviewTx.Row
+                title={`${series.targetName} Balance`}
+                oldValue={targetBalance}
+                newValue={targetAmount && targetBalance?.plus(targetAmount)}
+                unit={series.targetName}
+              />
+              <PreviewTx.Row
+                title="Implied Rate"
+                oldValue={impliedRateBefore?.dp(3)}
+                newValue={impliedRateAfter?.dp(3)}
+                unit="%"
+                hideFullValue
+              />
+              <PreviewTx.InfoRow title="Maturity" value={series.maturity.format("MMM Do, YYYY")} />
+            </PreviewTx.Root>
+          </div>
+        )}
+        {action === "sell" && (
+          <TxSettings sx={{ mt: 4 }} slippage={slippage} onSlippageChange={setSlippage} />
+        )}
         <Button
           variant="primaryLarge"
           loading={isSwapPending}
