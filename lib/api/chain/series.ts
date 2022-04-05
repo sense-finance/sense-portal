@@ -29,7 +29,12 @@ export async function getActiveSeries(target?: string): Promise<SeriesWithPool[]
       .filter((s) => !DEPRECATED_ADAPTERS.includes(s.adapter.toLowerCase()))
       .map(async (s) => {
         const [[balance], cap] = await Promise.all([getBalance(s.target, s.adapter), getAdapterCap(s)]);
-        return { ...s, targetBalance: balance, cap };
+        return {
+          ...s,
+          targetBalance: balance,
+          cap,
+          pool: { ...s.pool },
+        };
       })
   );
 }

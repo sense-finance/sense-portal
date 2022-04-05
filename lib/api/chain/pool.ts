@@ -2,14 +2,20 @@ import BigNumber from "bignumber.js";
 import { ethers } from "ethers";
 
 import { dayjs } from "@/lib/dayjs";
-import { getContract, getContractBuilder } from "@/lib/contracts";
-import { Pool, SeriesInitialized, SeriesWithPool } from "@/types/models";
+import { getContract, getContractBuilder, getContractByAddressAndAbi } from "@/lib/contracts";
+import { Pool, SeriesInitialized } from "@/types/models";
 import { ethersToBn } from "@/lib/bignumber";
 import { graphApi, backendApi, chainApi } from "@/lib/api";
 import { getBlockFinder } from "@/lib/chain/utils";
-import { SENSE_FIXED_PRECISION, TEST_ADAPTER_ADDRESSES, DEPRECATED_ADAPTERS } from "@/lib/constants";
+import {
+  SENSE_FIXED_PRECISION,
+  TEST_ADAPTER_ADDRESSES,
+  DEPRECATED_ADAPTERS,
+  SPACE_INIT_SCALE_SLOT_NUMBER,
+  ONE_YEAR_SECONDS,
+} from "@/lib/constants";
 import { getImpreciseImpliedRate } from "./position";
-import { getNetwork } from "@/lib/network";
+import { getNetwork, getProvider } from "@/lib/network";
 import { targetToTicker } from "@/lib/utils";
 
 interface GetPoolResult extends Pool {
@@ -24,6 +30,33 @@ interface GetPoolResult extends Pool {
 interface PoolBalance {
   target: BigNumber;
   pt: BigNumber;
+}
+
+export async function calculateImpliedRate(
+  pool: Pool,
+  ptBalance: BigNumber,
+  targetBalance: BigNumber,
+  lpTotalSupply: BigNumber
+) {
+  const initScale = await chainApi.getPoolInitScale(pool);
+  const ts = await chainApi.getPoolTimestretch(pool);
+  return _calculateImpliedRate(ptBalance, targetBalance, lpTotalSupply, ts, initScale);
+}
+
+export function _calculateImpliedRate(
+  ptBalance: BigNumber,
+  targetBalance: BigNumber,
+  lpTotalSupply: BigNumber,
+  ts: BigNumber,
+  initScale: BigNumber
+) {
+  const tsPeriodPerYear = new BigNumber(ONE_YEAR_SECONDS).div(ts);
+  return new BigNumber(
+    ptBalance.plus(lpTotalSupply).div(targetBalance.times(initScale)).toNumber() **
+      // Convert rate per timestretch period to an annual rate
+      tsPeriodPerYear.toNumber() -
+      1
+  ).times(100);
 }
 
 export function calculatePoolApy(
@@ -182,13 +215,25 @@ export interface PoolLiquidity {
   ptBalance: BigNumber;
 }
 
-export async function getPoolLiquidity(series: SeriesWithPool): Promise<PoolLiquidity> {
+export async function getPoolLiquidity(series: SeriesInitialized, pool: Pool): Promise<PoolLiquidity> {
   const vault = await getContract("Vault");
-  const [tokens, balances] = await vault.getPoolTokens(series.pool.poolId);
+  const [tokens, balances] = await vault.getPoolTokens(pool.poolId);
   const tIdx = tokens.findIndex((t: string) => t.toLowerCase() === series.target.toLowerCase());
 
   const targetBalance = ethersToBn(balances[tIdx], series.decimals);
   const ptBalance = ethersToBn(balances[1 - tIdx], series.decimals);
 
   return { targetBalance, ptBalance };
+}
+
+export async function getPoolInitScale(pool: Pool): Promise<BigNumber> {
+  const provider = getProvider(getNetwork());
+  return new BigNumber(await provider.getStorageAt(pool.address, SPACE_INIT_SCALE_SLOT_NUMBER)).div(
+    new BigNumber(10).pow(SENSE_FIXED_PRECISION)
+  );
+}
+
+export async function getPoolTimestretch(pool: Pool): Promise<BigNumber> {
+  const space = await getContractByAddressAndAbi(pool.address, "Space");
+  return new BigNumber(1).div(ethersToBn(await space.ts(), SENSE_FIXED_PRECISION));
 }

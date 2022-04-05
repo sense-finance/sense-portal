@@ -3,12 +3,14 @@ import BigNumber from "bignumber.js";
 
 import { chainApi } from "@/lib/api";
 import { SeriesWithPool, SeriesInitialized, Pool, SwapKind } from "@/types/models";
-import { TEN_SECONDS_MS, ONE_DAY_MS, SENSE_FIXED_PRECISION } from "@/lib/constants";
+import { TEN_SECONDS_MS, ONE_DAY_MS, SENSE_FIXED_PRECISION, ONE_YEAR_SECONDS } from "@/lib/constants";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { PoolLiquidity } from "@/lib/api/chain/pool";
 import { useScale } from "./series";
 import globalLog from "@/lib/logger";
+import { useTotalSupply } from "./wallet";
+import { _getTargetPerPT } from "@/lib/api/chain";
 
 const log = globalLog.getLogger("hooks/chain/pool.ts");
 
@@ -160,8 +162,10 @@ export function useSwapToPTorYTPreview(
   series: SeriesInitialized | undefined,
   amount: BigNumber,
   inputToken: { address?: string },
-  toYTs: boolean
+  toYTs: boolean,
+  kind?: SwapKind
 ) {
+  if (!kind) kind = SwapKind.GIVEN_IN;
   const { scale } = useScale(series);
   const response = useSWR(
     !scale || !series || !pool || !inputToken.address
@@ -177,14 +181,14 @@ export function useSwapToPTorYTPreview(
       if (toYTs) {
         const underlyingIn = targetIn.times(scale);
         const ytsOut = underlyingIn.minus(underlyingIn.times(series.issuanceFee));
-        const targetOut = await chainApi.swapPTForTarget(series, pool, ytsOut);
+        const targetOut = await chainApi.swapPTForTarget(series, pool, ytsOut, kind);
         return {
           tokenOut: targetOut ? ytsOut : null,
           targetOut,
         };
       } else {
         return {
-          tokenOut: await chainApi.swapTargetForPT(series, pool, targetIn),
+          tokenOut: await chainApi.swapTargetForPT(series, pool, targetIn, kind),
           targetOut: new BigNumber(0),
         };
       }
@@ -206,14 +210,18 @@ export function useAddLiquidityPreview(
   series: SeriesInitialized,
   amount: BigNumber,
   inputToken: { address: string; decimals?: number },
-
   opts: { sellYTs: boolean }
 ) {
-  const key =
-    !amount.isZero() && inputToken.decimals
-      ? `${series.adapter}/${series.maturity.unix()}/add-liquidity/${amount.toFixed()}/${inputToken.address}`
-      : null;
+  const key = inputToken.decimals
+    ? `${series.adapter}/${series.maturity.unix()}/add-liquidity/${amount.toFixed()}/${inputToken.address}`
+    : null;
   const response = useSWR(key, async () => {
+    if (amount.isZero())
+      return {
+        targetAmount: new BigNumber(0),
+        issuedYTsAmount: new BigNumber(0),
+        totalLpShareAmount: undefined,
+      };
     const periphery = await getContract("Periphery", true);
     const addLiquidity =
       inputToken.address.toLowerCase() === series.target.toLowerCase()
@@ -274,12 +282,16 @@ export function useRemoveLiquidityPreview(
   outputToken: { address: string; decimals?: number }
 ) {
   const response = useSWR(
-    _amount.isZero()
-      ? null
-      : `${series.adapter}/${series.maturity.unix()}/remove-liquidity/${_amount.toFixed()}/${
-          outputToken.address
-        }`,
+    `${series.adapter}/${series.maturity.unix()}/remove-liquidity/${_amount.toFixed()}/${
+      outputToken.address
+    }`,
     async () => {
+      if (_amount.isZero())
+        return {
+          targetAmount: new BigNumber(0),
+          underlyingAmount: new BigNumber(0),
+          ptAmount: new BigNumber(0),
+        };
       const peripheryContract = await getContract("Periphery", true);
       const liquidityToTarget = outputToken.address === series.target;
       const removeLiquidity = liquidityToTarget
@@ -344,10 +356,11 @@ export function useRemoveLiquidityPreview(
   };
 }
 
-export function useSwapFee(pool: Pool) {
+export function useSwapFee(pool?: Pool) {
   const response = useSWR<{ targetInSwapFee: BigNumber; ptInSwapFee: BigNumber }>(
     pool ? `/pool/${pool.poolId}/swap-fees` : null,
     async () => {
+      if (!pool) return { targetInSwapFee: new BigNumber(0), ptInSwapFee: new BigNumber(0) };
       const space = await getContractByAddressAndAbi(pool.address, "Space");
       const [g1, g2] = await Promise.all([space.g1(), space.g2()]);
       return {
@@ -367,12 +380,12 @@ export function useSwapFee(pool: Pool) {
   };
 }
 
-export function usePoolLiquidity(series?: SeriesWithPool) {
+export function usePoolLiquidity(series?: SeriesInitialized, pool?: Pool) {
   const response = useSWR<PoolLiquidity>(
-    series ? `/pool-liquidity/series/${series.adapter}/${series.maturity.unix()}/` : null,
+    series && pool ? `/pool-liquidity/series/${series.adapter}/${series.maturity.unix()}/` : null,
     () => {
-      if (!series) return { targetBalance: new BigNumber(0), ptBalance: new BigNumber(0) };
-      return chainApi.getPoolLiquidity(series);
+      if (!series || !pool) return { targetBalance: new BigNumber(0), ptBalance: new BigNumber(0) };
+      return chainApi.getPoolLiquidity(series, pool);
     },
     { refreshInterval: TEN_SECONDS_MS }
   );
@@ -385,5 +398,99 @@ export function usePoolLiquidity(series?: SeriesWithPool) {
     targetBalance,
     ptBalance,
     ...response,
+  };
+}
+
+export function useImpliedRateChange(
+  series?: SeriesInitialized,
+  pool?: Pool,
+  targetDelta?: BigNumber,
+  ptDelta?: BigNumber,
+  lpShareDelta?: BigNumber
+) {
+  const { scale } = useScale(series);
+  const {
+    targetBalance,
+    ptBalance,
+    isValidating: poolLiquidityIsValidating,
+    mutate: mutatePoolLiquidity,
+  } = usePoolLiquidity(series, pool);
+  const {
+    totalSupply,
+    isValidating: totalSupplyIsValidating,
+    mutate: mutateTotalSupply,
+  } = useTotalSupply(pool?.address);
+
+  const { data: impliedRateBeforeResp, isValidating: impliedRateBeforeIsValidating } =
+    useSWR<BigNumber | null>(
+      series && pool && targetBalance && ptBalance && totalSupply && scale
+        ? `implied-rate/${pool.poolId}/${targetBalance.toFixed(6)}/${ptBalance.toFixed(
+            6
+          )}/${totalSupply.toFixed(6)}`
+        : null,
+      async () => {
+        if (!series || !pool || !targetBalance || !ptBalance || !scale || !totalSupply) return null;
+        return chainApi.calculateImpliedRate(pool, ptBalance, targetBalance, totalSupply);
+      }
+    );
+
+  const { data: impliedRateAfterResp, isValidating: impliedRateAfterIsValidating } = useSWR<BigNumber | null>(
+    series &&
+      pool &&
+      targetDelta &&
+      ptDelta &&
+      targetBalance &&
+      ptBalance &&
+      totalSupply &&
+      scale &&
+      lpShareDelta
+      ? `implied-rate/${pool.poolId}/${targetBalance.toFixed(6)}/${ptBalance.toFixed(
+          6
+        )}/${totalSupply.toFixed(6)}/${targetDelta.toFixed(6)}/${ptDelta.toFixed(6)}/${lpShareDelta.toFixed(
+          6
+        )}`
+      : null,
+    async () => {
+      if (
+        !series ||
+        !pool ||
+        !targetDelta ||
+        !ptDelta ||
+        !targetBalance ||
+        !ptBalance ||
+        !scale ||
+        !totalSupply ||
+        !lpShareDelta
+      )
+        return null;
+      return chainApi.calculateImpliedRate(
+        pool,
+        ptBalance.plus(ptDelta),
+        targetBalance.plus(targetDelta),
+        totalSupply.plus(lpShareDelta)
+      );
+    }
+  );
+
+  return {
+    impliedRateBefore: targetBalance && ptBalance && totalSupply && scale && impliedRateBeforeResp,
+    impliedRateAfter:
+      targetBalance &&
+      ptBalance &&
+      totalSupply &&
+      scale &&
+      ptDelta &&
+      lpShareDelta &&
+      targetDelta &&
+      impliedRateAfterResp,
+    isValidating:
+      poolLiquidityIsValidating ||
+      totalSupplyIsValidating ||
+      impliedRateBeforeIsValidating ||
+      impliedRateAfterIsValidating,
+    mutate: () => {
+      mutatePoolLiquidity();
+      mutateTotalSupply();
+    },
   };
 }

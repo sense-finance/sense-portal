@@ -281,9 +281,17 @@ export function LPPositionAction({ lpshare, ...props }: LPPositionActionProps): 
   );
 }
 
-export function FullValueTooltip({ value, children }: PropsWithChildren<{ value: BigNumber }>): JSX.Element {
+export function FullValueTooltip({
+  value,
+  hide,
+  children,
+}: PropsWithChildren<{ value: BigNumber; hide?: boolean }>): JSX.Element {
   return (
-    <Tooltip sx={{ variant: "tooltips.small" }} content={value.toFormat(16)}>
+    <Tooltip
+      sx={{ variant: "tooltips.small" }}
+      content={value.toFormat(16)}
+      open={hide !== undefined && hide ? false : undefined}
+    >
       {children}
     </Tooltip>
   );

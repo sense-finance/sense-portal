@@ -1,25 +1,30 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
 import Skeleton from "react-loading-skeleton";
-import { Box } from "theme-ui";
+import { Box, Text } from "theme-ui";
 import BigNumber from "bignumber.js";
 import { useSWRConfig } from "swr";
 
-import { YT } from "@/types/models";
+import { SwapKind, YT } from "@/types/models";
 import Input from "@/components/Input";
 import Button from "@/components/Button";
 import EtherscanLink from "@/components/EtherscanLink";
 import { PositionDialog, GeneralPositionDialogProps } from "@/components/portfolio/PositionDialog";
 
 import { getContract } from "@/lib/contracts";
-import { approveAllowance } from "@/lib/api/chain";
-import { useBigNumberInput, usePoolLiquidity, useSwapFromPTorYTPreview } from "@/lib/hooks";
+import {
+  useBigNumberInput,
+  useImpliedRateChange,
+  useSwapFromPTorYTPreview,
+  useSwapToPTorYTPreview,
+} from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import useAccountsStore from "@/stores/accounts";
 import { bnToEthers } from "@/lib/bignumber";
-import { useAllowance, useBalance, useYTPrice, useScale, SwapDirection } from "@/lib/hooks";
+import { useAllowance, useBalance, useScale } from "@/lib/hooks";
 
 import globalLog from "@/lib/logger";
+import PreviewTx from "../PreviewTx";
 const log = globalLog.getLogger("SellYTDialog.tsx");
 
 interface SellYTDialogProps extends GeneralPositionDialogProps {
@@ -33,20 +38,45 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
   const [isSwapPending, toggleIsSwapPending] = React.useReducer((prevPending) => !prevPending, false);
   const [ytAmount, ytAmountStr, onYTAmountChange, setYTAmount] = useBigNumberInput(new BigNumber(0));
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
-  const { balance: ytBalance, decimals, mutate: mutateYTBalance } = useBalance(address, userAddress);
+  const { balance: ytBalance, mutate: mutateYTBalance } = useBalance(address, userAddress);
+  const { balance: targetBalance, mutate: mutateTargetBalance } = useBalance(series.target, userAddress);
   const {
     allowance,
     approve: handleApprove,
     isPending: isApprovalPending,
   } = useAllowance({ address, name: "Yield Tokens from this series" }, userAddress);
   const { scale } = useScale(series);
-  const { tokenOut: targetAmount } = useSwapFromPTorYTPreview(series?.pool, series, ytAmount, true);
+  const { tokenOut: targetAmount, mutate: mutateSwapPreview } = useSwapFromPTorYTPreview(
+    series?.pool,
+    series,
+    ytAmount,
+    true
+  );
   const underlyingAmount = scale && targetAmount?.times(scale);
   const formattedTargetAmount = targetAmount && !targetAmount.isZero() ? targetAmount.toFixed(5) : "0.0";
   const formattedUnderlyingAmount =
     underlyingAmount && !underlyingAmount.isZero() ? underlyingAmount.toFixed(5) : "0.0";
   const handleMaxClick = () => setYTAmount(ytBalance);
 
+  const { tokenOut: targetNeededToBuyPTs, mutate: mutateTargetPreview } = useSwapToPTorYTPreview(
+    series.pool,
+    series,
+    ytAmount || new BigNumber(0),
+    { address: series.target },
+    false,
+    SwapKind.GIVEN_OUT
+  );
+  const {
+    impliedRateAfter,
+    impliedRateBefore,
+    mutate: mutateImpliedRate,
+  } = useImpliedRateChange(
+    series,
+    series.pool,
+    targetNeededToBuyPTs ?? new BigNumber(0),
+    targetNeededToBuyPTs ? ytAmount.negated() : undefined,
+    new BigNumber(0)
+  );
   const track = useTransactionsStore((state) => state.track);
 
   const { mutate } = useSWRConfig();
@@ -54,12 +84,17 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
     toggleIsSwapPending();
     const periphery = await getContract("Periphery", true);
     track(
-      () => periphery.swapYTsForTarget(yt.series.adapter, maturity.unix(), bnToEthers(ytAmount, decimals)),
+      () =>
+        periphery.swapYTsForTarget(yt.series.adapter, maturity.unix(), bnToEthers(ytAmount, series.decimals)),
       `Swap Yield Tokens for ${ytAmount} ${target}.`,
       `Sense was unable to swap Yield Tokens for ${ytAmount} ${target}.`,
       {
         mined: () => {
           mutateYTBalance();
+          mutateTargetBalance();
+          mutateSwapPreview();
+          mutateTargetPreview();
+          mutateImpliedRate();
           mutate(`${userAddress}/positions/`);
           mutate(`${userAddress}/positions/${target}`);
         },
@@ -73,8 +108,10 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
 
   const isWalletConnected = !!userAddress;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
+  const enoughLiquidity = targetAmount !== null;
   const enoughBalance = ytBalance && !ytAmount.isZero() && ytBalance.isGreaterThanOrEqualTo(ytAmount);
-  const canSell = isWalletConnected && !showApprovalButton && enoughBalance && !isSwapPending;
+  const canSell =
+    isWalletConnected && !showApprovalButton && enoughBalance && enoughLiquidity && !isSwapPending;
 
   const approveButtonText = isApprovalPending
     ? "Pending..."
@@ -84,8 +121,6 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
 
   const defaultButtonText = `Sell YTs for ${target}`;
   const balanceAwareButtonText = !enoughBalance ? `Not enough ${target} balance` : defaultButtonText;
-
-  const enoughLiquidity = targetAmount !== null;
   const enoughLiquidityButtonText = !enoughLiquidity ? `Not enough liquidity` : balanceAwareButtonText;
 
   const amountButtonText = ytAmount.isZero() ? `Select a ${target} amount` : enoughLiquidityButtonText;
@@ -121,6 +156,45 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
           }
           labelRight={target ? assetName : <Skeleton width={30} />}
         />
+        {enoughLiquidity && (
+          <div
+            sx={{
+              mt: 4,
+              pt: 3,
+              pb: 4,
+              borderTop: "thin solid",
+              borderBottom: "thin solid",
+              borderColor: "border",
+            }}
+          >
+            <Text as="h3" sx={{ variant: "styles.h3", color: "mutedNeutral" }}>
+              Review Transaction
+            </Text>
+            <PreviewTx.Root sx={{ mt: 3 }}>
+              <PreviewTx.Row
+                title="YT Balance"
+                oldValue={ytBalance}
+                newValue={ytBalance?.minus(ytAmount)}
+                unit={assetName}
+              />
+              <PreviewTx.Row
+                title={`${series.targetName} Balance`}
+                oldValue={targetBalance}
+                newValue={targetAmount && targetBalance?.plus(targetAmount)}
+                unit={series.targetName}
+              />
+              <PreviewTx.Row
+                title="Implied Rate"
+                oldValue={impliedRateBefore?.dp(3)}
+                newValue={impliedRateAfter?.dp(3)}
+                unit="%"
+                hideFullValue
+              />
+              <PreviewTx.InfoRow title="Maturity" value={series.maturity.format("MMM Do, YYYY")} />
+            </PreviewTx.Root>
+          </div>
+        )}
+
         <Button
           variant="primaryLarge"
           loading={isSwapPending}

@@ -23,6 +23,7 @@ import {
   useScale,
   useSwapToPTorYTPreview,
   useValidTokenTender,
+  useImpliedRateChange,
 } from "@/lib/hooks";
 import { bnToEthers } from "@/lib/bignumber";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
@@ -109,6 +110,19 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
   const newCostBasis = costBasis?.plus(spentAmount ?? new BigNumber(0));
   const formattedPTAmount = ptsToPurchase && !ptsToPurchase.isZero() ? ptsToPurchase.toFormat(6) : "0.0";
 
+  const targetDelta = isSwappingUnderlying ? scale && amount.div(scale) : amount;
+  const {
+    impliedRateAfter,
+    impliedRateBefore,
+    mutate: mutateImpliedRate,
+  } = useImpliedRateChange(
+    rate.series,
+    rate.series.pool,
+    targetDelta,
+    ptsToPurchase?.negated(),
+    new BigNumber(0)
+  );
+
   const oldProfit =
     ptBalance && costBasis && !costBasis.isZero()
       ? ptBalance.div(costBasis).minus(1).times(100)
@@ -158,6 +172,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
         mined: () => {
           mutateBalances();
           mutateCostBasis();
+          mutateImpliedRate();
           mutate(`${userAddress}/positions/`);
           mutate(`${userAddress}/positions/${targetName}`);
           mutate(`${userAddress}/history/swaps`);
@@ -229,6 +244,14 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
       unit: underlyingName,
       oldValue: ptBalance,
       newValue: newPTBalance,
+    },
+    {
+      key: "Implied Rate",
+      title: "Implied Rate",
+      unit: "%",
+      oldValue: impliedRateBefore?.dp(3),
+      newValue: impliedRateAfter?.dp(3),
+      hideFullValue: true,
     },
   ];
 
@@ -387,6 +410,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
                     newValue={row.newValue}
                     title={row.title}
                     unit={row.unit}
+                    hideFullValue={row.hideFullValue}
                   />
                 ))}
               </PreviewTx.Root>

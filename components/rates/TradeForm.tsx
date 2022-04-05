@@ -24,6 +24,7 @@ import {
   useTokenPrices,
   useSwapToPTorYTPreview,
   useValidTokenTender,
+  useImpliedRateChange,
 } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { getContract } from "@/lib/contracts";
@@ -202,30 +203,42 @@ function accountStoreSelector(state) {
   return state.currentAccount?.address;
 }
 
+interface ReviewTransactionSectionProps {
+  series: SeriesWithPool;
+  wantsYTs: boolean;
+  gainedAmount: BigNumber | undefined;
+  amount: BigNumber;
+  effectiveImpliedRate?: BigNumber | null;
+  impliedRateBefore?: BigNumber | null;
+  impliedRateAfter?: BigNumber | null;
+  selectedToken: { name: string };
+  hidePreview: boolean;
+  setHidePreview: (arg0: boolean) => void;
+}
+
 function ReviewTransactionSection({
   series,
   wantsYTs,
   gainedAmount,
   amount,
-  impliedRate,
+  effectiveImpliedRate,
+  impliedRateBefore,
+  impliedRateAfter,
   selectedToken,
   hidePreview,
   setHidePreview,
-}): JSX.Element {
-  const { targetPerPT, targetPerYT } = useTokenPrices(series);
+}: ReviewTransactionSectionProps): JSX.Element {
+  const { targetPerPT } = useTokenPrices(series);
   const userAddress = useAccountsStore(accountStoreSelector);
 
   const { balance: ptBalance, isValidating: ptBalanceIsValidating } = useBalance(series?.pt, userAddress);
-
   const { balance: ytBalance, isValidating: ytBalanceIsValidating } = useBalance(series?.yt, userAddress);
   const { balance: targetBalance, isValidating: targetBalanceIsValidating } = useBalance(
     series?.target,
     userAddress
   );
   const { positions, isValidating: positionsIsValidating } = usePositions(userAddress, series?.targetName);
-
   const { scale } = useScale(series);
-
   useEffect(() => {
     const pendingValidations = [
       ptBalanceIsValidating,
@@ -242,7 +255,6 @@ function ReviewTransactionSection({
     ytBalanceIsValidating,
   ]);
 
-  const isSwappingTarget = !series || selectedToken.name === series.targetName;
   const previews = useMemo(() => {
     const relevantPosition = positions?.find(
       (p) => p.kind === (wantsYTs ? "yt" : "pt") && p.series.maturity.isSame(series?.maturity)
@@ -250,11 +262,11 @@ function ReviewTransactionSection({
     const tokenBalance = series ? (wantsYTs ? ytBalance : ptBalance) : undefined;
     const _tBalance = !hidePreview ? tokenBalance : undefined;
     const costBasis = !hidePreview ? relevantPosition?.costBasis ?? new BigNumber(0) : undefined;
-    const newTBalance = gainedAmount && _tBalance?.plus(gainedAmount);
-    const underlyingAmount = isSwappingTarget ? scale && amount.times(scale) : amount;
-    const targetAmount = underlyingAmount?.div(scale) ?? new BigNumber(0);
+    const newTBalance = gainedAmount ? _tBalance?.plus(gainedAmount) : undefined;
     const targetRefunded = wantsYTs ? gainedAmount && targetPerPT?.times(gainedAmount) : new BigNumber(0);
     const underlyingRefunded = scale && targetRefunded?.times(scale);
+    const isSwappingTarget = !series || selectedToken.name === series.targetName;
+    const underlyingAmount = isSwappingTarget ? scale && amount.times(scale) : amount;
     const underlyingSpent = underlyingRefunded && underlyingAmount?.minus(underlyingRefunded);
     const newCostBasis = (underlyingSpent && costBasis?.plus(underlyingSpent)) ?? new BigNumber(0);
 
@@ -265,11 +277,12 @@ function ReviewTransactionSection({
         unit: `${wantsYTs ? "sY" : "sP"}-${series.targetName}`,
         oldValue: _tBalance,
         newValue: newTBalance,
+        hideFullValue: false,
       },
     ];
 
-    let ptRows: PreviewData[] = [];
-    let ytRows: PreviewData[] = [];
+    let ptRows: (PreviewData & { key: string })[] = [];
+    let ytRows: (PreviewData & { key: string })[] = [];
     if (wantsYTs) {
       // const targetApy = relevantPosition?.apy ?? 0;
       // const yieldUntilMaturity = calculateYieldUntilMaturity(targetApy, series.maturity);
@@ -295,6 +308,7 @@ function ReviewTransactionSection({
       //   (newCostBasis.isZero() ? new BigNumber(0) : newYield?.div(newCostBasis).times(100));
 
       const oldTarget = targetBalance;
+      const targetAmount = (scale && underlyingAmount?.div(scale)) ?? new BigNumber(0);
       const newTarget = targetRefunded && targetBalance?.minus(targetAmount).plus(targetRefunded);
 
       ytRows = [
@@ -383,15 +397,29 @@ function ReviewTransactionSection({
       ];
     }
 
-    return [...shared, ...ptRows, ...ytRows];
+    return [
+      ...shared,
+      ...ptRows,
+      ...ytRows,
+      {
+        key: "Implied Rate",
+        title: "Implied Rate",
+        unit: "%",
+        oldValue: impliedRateBefore?.dp(3),
+        newValue: gainedAmount && impliedRateAfter?.dp(3),
+        hideFullValue: true,
+      },
+    ];
   }, [
     amount,
     gainedAmount,
     hidePreview,
-    isSwappingTarget,
+    impliedRateBefore,
+    impliedRateAfter,
     positions,
     ptBalance,
     scale,
+    selectedToken.name,
     series,
     targetBalance,
     targetPerPT,
@@ -421,44 +449,26 @@ function ReviewTransactionSection({
             newValue={row.newValue}
             title={row.title}
             unit={row.unit}
+            hideFullValue={row.hideFullValue}
           />
         ))}
-        <Text variant="caps" sx={{ color: "highlightNeutral", whiteSpace: "nowrap" }}>
-          Maturity
-        </Text>
-        <Text
-          sx={{
-            gridColumn: "span 3",
-            display: "inline-block",
-            color: "text",
-            lineHeight: "1",
-            verticalAlign: "middle",
-          }}
-        >
-          {series.maturity.format("MMM Do, YYYY")}
-        </Text>
-        <Text variant="caps" sx={{ color: "highlightNeutral", whiteSpace: "nowrap" }}>
-          <WithTooltip content="This is the pre-trade effective implied rate.">
-            Effective Implied Rate
-          </WithTooltip>
-        </Text>
-        <Text
-          sx={{
-            gridColumn: "span 3",
-            display: "inline-block",
-            color: "text",
-            lineHeight: "1",
-            verticalAlign: "middle",
-          }}
-        >
-          {impliedRate === null ? (
-            "---"
-          ) : impliedRate === undefined ? (
-            <Skeleton width={40} />
-          ) : (
-            `${formatExtremeNumber(impliedRate)}%`
-          )}
-        </Text>
+        <PreviewTx.InfoRow title="Maturity" value={series.maturity.format("MMM Do, YYYY")} />
+        <PreviewTx.InfoRow
+          title={
+            <WithTooltip content="This is the pre-trade effective implied rate.">
+              Effective Implied Rate
+            </WithTooltip>
+          }
+          value={
+            effectiveImpliedRate === null ? (
+              "---"
+            ) : effectiveImpliedRate === undefined ? (
+              <Skeleton width={40} />
+            ) : (
+              `${formatExtremeNumber(effectiveImpliedRate)}%`
+            )
+          }
+        />
       </PreviewTx.Root>
     </div>
   );
@@ -538,13 +548,26 @@ export default function TradeForm({
   const tPerTarget = wantsYTs ? _ytPerTarget : _ptPerTarget;
   const tPerTargetOrUnderlying = isSwappingTarget ? tPerTarget : scale && tPerTarget?.div(scale);
   const formattedGainedAmount = gainedAmount && !gainedAmount.isZero() ? gainedAmount.toString() : "0.0";
+  const targetDelta = !gainedAmount ? new BigNumber(0) : wantsYTs ? targetRefunded?.negated() : targetAmount;
+  const ptDelta = wantsYTs ? gainedAmount : gainedAmount?.negated();
+  const {
+    impliedRateBefore,
+    impliedRateAfter,
+    mutate: mutateImpliedRate,
+  } = useImpliedRateChange(
+    selectedSeries,
+    selectedSeries?.pool,
+    targetDelta ?? new BigNumber(0),
+    ptDelta || new BigNumber(0),
+    new BigNumber(0)
+  );
 
   const tokenPerPT =
     scale && targetPerPT ? (isSwappingTarget ? targetPerPT : targetPerPT.times(scale)) : undefined;
   const ptPriceWhenBuyingYTs =
     scale && targetRefunded && gainedAmount && !gainedAmount.isZero()
       ? targetRefunded.div(isSwappingTarget ? gainedAmount : gainedAmount.div(scale))
-      : undefined;
+      : tokenPerPT;
 
   const amountRefunded =
     targetRefunded && scale && (isSwappingTarget ? targetRefunded : targetRefunded.times(scale));
@@ -611,6 +634,7 @@ export default function TradeForm({
           mutate(`${userAddress}/balance/${selectedSeries?.pt}`);
           mutate(`${userAddress}/history/swaps`);
           mutate(`${userAddress}/positions/${selectedSeries.targetName}`);
+          mutateImpliedRate();
         },
         error: (error) => log.error(`Error on buy Principal Token tx: ${JSON.stringify(error)}`),
         finally: toggleIsPurchasePending,
@@ -654,6 +678,7 @@ export default function TradeForm({
           mutate(`${userAddress}/balance/${selectedSeries?.yt}`);
           mutate(`${userAddress}/positions/${selectedSeries.targetName}`);
           mutate(`${userAddress}/history/swaps`);
+          mutateImpliedRate();
         },
         error: (error) => log.error(`Error on buy Yield Token tx: ${JSON.stringify(error)}`),
         finally: toggleIsPurchasePending,
@@ -838,9 +863,11 @@ export default function TradeForm({
             gainedAmount={gainedAmount}
             amount={amount}
             selectedToken={selectedToken}
+            impliedRateBefore={impliedRateBefore}
+            impliedRateAfter={impliedRateAfter}
             hidePreview={hidePreview}
             setHidePreview={setHidePreview}
-            impliedRate={effectiveImpreciseRate}
+            effectiveImpliedRate={effectiveImpreciseRate}
           />
           <TxSettings slippage={slippage} onSlippageChange={setSlippage} sx={{ mt: 4 }} />
         </div>
