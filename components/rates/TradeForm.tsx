@@ -28,7 +28,6 @@ import {
 import useTransactionsStore from "@/stores/transactions";
 import { getContract } from "@/lib/contracts";
 import { bnToEthers } from "@/lib/bignumber";
-import { clamp } from "@/lib/bignumber";
 import globalLog from "@/lib/logger";
 import PreviewTx, { PreviewData } from "@/components/PreviewTx";
 import WithTooltip from "@/components/WithTooltip";
@@ -36,6 +35,7 @@ import IssuanceCap from "@/components/IssuanceCap";
 import { TxSettings } from "@/components/TxSettings";
 import { DEFAULT_SLIPPAGE, DEPRECATED_ADAPTERS, WETH_ADDR } from "@/lib/constants";
 import { SeriesWithPool } from "@/types/models";
+import { formatExtremeNumber } from "@/lib/utils";
 
 const log = globalLog.getLogger("TradeForm.tsx");
 
@@ -43,20 +43,6 @@ export type TradeType = "long" | "short";
 
 export function isValidTradeType(action: string): boolean {
   return ["long", "short"].includes(action);
-}
-
-const CLAMP_LOWER_BOUND = new BigNumber(-1e6);
-const CLAMP_UPPER_BOUND = new BigNumber(1e6);
-
-function formatImpreciseNumber(value: BigNumber): string {
-  const clampedValue = clamp(value, CLAMP_LOWER_BOUND, CLAMP_UPPER_BOUND);
-  const prefix = clampedValue.isEqualTo(CLAMP_LOWER_BOUND)
-    ? "< "
-    : clampedValue.isEqualTo(CLAMP_UPPER_BOUND)
-    ? "> "
-    : "";
-
-  return `${prefix}${clampedValue.toFormat(3)}`;
 }
 
 const getFormCopy = (
@@ -68,7 +54,7 @@ const getFormCopy = (
   const target = series?.targetName ? series.targetName : <Skeleton width={30} />;
   const underlying = series?.underlyingName ? series.underlyingName : <Skeleton width={30} />;
 
-  const formattedImpliedRate = formatImpreciseNumber(impliedRate ?? new BigNumber(0));
+  const formattedImpliedRate = formatExtremeNumber(impliedRate ?? new BigNumber(0));
 
   const date = (
     <span
@@ -221,6 +207,7 @@ function ReviewTransactionSection({
   wantsYTs,
   gainedAmount,
   amount,
+  impliedRate,
   selectedToken,
   hidePreview,
   setHidePreview,
@@ -308,7 +295,7 @@ function ReviewTransactionSection({
       //   (newCostBasis.isZero() ? new BigNumber(0) : newYield?.div(newCostBasis).times(100));
 
       const oldTarget = targetBalance;
-      const newTarget = targetBalance?.minus(targetAmount).plus(targetRefunded);
+      const newTarget = targetRefunded && targetBalance?.minus(targetAmount).plus(targetRefunded);
 
       ytRows = [
         {
@@ -450,6 +437,28 @@ function ReviewTransactionSection({
         >
           {series.maturity.format("MMM Do, YYYY")}
         </Text>
+        <Text variant="caps" sx={{ color: "highlightNeutral", whiteSpace: "nowrap" }}>
+          <WithTooltip content="This is the pre-trade effective implied rate.">
+            Effective Implied Rate
+          </WithTooltip>
+        </Text>
+        <Text
+          sx={{
+            gridColumn: "span 3",
+            display: "inline-block",
+            color: "text",
+            lineHeight: "1",
+            verticalAlign: "middle",
+          }}
+        >
+          {impliedRate === null ? (
+            "---"
+          ) : impliedRate === undefined ? (
+            <Skeleton width={40} />
+          ) : (
+            `${formatExtremeNumber(impliedRate)}%`
+          )}
+        </Text>
       </PreviewTx.Root>
     </div>
   );
@@ -529,6 +538,35 @@ export default function TradeForm({
   const tPerTarget = wantsYTs ? _ytPerTarget : _ptPerTarget;
   const tPerTargetOrUnderlying = isSwappingTarget ? tPerTarget : scale && tPerTarget?.div(scale);
   const formattedGainedAmount = gainedAmount && !gainedAmount.isZero() ? gainedAmount.toString() : "0.0";
+
+  const tokenPerPT =
+    scale && targetPerPT ? (isSwappingTarget ? targetPerPT : targetPerPT.times(scale)) : undefined;
+  const ptPriceWhenBuyingYTs =
+    scale && targetRefunded && gainedAmount && !gainedAmount.isZero()
+      ? targetRefunded.div(isSwappingTarget ? gainedAmount : gainedAmount.div(scale))
+      : undefined;
+
+  const amountRefunded =
+    targetRefunded && scale && (isSwappingTarget ? targetRefunded : targetRefunded.times(scale));
+  const ptPriceWhenBuyingPTs =
+    gainedAmount &&
+    (gainedAmount.isZero() || amount.isZero()
+      ? tokenPerPT
+      : wantsYTs
+      ? amount.minus(amountRefunded ?? new BigNumber(0)).div(gainedAmount)
+      : amount.div(gainedAmount));
+
+  const effectiveTokenPerPT = wantsYTs ? ptPriceWhenBuyingYTs : ptPriceWhenBuyingPTs;
+  const effectiveImpreciseRate =
+    scale &&
+    effectiveTokenPerPT &&
+    selectedSeries &&
+    selectedSeries.maturity &&
+    getImpreciseImpliedRate(
+      isSwappingTarget ? effectiveTokenPerPT.times(scale) : effectiveTokenPerPT,
+      new BigNumber(1),
+      selectedSeries.maturity
+    );
 
   const handleDateChange = setSelectedSeriesIndex;
   const handleTradeTypeChange = (newType: TradeType) => setTradeType(newType);
@@ -623,14 +661,7 @@ export default function TradeForm({
     );
   };
 
-  const impliedRate =
-    scale &&
-    targetPerPT &&
-    selectedSeries &&
-    selectedSeries.maturity &&
-    getImpreciseImpliedRate(targetPerPT.times(scale), new BigNumber(1), selectedSeries.maturity);
-
-  const formCopy = getFormCopy(tradeType, impliedRate, selectedSeries);
+  const formCopy = getFormCopy(tradeType, effectiveImpreciseRate, selectedSeries);
 
   const isWalletConnected = !!userAddress;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
@@ -809,6 +840,7 @@ export default function TradeForm({
             selectedToken={selectedToken}
             hidePreview={hidePreview}
             setHidePreview={setHidePreview}
+            impliedRate={effectiveImpreciseRate}
           />
           <TxSettings slippage={slippage} onSlippageChange={setSlippage} sx={{ mt: 4 }} />
         </div>
