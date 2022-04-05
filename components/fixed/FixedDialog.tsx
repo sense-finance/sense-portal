@@ -110,7 +110,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
   const newCostBasis = costBasis?.plus(spentAmount ?? new BigNumber(0));
   const formattedPTAmount = ptsToPurchase && !ptsToPurchase.isZero() ? ptsToPurchase.toFormat(6) : "0.0";
 
-  const targetDelta = isSwappingUnderlying ? scale && amount.div(scale) : amount;
+  const targetDelta = isSwappingTarget ? amount : scale && amount.div(scale);
   const {
     impliedRateAfter,
     impliedRateBefore,
