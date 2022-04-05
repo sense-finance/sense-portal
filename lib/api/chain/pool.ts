@@ -13,7 +13,6 @@ import {
   DEPRECATED_ADAPTERS,
   SPACE_INIT_SCALE_SLOT_NUMBER,
   ONE_YEAR_SECONDS,
-  PRICE_IMPACT_LIMIT_PC,
 } from "@/lib/constants";
 import { getImpreciseImpliedRate } from "./position";
 import { getNetwork, getProvider } from "@/lib/network";
