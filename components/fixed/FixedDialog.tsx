@@ -25,7 +25,7 @@ import {
   useValidTokenTender,
   useImpliedRateChange,
 } from "@/lib/hooks";
-import { bnToEthers } from "@/lib/bignumber";
+import { bnToEthers, percentageDiff } from "@/lib/bignumber";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 import { chainApi } from "@/lib/api";
@@ -33,8 +33,9 @@ import { chainApi } from "@/lib/api";
 import globalLog from "@/lib/logger";
 import PreviewTx from "@/components/PreviewTx";
 import { TxSettings } from "@/components/TxSettings";
-import { DEFAULT_SLIPPAGE } from "@/lib/constants";
+import { DEFAULT_SLIPPAGE, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
 import { formatExtremeNumber } from "@/lib/utils";
+import { PriceImpactWarning } from "@/components/PriceImpactWarning";
 
 const log = globalLog.getLogger("FixedDialog.tsx");
 
@@ -122,6 +123,9 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
     ptsToPurchase?.negated(),
     new BigNumber(0)
   );
+  const priceImpact =
+    impliedRateBefore && impliedRateAfter && percentageDiff(impliedRateBefore, impliedRateAfter);
+  const showImpactWarning = priceImpact?.gt(PRICE_IMPACT_LIMIT_PC);
 
   const oldProfit =
     ptBalance && costBasis && !costBasis.isZero()
@@ -419,6 +423,13 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
 
           {enoughLiquidity && (
             <TxSettings sx={{ mt: 4 }} slippage={slippage} onSlippageChange={setSlippage} />
+          )}
+
+          {showImpactWarning && (
+            <PriceImpactWarning sx={{ mt: 2 }}>
+              Your transaction will impact the implied rate by {priceImpact?.toFormat(2)}%. Consider trading
+              with a smaller amount.
+            </PriceImpactWarning>
           )}
 
           <Button
