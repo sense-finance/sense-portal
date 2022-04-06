@@ -34,10 +34,11 @@ import useAccountsStore from "@/stores/accounts";
 import { Pool, SeriesInitialized, SwapKind } from "@/types/models";
 import { getContract } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
-import { bnToEthers } from "@/lib/bignumber";
+import { bnToEthers, percentageDiff } from "@/lib/bignumber";
 import { bigNumberKFormat } from "@/lib/utils";
 import globalLog from "@/lib/logger";
-import { DEFAULT_SLIPPAGE } from "@/lib/constants";
+import { DEFAULT_SLIPPAGE, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
+import { PriceImpactWarning } from "@/components/PriceImpactWarning";
 
 const log = globalLog.getLogger("EnterPanel.tsx");
 
@@ -173,6 +174,9 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
     ptDelta,
     lpShareDelta
   );
+  const priceImpact =
+    impliedRateBefore && impliedRateAfter && percentageDiff(impliedRateBefore, impliedRateAfter);
+  const showImpactWarning = priceImpact?.gt(PRICE_IMPACT_LIMIT_PC) && sellYTs;
 
   const newLPTotalSupply = lpShareDelta && lpShareTotalSupply?.plus(lpShareDelta);
   const oldRelativeShare =
@@ -426,6 +430,13 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
             </Flex>
           )}
           {userAddress && <TxSettings sx={{ mt: 4 }} slippage={slippage} onSlippageChange={setSlippage} />}
+
+          {showImpactWarning && (
+            <PriceImpactWarning sx={{ mt: 2 }}>
+              Your transaction will impact the implied rate by {priceImpact?.toFormat(2)}%. Consider not
+              selling your YTs in the same transaction or add a small amount of liquidity.
+            </PriceImpactWarning>
+          )}
         </Flex>
       </Grid>
 
