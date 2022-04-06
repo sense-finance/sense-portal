@@ -10,7 +10,7 @@ interface PriceImpactWarningProps {
 export function PriceImpactWarning({ children, ...props }: PropsWithChildren<PriceImpactWarningProps>) {
   return (
     <div
-      sx={{ backgroundColor: "errorMuted", color: "white", fontSize: 0, p: 3, borderRadius: "small" }}
+      sx={{ backgroundColor: "highlightError", color: "white", fontSize: 0, p: 3, borderRadius: "small" }}
       {...props}
     >
       <Flex sx={{ alignItems: "center" }}>
