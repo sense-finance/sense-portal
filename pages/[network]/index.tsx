@@ -117,11 +117,9 @@ export default function Home(): JSX.Element {
   const { positions } = usePositions(userAddress);
   const [summary, setSummary] = useState<PortfolioSummary | undefined>();
   const [showUseCases, setShowUseCases] = useStickyState(false, SHOW_USECASES_KEY);
-
   function handleUseCasesToggle() {
     setShowUseCases(!showUseCases);
   }
-
   useEffect(() => {
     if (positions) {
       getPortfolioSummary(positions).then((newSummary) => {
@@ -135,7 +133,7 @@ export default function Home(): JSX.Element {
           setSummary(newSummary);
       });
     }
-  }, [positions, summary]);
+  }, [JSON.stringify(positions)]);
 
   return (
     <PrimaryLayout>
@@ -173,7 +171,6 @@ export default function Home(): JSX.Element {
                   Welcome to Sense!
                 </Heading>
               </Flex>
-
               <Grid
                 sx={{
                   mt: [4, 5],
@@ -292,7 +289,6 @@ export default function Home(): JSX.Element {
               value={userAddress ? summary?.lpshare : new BigNumber(0)}
             ></SummaryCard>
           </Grid>
-
           <Flex sx={{ alignItems: "center", mt: 6, mb: 5 }}>
             <Heading
               sx={{
@@ -319,7 +315,6 @@ export default function Home(): JSX.Element {
               </Label>
             </Flex>
           </Flex>
-
           {userAddress ? (
             <PositionsSection positions={positions} showName />
           ) : (
