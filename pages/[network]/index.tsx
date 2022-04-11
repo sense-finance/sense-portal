@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useState, useEffect, ReactNode } from "react";
+import { useMemo, useEffect, ReactNode } from "react";
 import { Box, Grid, Flex, Heading, Text, Switch, Link, Label, ThemeUICSSObject } from "theme-ui";
 import BigNumber from "bignumber.js";
 import Head from "next/head";
@@ -51,7 +51,13 @@ interface PortfolioSummary {
   lpshare: BigNumber;
 }
 
-async function getPortfolioSummary(positions: Position[]): Promise<PortfolioSummary> {
+const defaultSummary: PortfolioSummary = {
+  pt: new BigNumber(0),
+  yt: new BigNumber(0),
+  lpshare: new BigNumber(0),
+};
+
+function getPortfolioSummary(positions: Position[] = []): PortfolioSummary {
   const summary = positions.reduce(
     (acc, position) => {
       const price = position.underlyingPriceUSD;
@@ -63,7 +69,7 @@ async function getPortfolioSummary(positions: Position[]): Promise<PortfolioSumm
 
       return acc;
     },
-    { pt: new BigNumber(0), yt: new BigNumber(0), lpshare: new BigNumber(0) }
+    { ...defaultSummary }
   );
   return summary;
 }
@@ -115,25 +121,11 @@ export default function Home(): JSX.Element {
   const bpi = useBreakpointIndex();
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
   const { positions } = usePositions(userAddress);
-  const [summary, setSummary] = useState<PortfolioSummary | undefined>();
+  const summary = useMemo(() => getPortfolioSummary(positions), [positions]);
   const [showUseCases, setShowUseCases] = useStickyState(false, SHOW_USECASES_KEY);
   function handleUseCasesToggle() {
     setShowUseCases(!showUseCases);
   }
-  useEffect(() => {
-    if (positions) {
-      getPortfolioSummary(positions).then((newSummary) => {
-        if (
-          summary === undefined ||
-          (summary &&
-            (!newSummary.pt.isEqualTo(summary.pt) ||
-              !newSummary.yt.isEqualTo(summary.yt) ||
-              !newSummary.lpshare.isEqualTo(summary.lpshare)))
-        )
-          setSummary(newSummary);
-      });
-    }
-  }, [JSON.stringify(positions)]);
 
   return (
     <PrimaryLayout>
