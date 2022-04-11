@@ -37,6 +37,7 @@ import { DEFAULT_SLIPPAGE, DEPRECATED_ADAPTERS, PRICE_IMPACT_LIMIT_PC, WETH_ADDR
 import { SeriesWithPool } from "@/types/models";
 import { formatExtremeNumber } from "@/lib/utils";
 import { PriceImpactWarning } from "../PriceImpactWarning";
+import { getImpreciseImpliedRate } from "@/lib/api/chain";
 
 const log = globalLog.getLogger("TradeForm.tsx");
 
