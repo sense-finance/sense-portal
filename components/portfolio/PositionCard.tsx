@@ -25,6 +25,7 @@ import {
 } from "@/lib/utils";
 import { getRatesDetailPath } from "@/lib/router";
 import { DEPRECATED_ADAPTERS } from "@/lib/constants";
+import Obfuscate from "@/components/Obfuscate";
 
 interface PositionCardLayoutProps {
   title: string;
@@ -213,9 +214,15 @@ export function PTCard({ pt, hideBuy, ...props }: PropsWithChildren<PTCardProps>
           }
           value={
             <FullValueTooltip value={pt.costBasis}>
-              <span>
-                {pt.costBasis.toFormat(4)} {underlyingName}
-              </span>
+              {pt.hasTransfers ? (
+                <Obfuscate reason="We do not currently support cost basis for positions where PTs have been sourced externally or transferred out.">
+                  N/A
+                </Obfuscate>
+              ) : (
+                <span>
+                  {pt.costBasis.toFormat(4)} {underlyingName}
+                </span>
+              )}
             </FullValueTooltip>
           }
         />
@@ -250,16 +257,18 @@ export function PTCard({ pt, hideBuy, ...props }: PropsWithChildren<PTCardProps>
             </FullValueTooltip>
           }
           info={
-            <>
-              Profit / Loss:{" "}
-              <Text sx={{ color: "text", pl: 1 }}>
-                <WithTooltip
-                  content={`Performance of your ${targetName} PT balance since you were last flat.`}
-                >
-                  {smallValueFormat(pt.profitAndLoss, 3)}%
-                </WithTooltip>
-              </Text>
-            </>
+            !pt.hasTransfers && (
+              <>
+                Profit / Loss:{" "}
+                <Text sx={{ color: "text", pl: 1 }}>
+                  <WithTooltip
+                    content={`Performance of your ${targetName} PT balance since you were last flat.`}
+                  >
+                    {smallValueFormat(pt.profitAndLoss, 3)}%
+                  </WithTooltip>
+                </Text>
+              </>
+            )
           }
         />
 
@@ -282,17 +291,19 @@ export function PTCard({ pt, hideBuy, ...props }: PropsWithChildren<PTCardProps>
             </FullValueTooltip>
           }
           info={
-            <>
-              Avg Profit:{" "}
-              <Text sx={{ color: "text", pl: 1 }}>
-                <WithTooltip
-                  side="bottom"
-                  content={`The average profit from holding all your Principal Tokens until maturity. The profit is denominated in % and is in terms of the Principal Token's underyling. E.g. for cDAI Principal Tokens, the underlying is DAI.`}
-                >
-                  {bigNumberKFormat(pt.balance.div(pt.costBasis).minus(1).times(100))}%
-                </WithTooltip>
-              </Text>
-            </>
+            !pt.hasTransfers && (
+              <>
+                Avg Profit:{" "}
+                <Text sx={{ color: "text", pl: 1 }}>
+                  <WithTooltip
+                    side="bottom"
+                    content={`The average profit from holding all your Principal Tokens until maturity. The profit is denominated in % and is in terms of the Principal Token's underyling. E.g. for cDAI Principal Tokens, the underlying is DAI.`}
+                  >
+                    {bigNumberKFormat(pt.balance.div(pt.costBasis).minus(1).times(100))}%
+                  </WithTooltip>
+                </Text>
+              </>
+            )
           }
         />
       </Box>

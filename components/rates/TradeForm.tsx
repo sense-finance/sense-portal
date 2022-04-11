@@ -13,7 +13,6 @@ import Button, { ButtonProps } from "@/components/Button";
 import Input from "@/components/Input";
 import TabHeader from "@/components/TabHeader";
 import useAccountsStore from "@/stores/accounts";
-import { getImpreciseImpliedRate } from "@/lib/api/chain";
 import {
   useAllowance,
   useActiveSeries,
@@ -38,6 +37,7 @@ import { DEFAULT_SLIPPAGE, DEPRECATED_ADAPTERS, PRICE_IMPACT_LIMIT_PC, WETH_ADDR
 import { SeriesWithPool } from "@/types/models";
 import { formatExtremeNumber } from "@/lib/utils";
 import { PriceImpactWarning } from "../PriceImpactWarning";
+import { getImpreciseImpliedRate } from "@/lib/api/chain";
 
 const log = globalLog.getLogger("TradeForm.tsx");
 
@@ -364,6 +364,9 @@ function ReviewTransactionSection({
           unit: "%",
           oldValue: oldProfit,
           newValue: newProfit,
+          obfuscate: relevantPosition?.hasTransfers,
+          obfuscateReason:
+            "We do not currently support profit calculations for positions where PTs have been sourced externally or transferred out",
         },
         {
           key: "Yield",
@@ -379,6 +382,9 @@ function ReviewTransactionSection({
           unit: series?.underlyingName,
           oldValue: oldYield,
           newValue: newYield,
+          obfuscate: relevantPosition?.hasTransfers,
+          obfuscateReason:
+            "We do not currently support yield calculations for positions where PTs have been sourced externally or transferred out",
         },
         {
           key: "Position At Maturity",
@@ -443,15 +449,8 @@ function ReviewTransactionSection({
         Review Transaction
       </Text>
       <PreviewTx.Root sx={{ mt: 3 }}>
-        {previews.map((row) => (
-          <PreviewTx.Row
-            key={row.key}
-            oldValue={row.oldValue}
-            newValue={row.newValue}
-            title={row.title}
-            unit={row.unit}
-            hideFullValue={row.hideFullValue}
-          />
+        {previews.map(({ key, ...row }) => (
+          <PreviewTx.Row key={key} {...row} />
         ))}
         <PreviewTx.InfoRow
           title={

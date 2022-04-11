@@ -28,6 +28,7 @@ import { dayjs } from "@/lib/dayjs";
 import Button from "@/components/Button";
 import { getRatesDetailPath } from "@/lib/router";
 import { DEPRECATED_ADAPTERS } from "@/lib/constants";
+import Obfuscate from "@/components/Obfuscate";
 
 interface EmptyCopy {
   title: string;
@@ -162,11 +163,20 @@ const ptColumns = [
       </WithTooltip>
     ),
     accessor: "costBasis",
-    Cell: ({ value, row }) => (
-      <FullValueTooltip value={value}>
-        <Text sx={cellText}>{`${value.toFormat(4)} ${row.original.series.underlyingName}`}</Text>
-      </FullValueTooltip>
-    ),
+    Cell: ({ value, row }) => {
+      const cell = (
+        <FullValueTooltip value={value}>
+          <Text sx={cellText}>{`${value.toFormat(4)} ${row.original.series.underlyingName}`}</Text>
+        </FullValueTooltip>
+      );
+      return row.original.hasTransfers ? (
+        <Obfuscate reason="We do not currently support cost basis for positions where PTs have been sourced externally or transferred out.">
+          N/A {row.original.series.underlyingName}
+        </Obfuscate>
+      ) : (
+        cell
+      );
+    },
   },
   {
     Header: () => (
@@ -223,7 +233,7 @@ const ptColumns = [
                 ${bigNumberKFormat(value.times(row.original.underlyingPriceUSD))} USD
               </Text>
             )}
-            {row.original.profitAndLoss ? (
+            {row.original.profitAndLoss && !row.original.hasTransfers ? (
               <Flex sx={{ alignItems: "center" }}>
                 Profit / Loss:{" "}
                 <Text sx={{ color: "text", pl: 1 }}>
@@ -261,17 +271,19 @@ const ptColumns = [
           </FullValueTooltip>
         }
         info={
-          <>
-            Avg Profit:{" "}
-            <Text sx={{ color: "text", pl: 1 }}>
-              <WithTooltip
-                side="bottom"
-                content={`The average profit from holding all your Principal Tokens until maturity. The profit is denominated in % and is in terms of the Principal Token's underyling. E.g. for cDAI Principal Tokens, the underlying is DAI.`}
-              >
-                {bigNumberKFormat(row.original.avgProfit)}%
-              </WithTooltip>
-            </Text>
-          </>
+          !row.original.hasTransfers && (
+            <>
+              Avg Profit:{" "}
+              <Text sx={{ color: "text", pl: 1 }}>
+                <WithTooltip
+                  side="bottom"
+                  content={`The average profit from holding all your Principal Tokens until maturity. The profit is denominated in % and is in terms of the Principal Token's underyling. E.g. for cDAI Principal Tokens, the underlying is DAI.`}
+                >
+                  {bigNumberKFormat(row.original.avgProfit)}%
+                </WithTooltip>
+              </Text>
+            </>
+          )
         }
       />
     ),

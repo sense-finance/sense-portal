@@ -416,7 +416,11 @@ export async function getPTCostBasis(
   return [balance, decimals, costBasis];
 }
 
-export async function getAllPositions(address: string, targetName?: string): Promise<Position[]> {
+export async function getAllPositions(
+  address: string,
+  targetName?: string,
+  maturity?: dayjs.Dayjs
+): Promise<Position[]> {
   const [
     vault,
     periphery,
@@ -433,11 +437,12 @@ export async function getAllPositions(address: string, targetName?: string): Pro
     getContractBuilder("Space"),
     getContractBuilder("Token"),
     getContractBuilder("YT"),
-    graphApi.getPositions(getNetwork(), address, targetName),
+    graphApi.getPositions(getNetwork(), address, targetName, maturity?.unix()),
     getBlockFinder().getNearestBlockAfterTimestamp(dayjs().subtract(1, "day").unix()),
   ]);
 
   const { lpsharePositions, ptpositions, ytpositions } = cachedPositions;
+
   const series = [...lpsharePositions, ...ptpositions, ...ytpositions].reduce<{
     [id: string]: GraphPosition["series"];
   }>((series, position) => ({ ...series, [position.series.id]: position.series }), {});
@@ -633,6 +638,7 @@ function toYT(
     futurePosition,
     costBasis,
     profitAndLoss,
+    hasTransfers: yt.hasTransfers,
     accruedPastYield: totalPastYieldCollected,
     series,
     impliedApy: series.pool.impliedApy,
@@ -670,6 +676,7 @@ function toPT(
     impliedApy: series.pool.impliedApy,
     costBasis,
     profitAndLoss,
+    hasTransfers: pt.hasTransfers,
     apy,
     series,
     balance,
@@ -729,6 +736,7 @@ function toLPShare(
     series,
     address: _series.pool.address,
     costBasis,
+    hasTransfers: lpShare.hasTransfers,
     profitAndLoss,
     position,
     balance,

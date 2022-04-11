@@ -47,7 +47,7 @@ ${SERIES_FRAGMENT}
 ${POOL_FRAGMENT}`;
 
 export const POSITIONS_QUERY = `query($owner: String) {
-ytpositions(where: {owner: $owner, purchasePriceInUnderlying_gt: 0}) {
+ytpositions(where: {owner: $owner}) {
   series {
     ...SeriesData
     pool {
@@ -56,10 +56,11 @@ ytpositions(where: {owner: $owner, purchasePriceInUnderlying_gt: 0}) {
   }
   kind
   collected
+  hasTransfers
   sellPriceInUnderlying
   purchasePriceInUnderlying
 }
-ptpositions(where: {owner: $owner, purchasePriceInUnderlying_gt: 0}) {
+ptpositions(where: {owner: $owner}) {
   series {
     ...SeriesData
     pool {
@@ -68,10 +69,11 @@ ptpositions(where: {owner: $owner, purchasePriceInUnderlying_gt: 0}) {
   }
   kind
   redeemed
+  hasTransfers
   sellPriceInUnderlying
   purchasePriceInUnderlying
 }
-lpsharePositions(where: {owner: $owner, purchasePriceInUnderlying_gt: 0}) {
+lpsharePositions(where: {owner: $owner}) {
   series {
     ...SeriesData
     pool {
@@ -79,6 +81,7 @@ lpsharePositions(where: {owner: $owner, purchasePriceInUnderlying_gt: 0}) {
     }
   }
   kind
+  hasTransfers
   sellPriceInUnderlying
   purchasePriceInUnderlying
 }
