@@ -67,6 +67,7 @@ export interface FixedTermToken extends Token {
   position: BigNumber;
   // The current price of underlying in USD
   underlyingPriceUSD?: number;
+  hasTransfers: boolean;
 }
 
 export interface PT extends FixedTermToken {

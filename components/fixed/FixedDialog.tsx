@@ -19,11 +19,12 @@ import {
   SwapDirection,
   useBigNumberInput,
   useAllowance,
-  usePTCostBasis,
   useScale,
   useSwapToPTorYTPreview,
   useValidTokenTender,
   useImpliedRateChange,
+  usePositions,
+  useBalance,
 } from "@/lib/hooks";
 import { bnToEthers, percentageDiff } from "@/lib/bignumber";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
@@ -55,9 +56,13 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
   const underlyingName = rate.series.underlyingName;
   const { price: ptPerTarget } = usePTPrice({ series: rate.series, direction: SwapDirection.FromTarget });
   const { price: targetPerPT } = usePTPrice({ series: rate.series, direction: SwapDirection.ToTarget });
-  const { balance: ptBalance, costBasis, mutate: mutateCostBasis } = usePTCostBasis(rate.series, userAddress);
+  const { balance: ptBalance } = useBalance(rate.series.pt, userAddress);
 
   const { scale } = useScale(rate.series);
+  const { positions, mutate: mutatePositions } = usePositions(userAddress, targetName, rate.series.maturity);
+  console.log(positions);
+  const ptPosition = positions?.find((p) => p.kind === "pt");
+
   const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const [amount, amountStr, onAmountChange, setAmount] = useBigNumberInput(new BigNumber(0));
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
@@ -107,8 +112,11 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
       : effectiveImpreciseRate && formatExtremeNumber(effectiveImpreciseRate);
   const newPTBalance =
     ptBalance && ptsToPurchase && ptsToPurchase !== null ? ptBalance.plus(ptsToPurchase) : undefined;
+
   const spentAmount = scale && (isSwappingTarget ? amount.times(scale) : amount);
-  const newCostBasis = costBasis?.plus(spentAmount ?? new BigNumber(0));
+  console.log(ptPosition);
+  const costBasis = ptPosition?.costBasis ?? new BigNumber(0);
+  const newCostBasis = costBasis.plus(spentAmount ?? new BigNumber(0));
   const formattedPTAmount = ptsToPurchase && !ptsToPurchase.isZero() ? ptsToPurchase.toFormat(6) : "0.0";
 
   const targetDelta = isSwappingTarget ? amount : scale && amount.div(scale);
@@ -175,7 +183,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
       {
         mined: () => {
           mutateBalances();
-          mutateCostBasis();
+          mutatePositions();
           mutateImpliedRate();
           mutate(`${userAddress}/positions/`);
           mutate(`${userAddress}/positions/${targetName}`);
@@ -197,67 +205,6 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
     amount.lte(selectedToken.balance) &&
     enoughLiquidity &&
     ptsToPurchase;
-
-  const previews = [
-    {
-      key: "Principal Token Balance",
-      title: "Principal Token Balance",
-      unit: `sP-${targetName}`,
-      oldValue: ptBalance,
-      newValue: newPTBalance,
-    },
-    {
-      key: "Avg Profit",
-      title: (
-        <WithTooltip
-          content={`The average profit from holding all your Principal Tokens until maturity. The profit is denominated in % and is in terms of the Principal Token's underyling. E.g. for cDAI Principal Tokens, the underlying is DAI.`}
-        >
-          Avg Profit
-        </WithTooltip>
-      ),
-      unit: "%",
-      oldValue: oldProfit,
-      newValue: newProfit,
-    },
-    {
-      key: "Yield",
-      title: (
-        <WithTooltip
-          content={`The amount of yield to earn if your Principal Tokens are held until maturity. (${rate.series.maturity.format(
-            "MMM Do, YYYY"
-          )})`}
-        >
-          Yield
-        </WithTooltip>
-      ),
-      unit: underlyingName,
-      oldValue: oldYield,
-      newValue: newYield,
-    },
-    {
-      key: "Position At Maturity",
-      title: (
-        <WithTooltip
-          content={`The amount of value returned from redeeming ${targetName} Principal Tokens on or after its maturity. (${rate.series.maturity.format(
-            "MMM Do, YYYY"
-          )})`}
-        >
-          Position At Maturity
-        </WithTooltip>
-      ),
-      unit: underlyingName,
-      oldValue: ptBalance,
-      newValue: newPTBalance,
-    },
-    {
-      key: "Implied Rate",
-      title: "Implied Rate",
-      unit: "%",
-      oldValue: impliedRateBefore?.dp(3),
-      newValue: impliedRateAfter?.dp(3),
-      hideFullValue: true,
-    },
-  ];
 
   return (
     <Dialog.Overlay isOpen={isOpen} onDismiss={onDismiss} sx={{ zIndex: 2 }}>
@@ -406,17 +353,66 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
                 Review Transaction
               </Heading>
 
+              {ptPosition?.hasTransfers ? "HAS" : "NAH"}
+
               <PreviewTx.Root sx={{ mt: 3 }}>
-                {previews.map((row) => (
-                  <PreviewTx.Row
-                    key={row.key}
-                    oldValue={row.oldValue}
-                    newValue={row.newValue}
-                    title={row.title}
-                    unit={row.unit}
-                    hideFullValue={row.hideFullValue}
-                  />
-                ))}
+                <PreviewTx.Row
+                  title="Principal Token Balance"
+                  unit={`sP-${targetName}`}
+                  oldValue={ptBalance}
+                  newValue={newPTBalance}
+                />
+                <PreviewTx.Row
+                  title={
+                    <WithTooltip
+                      content={`The average profit from holding all your Principal Tokens until maturity. The profit is denominated in % and is in terms of the Principal Token's underyling. E.g. for cDAI Principal Tokens, the underlying is DAI.`}
+                    >
+                      Avg Profit
+                    </WithTooltip>
+                  }
+                  unit="%"
+                  oldValue={oldProfit}
+                  newValue={newProfit}
+                  obfuscate={ptPosition?.hasTransfers}
+                  obfuscateReason="We do not currently support profit calculations for positions where PTs have been sourced externally or transferred out"
+                />
+                <PreviewTx.Row
+                  title={
+                    <WithTooltip
+                      content={`The amount of yield to earn if your Principal Tokens are held until maturity. (${rate.series.maturity.format(
+                        "MMM Do, YYYY"
+                      )})`}
+                    >
+                      Yield
+                    </WithTooltip>
+                  }
+                  unit={underlyingName}
+                  oldValue={oldYield}
+                  newValue={newYield}
+                  obfuscate={ptPosition?.hasTransfers}
+                  obfuscateReason="We do not currently support yield calculations for positions where PTs have been sourced externally or transferred out"
+                />
+                <PreviewTx.Row
+                  title={
+                    <WithTooltip
+                      content={`The amount of value returned from redeeming ${targetName} Principal Tokens on or after its maturity. (${rate.series.maturity.format(
+                        "MMM Do, YYYY"
+                      )})`}
+                    >
+                      Position At Maturity
+                    </WithTooltip>
+                  }
+                  unit={underlyingName}
+                  oldValue={ptBalance}
+                  newValue={newPTBalance}
+                />
+                <PreviewTx.Row
+                  title={"Implied Rate"}
+                  unit={"%"}
+                  oldValue={impliedRateBefore?.dp(3)}
+                  newValue={impliedRateAfter?.dp(3)}
+                  hideFullValue={true}
+                />
               </PreviewTx.Root>
             </div>
           )}

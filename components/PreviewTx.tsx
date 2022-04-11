@@ -7,6 +7,7 @@ import Skeleton from "react-loading-skeleton";
 import { bigNumberKFormat } from "@/lib/utils";
 import { FullValueTooltip } from "@/components/portfolio/Shared";
 import Icon from "@/components/Icon";
+import Obfuscate from "@/components/Obfuscate";
 
 interface PreviewValueProps {
   value?: BigNumber | null;
@@ -58,6 +59,8 @@ export interface PreviewData {
   newValue?: BigNumber | null;
   unit?: string;
   hideFullValue?: boolean;
+  obfuscate?: boolean;
+  obfuscateReason?: string;
 }
 
 function PreviewRow({
@@ -66,6 +69,8 @@ function PreviewRow({
   newValue,
   unit,
   hideFullValue,
+  obfuscate,
+  obfuscateReason,
 }: PropsWithChildren<PreviewData>): JSX.Element {
   const hasLoaded = oldValue !== undefined && newValue !== undefined;
   return (
@@ -74,22 +79,32 @@ function PreviewRow({
         {title}
       </Text>
       <div sx={{ justifySelf: "end" }}>
-        <PreviewValue value={oldValue} hideFullValue={hideFullValue} />
+        {obfuscate ? (
+          <Obfuscate>N/A</Obfuscate>
+        ) : (
+          <PreviewValue value={oldValue} hideFullValue={hideFullValue} />
+        )}
       </div>
       <Icon name="arrowRight" sx={{ mx: 2 }} />
-      <PreviewValue
-        value={hasLoaded ? newValue : undefined}
-        unit={unit}
-        hideFullValue={hideFullValue}
-        sx={{
-          color:
-            hasLoaded && newValue && oldValue && !newValue.isZero() && !newValue.isEqualTo(oldValue)
-              ? newValue.gt(oldValue)
-                ? "success"
-                : "error"
-              : "text",
-        }}
-      />
+      {obfuscate ? (
+        <div>
+          <Obfuscate reason={obfuscateReason}>N/A</Obfuscate>
+        </div>
+      ) : (
+        <PreviewValue
+          value={hasLoaded ? newValue : undefined}
+          unit={unit}
+          hideFullValue={hideFullValue}
+          sx={{
+            color:
+              hasLoaded && newValue && oldValue && !newValue.isZero() && !newValue.isEqualTo(oldValue)
+                ? newValue.gt(oldValue)
+                  ? "success"
+                  : "error"
+                : "text",
+          }}
+        />
+      )}
     </>
   );
 }

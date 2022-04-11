@@ -6,7 +6,8 @@ import { Positions, Series, Pool } from "./types";
 import { SupportedNetworks } from "@/lib/constants";
 
 const GRAPH_API_MAINNET = "https://api.thegraph.com/subgraphs/name/sense-finance/sense-v1";
-const GRAPH_API_GOERLI = "https://api.thegraph.com/subgraphs/name/sense-finance/sense-staging";
+const GRAPH_API_GOERLI =
+  "https://api.thegraph.com/subgraphs/id/QmewAuF28zWZooeYvhtPNbeEKdE5QouT9zPjjLVQh22XzJ";
 
 function getApiEndpoint(network: SupportedNetworks) {
   switch (network) {
@@ -83,7 +84,8 @@ export async function getPoolsById(network: SupportedNetworks, ids: string[]): P
 export async function getPositions(
   network: SupportedNetworks,
   accountAddr: string,
-  targetName?: string
+  targetName?: string,
+  maturity?: number
 ): Promise<Positions> {
   return fetch(getApiEndpoint(network), {
     method: "post",
@@ -92,14 +94,29 @@ export async function getPositions(
     .then((res) => res.json())
     .then((res) => {
       if (res.errors) {
-        throw new Error("Failed to fetch positions");
+        throw new Error(`Failed to fetch positions: ${JSON.stringify(res.errors)}`);
       } else {
         // TODO: filter on the backend instead
-        if (!targetName) return res.data;
+        if (!targetName && !maturity) return res.data;
         return {
-          ytpositions: res.data.ytpositions.filter((p) => p.series.targetName == targetName),
-          ptpositions: res.data.ptpositions.filter((p) => p.series.targetName == targetName),
-          lpsharePositions: res.data.lpsharePositions.filter((p) => p.series.targetName == targetName),
+          ytpositions: res.data.ytpositions.filter((p) => {
+            console.log(p.series.maturity, maturity);
+
+            return (
+              (!targetName || p.series.targetName == targetName) &&
+              (!maturity || p.series.maturity == maturity)
+            );
+          }),
+          ptpositions: res.data.ptpositions.filter(
+            (p) =>
+              (!targetName || p.series.targetName == targetName) &&
+              (!maturity || p.series.maturity == maturity)
+          ),
+          lpsharePositions: res.data.lpsharePositions.filter(
+            (p) =>
+              (!targetName || p.series.targetName == targetName) &&
+              (!maturity || p.series.maturity == maturity)
+          ),
         };
       }
     });
