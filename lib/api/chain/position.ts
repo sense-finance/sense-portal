@@ -442,7 +442,6 @@ export async function getAllPositions(
   ]);
 
   const { lpsharePositions, ptpositions, ytpositions } = cachedPositions;
-  // await tokenBuilder(ptpositions[2].series.pt, true).transfer("0xCd999CCbF17aEaB023ba8F65aa62bf0b268f9751", ethers.BigNumber.from("100000000").toString())
 
   const series = [...lpsharePositions, ...ptpositions, ...ytpositions].reduce<{
     [id: string]: GraphPosition["series"];
