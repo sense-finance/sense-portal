@@ -30,10 +30,11 @@ import useAccountsStore from "@/stores/accounts";
 import { Pool, SeriesInitialized } from "@/types/models";
 import { getContract } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
-import { ethersToBn, bnToEthers } from "@/lib/bignumber";
+import { ethersToBn, bnToEthers, percentageDiff } from "@/lib/bignumber";
 import { bigNumberKFormat } from "@/lib/utils";
 import globalLog from "@/lib/logger";
-import { DEFAULT_SLIPPAGE } from "@/lib/constants";
+import { DEFAULT_SLIPPAGE, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
+import { PriceImpactWarning } from "@/components/PriceImpactWarning";
 
 const log = globalLog.getLogger("ExitPanel.tsx");
 
@@ -122,6 +123,9 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
     impliedRateAfter,
     mutate: mutateImpliedRate,
   } = useImpliedRateChange(series, pool, tExpected?.negated(), new BigNumber(0), lpShareDelta);
+  const priceImpact =
+    impliedRateBefore && impliedRateAfter && percentageDiff(impliedRateBefore, impliedRateAfter);
+  const showImpactWarning = priceImpact?.gt(PRICE_IMPACT_LIMIT_PC) && ptAmount?.lte(0);
 
   const handleMaxClick = () => setLPShareAmount(lpShareBalance);
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -353,6 +357,13 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
             </Flex>
           )}
           {userAddress && <TxSettings sx={{ mt: 4 }} slippage={slippage} onSlippageChange={setSlippage} />}
+
+          {showImpactWarning && (
+            <PriceImpactWarning sx={{ mt: 2 }}>
+              Your transaction will impact the implied rate by {priceImpact?.toFormat(2)}%. Consider removing
+              a smaller amount of liquidity.
+            </PriceImpactWarning>
+          )}
         </Flex>
       </Grid>
 
