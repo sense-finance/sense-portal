@@ -56,10 +56,15 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
   const underlyingName = rate.series.underlyingName;
   const { price: ptPerTarget } = usePTPrice({ series: rate.series, direction: SwapDirection.FromTarget });
   const { price: targetPerPT } = usePTPrice({ series: rate.series, direction: SwapDirection.ToTarget });
-  const { balance: ptBalance } = useBalance(rate.series.pt, userAddress);
+  const { balance: ptBalance, isValidating: ptBalanceIsValidating } = useBalance(rate.series.pt, userAddress);
 
   const { scale } = useScale(rate.series);
-  const { positions, mutate: mutatePositions } = usePositions(userAddress, targetName, rate.series.maturity);
+  const {
+    positions,
+    mutate: mutatePositions,
+    isValidating: positionIsValidating,
+  } = usePositions(userAddress, targetName, rate.series.maturity);
+  const hidePreview = positionIsValidating || ptBalanceIsValidating;
   const ptPosition = positions?.find((p) => p.kind === "pt");
 
   const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
@@ -113,8 +118,9 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
     ptBalance && ptsToPurchase && ptsToPurchase !== null ? ptBalance.plus(ptsToPurchase) : undefined;
 
   const spentAmount = scale && (isSwappingTarget ? amount.times(scale) : amount);
-  const costBasis = ptPosition?.costBasis ?? new BigNumber(0);
-  const newCostBasis = costBasis.plus(spentAmount ?? new BigNumber(0));
+  const costBasis =
+    positions && !ptPosition ? new BigNumber(0) : hidePreview ? undefined : ptPosition?.costBasis;
+  const newCostBasis = costBasis?.plus(spentAmount ?? new BigNumber(0));
   const formattedPTAmount = ptsToPurchase && !ptsToPurchase.isZero() ? ptsToPurchase.toFormat(6) : "0.0";
 
   const targetDelta = isSwappingTarget ? amount : scale && amount.div(scale);
@@ -133,14 +139,12 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
     impliedRateBefore && impliedRateAfter && percentageDiff(impliedRateBefore, impliedRateAfter);
   const showImpactWarning = priceImpact?.gt(PRICE_IMPACT_LIMIT_PC);
 
-  const oldProfit =
-    ptBalance && costBasis && !costBasis.isZero()
-      ? ptBalance.div(costBasis).minus(1).times(100)
-      : new BigNumber(0);
-  const newProfit =
-    newPTBalance && costBasis && newCostBasis && !newCostBasis.isZero()
-      ? newPTBalance.div(newCostBasis).minus(1).times(100)
-      : new BigNumber(0);
+  const oldProfit = costBasis?.isZero()
+    ? new BigNumber(0)
+    : costBasis && ptBalance?.div(costBasis).minus(1).times(100);
+  const newProfit = newCostBasis?.isZero()
+    ? new BigNumber(0)
+    : newCostBasis && newPTBalance?.div(newCostBasis).minus(1).times(100);
 
   const oldYield = costBasis && ptBalance?.minus(costBasis);
   const newYield = costBasis && newCostBasis && newPTBalance?.minus(newCostBasis);
@@ -350,8 +354,6 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
               <Heading as="h3" variant="styles.h3" sx={{ color: "mutedNeutral" }}>
                 Review Transaction
               </Heading>
-
-              {ptPosition?.hasTransfers ? "HAS" : "NAH"}
 
               <PreviewTx.Root sx={{ mt: 3 }}>
                 <PreviewTx.Row
