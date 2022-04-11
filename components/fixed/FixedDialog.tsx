@@ -60,7 +60,6 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
 
   const { scale } = useScale(rate.series);
   const { positions, mutate: mutatePositions } = usePositions(userAddress, targetName, rate.series.maturity);
-  console.log(positions);
   const ptPosition = positions?.find((p) => p.kind === "pt");
 
   const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
@@ -114,7 +113,6 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
     ptBalance && ptsToPurchase && ptsToPurchase !== null ? ptBalance.plus(ptsToPurchase) : undefined;
 
   const spentAmount = scale && (isSwappingTarget ? amount.times(scale) : amount);
-  console.log(ptPosition);
   const costBasis = ptPosition?.costBasis ?? new BigNumber(0);
   const newCostBasis = costBasis.plus(spentAmount ?? new BigNumber(0));
   const formattedPTAmount = ptsToPurchase && !ptsToPurchase.isZero() ? ptsToPurchase.toFormat(6) : "0.0";

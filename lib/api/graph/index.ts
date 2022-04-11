@@ -99,14 +99,11 @@ export async function getPositions(
         // TODO: filter on the backend instead
         if (!targetName && !maturity) return res.data;
         return {
-          ytpositions: res.data.ytpositions.filter((p) => {
-            console.log(p.series.maturity, maturity);
-
-            return (
+          ytpositions: res.data.ytpositions.filter(
+            (p) =>
               (!targetName || p.series.targetName == targetName) &&
               (!maturity || p.series.maturity == maturity)
-            );
-          }),
+          ),
           ptpositions: res.data.ptpositions.filter(
             (p) =>
               (!targetName || p.series.targetName == targetName) &&
