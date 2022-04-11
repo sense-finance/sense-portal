@@ -171,7 +171,7 @@ const ptColumns = [
       );
       return row.original.hasTransfers ? (
         <Obfuscate reason="We do not currently support cost basis for positions where PTs have been sourced externally or transferred out.">
-          {cell}
+          N/A {row.original.series.underlyingName}
         </Obfuscate>
       ) : (
         cell
