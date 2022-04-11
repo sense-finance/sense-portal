@@ -6,7 +6,7 @@ import Tooltip from "@/components/Tooltip";
 import Icon from "@/components/Icon";
 import { SeriesInitialized } from "@/types/models";
 import { bigNumberKFormat } from "@/lib/utils";
-import { useScale } from "../lib/hooks";
+import { useScale } from "@/lib/hooks";
 
 // Right now, the issuance cap is an arbitrarily large number, so we don't need
 // show it. This number is arbitrarily large as well, so we only show the cap if it
