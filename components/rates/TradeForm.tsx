@@ -214,7 +214,7 @@ interface ReviewTransactionSectionProps {
   impliedRateAfter?: BigNumber | null;
   selectedToken: { name: string };
   hidePreview: boolean;
-  setHidePreview: (arg0: boolean) => void;
+  setHidePreview: (hidePreview: boolean) => void;
 }
 
 function ReviewTransactionSection({
@@ -261,9 +261,9 @@ function ReviewTransactionSection({
       (p) => p.kind === (wantsYTs ? "yt" : "pt") && p.series.maturity.isSame(series?.maturity)
     );
     const tokenBalance = series ? (wantsYTs ? ytBalance : ptBalance) : undefined;
-    const _tBalance = !hidePreview ? tokenBalance : undefined;
+    const oldTBalance = !hidePreview ? tokenBalance : undefined;
     const costBasis = !hidePreview ? relevantPosition?.costBasis ?? new BigNumber(0) : undefined;
-    const newTBalance = gainedAmount ? _tBalance?.plus(gainedAmount) : undefined;
+    const newTBalance = gainedAmount ? oldTBalance?.plus(gainedAmount) : undefined;
     const targetRefunded = wantsYTs ? gainedAmount && targetPerPT?.times(gainedAmount) : new BigNumber(0);
     const underlyingRefunded = scale && targetRefunded?.times(scale);
     const isSwappingTarget = !series || selectedToken.name === series.targetName;
@@ -276,7 +276,7 @@ function ReviewTransactionSection({
         key: "Balance",
         title: `${wantsYTs ? "YT" : "PT"} Balance`,
         unit: `${wantsYTs ? "sY" : "sP"}-${series.targetName}`,
-        oldValue: _tBalance,
+        oldValue: oldTBalance,
         newValue: newTBalance,
         hideFullValue: false,
       },
@@ -392,7 +392,7 @@ function ReviewTransactionSection({
             </WithTooltip>
           ),
           unit: series?.underlyingName,
-          oldValue: _tBalance,
+          oldValue: oldTBalance,
           newValue: newTBalance,
         },
       ];
