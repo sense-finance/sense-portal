@@ -380,7 +380,7 @@ export function YTCard({ yt, hideBuy, ...props }: PropsWithChildren<YTCardProps>
       <Box sx={cardSectionStyle}>
         <HighlightData
           title={
-            <WithTooltip content="The instantaneous valuation of your YT Balance. Includes the YT price, implied by Sense Space & any uncollected past yield.">
+            <WithTooltip content="The instantaneous valuation of your YT balance. Includes the YT price implied by Sense Space & any uncollected past yield.">
               Current Position
             </WithTooltip>
           }
