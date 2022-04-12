@@ -363,7 +363,10 @@ const ytColumns = [
   },
   {
     Header: () => (
-      <WithTooltip side="top" content={`The instantaneous valuation of your Yield Token balance.`}>
+      <WithTooltip
+        side="top"
+        content="The instantaneous valuation of your YT Balance. Includes the YT price, implied by Sense Space & any uncollected past yield."
+      >
         Current Position
       </WithTooltip>
     ),
@@ -399,7 +402,7 @@ const ytColumns = [
                <Text sx={{ color: "text", pl: 1 }}>
                  <WithTooltip
                    side="bottom"
-                   content={`Performance of your Yield Token balance since you were last flat.`}
+                   content="Performance of your YT balance since you were last flat. Includes all collected and uncollected past yield."
                  >
                    {smallValueFormat(row.original.profitAndLoss, 3)}%
                  </WithTooltip>
