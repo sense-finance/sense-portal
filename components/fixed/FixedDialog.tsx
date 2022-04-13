@@ -36,7 +36,7 @@ import PreviewTx from "@/components/PreviewTx";
 import { TxSettings } from "@/components/TxSettings";
 import { DEFAULT_SLIPPAGE, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
 import { formatExtremeNumber } from "@/lib/utils";
-import { PriceImpactWarning } from "@/components/PriceImpactWarning";
+import { Alert } from "@/components/Alert";
 
 const log = globalLog.getLogger("FixedDialog.tsx");
 
@@ -422,10 +422,10 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
           )}
 
           {showImpactWarning && (
-            <PriceImpactWarning sx={{ mt: 2 }}>
+            <Alert variant="warning" sx={{ mt: 2 }}>
               Your transaction will impact the implied rate by {priceImpact?.toFormat(2)}%. Consider trading
               with a smaller amount.
-            </PriceImpactWarning>
+            </Alert>
           )}
 
           <Button

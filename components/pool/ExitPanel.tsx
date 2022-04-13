@@ -34,7 +34,7 @@ import { ethersToBn, bnToEthers, percentageDiff } from "@/lib/bignumber";
 import { bigNumberKFormat } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
-import { PriceImpactWarning } from "@/components/PriceImpactWarning";
+import { Alert } from "@/components/Alert";
 
 const log = globalLog.getLogger("ExitPanel.tsx");
 
@@ -359,10 +359,10 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
           {userAddress && <TxSettings sx={{ mt: 4 }} slippage={slippage} onSlippageChange={setSlippage} />}
 
           {showImpactWarning && (
-            <PriceImpactWarning sx={{ mt: 2 }}>
+            <Alert variant="warning" sx={{ mt: 2 }}>
               Your transaction will impact the implied rate by {priceImpact?.toFormat(2)}%. Consider removing
               a smaller amount of liquidity.
-            </PriceImpactWarning>
+            </Alert>
           )}
         </Flex>
       </Grid>

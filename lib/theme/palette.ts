@@ -88,11 +88,15 @@ export const light = {
   backgroundHighlight: palette.green1,
 
   success: palette.green6,
-  warning: palette.orange5,
-  error: palette.red6,
   disabled: palette.gray1,
 
-  highlightError: palette.red4,
+  mutedWarning: palette.orange5,
+  warning: palette.orange5,
+  highlightWarning: palette.orange1,
+
+  mutedError: palette.red5,
+  error: palette.red6,
+  highlightError: palette.red1,
 
   text: palette.coolGray6,
   border: palette.gray1,
@@ -126,9 +130,13 @@ export const dark = {
   disabled: palette.gray6,
 
   success: palette.green6,
-  warning: palette.orange5,
-  error: palette.red6,
 
+  mutedWarning: palette.orange5,
+  warning: palette.orange5,
+  highlightWarning: palette.orange4,
+
+  mutedError: palette.red5,
+  error: palette.red6,
   highlightError: palette.red4,
 
   text: palette.coolGray1,

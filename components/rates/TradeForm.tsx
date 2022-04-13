@@ -36,7 +36,7 @@ import { TxSettings } from "@/components/TxSettings";
 import { DEFAULT_SLIPPAGE, DEPRECATED_ADAPTERS, PRICE_IMPACT_LIMIT_PC, WETH_ADDR } from "@/lib/constants";
 import { SeriesWithPool } from "@/types/models";
 import { formatExtremeNumber } from "@/lib/utils";
-import { PriceImpactWarning } from "../PriceImpactWarning";
+import { Alert } from "@/components/Alert";
 import { getImpreciseImpliedRate } from "@/lib/api/chain";
 
 const log = globalLog.getLogger("TradeForm.tsx");
@@ -877,10 +877,10 @@ export default function TradeForm({
       )}
 
       {showImpactWarning && (
-        <PriceImpactWarning sx={{ mt: 2 }}>
+        <Alert variant="warning" sx={{ mt: 2 }}>
           Your transaction will impact the implied rate by {priceImpact?.toFormat(2)}%. Consider trading with
           a smaller amount.
-        </PriceImpactWarning>
+        </Alert>
       )}
       <div>
         <Button variant="primaryLarge" onClick={buyButtonHandler} disabled={buyButtonDisabled} sx={{ mt: 4 }}>
