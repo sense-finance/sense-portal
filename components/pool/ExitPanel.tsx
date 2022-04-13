@@ -359,7 +359,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
           {userAddress && <TxSettings sx={{ mt: 4 }} slippage={slippage} onSlippageChange={setSlippage} />}
 
           {showImpactWarning && (
-            <Alert variant="warning" sx={{ mt: 2 }}>
+            <Alert title="High price impact" variant="warning" sx={{ mt: 2 }}>
               Your transaction will impact the implied rate by {priceImpact?.toFormat(2)}%. Consider removing
               a smaller amount of liquidity.
             </Alert>

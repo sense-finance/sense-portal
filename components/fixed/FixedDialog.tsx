@@ -422,7 +422,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
           )}
 
           {showImpactWarning && (
-            <Alert variant="warning" sx={{ mt: 2 }}>
+            <Alert title="High price impact" variant="warning" sx={{ mt: 2 }}>
               Your transaction will impact the implied rate by {priceImpact?.toFormat(2)}%. Consider trading
               with a smaller amount.
             </Alert>
