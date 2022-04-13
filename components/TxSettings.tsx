@@ -27,7 +27,7 @@ export function TxSettings({ slippage, onSlippageChange, slippages, ...props }: 
           <TxSettingsPopover slippage={slippage} onSlippageChange={onSlippageChange} slippages={slippages} />
         }
       >
-        <Icon name="gear" sx={{ width: "1.9rem", height: "1.9rem" }} />
+        <Icon name="gear" sx={{ verticalAlign: "middle", width: "1.9rem", height: "1.9rem" }} />
       </Popover>
     </Flex>
   );
