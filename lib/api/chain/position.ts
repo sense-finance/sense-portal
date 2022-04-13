@@ -249,6 +249,7 @@ async function onSwap(
     if (swappedAmount.gt(poolOutBalance)) return null;
     return swappedAmount;
   } catch (e) {
+    log.error("onSwap failed with error:", e);
     return null;
   }
 }
@@ -615,7 +616,9 @@ function toYT(
   series: SeriesWithData
 ): YT {
   const { balance, accruedYield, apy, underlyingPriceUSD } = yt;
-  const targetPerYT = new BigNumber(1).div(series.scale).minus(new BigNumber(1).div(series.pool.ptPerTarget));
+  const targetPerYT = new BigNumber(1)
+    .div(series.scale)
+    .minus(new BigNumber(1).div(series.pool.ptPerTarget ?? new BigNumber(0)));
   const totalPastYieldCollected = new BigNumber(yt.collected);
   const totalPricePurchasedInUnderlying = new BigNumber(yt.purchasePriceInUnderlying).minus(
     new BigNumber(yt.sellPriceInUnderlying)
@@ -660,7 +663,8 @@ function toPT(
   const totalPricePurchasedInUnderlying = new BigNumber(pt.purchasePriceInUnderlying).minus(
     new BigNumber(pt.sellPriceInUnderlying)
   );
-  const totalSellPriceInUnderlying = series.pool.targetPerPT.times(balance).times(series.scale);
+  const totalSellPriceInUnderlying =
+    series.pool.targetPerPT?.times(balance).times(series.scale) ?? new BigNumber(0);
   const costBasis = totalPricePurchasedInUnderlying.minus(amountRedeemedUnderlying);
   const profitAndLoss = totalSellPriceInUnderlying
     .minus(totalPricePurchasedInUnderlying)
@@ -706,13 +710,13 @@ function toLPShare(
   const poolPTBalance = series.pool.ptBalance;
   const share = balance.div(lpTotalSupply).times(100);
   const position = poolTargetBalance
-    .plus(poolPTBalance.times(series.pool.targetPerPT))
+    .plus(poolPTBalance.times(series.pool.targetPerPT ?? new BigNumber(0)))
     .div(lpTotalSupply)
     .times(balance)
     .times(series.scale);
   const poolApy = calculatePoolApy(
     series.pool.ts,
-    series.pool.targetPerPT,
+    series.pool.targetPerPT ?? new BigNumber(0),
     lpShare.apy ?? 0,
     series.scale,
     series.maturity,
@@ -722,7 +726,7 @@ function toLPShare(
       : undefined
   );
   const poolTvl = poolPTBalance
-    .times(series.pool.targetPerPT)
+    .times(series.pool.targetPerPT ?? new BigNumber(0))
     .plus(poolTargetBalance)
     .times(lpShare.targetPrice);
 
