@@ -380,7 +380,7 @@ export function YTCard({ yt, hideBuy, ...props }: PropsWithChildren<YTCardProps>
       <Box sx={cardSectionStyle}>
         <HighlightData
           title={
-            <WithTooltip content={`The instantaneous valuation of your ${targetName} YT balance.`}>
+            <WithTooltip content="The instantaneous valuation of your YT balance. Includes the YT price implied by Sense Space & any uncollected past yield.">
               Current Position
             </WithTooltip>
           }
@@ -396,7 +396,7 @@ export function YTCard({ yt, hideBuy, ...props }: PropsWithChildren<YTCardProps>
           //     Profit / Loss:{" "}
           //     <Text sx={{ color: "text", pl: 1 }}>
           //       <WithTooltip
-          //         content={`Performance of your ${targetName} YT balance since you were last flat.`}
+          //         content="Performance of your YT balance since you were last flat. Includes all collected and uncollected past yield."
           //       >
           //         {smallValueFormat(yt.profitAndLoss, 3)}%
           //       </WithTooltip>
