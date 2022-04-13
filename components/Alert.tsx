@@ -24,7 +24,7 @@ export function Alert({
     >
       <Flex sx={{ alignItems: "center", fontSize: 1 }}>
         <Icon name="info" size="2.4rem" />
-        <Text sx={{ fontFamily: "heading", pl: 3, lineHeight: 1 }}>{title}</Text>
+        <Text sx={{ color: "coolGray6", fontFamily: "heading", pl: 3, lineHeight: 1 }}>{title}</Text>
       </Flex>
       <Text
         sx={{ pl: 6, fontSize: 1, fontFamily: "heading", color: "mutedNeutral", mt: 2, display: "block" }}

@@ -133,11 +133,11 @@ export const dark = {
 
   mutedWarning: palette.orange5,
   warning: palette.orange5,
-  highlightWarning: palette.orange4,
+  highlightWarning: palette.orange3,
 
   mutedError: palette.red5,
   error: palette.red6,
-  highlightError: palette.red4,
+  highlightError: palette.red3,
 
   text: palette.coolGray1,
   border: palette.gray6,
