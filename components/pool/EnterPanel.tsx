@@ -38,7 +38,7 @@ import { bnToEthers, percentageDiff } from "@/lib/bignumber";
 import { bigNumberKFormat } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
-import { PriceImpactWarning } from "@/components/PriceImpactWarning";
+import { Alert } from "@/components/Alert";
 
 const log = globalLog.getLogger("EnterPanel.tsx");
 
@@ -432,10 +432,10 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
           {userAddress && <TxSettings sx={{ mt: 4 }} slippage={slippage} onSlippageChange={setSlippage} />}
 
           {showImpactWarning && (
-            <PriceImpactWarning sx={{ mt: 2 }}>
+            <Alert title="High price impact" variant="warning" sx={{ mt: 2 }}>
               Your transaction will impact the implied rate by {priceImpact?.toFormat(2)}%. Consider not
               selling your YTs in the same transaction or add a small amount of liquidity.
-            </PriceImpactWarning>
+            </Alert>
           )}
         </Flex>
       </Grid>
