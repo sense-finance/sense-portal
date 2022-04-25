@@ -9,8 +9,8 @@ require("@nomiclabs/hardhat-web3");
 
 task("fork", "Forks network at the specified block")
   .addParam("block", "The block number to fork from")
-  .setAction(async (taskArgs) => {
-    await hre.network.provider.request({
+  .setAction((taskArgs) => {
+    return hre.network.provider.request({
       method: "hardhat_reset",
       params: [
         {
