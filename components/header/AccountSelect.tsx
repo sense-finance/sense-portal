@@ -71,7 +71,9 @@ function NetworkInfo({ openModal, address, pending, ...props }): JSX.Element {
           </Flex>
         ) : (
           <Flex sx={{ alignItems: "center", mr: 2 }}>
-            <Text sx={{ fontFamily: "heading", color: "primary" }}>{formatNetworkName(getNetwork())}</Text>
+            <Text data-testid="active-network-name" sx={{ fontFamily: "heading", color: "primary" }}>
+              {formatNetworkName(getNetwork())}
+            </Text>
             <Jazzicon address={address} sx={{ pl: 2 }} />
             <Text sx={{ pl: 2 }}>{formatAddress(address)}</Text>
           </Flex>
