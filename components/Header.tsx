@@ -263,7 +263,7 @@ export default function Header(props: HeaderProps): JSX.Element {
                     </a>
                     <a
                       sx={{ variant: "links.nostyle" }}
-                      href="BUG BOUNTY LINK"
+                      href="https://immunefi.com/bounty/sense/"
                       target="_blank"
                       rel="noreferrer"
                     >
@@ -373,7 +373,7 @@ const MobileMenu = ({ hide, router }) => {
           <Icon name="arrowTopRight" size={3} sx={{ mb: 2, mx: 2 }} />
         </NavLink>
         <NavLink
-          href="BUG BOUNTY LINK"
+          href="https://immunefi.com/bounty/sense/"
           target="_blank"
           rel="noreferrer"
           sx={{
