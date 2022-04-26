@@ -261,6 +261,19 @@ export default function Header(props: HeaderProps): JSX.Element {
                         </Flex>
                       </MenuItem>
                     </a>
+                    <a
+                      sx={{ variant: "links.nostyle" }}
+                      href="https://immunefi.com/bounty/sense/"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <MenuItem sx={{ variant: "popover.item.primary", color: "text" }} onSelect={doNothing}>
+                        <Flex sx={{ alignItems: "center" }}>
+                          <Icon name="bug" sx={{ size: "2.4rem" }} />
+                          <span sx={{ ml: 2 }}>Bug Bounty</span>
+                        </Flex>
+                      </MenuItem>
+                    </a>
                     <ThemeToggler />
                   </MenuItems>
                 </MenuPopover>
@@ -357,6 +370,19 @@ const MobileMenu = ({ hide, router }) => {
           }}
         >
           API Docs
+          <Icon name="arrowTopRight" size={3} sx={{ mb: 2, mx: 2 }} />
+        </NavLink>
+        <NavLink
+          href="https://immunefi.com/bounty/sense/"
+          target="_blank"
+          rel="noreferrer"
+          sx={{
+            variant: "links.nostyle",
+            display: "flex",
+            alignItems: "center",
+          }}
+        >
+          Bug Bounty
           <Icon name="arrowTopRight" size={3} sx={{ mb: 2, mx: 2 }} />
         </NavLink>
       </Flex>
