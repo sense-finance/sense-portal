@@ -10,7 +10,7 @@ import { dayjs } from "@/lib/dayjs";
 
 const MINT_AMOUNT = ethers.BigNumber.from(5);
 const redis = new Redis(process.env.REDIS_URL, { maxRetriesPerRequest: 5 });
-const TOKENS = ["WBTC", "cWBTC", "cDAI", "DAI", "WETH", "cETH", "USDC", "cUSDC"];
+const TOKENS = ["cDAI", "DAI", "USDC", "cUSDC"];
 
 function getSupportedTokens(network: SupportedNetworks) {
   switch (network) {
