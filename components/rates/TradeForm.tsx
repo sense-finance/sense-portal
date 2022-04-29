@@ -38,6 +38,7 @@ import { SeriesWithPool } from "@/types/models";
 import { formatExtremeNumber } from "@/lib/utils";
 import { Alert } from "@/components/Alert";
 import { getImpreciseImpliedRate } from "@/lib/api/chain";
+import { chainApi } from "@/lib/api";
 
 const log = globalLog.getLogger("TradeForm.tsx");
 
@@ -655,23 +656,27 @@ export default function TradeForm({
 
     const periphery = await getContract("Periphery", true);
     const swapYTs = isSwappingTarget ? periphery.swapTargetForYTs : periphery.swapUnderlyingForYTs;
-    const _amount = bnToEthers(amount, selectedToken.decimals);
+    const targetIn = bnToEthers(amount, selectedToken.decimals);
     // FIXME: use user input for slippage
     const _slippage = selectedToken.address === WETH_ADDR ? 10 : slippage;
-    const minAccepted = bnToEthers(targetRefunded.times(1 - _slippage / 100), selectedSeries.decimals);
+    const minOut = bnToEthers(targetRefunded.times(1 - _slippage / 100), selectedSeries.decimals);
+
+    const optimizedTargetToBorrow = await chainApi.getBuyYTTargetToBorrow(selectedSeries, amount);
+    const targetToBorrow = bnToEthers(new BigNumber(optimizedTargetToBorrow), selectedSeries.decimals);
 
     log.debug(
       `Calling \`Periphery.swap${isSwappingTarget ? "Target" : "Underlying"}ForYTs\` with:`,
       JSON.stringify({
         adapter: selectedSeries.adapter,
         maturity: selectedSeries.maturity.unix(),
-        amount: _amount.toString(),
-        minAccepted: minAccepted.toString(),
+        targetIn: targetIn.toString(),
+        targetToBorrow: targetToBorrow.toString(),
+        minOut: minOut.toString(),
       })
     );
 
     track(
-      () => swapYTs(selectedSeries.adapter, selectedSeries.maturity.unix(), _amount, minAccepted),
+      () => swapYTs(selectedSeries.adapter, selectedSeries.maturity.unix(), targetIn, targetToBorrow, minOut),
       `Swap ${amount} ${selectedToken.name} for Yield Tokens.`,
       `Sense was unable to swap ${amount} ${selectedToken.name} for Yield Tokens.`,
       {

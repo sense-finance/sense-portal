@@ -3,7 +3,7 @@ import { ethers } from "ethers";
 
 import { dayjs } from "@/lib/dayjs";
 import { getContract, getContractBuilder, getContractByAddressAndAbi } from "@/lib/contracts";
-import { Pool, SeriesInitialized } from "@/types/models";
+import { Pool, SeriesInitialized, SeriesWithPool } from "@/types/models";
 import { ethersToBn } from "@/lib/bignumber";
 import { graphApi, backendApi, chainApi } from "@/lib/api";
 import { getBlockFinder } from "@/lib/chain/utils";
@@ -13,10 +13,14 @@ import {
   DEPRECATED_ADAPTERS,
   SPACE_INIT_SCALE_SLOT_NUMBER,
   ONE_YEAR_SECONDS,
+  BUY_YT_SLIPAGGE_CUSHION,
 } from "@/lib/constants";
 import { getImpreciseImpliedRate } from "./position";
 import { getNetwork, getProvider } from "@/lib/network";
 import { targetToTicker } from "@/lib/utils";
+import { SpaceFluxer } from "@/lib/space-fluxer";
+import { getScale, getTotalSupply } from ".";
+import Decimal from "decimal.js";
 
 interface GetPoolResult extends Pool {
   series: SeriesInitialized;
@@ -37,7 +41,7 @@ export async function calculateImpliedRate(
   ptBalance: BigNumber,
   targetBalance: BigNumber,
   lpTotalSupply: BigNumber
-) {
+): Promise<BigNumber> {
   const initScale = await chainApi.getPoolInitScale(pool);
   const ts = await chainApi.getPoolTimestretch(pool);
   return _calculateImpliedRate(ptBalance, targetBalance, lpTotalSupply, ts, initScale);
@@ -49,7 +53,7 @@ export function _calculateImpliedRate(
   lpTotalSupply: BigNumber,
   ts: BigNumber,
   initScale: BigNumber
-) {
+): BigNumber {
   const tsPeriodPerYear = new BigNumber(ONE_YEAR_SECONDS).div(ts);
   return new BigNumber(
     ptBalance.plus(lpTotalSupply).div(targetBalance.times(initScale)).toNumber() **
@@ -236,4 +240,47 @@ export async function getPoolInitScale(pool: Pool): Promise<BigNumber> {
 export async function getPoolTimestretch(pool: Pool): Promise<BigNumber> {
   const space = await getContractByAddressAndAbi(pool.address, "Space");
   return new BigNumber(1).div(ethersToBn(await space.ts(), SENSE_FIXED_PRECISION));
+}
+
+export async function getBuyYTTargetToBorrow(
+  series: SeriesWithPool,
+  targetInForYTs: BigNumber
+): Promise<BigNumber> {
+  const now = dayjs().unix();
+  const maturity = series.maturity.unix();
+  const ifee = series.issuanceFee;
+  const [scale, space, supply] = await Promise.all([
+    getScale(series),
+    getContractByAddressAndAbi(series.pool.address, "Space"),
+    getTotalSupply(series.pool.address),
+  ]);
+
+  const [_ts, _g2, reserves] = await Promise.all([
+    space.ts(),
+    space.g2(),
+    getPoolLiquidity(series, series.pool),
+  ]);
+
+  const ts = new BigNumber(1).div(ethersToBn(_ts, SENSE_FIXED_PRECISION));
+  const g2 = ethersToBn(_g2, SENSE_FIXED_PRECISION);
+
+  const spaceFluxer = new SpaceFluxer({
+    now,
+    maturity,
+    ts,
+    g2,
+    scale,
+    ifee,
+    ptReserves: reserves.ptBalance,
+    targetReserves: reserves.targetBalance,
+    supply,
+  });
+
+  const optimalTargetReturned = targetInForYTs.times(new BigNumber(BUY_YT_SLIPAGGE_CUSHION).div(100));
+
+  const buyYTTargetToBorrow = spaceFluxer.getTargetToBorrow(
+    new Decimal(targetInForYTs.toNumber()),
+    new Decimal(optimalTargetReturned.toNumber())
+  );
+  return buyYTTargetToBorrow;
 }
