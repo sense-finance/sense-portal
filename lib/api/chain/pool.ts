@@ -261,26 +261,28 @@ export async function getBuyYTTargetToBorrow(
     getPoolLiquidity(series, series.pool),
   ]);
 
-  const ts = new BigNumber(1).div(ethersToBn(_ts, SENSE_FIXED_PRECISION));
+  const ts = ethersToBn(_ts, SENSE_FIXED_PRECISION);
   const g2 = ethersToBn(_g2, SENSE_FIXED_PRECISION);
 
-  const spaceFluxer = new SpaceFluxer({
+  const fluxerArgs = {
     now,
     maturity,
-    ts,
-    g2,
-    scale,
-    ifee,
-    ptReserves: reserves.ptBalance,
-    targetReserves: reserves.targetBalance,
-    supply,
-  });
+    ts: ts.toString(),
+    g2: g2.toString(),
+    scale: scale.toString(),
+    ifee: ifee.toString(),
+    ptReserves: reserves.ptBalance.toString(),
+    targetReserves: reserves.targetBalance.toString(),
+    supply: supply.toString(),
+  };
+
+  const spaceFluxer = new SpaceFluxer(fluxerArgs);
 
   const optimalTargetReturned = targetInForYTs.times(new BigNumber(BUY_YT_SLIPAGGE_CUSHION).div(100));
 
   const buyYTTargetToBorrow = spaceFluxer.getTargetToBorrow(
-    new Decimal(targetInForYTs.toNumber()),
-    new Decimal(optimalTargetReturned.toNumber())
+    new Decimal(targetInForYTs.toString()),
+    new Decimal(optimalTargetReturned.toString())
   );
   return buyYTTargetToBorrow;
 }
