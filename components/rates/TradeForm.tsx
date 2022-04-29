@@ -90,9 +90,11 @@ const getFormCopy = (
           You will profit if {target} delivers at least an avg of {impliedRateElement} until {date}.
           <Text sx={{ fontWeight: "bold", mt: 3, display: "block" }}>This Zap will:</Text>
           <ol sx={{ pl: 3, my: 0, "& li": { my: 2 } }}>
-            <li>Deposit {target} into Sense and issue Principal & Yield Tokens</li>
-            <li>Sell Principal Tokens for {target} on Sense Space</li>
-            <li>Return Yield Tokens and any leftover {target}.</li>
+            <li> Flash borrow {target} from Sense at 0% fees</li>
+            <li>Deposit {target} into Sense and issue PTs and YTs</li>
+            <li>Sell PTs for {target} on Sense Space</li>
+            <li>Pay back the {target} Flash loan to Sense</li>
+            <li>Return YTs and any leftover {target}</li>
           </ol>
           <Link
             href="https://docs.sense.finance/docs/use-cases/#trading-future-yields"
@@ -317,6 +319,7 @@ function ReviewTransactionSection({
         {
           key: "Target Balance",
           title: `${series.targetName} Balance`,
+          prefix: ">=",
           unit: series.targetName,
           oldValue: oldTarget,
           newValue: newTarget,
