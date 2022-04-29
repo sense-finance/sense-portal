@@ -20,8 +20,8 @@ interface PreviewValueProps {
 function PreviewValue({ value, unit, hideFullValue, prefix, ...props }: PreviewValueProps): JSX.Element {
   return value ? (
     <FullValueTooltip value={value} hide={hideFullValue}>
+      {prefix}
       <PreviewText {...props}>
-        {prefix}
         {value.abs().lt(1000) && !value.eq(0) ? value.toFormat(3) : bigNumberKFormat(value)}
       </PreviewText>{" "}
       {unit}

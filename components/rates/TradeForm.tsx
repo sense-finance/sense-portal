@@ -319,7 +319,7 @@ function ReviewTransactionSection({
         {
           key: "Target Balance",
           title: `${series.targetName} Balance`,
-          prefix: ">=",
+          prefix: !newTarget?.eq(oldTarget ?? new BigNumber(0)) ? "at least " : "",
           unit: series.targetName,
           oldValue: oldTarget,
           newValue: newTarget,
