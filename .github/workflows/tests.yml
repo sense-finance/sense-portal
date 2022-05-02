@@ -20,11 +20,11 @@ jobs:
       run: yarn test --maxWorkers=1
 
     - name: Run E2E tests
-        uses: cypress-io/github-action@v2
-        with:
+      uses: cypress-io/github-action@v2
+      with:
           install: false
           build: yarn build
           command: yarn e2e
           browser: chrome
-        env:
+      env:
           TEST_MNEMONIC: ${{ secrets.TEST_MNEMONIC }}
