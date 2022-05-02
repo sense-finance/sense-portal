@@ -1,6 +1,11 @@
 import invariant from "tiny-invariant";
 import BigNumber from "bignumber.js";
 import { ethers } from "ethers";
+<<<<<<< HEAD
+=======
+import { Web3ReactContextInterface } from "@web3-react/core/dist/types";
+import { InjectedConnector } from "@web3-react/injected-connector";
+>>>>>>> feat: finish speccing out cypress wallet connection patterns
 
 import {
   SupportedNetworks,
@@ -10,6 +15,7 @@ import {
 } from "@/lib/constants";
 import tickerMeta, { TickerMetadata } from "@/lib/meta/ticker";
 import { dayjs } from "@/lib/dayjs";
+import { chainIdToNetworkName } from "./network";
 
 export function formatAddress(address: string): string {
   return address.slice(0, 7) + "..." + address.slice(-4);
@@ -302,3 +308,29 @@ export function targetToTicker(target: string): string {
     return target;
   }
 }
+
+// function _setCustomInjectedAccount(
+//   address: string,
+//   key: string,
+//   rpcUrl: string,
+//   context: Web3ReactContextInterface
+// ): void {
+//   const provider = new ethers.providers.JsonRpcProvider(rpcUrl);
+//   const signer = new ethers.Wallet(key, provider);
+
+//   // TODO: get signer index or name
+//   const chainID chainIdToNetworkName();
+
+//   const bridge = new CustomizedBridge(signer, provider);
+//   bridge.setAddress(address);
+//   (window as any).ethereum = bridge;
+
+//   context.activate(
+//     new InjectedConnector({
+//       supportedChainIds: [SupportedChainId.GOERLIFORK],
+//     }),
+//     (err) => {
+//       console.log("error", err);
+//     }
+//   );
+// }

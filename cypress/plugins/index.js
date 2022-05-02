@@ -14,6 +14,7 @@
 
 require("dotenv").config();
 
+<<<<<<< HEAD
 import { findAddress } from "@/lib/contracts";
 import { SupportedNetworks } from "@/lib/constants";
 
@@ -24,6 +25,9 @@ module.exports = (on, config) => {
     },
   });
 
+=======
+module.exports = (on, config) => {
+>>>>>>> feat: finish speccing out cypress wallet connection patterns
   config.env.TEST_MNEMONIC = process.env.TEST_MNEMONIC;
   return config;
 };
