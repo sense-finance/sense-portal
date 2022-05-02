@@ -23,7 +23,7 @@ jobs:
       uses: cypress-io/github-action@v2
       with:
           install: false
-          command: yarn e2e
+          command: yarn e2e:headless
           browser: chrome
       env:
           TEST_MNEMONIC: ${{ secrets.TEST_MNEMONIC }}
