@@ -56,7 +56,7 @@ class CustomizedBridge extends Eip1193Bridge {
   }
 }
 
-// Sets injected provider up to be a mock ethereum provider with the given (unlocked) signer
+// Sets injected provider up to be a mock ethereum provider with the given signer
 Cypress.Commands.overwrite("visit", (original, url, { signer, ...options }) => {
   // @ts-ignore
   return original(url, {
