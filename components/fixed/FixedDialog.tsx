@@ -211,7 +211,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
   return (
     <Dialog.Overlay isOpen={isOpen} onDismiss={onDismiss} sx={{ zIndex: 2 }}>
       <Dialog.Content
-        aria-label="Open Fixed Rate"
+        aria-label="open fixed rate"
         sx={{
           ...(bpi === 0
             ? { variant: "dialog.mobile", animation: `${slideUp} 350ms ease` }

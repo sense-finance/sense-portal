@@ -280,7 +280,7 @@ export default function Header(props: HeaderProps): JSX.Element {
               </Menu>
             ) : (
               <IconButton
-                aria-label="Show menu"
+                aria-label="show menu"
                 ml="3"
                 sx={{
                   height: "2.8rem",

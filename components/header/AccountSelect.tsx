@@ -51,7 +51,7 @@ function BackButton({ onClick }): JSX.Element {
 function NetworkInfo({ openModal, address, pending, ...props }): JSX.Element {
   return (
     <Button
-      aria-label="Connect wallet"
+      aria-label="connect wallet"
       variant="secondaryOutline"
       onClick={openModal}
       sx={{ borderRadius: "round" }}
@@ -190,7 +190,7 @@ export default function AccountSelect(props: { sx?: ThemeUIStyleObject }): JSX.E
       <NetworkInfo openModal={() => setShowDialog(true)} address={address} pending={pending} {...props} />
       <Dialog.Overlay isOpen={showDialog} onDismiss={handleClose} sx={{ zIndex: 2 }}>
         <Dialog.Content
-          aria-label="Change Wallet"
+          aria-label="change wallet"
           sx={
             bpi === 0
               ? { variant: "dialog.mobile", animation: `${slideUp} 350ms ease` }

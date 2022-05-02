@@ -22,7 +22,7 @@ export default function GMTelescope(): JSX.Element {
     </Sparkles>
   ) : (
     <IconButton
-      aria-label="Telescope"
+      aria-label="telescope"
       sx={{ animation: `${fadeIn} 1s ease-in-out` }}
       onClick={() => {
         toggleGm();

@@ -23,21 +23,22 @@ task("fork", "Forks network at the specified block")
     });
   });
 
-/**
- * @type import('hardhat/config').HardhatUserConfig
- */
 module.exports = {
   networks: {
     localhost: {
       url: "http://127.0.0.1:8545",
       timeout: 2000000,
-      chainId: 1337,
+      chainId: 31337,
     },
     hardhat: {
       forking: {
         url: `https://eth-mainnet.alchemyapi.io/v2/${process.env.ALCHEMY_KEY}`,
         blockNumber: 14605885,
-        chainId: 1337,
+        chainId: 31337,
+      },
+      accounts: {
+        mnemonic: process.env.TEST_MNEMONIC || "test test test test test test test test test test test junk",
+        accountsBalance: "10000000000000000000000000",
       },
       timeout: 2000000,
     },

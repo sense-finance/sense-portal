@@ -66,9 +66,7 @@ export function chainIdToNetworkName(chainId: number): SupportedNetworks {
       return SupportedNetworks.ETH_MAINNET;
     case 5:
       return SupportedNetworks.ETH_GOERLI;
-    case 42:
-      return SupportedNetworks.ETH_LOCALHOST;
-    case 1337:
+    case 31337:
       return SupportedNetworks.ETH_LOCALHOST;
     case 500100:
       return SupportedNetworks.ETH_EMERALD;

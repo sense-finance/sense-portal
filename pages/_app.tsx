@@ -57,8 +57,6 @@ export default function App({ Component, pageProps }: AppProps): JSX.Element {
         <link rel="preload" href="/fonts/TTHovesMedium.woff" as="font" crossOrigin="" />
         <link rel="preload" href="/fonts/PoppinsLight.ttf" as="font" crossOrigin="" />
         <link rel="preload" href="/fonts/PoppinsRegular.ttf" as="font" crossOrigin="" />
-        <link rel="preload" href="/images/hero-gradient-2" crossOrigin="" />
-        <link rel="preload" href="/images/hero-gradient-3" crossOrigin="" />
         <link rel="shortcut icon" href="/favicon.ico" />
         {process.env.NEXT_PUBLIC_FATHOM_SITE_ID && (
           <script

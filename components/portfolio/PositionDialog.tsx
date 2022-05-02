@@ -33,7 +33,7 @@ export function PositionDialog({
   return (
     <Dialog.Overlay isOpen={isOpen} onDismiss={onDismiss} sx={{ zIndex: 2 }}>
       <Dialog.Content
-        aria-label="Position Dialog"
+        aria-label="position dialog"
         sx={{
           ...(bpi === 0
             ? { variant: "dialog.mobile", animation: `${slideUp} 350ms ease` }
