@@ -27,3 +27,4 @@ jobs:
           browser: chrome
       env:
           TEST_MNEMONIC: ${{ secrets.TEST_MNEMONIC }}
+          ALCHEMY_KEY: ${{ secrets.ALCHEMY_KEY }}
