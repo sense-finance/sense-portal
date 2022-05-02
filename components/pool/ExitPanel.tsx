@@ -25,6 +25,7 @@ import {
   useScale,
   useTotalSupply,
   useImpliedRateChange,
+  useIsSeriesSettled,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { Pool, SeriesInitialized } from "@/types/models";
@@ -212,7 +213,9 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
   const newUnderlyingBalance = underlyingBalance?.plus(underlyingAmount ?? new BigNumber(0));
 
   const issuanceFeeRate = series.issuanceFee.times(100).toFixed(2);
-  const seriesMatureButUnsettled = series.maturity.isBefore(dayjs()) && !series.scaleAtMaturity;
+
+  const { isSettled } = useIsSeriesSettled(series);
+  const seriesMatureButUnsettled = series.maturity.isBefore(dayjs()) && !isSettled;
 
   const isWalletConnected = !!userAddress;
   const enoughBalance = lpShareBalance && lpShareAmount.lte(lpShareBalance);
