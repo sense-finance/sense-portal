@@ -1,4 +1,5 @@
 import "@testing-library/cypress/add-commands";
+import "cypress-wait-until";
 
 import CustomizedEIP1193Bridge from "../common/support/eip1193";
 

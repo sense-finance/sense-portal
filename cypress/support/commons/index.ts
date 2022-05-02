@@ -1,45 +1,32 @@
 /// <reference types="cypress" />
 
-import { TestAccount } from "../types/TestAccount";
+import { ethers } from "ethers";
+import invariant from "tiny-invariant";
 
-export function visitPage(page: string, ignoreCookies?: boolean) {
-  cy.visit(`${page}/eth-localhost`, {
-    onBeforeLoad: (win) => {
-      // If an account is sent, connect with that one
-    },
-  }).then(() => {
-    if (!ignoreCookies) {
-      cy.contains("Accept configured cookies").click();
-    }
-  });
-}
-
-export function elementExist(selector: string) {
-  return cy.get(selector).should("be.visible");
+export function visitPage(page: string, signer: ethers.Signer | null): Cypress.Chainable<Cypress.AUTWindow> {
+  // @ts-ignore
+  return cy.visit(`${page}/eth-localhost`, { signer });
 }
 
 export function clickElement(selector: string) {
   cy.get(selector).click();
 }
 
-export function elementContainsText(selector: string, text: string) {
-  cy.get(selector).contains(text);
-}
-
-export async function setAccount(account: TestAccount, cb: () => void) {
-  cy.window().then((win) => {
-    (win as any).setAccount(account.address, account.key);
-    cy.get('[data-testid="active-network-name"]').contains(/Localhost/i);
-    cb();
-  });
-}
-
 export function closeModal() {
-  cy.get('[aria-label="close"]').click();
+  cy.findByLabelText("close").click();
 }
 
-// Fork to a new block
+// Fork localhost network to the given block
 export function forkNetwork(block) {
-  // Must refund accounts after forking
-  cy.exec(`npx hardhat fork --network localhost --block ${block}`).exec("yarn fund");
+  cy.exec(`npx hardhat fork --network localhost --block ${block}`);
+}
+
+export function getSigner(index: number): ethers.Signer {
+  const provider = new ethers.providers.JsonRpcProvider(`http://localhost:8545/`);
+
+  const MNEMONIC = Cypress.env("TEST_MNEMONIC");
+  invariant(typeof MNEMONIC === "string", "TEST_MNEMONIC must be set");
+  const wallet = ethers.Wallet.fromMnemonic(MNEMONIC, `m/44'/60'/0'/0/${index}`);
+
+  return wallet.connect(provider);
 }
