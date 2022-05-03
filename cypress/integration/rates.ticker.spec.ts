@@ -18,6 +18,7 @@ describe("Rates Ticker Page", () => {
           await alice.getAddress(),
           ethers.utils.parseUnits("100", 18)
         );
+
         cy.findByText("Balance: 100", { exact: false }).should("exist");
       });
     });

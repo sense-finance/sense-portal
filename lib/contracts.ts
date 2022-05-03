@@ -1,5 +1,4 @@
 import { ethers } from "ethers";
-import invariant from "tiny-invariant";
 import useAccountsStore from "@/stores/accounts";
 
 import { SupportedNetworks } from "@/lib/constants";
@@ -76,9 +75,11 @@ export async function findAddress(name: string, network: SupportedNetworks): Pro
     if (!addressesCache[SupportedNetworks.ETH_MAINNET]) addressesCache[SupportedNetworks.ETH_MAINNET] = {};
     const mainnetCache = addressesCache[SupportedNetworks.ETH_MAINNET];
     if (!mainnetCache["shared"]) {
-      mainnetCache["shared"] = await import(`./chaindata/addresses/eth-mainnet/shared/addresses.json`).then(
-        (module) => module.default
-      );
+      try {
+        mainnetCache["shared"] = await import(`./chaindata/addresses/eth-mainnet/shared/addresses.json`).then(
+          (module) => module.default
+        );
+      } catch (_) {}
     }
     address = mainnetCache["shared"][name];
     // If we still don't have an address and we're on a testchain,
@@ -123,7 +124,9 @@ export async function getContractByAddressAndAbi(
   }
 }
 
-export async function getContractBuilder(abiName: string) {
+export async function getContractBuilder(
+  abiName: string
+): Promise<(address: string, tryConnected?: boolean) => ethers.Contract> {
   const version = await getVersion(getNetwork());
   const abi = await findAbi(abiName, version);
 
