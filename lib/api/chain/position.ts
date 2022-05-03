@@ -197,7 +197,7 @@ export async function swapPTForTarget(
   pool: Pool,
   amount: BigNumber,
   swapKind: SwapKind = SwapKind.GIVEN_IN
-) {
+): Promise<BigNumber | null> {
   const [vault, space] = await Promise.all([
     getContract("Vault"),
     getContractByAddressAndAbi(pool.address, "Space"),

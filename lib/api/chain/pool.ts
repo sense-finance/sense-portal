@@ -248,6 +248,7 @@ export async function getBuyYTTargetToBorrow(
 ): Promise<BigNumber> {
   const now = dayjs().unix();
   const maturity = series.maturity.unix();
+  const ttm = maturity - now;
   const ifee = series.issuanceFee;
   const [scale, space, supply] = await Promise.all([
     getScale(series),
@@ -261,12 +262,11 @@ export async function getBuyYTTargetToBorrow(
     getPoolLiquidity(series, series.pool),
   ]);
 
-  const ts = ethersToBn(_ts, SENSE_FIXED_PRECISION);
+  const ts = new BigNumber(1).div(ethersToBn(_ts, SENSE_FIXED_PRECISION));
   const g2 = ethersToBn(_g2, SENSE_FIXED_PRECISION);
 
   const fluxerArgs = {
-    now,
-    maturity,
+    ttm: ttm.toString(),
     ts: ts.toString(),
     g2: g2.toString(),
     scale: scale.toString(),
@@ -284,5 +284,6 @@ export async function getBuyYTTargetToBorrow(
     new Decimal(targetInForYTs.toString()),
     new Decimal(optimalTargetReturned.toString())
   );
-  return buyYTTargetToBorrow;
+
+  return new BigNumber(buyYTTargetToBorrow);
 }

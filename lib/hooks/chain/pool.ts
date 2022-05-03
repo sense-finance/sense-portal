@@ -179,7 +179,9 @@ export function useSwapToPTorYTPreview(
       const targetIn = inputToken.address.toLowerCase() === series.underlying ? amount.div(scale) : amount;
 
       if (toYTs) {
-        const underlyingIn = targetIn.times(scale);
+        const seriesWithPool = { ...series, pool } as SeriesWithPool;
+        const optimizedTargetToBorrow = await chainApi.getBuyYTTargetToBorrow(seriesWithPool, targetIn);
+        const underlyingIn = targetIn.plus(optimizedTargetToBorrow).times(scale);
         const ytsOut = underlyingIn.minus(underlyingIn.times(series.issuanceFee));
         const targetOut = await chainApi.swapPTForTarget(series, pool, ytsOut, kind);
         return {

@@ -211,6 +211,7 @@ interface ReviewTransactionSectionProps {
   series: SeriesWithPool;
   wantsYTs: boolean;
   gainedAmount: BigNumber | undefined;
+  targetRefunded: BigNumber | undefined;
   amount: BigNumber;
   effectiveImpliedRate?: BigNumber | null;
   impliedRateBefore?: BigNumber | null;
@@ -224,6 +225,7 @@ function ReviewTransactionSection({
   series,
   wantsYTs,
   gainedAmount,
+  targetRefunded,
   amount,
   effectiveImpliedRate,
   impliedRateBefore,
@@ -232,7 +234,6 @@ function ReviewTransactionSection({
   hidePreview,
   setHidePreview,
 }: ReviewTransactionSectionProps): JSX.Element {
-  const { targetPerPT } = useTokenPrices(series);
   const userAddress = useAccountsStore(accountStoreSelector);
 
   const { balance: ptBalance, isValidating: ptBalanceIsValidating } = useBalance(series?.pt, userAddress);
@@ -267,7 +268,6 @@ function ReviewTransactionSection({
     const oldTBalance = !hidePreview ? tokenBalance : undefined;
     const costBasis = !hidePreview ? relevantPosition?.costBasis ?? new BigNumber(0) : undefined;
     const newTBalance = gainedAmount ? oldTBalance?.plus(gainedAmount) : undefined;
-    const targetRefunded = wantsYTs ? gainedAmount && targetPerPT?.times(gainedAmount) : new BigNumber(0);
     const underlyingRefunded = scale && targetRefunded?.times(scale);
     const isSwappingTarget = !series || selectedToken.name === series.targetName;
     const underlyingAmount = isSwappingTarget ? scale && amount.times(scale) : amount;
@@ -433,7 +433,7 @@ function ReviewTransactionSection({
     selectedToken.name,
     series,
     targetBalance,
-    targetPerPT,
+    targetRefunded,
     wantsYTs,
     ytBalance,
   ]);
@@ -547,7 +547,7 @@ export default function TradeForm({
     !targetAmount || targetAmount.isZero()
       ? ytPerTarget
       : targetAmount && targetRefunded && gainedAmount && gainedAmount !== null
-      ? gainedAmount.div(targetAmount.minus(targetRefunded))
+      ? gainedAmount.div(targetAmount)
       : undefined;
   const tPerTarget = wantsYTs ? _ytPerTarget : _ptPerTarget;
   const tPerTargetOrUnderlying = isSwappingTarget ? tPerTarget : scale && tPerTarget?.div(scale);
@@ -665,7 +665,7 @@ export default function TradeForm({
     const minOut = bnToEthers(targetRefunded.times(1 - _slippage / 100), selectedSeries.decimals);
 
     const optimizedTargetToBorrow = await chainApi.getBuyYTTargetToBorrow(selectedSeries, amount);
-    const targetToBorrow = bnToEthers(new BigNumber(optimizedTargetToBorrow), selectedSeries.decimals);
+    const targetToBorrow = bnToEthers(optimizedTargetToBorrow, selectedSeries.decimals);
 
     log.debug(
       `Calling \`Periphery.swap${isSwappingTarget ? "Target" : "Underlying"}ForYTs\` with:`,
@@ -866,12 +866,13 @@ export default function TradeForm({
       />
       {wantsYTs && <IssuanceCap series={selectedSeries} token={selectedToken} sx={{ mt: 4 }} />}
 
-      {userAddress && selectedSeries && enoughLiquidity && (
+      {userAddress && selectedSeries && enoughLiquidity && targetRefunded && (
         <div>
           <ReviewTransactionSection
             series={selectedSeries}
             wantsYTs={wantsYTs}
             gainedAmount={gainedAmount}
+            targetRefunded={targetRefunded}
             amount={amount}
             selectedToken={selectedToken}
             impliedRateBefore={impliedRateBefore}
