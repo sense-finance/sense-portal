@@ -7,9 +7,9 @@ import { mintTokens } from "../support/commons/token.helpers";
 describe("Rates Ticker Page", () => {
   before(() => forkNetwork(INIT_BLOCK));
 
-  it("should visit the rates/ticker page and reflect the user's Underlying balance", async () => {
+  it("should visit the rates/[ticker] page and reflect the user's Underlying balance", async () => {
     const alice = getSigner(ACCOUNTS.ALICE);
-    visitPage("/rates/cUSDC", alice).then(() => {
+    visitPage("rates/cUSDC", alice).then(() => {
       cy.task("findAddress", "USDC").then(async (usdcAddress: string) => {
         mintTokens(
           getTestnetProvider(),
