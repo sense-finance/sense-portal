@@ -57,10 +57,15 @@ export async function findAddress(name: string, network: SupportedNetworks): Pro
   const addressesByVersion = addressesCache[network];
 
   const version = await getVersion(network);
+
   if (!addressesByVersion[version]) {
-    addressesByVersion[version] = await import(
-      `./chaindata/addresses/${network}/${version}/addresses.json`
-    ).then((module) => module.default);
+    try {
+      addressesByVersion[version] = await import(
+        `./chaindata/addresses/${network}/${version}/addresses.json`
+      ).then((module) => module.default);
+    } catch (_) {
+      // couldn't find the address file. do nothing.
+    }
   }
   const addresses = addressesByVersion[version];
   let address = addresses?.[name];
@@ -71,11 +76,23 @@ export async function findAddress(name: string, network: SupportedNetworks): Pro
     if (!addressesCache[SupportedNetworks.ETH_MAINNET]) addressesCache[SupportedNetworks.ETH_MAINNET] = {};
     const mainnetCache = addressesCache[SupportedNetworks.ETH_MAINNET];
     if (!mainnetCache["shared"]) {
-      mainnetCache["shared"] = await import(`./chaindata/addresses/eth-mainnet/shared/addresses.json`).then(
-        (module) => module.default
-      );
+      try {
+        mainnetCache["shared"] = await import(`./chaindata/addresses/eth-mainnet/shared/addresses.json`).then(
+          (module) => module.default
+        );
+      } catch (_) {}
     }
     address = mainnetCache["shared"][name];
+    // If we still don't have an address and we're on a testchain,
+    // assume we want the mainnet addresses for the given version
+    if (!address) {
+      try {
+        addressesByVersion[version] = await import(
+          `./chaindata/addresses/eth-mainnet/${version}/addresses.json`
+        ).then((module) => module.default);
+      } catch (_) {}
+      address = addresses?.[name];
+    }
   }
 
   if (address === undefined) throw new Error(`Failed to find address for ${name} on network ${network}`);

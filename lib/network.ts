@@ -6,7 +6,6 @@ import {
   DEFAULT_NETWORK,
   MAINNET_VERSION,
   VERSIONING_CONTRACT,
-  DEFAULT_TESTCHAIN_VERSION,
   GOERLI_VERSION,
 } from "./constants";
 import globalLog from "@/lib/logger";
@@ -198,6 +197,6 @@ async function getTestchainVersion(network: SupportedNetworks): Promise<string> 
     log.error("Versioning contract not found.");
   }
   // If there's not a versioning contract, use the default testchain version
-  testchainVersion = version ? `v${version}` : DEFAULT_TESTCHAIN_VERSION;
+  testchainVersion = version ? `v${version}` : MAINNET_VERSION;
   return testchainVersion;
 }

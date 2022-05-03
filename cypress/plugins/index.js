@@ -14,7 +14,16 @@
 
 require("dotenv").config();
 
+import { findAddress } from "@/lib/contracts";
+import { SupportedNetworks } from "@/lib/constants";
+
 module.exports = (on, config) => {
+  on("task", {
+    findAddress(name) {
+      return findAddress(name, SupportedNetworks.ETH_LOCALHOST);
+    },
+  });
+
   config.env.TEST_MNEMONIC = process.env.TEST_MNEMONIC;
   return config;
 };

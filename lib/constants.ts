@@ -76,7 +76,6 @@ export const FALLBACK_DECIMALS = 18;
 export const SENSE_FIXED_PRECISION = 18;
 
 export const VERSIONING_CONTRACT = "0xB6D6dD95cFcA9FFeA2E7a56b758543343958b49b";
-export const DEFAULT_TESTCHAIN_VERSION = "v1.0.0";
 
 export const FIVE_SECONDS_MS = 5 * 1000;
 export const TEN_SECONDS_MS = 10 * 1000;
