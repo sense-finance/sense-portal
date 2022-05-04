@@ -183,7 +183,8 @@ export function useSwapToPTorYTPreview(
         const optimizedTargetToBorrow = await chainApi.getBuyYTTargetToBorrow(seriesWithPool, targetIn);
         const underlyingIn = targetIn.plus(optimizedTargetToBorrow).times(scale);
         const ytsOut = underlyingIn.minus(underlyingIn.times(series.issuanceFee));
-        const targetOut = await chainApi.swapPTForTarget(series, pool, ytsOut, kind);
+        const targetFromPTSale = await chainApi.swapPTForTarget(series, pool, ytsOut, kind);
+        const targetOut = targetFromPTSale ? targetFromPTSale.minus(optimizedTargetToBorrow) : null;
         return {
           tokenOut: targetOut ? ytsOut : null,
           targetOut,

@@ -534,7 +534,6 @@ export default function TradeForm({
   );
   const [hidePreview, setHidePreview] = useState(false);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
-  console.log("Target Refunded", targetRefunded?.toString());
 
   const targetAmount = scale && (isSwappingTarget ? amount : amount.div(scale));
   const { ptPerTarget, targetPerPT, ytPerTarget } = useTokenPrices(selectedSeries);
@@ -551,7 +550,6 @@ export default function TradeForm({
       ? gainedAmount.div(targetAmount.minus(targetRefunded))
       : undefined;
 
-  console.log("YT price", _ytPerTarget?.toString());
   const tPerTarget = wantsYTs ? _ytPerTarget : _ptPerTarget;
   const tPerTargetOrUnderlying = isSwappingTarget ? tPerTarget : scale && tPerTarget?.div(scale);
   const formattedGainedAmount = gainedAmount && !gainedAmount.isZero() ? gainedAmount.toString() : "0.0";
