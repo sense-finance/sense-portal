@@ -262,7 +262,7 @@ export async function getBuyYTTargetToBorrow(
     getPoolLiquidity(series, series.pool),
   ]);
 
-  const ts = new BigNumber(1).div(ethersToBn(_ts, SENSE_FIXED_PRECISION));
+  const ts = ethersToBn(_ts, SENSE_FIXED_PRECISION);
   const g2 = ethersToBn(_g2, SENSE_FIXED_PRECISION);
 
   const fluxerArgs = {
