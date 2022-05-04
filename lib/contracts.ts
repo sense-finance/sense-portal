@@ -75,11 +75,9 @@ export async function findAddress(name: string, network: SupportedNetworks): Pro
     if (!addressesCache[SupportedNetworks.ETH_MAINNET]) addressesCache[SupportedNetworks.ETH_MAINNET] = {};
     const mainnetCache = addressesCache[SupportedNetworks.ETH_MAINNET];
     if (!mainnetCache["shared"]) {
-      try {
-        mainnetCache["shared"] = await import(`./chaindata/addresses/eth-mainnet/shared/addresses.json`).then(
-          (module) => module.default
-        );
-      } catch (_) {}
+      mainnetCache["shared"] = await import(`./chaindata/addresses/eth-mainnet/shared/addresses.json`).then(
+        (module) => module.default
+      );
     }
     address = mainnetCache["shared"][name];
     // If we still don't have an address and we're on a testchain,
