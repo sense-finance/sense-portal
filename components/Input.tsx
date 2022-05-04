@@ -23,7 +23,7 @@ export default forwardRef<HTMLInputElement, InputProps>(
     const getErrorColorOrDefault = (defaultValue: string) =>
       error ? "error" : warning ? "warning" : defaultValue;
     return (
-      // FIXME: generalize this so that the label and after are always correctly // positioned
+      // FIXME: generalize this so that the label and after are always correctly positioned
       <>
         <motion.div layout sx={{ position: "relative" }}>
           <Input
