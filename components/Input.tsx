@@ -84,7 +84,9 @@ export default forwardRef<HTMLInputElement, InputProps>(
             exit={{ opacity: 0, height: 0 }}
           >
             {(error || warning) && (
-              <Text sx={{ color: getErrorColorOrDefault("text"), fontSize: 1, pl: 3 }}>
+              <Text
+                sx={{ display: "inline-block", color: getErrorColorOrDefault("text"), fontSize: 1, pt: 2 }}
+              >
                 {error || warning}
               </Text>
             )}
