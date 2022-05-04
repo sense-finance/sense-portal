@@ -3,28 +3,6 @@
 import { ethers } from "ethers";
 import invariant from "tiny-invariant";
 
-export function visitPage(
-  page: string,
-  signer: ethers.Signer | null,
-  options = {}
-): Cypress.Chainable<Cypress.AUTWindow> {
-  // @ts-ignore
-  return cy.visit(`/eth-localhost/${page}`, { signer, ...options });
-}
-
-export function clickElement(selector: string) {
-  cy.get(selector).click();
-}
-
-export function closeModal() {
-  cy.findByLabelText("close").click();
-}
-
-// Fork localhost network to the given block
-export function forkNetwork(block) {
-  cy.exec(`npx hardhat fork --network localhost --block ${block}`);
-}
-
 export function getSigner(index: number): ethers.Signer {
   const provider = getTestnetProvider();
 
@@ -35,8 +13,19 @@ export function getSigner(index: number): ethers.Signer {
   return wallet.connect(provider);
 }
 
+let cachedProvider: ethers.providers.JsonRpcProvider | null = null;
 export function getTestnetProvider(): ethers.providers.JsonRpcProvider {
-  return new ethers.providers.JsonRpcProvider(`http://localhost:8545/`);
+  if (cachedProvider) {
+    return cachedProvider;
+  } else {
+    cachedProvider = new ethers.providers.JsonRpcProvider(`http://localhost:8545/`);
+    return cachedProvider;
+  }
+}
+
+// Fork localhost network to the given block
+export function forkNetwork(block) {
+  cy.exec(`npx hardhat fork --network localhost --block ${block}`);
 }
 
 export function startImpersonation(

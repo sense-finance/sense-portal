@@ -1,8 +1,9 @@
-import { INIT_BLOCK } from "cypress/support/constants/index";
-import { ACCOUNTS } from "cypress/support/constants/index";
-import { forkNetwork, getSigner, getTestnetProvider, visitPage } from "cypress/support/commons/index";
 import { ethers } from "ethers";
-import { mintTokens } from "../support/commons/token.helpers";
+
+import { INIT_BLOCK, ACCOUNTS } from "@/cypress/common/constants";
+import { visitPage } from "@/cypress/common";
+import { mintTokens } from "@/cypress/common/token";
+import { forkNetwork, getSigner, getTestnetProvider } from "@/cypress/common/provider";
 
 describe("Rates Ticker Page", () => {
   before(() => forkNetwork(INIT_BLOCK));

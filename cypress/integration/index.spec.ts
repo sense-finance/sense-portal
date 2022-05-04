@@ -1,7 +1,7 @@
-import { INIT_BLOCK } from "cypress/support/constants/index";
-import { ACCOUNTS } from "cypress/support/constants/index";
-import { forkNetwork, getSigner, visitPage } from "cypress/support/commons/index";
-import { modalAddressEquals } from "cypress/support/commons/account.helpers";
+import { INIT_BLOCK, ACCOUNTS } from "@/cypress/common/constants";
+import { visitPage } from "@/cypress/common";
+import { forkNetwork, getSigner } from "@/cypress/common/provider";
+import { modalAddressEquals } from "@/cypress/common/account";
 
 describe("Index Page", () => {
   before(() => forkNetwork(INIT_BLOCK));

@@ -17,9 +17,7 @@ export async function mintTokens(
     );
 
     const prevStorage = await provider.send("eth_getStorageAt", [tokenAddress, index]);
-
     await provider.send("hardhat_setStorageAt", [tokenAddress, index, encodedAmount]);
-    await provider.send("evm_mine", []);
 
     const token = new ethers.Contract(
       tokenAddress,
@@ -27,18 +25,16 @@ export async function mintTokens(
       provider
     );
     const balance = await token.balanceOf(recipient);
-    console.log(balance.toString());
     if (balance.eq(amount)) {
       return;
     }
 
-    // This wasn't the right slot, keep searching
+    // This wasn't the right slot, restore the data and keep searching
     await provider.send("hardhat_setStorageAt", [tokenAddress, index, prevStorage]);
   }
 }
 
 export async function sendETH(signer: ethers.Signer, to: string, amount: number) {
-  // Increase nonce
   const accountNonce = ethers.utils.hexlify(
     (await signer.getTransactionCount(await signer.getAddress())) + 1
   );
