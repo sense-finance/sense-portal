@@ -64,6 +64,7 @@ export interface PreviewData {
   hideFullValue?: boolean;
   obfuscate?: boolean;
   obfuscateReason?: string;
+  ignoreValueColor?: boolean;
 }
 
 function PreviewRow({
@@ -75,6 +76,7 @@ function PreviewRow({
   hideFullValue,
   obfuscate,
   obfuscateReason,
+  ignoreValueColor,
 }: PropsWithChildren<PreviewData>): JSX.Element {
   const hasLoaded = oldValue !== undefined && newValue !== undefined;
   return (
@@ -102,7 +104,12 @@ function PreviewRow({
           prefix={prefix}
           sx={{
             color:
-              hasLoaded && newValue && oldValue && !newValue.isZero() && !newValue.isEqualTo(oldValue)
+              hasLoaded &&
+              newValue &&
+              oldValue &&
+              !newValue.isZero() &&
+              !newValue.isEqualTo(oldValue) &&
+              !ignoreValueColor
                 ? newValue.gt(oldValue)
                   ? "success"
                   : "error"

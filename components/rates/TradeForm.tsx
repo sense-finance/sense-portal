@@ -323,6 +323,7 @@ function ReviewTransactionSection({
           unit: series.targetName,
           oldValue: oldTarget,
           newValue: newTarget,
+          ignoreValueColor: true,
         },
         // {
         //  key: "Estimated Profit",
@@ -660,12 +661,13 @@ export default function TradeForm({
 
     const periphery = await getContract("Periphery", true);
     const swapYTs = isSwappingTarget ? periphery.swapTargetForYTs : periphery.swapUnderlyingForYTs;
-    const targetIn = bnToEthers(amount, selectedToken.decimals);
+    const amountIn = bnToEthers(amount, selectedToken.decimals);
+    const targetIn = isSwappingTarget ? amount : amount.div(scale as BigNumber);
     // FIXME: use user input for slippage
     const _slippage = selectedToken.address === WETH_ADDR ? 10 : slippage;
     const minOut = bnToEthers(targetRefunded.times(1 - _slippage / 100), selectedSeries.decimals);
 
-    const optimizedTargetToBorrow = await chainApi.getBuyYTTargetToBorrow(selectedSeries, amount);
+    const optimizedTargetToBorrow = await chainApi.getBuyYTTargetToBorrow(selectedSeries, targetIn);
     const targetToBorrow = bnToEthers(optimizedTargetToBorrow, selectedSeries.decimals);
 
     log.debug(
@@ -680,7 +682,7 @@ export default function TradeForm({
     );
 
     track(
-      () => swapYTs(selectedSeries.adapter, selectedSeries.maturity.unix(), targetIn, targetToBorrow, minOut),
+      () => swapYTs(selectedSeries.adapter, selectedSeries.maturity.unix(), amountIn, targetToBorrow, minOut),
       `Swap ${amount} ${selectedToken.name} for Yield Tokens.`,
       `Sense was unable to swap ${amount} ${selectedToken.name} for Yield Tokens.`,
       {
@@ -730,7 +732,8 @@ export default function TradeForm({
     enoughLiquidity &&
     enoughBalance &&
     !isPurchasePending &&
-    !isDeprecatedAdapter;
+    !isDeprecatedAdapter &&
+    scale;
   const buyButtonDisabled = !canBuy;
   const buyButtonHandler = wantsYTs ? handleBuyingYTs : handleBuyingPTs;
 
