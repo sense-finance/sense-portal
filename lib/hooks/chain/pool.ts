@@ -10,7 +10,6 @@ import { PoolLiquidity } from "@/lib/api/chain/pool";
 import { useScale } from "./series";
 import globalLog from "@/lib/logger";
 import { useTotalSupply } from "./wallet";
-import { _getTargetPerPT } from "@/lib/api/chain";
 
 const log = globalLog.getLogger("hooks/chain/pool.ts");
 
