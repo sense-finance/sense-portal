@@ -479,6 +479,14 @@ function ReviewTransactionSection({
   );
 }
 
+const DEFAULT_SELECTED_TOKEN = {
+  name: "token",
+  value: "target",
+  address: "0x0000000000000000000000000000000000000000",
+  balance: new BigNumber(0),
+  decimals: 18,
+};
+
 type TradeFormProps = {
   target: string;
   defaultTradeType?: TradeType;
@@ -507,7 +515,7 @@ export default function TradeForm({
 
   const { tokens, mutate: mutateTokenBalances } = useValidTokenTender(selectedSeries, userAddress);
   const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
-  const selectedToken = tokens[selectedTokenIdx] || {};
+  const selectedToken = tokens[selectedTokenIdx] || DEFAULT_SELECTED_TOKEN;
   function handleTokenChange(val: string) {
     const idx = tokens.findIndex((t) => t.name === val);
     if (idx >= 0) setSelectedTokenIdx(idx);
@@ -522,6 +530,7 @@ export default function TradeForm({
   } = useAllowance(selectedToken, userAddress);
 
   const [amount, amountStr, onAmountChange, setAmount] = useBigNumberInput(new BigNumber(0));
+
   const formattedMaturity = selectedSeries && selectedSeries.maturity.format("MMM Do");
 
   const { scale } = useScale(selectedSeries);
@@ -655,7 +664,7 @@ export default function TradeForm({
     if (!selectedSeries) {
       return log.error("Cannot buy Yield Tokens: no selected series");
     } else if (!targetRefunded) {
-      return log.error("Cannot buy Principal Tokens: no target refund amount");
+      return log.error("Cannot buy Yield Tokens: no target refund amount");
     }
     toggleIsPurchasePending();
 
@@ -668,6 +677,10 @@ export default function TradeForm({
     const minOut = bnToEthers(targetRefunded.times(1 - _slippage / 100), selectedSeries.decimals);
 
     const optimizedTargetToBorrow = await chainApi.getBuyYTTargetToBorrow(selectedSeries, targetIn);
+    if (optimizedTargetToBorrow === null) {
+      toggleIsPurchasePending();
+      return log.error("Cannot buy Yield Tokens: unable to compute target to borrow");
+    }
     const targetToBorrow = bnToEthers(optimizedTargetToBorrow, selectedSeries.decimals);
 
     log.debug(
@@ -714,6 +727,7 @@ export default function TradeForm({
   const defaultBuyButtonText = `Buy ${wantsYTs ? "Yield Tokens" : "Principal Tokens"} with ${
     selectedToken.name
   }`;
+
   const balanceAwareBuyButtonText = !enoughBalance
     ? `Not enough ${selectedToken.name} balance`
     : defaultBuyButtonText;

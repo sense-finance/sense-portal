@@ -245,7 +245,7 @@ export async function getPoolTimestretch(pool: Pool): Promise<BigNumber> {
 export async function getBuyYTTargetToBorrow(
   series: SeriesWithPool,
   targetInForYTs: BigNumber
-): Promise<BigNumber> {
+): Promise<BigNumber | null> {
   const now = dayjs().unix();
   const maturity = series.maturity.unix();
   const ttm = maturity - now;
@@ -285,5 +285,5 @@ export async function getBuyYTTargetToBorrow(
     new Decimal(optimalTargetReturned.toString())
   );
 
-  return new BigNumber(buyYTTargetToBorrow);
+  return Number.isNaN(buyYTTargetToBorrow) ? null : new BigNumber(buyYTTargetToBorrow);
 }
