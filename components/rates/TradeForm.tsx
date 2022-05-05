@@ -836,7 +836,7 @@ export default function TradeForm({
             fontSize: 1,
           }}
         >
-          {enoughLiquidity && (
+          {enoughLiquidity && !wantsYTs && (
             <>
               1 {selectedToken.name} ={" "}
               {tPerTargetOrUnderlying ? (
