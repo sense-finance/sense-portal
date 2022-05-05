@@ -87,3 +87,8 @@ export const WETH_ADDR = "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2";
 export const SPACE_INIT_SCALE_SLOT_NUMBER = 8;
 
 export const PRICE_IMPACT_LIMIT_PC = 10;
+
+// Amount of slippage allowed when optimizing the target returned by buying YTs.
+// Refer to "Slippage and Front Running" here:
+// https://github.com/sense-finance/sense-v1/pull/236
+export const BUY_YT_SLIPAGGE_CUSHION = 10;

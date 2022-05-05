@@ -10,7 +10,6 @@ import { PoolLiquidity } from "@/lib/api/chain/pool";
 import { useScale } from "./series";
 import globalLog from "@/lib/logger";
 import { useTotalSupply } from "./wallet";
-import { _getTargetPerPT } from "@/lib/api/chain";
 
 const log = globalLog.getLogger("hooks/chain/pool.ts");
 
@@ -179,9 +178,14 @@ export function useSwapToPTorYTPreview(
       const targetIn = inputToken.address.toLowerCase() === series.underlying ? amount.div(scale) : amount;
 
       if (toYTs) {
-        const underlyingIn = targetIn.times(scale);
+        const seriesWithPool = { ...series, pool } as SeriesWithPool;
+        const optimizedTargetToBorrow = await chainApi.getBuyYTTargetToBorrow(seriesWithPool, targetIn);
+        if (optimizedTargetToBorrow === null) return { tokenOut: null, targetOut: null };
+        const underlyingIn = targetIn.plus(optimizedTargetToBorrow).times(scale);
         const ytsOut = underlyingIn.minus(underlyingIn.times(series.issuanceFee));
-        const targetOut = await chainApi.swapPTForTarget(series, pool, ytsOut, kind);
+        const targetFromPTSale = await chainApi.swapPTForTarget(series, pool, ytsOut, kind);
+        const targetOut = targetFromPTSale ? targetFromPTSale.minus(optimizedTargetToBorrow) : null;
+
         return {
           tokenOut: targetOut ? ytsOut : null,
           targetOut,

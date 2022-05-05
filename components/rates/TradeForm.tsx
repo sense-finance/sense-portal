@@ -38,6 +38,7 @@ import { SeriesWithPool } from "@/types/models";
 import { formatExtremeNumber } from "@/lib/utils";
 import { Alert } from "@/components/Alert";
 import { getImpreciseImpliedRate } from "@/lib/api/chain";
+import { chainApi } from "@/lib/api";
 
 const log = globalLog.getLogger("TradeForm.tsx");
 
@@ -89,9 +90,11 @@ const getFormCopy = (
           You will profit if {target} delivers at least an avg of {impliedRateElement} until {date}.
           <Text sx={{ fontWeight: "bold", mt: 3, display: "block" }}>This Zap will:</Text>
           <ol sx={{ pl: 3, my: 0, "& li": { my: 2 } }}>
-            <li>Deposit {target} into Sense and issue Principal & Yield Tokens</li>
-            <li>Sell Principal Tokens for {target} on Sense Space</li>
-            <li>Return Yield Tokens and any leftover {target}.</li>
+            <li> Flash borrow {target} from Sense at 0% fees</li>
+            <li>Deposit {target} into Sense and issue PTs and YTs</li>
+            <li>Sell PTs for {target} on Sense Space</li>
+            <li>Pay back the {target} Flash loan to Sense</li>
+            <li>Return YTs and any leftover {target}</li>
           </ol>
           <Link
             href="https://docs.sense.finance/docs/use-cases/#trading-future-yields"
@@ -208,6 +211,7 @@ interface ReviewTransactionSectionProps {
   series: SeriesWithPool;
   wantsYTs: boolean;
   gainedAmount: BigNumber | undefined;
+  targetRefunded: BigNumber | undefined;
   amount: BigNumber;
   effectiveImpliedRate?: BigNumber | null;
   impliedRateBefore?: BigNumber | null;
@@ -221,6 +225,7 @@ function ReviewTransactionSection({
   series,
   wantsYTs,
   gainedAmount,
+  targetRefunded,
   amount,
   effectiveImpliedRate,
   impliedRateBefore,
@@ -229,7 +234,6 @@ function ReviewTransactionSection({
   hidePreview,
   setHidePreview,
 }: ReviewTransactionSectionProps): JSX.Element {
-  const { targetPerPT } = useTokenPrices(series);
   const userAddress = useAccountsStore(accountStoreSelector);
 
   const { balance: ptBalance, isValidating: ptBalanceIsValidating } = useBalance(series?.pt, userAddress);
@@ -264,7 +268,6 @@ function ReviewTransactionSection({
     const oldTBalance = !hidePreview ? tokenBalance : undefined;
     const costBasis = !hidePreview ? relevantPosition?.costBasis ?? new BigNumber(0) : undefined;
     const newTBalance = gainedAmount ? oldTBalance?.plus(gainedAmount) : undefined;
-    const targetRefunded = wantsYTs ? gainedAmount && targetPerPT?.times(gainedAmount) : new BigNumber(0);
     const underlyingRefunded = scale && targetRefunded?.times(scale);
     const isSwappingTarget = !series || selectedToken.name === series.targetName;
     const underlyingAmount = isSwappingTarget ? scale && amount.times(scale) : amount;
@@ -316,9 +319,11 @@ function ReviewTransactionSection({
         {
           key: "Target Balance",
           title: `${series.targetName} Balance`,
+          prefix: !newTarget?.eq(oldTarget ?? new BigNumber(0)) ? "at least " : "",
           unit: series.targetName,
           oldValue: oldTarget,
           newValue: newTarget,
+          ignoreValueColor: true,
         },
         // {
         //  key: "Estimated Profit",
@@ -429,7 +434,7 @@ function ReviewTransactionSection({
     selectedToken.name,
     series,
     targetBalance,
-    targetPerPT,
+    targetRefunded,
     wantsYTs,
     ytBalance,
   ]);
@@ -474,6 +479,14 @@ function ReviewTransactionSection({
   );
 }
 
+const DEFAULT_SELECTED_TOKEN = {
+  name: "token",
+  value: "target",
+  address: "0x0000000000000000000000000000000000000000",
+  balance: new BigNumber(0),
+  decimals: 18,
+};
+
 type TradeFormProps = {
   target: string;
   defaultTradeType?: TradeType;
@@ -502,7 +515,7 @@ export default function TradeForm({
 
   const { tokens, mutate: mutateTokenBalances } = useValidTokenTender(selectedSeries, userAddress);
   const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
-  const selectedToken = tokens[selectedTokenIdx] || {};
+  const selectedToken = tokens[selectedTokenIdx] || DEFAULT_SELECTED_TOKEN;
   function handleTokenChange(val: string) {
     const idx = tokens.findIndex((t) => t.name === val);
     if (idx >= 0) setSelectedTokenIdx(idx);
@@ -517,6 +530,7 @@ export default function TradeForm({
   } = useAllowance(selectedToken, userAddress);
 
   const [amount, amountStr, onAmountChange, setAmount] = useBigNumberInput(new BigNumber(0));
+
   const formattedMaturity = selectedSeries && selectedSeries.maturity.format("MMM Do");
 
   const { scale } = useScale(selectedSeries);
@@ -545,6 +559,7 @@ export default function TradeForm({
       : targetAmount && targetRefunded && gainedAmount && gainedAmount !== null
       ? gainedAmount.div(targetAmount.minus(targetRefunded))
       : undefined;
+
   const tPerTarget = wantsYTs ? _ytPerTarget : _ptPerTarget;
   const tPerTargetOrUnderlying = isSwappingTarget ? tPerTarget : scale && tPerTarget?.div(scale);
   const formattedGainedAmount = gainedAmount && !gainedAmount.isZero() ? gainedAmount.toString() : "0.0";
@@ -649,29 +664,38 @@ export default function TradeForm({
     if (!selectedSeries) {
       return log.error("Cannot buy Yield Tokens: no selected series");
     } else if (!targetRefunded) {
-      return log.error("Cannot buy Principal Tokens: no target refund amount");
+      return log.error("Cannot buy Yield Tokens: no target refund amount");
     }
     toggleIsPurchasePending();
 
     const periphery = await getContract("Periphery", true);
     const swapYTs = isSwappingTarget ? periphery.swapTargetForYTs : periphery.swapUnderlyingForYTs;
-    const _amount = bnToEthers(amount, selectedToken.decimals);
+    const amountIn = bnToEthers(amount, selectedToken.decimals);
+    const targetIn = isSwappingTarget ? amount : amount.div(scale as BigNumber);
     // FIXME: use user input for slippage
     const _slippage = selectedToken.address === WETH_ADDR ? 10 : slippage;
-    const minAccepted = bnToEthers(targetRefunded.times(1 - _slippage / 100), selectedSeries.decimals);
+    const minOut = bnToEthers(targetRefunded.times(1 - _slippage / 100), selectedSeries.decimals);
+
+    const optimizedTargetToBorrow = await chainApi.getBuyYTTargetToBorrow(selectedSeries, targetIn);
+    if (optimizedTargetToBorrow === null) {
+      toggleIsPurchasePending();
+      return log.error("Cannot buy Yield Tokens: unable to compute target to borrow");
+    }
+    const targetToBorrow = bnToEthers(optimizedTargetToBorrow, selectedSeries.decimals);
 
     log.debug(
       `Calling \`Periphery.swap${isSwappingTarget ? "Target" : "Underlying"}ForYTs\` with:`,
       JSON.stringify({
         adapter: selectedSeries.adapter,
         maturity: selectedSeries.maturity.unix(),
-        amount: _amount.toString(),
-        minAccepted: minAccepted.toString(),
+        targetIn: targetIn.toString(),
+        targetToBorrow: targetToBorrow.toString(),
+        minOut: minOut.toString(),
       })
     );
 
     track(
-      () => swapYTs(selectedSeries.adapter, selectedSeries.maturity.unix(), _amount, minAccepted),
+      () => swapYTs(selectedSeries.adapter, selectedSeries.maturity.unix(), amountIn, targetToBorrow, minOut),
       `Swap ${amount} ${selectedToken.name} for Yield Tokens.`,
       `Sense was unable to swap ${amount} ${selectedToken.name} for Yield Tokens.`,
       {
@@ -703,6 +727,7 @@ export default function TradeForm({
   const defaultBuyButtonText = `Buy ${wantsYTs ? "Yield Tokens" : "Principal Tokens"} with ${
     selectedToken.name
   }`;
+
   const balanceAwareBuyButtonText = !enoughBalance
     ? `Not enough ${selectedToken.name} balance`
     : defaultBuyButtonText;
@@ -721,7 +746,8 @@ export default function TradeForm({
     enoughLiquidity &&
     enoughBalance &&
     !isPurchasePending &&
-    !isDeprecatedAdapter;
+    !isDeprecatedAdapter &&
+    scale;
   const buyButtonDisabled = !canBuy;
   const buyButtonHandler = wantsYTs ? handleBuyingYTs : handleBuyingPTs;
 
@@ -827,7 +853,7 @@ export default function TradeForm({
             fontSize: 1,
           }}
         >
-          {enoughLiquidity && (
+          {enoughLiquidity && !wantsYTs && (
             <>
               1 {selectedToken.name} ={" "}
               {tPerTargetOrUnderlying ? (
@@ -858,12 +884,13 @@ export default function TradeForm({
       />
       {wantsYTs && <IssuanceCap series={selectedSeries} token={selectedToken} sx={{ mt: 4 }} />}
 
-      {userAddress && selectedSeries && enoughLiquidity && (
+      {userAddress && selectedSeries && enoughLiquidity && targetRefunded && (
         <div>
           <ReviewTransactionSection
             series={selectedSeries}
             wantsYTs={wantsYTs}
             gainedAmount={gainedAmount}
+            targetRefunded={targetRefunded}
             amount={amount}
             selectedToken={selectedToken}
             impliedRateBefore={impliedRateBefore}

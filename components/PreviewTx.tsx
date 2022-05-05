@@ -13,12 +13,14 @@ interface PreviewValueProps {
   value?: BigNumber | null;
   unit?: string;
   hideFullValue?: boolean;
+  prefix?: string;
   sx?: ThemeUIStyleObject;
 }
 
-function PreviewValue({ value, unit, hideFullValue, ...props }: PreviewValueProps): JSX.Element {
+function PreviewValue({ value, unit, hideFullValue, prefix, ...props }: PreviewValueProps): JSX.Element {
   return value ? (
     <FullValueTooltip value={value} hide={hideFullValue}>
+      {prefix}
       <PreviewText {...props}>
         {value.abs().lt(1000) && !value.eq(0) ? value.toFormat(3) : bigNumberKFormat(value)}
       </PreviewText>{" "}
@@ -57,20 +59,24 @@ export interface PreviewData {
   title: ReactNode;
   oldValue?: BigNumber | null;
   newValue?: BigNumber | null;
+  prefix?: string;
   unit?: string;
   hideFullValue?: boolean;
   obfuscate?: boolean;
   obfuscateReason?: string;
+  ignoreValueColor?: boolean;
 }
 
 function PreviewRow({
   title,
   oldValue,
   newValue,
+  prefix,
   unit,
   hideFullValue,
   obfuscate,
   obfuscateReason,
+  ignoreValueColor,
 }: PropsWithChildren<PreviewData>): JSX.Element {
   const hasLoaded = oldValue !== undefined && newValue !== undefined;
   return (
@@ -95,9 +101,15 @@ function PreviewRow({
           value={hasLoaded ? newValue : undefined}
           unit={unit}
           hideFullValue={hideFullValue}
+          prefix={prefix}
           sx={{
             color:
-              hasLoaded && newValue && oldValue && !newValue.isZero() && !newValue.isEqualTo(oldValue)
+              hasLoaded &&
+              newValue &&
+              oldValue &&
+              !newValue.isZero() &&
+              !newValue.isEqualTo(oldValue) &&
+              !ignoreValueColor
                 ? newValue.gt(oldValue)
                   ? "success"
                   : "error"
