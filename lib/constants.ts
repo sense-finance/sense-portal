@@ -38,6 +38,7 @@ export const DEPRECATED_ADAPTERS = [
   "0x9f1e828ebca376fdb613aa513308769c83c451bc",
   "0xe917edbbd4abcb9d995ce2126e93a02ca144f3b4",
   "0x7923C555Df05C284916D20Dd6A73e721cd010053",
+  "0xEc30fEaC79898aC5FFe055bD128BBbA9584080eC",
 ].map((addr) => addr.toLowerCase());
 
 export const timeframes: readonly {
