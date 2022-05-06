@@ -288,8 +288,6 @@ async function _getBuyYTTargetToBorrow(
     new Decimal(optimalTargetReturned.toString())
   );
 
-  console.log(buyYTTargetToBorrow.toString(), "buyYTTargetToBorrow");
-
   return Number.isNaN(buyYTTargetToBorrow) || !buyYTTargetToBorrow
     ? null
     : new BigNumber(buyYTTargetToBorrow);

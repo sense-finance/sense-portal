@@ -767,12 +767,12 @@ export default function TradeForm({
     // Ensure the issuance cap won't be exceeded
     // Target balance of the divider + the target needed to issue the gained YTs <= cap
     const withinCap = selectedSeries?.targetBalance
-      ?.plus(gainedAmount?.div(scale as BigNumber) || 0)
-      .lte(selectedSeries?.cap || Infinity); // If cap is undefined, then there is no cap
+      ?.plus(gainedAmount?.div(scale as BigNumber) ?? 0)
+      .lte(selectedSeries?.cap ?? Infinity); // If cap is undefined, then there is no cap
 
     // Ensure there is enough Target liquidity in the adapter to cover the flashlaon
     const enoughTargetToBorrow = selectedSeries?.targetBalance?.gte(
-      gainedAmount?.div(scale as BigNumber)?.minus(amount) || 0
+      gainedAmount?.div(scale as BigNumber)?.minus(amount) ?? 0
     );
 
     canBuy = withinCap && enoughTargetToBorrow;
