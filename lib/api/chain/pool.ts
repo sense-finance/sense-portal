@@ -1,5 +1,6 @@
 import BigNumber from "bignumber.js";
 import { ethers } from "ethers";
+import memoize from "lodash/memoize";
 
 import { dayjs } from "@/lib/dayjs";
 import { getContract, getContractBuilder, getContractByAddressAndAbi } from "@/lib/contracts";
@@ -242,9 +243,9 @@ export async function getPoolTimestretch(pool: Pool): Promise<BigNumber> {
   return new BigNumber(1).div(ethersToBn(await space.ts(), SENSE_FIXED_PRECISION));
 }
 
-export async function getBuyYTTargetToBorrow(
-  series: SeriesWithPool,
-  targetInForYTs: BigNumber
+async function _getBuyYTTargetToBorrow(
+  targetInForYTs: string,
+  series: SeriesWithPool
 ): Promise<BigNumber | null> {
   const now = dayjs().unix();
   const maturity = series.maturity.unix();
@@ -278,12 +279,20 @@ export async function getBuyYTTargetToBorrow(
 
   const spaceFluxer = new SpaceFluxer(fluxerArgs);
 
-  const optimalTargetReturned = targetInForYTs.times(new BigNumber(BUY_YT_SLIPAGGE_CUSHION).div(100));
+  const optimalTargetReturned = new BigNumber(targetInForYTs).times(
+    new BigNumber(BUY_YT_SLIPAGGE_CUSHION).div(100)
+  );
 
   const buyYTTargetToBorrow = spaceFluxer.getTargetToBorrow(
-    new Decimal(targetInForYTs.toString()),
+    new Decimal(targetInForYTs),
     new Decimal(optimalTargetReturned.toString())
   );
 
-  return Number.isNaN(buyYTTargetToBorrow) ? null : new BigNumber(buyYTTargetToBorrow);
+  console.log(buyYTTargetToBorrow.toString(), "buyYTTargetToBorrow");
+
+  return Number.isNaN(buyYTTargetToBorrow) || !buyYTTargetToBorrow
+    ? null
+    : new BigNumber(buyYTTargetToBorrow);
 }
+
+export const getBuyYTTargetToBorrow = memoize(_getBuyYTTargetToBorrow);
