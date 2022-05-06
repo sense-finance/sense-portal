@@ -313,7 +313,11 @@ function ReviewTransactionSection({
 
       const oldTarget = targetBalance;
       const targetAmount = (scale && underlyingAmount?.div(scale)) ?? new BigNumber(0);
-      const newTarget = targetRefunded && targetBalance?.minus(targetAmount).plus(targetRefunded);
+      const newTarget =
+        targetRefunded &&
+        (isSwappingTarget
+          ? targetBalance?.minus(targetAmount).plus(targetRefunded)
+          : targetBalance?.plus(targetRefunded));
 
       ytRows = [
         {
@@ -562,7 +566,7 @@ export default function TradeForm({
 
   const tPerTarget = wantsYTs ? _ytPerTarget : _ptPerTarget;
   const tPerTargetOrUnderlying = isSwappingTarget ? tPerTarget : scale && tPerTarget?.div(scale);
-  const formattedGainedAmount = gainedAmount && !gainedAmount.isZero() ? gainedAmount.toString() : "0.0";
+  const formattedGainedAmount = gainedAmount && !gainedAmount.isZero() ? gainedAmount.toFormat(4) : "";
   const targetDelta = !gainedAmount ? new BigNumber(0) : wantsYTs ? targetRefunded?.negated() : targetAmount;
   const ptDelta = wantsYTs ? gainedAmount : gainedAmount?.negated();
   const {
@@ -581,7 +585,9 @@ export default function TradeForm({
     scale && targetPerPT ? (isSwappingTarget ? targetPerPT : targetPerPT.times(scale)) : undefined;
   const ptPriceWhenBuyingYTs =
     scale && targetRefunded && gainedAmount && !gainedAmount.isZero()
-      ? targetRefunded.div(isSwappingTarget ? gainedAmount : gainedAmount.div(scale))
+      ? new BigNumber(1).minus(
+          (isSwappingTarget ? amount : amount.times(scale)).minus(targetRefunded).div(gainedAmount)
+        )
       : tokenPerPT;
 
   const amountRefunded =
@@ -676,7 +682,10 @@ export default function TradeForm({
     const _slippage = selectedToken.address === WETH_ADDR ? 10 : slippage;
     const minOut = bnToEthers(targetRefunded.times(1 - _slippage / 100), selectedSeries.decimals);
 
-    const optimizedTargetToBorrow = await chainApi.getBuyYTTargetToBorrow(selectedSeries, targetIn);
+    const optimizedTargetToBorrow = await chainApi.getBuyYTTargetToBorrow(
+      targetIn.toString(),
+      selectedSeries
+    );
     if (optimizedTargetToBorrow === null) {
       toggleIsPurchasePending();
       return log.error("Cannot buy Yield Tokens: unable to compute target to borrow");
@@ -740,20 +749,41 @@ export default function TradeForm({
   const enoughLiquidityButtonText = !enoughLiquidity ? `Not enough liquidity` : ptAmountButtonText;
 
   const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(selectedSeries?.adapter.toLowerCase() ?? "");
-  const canBuy =
+
+  let canBuy =
     isWalletConnected &&
     !showApprovalButton &&
     enoughLiquidity &&
     enoughBalance &&
     !isPurchasePending &&
     !isDeprecatedAdapter &&
-    scale;
-  const buyButtonDisabled = !canBuy;
-  const buyButtonHandler = wantsYTs ? handleBuyingYTs : handleBuyingPTs;
+    !!scale;
 
-  const buyButtonText = !isWalletConnected
+  let buyButtonText = !isWalletConnected
     ? `Connect your wallet to buy ${wantsYTs ? "Yield Tokens" : "Principal Tokens"}`
     : enoughLiquidityButtonText;
+
+  if (wantsYTs && canBuy) {
+    // Ensure the issuance cap won't be exceeded
+    // Target balance of the divider + the target needed to issue the gained YTs <= cap
+    const withinCap = selectedSeries?.targetBalance
+      ?.plus(gainedAmount?.div(scale as BigNumber) ?? 0)
+      .lte(selectedSeries?.cap ?? Infinity); // If cap is undefined, then there is no cap
+
+    // Ensure there is enough Target liquidity in the adapter to cover the flashlaon
+    const enoughTargetToBorrow = selectedSeries?.targetBalance?.gte(
+      gainedAmount?.div(scale as BigNumber)?.minus(amount) ?? 0
+    );
+
+    canBuy = withinCap && enoughTargetToBorrow;
+
+    if (!withinCap) {
+      buyButtonText = "Will exceed issuance cap";
+    }
+  }
+
+  const buyButtonDisabled = !canBuy;
+  const buyButtonHandler = wantsYTs ? handleBuyingYTs : handleBuyingPTs;
 
   return (
     <Box sx={{ width: "100%" }} {...props}>
