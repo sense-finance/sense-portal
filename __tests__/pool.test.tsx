@@ -70,7 +70,7 @@ describe("Pool Page", () => {
     expect(rows).not.toHaveLength(0);
 
     const targetName = mockPools[0].series.targetName;
-    expect(within(rows[0]).getByText(new RegExp(targetName, "gi"))).toBeInTheDocument();
+    expect(within(rows[0]).getByText(new RegExp(`sp-${targetName}`, "gi"))).toBeInTheDocument();
   });
 
   it("should show the relevant pool dialog for the selected row", async () => {
@@ -79,9 +79,8 @@ describe("Pool Page", () => {
     // First row is the header.
     const [, firstRow] = await screen.findAllByRole("row");
     const targetName = mockPools[0].series.targetName;
-    const nameRegExp = new RegExp(targetName, "gi");
 
-    expect(within(firstRow).getByText(nameRegExp)).toBeInTheDocument();
+    expect(within(firstRow).getByText(new RegExp(`sp-${targetName}`, "gi"))).toBeInTheDocument();
 
     const openPositionButton = within(firstRow).getByRole("button", { name: /open position/i });
     expect(openPositionButton).toBeInTheDocument();
@@ -91,6 +90,6 @@ describe("Pool Page", () => {
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toBeInTheDocument();
     expect(screen.getByText(/In a single transaction/)).toBeInTheDocument();
-    expect(within(dialog).getAllByText(nameRegExp)).not.toHaveLength(0);
+    expect(within(dialog).getAllByText(new RegExp(targetName, "gi"))).not.toHaveLength(0);
   });
 });
