@@ -546,6 +546,7 @@ export default function TradeForm({
     selectedToken,
     wantsYTs
   );
+
   const [hidePreview, setHidePreview] = useState(false);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
 
@@ -775,9 +776,9 @@ export default function TradeForm({
       gainedAmount?.div(scale as BigNumber)?.minus(amount) ?? 0
     );
 
-    canBuy = withinCap && enoughTargetToBorrow;
+    canBuy = (withinCap || !selectedSeries?.guarded) && enoughTargetToBorrow;
 
-    if (!withinCap) {
+    if (!withinCap && selectedSeries?.guarded) {
       buyButtonText = "Will exceed issuance cap";
     }
   }
@@ -843,6 +844,7 @@ export default function TradeForm({
       </Flex>
       {formCopy}
       <Input
+        aria-label="amount token in"
         sx={{ mt: 3, pr: "9rem", pb: 5, backgroundColor: "transparent" }}
         variant="large"
         placeholder="0.0"
@@ -897,6 +899,7 @@ export default function TradeForm({
         </span>
       </Flex>
       <Input
+        aria-label="amount token out"
         id="token-input"
         variant="large"
         value={formattedGainedAmount}

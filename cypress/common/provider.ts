@@ -25,16 +25,15 @@ export function getTestnetProvider(): ethers.providers.JsonRpcProvider {
 
 // Fork localhost network to the given block
 export function forkNetwork(block) {
-  cy.exec(`npx hardhat fork --network localhost --block ${block}`);
+  return cy.exec(`npx hardhat fork --network localhost --block ${block}`);
 }
 
-export function startImpersonation(
-  provider: ethers.providers.JsonRpcProvider,
-  address: string
-): Promise<any> {
+export function startImpersonation(address: string): Promise<any> {
+  const provider = getTestnetProvider();
   return provider.send("hardhat_impersonateAccount", [address]);
 }
 
-export function stopImpersonation(provider: ethers.providers.JsonRpcProvider, address: string): Promise<any> {
+export function stopImpersonation(address: string): Promise<any> {
+  const provider = getTestnetProvider();
   return provider.send("hardhat_stopImpersonatingAccount", [address]);
 }
