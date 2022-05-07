@@ -6,7 +6,7 @@ export const SENSE_ADMIN = "0xDd76360C26Eaf63AFCF3a8d2c0121F13AE864D57";
 export const INIT_BLOCK = 14724277;
 
 // The following constants are relevant given the current INIT_BLOCK,
-// if that is changed, these should be updated accordingly.
+// don't change that without re-checking and expect good things.
 export const ACTIVE_SERIES = {
   TARGET_NAME: "wstETH",
   ADAPTER_ADDRESS: "0x36c744dd2916e9e04173bee9d93d554f955a999d",
