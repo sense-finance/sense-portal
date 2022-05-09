@@ -57,10 +57,15 @@ export async function findAddress(name: string, network: SupportedNetworks): Pro
   const addressesByVersion = addressesCache[network];
 
   const version = await getVersion(network);
+
   if (!addressesByVersion[version]) {
-    addressesByVersion[version] = await import(
-      `./chaindata/addresses/${network}/${version}/addresses.json`
-    ).then((module) => module.default);
+    try {
+      addressesByVersion[version] = await import(
+        `./chaindata/addresses/${network}/${version}/addresses.json`
+      ).then((module) => module.default);
+    } catch (_) {
+      log.warn(`Failed to find addresses file for contracts version ${version} on ${network}`);
+    }
   }
   const addresses = addressesByVersion[version];
   let address = addresses?.[name];
@@ -76,6 +81,19 @@ export async function findAddress(name: string, network: SupportedNetworks): Pro
       );
     }
     address = mainnetCache["shared"][name];
+    // If we still don't have an address and we're on a testchain,
+    // assume we want the mainnet addresses for the given version
+    if (!address) {
+      try {
+        addressesByVersion[version] = await import(
+          `./chaindata/addresses/eth-mainnet/${version}/addresses.json`
+        ).then((module) => module.default);
+      } catch (_) {
+        log.warn(`Failed to find addresses file for contracts version ${version} on Mainnet`);
+      }
+      const addresses = addressesByVersion[version];
+      address = addresses?.[name];
+    }
   }
 
   if (address === undefined) throw new Error(`Failed to find address for ${name} on network ${network}`);

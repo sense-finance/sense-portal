@@ -33,7 +33,7 @@ const NetworkAlertModal = ({
     return (
       <Dialog.Overlay isOpen={showDialog} sx={{ zIndex: 2 }} {...props}>
         <Dialog.Content
-          aria-label="Network Mismatch"
+          aria-label="network mismatch"
           sx={
             bpi === 0
               ? { variant: "dialog.mobile", animation: `${slideUp} 350ms ease` }
@@ -112,7 +112,7 @@ const NetworkAlertModal = ({
         {...props}
       >
         <Dialog.Content
-          aria-label="Unsupported Network"
+          aria-label="unsupported network"
           sx={
             bpi === 0
               ? { variant: "dialog.mobile", animation: `${slideUp} 350ms ease` }
@@ -158,7 +158,7 @@ const NetworkAlertModal = ({
         {...props}
       >
         <Dialog.Content
-          aria-label="Unsupported Network"
+          aria-label="unsupported network"
           sx={
             bpi === 0
               ? { variant: "dialog.mobile", animation: `${slideUp} 350ms ease` }

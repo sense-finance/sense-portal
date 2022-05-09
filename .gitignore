@@ -33,3 +33,14 @@ yarn-error.log*
 !.yarn/plugins
 !.yarn/sdks
 !.yarn/versions
+
+# hardhat
+artifacts/
+cache/
+exports/
+
+# cypress
+cypress/screenshots/*
+cypress/downloads/*
+cypress/videos/*
+cypress/fixtures/*

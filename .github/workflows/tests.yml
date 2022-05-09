@@ -16,5 +16,17 @@ jobs:
     - name: Install npm dependencies
       run: yarn install
 
-    - name: Run tests
+    - name: Run unit tests
       run: yarn test --maxWorkers=1
+
+    - name: Run E2E tests
+      uses: cypress-io/github-action@v2
+      with:
+          install: false
+          command: yarn e2e:headless
+          browser: chrome
+      env:
+          TEST_MNEMONIC: ${{ secrets.TEST_MNEMONIC }}
+          ALCHEMY_KEY: ${{ secrets.ALCHEMY_KEY }}
+          APP_DATABASE_URL: ${{ secrets.APP_DATABASE_URL }}
+          RATES_DATABASE_URL: ${{ secrets.RATES_DATABASE_URL }}

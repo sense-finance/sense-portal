@@ -88,7 +88,7 @@ export default function PositionsSection({ positions, showName }: PositionsSecti
               value={kind}
               onValueChange={handleKindChange}
               defaultValue={DEFAULT_KIND}
-              aria-label="Select Position Kind"
+              aria-label="select position kind"
               sx={{ variant: "tab.group", borderBottom: "none" }}
             >
               <KindRadioItem kind="yt" selected={kind === "yt"}>

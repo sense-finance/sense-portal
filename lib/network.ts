@@ -6,7 +6,6 @@ import {
   DEFAULT_NETWORK,
   MAINNET_VERSION,
   VERSIONING_CONTRACT,
-  DEFAULT_TESTCHAIN_VERSION,
   GOERLI_VERSION,
 } from "./constants";
 import globalLog from "@/lib/logger";
@@ -66,9 +65,7 @@ export function chainIdToNetworkName(chainId: number): SupportedNetworks {
       return SupportedNetworks.ETH_MAINNET;
     case 5:
       return SupportedNetworks.ETH_GOERLI;
-    case 42:
-      return SupportedNetworks.ETH_LOCALHOST;
-    case 1337:
+    case 31337:
       return SupportedNetworks.ETH_LOCALHOST;
     case 500100:
       return SupportedNetworks.ETH_EMERALD;
@@ -200,6 +197,6 @@ async function getTestchainVersion(network: SupportedNetworks): Promise<string> 
     log.error("Versioning contract not found.");
   }
   // If there's not a versioning contract, use the default testchain version
-  testchainVersion = version ? `v${version}` : DEFAULT_TESTCHAIN_VERSION;
+  testchainVersion = version ? `v${version}` : MAINNET_VERSION;
   return testchainVersion;
 }

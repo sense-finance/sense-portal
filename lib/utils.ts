@@ -1,6 +1,6 @@
 import invariant from "tiny-invariant";
 import BigNumber from "bignumber.js";
-import { Contract } from "ethers";
+import { ethers } from "ethers";
 
 import {
   SupportedNetworks,
@@ -260,7 +260,7 @@ export function smallValueFormat(v: BigNumber, dp: number): string {
 }
 
 let sigToNameCache: { [hash: string]: string } = {};
-function populateSigCache(periphery: Contract) {
+function populateSigCache(periphery: ethers.Contract) {
   sigToNameCache = Object.values(periphery.interface.functions).reduce<{ [hash: string]: string }>(
     (acc, f: { name: string }) => {
       acc[periphery.interface.getSighash(f.name)] = f.name;
@@ -270,7 +270,7 @@ function populateSigCache(periphery: Contract) {
   );
 }
 
-export function peripherySigToName(periphery: Contract, sig: string): string {
+export function peripherySigToName(periphery: ethers.Contract, sig: string): string {
   if (Object.keys(sigToNameCache).length === 0) populateSigCache(periphery);
   const funcName = sigToNameCache[sig];
   switch (funcName) {

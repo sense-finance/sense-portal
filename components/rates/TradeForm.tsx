@@ -791,7 +791,7 @@ export default function TradeForm({
         value={tradeType}
         onValueChange={handleTradeTypeChange}
         defaultValue="long"
-        aria-label="Trade Type"
+        aria-label="trade type"
         sx={{
           variant: "tab.group",
         }}

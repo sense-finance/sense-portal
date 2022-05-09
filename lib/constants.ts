@@ -10,8 +10,20 @@ export enum SupportedNetworks {
   ETH_LOCALHOST = "eth-localhost",
   ETH_EMERALD = "eth-emerald",
 }
-export const SUPPORTED_CHAIN_IDS =
-  process.env.NEXT_PUBLIC_MAINNET_SUPPORTED === "true" ? [1, 5, 500100] : [5, 500100];
+
+export enum ChainIDs {
+  ETH_MAINNET = 1,
+  ETH_GOERLI = 5,
+  ETH_LOCALHOST = 31337,
+  ETH_EMERALD = 500100,
+}
+
+export const SUPPORTED_CHAIN_IDS = [
+  ChainIDs.ETH_MAINNET,
+  ChainIDs.ETH_GOERLI,
+  ChainIDs.ETH_LOCALHOST,
+  ChainIDs.ETH_EMERALD,
+];
 
 export const DEFAULT_NETWORK = SupportedNetworks.ETH_MAINNET;
 
@@ -64,7 +76,6 @@ export const FALLBACK_DECIMALS = 18;
 export const SENSE_FIXED_PRECISION = 18;
 
 export const VERSIONING_CONTRACT = "0xB6D6dD95cFcA9FFeA2E7a56b758543343958b49b";
-export const DEFAULT_TESTCHAIN_VERSION = "v1.0.0";
 
 export const FIVE_SECONDS_MS = 5 * 1000;
 export const TEN_SECONDS_MS = 10 * 1000;
