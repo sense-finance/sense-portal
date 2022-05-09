@@ -41,3 +41,6 @@ exports/
 
 # cypress
 cypress/screenshots/*
+cypress/downloads/*
+cypress/videos/*
+cypress/fixtures/*

@@ -64,7 +64,7 @@ export async function findAddress(name: string, network: SupportedNetworks): Pro
         `./chaindata/addresses/${network}/${version}/addresses.json`
       ).then((module) => module.default);
     } catch (_) {
-      // couldn't find the address file. do nothing.
+      log.warn(`Failed to find addresses file for contracts version ${version} on ${network}`);
     }
   }
   const addresses = addressesByVersion[version];
@@ -88,7 +88,10 @@ export async function findAddress(name: string, network: SupportedNetworks): Pro
         addressesByVersion[version] = await import(
           `./chaindata/addresses/eth-mainnet/${version}/addresses.json`
         ).then((module) => module.default);
-      } catch (_) {}
+      } catch (_) {
+        log.warn(`Failed to find addresses file for contracts version ${version} on Mainnet`);
+      }
+      const addresses = addressesByVersion[version];
       address = addresses?.[name];
     }
   }

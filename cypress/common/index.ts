@@ -8,5 +8,5 @@ export function visitPage(
   options = {}
 ): Cypress.Chainable<Cypress.AUTWindow> {
   // @ts-ignore
-  return cy.visit(`/eth-localhost/${page}`, { signer, ...options });
+  return cy.visit(`/eth-localhost${page}`, { signer, ...options });
 }

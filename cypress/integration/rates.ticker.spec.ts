@@ -8,15 +8,15 @@ import { forkNetwork, getSigner, getTestnetProvider } from "@/cypress/common/pro
 describe("Rates Ticker Page", () => {
   before(() => forkNetwork(INIT_BLOCK));
 
-  it("should visit the rates/[ticker] page and reflect the user's Underlying balance", async () => {
+  it("should visit the rates/[ticker] page and reflect the user's Underlying balance", () => {
     const alice = getSigner(ACCOUNTS.ALICE);
-    visitPage("rates/cUSDC", alice).then(() => {
-      cy.task("findAddress", "USDC").then(async (usdcAddress: string) => {
+    visitPage("/rates/stETH", alice).then(() => {
+      cy.task("findAddress", "WETH").then(async (wethAddress: string) => {
         mintTokens(
           getTestnetProvider(),
-          usdcAddress,
+          wethAddress,
           await alice.getAddress(),
-          ethers.utils.parseUnits("100", 6)
+          ethers.utils.parseUnits("100", 18)
         );
         cy.findByText("Balance: 100", { exact: false }).should("exist");
       });
