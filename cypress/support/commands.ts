@@ -1,3 +1,6 @@
+// eslint-disable-next-line @typescript-eslint/triple-slash-reference
+/// <reference path="../support/index.d.ts" />
+
 import { ethers } from "ethers";
 
 import "@testing-library/cypress/add-commands";
@@ -23,7 +26,7 @@ Cypress.Commands.overwrite("visit", (original, url, { signer, ...options }) => {
 interface MintTokensParams {
   tokenName: string;
   recipient: string;
-  amount: number;
+  amount: string;
 }
 
 Cypress.Commands.add("mintTokens", ({ tokenName, recipient, amount }: MintTokensParams) => {
