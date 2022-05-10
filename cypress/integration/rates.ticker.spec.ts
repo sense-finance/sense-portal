@@ -6,7 +6,7 @@ import BigNumber from "bignumber.js";
 import { INIT_BLOCK, ACCOUNTS, ACTIVE_SERIES } from "@/cypress/common/constants";
 import { visitPage } from "@/cypress/common";
 import { forkNetwork, getSigner, getTestnetProvider } from "@/cypress/common/provider";
-import { ethersToBn, approxEq } from "@/lib/bignumber";
+import { ethersToBn } from "@/lib/bignumber";
 
 describe("Rates Ticker Page", () => {
   beforeEach(() => {
