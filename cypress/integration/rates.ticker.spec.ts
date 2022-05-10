@@ -18,7 +18,7 @@ describe("Rates Ticker Page", () => {
   });
 
   it("should visit the rates/[ticker] page and reflect the user's Underlying balance", function () {
-    visitPage("/rates/stETH", this.alice).then(async () => {
+    visitPage("/rates/stETH", this.alice).then(() => {
       cy.mintTokens({
         tokenName: "WETH",
         recipient: this.aliceAddress,
@@ -40,7 +40,7 @@ describe("Rates Ticker Page", () => {
     // Turn off guarded launch so that we don't have to worry issuance caps
     cy.task("setGuarded", { guarded: false });
 
-    visitPage(`/rates/${ACTIVE_SERIES.TARGET_NAME}`, this.alice).then(async (win) => {
+    visitPage(`/rates/${ACTIVE_SERIES.TARGET_NAME}`, this.alice).then((win) => {
       // Spy on transactions
       const ethTXSpy = cy.spy(win.ethereum, "send").withArgs("eth_sendTransaction");
 
