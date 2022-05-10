@@ -48,7 +48,7 @@ export default class CustomizedEIP1193Bridge extends Eip1193Bridge {
       let result;
       // For sending a transaction if we call send it will error
       // as it wants gasLimit in sendTransaction but hexlify sets the property gas
-      // to gasLimit which makes sensd transaction error.
+      // to gasLimit which makes send transaction error.
       // This have taken the code from the super method for sendTransaction and altered
       // it slightly to make it work with the gas limit issues.
       if (params && params.length && params[0].from && method === "eth_sendTransaction") {
