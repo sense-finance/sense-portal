@@ -1,6 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { ThemeUIStyleObject, useThemeUI } from "theme-ui";
-import { SkeletonTheme } from "react-loading-skeleton";
+import { ThemeUIStyleObject } from "theme-ui";
 import {
   DialogOverlay as ReachDialogOverlay,
   DialogContent as ReachDialogContent,
@@ -14,17 +13,10 @@ interface OverlayProps extends DialogOverlayProps {
 }
 
 function DialogOverlay({ children, ...props }: OverlayProps): JSX.Element {
-  const { theme } = useThemeUI();
-
   return (
-    <SkeletonTheme
-      color={theme?.rawColors?.primary as string | undefined}
-      highlightColor={theme?.rawColors?.muted as string | undefined}
-    >
-      <ReachDialogOverlay sx={{ bg: "dialogBackground", backdropFilter: "blur(0.4rem)" }} {...props}>
-        {children}
-      </ReachDialogOverlay>
-    </SkeletonTheme>
+    <ReachDialogOverlay sx={{ bg: "dialogBackground", backdropFilter: "blur(0.4rem)" }} {...props}>
+      {children}
+    </ReachDialogOverlay>
   );
 }
 
@@ -34,16 +26,7 @@ interface ContentProps extends DialogContentProps {
 }
 
 function DialogContent({ children, ...props }: ContentProps): JSX.Element {
-  const { theme } = useThemeUI();
-
-  return (
-    <SkeletonTheme
-      color={theme?.rawColors?.primary as string | undefined}
-      highlightColor={theme?.rawColors?.muted as string | undefined}
-    >
-      <ReachDialogContent {...props}>{children}</ReachDialogContent>
-    </SkeletonTheme>
-  );
+  return <ReachDialogContent {...props}>{children}</ReachDialogContent>;
 }
 
 const Overlay = DialogOverlay;

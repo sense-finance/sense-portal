@@ -1,15 +1,13 @@
-import * as React from "react";
 import { AppProps } from "next/app";
 import { Web3Provider } from "@ethersproject/providers";
 import { ThemeProvider, Flex, useThemeUI } from "theme-ui";
 import { Web3ReactProvider } from "@web3-react/core";
 import { ErrorBoundary } from "react-error-boundary";
 import { Global } from "@emotion/react";
-import { useRouter } from "next/router";
 import Head from "next/head";
 import { SWRConfig } from "swr";
 import { SkeletonTheme } from "react-loading-skeleton";
-import { toast } from "react-hot-toast";
+import "react-loading-skeleton/dist/skeleton.css";
 
 import "@reach/combobox/styles.css";
 import "@reach/listbox/styles.css";
@@ -27,8 +25,8 @@ function Providers({ children }): JSX.Element {
 
   return (
     <SkeletonTheme
-      color={theme?.rawColors?.primary as string | undefined}
-      highlightColor={theme?.rawColors?.muted as string | undefined}
+      baseColor={theme?.rawColors?.blue5 as string | undefined}
+      highlightColor={theme?.rawColors?.navy5 as string | undefined}
     >
       <ErrorBoundary FallbackComponent={Error}>
         <Web3ReactProvider getLibrary={(provider) => new Web3Provider(provider)}>

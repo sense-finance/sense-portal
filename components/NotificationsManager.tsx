@@ -216,6 +216,8 @@ function ToastCard({ t, toastToTx }: TxToast): JSX.Element {
         <Box pt={1} pl={6} pr={4}>
           {typeof t.message === "string" ? (
             <Text sx={{ color: "mutedNeutral" }}>{t.message}</Text>
+          ) : typeof t.message === "function" ? (
+            t.message(t)
           ) : (
             t.message
           )}
