@@ -10,6 +10,7 @@ const MAXIMUM_RELATIVE_DIFF = new BigNumber(1e-4);
 /**
  * Custom Chain assertion to assert that two `BigNumber`s are
  * approximately equal.
+ * Takes inspiration from https://floating-point-gui.de/errors/comparison/
  *
  * @example
  ```
