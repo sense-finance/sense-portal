@@ -2,7 +2,9 @@
 import { ReactNode, PropsWithChildren } from "react";
 import * as RadixTooltip from "@radix-ui/react-tooltip";
 
-type RootAndContentProps = RadixTooltip.TooltipProps & RadixTooltip.TooltipContentProps;
+type RootAndContentProps = RadixTooltip.TooltipProps &
+  RadixTooltip.TooltipContentProps &
+  RadixTooltip.TooltipProviderProps;
 
 export interface TooltipProps extends RootAndContentProps {
   content: ReactNode;
