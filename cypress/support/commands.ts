@@ -1,3 +1,5 @@
+import { ethers } from "ethers";
+
 import "@testing-library/cypress/add-commands";
 import "cypress-wait-until";
 
@@ -15,6 +17,20 @@ Cypress.Commands.overwrite("visit", (original, url, { signer, ...options }) => {
       // browser wallet, we set our own custom Bridge backed by a local ethers signer.
       if (signer) win.ethereum = new CustomizedEIP1193Bridge(signer, signer.provider);
     },
+  });
+});
+
+interface MintTokensParams {
+  tokenName: string;
+  recipient: string;
+  amount: number;
+}
+
+Cypress.Commands.add("mintTokens", ({ tokenName, recipient, amount }: MintTokensParams) => {
+  return cy.task("mintTokens", {
+    tokenName,
+    recipient,
+    amount: ethers.utils.parseEther(amount),
   });
 });
 
