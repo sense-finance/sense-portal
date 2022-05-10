@@ -4,7 +4,7 @@ import { mockRate } from "@/test/__fixtures__/ticker";
 import { mockSeries } from "@/test/__fixtures__/series";
 import { mockPositions } from "@/test/__fixtures__/positions";
 
-const TICKER = "f6-DAI";
+const TICKER = "cUSDC";
 
 jest.mock("next/router", () => ({
   useRouter() {
@@ -19,11 +19,14 @@ jest.mock("next/router", () => ({
 }));
 
 jest.mock("@/stores/accounts", () => {
-  return () => ({
-    connectAccount: jest.fn(),
-    disconnectAccount: jest.fn(),
-    address: "0x0000000000000000000000000000000000000000",
-  });
+  return (selector) =>
+    selector({
+      connectAccount: jest.fn(),
+      disconnectAccount: jest.fn(),
+      currentAccount: {
+        address: "0x0000000000000000000000000000000000000000",
+      },
+    });
 });
 
 jest.mock("@theme-ui/match-media", () => {
