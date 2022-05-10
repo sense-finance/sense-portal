@@ -10,15 +10,15 @@ describe("Index Page", () => {
     const jeff = getSigner(ACCOUNTS.JEFF);
     const alice = getSigner(ACCOUNTS.ALICE);
 
-    visitPage("", jeff).then(async () => {
+    visitPage("/", jeff).then(async () => {
       modalAddressEquals(await jeff.getAddress());
     });
 
-    visitPage("", alice).then(async () => {
+    visitPage("/", alice).then(async () => {
       modalAddressEquals(await alice.getAddress());
     });
 
-    visitPage("", null).then(() => {
+    visitPage("/", null).then(() => {
       cy.findByLabelText("connect wallet").within(() => {
         cy.findByText("Connect", { exact: false }).should("exist");
       });
