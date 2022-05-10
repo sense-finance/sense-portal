@@ -1,10 +1,12 @@
+/// <reference types="Cypress" />
+/// <reference path="../support/index.d.ts" />import { ethers } from "ethers";
 import { ethers } from "ethers";
 import BigNumber from "bignumber.js";
 
 import { INIT_BLOCK, ACCOUNTS, ACTIVE_SERIES } from "@/cypress/common/constants";
 import { visitPage } from "@/cypress/common";
 import { forkNetwork, getSigner, getTestnetProvider } from "@/cypress/common/provider";
-import { ethersToBn } from "@/lib/bignumber";
+import { ethersToBn, approxEq } from "@/lib/bignumber";
 
 describe("Rates Ticker Page", () => {
   beforeEach(() => {
@@ -74,8 +76,8 @@ describe("Rates Ticker Page", () => {
             cy.log(`${txReceipt.gasUsed.toString()} gas used to buy YTs`);
             const ytBalPost = await yt.balanceOf(this.aliceAddress);
             const diff = ethersToBn(ytBalPost.sub(ytBalPre), 18);
-            // Check that we projected Alice's YTs out correctly up to 3 decimal places
-            expect(diff.toFormat(3)).to.eq(new BigNumber(this.expectedYTsOut).toFormat(3));
+            // Check that we projected Alice's YTs out correctly
+            expect(diff).to.be.approxEq(new BigNumber(this.expectedYTsOut));
           });
         });
     });
