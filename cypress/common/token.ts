@@ -7,7 +7,7 @@ export async function mintTokens(
   tokenAddress: string,
   recipient: string,
   amount: ethers.BigNumber
-) {
+): Promise<void> {
   const encodedAmount = ethers.utils.hexlify(ethers.utils.zeroPad(amount.toHexString(), 32));
   for (let i = 0; i < 500; i++) {
     // Try storage slot index
@@ -34,7 +34,7 @@ export async function mintTokens(
   }
 }
 
-export async function sendETH(signer: ethers.Signer, to: string, amount: number) {
+export async function sendETH(signer: ethers.Signer, to: string, amount: number): Promise<void> {
   const accountNonce = ethers.utils.hexlify(
     (await signer.getTransactionCount(await signer.getAddress())) + 1
   );

@@ -12,7 +12,12 @@ declare namespace Cypress {
      *   amount: "100",
      * });
      */
-    mintTokens(args: { tokenName: string; recipient: string; amount: string }): Chainable<Subject>;
+    mintTokens(args: {
+      tokenName: string;
+      recipient: string;
+      amount: string;
+      decimals: number;
+    }): Chainable<Subject>;
   }
 
   interface Chainer<Subject> {

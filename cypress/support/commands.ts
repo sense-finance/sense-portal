@@ -5,6 +5,8 @@ import { ethers } from "ethers";
 import "@testing-library/cypress/add-commands";
 import "cypress-wait-until";
 
+import { SENSE_FIXED_PRECISION } from "@/lib/constants";
+
 import CustomizedEIP1193Bridge from "../common/support/eip1193";
 
 // Sets injected provider up to be a mock ethereum provider with the given signer
@@ -26,14 +28,18 @@ interface MintTokensParams {
   tokenName: string;
   recipient: string;
   amount: string;
+  decimals: number;
 }
 
-Cypress.Commands.add("mintTokens", ({ tokenName, recipient, amount }: MintTokensParams) => {
-  return cy.task("mintTokens", {
-    tokenName,
-    recipient,
-    amount: ethers.utils.parseEther(amount),
-  });
-});
+Cypress.Commands.add(
+  "mintTokens",
+  ({ tokenName, recipient, amount, decimals = SENSE_FIXED_PRECISION }: MintTokensParams) => {
+    return cy.task("mintTokens", {
+      tokenName,
+      recipient,
+      amount: ethers.utils.parseUnits(amount, decimals),
+    });
+  }
+);
 
 export {};
