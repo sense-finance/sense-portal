@@ -21,10 +21,10 @@ export default function Tooltip({
   return (
     <RadixTooltip.Root
       delayDuration={delayDuration}
+      skipDelayDuration={skipDelayDuration}
       open={open}
       defaultOpen={defaultOpen}
       onOpenChange={onOpenChange}
-      skipDelayDuration={skipDelayDuration}
     >
       <RadixTooltip.Trigger asChild>
         {/* This div was added as RadixTooltip.Trigger does not seem to work

@@ -13,6 +13,17 @@ jest.mock("next/router", () => ({
 }));
 
 jest.mock("@/stores/accounts", () => {
+  return (selector) =>
+    selector({
+      connectAccount: jest.fn(),
+      disconnectAccount: jest.fn(),
+      currentAccount: {
+        address: "0x0000000000000000000000000000000000000000",
+      },
+    });
+});
+
+jest.mock("@/stores/accounts", () => {
   return () => ({ connectAccount: jest.fn(), disconnectAccount: jest.fn(), address: "mock address" });
 });
 

@@ -28,11 +28,16 @@ export async function getActiveSeries(target?: string): Promise<SeriesWithPool[]
       // Filter out series from deprecated adapters.
       .filter((s) => !DEPRECATED_ADAPTERS.includes(s.adapter.toLowerCase()))
       .map(async (s) => {
-        const [[balance], cap] = await Promise.all([getBalance(s.target, s.adapter), getAdapterCap(s)]);
+        const [[balance], cap, guarded] = await Promise.all([
+          getBalance(s.target, s.adapter),
+          getAdapterCap(s),
+          getGuarded(),
+        ]);
         return {
           ...s,
           targetBalance: balance,
           cap,
+          guarded,
           pool: { ...s.pool },
         };
       })
@@ -56,4 +61,9 @@ export async function getAdapterCap(series: SeriesInitialized | Series): Promise
   const meta = await divider.adapterMeta(series.adapter);
 
   return ethersToBn(meta.guard, series.decimals);
+}
+
+export async function getGuarded(): Promise<boolean> {
+  const divider = await getContract("Divider");
+  return divider.guarded();
 }

@@ -1,4 +1,4 @@
-import { OpUnitType } from "dayjs";
+import { ManipulateType } from "dayjs";
 import { daysIntoYear } from "./utils";
 
 export const MAINNET_VERSION = "v1.3.0";
@@ -56,7 +56,7 @@ export const DEPRECATED_ADAPTERS = [
 export const timeframes: readonly {
   text: "7d" | "1m" | "3m" | "ytd" | "1y";
   resolution: SupportedResolutions;
-  lookback: { interval: OpUnitType; period: number };
+  lookback: { interval: ManipulateType; period: number };
 }[] = [
   { text: "7d", resolution: SupportedResolutions.HOURLY, lookback: { interval: "days", period: 7 } },
   { text: "1m", resolution: SupportedResolutions.HOURLY, lookback: { interval: "months", period: 1 } },

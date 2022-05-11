@@ -1,4 +1,11 @@
+/// <reference path="../support/index.d.ts" />
+
+import { ethers } from "ethers";
+
 import "@testing-library/cypress/add-commands";
+import "cypress-wait-until";
+
+import { SENSE_FIXED_PRECISION } from "@/lib/constants";
 
 import CustomizedEIP1193Bridge from "../common/support/eip1193";
 
@@ -16,5 +23,23 @@ Cypress.Commands.overwrite("visit", (original, url, { signer, ...options }) => {
     },
   });
 });
+
+interface MintTokensParams {
+  tokenName: string;
+  recipient: string;
+  amount: string;
+  decimals: number;
+}
+
+Cypress.Commands.add(
+  "mintTokens",
+  ({ tokenName, recipient, amount, decimals = SENSE_FIXED_PRECISION }: MintTokensParams) => {
+    return cy.task("mintTokens", {
+      tokenName,
+      recipient,
+      amount: ethers.utils.parseUnits(amount, decimals),
+    });
+  }
+);
 
 export {};

@@ -70,7 +70,7 @@ describe("Pool Page", () => {
     expect(rows).not.toHaveLength(0);
 
     const targetName = mockPools[0].series.targetName;
-    expect(within(rows[0]).getByText(new RegExp(targetName, "gi"))).toBeInTheDocument();
+    expect(within(rows[0]).getByText(new RegExp(`sp-${targetName}`, "gi"))).toBeInTheDocument();
   });
 
   it("should show the relevant pool dialog for the selected row", async () => {
@@ -79,7 +79,7 @@ describe("Pool Page", () => {
     // First row is the header.
     const [, firstRow] = await screen.findAllByRole("row");
     const targetName = mockPools[0].series.targetName;
-    const nameRegExp = new RegExp(targetName, "gi");
+    const nameRegExp = new RegExp(`sp-${targetName}`, "gi");
 
     expect(within(firstRow).getByText(nameRegExp)).toBeInTheDocument();
 

@@ -1,5 +1,4 @@
 import { ethers } from "ethers";
-import invariant from "tiny-invariant";
 import useAccountsStore from "@/stores/accounts";
 
 import { SupportedNetworks } from "@/lib/constants";
@@ -123,7 +122,9 @@ export async function getContractByAddressAndAbi(
   }
 }
 
-export async function getContractBuilder(abiName: string) {
+export async function getContractBuilder(
+  abiName: string
+): Promise<(address: string, tryConnected?: boolean) => ethers.Contract> {
   const version = await getVersion(getNetwork());
   const abi = await findAbi(abiName, version);
 

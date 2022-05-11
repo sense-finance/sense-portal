@@ -40,6 +40,7 @@ export type SeriesInitialized = {
   issuanceFee: BigNumber;
   scaleAtMaturity?: BigNumber;
   cap?: BigNumber;
+  guarded?: boolean;
 };
 
 export interface Pool {
