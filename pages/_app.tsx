@@ -27,6 +27,7 @@ function Providers({ children }): JSX.Element {
     <SkeletonTheme
       baseColor={theme?.rawColors?.blue5 as string | undefined}
       highlightColor={theme?.rawColors?.navy5 as string | undefined}
+      inline
     >
       <ErrorBoundary FallbackComponent={Error}>
         <Web3ReactProvider getLibrary={(provider) => new Web3Provider(provider)}>

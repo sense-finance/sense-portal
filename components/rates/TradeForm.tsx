@@ -53,9 +53,9 @@ const getFormCopy = (
   impliedRate?: BigNumber | null,
   series?: SeriesWithPool
 ): ReactElement => {
-  const maturity = series?.maturity ? series.maturity.format("MMM Do") : <Skeleton width={30} />;
-  const target = series?.targetName ? series.targetName : <Skeleton width={30} />;
-  const underlying = series?.underlyingName ? series.underlyingName : <Skeleton width={30} />;
+  const maturity = series?.maturity ? series.maturity.format("MMM Do") : <Skeleton width={30} height={14} />;
+  const target = series?.targetName ? series.targetName : <Skeleton width={30} height={14} />;
+  const underlying = series?.underlyingName ? series.underlyingName : <Skeleton width={30} height={14} />;
 
   const formattedImpliedRate = formatExtremeNumber(impliedRate ?? new BigNumber(0));
 
@@ -75,7 +75,7 @@ const getFormCopy = (
         color: "primary",
       }}
     >
-      {impliedRate ? `${formattedImpliedRate}%` : <Skeleton width={30} />}
+      {impliedRate ? `${formattedImpliedRate}%` : <Skeleton width={30} height={14} />}
     </span>
   );
 
@@ -113,7 +113,7 @@ const getFormCopy = (
             <Text sx={{ fontWeight: "bold" }}>Buy {target} Principal Tokens to earn a fixed rate.</Text>
             <br />
             Hold Principal Tokens until {date} to earn a fixed rate of {impliedRateElement} in{" "}
-            {underlying ? underlying : <Skeleton width={30} />}.
+            {underlying ? underlying : <Skeleton width={30} height={14} />}.
           </InfoBox>
           <InfoBox sx={{ mt: 3 }}>
             <Text sx={{ fontWeight: "bold" }}>
