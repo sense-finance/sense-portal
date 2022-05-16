@@ -1,12 +1,12 @@
 import { BALANCER_ERRORS, SPACE_ERRORS } from "./constants";
-import { ErrorKey, Protocol } from "./types";
+import { ErrorKey, Protocols } from "./types";
 import { hasKey, isErrorCode, isProtocol } from "./utils";
 
-function getMsgByErrorCode(protocol: Protocol, code: ErrorKey): string {
+function getMsgByErrorCode(protocol: Protocols, code: ErrorKey): string {
   switch (protocol) {
-    case "BAL":
+    case Protocols.BAL:
       return BALANCER_ERRORS[code];
-    case "SNS":
+    case Protocols.SNS:
       return SPACE_ERRORS[code];
   }
 }

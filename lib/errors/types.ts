@@ -1,9 +1,12 @@
 import { BALANCER_ERRORS, SPACE_ERRORS } from "./constants";
 
-export type Protocol = "BAL" | "SNS";
+export enum Protocols {
+  BAL = "BAL",
+  SNS = "SNS",
+}
 
 export type ErrorCodes = {
-  [key in Protocol]: Record<string, string>;
+  [key in Protocols]: Record<string, string>;
 };
 
 type BalancerErrorKey = keyof typeof BALANCER_ERRORS;
