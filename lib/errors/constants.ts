@@ -1,6 +1,4 @@
-export const ERROR_ID_REGEX = /^([A-Z]{3})#(\d{3})$/;
-
-export const BALANCER_ERRORS: Record<string, string> = {
+export const BALANCER_ERRORS = {
   "000": "ADD_OVERFLOW",
   "001": "SUB_OVERFLOW",
   "002": "SUB_UNDERFLOW",
@@ -152,7 +150,7 @@ export const BALANCER_ERRORS: Record<string, string> = {
   "603": "AUM_FEE_PERCENTAGE_TOO_HIGH",
 };
 
-export const SPACE_ERRORS: Record<string, string> = {
+export const SPACE_ERRORS = {
   "100": "CALLER_NOT_VAULT",
   "101": "INVALID_G1",
   "102": "INVALID_G2",
