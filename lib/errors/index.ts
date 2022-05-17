@@ -1,3 +1,4 @@
+import { Either, left, right } from "../either";
 import { BALANCER_ERRORS, SPACE_ERRORS } from "./constants";
 import { ErrorKey, Protocols } from "./types";
 import { hasKey, isErrorCode, isProtocol } from "./utils";
@@ -16,16 +17,17 @@ const ERROR_ID_REGEX = /^([A-Z]{3})#(\d{3})$/;
 /**
  * Decodes an error code into the corresponding reason.
  * @param errorId - an error code of the form `CCC#000`
- * @returns The decoded error reason or null if the code is unknown
+ * @returns The decoded error reason or a Left with the reason the decoding failed.
  */
-function getReasonById(errorId: string): string | null {
+function getReasonById(errorId: string): Either<string, string> {
   const match = errorId.match(ERROR_ID_REGEX);
-  if (match === null) return null;
+  if (match === null) return left("The error didn't match the `CCC#000` format.");
 
   const [, protocolName, code] = match;
-  if (isProtocol(protocolName) && isErrorCode(code)) return getMsgByErrorCode(protocolName, code);
+  if (!isProtocol(protocolName)) return left("The protocol wasn't recognized in the error.");
+  if (!isErrorCode(code)) return left("Unknown error code.");
 
-  return null;
+  return right(getMsgByErrorCode(protocolName, code));
 }
 
 /**
@@ -33,14 +35,12 @@ function getReasonById(errorId: string): string | null {
  * @param error - an error object
  * @returns The decoded error reason
  */
-function parseError(error: unknown): string {
+function parseError(error: unknown): Either<string, string> {
   if (error && typeof error === "object" && hasKey(error, "reason") && typeof error.reason === "string") {
-    const reason = getReasonById(error.reason);
-    if (reason === null) return "Error reason could not be found.";
-    return reason;
+    return getReasonById(error.reason);
   }
 
-  return "Invalid error";
+  return left("Invalid error object");
 }
 
 export { parseError };
