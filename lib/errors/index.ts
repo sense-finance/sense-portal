@@ -1,4 +1,4 @@
-import { Either, left, right } from "../either";
+import { Either, left, right, unwrap } from "@/lib/either";
 import { BALANCER_ERRORS, SPACE_ERRORS } from "./constants";
 import { ErrorKey, Protocols } from "./types";
 import { hasKey, isErrorCode, isProtocol } from "./utils";
@@ -35,12 +35,20 @@ function getReasonById(errorId: string): Either<string, string> {
  * @param error - an error object
  * @returns The decoded error reason
  */
-function parseError(error: unknown): Either<string, string> {
-  if (error && typeof error === "object" && hasKey(error, "reason") && typeof error.reason === "string") {
-    return getReasonById(error.reason);
+function parseError(error: unknown): string {
+  if (error && typeof error === "object") {
+    if (hasKey(error, "reason")) {
+      return typeof error.reason === "string"
+        ? unwrap(getReasonById(error.reason))
+        : "Error reason is unrecoverable.";
+    }
+
+    if (hasKey(error, "message") && typeof error.message === "string") {
+      return error.message;
+    }
   }
 
-  return left("Invalid error object");
+  return "Invalid error object.";
 }
 
 export { parseError };
