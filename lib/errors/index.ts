@@ -32,7 +32,7 @@ function getReasonById(errorId: string): Either<string, string> {
 
 /**
  * Parses a transaction-related error into a readable, user-friendly string.
- * @param error - an error object
+ * @param error - an unknown error
  * @returns The decoded error reason
  */
 function parseError(error: unknown): string {
@@ -48,7 +48,7 @@ function parseError(error: unknown): string {
     }
   }
 
-  return "Invalid error object.";
+  return "Invalid error.";
 }
 
 export { parseError };
