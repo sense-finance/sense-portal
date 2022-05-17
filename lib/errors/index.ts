@@ -1,9 +1,9 @@
 import { Either, left, right, unwrap } from "@/lib/either";
 import { BALANCER_ERRORS, SPACE_ERRORS } from "./constants";
-import { ErrorKey, Protocols } from "./types";
-import { hasKey, isErrorCode, isProtocol } from "./utils";
+import { Protocols } from "./types";
+import { hasKey, isProtocol } from "./utils";
 
-function getMsgByErrorCode(protocol: Protocols, code: ErrorKey): string {
+function getMsgByErrorCode(protocol: Protocols, code: string): string {
   switch (protocol) {
     case Protocols.BAL:
       return BALANCER_ERRORS[code];
@@ -25,9 +25,9 @@ function getReasonById(errorId: string): Either<string, string> {
 
   const [, protocolName, code] = match;
   if (!isProtocol(protocolName)) return left("The protocol wasn't recognized in the error.");
-  if (!isErrorCode(code)) return left("Unknown error code.");
 
-  return right(getMsgByErrorCode(protocolName, code));
+  const msg = getMsgByErrorCode(protocolName, code);
+  return msg ? right(msg) : left("Uknown error code.");
 }
 
 /**
@@ -35,12 +35,12 @@ function getReasonById(errorId: string): Either<string, string> {
  * @param error - an unknown error
  * @returns The decoded error reason
  */
-function parseError(error: unknown): string {
+export function parseError(error: unknown): string {
   if (error && typeof error === "object") {
     if (hasKey(error, "reason")) {
       return typeof error.reason === "string"
         ? unwrap(getReasonById(error.reason))
-        : "Error reason is unrecoverable.";
+        : "An unkown error has occured.";
     }
 
     if (hasKey(error, "message") && typeof error.message === "string") {
@@ -50,5 +50,3 @@ function parseError(error: unknown): string {
 
   return "Invalid error.";
 }
-
-export { parseError };
