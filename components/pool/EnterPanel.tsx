@@ -63,14 +63,6 @@ interface PanelProps {
   onDismiss: () => void;
 }
 
-interface Token {
-  name: string;
-  address: string;
-  value: string;
-  balance?: BigNumber;
-  decimals: number;
-}
-
 export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX.Element {
   const [sellYTs, setSellYTs] = useState(false);
   const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
@@ -140,11 +132,8 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
   );
 
   const { scale } = useScale(series);
-  const targetAmountIn =
-    scale &&
-    (selectedToken.address.toLowerCase() === series.target.toLowerCase()
-      ? selectedTokenAmount
-      : selectedTokenAmount.div(scale));
+  const isSwappingTarget = selectedToken.address.toLowerCase() === series.target.toLowerCase();
+  const targetAmountIn = scale && (isSwappingTarget ? selectedTokenAmount : selectedTokenAmount.div(scale));
   const targetForIssuance =
     scale &&
     ptBalance &&
@@ -271,22 +260,35 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
   const now = dayjs();
   const isMatured = now.unix() >= series.maturity.unix();
   const notEnoughBalance = !!selectedToken.balance?.lt(selectedTokenAmount);
+  const exceedsIssuanceCap =
+    series.cap &&
+    targetAmountIn &&
+    targetAmountIn.plus(series.targetBalance ?? new BigNumber(0)).gt(series.cap);
+
   const buttonText = isMatured
     ? "Series Past Maturity"
+    : exceedsIssuanceCap
+    ? "Exceeds Issuance Cap"
     : notEnoughBalance
     ? "Not enough balance"
     : buttonTextBeforeMaturity;
 
   const previewFailed = !!liquidityPreviewError && !notEnoughBalance;
+
   const buttonDisabled =
-    isMatured || buttonDisabledBeforeMaturity || isPending || liquidityPreviewError || notEnoughBalance;
+    isMatured ||
+    buttonDisabledBeforeMaturity ||
+    isPending ||
+    liquidityPreviewError ||
+    notEnoughBalance ||
+    exceedsIssuanceCap;
   const button = (
     <Button
       variant="primary"
       onClick={buttonHandler}
       disabled={buttonDisabled}
       loading={isPending}
-      error={previewFailed}
+      error={exceedsIssuanceCap || previewFailed}
       sx={{
         py: 1,
         px: 4,
@@ -435,6 +437,13 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
             <Alert title="High price impact" variant="warning" sx={{ mt: 2 }}>
               Your transaction will impact the implied rate by {priceImpact?.toFormat(2)}%. Consider not
               selling your YTs in the same transaction or add a small amount of liquidity.
+            </Alert>
+          )}
+
+          {exceedsIssuanceCap && (
+            <Alert title="Exceeds issuance cap" variant="error" sx={{ mt: 2 }}>
+              Your transaction would fail since Sense is currently under a guarded launch. Consider reducing
+              the amount of tokens in.
             </Alert>
           )}
         </Flex>
