@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useEffect, useReducer, useState, ReactElement, useMemo, PropsWithChildren } from "react";
+import { useEffect, useReducer, useState, ReactElement, useMemo } from "react";
 import { useSWRConfig } from "swr";
 import { Box, Flex, Spinner, ThemeUIStyleObject, Text, Link } from "theme-ui";
 import * as RadioGroup from "@radix-ui/react-radio-group";
@@ -9,7 +9,7 @@ import BigNumber from "bignumber.js";
 import TokenSelector from "@/components/TokenSelector";
 import Icon from "@/components/Icon";
 import InfoBox from "@/components/InfoBox";
-import Button, { ButtonProps } from "@/components/Button";
+import Button from "@/components/Button";
 import Input from "@/components/Input";
 import TabHeader from "@/components/TabHeader";
 import useAccountsStore from "@/stores/accounts";
@@ -30,6 +30,7 @@ import { getContract } from "@/lib/contracts";
 import { bnToEthers, percentageDiff } from "@/lib/bignumber";
 import globalLog from "@/lib/logger";
 import PreviewTx, { PreviewData } from "@/components/PreviewTx";
+import * as Dropdown from "@/components/Dropdown";
 import WithTooltip from "@/components/WithTooltip";
 import IssuanceCap from "@/components/IssuanceCap";
 import { TxSettings } from "@/components/TxSettings";
@@ -151,55 +152,6 @@ function TradeRadioItem({
     >
       <TabHeader selected={selected}>{children}</TabHeader>
     </RadioGroup.Item>
-  );
-}
-
-interface DateButtonProps extends ButtonProps {
-  selected: boolean;
-}
-
-function DateButton({
-  selected,
-  disabled,
-  children,
-  ...props
-}: PropsWithChildren<DateButtonProps>): JSX.Element {
-  return (
-    <Button
-      sx={{
-        color: "text",
-        flex: "1",
-        py: 1,
-        px: 3,
-        border: "0",
-        borderRadius: 0,
-        fontSize: 0,
-        ...(selected
-          ? {
-              backgroundColor: "highlightPrimary",
-              "&:hover": {
-                backgroundColor: "highlightPrimary",
-              },
-            }
-          : {
-              backgroundColor: "transparent",
-              "&:disabled": {
-                border: 0,
-              },
-              "&:hover": disabled
-                ? {
-                    bg: "unset",
-                    color: "primary",
-                  }
-                : {
-                    cursor: "default",
-                  },
-            }),
-      }}
-      {...props}
-    >
-      {children}
-    </Button>
   );
 }
 
@@ -535,7 +487,8 @@ export default function TradeForm({
 
   const [amount, amountStr, onAmountChange, setAmount] = useBigNumberInput(new BigNumber(0));
 
-  const formattedMaturity = selectedSeries && selectedSeries.maturity.format("MMM Do");
+  const formattedMaturity = selectedSeries && selectedSeries.maturity.format("MMM Do, YY");
+  console.log(formattedMaturity);
 
   const { scale } = useScale(selectedSeries);
   const wantsYTs = tradeType === "long";
@@ -804,6 +757,7 @@ export default function TradeForm({
           Short / Fix Rate
         </TradeRadioItem>
       </RadioGroup.Root>
+
       <Flex
         sx={{
           border: "0.1rem solid",
@@ -824,23 +778,34 @@ export default function TradeForm({
           }}
         >
           <Icon name="calendar" sx={{ width: "coinSmall", height: "coinSmall" }} />
-          <span sx={{ pl: 2, fontSize: 1 }}>Maturity</span>
+          <span sx={{ pl: 2, fontSize: 1 }}>Selected Term</span>
         </Flex>
-        {[...Array(3).keys()].map((i) => {
-          const currSeries = series && series[i];
-          const date = currSeries?.maturity.format("MMM Do") ?? "-";
-
-          return (
-            <DateButton
-              onClick={() => handleDateChange(i)}
-              selected={selectedSeriesIndex === i}
-              disabled={!currSeries}
-              key={i}
-            >
-              {series ? <Text sx={{ width: "100%", fontSize: 1 }}>{date}</Text> : <Skeleton width={60} />}
-            </DateButton>
-          );
-        })}
+        <Dropdown.Root>
+          <Dropdown.Input
+            onChange={(newMaturity) =>
+              handleDateChange(series?.findIndex((s) => s.maturity.unix().toString() === newMaturity) ?? 0)
+            }
+          >
+            <Dropdown.Button defaultSelected={false} />
+            <Dropdown.Popover>
+              <Dropdown.List>
+                {series ? (
+                  series.map((s: SeriesWithPool) => (
+                    <Dropdown.Option
+                      value={s.maturity.unix().toString()}
+                      key={s.maturity.unix()}
+                      label={s.maturity.format("MMM Do, YYYY")}
+                    >
+                      {s.maturity.format("MMM Do, YYYY")}
+                    </Dropdown.Option>
+                  ))
+                ) : (
+                  <Skeleton width={80} />
+                )}
+              </Dropdown.List>
+            </Dropdown.Popover>
+          </Dropdown.Input>
+        </Dropdown.Root>
       </Flex>
       {formCopy}
       <Input
