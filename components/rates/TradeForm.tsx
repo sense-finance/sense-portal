@@ -488,7 +488,6 @@ export default function TradeForm({
   const [amount, amountStr, onAmountChange, setAmount] = useBigNumberInput(new BigNumber(0));
 
   const formattedMaturity = selectedSeries && selectedSeries.maturity.format("MMM Do, YY");
-  console.log(formattedMaturity);
 
   const { scale } = useScale(selectedSeries);
   const wantsYTs = tradeType === "long";
