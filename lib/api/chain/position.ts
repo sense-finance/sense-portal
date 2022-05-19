@@ -128,7 +128,9 @@ export async function _getPTPerTarget(
   opts: { blockTag?: number } = {}
 ): Promise<BigNumber | null> {
   if (pool.targetBalance.eq(0) || pool.ptBalance.eq(0)) return null;
-  const amount = ethers.BigNumber.from("1").mul(ethers.BigNumber.from("10").pow(series.decimals - 2));
+  const amount = ethers.BigNumber.from("1").mul(
+    ethers.BigNumber.from("10").pow(series.decimals > 12 ? series.decimals - 6 : series.decimals - 2)
+  );
   const swappedOut = await onSwap(
     space,
     SwapKind.GIVEN_IN,
@@ -150,8 +152,9 @@ export async function _getTargetPerPT(
   opts: { blockTag?: number } = {}
 ): Promise<BigNumber | null> {
   if (pool.targetBalance.eq(0) || pool.ptBalance.eq(0)) return null;
-  let amount = ethers.BigNumber.from("1").mul(ethers.BigNumber.from("10").pow(series.decimals - 2));
-  if (amount.gt(pool.targetBalance)) amount = pool.targetBalance;
+  const amount = ethers.BigNumber.from("1").mul(
+    ethers.BigNumber.from("10").pow(series.decimals > 12 ? series.decimals - 6 : series.decimals - 2)
+  );
 
   const swappedIn = await onSwap(
     space,
