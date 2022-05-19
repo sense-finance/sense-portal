@@ -36,6 +36,9 @@ import * as Dropdown from "@/components/Dropdown";
 import Hero from "@/components/Hero";
 import { getRatesDetailPath } from "@/lib/router";
 
+const DEFAULT_SORT_BY_CONFIG = [{ id: "current", desc: true }];
+const PAGE_SIZE = 10;
+
 type Row = {
   symbol: string;
   balance?: string;
@@ -206,11 +209,6 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
   const tokens = useMemo(() => Object.keys(overview), [overview]);
   const { balances } = useWalletBalances(tokens, userAddress);
-  const router = useRouter();
-
-  useEffect(() => {
-    setSenseOnly(router.query.sense === "true");
-  }, [router.query.sense, setSenseOnly]);
 
   const rows = useMemo(() => {
     if (overview === undefined) return [];
@@ -292,13 +290,8 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
       columns,
       data: rows,
       initialState: {
-        pageSize: 10,
-        sortBy: [
-          {
-            id: "current",
-            desc: true,
-          },
-        ],
+        pageSize: PAGE_SIZE,
+        sortBy: DEFAULT_SORT_BY_CONFIG,
       },
     },
     useSortBy,
@@ -449,7 +442,6 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                   id="sense-supported"
                   disabled={!supportedTargets}
                   checked={ratesTableFilters.senseOnly}
-                  defaultChecked={ratesTableFilters.senseOnly}
                   onChange={(e) => {
                     setSenseOnly(e.target.checked);
                   }}
@@ -467,7 +459,6 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                     id="in-wallet"
                     disabled={!balances}
                     checked={ratesTableFilters.inWalletOnly}
-                    defaultChecked={ratesTableFilters.inWalletOnly}
                     onChange={(e) => {
                       setInWalletOnly(e.target.checked);
                     }}
