@@ -72,12 +72,6 @@ describe("Rates Page", () => {
   it("should only show supported assets when toggling the sense-supported filter", async () => {
     render(<Rates overview={mockOverview} />);
 
-    const toggle = await screen.findByLabelText(/sense-supported/i);
-    expect(toggle).toBeInTheDocument();
-
-    await waitFor(() => expect(toggle).toBeEnabled());
-    userEvent.click(toggle);
-
     // First row is the header.
     const [, ...rows] = await screen.findAllByRole("row");
     expect(rows).toHaveLength(2);
@@ -92,9 +86,6 @@ describe("Rates Page", () => {
 
     const toggle = await screen.findByLabelText(/sense-supported/i);
     expect(toggle).toBeInTheDocument();
-
-    await waitFor(() => expect(toggle).toBeEnabled());
-    userEvent.click(toggle);
 
     const listItems = screen.queryByRole("menuitem");
     expect(listItems).not.toBeInTheDocument();

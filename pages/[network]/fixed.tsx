@@ -29,6 +29,7 @@ import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
 import Hero from "@/components/Hero";
 import Step from "@/components/Step";
+import { HighlightData } from "@/components/portfolio/Shared";
 import FixedDialog from "@/components/fixed/FixedDialog";
 import TokenIcon from "@/components/TokenIcon";
 import KeyboardKey from "@/components/KeyboardKey";
@@ -42,6 +43,7 @@ import useStickyState from "@/lib/hooks/useStickyState";
 import { SHOW_FIXED_STEPS_KEY } from "@/lib/constants";
 import { getRatesDetailPath } from "@/lib/router";
 
+const DEFAULT_SORT_BY_CONFIG = [{ id: "impliedRate", desc: true }];
 const PAGE_SIZE = 10;
 
 const columns = [
@@ -103,7 +105,28 @@ const columns = [
     accessor: "series.maturity",
     sortType: sortMaturity,
     Cell: ({ value }) =>
-      value ? <Text>{value.format("MMM Do, YYYY")}</Text> : <Skeleton width={120} height={23} />,
+      value ? (
+        <HighlightData
+          body={<Text sx={{ fontWeight: "normal" }}>{value.format("MMM Do, YYYY")}</Text>}
+          info={
+            <div>
+              <Text
+                sx={{
+                  display: "inline-block",
+                  mt: -1,
+                  mb: 1,
+                  color: "neutral",
+                  fontSize: 1,
+                }}
+              >
+                {value.fromNow()}
+              </Text>
+            </div>
+          }
+        />
+      ) : (
+        <Skeleton width={120} height={23} />
+      ),
   },
   {
     Header: "Fixed APY",
@@ -239,12 +262,7 @@ export default function Fixed(): JSX.Element {
       data: rows,
       initialState: {
         pageSize: PAGE_SIZE,
-        sortBy: [
-          {
-            id: "impliedRate",
-            desc: true,
-          },
-        ],
+        sortBy: DEFAULT_SORT_BY_CONFIG,
       },
     },
     useSortBy,

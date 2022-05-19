@@ -27,6 +27,7 @@ import { bigNumberKFormat, formatExtremeNumber } from "@/lib/utils";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
 import Hero from "@/components/Hero";
+import { HighlightData } from "@/components/portfolio/Shared";
 import { default as CustomStep, StepProps } from "@/components/Step";
 import KeyboardKey from "@/components/KeyboardKey";
 import PoolDialog from "@/components/pool/PoolDialog";
@@ -37,6 +38,7 @@ import { getNetwork } from "@/lib/network";
 import useStickyState from "@/lib/hooks/useStickyState";
 import { SHOW_POOL_STEPS_KEY } from "@/lib/constants";
 
+const DEFAULT_SORT_BY_CONFIG = [{ id: "apy", desc: true }];
 const PAGE_SIZE = 12;
 
 function Step(props: PropsWithChildren<StepProps>): JSX.Element {
@@ -53,8 +55,8 @@ function ActionsCell({ row }): JSX.Element {
 
   return (
     <div sx={{ width: "14rem", m: "0 auto" }}>
-      <Button variant="primaryOutline" sx={{ px: 4, py: 1, m: "0 auto" }} onClick={handleClick}>
-        Open Position
+      <Button variant="primaryOutline" sx={{ px: 3, py: 1, m: "0 auto" }} onClick={handleClick}>
+        Provide Liquidity
       </Button>
       {isOpen && (
         <PoolDialog
@@ -74,7 +76,7 @@ function Divider(props: DividerProps): JSX.Element {
   );
 }
 
-function sortTvl(rowA: any, rowB: any, columnId: string | number) {
+function sortBN(rowA: any, rowB: any, columnId: string | number) {
   const valA = rowA.values[columnId];
   const valB = rowB.values[columnId];
   if (!valA) return -1;
@@ -116,7 +118,7 @@ const columns = [
       ) : (
         <Skeleton width={80} />
       ),
-    sortType: sortTvl,
+    sortType: sortBN,
   },
   {
     Header: () => (
@@ -125,6 +127,7 @@ const columns = [
       </WithTooltip>
     ),
     accessor: "apy",
+    sortType: sortBN,
     Cell: ({ value }) =>
       value === null ? (
         "N/A"
@@ -143,9 +146,26 @@ const columns = [
     accessor: "series.maturity",
     Cell: ({ value }) =>
       value ? (
-        <Text sx={{ fontWeight: "normal" }}>{value.format("MMM Do, YYYY")}</Text>
+        <HighlightData
+          body={<Text sx={{ fontWeight: "normal" }}>{value.format("MMM Do, YYYY")}</Text>}
+          info={
+            <div>
+              <Text
+                sx={{
+                  display: "inline-block",
+                  mt: -1,
+                  mb: 1,
+                  color: "neutral",
+                  fontSize: 1,
+                }}
+              >
+                {value.fromNow()}
+              </Text>
+            </div>
+          }
+        />
       ) : (
-        <Skeleton width={110} />
+        <Skeleton width={120} height={23} />
       ),
     sortType: sortMaturity,
   },
@@ -183,6 +203,7 @@ export default function Pool(): JSX.Element {
       data: rows,
       initialState: {
         pageSize: PAGE_SIZE,
+        sortBy: DEFAULT_SORT_BY_CONFIG,
       },
     },
     useSortBy,
