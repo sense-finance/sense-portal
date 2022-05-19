@@ -777,7 +777,7 @@ export default function TradeForm({
           }}
         >
           <Icon name="calendar" sx={{ width: "coinSmall", height: "coinSmall" }} />
-          <span sx={{ pl: 2, fontSize: 1 }}>Selected Term</span>
+          <span sx={{ pl: 2, fontSize: 1 }}>Select Term</span>
         </Flex>
         <Dropdown.Root>
           <Dropdown.Input
