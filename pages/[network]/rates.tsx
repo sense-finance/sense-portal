@@ -1,10 +1,9 @@
 /** @jsxImportSource theme-ui */
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { Box, Text, Button, Flex, Heading, Card, Switch, Label, useThemeUI } from "theme-ui";
 import { GetStaticPathsResult, GetStaticPropsResult, InferGetStaticPropsType } from "next";
 import { Menu, MenuItems, MenuButton, MenuItem, MenuPopover } from "@reach/menu-button";
 import Link from "next/link";
-import { useRouter } from "next/router";
 import Head from "next/head";
 import dayjs from "dayjs";
 import { useTable, useSortBy, usePagination } from "react-table";

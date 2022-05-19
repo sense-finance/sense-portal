@@ -27,6 +27,7 @@ import { bigNumberKFormat, formatExtremeNumber } from "@/lib/utils";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
 import Hero from "@/components/Hero";
+import { HighlightData } from "@/components/portfolio/Shared";
 import { default as CustomStep, StepProps } from "@/components/Step";
 import KeyboardKey from "@/components/KeyboardKey";
 import PoolDialog from "@/components/pool/PoolDialog";
@@ -145,9 +146,26 @@ const columns = [
     accessor: "series.maturity",
     Cell: ({ value }) =>
       value ? (
-        <Text sx={{ fontWeight: "normal" }}>{value.format("MMM Do, YYYY")}</Text>
+        <HighlightData
+          body={<Text sx={{ fontWeight: "normal" }}>{value.format("MMM Do, YYYY")}</Text>}
+          info={
+            <div>
+              <Text
+                sx={{
+                  display: "inline-block",
+                  mt: -1,
+                  mb: 1,
+                  color: "neutral",
+                  fontSize: 1,
+                }}
+              >
+                {value.fromNow()}
+              </Text>
+            </div>
+          }
+        />
       ) : (
-        <Skeleton width={110} />
+        <Skeleton width={120} height={23} />
       ),
     sortType: sortMaturity,
   },
