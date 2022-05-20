@@ -83,7 +83,7 @@ describe("Pool Page", () => {
 
     expect(within(firstRow).getByText(nameRegExp)).toBeInTheDocument();
 
-    const provideLiquidityButton = within(firstRow).getByRole("button", { name: /provide liquidity/i });
+    const provideLiquidityButton = within(firstRow).getByRole("button", { name: /manage liquidity/i });
     expect(provideLiquidityButton).toBeInTheDocument();
 
     userEvent.click(provideLiquidityButton);
