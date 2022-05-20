@@ -56,7 +56,7 @@ function ActionsCell({ row }): JSX.Element {
   return (
     <div sx={{ width: "14rem", m: "0 auto" }}>
       <Button variant="primaryOutline" sx={{ px: 3, py: 1, m: "0 auto" }} onClick={handleClick}>
-        Provide Liquidity
+        Manage Liquidity
       </Button>
       {isOpen && (
         <PoolDialog
