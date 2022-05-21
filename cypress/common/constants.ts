@@ -3,7 +3,7 @@ export const SENSE_ADMIN = "0xDd76360C26Eaf63AFCF3a8d2c0121F13AE864D57";
 
 // Mainnet block to fork from
 // NOTE: this should be updated periodically as we deploy new contracts
-export const INIT_BLOCK = 14805485;
+export const INIT_BLOCK = 14818268;
 
 // The following constants are relevant given the current INIT_BLOCK,
 // don't change that without re-checking and expect good things.
