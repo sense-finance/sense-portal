@@ -1,6 +1,12 @@
 import { INIT_BLOCK, ACCOUNTS, MATURED_PT_HOLDER } from "@/cypress/common/constants";
 import { visitPage } from "@/cypress/common";
-import { forkNetwork, getSigner, getTestnetProvider, impersonateSigner } from "@/cypress/common/provider";
+import {
+  forkNetwork,
+  getSigner,
+  getTestnetProvider,
+  impersonateSigner,
+  stopImpersonation,
+} from "@/cypress/common/provider";
 import { modalAddressEquals } from "@/cypress/common/account";
 
 describe("Index Page", () => {
@@ -48,9 +54,12 @@ describe("Index Page", () => {
                   const provider = getTestnetProvider();
                   cy.waitUntil(
                     () => txSpy.returnValues[1] && provider.getTransactionReceipt(txSpy.returnValues[1])
-                  ).then((txReceipt) => {
+                  ).then(async (txReceipt) => {
                     // Confirm that the transaction was executed w/o reversion
                     expect(txReceipt.status).to.eq(1);
+
+                    // Cleanup so that other tests don't accidently use hardhat's impersonated address
+                    await stopImpersonation(MATURED_PT_HOLDER);
                   });
                 });
             });

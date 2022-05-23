@@ -30,7 +30,7 @@ describe("Rates Ticker Page", () => {
   });
 
   it(`should preview YTs out from Underlying in correctly`, function () {
-    const UNDERLYING_IN = "0.032";
+    const UNDERLYING_IN = "0.021";
     const yt = new ethers.Contract(
       ACTIVE_SERIES.YT,
       ["function balanceOf(address) external view returns (uint256)"],
