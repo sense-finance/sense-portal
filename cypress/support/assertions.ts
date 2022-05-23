@@ -18,7 +18,7 @@ const MAXIMUM_RELATIVE_DIFF = new BigNumber(1e-4);
   expect(bn).to.not.be.approxEq(bn2)
 ```
  **/
-const isApproxEq = (_chai, utils) => {
+const isApproxEq = (_chai) => {
   function assertApproxEq(expectedBN) {
     const expected = expectedBN;
     const actual = this._obj;

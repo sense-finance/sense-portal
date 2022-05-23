@@ -28,7 +28,7 @@ interface MintTokensParams {
   tokenName: string;
   recipient: string;
   amount: string;
-  decimals: number;
+  decimals?: number;
 }
 
 Cypress.Commands.add(

@@ -730,6 +730,10 @@ export default function TradeForm({
 
     canBuy = (withinCap || !selectedSeries?.guarded) && enoughTargetToBorrow;
 
+    if (!enoughTargetToBorrow) {
+      buyButtonText = "Not enough available Target to flashborrow";
+    }
+
     if (!withinCap && selectedSeries?.guarded) {
       buyButtonText = "Will exceed issuance cap";
     }

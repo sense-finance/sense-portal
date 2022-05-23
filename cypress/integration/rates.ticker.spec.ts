@@ -30,7 +30,7 @@ describe("Rates Ticker Page", () => {
   });
 
   it(`should preview YTs out from Underlying in correctly`, function () {
-    const UNDERLYING_IN = "0.032";
+    const UNDERLYING_IN = "0.021";
     const yt = new ethers.Contract(
       ACTIVE_SERIES.YT,
       ["function balanceOf(address) external view returns (uint256)"],
@@ -42,7 +42,7 @@ describe("Rates Ticker Page", () => {
 
     visitPage(`/rates/${ACTIVE_SERIES.TARGET_NAME}`, this.alice).then((win) => {
       // Spy on transactions
-      const ethTXSpy = cy.spy(win.ethereum, "send").withArgs("eth_sendTransaction");
+      const txSpy = cy.spy(win.ethereum, "send").withArgs("eth_sendTransaction");
 
       cy.findByRole("radio", { name: /long/i }).click();
 
@@ -64,7 +64,7 @@ describe("Rates Ticker Page", () => {
         .should("not.be.disabled")
         .then(async (buyButton) => {
           // Check that once the buy button is enabled, a single approve tx has been sent
-          expect(ethTXSpy.args.length).to.eq(1);
+          expect(txSpy.args.length).to.eq(1);
 
           cy.findByLabelText("amount token out").invoke("val").as("expectedYTsOut");
 
@@ -73,8 +73,7 @@ describe("Rates Ticker Page", () => {
           // Click the buy button and wait until the next transaction is mined
           buyButton.click();
           cy.waitUntil(
-            () =>
-              ethTXSpy.returnValues[1] && getTestnetProvider().getTransactionReceipt(ethTXSpy.returnValues[1])
+            () => txSpy.returnValues[1] && getTestnetProvider().getTransactionReceipt(txSpy.returnValues[1])
           ).then(async function (txReceipt) {
             // "function" used here so that we can access Cypress (this) context
             cy.log(`${txReceipt.gasUsed.toString()} gas used to buy YTs`);
