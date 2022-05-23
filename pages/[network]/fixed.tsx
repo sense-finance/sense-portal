@@ -210,7 +210,7 @@ function getAPYRange(rates?: FixedRate[]): [BigNumber, BigNumber] {
 export default function Fixed(): JSX.Element {
   const bpi = useBreakpointIndex();
   const { rates } = useFixedRates();
-  const [showSteps, setShowSteps] = useStickyState(false, SHOW_FIXED_STEPS_KEY);
+  const [showSteps, setShowSteps] = useStickyState(true, SHOW_FIXED_STEPS_KEY);
 
   function handleStepsToggle() {
     setShowSteps(!showSteps);
