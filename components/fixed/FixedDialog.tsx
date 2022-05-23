@@ -273,7 +273,6 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
           </Heading>
           <Box mt={2}>
             <Input
-              aria-label="amount token in"
               sx={{ pr: "9rem", pb: 5 }}
               variant="large"
               placeholder="0.0"
@@ -331,7 +330,6 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
           </Flex>
 
           <Input
-            aria-label="amount token out"
             id="token-input"
             variant="large"
             value={formattedPTAmount}
