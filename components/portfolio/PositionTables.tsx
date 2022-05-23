@@ -188,7 +188,11 @@ const ptColumns = [
       </WithTooltip>
     ),
     accessor: "impliedApy",
-    Cell: ({ value }) => <Text sx={cellText}>{formatExtremeNumber(value)}%</Text>,
+    Cell: ({ value, row }) => (
+      <Text sx={cellText}>
+        {dayjs().unix() >= row.original.series.maturity.unix() ? 0 : formatExtremeNumber(value)}%
+      </Text>
+    ),
   },
   {
     Header: "Balance",
@@ -343,7 +347,11 @@ const ytColumns = [
       </WithTooltip>
     ),
     accessor: "impliedApy",
-    Cell: ({ value }) => <Text sx={cellText}>{value.toFixed(2)}%</Text>,
+    Cell: ({ value, row }) => (
+      <Text sx={cellText}>
+        {dayjs().unix() >= row.original.series.maturity.unix() ? 0 : formatExtremeNumber(value)}%
+      </Text>
+    ),
   },
   {
     Header: () => (
@@ -549,7 +557,7 @@ const lpShareColumns = [
   },
 ];
 
-function getActionElement(position: Position) {
+function getActionElement(position: Position): JSX.Element {
   switch (position.kind) {
     case "yt":
       return <YTPositionAction yt={position} />;
