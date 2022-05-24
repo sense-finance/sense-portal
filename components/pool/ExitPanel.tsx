@@ -215,7 +215,8 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
   const issuanceFeeRate = series.issuanceFee.times(100).toFixed(2);
 
   const { isSettled } = useIsSeriesSettled(series);
-  const seriesMatureButUnsettled = series.maturity.isBefore(dayjs()) && !isSettled;
+  const seriesMatured = series.maturity.isBefore(dayjs());
+  const seriesMatureButUnsettled = seriesMatured && !isSettled;
 
   const isWalletConnected = !!userAddress;
   const enoughBalance = lpShareBalance && lpShareAmount.lte(lpShareBalance);
@@ -256,6 +257,19 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
     },
   ];
 
+  const impliedRatePreview = seriesMatured
+    ? []
+    : [
+        {
+          key: "Implied Rate",
+          title: "Implied Rate",
+          unit: "%",
+          oldValue: impliedRateBefore,
+          newValue: !liquidityPreviewError ? impliedRateAfter : null,
+          hideFullValue: true,
+        },
+      ];
+
   const previews = _previews.concat(
     ptAmount && ptAmount.gt(0)
       ? [
@@ -266,16 +280,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
             newValue: ptBalance?.plus(ptAmount),
           },
         ]
-      : [
-          {
-            key: "Implied Rate",
-            title: "Implied Rate",
-            unit: "%",
-            oldValue: impliedRateBefore,
-            newValue: !liquidityPreviewError ? impliedRateAfter : null,
-            hideFullValue: true,
-          },
-        ]
+      : impliedRatePreview
   );
 
   return (
@@ -339,7 +344,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
             />
           </div>
 
-          {isWalletConnected ? (
+          {isWalletConnected && !showApprovalButton ? (
             <Flex sx={{ mt: 2, gap: 2, flexWrap: "wrap" }}>
               <PreviewTx.Root sx={{ mt: 3, gridTemplateColumns: "1fr 20rem auto auto" }}>
                 {previews.map((row) => (
@@ -356,12 +361,14 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
             </Flex>
           ) : (
             <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100%" }}>
-              <Text sx={{ fontSize: 2, color: "neutral" }}>Connect your wallet</Text>
+              <Text sx={{ fontSize: 2, color: "neutral" }}>
+                {showApprovalButton ? "Authorize Sense to use your LP Shares" : "Connect your wallet"}
+              </Text>
             </Flex>
           )}
           {userAddress && <TxSettings sx={{ mt: 4 }} slippage={slippage} onSlippageChange={setSlippage} />}
 
-          {showImpactWarning && (
+          {showImpactWarning && !seriesMatured && (
             <Alert title="High price impact" variant="warning" sx={{ mt: 2 }}>
               Your transaction will impact the implied rate by {priceImpact?.toFormat(2)}%. Consider removing
               a smaller amount of liquidity.
