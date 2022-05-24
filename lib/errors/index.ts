@@ -27,7 +27,7 @@ function getReasonById(errorId: string): Either<string, string> {
   if (!isProtocol(protocolName)) return left("The protocol wasn't recognized in the error.");
 
   const msg = getMsgByErrorCode(protocolName, code);
-  return msg ? right(msg) : left("Uknown error code.");
+  return msg ? right(msg) : left("Unknown error code");
 }
 
 /**
@@ -41,14 +41,14 @@ export function parseError(error: unknown): string {
       if (typeof error.reason === "string") {
         const reason = getReasonById(error.reason);
 
-        if (isRight(reason)) return reason.right;
+        if (isRight(reason)) return `An error has occurred: ${reason.right}`;
       }
 
-      return `An error has occured with the following info: ${JSON.stringify(error.reason)}`;
+      return `An error has occurred with the following info: ${JSON.stringify(error.reason)}`;
     }
 
     if (hasKey(error, "message") && typeof error.message === "string") {
-      return error.message;
+      return `An error has occurred: ${error.message}`;
     }
   }
 

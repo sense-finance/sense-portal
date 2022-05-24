@@ -20,7 +20,7 @@ describe("Error parsing logic", () => {
 
     const expected = BALANCER_ERRORS[code];
     const actual = parseError(error);
-    expect(expected).toEqual(actual);
+    expect(actual).toMatch(expected);
   });
 
   it.each(Object.keys(SPACE_ERRORS))("should parse SNS#%s", (code: SpaceErrorKey) => {
@@ -28,7 +28,7 @@ describe("Error parsing logic", () => {
 
     const expected = SPACE_ERRORS[code];
     const actual = parseError(error);
-    expect(expected).toEqual(actual);
+    expect(actual).toMatch(expected);
   });
 
   it("should parse errors with a reason of type string", () => {
