@@ -45,3 +45,9 @@ The script will prompt you to chose a `tag` from the [Sense v1](https://github.c
 ```bash
 yarn testchain-task faucet <address>
 ```
+
+## Deployment
+
+[Vercel](https://vercel.com/sense-finance/sense-portal)
+
+Pushing to main automatically promoted to app.sense.finance. Otherwise, builds can be manually promoted through the vercel UI.
