@@ -367,6 +367,13 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
               a smaller amount of liquidity.
             </Alert>
           )}
+
+          {series.targetName === "wstETH" && liquidityToTarget && (
+            <Alert title="stETH is of its peg" variant="warning" sx={{ mt: 2 }}>
+              Because stETH is off its peg with ETH by more than 0.5%, converting to underlying on Sense is
+              disabled. It will automatically be re-enabled when the peg is restored within our tolerance.
+            </Alert>
+          )}
         </Flex>
       </Grid>
 

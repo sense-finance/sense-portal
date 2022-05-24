@@ -8,7 +8,7 @@ type Store = {
 };
 
 const useUIStore = create<Store>((set, get) => ({
-  ratesTableFilters: { protocol: "default", underlying: "default", senseOnly: false, inWalletOnly: false },
+  ratesTableFilters: { protocol: "default", underlying: "default", senseOnly: true, inWalletOnly: false },
 
   setSenseOnly: (value: boolean) => {
     set({ ratesTableFilters: { ...get().ratesTableFilters, senseOnly: value } });

@@ -114,7 +114,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
     toggleIsSwapPending();
     const divider = await getContract("Divider", true);
     track(
-      async () => divider.redeemPT(pt.series.adapter, maturity.unix(), bnToEthers(ptAmount, series.decimals)),
+      async () => divider.redeem(pt.series.adapter, maturity.unix(), bnToEthers(ptAmount, series.decimals)),
       `Redeem ${ptAmount.toFormat(4)} Principal Tokens 1-for-1 with ${underlying} worth of ${target}`,
       `Sense was unable to redeem your Principal Tokens.`,
       {

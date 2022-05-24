@@ -16,13 +16,13 @@ import { Text, Flex, ThemeUIStyleObject } from "theme-ui";
 import Icon from "@/components/Icon";
 
 interface DropdownRootProps {
-  title: string | ReactNode;
+  title?: string | ReactNode;
   sx?: ThemeUIStyleObject;
 }
 function DropdownRoot({ title, children, ...props }: PropsWithChildren<DropdownRootProps>): JSX.Element {
   return (
     <Flex sx={{ alignItems: "center", ml: 2 }} {...props}>
-      <Text>{title}</Text>
+      {title && <Text>{title}</Text>}
       {children}
     </Flex>
   );

@@ -122,13 +122,13 @@ export async function getPools(): Promise<GetPoolResult[]> {
     (p) => !TEST_ADAPTER_ADDRESSES.includes(ethers.utils.getAddress(p.series.adapter))
   );
   // Filter out deprecated adapters
-  const noWstEthPools = relevantPools.filter(
+  const validPools = relevantPools.filter(
     (p) => !DEPRECATED_ADAPTERS.includes(p.series.adapter.toLowerCase())
   );
 
   const _prices = backendApi.getLatestRates(pools.map((p) => p.series.targetName));
   const _pools = Promise.all(
-    noWstEthPools.map(async (pool) => {
+    validPools.map(async (pool) => {
       const space = spaceBuilder(pool.address);
       const _latestProm = Promise.all([
         vault.getPoolTokens(pool.poolId),

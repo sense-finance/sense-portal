@@ -1,10 +1,16 @@
-import { INIT_BLOCK, ACCOUNTS } from "@/cypress/common/constants";
+import { INIT_BLOCK, ACCOUNTS, MATURED_PT_HOLDER } from "@/cypress/common/constants";
 import { visitPage } from "@/cypress/common";
-import { forkNetwork, getSigner } from "@/cypress/common/provider";
+import {
+  forkNetwork,
+  getSigner,
+  getTestnetProvider,
+  impersonateSigner,
+  stopImpersonation,
+} from "@/cypress/common/provider";
 import { modalAddressEquals } from "@/cypress/common/account";
 
 describe("Index Page", () => {
-  before(() => forkNetwork(INIT_BLOCK));
+  beforeEach(() => forkNetwork(INIT_BLOCK));
 
   it("should visit the landing page with the set connected account", () => {
     const jeff = getSigner(ACCOUNTS.JEFF);
@@ -23,5 +29,41 @@ describe("Index Page", () => {
         cy.findByText("Connect", { exact: false }).should("exist");
       });
     });
+  });
+
+  it("should enable PT redemptions post-maturity", function () {
+    cy.wrap(impersonateSigner(MATURED_PT_HOLDER))
+      .as("maturedPTHolder")
+      .then(function () {
+        visitPage(`/`, this.maturedPTHolder).then((win) => {
+          // Spy on transactions
+          const txSpy = cy.spy(win.ethereum, "send").withArgs("eth_sendTransaction");
+
+          // Redeem the user's entire PT balance
+          cy.findByRole("button", { name: /manage/i }).click();
+          cy.findByRole("menuitem", { name: /redeem/i })
+            .should("not.have.attr", "aria-disabled")
+            .then(() => {
+              cy.findByRole("menuitem", { name: /redeem/i }).click();
+              cy.findByRole("button", { name: /max/i }).click();
+              cy.findByRole("button", { name: /approve/i }).click();
+              cy.findByRole("button", { name: /redeem/i })
+                .should("not.be.disabled")
+                .then(async (redeemButton) => {
+                  redeemButton.click();
+                  const provider = getTestnetProvider();
+                  cy.waitUntil(
+                    () => txSpy.returnValues[1] && provider.getTransactionReceipt(txSpy.returnValues[1])
+                  ).then(async (txReceipt) => {
+                    // Confirm that the transaction was executed w/o reversion
+                    expect(txReceipt.status).to.eq(1);
+
+                    // Cleanup so that other tests don't accidently use hardhat's impersonated address
+                    await stopImpersonation(MATURED_PT_HOLDER);
+                  });
+                });
+            });
+        });
+      });
   });
 });

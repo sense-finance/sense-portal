@@ -13,6 +13,11 @@ export function getSigner(index: number): ethers.Signer {
   return wallet.connect(provider);
 }
 
+export async function impersonateSigner(address: string): Promise<ethers.Signer> {
+  await startImpersonation(address);
+  return getTestnetProvider().getSigner(address);
+}
+
 let cachedProvider: ethers.providers.JsonRpcProvider | null = null;
 export function getTestnetProvider(): ethers.providers.JsonRpcProvider {
   if (cachedProvider) {
