@@ -185,6 +185,8 @@ function PositionCardLayout({
 
 export function PTCard({ pt, hideBuy, ...props }: PropsWithChildren<PTCardProps>): JSX.Element {
   const { targetName, underlyingName } = pt.series;
+  const isMatured = dayjs().unix() >= pt.series.maturity.unix();
+
   return (
     <PositionCardLayout
       series={pt.series}
@@ -236,7 +238,7 @@ export function PTCard({ pt, hideBuy, ...props }: PropsWithChildren<PTCardProps>
               {targetName} Future Implied APY
             </WithTooltip>
           }
-          value={`${formatExtremeNumber(pt.impliedApy)}%`}
+          value={`${isMatured ? 0 : formatExtremeNumber(pt.impliedApy)}%`}
         />
       </Grid>
 
@@ -315,6 +317,8 @@ export function PTCard({ pt, hideBuy, ...props }: PropsWithChildren<PTCardProps>
 
 export function YTCard({ yt, hideBuy, ...props }: PropsWithChildren<YTCardProps>): JSX.Element {
   const { targetName, underlyingName } = yt.series;
+  const isMatured = dayjs().unix() >= yt.series.maturity.unix();
+
   // const hiddenCostBasis = <>
   //       <CardData
   //         title={
@@ -361,7 +365,7 @@ export function YTCard({ yt, hideBuy, ...props }: PropsWithChildren<YTCardProps>
               {targetName} Future Implied APY
             </WithTooltip>
           }
-          value={`${yt.impliedApy.toFormat(2)}%`}
+          value={`${isMatured ? 0 : formatExtremeNumber(yt.impliedApy)}%`}
         />
         <CardData
           title={

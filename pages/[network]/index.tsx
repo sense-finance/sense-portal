@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useMemo, useEffect, ReactNode } from "react";
+import { useMemo, ReactNode } from "react";
 import { Box, Grid, Flex, Heading, Text, Switch, Link, Label, ThemeUICSSObject } from "theme-ui";
 import BigNumber from "bignumber.js";
 import Head from "next/head";
@@ -122,7 +122,7 @@ export default function Home(): JSX.Element {
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
   const { positions } = usePositions(userAddress);
   const summary = useMemo(() => getPortfolioSummary(positions), [positions]);
-  const [showUseCases, setShowUseCases] = useStickyState(false, SHOW_USECASES_KEY);
+  const [showUseCases, setShowUseCases] = useStickyState(true, SHOW_USECASES_KEY);
   function handleUseCasesToggle() {
     setShowUseCases(!showUseCases);
   }

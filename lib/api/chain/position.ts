@@ -20,7 +20,11 @@ import globalLog from "@/lib/logger";
 const log = globalLog.getLogger("api/chain/position.ts");
 
 export function calculateYieldUntilMaturity(apy: number, maturity: dayjs.Dayjs): number {
-  const _t = maturity.diff(dayjs(), "s") / ONE_YEAR_SECONDS;
+  const timeToMaturity = maturity.diff(dayjs(), "s");
+  // We are past maturity.
+  if (timeToMaturity < 0) return 0;
+
+  const _t = timeToMaturity / ONE_YEAR_SECONDS;
   return (1 + apy / 100) ** _t;
 }
 
@@ -565,7 +569,7 @@ export async function getAllPositions(
       return {
         ...position,
         balance: ethersToBn(balance, position.series.decimals),
-        accruedYield: accruedYield && ethersToBn(accruedYield, position.series.decimals),
+        accruedYield: accruedYield ? ethersToBn(accruedYield, position.series.decimals) : new BigNumber(0),
       };
     })
   );
@@ -611,7 +615,7 @@ export async function getAllPositions(
 
 function toYT(
   yt: YTPosition & {
-    accruedYield: BigNumber | undefined;
+    accruedYield: BigNumber;
     balance: BigNumber;
     apy: number;
     underlyingPriceUSD?: number;
@@ -645,7 +649,7 @@ function toYT(
     costBasis,
     profitAndLoss,
     hasTransfers: yt.hasTransfers,
-    accruedPastYield: totalPastYieldCollected,
+    accruedPastYield: yt.accruedYield,
     series,
     impliedApy: series.pool.impliedApy,
     apy,
