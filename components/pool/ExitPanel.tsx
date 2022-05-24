@@ -257,6 +257,19 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
     },
   ];
 
+  const impliedRatePreview = seriesMatured
+    ? []
+    : [
+        {
+          key: "Implied Rate",
+          title: "Implied Rate",
+          unit: "%",
+          oldValue: impliedRateBefore,
+          newValue: !liquidityPreviewError ? impliedRateAfter : null,
+          hideFullValue: true,
+        },
+      ];
+
   const previews = _previews.concat(
     ptAmount && ptAmount.gt(0)
       ? [
@@ -267,16 +280,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
             newValue: ptBalance?.plus(ptAmount),
           },
         ]
-      : [
-          {
-            key: "Implied Rate",
-            title: "Implied Rate",
-            unit: "%",
-            oldValue: impliedRateBefore,
-            newValue: !liquidityPreviewError ? (seriesMatured ? impliedRateBefore : impliedRateAfter) : null,
-            hideFullValue: true,
-          },
-        ]
+      : impliedRatePreview
   );
 
   return (
