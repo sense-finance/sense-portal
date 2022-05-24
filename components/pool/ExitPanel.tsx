@@ -339,7 +339,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
             />
           </div>
 
-          {isWalletConnected ? (
+          {isWalletConnected && !showApprovalButton ? (
             <Flex sx={{ mt: 2, gap: 2, flexWrap: "wrap" }}>
               <PreviewTx.Root sx={{ mt: 3, gridTemplateColumns: "1fr 20rem auto auto" }}>
                 {previews.map((row) => (
@@ -356,7 +356,9 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
             </Flex>
           ) : (
             <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100%" }}>
-              <Text sx={{ fontSize: 2, color: "neutral" }}>Connect your wallet</Text>
+              <Text sx={{ fontSize: 2, color: "neutral" }}>
+                {showApprovalButton ? "Authorize Sense to use your LP Shares" : "Connect your wallet"}
+              </Text>
             </Flex>
           )}
           {userAddress && <TxSettings sx={{ mt: 4 }} slippage={slippage} onSlippageChange={setSlippage} />}
