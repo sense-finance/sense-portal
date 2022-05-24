@@ -1,5 +1,5 @@
 import { Either, left, right, isRight } from "@/lib/either";
-import { BALANCER_ERRORS, SPACE_ERRORS } from "./constants";
+import { BALANCER_ERRORS, FALLBACK_ERROR_MESSAGE, SPACE_ERRORS } from "./constants";
 import { Protocols } from "./types";
 import { hasKey, isProtocol } from "./utils";
 
@@ -52,5 +52,5 @@ export function parseError(error: unknown): string {
     }
   }
 
-  return "An unexpected error has occured";
+  return FALLBACK_ERROR_MESSAGE;
 }

@@ -161,3 +161,5 @@ export const SPACE_ERRORS = {
   "107": "NEGATIVE_RATE",
   "108": "BPT_OUT_MIN_AMOUNT",
 };
+
+export const FALLBACK_ERROR_MESSAGE = "An unexpected error has occured.";
