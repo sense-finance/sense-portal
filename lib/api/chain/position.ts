@@ -24,7 +24,7 @@ export function calculateYieldUntilMaturity(apy: number, maturity: dayjs.Dayjs):
   // We are past maturity.
   if (timeToMaturity < 0) return 0;
 
-  const _t = maturity.diff(dayjs(), "s") / ONE_YEAR_SECONDS;
+  const _t = timeToMaturity / ONE_YEAR_SECONDS;
   return (1 + apy / 100) ** _t;
 }
 
