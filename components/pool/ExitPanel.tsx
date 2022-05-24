@@ -215,7 +215,8 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
   const issuanceFeeRate = series.issuanceFee.times(100).toFixed(2);
 
   const { isSettled } = useIsSeriesSettled(series);
-  const seriesMatureButUnsettled = series.maturity.isBefore(dayjs()) && !isSettled;
+  const seriesMatured = series.maturity.isBefore(dayjs());
+  const seriesMatureButUnsettled = seriesMatured && !isSettled;
 
   const isWalletConnected = !!userAddress;
   const enoughBalance = lpShareBalance && lpShareAmount.lte(lpShareBalance);
@@ -272,7 +273,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
             title: "Implied Rate",
             unit: "%",
             oldValue: impliedRateBefore,
-            newValue: !liquidityPreviewError ? impliedRateAfter : null,
+            newValue: !liquidityPreviewError ? (seriesMatured ? impliedRateBefore : impliedRateAfter) : null,
             hideFullValue: true,
           },
         ]
@@ -363,7 +364,7 @@ export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.
           )}
           {userAddress && <TxSettings sx={{ mt: 4 }} slippage={slippage} onSlippageChange={setSlippage} />}
 
-          {showImpactWarning && (
+          {showImpactWarning && !seriesMatured && (
             <Alert title="High price impact" variant="warning" sx={{ mt: 2 }}>
               Your transaction will impact the implied rate by {priceImpact?.toFormat(2)}%. Consider removing
               a smaller amount of liquidity.
