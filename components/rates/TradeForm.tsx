@@ -415,7 +415,7 @@ function ReviewTransactionSection({
         ))}
         <PreviewTx.InfoRow
           title={
-            <WithTooltip content="This is the pre-trade effective implied rate.">
+            <WithTooltip content="This is the pre-trade effective implied rate. Trades that acquire YTs are subject to issuance fees of the series' adapter, so the effective implied rate could be higher than the implied rate, post trade.">
               Effective Implied Rate
             </WithTooltip>
           }
