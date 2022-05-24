@@ -1,4 +1,4 @@
-import { Either, left, right, unwrap } from "@/lib/either";
+import { Either, left, right, isRight } from "@/lib/either";
 import { BALANCER_ERRORS, SPACE_ERRORS } from "./constants";
 import { Protocols } from "./types";
 import { hasKey, isProtocol } from "./utils";
@@ -38,9 +38,13 @@ function getReasonById(errorId: string): Either<string, string> {
 export function parseError(error: unknown): string {
   if (error && typeof error === "object") {
     if (hasKey(error, "reason")) {
-      return typeof error.reason === "string"
-        ? unwrap(getReasonById(error.reason))
-        : "An unkown error has occured.";
+      if (typeof error.reason === "string") {
+        const reason = getReasonById(error.reason);
+
+        if (isRight(reason)) return reason.right;
+      }
+
+      return `An error has occured with the following info: ${JSON.stringify(error.reason)}`;
     }
 
     if (hasKey(error, "message") && typeof error.message === "string") {
@@ -48,5 +52,5 @@ export function parseError(error: unknown): string {
     }
   }
 
-  return "Invalid error.";
+  return "An unexpected error has occured";
 }

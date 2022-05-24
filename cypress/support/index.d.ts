@@ -16,7 +16,7 @@ declare namespace Cypress {
       tokenName: string;
       recipient: string;
       amount: string;
-      decimals: number;
+      decimals?: number;
     }): Chainable<Subject>;
   }
 
