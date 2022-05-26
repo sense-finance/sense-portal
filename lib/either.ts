@@ -10,7 +10,7 @@ export interface Right<U> {
 
 export type Either<T, U> = NonNullable<Left<T> | Right<U>>;
 
-export function unwrap<T, U>(either: Either<T, U>): T | U {
+export function unwrap<T, U>(either: Either<T, U>): NonNullable<T> | NonNullable<U> {
   if (isLeft(either)) return either.left;
   if (isRight(either)) return either.right;
 

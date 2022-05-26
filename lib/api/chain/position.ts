@@ -16,6 +16,7 @@ import { targetToTicker } from "@/lib/utils";
 import { calculatePoolApy } from "./pool";
 
 import globalLog from "@/lib/logger";
+import { Either, left, right } from "@/lib/either";
 
 const log = globalLog.getLogger("api/chain/position.ts");
 
@@ -106,7 +107,7 @@ export async function getPTPerTarget(
 export async function getTargetPerPT(
   series: SeriesWithPool,
   opts: { blockTag?: number } = {}
-): Promise<BigNumber | null> {
+): Promise<Either<string, BigNumber>> {
   const [vault, space] = await Promise.all([
     getContract("Vault"),
     getContractByAddressAndAbi(series.pool.address, "Space"),
@@ -154,8 +155,9 @@ export async function _getTargetPerPT(
   series: { target: string; pt: string; decimals: number },
   pool: { poolId: string; targetBalance: ethers.BigNumber; ptBalance: ethers.BigNumber },
   opts: { blockTag?: number } = {}
-): Promise<BigNumber | null> {
-  if (pool.targetBalance.eq(0) || pool.ptBalance.eq(0)) return null;
+): Promise<Either<string, BigNumber>> {
+  if (pool.ptBalance.eq(0)) return left(`The pool ${pool.poolId} has a PT balance of zero.`);
+
   const amount = ethers.BigNumber.from("1").mul(
     ethers.BigNumber.from("10").pow(series.decimals > 12 ? series.decimals - 6 : series.decimals - 2)
   );
@@ -171,7 +173,10 @@ export async function _getTargetPerPT(
     pool.targetBalance,
     opts
   );
-  return swappedIn ? ethersToBn(amount, series.decimals).div(ethersToBn(swappedIn, series.decimals)) : null;
+
+  return swappedIn
+    ? right(ethersToBn(amount, series.decimals).div(ethersToBn(swappedIn, series.decimals)))
+    : left(`Trying to get the Target per PT price failed for pool ${pool.poolId}.`);
 }
 
 export async function swapTargetForPT(

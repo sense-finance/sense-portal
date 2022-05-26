@@ -22,6 +22,7 @@ import { targetToTicker } from "@/lib/utils";
 import { SpaceFluxer } from "@/lib/space-fluxer";
 import { getScale, getTotalSupply } from ".";
 import Decimal from "decimal.js";
+import { isRight, unwrap } from "@/lib/either";
 
 interface GetPoolResult extends Pool {
   series: SeriesInitialized;
@@ -184,31 +185,34 @@ export async function getPools(): Promise<GetPoolResult[]> {
       };
     })
   );
+
   const [poolsWithData, prices] = await Promise.all([_pools, _prices]);
   return poolsWithData.map((p) => {
     const underlyingPrice = prices[targetToTicker(p.series.targetName)];
+    const targetPerPT = isRight(p.targetPerPT) ? unwrap(p.targetPerPT) : null;
 
-    const apy =
-      p.targetPerPT !== null
-        ? calculatePoolApy(
-            p.ts,
-            p.targetPerPT,
-            underlyingPrice?.earn ?? 0,
-            p.scale,
-            p.series.maturity,
-            { pt: p.ptBalance, target: p.targetBalance },
-            p.pastTargetBalance && p.pastPTBalance
-              ? { pt: p.pastPTBalance, target: p.pastTargetBalance }
-              : undefined
-          )
-        : null;
+    const apy = targetPerPT
+      ? calculatePoolApy(
+          p.ts,
+          targetPerPT,
+          underlyingPrice?.earn ?? 0,
+          p.scale,
+          p.series.maturity,
+          { pt: p.ptBalance, target: p.targetBalance },
+          p.pastTargetBalance && p.pastPTBalance
+            ? { pt: p.pastPTBalance, target: p.pastTargetBalance }
+            : undefined
+        )
+      : null;
+
     const tvl =
-      p.targetPerPT === null || !underlyingPrice
-        ? null
-        : p.ptBalance.times(p.targetPerPT).plus(p.targetBalance).times(p.scale).times(underlyingPrice.price);
+      targetPerPT && underlyingPrice
+        ? p.ptBalance.times(targetPerPT).plus(p.targetBalance).times(p.scale).times(underlyingPrice.price)
+        : null;
 
     return {
       ...p,
+      targetPerPT,
       apy,
       tvl,
     };
