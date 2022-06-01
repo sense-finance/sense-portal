@@ -47,7 +47,7 @@ module.exports = (on, config) => {
   });
 
   on("task", {
-    async deployPool({}) {
+    async deployPool() {
       await startImpersonation(SENSE_ADMIN);
 
       const provider = getTestnetProvider();

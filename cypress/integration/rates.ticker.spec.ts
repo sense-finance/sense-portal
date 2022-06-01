@@ -1,5 +1,5 @@
 /// <reference types="Cypress" />
-/// <reference path="../support/index.d.ts" />import { ethers } from "ethers";
+/// <reference path="../support/index.d.ts" />
 import { ethers } from "ethers";
 import BigNumber from "bignumber.js";
 
