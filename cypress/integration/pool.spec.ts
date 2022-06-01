@@ -7,7 +7,7 @@ import { INIT_BLOCK, ACCOUNTS, ACTIVE_SERIES } from "@/cypress/common/constants"
 import { visitPage } from "@/cypress/common";
 import { forkNetwork, getSigner, getTestnetProvider } from "@/cypress/common/provider";
 import { ethersToBn } from "@/lib/bignumber";
-import { getPool } from "@/lib/api/chain/pool";
+import * as poolApi from "@/lib/api/chain/pool";
 
 describe("Pool Page", () => {
   beforeEach(() => {
@@ -19,8 +19,12 @@ describe("Pool Page", () => {
   });
 
   it("should visit the pools page", function () {
+    cy.stub(poolApi, "getTokenBalances").returns({
+      targetBalance: ethers.BigNumber.from("10"),
+      ptBalance: ethers.BigNumber.from("0"),
+    });
     visitPage("/pool", this.alice).then(() => {
-      cy.task("deployPool").then(() => {});
+      cy.contains("0%");
     });
   });
 });
