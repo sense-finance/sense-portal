@@ -595,12 +595,17 @@ export async function getAllPositions(
 
   return [...yts, ...pts, ...lpShares]
     .filter((p) => p.balance.gt(0))
-    .map((p) => ({
-      ...p,
-      apy: latestRates[targetToTicker(p.series.targetName)].earn,
-      targetPrice: latestRates[targetToTicker(p.series.targetName)].price,
-      underlyingPriceUSD: latestPrices[p.series.underlyingName],
-    }))
+    .map((p) => {
+      const rate = latestRates[targetToTicker(p.series.targetName)];
+      if (!rate) log.error(`No rate for ${targetToTicker(p.series.targetName)}.`);
+
+      return {
+        ...p,
+        apy: rate?.earn ?? 0,
+        targetPrice: rate?.price ?? 0,
+        underlyingPriceUSD: latestPrices[p.series.underlyingName],
+      };
+    })
     .map((p) => {
       switch (p.kind) {
         case "yt":
