@@ -10,6 +10,7 @@ import { PoolLiquidity } from "@/lib/api/chain/pool";
 import { useScale } from "./series";
 import globalLog from "@/lib/logger";
 import { useTotalSupply } from "./wallet";
+import { isRight, left, Either } from "@/lib/either";
 
 const log = globalLog.getLogger("hooks/chain/pool.ts");
 
@@ -30,8 +31,14 @@ export function usePools() {
 export function useTokenPrices(series) {
   const response = useSWR(
     series ? `/prices/series/${series.adapter}/${series.maturity.unix()}/` : null,
-    async () => {
-      if (!series) return [new BigNumber(0), new BigNumber(0), new BigNumber(0), new BigNumber(0)];
+    async (): Promise<[BigNumber | null, Either<string, BigNumber>, BigNumber | null, BigNumber | null]> => {
+      if (!series)
+        return [
+          new BigNumber(0),
+          left("No series was passed as argument to `useTokenPrices`."),
+          new BigNumber(0),
+          new BigNumber(0),
+        ];
       return Promise.all([
         chainApi.getPTPerTarget(series),
         chainApi.getTargetPerPT(series),
@@ -48,7 +55,7 @@ export function useTokenPrices(series) {
 
   return {
     ptPerTarget,
-    targetPerPT,
+    targetPerPT: targetPerPT && isRight(targetPerPT) ? targetPerPT.right : new BigNumber(0),
     ytPerTarget,
     targetPerYT,
     ...response,
@@ -66,13 +73,15 @@ type SpotPriceParams = {
 };
 
 export function usePTPrice({ series, direction }: SpotPriceParams) {
-  const response = useSWR<BigNumber | null>(
+  const response = useSWR(
     series ? `/price/pt/series/${series.adapter}/${series.maturity.unix()}/${direction}` : null,
-    () => {
+    async () => {
       if (!series) return new BigNumber(0);
-      return direction === SwapDirection.FromTarget
-        ? chainApi.getPTPerTarget(series)
-        : chainApi.getTargetPerPT(series);
+      if (direction === SwapDirection.FromTarget) return chainApi.getPTPerTarget(series);
+
+      const targetPerPT = await chainApi.getTargetPerPT(series);
+      if (targetPerPT && isRight(targetPerPT)) return targetPerPT.right;
+      return new BigNumber(0);
     },
     { refreshInterval: TEN_SECONDS_MS }
   );

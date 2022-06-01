@@ -194,7 +194,7 @@ export async function getPools(): Promise<GetPoolResult[]> {
     const apy = targetPerPT
       ? calculatePoolApy(
           p.ts,
-          targetPerPT,
+          targetPerPT ?? new BigNumber(1),
           underlyingPrice?.earn ?? 0,
           p.scale,
           p.series.maturity,
