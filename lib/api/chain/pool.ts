@@ -22,7 +22,7 @@ import { targetToTicker } from "@/lib/utils";
 import { SpaceFluxer } from "@/lib/space-fluxer";
 import { getScale, getTotalSupply } from ".";
 import Decimal from "decimal.js";
-import { isRight, unwrap } from "@/lib/either";
+import { Either, isRight, unwrap } from "@/lib/either";
 
 interface GetPoolResult extends Pool {
   series: SeriesInitialized;
@@ -102,6 +102,58 @@ export function calculatePoolApy(
     // from fees (which in effect densify the LP shares, and make each redeemable for more PTs/Target).
     return weightedPTApy.plus(weightedTargetApy);
   }
+}
+
+interface PoolWithData extends Omit<graphApi.Pool, "series"> {
+  targetPerPT: Either<string, BigNumber>;
+  targetBalance: BigNumber;
+  ptBalance: BigNumber;
+  pastTargetBalance?: BigNumber;
+  pastPTBalance?: BigNumber;
+  scale: BigNumber;
+  ts: BigNumber;
+  series: Omit<graphApi.Pool["series"], "targetBalance" | "issuanceFee" | "cap" | "maturity"> & {
+    targetBalance: BigNumber;
+    maturity: dayjs.Dayjs;
+    issuanceFee: BigNumber;
+    cap: BigNumber;
+  };
+}
+
+export function buildPools(
+  pools: PoolWithData[],
+  prices: { [ticker: string]: { price: number; earn: number } }
+): GetPoolResult[] {
+  return pools.map((p: PoolWithData) => {
+    const underlyingPrice = prices[targetToTicker(p.series.targetName)];
+    const targetPerPT = isRight(p.targetPerPT) ? unwrap(p.targetPerPT) : null;
+
+    const apy = targetPerPT
+      ? calculatePoolApy(
+          p.ts,
+          targetPerPT ?? new BigNumber(1),
+          underlyingPrice?.earn ?? 0,
+          p.scale,
+          p.series.maturity,
+          { pt: p.ptBalance, target: p.targetBalance },
+          p.pastTargetBalance && p.pastPTBalance
+            ? { pt: p.pastPTBalance, target: p.pastTargetBalance }
+            : undefined
+        )
+      : null;
+
+    const tvl =
+      targetPerPT && underlyingPrice
+        ? p.ptBalance.times(targetPerPT).plus(p.targetBalance).times(p.scale).times(underlyingPrice.price)
+        : null;
+
+    return {
+      ...p,
+      targetPerPT,
+      apy,
+      tvl,
+    };
+  });
 }
 
 export async function getPools(): Promise<GetPoolResult[]> {
@@ -187,36 +239,7 @@ export async function getPools(): Promise<GetPoolResult[]> {
   );
 
   const [poolsWithData, prices] = await Promise.all([_pools, _prices]);
-  return poolsWithData.map((p) => {
-    const underlyingPrice = prices[targetToTicker(p.series.targetName)];
-    const targetPerPT = isRight(p.targetPerPT) ? unwrap(p.targetPerPT) : null;
-
-    const apy = targetPerPT
-      ? calculatePoolApy(
-          p.ts,
-          targetPerPT ?? new BigNumber(1),
-          underlyingPrice?.earn ?? 0,
-          p.scale,
-          p.series.maturity,
-          { pt: p.ptBalance, target: p.targetBalance },
-          p.pastTargetBalance && p.pastPTBalance
-            ? { pt: p.pastPTBalance, target: p.pastTargetBalance }
-            : undefined
-        )
-      : null;
-
-    const tvl =
-      targetPerPT && underlyingPrice
-        ? p.ptBalance.times(targetPerPT).plus(p.targetBalance).times(p.scale).times(underlyingPrice.price)
-        : null;
-
-    return {
-      ...p,
-      targetPerPT,
-      apy,
-      tvl,
-    };
-  });
+  return buildPools(poolsWithData, prices);
 }
 
 export interface PoolLiquidity {
