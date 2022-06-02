@@ -8,7 +8,7 @@ export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) 
   if (!req.query.tickers) return res.status(400).json({ error: "Missing query parameter tickers" });
   if (req.query.tickers === "") return res.status(200).json([]);
   const tickers = typeof req.query.tickers === "string" ? [req.query.tickers] : req.query.tickers;
-  const from = dayjs().subtract(2, "days").toISOString();
+  const from = dayjs().subtract(7, "days").toISOString();
   const db = getRatesDb();
 
   const priceSubquery = db("prices")
