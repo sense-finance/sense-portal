@@ -200,7 +200,7 @@ export async function getPools(): Promise<GetPoolResult[]> {
       const _pastTokenBalances = await _pastProm;
 
       const scale = ethersToBn(_scale, SENSE_FIXED_PRECISION);
-      const { targetBalance: tBal, ptBalance: ptBal } = getTokenBalances(tokenBalances, ptIndex);
+      const { targetBalance: tBal, ptBalance: ptBal } = getTokenBalances(tokenBalances.balances, ptIndex);
       const targetBalance = ethersToBn(tBal, pool.series.decimals);
       const ptBalance = ethersToBn(ptBal, pool.series.decimals);
 

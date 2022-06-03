@@ -69,6 +69,9 @@ describe("Pool Page", () => {
     const [, ...rows] = await screen.findAllByRole("row");
     expect(rows).not.toHaveLength(0);
 
+    // Wait for the pools to load.
+    expect(await screen.findAllByRole("button", { name: /manage/i })).not.toHaveLength(0);
+
     const targetName = mockPools[0].series.targetName;
     expect(within(rows[0]).getByText(new RegExp(`sp-${targetName}`, "gi"))).toBeInTheDocument();
   });

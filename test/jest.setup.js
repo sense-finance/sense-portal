@@ -1,3 +1,6 @@
+// Polyfill "window.fetch" used in the React component.
+import "whatwg-fetch";
+
 import "@testing-library/jest-dom/extend-expect";
 
 // jsdom stubs for Radix, see: https://github.com/radix-ui/primitives/issues/856
