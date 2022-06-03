@@ -69,9 +69,6 @@ describe("Pool Page", () => {
     const [, ...rows] = await screen.findAllByRole("row");
     expect(rows).not.toHaveLength(0);
 
-    // Wait for the pools to load.
-    expect(await screen.findAllByRole("button", { name: /manage/i })).not.toHaveLength(0);
-
     const targetName = mockPools[0].series.targetName;
     expect(within(rows[0]).getByText(new RegExp(`sp-${targetName}`, "gi"))).toBeInTheDocument();
   });
@@ -93,7 +90,10 @@ describe("Pool Page", () => {
 
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toBeInTheDocument();
-    expect(screen.getByText(/In a single transaction/)).toBeInTheDocument();
+    expect(within(dialog).getByRole("link", { name: /Pool/ })).toHaveAttribute(
+      "href",
+      `https://etherscan.io/address/${mockPools[0].address}`
+    );
     expect(within(dialog).getAllByText(nameRegExp)).not.toHaveLength(0);
   });
 });
