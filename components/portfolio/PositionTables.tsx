@@ -6,9 +6,10 @@ import { useTable, useSortBy } from "react-table";
 import { Box, Spinner, Text, Flex, ThemeUIStyleObject, Link as ThemeUILink } from "theme-ui";
 
 import WithTooltip from "@/components/WithTooltip";
+import Tooltip from "@/components/Tooltip";
 import TokenIcon from "@/components/TokenIcon";
 import Icon from "@/components/Icon";
-import { Kind, Position, SeriesInitialized } from "@/types/models";
+import { Kind, Position } from "@/types/models";
 import {
   YTPositionAction,
   HighlightData,
@@ -22,6 +23,7 @@ import {
   getTargetUnderlying,
   bigNumberKFormat,
   formatExtremeNumber,
+  createCalendarLink,
 } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
 import { dayjs } from "@/lib/dayjs";
@@ -125,13 +127,6 @@ const nameColumn = {
   },
 };
 
-function createCalendarLink(series: SeriesInitialized) {
-  const title = `Maturity of your ${series.targetName} position`.replace(" ", "+");
-  const startDate = series.maturity.utc().format("YYYYMMDDTHHmmSSZ");
-  const endDate = series.maturity.utc().add(1, "hour").format("YYYYMMDDTHHmmSSZ");
-  return `https://www.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${startDate}/${endDate}`;
-}
-
 const maturityColumn = (description: string) => ({
   Header: () => (
     <WithTooltip side="top" content={description}>
@@ -144,34 +139,40 @@ const maturityColumn = (description: string) => ({
 
     return (
       <HighlightData
-        body={<Text sx={cellText}>{value.format("MMM Do, YYYY")}</Text>}
+        sx={{
+          "&:hover a": { visibility: "visible", opacity: 1 },
+        }}
+        body={
+          <Flex sx={{ alignItems: "center" }}>
+            <Text sx={cellText}>{value.format("MMM Do, YYYY")}</Text>
+            {!isMatured && (
+              <Tooltip
+                side="top"
+                content="Clicking this icon will take you to a pre-filled Google Calendar event template."
+              >
+                <ThemeUILink
+                  href={createCalendarLink(row.original)}
+                  target="_blank"
+                  rel="noreferrer"
+                  sx={{
+                    variant: "links.nostyle",
+                    color: "primary",
+                    display: "inline-block",
+                    visibility: "hidden",
+                    opacity: 0,
+                  }}
+                >
+                  <Icon name="googleCalendar" sx={{ ml: 2 }} />
+                </ThemeUILink>
+              </Tooltip>
+            )}
+          </Flex>
+        }
         info={
           <div>
             <Text sx={{ color: isMatured ? "success" : "primary", display: "block" }}>
               {isMatured ? "Matured" : value.fromNow()}
             </Text>
-            {!isMatured && (
-              <ThemeUILink
-                href={createCalendarLink(row.original.series)}
-                target="_blank"
-                rel="noreferrer"
-                sx={{
-                  variant: "links.nostyle",
-                  color: "primary",
-                  display: "inline-block",
-                  "&:hover": {
-                    color: "mutedPrimary",
-                  },
-                }}
-              >
-                <Flex
-                  sx={{ alignItems: "center", pt: 2, color: "primary", "&:hover": { cursor: "pointer" } }}
-                >
-                  <Icon name="plus" />
-                  <Text sx={{ ml: 1, color: "inherit" }}>Add to calendar</Text>
-                </Flex>
-              </ThemeUILink>
-            )}
           </div>
         }
       />
