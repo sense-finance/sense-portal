@@ -80,10 +80,6 @@ function getEmptyCopy(kind: Kind): EmptyCopy {
   }
 }
 
-function sortMaturity(rowA: any, rowB: any, columnId: string | number) {
-  return rowA.values[columnId].unix() - rowB.values[columnId].unix();
-}
-
 const cellText: ThemeUIStyleObject = {
   fontSize: 1,
   fontWeight: "bold",
@@ -127,6 +123,10 @@ const nameColumn = {
   },
 };
 
+function sortMaturity(rowA: any, rowB: any, columnId: string | number) {
+  return rowA.values[columnId].unix() - rowB.values[columnId].unix();
+}
+
 const maturityColumn = (description: string) => ({
   Header: () => (
     <WithTooltip side="top" content={description}>
@@ -134,6 +134,7 @@ const maturityColumn = (description: string) => ({
     </WithTooltip>
   ),
   accessor: "series.maturity",
+  sortType: sortMaturity,
   Cell: ({ value, row }) => {
     const isMatured = dayjs().unix() >= value?.unix();
 
@@ -146,10 +147,7 @@ const maturityColumn = (description: string) => ({
           <Flex sx={{ alignItems: "center" }}>
             <Text sx={cellText}>{value.format("MMM Do, YYYY")}</Text>
             {!isMatured && (
-              <Tooltip
-                side="top"
-                content="Clicking this icon will take you to a pre-filled Google Calendar event template."
-              >
+              <Tooltip side="top" content="Add to calendar">
                 <ThemeUILink
                   href={createCalendarLink(row.original)}
                   target="_blank"
@@ -160,6 +158,7 @@ const maturityColumn = (description: string) => ({
                     display: "inline-block",
                     visibility: "hidden",
                     opacity: 0,
+                    transition: "opacity 0.2s ease-in-out",
                   }}
                 >
                   <Icon name="googleCalendar" sx={{ ml: 2 }} />
@@ -178,7 +177,6 @@ const maturityColumn = (description: string) => ({
       />
     );
   },
-  sortType: sortMaturity,
 });
 
 const ptColumns = [
