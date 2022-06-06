@@ -22,6 +22,7 @@ import { targetToTicker } from "@/lib/utils";
 import { SpaceFluxer } from "@/lib/space-fluxer";
 import { getScale, getTotalSupply } from ".";
 import Decimal from "decimal.js";
+import { isRight, unwrap } from "@/lib/either";
 
 interface GetPoolResult extends Pool {
   series: SeriesInitialized;
@@ -103,6 +104,57 @@ export function calculatePoolApy(
   }
 }
 
+interface PoolWithData extends Omit<graphApi.Pool, "series"> {
+  targetPerPT: BigNumber | null;
+  targetBalance: BigNumber;
+  ptBalance: BigNumber;
+  pastTargetBalance?: BigNumber;
+  pastPTBalance?: BigNumber;
+  scale: BigNumber;
+  ts: BigNumber;
+  series: Omit<graphApi.Pool["series"], "targetBalance" | "issuanceFee" | "cap" | "maturity"> & {
+    targetBalance: BigNumber;
+    maturity: dayjs.Dayjs;
+    issuanceFee: BigNumber;
+    cap: BigNumber;
+  };
+}
+
+export function getPoolAPY(
+  pool: PoolWithData,
+  underlying: { price: number; earn: number }
+): BigNumber | null {
+  return pool.targetPerPT
+    ? calculatePoolApy(
+        pool.ts,
+        pool.targetPerPT,
+        underlying?.earn ?? 0,
+        pool.scale,
+        pool.series.maturity,
+        { pt: pool.ptBalance, target: pool.targetBalance },
+        pool.pastTargetBalance && pool.pastPTBalance
+          ? { pt: pool.pastPTBalance, target: pool.pastTargetBalance }
+          : undefined
+      )
+    : null;
+}
+
+export function getPoolTVL(pool: PoolWithData, price: number): BigNumber | null {
+  return pool.targetPerPT
+    ? pool.ptBalance.times(pool.targetPerPT).plus(pool.targetBalance).times(pool.scale).times(price)
+    : null;
+}
+
+export function getTokenBalances(
+  tokenBalances: ethers.BigNumber[],
+  ptIndex: 0 | 1
+): { targetBalance: ethers.BigNumber; ptBalance: ethers.BigNumber } {
+  return {
+    targetBalance: tokenBalances[1 - ptIndex],
+    ptBalance: tokenBalances[ptIndex],
+  };
+}
+
 export async function getPools(): Promise<GetPoolResult[]> {
   const now = dayjs().unix();
   const aDayAgo = dayjs().subtract(1, "day").unix();
@@ -148,8 +200,9 @@ export async function getPools(): Promise<GetPoolResult[]> {
       const _pastTokenBalances = await _pastProm;
 
       const scale = ethersToBn(_scale, SENSE_FIXED_PRECISION);
-      const targetBalance = ethersToBn(tokenBalances.balances[1 - ptIndex], pool.series.decimals);
-      const ptBalance = ethersToBn(tokenBalances.balances[ptIndex], pool.series.decimals);
+      const { targetBalance: tBal, ptBalance: ptBal } = getTokenBalances(tokenBalances.balances, ptIndex);
+      const targetBalance = ethersToBn(tBal, pool.series.decimals);
+      const ptBalance = ethersToBn(ptBal, pool.series.decimals);
 
       const pastTargetBalance =
         _pastTokenBalances && ethersToBn(_pastTokenBalances.balances[1 - ptIndex], pool.series.decimals);
@@ -167,7 +220,7 @@ export async function getPools(): Promise<GetPoolResult[]> {
 
       return {
         ...pool,
-        targetPerPT,
+        targetPerPT: isRight(targetPerPT) ? unwrap(targetPerPT) : null,
         targetBalance,
         ptBalance,
         pastTargetBalance,
@@ -184,29 +237,13 @@ export async function getPools(): Promise<GetPoolResult[]> {
       };
     })
   );
+
   const [poolsWithData, prices] = await Promise.all([_pools, _prices]);
-  return poolsWithData.map((p) => {
-    const underlyingPrice = prices[targetToTicker(p.series.targetName)];
+  return poolsWithData.map((p: PoolWithData) => {
+    const underlyingData = prices[targetToTicker(p.series.targetName)];
 
-    const apy =
-      p.targetPerPT !== null
-        ? calculatePoolApy(
-            p.ts,
-            p.targetPerPT,
-            underlyingPrice?.earn ?? 0,
-            p.scale,
-            p.series.maturity,
-            { pt: p.ptBalance, target: p.targetBalance },
-            p.pastTargetBalance && p.pastPTBalance
-              ? { pt: p.pastPTBalance, target: p.pastTargetBalance }
-              : undefined
-          )
-        : null;
-    const tvl =
-      p.targetPerPT === null || !underlyingPrice
-        ? null
-        : p.ptBalance.times(p.targetPerPT).plus(p.targetBalance).times(p.scale).times(underlyingPrice.price);
-
+    const apy = getPoolAPY(p, underlyingData);
+    const tvl = getPoolTVL(p, underlyingData.price);
     return {
       ...p,
       apy,

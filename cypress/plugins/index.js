@@ -16,12 +16,14 @@ require("dotenv").config();
 
 import { ethers } from "ethers";
 
-import { findAddress, getContract } from "@/lib/contracts";
+import { findAddress, findAbi, getContract } from "@/lib/contracts";
 import { SupportedNetworks } from "@/lib/constants";
+import { getVersion } from "@/lib/network";
+import { dayjs } from "@/lib/dayjs";
 
 import { getTestnetProvider, startImpersonation, stopImpersonation } from "../common/provider";
 import { mintTokens } from "../common/token";
-import { SENSE_ADMIN } from "../common/constants";
+import { ACTIVE_SERIES, SENSE_ADMIN } from "../common/constants";
 
 module.exports = (on, config) => {
   // Utilities
@@ -40,6 +42,63 @@ module.exports = (on, config) => {
       await divider.setGuarded(guarded).then((tx) => tx.wait());
       await stopImpersonation(SENSE_ADMIN);
       // Cypress expects the return value for tasks to be null rather than undefined if there's nothing to return
+      return null;
+    },
+  });
+
+  on("task", {
+    async deployPool() {
+      await startImpersonation(SENSE_ADMIN);
+
+      const provider = getTestnetProvider();
+      const signer = provider.getSigner(SENSE_ADMIN);
+
+      const contracts = await Promise.all([getContract("Periphery"), getContract("SpaceFactory")]);
+      const [periphery, spaceFactory] = contracts.map((c) => c.connect(signer));
+
+      const version = await getVersion(SupportedNetworks.ETH_MAINNET);
+
+      const [tokenAbi, wethAddress] = await Promise.all([
+        findAbi("Token", version),
+        findAddress("WETH", SupportedNetworks.ETH_MAINNET),
+      ]);
+      const weth = new ethers.Contract(wethAddress, tokenAbi, signer);
+
+      // Give the admin enough tokens to be able to stake.
+      await mintTokens(provider, wethAddress, SENSE_ADMIN, ethers.BigNumber.from("1000000000000000000"));
+
+      const adapterAddress = ACTIVE_SERIES.ADAPTER_ADDRESS;
+      const adapterAbi = ["function getStakeAndTarget() public view returns (address, address, uint256)"];
+
+      const adapter = new ethers.Contract(adapterAddress, adapterAbi, signer);
+      const [, stakeAddress] = await adapter.getStakeAndTarget();
+
+      const stake = new ethers.Contract(stakeAddress, tokenAbi, signer);
+      await stake.approve(periphery.address, ethers.constants.MaxUint256).then((tx) => tx.wait());
+
+      const maturity = dayjs.unix(ACTIVE_SERIES.MATURITY).utc().add(4, "month").unix();
+      await periphery.sponsorSeries(adapterAddress, maturity, true).then((tx) => tx.wait());
+
+      const [poolAddress, spaceAbi] = await Promise.all([
+        spaceFactory.pools(adapterAddress, maturity),
+        findAbi("Space", version),
+      ]);
+      const pool = new ethers.Contract(poolAddress, spaceAbi, signer);
+      await pool.approve(periphery.address, ethers.constants.MaxUint256).then((tx) => tx.wait());
+
+      const wethDecimals = await weth.decimals();
+      await periphery
+        .addLiquidityFromUnderlying(
+          adapterAddress,
+          maturity,
+          ethers.utils.parseUnits("0.1", wethDecimals),
+          1,
+          0
+        )
+        .then((t) => t.wait());
+
+      await stopImpersonation(SENSE_ADMIN);
+
       return null;
     },
   });

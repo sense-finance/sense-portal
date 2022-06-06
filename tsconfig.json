@@ -1,6 +1,12 @@
 {
   "compilerOptions": {
-    "types": ["cypress", "@testing-library/cypress", "cypress-wait-until"],
+    "types": [
+      "jest",
+      "@testing-library/jest-dom",
+      "cypress",
+      "@testing-library/cypress",
+      "cypress-wait-until"
+    ],
     "target": "es6",
     "lib": ["dom", "dom.iterable", "esnext"],
     "allowJs": true,
@@ -22,5 +28,12 @@
     }
   },
   "exclude": ["node_modules", "public", "test", "scripts"],
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", "next.config.js", "lib/theme.js", "scripts/testchain.js"],
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    "next.config.js",
+    "lib/theme.js",
+    "scripts/testchain.js"
+  ]
 }
