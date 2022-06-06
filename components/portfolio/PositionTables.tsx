@@ -3,12 +3,12 @@ import { Fragment, useMemo } from "react";
 import Skeleton from "react-loading-skeleton";
 import Link from "next/link";
 import { useTable, useSortBy } from "react-table";
-import { Box, Spinner, Text, Flex, ThemeUIStyleObject } from "theme-ui";
+import { Box, Spinner, Text, Flex, ThemeUIStyleObject, Link as ThemeUILink } from "theme-ui";
 
 import WithTooltip from "@/components/WithTooltip";
 import TokenIcon from "@/components/TokenIcon";
 import Icon from "@/components/Icon";
-import { Kind, Position } from "@/types/models";
+import { Kind, Position, SeriesInitialized } from "@/types/models";
 import {
   YTPositionAction,
   HighlightData,
@@ -125,6 +125,13 @@ const nameColumn = {
   },
 };
 
+function createCalendarLink(series: SeriesInitialized) {
+  const title = `Maturity of your ${series.targetName} position`.replace(" ", "+");
+  const startDate = series.maturity.utc().format("YYYYMMDDTHHmmSSZ");
+  const endDate = series.maturity.utc().add(1, "hour").format("YYYYMMDDTHHmmSSZ");
+  return `https://www.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${startDate}/${endDate}`;
+}
+
 const maturityColumn = (description: string) => ({
   Header: () => (
     <WithTooltip side="top" content={description}>
@@ -132,16 +139,40 @@ const maturityColumn = (description: string) => ({
     </WithTooltip>
   ),
   accessor: "series.maturity",
-  Cell: ({ value }) => {
+  Cell: ({ value, row }) => {
     const isMatured = dayjs().unix() >= value?.unix();
 
     return (
       <HighlightData
         body={<Text sx={cellText}>{value.format("MMM Do, YYYY")}</Text>}
         info={
-          <Text sx={{ color: isMatured ? "success" : "primary" }}>
-            {isMatured ? "Matured" : value.fromNow()}
-          </Text>
+          <div>
+            <Text sx={{ color: isMatured ? "success" : "primary", display: "block" }}>
+              {isMatured ? "Matured" : value.fromNow()}
+            </Text>
+            {!isMatured && (
+              <ThemeUILink
+                href={createCalendarLink(row.original.series)}
+                target="_blank"
+                rel="noreferrer"
+                sx={{
+                  variant: "links.nostyle",
+                  color: "primary",
+                  display: "inline-block",
+                  "&:hover": {
+                    color: "mutedPrimary",
+                  },
+                }}
+              >
+                <Flex
+                  sx={{ alignItems: "center", pt: 2, color: "primary", "&:hover": { cursor: "pointer" } }}
+                >
+                  <Icon name="plus" />
+                  <Text sx={{ ml: 1, color: "inherit" }}>Add to calendar</Text>
+                </Flex>
+              </ThemeUILink>
+            )}
+          </div>
         }
       />
     );
