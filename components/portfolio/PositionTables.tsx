@@ -3,9 +3,10 @@ import { Fragment, useMemo } from "react";
 import Skeleton from "react-loading-skeleton";
 import Link from "next/link";
 import { useTable, useSortBy } from "react-table";
-import { Box, Spinner, Text, Flex, ThemeUIStyleObject } from "theme-ui";
+import { Box, Spinner, Text, Flex, ThemeUIStyleObject, Link as ThemeUILink } from "theme-ui";
 
 import WithTooltip from "@/components/WithTooltip";
+import Tooltip from "@/components/Tooltip";
 import TokenIcon from "@/components/TokenIcon";
 import Icon from "@/components/Icon";
 import { Kind, Position } from "@/types/models";
@@ -22,6 +23,7 @@ import {
   getTargetUnderlying,
   bigNumberKFormat,
   formatExtremeNumber,
+  createCalendarLink,
 } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
 import { dayjs } from "@/lib/dayjs";
@@ -132,16 +134,46 @@ const maturityColumn = (description: string) => ({
     </WithTooltip>
   ),
   accessor: "series.maturity",
-  Cell: ({ value }) => {
+  Cell: ({ value, row }) => {
     const isMatured = dayjs().unix() >= value?.unix();
 
     return (
       <HighlightData
-        body={<Text sx={cellText}>{value.format("MMM Do, YYYY")}</Text>}
+        sx={{
+          "&:hover a": { visibility: "visible", opacity: 1 },
+        }}
+        body={
+          <Flex sx={{ alignItems: "center" }}>
+            <Text sx={cellText}>{value.format("MMM Do, YYYY")}</Text>
+            {!isMatured && (
+              <Tooltip
+                side="top"
+                content="Clicking this icon will take you to a pre-filled Google Calendar event template."
+              >
+                <ThemeUILink
+                  href={createCalendarLink(row.original)}
+                  target="_blank"
+                  rel="noreferrer"
+                  sx={{
+                    variant: "links.nostyle",
+                    color: "primary",
+                    display: "inline-block",
+                    visibility: "hidden",
+                    opacity: 0,
+                  }}
+                >
+                  <Icon name="googleCalendar" sx={{ ml: 2 }} />
+                </ThemeUILink>
+              </Tooltip>
+            )}
+          </Flex>
+        }
         info={
-          <Text sx={{ color: isMatured ? "success" : "primary" }}>
-            {isMatured ? "Matured" : value.fromNow()}
-          </Text>
+          <div>
+            <Text sx={{ color: isMatured ? "success" : "primary", display: "block" }}>
+              {isMatured ? "Matured" : value.fromNow()}
+            </Text>
+          </div>
         }
       />
     );

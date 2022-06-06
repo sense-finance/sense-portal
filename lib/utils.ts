@@ -10,6 +10,7 @@ import {
 } from "@/lib/constants";
 import tickerMeta, { TickerMetadata } from "@/lib/meta/ticker";
 import { dayjs } from "@/lib/dayjs";
+import { Kind, Position } from "@/types/models";
 
 export function formatAddress(address: string): string {
   return address.slice(0, 7) + "..." + address.slice(-4);
@@ -301,4 +302,28 @@ export function targetToTicker(target: string): string {
   } else {
     return target;
   }
+}
+
+function getMessageByKind(kind: Kind): (name: string, date: string) => string {
+  return (name: string, date: string) => {
+    switch (kind) {
+      case "pt":
+        return `Sense sP-${name}-${date} Matures`;
+      case "yt":
+        return `Sense sY-${name}-${date} Matures`;
+      case "lpshare":
+        return `Sense ${name} LP position ${date} Matures`;
+    }
+  };
+}
+
+export function createCalendarLink(position: Position): string {
+  const msg = getMessageByKind(position.kind);
+  const title = msg(position.series.targetName, position.series.maturity.format("YYYY-MM-DD")).replace(
+    " ",
+    "+"
+  );
+  const startDate = position.series.maturity.utc().format("YYYYMMDDTHHmmSSZ");
+  const endDate = position.series.maturity.utc().add(1, "hour").format("YYYYMMDDTHHmmSSZ");
+  return `https://www.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${startDate}/${endDate}`;
 }
