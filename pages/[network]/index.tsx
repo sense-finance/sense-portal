@@ -31,8 +31,8 @@ import { SHOW_USECASES_KEY } from "@/lib/constants";
 
 interface SummaryCardProps {
   name: string;
+  title?: string;
   subtitle: string;
-  value?: string;
   href?: string;
   sx?: ThemeUIStyleObject;
 }
@@ -43,7 +43,7 @@ function formatSummaryValue(value?: BigNumber): string | undefined {
   return value.isNaN() ? "Not available" : `$${bigNumberKFormat(value)}`;
 }
 
-function SummaryCard({ name, subtitle, value, href, ...props }: SummaryCardProps) {
+function SummaryCard({ name, subtitle, title, href, ...props }: SummaryCardProps) {
   return (
     <Flex
       sx={{ flexDirection: "column", px: 3, py: 2, maxWidth: ["unset", "25rem"], width: "100%" }}
@@ -53,7 +53,7 @@ function SummaryCard({ name, subtitle, value, href, ...props }: SummaryCardProps
         {name}
       </Text>
       <Box sx={{ mt: 2, fontWeight: "bold" }}>
-        {value ? (
+        {title ? (
           href ? (
             <Link href={href} passHref>
               <ThemeUILink
@@ -68,12 +68,12 @@ function SummaryCard({ name, subtitle, value, href, ...props }: SummaryCardProps
                   },
                 }}
               >
-                <Text sx={{ color: "primary" }}>{value}</Text>
+                <Text sx={{ color: "primary" }}>{title}</Text>
                 <Icon name="arrowRight" sx={{ ml: 2, strokeWidth: "0.1", pb: "0.2rem" }} />
               </ThemeUILink>
             </Link>
           ) : (
-            <Text>{value}</Text>
+            <Text>{title}</Text>
           )
         ) : (
           <Skeleton width={100} />
