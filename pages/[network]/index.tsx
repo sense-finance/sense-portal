@@ -303,7 +303,7 @@ export default function Home(): JSX.Element {
               sx={{ variant: "cards.primary", border: 0, p: 0, px: 3, py: 2 }}
               name="Portfolio"
               subtitle={userAddress ? "Total value in Sense" : "Your portfolio summary will appear here"}
-              value={
+              title={
                 userAddress
                   ? formatSummaryValue(summary?.yt.plus(summary?.pt).plus(summary?.lpshare))
                   : "Connect wallet"
@@ -316,7 +316,7 @@ export default function Home(): JSX.Element {
                   ? "Total value of Yield Token Positions"
                   : "Your total Yield Tokens balance will appear here"
               }
-              value={userAddress ? formatSummaryValue(summary?.yt) : "Trade Yields"}
+              title={userAddress ? formatSummaryValue(summary?.yt) : "Trade Yields"}
               href={userAddress ? undefined : `/${getNetwork()}/rates`}
             ></SummaryCard>
             <SummaryCard
@@ -326,7 +326,7 @@ export default function Home(): JSX.Element {
                   ? "Total value of Principal Token Positions"
                   : "Your total Principal Tokens balance will appear here"
               }
-              value={userAddress ? formatSummaryValue(summary?.pt) : "Fix Rate"}
+              title={userAddress ? formatSummaryValue(summary?.pt) : "Fix Rate"}
               href={userAddress ? undefined : `/${getNetwork()}/fixed`}
             ></SummaryCard>
             <SummaryCard
@@ -336,7 +336,7 @@ export default function Home(): JSX.Element {
                   ? "Total value of LP Shares"
                   : "Your total Space LP Shares balance will appear here"
               }
-              value={userAddress ? formatSummaryValue(summary?.lpshare) : "Add Liquidity"}
+              title={userAddress ? formatSummaryValue(summary?.lpshare) : "Add Liquidity"}
               href={userAddress ? undefined : `/${getNetwork()}/pool`}
             ></SummaryCard>
           </Grid>
