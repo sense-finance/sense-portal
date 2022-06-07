@@ -24,6 +24,7 @@ import {
   bigNumberKFormat,
   formatExtremeNumber,
   createCalendarLink,
+  sortMaturity,
 } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
 import { dayjs } from "@/lib/dayjs";
@@ -122,10 +123,6 @@ const nameColumn = {
     );
   },
 };
-
-function sortMaturity(rowA: any, rowB: any, columnId: string | number) {
-  return rowA.values[columnId].unix() - rowB.values[columnId].unix();
-}
 
 const maturityColumn = (description: string) => ({
   Header: () => (
