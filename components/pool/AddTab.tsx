@@ -40,7 +40,7 @@ import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
 import { Alert } from "@/components/Alert";
 
-const log = globalLog.getLogger("EnterPanel.tsx");
+const log = globalLog.getLogger("AddTab.tsx");
 
 function enterCopy(series: SeriesInitialized, tokenName: string): JSX.Element {
   return (
@@ -63,7 +63,7 @@ interface PanelProps {
   onDismiss: () => void;
 }
 
-export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX.Element {
+export default function AddTab({ pool, series, onDismiss }: PanelProps): JSX.Element {
   const [sellYTs, setSellYTs] = useState(false);
   const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);

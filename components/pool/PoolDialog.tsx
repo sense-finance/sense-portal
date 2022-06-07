@@ -12,8 +12,8 @@ import ExternalLink from "@/components/ExternalLink";
 import { Pool, SeriesInitialized } from "@/types/models";
 import { getEtherscanLink } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
-import EnterPanel from "@/components/pool/EnterPanel";
-import ExitPanel from "@/components/pool/ExitPanel";
+import AddTab from "@/components/pool/AddTab";
+import RemoveTab from "@/components/pool/RemoveTab";
 import { SpaceName } from "@/components/pool/Shared";
 import { DEPRECATED_ADAPTERS } from "@/lib/constants";
 
@@ -76,7 +76,7 @@ export default function PoolDialog({
   const now = dayjs();
   const isMatured = now.unix() >= series.maturity.unix();
   const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(series.adapter.toLowerCase());
-  const showEnterPanel = !isMatured && !isDeprecatedAdapter;
+  const showAddTab = !isMatured && !isDeprecatedAdapter;
 
   return (
     <Dialog.Overlay isOpen={isOpen} onDismiss={onDismiss} sx={{ zIndex: 2 }}>
@@ -129,7 +129,7 @@ export default function PoolDialog({
               }}
             >
               <Grid sx={{ gridGap: 8, gridTemplateColumns: `repeat(${isMatured ? 2 : 3}, auto)` }}>
-                {showEnterPanel ? (
+                {showAddTab ? (
                   <>
                     <Tab active={tabIndex === 0}>Add</Tab>
                     <Tab active={tabIndex === 1}>Remove</Tab>
@@ -145,8 +145,8 @@ export default function PoolDialog({
             </TabList>
 
             <TabPanels>
-              {showEnterPanel && <EnterPanel pool={pool} series={series} onDismiss={onDismiss} />}
-              <ExitPanel pool={pool} series={series} onDismiss={onDismiss} />
+              {showAddTab && <AddTab pool={pool} series={series} onDismiss={onDismiss} />}
+              <RemoveTab pool={pool} series={series} onDismiss={onDismiss} />
               <TabPanel>
                 <Flex sx={{ height: 8, justifyContent: "center", alignItems: "center" }}>
                   <div sx={{ maxWidth: 7 }}>

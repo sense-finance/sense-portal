@@ -37,7 +37,7 @@ import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
 import { Alert } from "@/components/Alert";
 
-const log = globalLog.getLogger("ExitPanel.tsx");
+const log = globalLog.getLogger("RemoveTab.tsx");
 
 function exitCopy(series: SeriesInitialized): JSX.Element {
   return (
@@ -62,7 +62,7 @@ interface PanelProps {
   onDismiss: () => void;
 }
 
-export default function ExitPanel({ pool, series, onDismiss }: PanelProps): JSX.Element {
+export default function RemoveTab({ pool, series, onDismiss }: PanelProps): JSX.Element {
   const [liquidityToTarget, setLiquidityToTarget] = useState(false);
   const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
