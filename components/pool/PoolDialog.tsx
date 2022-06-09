@@ -12,8 +12,8 @@ import ExternalLink from "@/components/ExternalLink";
 import { Pool, SeriesInitialized } from "@/types/models";
 import { getEtherscanLink } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
-import AddTab from "@/components/pool/AddTab";
-import RemoveTab from "@/components/pool/RemoveTab";
+import AddDialog from "@/components/pool/AddDialog";
+import RemoveDialog from "@/components/pool/RemoveDialog";
 import { SpaceName } from "@/components/pool/Shared";
 import { DEPRECATED_ADAPTERS } from "@/lib/constants";
 
@@ -76,7 +76,7 @@ export default function PoolDialog({
   const now = dayjs();
   const isMatured = now.unix() >= series.maturity.unix();
   const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(series.adapter.toLowerCase());
-  const showAddTab = !isMatured && !isDeprecatedAdapter;
+  const showAddDialog = !isMatured && !isDeprecatedAdapter;
 
   return (
     <Dialog.Overlay isOpen={isOpen} onDismiss={onDismiss} sx={{ zIndex: 2 }}>
@@ -85,8 +85,8 @@ export default function PoolDialog({
         sx={{
           ...(bpi === 0
             ? { variant: "dialog.mobile", animation: `${slideUp} 350ms ease` }
-            : { variant: "dialog.desktop", animation: `${fadeIn} 350ms ease`, width: "93.2rem" }),
-          p: 5,
+            : { variant: "dialog.desktop", animation: `${fadeIn} 350ms ease`, width: "41.4rem" }),
+          p: 3,
           overflow: "hidden",
           borderRadius: "medium",
         }}
@@ -129,7 +129,7 @@ export default function PoolDialog({
               }}
             >
               <Grid sx={{ gridGap: 8, gridTemplateColumns: `repeat(${isMatured ? 2 : 3}, auto)` }}>
-                {showAddTab ? (
+                {showAddDialog ? (
                   <>
                     <Tab active={tabIndex === 0}>Add</Tab>
                     <Tab active={tabIndex === 1}>Remove</Tab>
@@ -145,8 +145,8 @@ export default function PoolDialog({
             </TabList>
 
             <TabPanels>
-              {showAddTab && <AddTab pool={pool} series={series} onDismiss={onDismiss} />}
-              <RemoveTab pool={pool} series={series} onDismiss={onDismiss} />
+              {showAddDialog && <AddDialog pool={pool} series={series} onDismiss={onDismiss} />}
+              <RemoveDialog pool={pool} series={series} onDismiss={onDismiss} />
               <TabPanel>
                 <Flex sx={{ height: 8, justifyContent: "center", alignItems: "center" }}>
                   <div sx={{ maxWidth: 7 }}>

@@ -40,7 +40,7 @@ import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
 import { Alert } from "@/components/Alert";
 
-const log = globalLog.getLogger("AddTab.tsx");
+const log = globalLog.getLogger("AddDialog.tsx");
 
 function enterCopy(series: SeriesInitialized, tokenName: string): JSX.Element {
   return (
@@ -63,7 +63,7 @@ interface PanelProps {
   onDismiss: () => void;
 }
 
-export default function AddTab({ pool, series, onDismiss }: PanelProps): JSX.Element {
+export default function AddDialog({ pool, series, onDismiss }: PanelProps): JSX.Element {
   const [sellYTs, setSellYTs] = useState(false);
   const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
@@ -341,7 +341,7 @@ export default function AddTab({ pool, series, onDismiss }: PanelProps): JSX.Ele
 
   return (
     <TabPanel sx={{ pt: 5 }}>
-      <Grid columns={2} gap={7} sx={{ pb: 4, borderBottom: "0.1rem solid", borderBottomColor: "border" }}>
+      <Grid gap={7} sx={{ pb: 4, borderBottom: "0.1rem solid", borderBottomColor: "border" }}>
         <Flex sx={{ flexDirection: "column" }}>
           <InfoBox sx={{ fontSize: "1.2rem" }}>
             In a single transaction, your {selectedToken.name} will be converted into Space LP shares, and any
