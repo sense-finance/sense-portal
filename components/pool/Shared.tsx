@@ -5,9 +5,12 @@ import Link from "next/link";
 import BigNumber from "bignumber.js";
 
 import TokenIcon from "@/components/TokenIcon";
+import ExternalLink from "@/components/ExternalLink";
 import { getTargetUnderlying, getTickerMetadata, targetToTicker } from "@/lib/utils";
 import { getRatesDetailPath } from "@/lib/router";
 import { Pool, SeriesInitialized } from "@/types/models";
+import { getEtherscanLink } from "@/lib/utils";
+import { getNetwork } from "@/lib/network";
 
 interface PoolStatProps {
   title: ReactNode;
@@ -72,4 +75,31 @@ export interface DialogProps {
   pool: Pool & { tvl?: BigNumber };
   series: SeriesInitialized;
   onDismiss: () => void;
+}
+
+interface AddressInfo {
+  address: string;
+  title: string;
+}
+
+export function Addresses({ addresses }: { addresses: AddressInfo[] }): JSX.Element[] {
+  return addresses.map((address) => (
+    <ExternalLink
+      key={address.address}
+      href={getEtherscanLink(getNetwork(), address.address, "address")}
+      sx={{
+        px: 3,
+        py: 2,
+        mt: "0.1rem",
+        color: "primary",
+        borderRadius: "medium",
+        transition: "background-color 0.2s ease",
+        "&:hover": {
+          backgroundColor: "muted",
+        },
+      }}
+    >
+      {address.title}
+    </ExternalLink>
+  ));
 }
