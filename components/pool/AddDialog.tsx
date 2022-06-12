@@ -39,6 +39,7 @@ import { bigNumberKFormat } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
 import { Alert } from "@/components/Alert";
+import SlippageOptions from "@/components/SlippageOptions";
 
 const log = globalLog.getLogger("AddDialog.tsx");
 
@@ -429,7 +430,11 @@ export default function AddDialog({ pool, series, onDismiss }: DialogProps): JSX
               </Text>
             </Flex>
           )}
-          {userAddress && <TxSettings sx={{ mt: 4 }} slippage={slippage} onSlippageChange={setSlippage} />}
+          {userAddress && (
+            <TxSettings sx={{ mt: 4 }}>
+              <SlippageOptions slippage={slippage} onSlippageChange={setSlippage} />
+            </TxSettings>
+          )}
 
           {showImpactWarning && (
             <Alert title="High price impact" variant="warning" sx={{ mt: 2 }}>

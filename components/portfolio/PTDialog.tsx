@@ -30,8 +30,9 @@ import {
 } from "@/lib/hooks";
 import { capitalizeFirst } from "@/lib/utils";
 import { DEFAULT_SLIPPAGE } from "@/lib/constants";
-
+import SlippageOptions from "@/components/SlippageOptions";
 import globalLog from "@/lib/logger";
+
 const log = globalLog.getLogger("PTDialog.tsx");
 
 interface SellPTDialogProps extends GeneralPositionDialogProps {
@@ -224,7 +225,9 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
           </div>
         )}
         {action === "sell" && (
-          <TxSettings sx={{ mt: 4 }} slippage={slippage} onSlippageChange={setSlippage} />
+          <TxSettings sx={{ mt: 4 }}>
+            <SlippageOptions slippage={slippage} onSlippageChange={setSlippage} />
+          </TxSettings>
         )}
         <Button
           variant="primaryLarge"

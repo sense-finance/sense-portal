@@ -33,6 +33,7 @@ import PreviewTx, { PreviewData } from "@/components/PreviewTx";
 import * as Dropdown from "@/components/Dropdown";
 import WithTooltip from "@/components/WithTooltip";
 import IssuanceCap from "@/components/IssuanceCap";
+import SlippageOptions from "@/components/SlippageOptions";
 import { TxSettings } from "@/components/TxSettings";
 import { DEFAULT_SLIPPAGE, DEPRECATED_ADAPTERS, PRICE_IMPACT_LIMIT_PC, WETH_ADDR } from "@/lib/constants";
 import { SeriesWithPool } from "@/types/models";
@@ -900,7 +901,9 @@ export default function TradeForm({
             setHidePreview={setHidePreview}
             effectiveImpliedRate={effectiveImpreciseRate}
           />
-          <TxSettings slippage={slippage} onSlippageChange={setSlippage} sx={{ mt: 4 }} />
+          <TxSettings sx={{ mt: 4 }}>
+            <SlippageOptions slippage={slippage} onSlippageChange={setSlippage} />
+          </TxSettings>
         </div>
       )}
 

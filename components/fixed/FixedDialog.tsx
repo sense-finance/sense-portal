@@ -37,6 +37,7 @@ import { TxSettings } from "@/components/TxSettings";
 import { DEFAULT_SLIPPAGE, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
 import { formatExtremeNumber } from "@/lib/utils";
 import { Alert } from "@/components/Alert";
+import SlippageOptions from "@/components/SlippageOptions";
 
 const log = globalLog.getLogger("FixedDialog.tsx");
 
@@ -418,7 +419,9 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
           )}
 
           {enoughLiquidity && (
-            <TxSettings sx={{ mt: 4 }} slippage={slippage} onSlippageChange={setSlippage} />
+            <TxSettings sx={{ mt: 4 }}>
+              <SlippageOptions slippage={slippage} onSlippageChange={setSlippage} />
+            </TxSettings>
           )}
 
           {showImpactWarning && (

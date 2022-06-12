@@ -36,6 +36,7 @@ import { bigNumberKFormat } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
 import { Alert } from "@/components/Alert";
+import SlippageOptions from "@/components/SlippageOptions";
 
 const log = globalLog.getLogger("RemoveDialog.tsx");
 
@@ -360,7 +361,11 @@ export default function RemoveDialog({ pool, series, onDismiss }: DialogProps): 
               </Text>
             </Flex>
           )}
-          {userAddress && <TxSettings sx={{ mt: 4 }} slippage={slippage} onSlippageChange={setSlippage} />}
+          {userAddress && (
+            <TxSettings sx={{ mt: 4 }}>
+              <SlippageOptions slippage={slippage} onSlippageChange={setSlippage} />
+            </TxSettings>
+          )}
 
           {showImpactWarning && !seriesMatured && (
             <Alert title="High price impact" variant="warning" sx={{ mt: 2 }}>
