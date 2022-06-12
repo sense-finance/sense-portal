@@ -4,18 +4,19 @@ import { Link, Flex, Heading, Grid, Label, Switch, Text } from "theme-ui";
 import { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
-import { dayjs } from "@/lib/dayjs";
 
 import TokenSelector from "@/components/TokenSelector";
 import InfoBox from "@/components/InfoBox";
+import PoolDialog from "@/components/pool/PoolDialog";
 import Input from "@/components/Input";
 import Tooltip from "@/components/Tooltip";
 import Button from "@/components/Button";
+import WithTooltip from "@/components/WithTooltip";
+import IssuanceCap from "@/components/IssuanceCap";
 import PreviewTx, { PreviewData } from "@/components/PreviewTx";
 import { TxSettings } from "@/components/TxSettings";
 import { PoolStat, DialogProps } from "@/components/pool/Shared";
-import WithTooltip from "@/components/WithTooltip";
-import IssuanceCap from "@/components/IssuanceCap";
+import { dayjs } from "@/lib/dayjs";
 import {
   useAllowance,
   useBalance,
@@ -333,7 +334,7 @@ export default function AddDialog({ pool, series, onDismiss }: DialogProps): JSX
   ].filter((p) => !!p) as (PreviewData & { key: string })[];
 
   return (
-    <>
+    <PoolDialog isOpen onDismiss={onDismiss}>
       <Grid gap={7} sx={{ pb: 4, borderBottom: "0.1rem solid", borderBottomColor: "border" }}>
         <Flex sx={{ flexDirection: "column" }}>
           <InfoBox sx={{ fontSize: "1.2rem" }}>
@@ -539,6 +540,6 @@ export default function AddDialog({ pool, series, onDismiss }: DialogProps): JSX
           )}
         </div>
       </Flex>
-    </>
+    </PoolDialog>
   );
 }

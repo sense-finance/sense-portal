@@ -149,7 +149,7 @@ const columns = [
     disableSortBy: true,
     Cell: ({ row }) =>
       row.original.poolId !== undefined ? (
-        <PoolDropdown pool={row.original.series.pool} series={row.original.series} />
+        <PoolDropdown pool={row.original} series={row.original.series} />
       ) : (
         <div sx={{ width: "14rem", m: "0 auto" }}>
           <Skeleton width={160} height={34} />
