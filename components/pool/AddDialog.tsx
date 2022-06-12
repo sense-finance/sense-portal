@@ -1,7 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useState, useReducer } from "react";
 import { Link, Flex, Heading, Grid, Label, Switch, Text } from "theme-ui";
-import { TabPanel } from "@reach/tabs";
 import { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
@@ -14,7 +13,7 @@ import Tooltip from "@/components/Tooltip";
 import Button from "@/components/Button";
 import PreviewTx, { PreviewData } from "@/components/PreviewTx";
 import { TxSettings } from "@/components/TxSettings";
-import { PoolStat } from "@/components/pool/Shared";
+import { PoolStat, DialogProps } from "@/components/pool/Shared";
 import WithTooltip from "@/components/WithTooltip";
 import IssuanceCap from "@/components/IssuanceCap";
 import {
@@ -31,7 +30,7 @@ import {
   useSwapToPTorYTPreview,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
-import { Pool, SeriesInitialized, SwapKind } from "@/types/models";
+import { SeriesInitialized, SwapKind } from "@/types/models";
 import { getContract } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers, percentageDiff } from "@/lib/bignumber";
@@ -57,13 +56,7 @@ function enterCopy(series: SeriesInitialized, tokenName: string): JSX.Element {
   );
 }
 
-interface PanelProps {
-  pool: Pool & { tvl?: BigNumber };
-  series: SeriesInitialized;
-  onDismiss: () => void;
-}
-
-export default function AddDialog({ pool, series, onDismiss }: PanelProps): JSX.Element {
+export default function AddDialog({ pool, series, onDismiss }: DialogProps): JSX.Element {
   const [sellYTs, setSellYTs] = useState(false);
   const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
@@ -340,7 +333,7 @@ export default function AddDialog({ pool, series, onDismiss }: PanelProps): JSX.
   ].filter((p) => !!p) as (PreviewData & { key: string })[];
 
   return (
-    <TabPanel sx={{ pt: 5 }}>
+    <>
       <Grid gap={7} sx={{ pb: 4, borderBottom: "0.1rem solid", borderBottomColor: "border" }}>
         <Flex sx={{ flexDirection: "column" }}>
           <InfoBox sx={{ fontSize: "1.2rem" }}>
@@ -546,6 +539,6 @@ export default function AddDialog({ pool, series, onDismiss }: PanelProps): JSX.
           )}
         </div>
       </Flex>
-    </TabPanel>
+    </>
   );
 }

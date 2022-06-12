@@ -1,16 +1,18 @@
 /** @jsxImportSource theme-ui */
-import { useState, useReducer, ReactNode, PropsWithChildren } from "react";
+import { useState, FC, ReactNode, PropsWithChildren } from "react";
 import BigNumber from "bignumber.js";
-import { Menu, MenuList, MenuButton, MenuItem } from "@reach/menu-button";
-import { Flex, Text, ThemeUIStyleObject, Button } from "theme-ui";
+import { Menu, MenuList, MenuButton, MenuItem, MenuItemProps } from "@reach/menu-button";
+import { Flex, Text, ThemeUIStyleObject } from "theme-ui";
 import Link from "next/link";
 
 import Tooltip from "@/components/Tooltip";
-import PoolDialog from "@/components/pool/PoolDialog";
+import AddDialog from "@/components/pool/AddDialog";
+import RemoveDialog from "@/components/pool/RemoveDialog";
 import PTDialog from "@/components/portfolio/PTDialog";
 import SellYTDialog from "@/components/portfolio/SellYTDialog";
 import CollectYTDialog from "@/components/portfolio/CollectYTDialog";
 import Icon from "@/components/Icon";
+import { DialogProps } from "@/components/pool/Shared";
 import { useIsSeriesSettled } from "@/lib/hooks";
 import { dayjs } from "@/lib/dayjs";
 import { PT, YT, LPShare } from "@/types/models";
@@ -87,6 +89,18 @@ export function ManageDropdown({ children }: { children: ReactNode }): JSX.Eleme
   );
 }
 
+interface ManageDropdownItemProps extends MenuItemProps {
+  sx?: ThemeUIStyleObject;
+}
+
+export function ManageDropdownItem({ children, ...props }: ManageDropdownItemProps): JSX.Element {
+  return (
+    <MenuItem sx={{ variant: "popover.item.primary" }} {...props}>
+      {children}
+    </MenuItem>
+  );
+}
+
 interface PTPositionActionProps {
   pt: PT;
   hideBuy?: boolean;
@@ -124,32 +138,26 @@ export function PTPositionAction({ pt, hideBuy, ...props }: PTPositionActionProp
               maturity: pt.series.maturity.unix(),
             })}
           >
-            <MenuItem onSelect={doNothing} sx={menuItemStyles}>
-              Buy
-            </MenuItem>
+            <ManageDropdownItem onSelect={doNothing}>Buy</ManageDropdownItem>
           </Link>
         )}
-        <MenuItem onSelect={() => setDialogAction("sell")} sx={menuItemStyles}>
-          Sell on Space
-        </MenuItem>
+        <ManageDropdownItem onSelect={() => setDialogAction("sell")}>Sell on Space</ManageDropdownItem>
 
         {!isRedeemable ? (
           <Tooltip
             side="right"
             content={`Once the series is settled, you'll be able to use your ${pt.series.targetName} Principal Tokens to redeem ${pt.series.targetName}. Please check again in a few hours.`}
           >
-            <MenuItem
+            <ManageDropdownItem
               disabled
               onSelect={() => setDialogAction("redeem")}
               sx={{ ...menuItemStyles, color: "neutral", "&:hover": { backgroundColor: "transparent" } }}
             >
               Redeem at Maturity
-            </MenuItem>
+            </ManageDropdownItem>
           </Tooltip>
         ) : (
-          <MenuItem onSelect={() => setDialogAction("redeem")} sx={menuItemStyles}>
-            Redeem
-          </MenuItem>
+          <ManageDropdownItem onSelect={() => setDialogAction("redeem")}>Redeem</ManageDropdownItem>
         )}
       </ManageDropdown>
 
@@ -199,34 +207,25 @@ export function YTPositionAction({ yt, hideBuy, ...props }: YTPositionActionProp
               maturity: yt.series.maturity.unix(),
             })}
           >
-            {/* eslint-disable-next-line @typescript-eslint/no-empty-function */}
-            <MenuItem onSelect={() => {}} sx={menuItemStyles}>
-              Buy
-            </MenuItem>
+            <ManageDropdownItem onSelect={doNothing}>Buy</ManageDropdownItem>
           </Link>
         )}
-        {!isMatured && (
-          <MenuItem onSelect={() => setDialogAction("sell")} sx={menuItemStyles}>
-            Sell
-          </MenuItem>
-        )}
+        {!isMatured && <ManageDropdownItem onSelect={() => setDialogAction("sell")}>Sell</ManageDropdownItem>}
         {isWaitingForSettlement ? (
           <Tooltip
             side="right"
             content={`Once the series is settled, you'll be able to collect your YT balance. Please check again in a few hours.`}
           >
-            <MenuItem
+            <ManageDropdownItem
               disabled
               onSelect={() => setDialogAction("collect")}
               sx={{ ...menuItemStyles, color: "neutral" }}
             >
               Collect
-            </MenuItem>
+            </ManageDropdownItem>
           </Tooltip>
         ) : (
-          <MenuItem onSelect={() => setDialogAction("collect")} sx={menuItemStyles}>
-            Collect
-          </MenuItem>
+          <ManageDropdownItem onSelect={() => setDialogAction("collect")}>Collect</ManageDropdownItem>
         )}
       </ManageDropdown>
 
@@ -246,39 +245,53 @@ interface LPPositionActionProps {
   sx?: ThemeUIStyleObject;
 }
 
-export function LPPositionAction({ lpshare, ...props }: LPPositionActionProps): JSX.Element {
-  const [isDialogOpen, toggleIsDialogOpen] = useReducer((prevIsOpen) => !prevIsOpen, false);
+type Action = "add" | "remove" | "migrate";
+
+function getDialogByName(action: Action): FC<DialogProps> | null {
+  switch (action) {
+    case "add":
+      return AddDialog;
+    case "remove":
+      return RemoveDialog;
+    case "migrate":
+      return null;
+  }
+}
+
+export function PoolDropdown({ pool, series }: Omit<DialogProps, "onDismiss">): JSX.Element {
+  const [openDialog, setOpenDialog] = useState<Action | null>(null);
+
+  const isMatured = series.maturity.isBefore(dayjs());
+  const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(series.adapter.toLowerCase());
+  const canAddLiquidity = !isMatured && !isDeprecatedAdapter;
+
+  const handleSelect = (action: Action | null) => setOpenDialog(action);
+  const Dialog = openDialog && getDialogByName(openDialog);
+
   return (
-    <Flex
-      sx={{
-        ...cardSectionStyle,
-        alignItems: "flex-end",
-        justifyContent: "center",
-      }}
-      {...props}
-    >
-      <Button
-        sx={{
-          width: "100%",
-          variant: "buttons.primaryOutline",
-          display: "inline-flex",
-          justifyContent: "center",
-          fontSize: 2,
-        }}
-        onClick={toggleIsDialogOpen}
-      >
-        Manage
-      </Button>
-      {isDialogOpen && lpshare.series.pool && (
-        <PoolDialog
-          isOpen={isDialogOpen}
-          onDismiss={toggleIsDialogOpen}
-          pool={{ ...lpshare.series.pool, tvl: lpshare.poolTvl }}
-          series={lpshare.series}
-        />
-      )}
-    </Flex>
+    <div sx={{ width: "14rem", m: "0 auto" }}>
+      <ManageDropdown>
+        {canAddLiquidity && (
+          <ManageDropdownItem onSelect={() => handleSelect("add")}>Add Liquidity</ManageDropdownItem>
+        )}
+        <ManageDropdownItem onSelect={() => handleSelect("remove")}>Remove Liquidity</ManageDropdownItem>
+
+        <Tooltip side="left" content="Coming Soon!">
+          <ManageDropdownItem disabled onSelect={() => handleSelect("migrate")} sx={{ color: "neutral" }}>
+            Migrate Liquidity
+          </ManageDropdownItem>
+        </Tooltip>
+      </ManageDropdown>
+
+      {Dialog && <Dialog onDismiss={() => setOpenDialog(null)} pool={pool} series={series} />}
+    </div>
   );
+}
+
+export function LPPositionAction({ lpshare }: LPPositionActionProps): JSX.Element {
+  const { series, poolTvl } = lpshare;
+
+  return <PoolDropdown pool={{ ...series.pool, tvl: poolTvl }} series={series} />;
 }
 
 export function FullValueTooltip({

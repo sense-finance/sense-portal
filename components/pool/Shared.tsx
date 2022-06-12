@@ -2,10 +2,12 @@
 import { ReactNode } from "react";
 import { Flex, Text, Box, Link as ThemeUILink } from "theme-ui";
 import Link from "next/link";
+import BigNumber from "bignumber.js";
 
 import TokenIcon from "@/components/TokenIcon";
 import { getTargetUnderlying, getTickerMetadata, targetToTicker } from "@/lib/utils";
 import { getRatesDetailPath } from "@/lib/router";
+import { Pool, SeriesInitialized } from "@/types/models";
 
 interface PoolStatProps {
   title: ReactNode;
@@ -64,4 +66,10 @@ export function SpaceName({ targetName }: { targetName: string }): JSX.Element {
       </Text>
     </Flex>
   );
+}
+
+export interface DialogProps {
+  pool: Pool & { tvl?: BigNumber };
+  series: SeriesInitialized;
+  onDismiss: () => void;
 }

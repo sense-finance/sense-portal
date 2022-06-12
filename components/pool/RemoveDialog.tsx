@@ -14,7 +14,7 @@ import Tooltip from "@/components/Tooltip";
 import Button from "@/components/Button";
 import PreviewTx, { PreviewData } from "@/components/PreviewTx";
 import { TxSettings } from "@/components/TxSettings";
-import { PoolStat } from "@/components/pool/Shared";
+import { PoolStat, DialogProps } from "@/components/pool/Shared";
 import WithTooltip from "@/components/WithTooltip";
 import {
   useAllowance,
@@ -28,7 +28,7 @@ import {
   useIsSeriesSettled,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
-import { Pool, SeriesInitialized } from "@/types/models";
+import { SeriesInitialized } from "@/types/models";
 import { getContract } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { ethersToBn, bnToEthers, percentageDiff } from "@/lib/bignumber";
@@ -56,13 +56,7 @@ function exitCopy(series: SeriesInitialized): JSX.Element {
   );
 }
 
-interface PanelProps {
-  pool: Pool & { tvl?: BigNumber };
-  series: SeriesInitialized;
-  onDismiss: () => void;
-}
-
-export default function RemoveDialog({ pool, series, onDismiss }: PanelProps): JSX.Element {
+export default function RemoveDialog({ pool, series, onDismiss }: DialogProps): JSX.Element {
   const [liquidityToTarget, setLiquidityToTarget] = useState(false);
   const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);

@@ -2,7 +2,6 @@
 import { useState } from "react";
 import BigNumber from "bignumber.js";
 import { Close, Flex, Heading, Text, Grid } from "theme-ui";
-import { Tabs, TabList, Tab as ReachTab, TabPanels, TabPanel } from "@reach/tabs";
 import { dayjs } from "@/lib/dayjs";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 
@@ -12,8 +11,6 @@ import ExternalLink from "@/components/ExternalLink";
 import { Pool, SeriesInitialized } from "@/types/models";
 import { getEtherscanLink } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
-import AddDialog from "@/components/pool/AddDialog";
-import RemoveDialog from "@/components/pool/RemoveDialog";
 import { SpaceName } from "@/components/pool/Shared";
 import { DEPRECATED_ADAPTERS } from "@/lib/constants";
 
@@ -22,32 +19,6 @@ interface PoolDialogProps {
   series: SeriesInitialized;
   isOpen: boolean;
   onDismiss: () => void;
-}
-
-function Tab({ active, children, ...props }): JSX.Element {
-  return (
-    <ReachTab
-      sx={{
-        height: "3rem",
-        px: 0,
-        fontSize: 2,
-        ...(active
-          ? {
-              color: "primary",
-              borderBottom: "0.2rem solid",
-              borderBottomColor: "primary",
-            }
-          : {
-              color: "mutedNeutral",
-              borderBottom: "0.1rem transparent",
-              "&:hover": { color: "primary" },
-            }),
-      }}
-      {...props}
-    >
-      {children}
-    </ReachTab>
-  );
 }
 
 const externalLinkStyles = {
@@ -63,20 +34,11 @@ const externalLinkStyles = {
 };
 
 export default function PoolDialog({
-  pool,
-  series,
+  children,
   isOpen,
   onDismiss,
 }: React.PropsWithChildren<PoolDialogProps>): JSX.Element | null {
-  const [tabIndex, setTabIndex] = useState(0);
   const bpi = useBreakpointIndex();
-
-  const handleTabsChange = (index: number) => setTabIndex(index);
-
-  const now = dayjs();
-  const isMatured = now.unix() >= series.maturity.unix();
-  const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(series.adapter.toLowerCase());
-  const showAddDialog = !isMatured && !isDeprecatedAdapter;
 
   return (
     <Dialog.Overlay isOpen={isOpen} onDismiss={onDismiss} sx={{ zIndex: 2 }}>
@@ -91,6 +53,7 @@ export default function PoolDialog({
           borderRadius: "medium",
         }}
       >
+        {children}
         <div>
           <Flex sx={{ alignItems: "center" }}>
             <SpaceName targetName={series.targetName} />
@@ -120,49 +83,24 @@ export default function PoolDialog({
             </Flex>
           </Flex>
 
-          <Tabs index={tabIndex} onChange={handleTabsChange}>
-            <TabList
-              sx={{
-                pt: 4,
-                backgroundColor: "transparent",
-                borderBottom: (theme) => `0.1rem solid ${theme?.colors?.border}`,
-              }}
-            >
-              <Grid sx={{ gridGap: 8, gridTemplateColumns: `repeat(${isMatured ? 2 : 3}, auto)` }}>
-                {showAddDialog ? (
-                  <>
-                    <Tab active={tabIndex === 0}>Add</Tab>
-                    <Tab active={tabIndex === 1}>Remove</Tab>
-                    <Tab active={tabIndex === 2}>Migrate</Tab>
-                  </>
-                ) : (
-                  <>
-                    <Tab active={tabIndex === 0}>Remove</Tab>
-                    <Tab active={tabIndex === 1}>Migrate</Tab>
-                  </>
-                )}
-              </Grid>
-            </TabList>
-
-            <TabPanels>
-              {showAddDialog && <AddDialog pool={pool} series={series} onDismiss={onDismiss} />}
-              <RemoveDialog pool={pool} series={series} onDismiss={onDismiss} />
-              <TabPanel>
-                <Flex sx={{ height: 8, justifyContent: "center", alignItems: "center" }}>
-                  <div sx={{ maxWidth: 7 }}>
-                    <Heading as="h2" variant="microHeading">
-                      Coming soon!
-                    </Heading>
-                    <br />
-                    <Text>
-                      This tab allows you to migrate your position after maturity, if you think this is a
-                      useful feature, please leave us feedback!
-                    </Text>
-                  </div>
-                </Flex>
-              </TabPanel>
-            </TabPanels>
-          </Tabs>
+          <TabPanels>
+            {showAddDialog && <AddDialog pool={pool} series={series} onDismiss={onDismiss} />}
+            <RemoveDialog pool={pool} series={series} onDismiss={onDismiss} />
+            <TabPanel>
+              <Flex sx={{ height: 8, justifyContent: "center", alignItems: "center" }}>
+                <div sx={{ maxWidth: 7 }}>
+                  <Heading as="h2" variant="microHeading">
+                    Coming soon!
+                  </Heading>
+                  <br />
+                  <Text>
+                    This tab allows you to migrate your position after maturity, if you think this is a useful
+                    feature, please leave us feedback!
+                  </Text>
+                </div>
+              </Flex>
+            </TabPanel>
+          </TabPanels>
         </div>
       </Dialog.Content>
     </Dialog.Overlay>
