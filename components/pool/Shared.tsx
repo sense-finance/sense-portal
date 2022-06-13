@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { ReactNode } from "react";
-import { Flex, Text, Box, Link as ThemeUILink, ThemeUIStyleObject } from "theme-ui";
+import { Flex, Text, Link as ThemeUILink, ThemeUIStyleObject } from "theme-ui";
 import Link from "next/link";
 import BigNumber from "bignumber.js";
 
@@ -19,9 +19,8 @@ interface PoolStatProps {
 
 export function PoolStat({ title, value }: PoolStatProps): JSX.Element {
   return (
-    <Box
+    <Flex
       sx={{
-        display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
         lineHeight: "condensed",
@@ -33,7 +32,7 @@ export function PoolStat({ title, value }: PoolStatProps): JSX.Element {
         {title}
       </Text>
       <Text sx={{ fontFamily: "heading", fontSize: 1 }}>{value}</Text>
-    </Box>
+    </Flex>
   );
 }
 
@@ -100,24 +99,38 @@ interface AddressInfo {
   title: string;
 }
 
-export function Addresses({ addresses }: { addresses: AddressInfo[] }): JSX.Element[] {
-  return addresses.map((address) => (
-    <ExternalLink
-      key={address.address}
-      href={getEtherscanLink(getNetwork(), address.address, "address")}
-      sx={{
-        px: 3,
-        py: 2,
-        mt: "0.1rem",
-        color: "primary",
-        borderRadius: "medium",
-        transition: "background-color 0.2s ease",
-        "&:hover": {
-          backgroundColor: "muted",
-        },
-      }}
-    >
-      {address.title}
-    </ExternalLink>
-  ));
+export function Addresses({ addresses }: { addresses: AddressInfo[] }): JSX.Element {
+  return (
+    <>
+      {addresses.map((address) => (
+        <Flex key={address.address} sx={{ alignItems: "center", justifyContent: "space-between" }}>
+          <Text
+            sx={{
+              color: "highlightNeutral",
+              textTransform: "uppercase",
+              letterSpacing: "0.1rem",
+              fontSize: 0,
+            }}
+          >
+            {address.title}
+          </Text>
+
+          <ExternalLink
+            href={getEtherscanLink(getNetwork(), address.address, "address")}
+            sx={{
+              color: "primary",
+              borderRadius: "medium",
+              transition: "background-color 0.2s ease",
+              textTransform: "uppercase",
+              "&:hover": {
+                backgroundColor: "muted",
+              },
+            }}
+          >
+            Open
+          </ExternalLink>
+        </Flex>
+      ))}
+    </>
+  );
 }

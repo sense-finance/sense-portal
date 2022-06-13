@@ -8,7 +8,6 @@ import Skeleton from "react-loading-skeleton";
 import TokenSelector from "@/components/TokenSelector";
 import PoolDialog from "@/components/pool/PoolDialog";
 import Input from "@/components/Input";
-import Icon from "@/components/Icon";
 import Tooltip from "@/components/Tooltip";
 import Button from "@/components/Button";
 import WithTooltip from "@/components/WithTooltip";
@@ -17,7 +16,7 @@ import ExternalLink from "@/components/ExternalLink";
 import * as Accordion from "@/components/Accordion";
 import PreviewTx, { PreviewData } from "@/components/PreviewTx";
 import { TxSettings } from "@/components/TxSettings";
-import { PoolStat, DialogProps, SpaceName } from "@/components/pool/Shared";
+import { PoolStat, DialogProps, SpaceName, Addresses } from "@/components/pool/Shared";
 import { dayjs } from "@/lib/dayjs";
 import {
   useAllowance,
@@ -468,7 +467,7 @@ export default function AddDialog({ pool, series, onDismiss }: DialogProps): JSX
       <Box mt={4}>
         <Accordion.Root>
           <Accordion.Item title="Stats" value="stats">
-            <Grid sx={{ py: 3, rowGap: 3 }}>
+            <Grid sx={{ pt: 2, rowGap: 3 }}>
               <PoolStat
                 title="TVL"
                 value={
@@ -535,7 +534,17 @@ export default function AddDialog({ pool, series, onDismiss }: DialogProps): JSX
               />
             </Grid>
           </Accordion.Item>
-          <Accordion.Item title="Addresses" value="addresses"></Accordion.Item>
+          <Accordion.Item title="Addresses" value="addresses" sx={{ pt: 3 }}>
+            <Grid sx={{ pt: 2, rowGap: 3 }}>
+              <Addresses
+                addresses={[
+                  { address: pool.address, title: "Space Pool" },
+                  { address: series.target, title: "Target Token" },
+                  { address: series.pt, title: "Principal Token" },
+                ]}
+              />
+            </Grid>
+          </Accordion.Item>
         </Accordion.Root>
       </Box>
     </PoolDialog>
