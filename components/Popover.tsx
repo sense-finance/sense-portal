@@ -40,9 +40,11 @@ export default function Popover({
           backgroundColor: "background",
           boxShadow: "lightPrimary",
           "@media (prefers-reduced-motion: no-preference)": {
+            animationDuration: "400ms",
             animationTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)",
+            animationFillMode: "forwards",
             willChange: "transform, opacity",
-            '&[data-state="delayed-open"]': {
+            '&[data-state="open"]': {
               '&[data-side="top"]': { animation: `${slideDownAndFade} 200ms` },
               '&[data-side="right"]': { animation: `${slideLeftAndFade} 200ms` },
               '&[data-side="bottom"]': { animation: `${slideUpAndFade} 200ms` },
