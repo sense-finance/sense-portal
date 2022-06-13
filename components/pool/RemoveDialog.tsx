@@ -280,7 +280,7 @@ export default function RemoveDialog({ pool, series, onDismiss }: DialogProps): 
 
   return (
     <PoolDialog isOpen onDismiss={onDismiss}>
-      <Grid columns={2} gap={7} sx={{ pb: 4, borderBottom: "0.1rem solid", borderBottomColor: "border" }}>
+      <Grid gap={7} sx={{ pb: 4, borderBottom: "0.1rem solid", borderBottomColor: "border" }}>
         <Flex sx={{ flexDirection: "column" }}>
           <InfoBox sx={{ fontSize: "1.2rem" }}>
             In a single transaction, your Space LP shares will be converted into {series.underlyingName} or{" "}
@@ -303,15 +303,6 @@ export default function RemoveDialog({ pool, series, onDismiss }: DialogProps): 
               Learn More.
             </Link>
           </InfoBox>
-
-          <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
-            <div>
-              <Switch id="get-liquidity-in-target" onChange={handleCheckboxChange} />
-            </div>
-            <Label htmlFor="get-liquidity-in-target" sx={{ fontSize: 1 }}>
-              Get removed liquidity in {series.targetName}?
-            </Label>
-          </Flex>
         </Flex>
 
         <Flex sx={{ flexDirection: "column" }}>
@@ -363,7 +354,19 @@ export default function RemoveDialog({ pool, series, onDismiss }: DialogProps): 
           )}
           {userAddress && (
             <TxSettings sx={{ mt: 4 }}>
-              <SlippageOptions slippage={slippage} onSlippageChange={setSlippage} />
+              <SlippageOptions
+                slippage={slippage}
+                onSlippageChange={setSlippage}
+                sx={{ justifyContent: "space-between" }}
+              />
+              <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
+                <Label htmlFor="get-liquidity-in-target" sx={{ fontSize: 1 }}>
+                  <Text sx={{ lineHeight: "default" }}>Get removed liquidity in {series.targetName}?</Text>
+                </Label>
+                <div>
+                  <Switch id="get-liquidity-in-target" onChange={handleCheckboxChange} />
+                </div>
+              </Flex>
             </TxSettings>
           )}
 

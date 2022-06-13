@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { ReactNode } from "react";
-import { Flex, Text, Box, Link as ThemeUILink } from "theme-ui";
+import { Flex, Text, Box, Link as ThemeUILink, ThemeUIStyleObject } from "theme-ui";
 import Link from "next/link";
 import BigNumber from "bignumber.js";
 
@@ -34,22 +34,37 @@ export function PoolStat({ title, value }: PoolStatProps): JSX.Element {
   );
 }
 
-export function SpaceName({ targetName }: { targetName: string }): JSX.Element {
+interface SpaceNameProps {
+  targetName: string;
+  size?: number;
+  mr?: number;
+  fontSize?: number;
+  sx?: ThemeUIStyleObject;
+}
+
+export function SpaceName({
+  targetName,
+  size = 3,
+  mr = 3,
+  fontSize = 2,
+  ...props
+}: SpaceNameProps): JSX.Element {
   return (
     <Flex
       sx={{
         justifyContent: "flex-start",
         alignItems: "center",
       }}
+      {...props}
     >
       <TokenIcon
         token={getTargetUnderlying(targetName) || targetName}
         protocol={getTickerMetadata(targetToTicker(targetName))?.icon}
         assetType="pt"
-        scale={3}
-        sx={{ mr: 3, mt: -1 }}
+        scale={size}
+        sx={{ mr, mt: -1 }}
       />
-      <Text sx={{ fontWeight: "normal", fontSize: 2, position: "relative", whiteSpace: "nowrap" }}>
+      <Text sx={{ fontWeight: "normal", fontSize, position: "relative", whiteSpace: "nowrap" }}>
         sP-{targetName} -{" "}
         <Link href={getRatesDetailPath(targetName)} passHref>
           <ThemeUILink

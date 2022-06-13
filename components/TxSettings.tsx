@@ -6,13 +6,14 @@ import Icon from "@/components/Icon";
 import Popover from "@/components/Popover";
 
 interface TxSettingsProps {
+  noTitle?: boolean;
   sx?: ThemeUIStyleObject;
 }
 
-export function TxSettings({ children, ...props }: PropsWithChildren<TxSettingsProps>): JSX.Element {
+export function TxSettings({ noTitle, children, ...props }: PropsWithChildren<TxSettingsProps>): JSX.Element {
   return (
     <Flex sx={{ alignItems: "center", justifyContent: "space-between" }} {...props}>
-      <Text sx={{ fontSize: 1, fontWeight: "bold" }}>Transaction Settings</Text>
+      {!noTitle && <Text sx={{ fontSize: 1, fontWeight: "bold" }}>Transaction Settings</Text>}
       <Popover modal={true} content={children} sx={{ width: "33rem" }}>
         <Icon name="gear" sx={{ verticalAlign: "middle", width: "1.9rem", height: "1.9rem" }} />
       </Popover>
