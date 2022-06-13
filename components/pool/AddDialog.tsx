@@ -413,9 +413,19 @@ export default function AddDialog({ pool, series, onDismiss }: DialogProps): JSX
         />
       </Box>
 
+      <Heading
+        as="h3"
+        variant="styles.h3"
+        sx={{
+          mt: 3,
+          color: "mutedNeutral",
+        }}
+      >
+        Transaction Review
+      </Heading>
       {isWalletConnected && !showApprovalButton ? (
         <Flex sx={{ pt: 2, gap: 2, flexWrap: "wrap" }}>
-          <PreviewTx.Root sx={{ mt: 3, gridTemplateColumns: "1fr 20rem auto auto" }}>
+          <PreviewTx.Root sx={{ gridTemplateColumns: "1fr 20rem auto auto" }}>
             {previews.map((row) => (
               <PreviewTx.Row
                 key={row.key}
