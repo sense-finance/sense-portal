@@ -1,6 +1,7 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
 import * as RadixPopover from "@radix-ui/react-popover";
+import { ThemeUIStyleObject } from "theme-ui";
 
 import {
   slideDownAndFade,
@@ -11,6 +12,7 @@ import {
 
 interface PopoverProps extends RadixPopover.PopoverProps {
   content: React.ReactNode;
+  sx?: ThemeUIStyleObject;
 }
 
 export default function Popover({

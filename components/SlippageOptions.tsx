@@ -19,7 +19,7 @@ export default function SlippageOptions({
 }: SlippageOptionsProps): JSX.Element {
   return (
     <Flex sx={{ alignItems: "center" }} {...props}>
-      <Text variant="caps">Slippage</Text>
+      <Text>Slippage</Text>
       <ToggleGroup.Root
         type="single"
         value={slippage.toString()}
@@ -41,12 +41,12 @@ export default function SlippageOptions({
                 backgroundColor: slippage === value ? "highlightPrimary" : "transparent",
                 borderRightWidth: 0,
                 "&:first-of-type": {
-                  borderTopLeftRadius: "small",
-                  borderBottomLeftRadius: "small",
+                  borderTopLeftRadius: "medium",
+                  borderBottomLeftRadius: "medium",
                 },
                 "&:last-of-type": {
-                  borderTopRightRadius: "small",
-                  borderBottomRightRadius: "small",
+                  borderTopRightRadius: "medium",
+                  borderBottomRightRadius: "medium",
                   borderRightWidth: "thin",
                 },
               }}

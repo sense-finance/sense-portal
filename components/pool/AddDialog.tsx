@@ -358,19 +358,6 @@ export default function AddDialog({ pool, series, onDismiss }: DialogProps): JSX
             </Link>
           </InfoBox>
 
-          <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
-            <div>
-              <Switch id="sell-yts" onChange={handleCheckboxChange} defaultChecked={sellYTs} />
-            </div>
-            <Label htmlFor="sell-yts" sx={{ fontSize: 1 }}>
-              <WithTooltip
-                side="right"
-                content="If you’re a relatively large LP, consider not selling Yield Tokens in the same transaction, and rather sell Yield Tokens in chunks through numerous transactions."
-              >
-                Sell Yield Tokens in the same transaction?
-              </WithTooltip>
-            </Label>
-          </Flex>
           <IssuanceCap series={series} token={selectedToken} sx={{ mt: 4 }} />
         </Flex>
 
@@ -432,7 +419,24 @@ export default function AddDialog({ pool, series, onDismiss }: DialogProps): JSX
           )}
           {userAddress && (
             <TxSettings sx={{ mt: 4 }}>
-              <SlippageOptions slippage={slippage} onSlippageChange={setSlippage} />
+              <SlippageOptions
+                slippage={slippage}
+                onSlippageChange={setSlippage}
+                sx={{ justifyContent: "space-between" }}
+              />
+              <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
+                <Label htmlFor="sell-yts" sx={{ fontSize: 1, padding: 0 }}>
+                  <WithTooltip
+                    side="right"
+                    content="If you’re a relatively large LP, consider not selling Yield Tokens in the same transaction, and rather sell Yield Tokens in chunks through numerous transactions."
+                  >
+                    <Text sx={{ lineHeight: "default" }}>Sell Yield Tokens in the same transaction?</Text>
+                  </WithTooltip>
+                </Label>
+                <div>
+                  <Switch id="sell-yts" onChange={handleCheckboxChange} defaultChecked={sellYTs} />
+                </div>
+              </Flex>
             </TxSettings>
           )}
 

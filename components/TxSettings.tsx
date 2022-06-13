@@ -13,7 +13,7 @@ export function TxSettings({ children, ...props }: PropsWithChildren<TxSettingsP
   return (
     <Flex sx={{ alignItems: "center", justifyContent: "space-between" }} {...props}>
       <Text sx={{ fontSize: 1, fontWeight: "bold" }}>Transaction Settings</Text>
-      <Popover modal={true} content={children}>
+      <Popover modal={true} content={children} sx={{ width: "33rem" }}>
         <Icon name="gear" sx={{ verticalAlign: "middle", width: "1.9rem", height: "1.9rem" }} />
       </Popover>
     </Flex>
