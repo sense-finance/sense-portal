@@ -1,6 +1,5 @@
 /** @jsxImportSource theme-ui */
 import { useBreakpointIndex } from "@theme-ui/match-media";
-import { motion } from "framer-motion";
 
 import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 import * as Dialog from "@/components/Dialog";
@@ -30,7 +29,7 @@ export default function PoolDialog({
           borderRadius: "medium",
         }}
       >
-        <motion.div layout>{children}</motion.div>
+        {children}
       </Dialog.Content>
     </Dialog.Overlay>
   );

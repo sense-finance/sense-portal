@@ -16,6 +16,7 @@ interface PoolStatProps {
   title: ReactNode;
   value: ReactNode;
 }
+
 export function PoolStat({ title, value }: PoolStatProps): JSX.Element {
   return (
     <Box
@@ -23,13 +24,15 @@ export function PoolStat({ title, value }: PoolStatProps): JSX.Element {
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
-        fontSize: 1,
+        lineHeight: "condensed",
       }}
     >
-      <Text sx={{ color: "highlightNeutral", textTransform: "uppercase", letterSpacing: "0.1rem" }}>
+      <Text
+        sx={{ color: "highlightNeutral", textTransform: "uppercase", letterSpacing: "0.1rem", fontSize: 0 }}
+      >
         {title}
       </Text>
-      <Text>{value}</Text>
+      <Text sx={{ fontFamily: "heading", fontSize: 1 }}>{value}</Text>
     </Box>
   );
 }

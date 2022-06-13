@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useState, useReducer } from "react";
-import { Box, Link, Flex, Heading, Grid, Label, Switch, Text, Close } from "theme-ui";
+import { Box, Flex, Heading, Grid, Label, Switch, Text, Close } from "theme-ui";
 import { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
@@ -13,6 +13,8 @@ import Tooltip from "@/components/Tooltip";
 import Button from "@/components/Button";
 import WithTooltip from "@/components/WithTooltip";
 import IssuanceCap from "@/components/IssuanceCap";
+import ExternalLink from "@/components/ExternalLink";
+import * as Accordion from "@/components/Accordion";
 import PreviewTx, { PreviewData } from "@/components/PreviewTx";
 import { TxSettings } from "@/components/TxSettings";
 import { PoolStat, DialogProps, SpaceName } from "@/components/pool/Shared";
@@ -361,15 +363,12 @@ export default function AddDialog({ pool, series, onDismiss }: DialogProps): JSX
         />{" "}
         Space Pool, maturing on {series.maturity.format("MMM Do, YYYY")}, and earn a principally protected
         variable yield in {series.underlyingName} terms.{" "}
-        <Link
+        <ExternalLink
           href="https://docs.sense.finance/docs/use-cases/#providing-liquidity"
-          target="_blank"
-          rel="noreferrer"
-          sx={{ variant: "links.nostyle", color: "primary", display: "inline-block" }}
+          sx={{ color: "primary" }}
         >
           Read how
-          <Icon name="arrowTopRight" size={2} sx={{ mb: 1, mx: 1 }} />
-        </Link>
+        </ExternalLink>
       </Text>
 
       <IssuanceCap series={series} token={selectedToken} sx={{ mt: 4 }} />
@@ -452,80 +451,6 @@ export default function AddDialog({ pool, series, onDismiss }: DialogProps): JSX
         </Alert>
       )}
 
-      <Heading
-        as="h5"
-        variant="microHeading"
-        sx={{
-          mt: 4,
-          color: "text",
-          fontSize: 2,
-          fontWeight: "body",
-        }}
-      >
-        Stats
-      </Heading>
-
-      <Grid sx={{ pt: 3, columnGap: 7, rowGap: 3 }}>
-        <PoolStat
-          title="TVL"
-          value={
-            pool.tvl === null ? `N/A` : pool.tvl ? `$${bigNumberKFormat(pool.tvl)}` : <Skeleton width={50} />
-          }
-        />
-        <PoolStat
-          title={
-            <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Principal Tokens mature, after which Space LPs can exit their liquidity position with principal protection.">
-              Maturity
-            </WithTooltip>
-          }
-          value={series.maturity.format("MMM Do, YYYY")}
-        />
-        <PoolStat
-          title={
-            <WithTooltip
-              content={
-                <>
-                  The swap fee of Space.
-                  <br />
-                  <br />
-                  This fee is deduced from the amount of future yield implied by a Principal Token,{" "}
-                  <strong>NOT</strong> the volume of a trade.
-                  <br />
-                  <br />
-                  For example, let&apos;s assume a fee of ~5%. Before a trade, the Principal Token price
-                  implies a 10% fixed APY, then when a trade occurs, the effective price of the Principal
-                  Token will imply 9.47% APY, or approximately 95% of 10% (0.95 * 10 = 9.5).
-                  <br />
-                  <br />
-                  (example used from pg 11 in yieldspace white paper)
-                </>
-              }
-            >
-              Swap Fee on Yield
-            </WithTooltip>
-          }
-          value={
-            <>
-              <Tooltip content={`Fee levied on yield when ${series.targetName} is sold`}>
-                {targetInSwapFee?.times(100).toFormat(2)}%
-              </Tooltip>{" "}
-              /{" "}
-              <Tooltip content="Fee levied on yield when Principal Tokens are sold">
-                {ptInSwapFee?.times(100).toFormat(2)}%
-              </Tooltip>
-            </>
-          }
-        />
-        <PoolStat
-          title={
-            <WithTooltip content="The issuance fee is the fee charged when users issue new PTs and YTs for a series, and they are awarded to whomever settles that series. The purpose of the issuance fee is to incentivize proactive series sponsorship.">
-              Issuance Fee
-            </WithTooltip>
-          }
-          value={`${issuanceFeeRate}%`}
-        />
-      </Grid>
-
       <Box mt={4}>
         {previewFailed && sellYTs ? (
           <Tooltip
@@ -538,6 +463,80 @@ export default function AddDialog({ pool, series, onDismiss }: DialogProps): JSX
         ) : (
           button
         )}
+      </Box>
+
+      <Box mt={4}>
+        <Accordion.Root>
+          <Accordion.Item title="Stats" value="stats">
+            <Grid sx={{ py: 3, rowGap: 3 }}>
+              <PoolStat
+                title="TVL"
+                value={
+                  pool.tvl === null ? (
+                    `N/A`
+                  ) : pool.tvl ? (
+                    `$${bigNumberKFormat(pool.tvl)}`
+                  ) : (
+                    <Skeleton width={50} />
+                  )
+                }
+              />
+              <PoolStat
+                title={
+                  <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Principal Tokens mature, after which Space LPs can exit their liquidity position with principal protection.">
+                    Maturity
+                  </WithTooltip>
+                }
+                value={series.maturity.format("MMM Do, YYYY")}
+              />
+              <PoolStat
+                title={
+                  <WithTooltip
+                    content={
+                      <>
+                        The swap fee of Space.
+                        <br />
+                        <br />
+                        This fee is deduced from the amount of future yield implied by a Principal Token,{" "}
+                        <strong>NOT</strong> the volume of a trade.
+                        <br />
+                        <br />
+                        For example, let&apos;s assume a fee of ~5%. Before a trade, the Principal Token price
+                        implies a 10% fixed APY, then when a trade occurs, the effective price of the
+                        Principal Token will imply 9.47% APY, or approximately 95% of 10% (0.95 * 10 = 9.5).
+                        <br />
+                        <br />
+                        (example used from pg 11 in yieldspace white paper)
+                      </>
+                    }
+                  >
+                    Swap Fee on Yield
+                  </WithTooltip>
+                }
+                value={
+                  <>
+                    <Tooltip content={`Fee levied on yield when ${series.targetName} is sold`}>
+                      {targetInSwapFee?.times(100).toFormat(2)}%
+                    </Tooltip>{" "}
+                    /{" "}
+                    <Tooltip content="Fee levied on yield when Principal Tokens are sold">
+                      {ptInSwapFee?.times(100).toFormat(2)}%
+                    </Tooltip>
+                  </>
+                }
+              />
+              <PoolStat
+                title={
+                  <WithTooltip content="The issuance fee is the fee charged when users issue new PTs and YTs for a series, and they are awarded to whomever settles that series. The purpose of the issuance fee is to incentivize proactive series sponsorship.">
+                    Issuance Fee
+                  </WithTooltip>
+                }
+                value={`${issuanceFeeRate}%`}
+              />
+            </Grid>
+          </Accordion.Item>
+          <Accordion.Item title="Addresses" value="addresses"></Accordion.Item>
+        </Accordion.Root>
       </Box>
     </PoolDialog>
   );
