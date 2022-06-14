@@ -23,7 +23,6 @@ import { DEPRECATED_ADAPTERS } from "@/lib/constants";
 const menuItemStyles = { variant: "popover.item.primary" };
 
 const cardSectionStyle: ThemeUIStyleObject = {
-  pt: 5,
   flex: "1 1 auto",
 };
 

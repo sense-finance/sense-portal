@@ -603,7 +603,7 @@ function getActionElement(position: Position): JSX.Element {
 const actionColumn = {
   Header: "Actions",
   id: "actions",
-  Cell: ({ row }) => <Box mt={-5}>{getActionElement(row.original)}</Box>,
+  Cell: ({ row }) => getActionElement(row.original),
 };
 
 function getColumns(kind: Kind): any[] {
