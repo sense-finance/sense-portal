@@ -217,7 +217,7 @@ export default function Pool(): JSX.Element {
                 as="h1"
                 sx={{ fontSize: ["2.8rem", "4.0rem", "4.8rem"], fontWeight: "body", lineHeight: 1 }}
               >
-                Overview of active Spaces
+                Overview of Active Spaces
               </Heading>
               <Text
                 as="h2"
