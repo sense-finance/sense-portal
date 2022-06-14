@@ -284,22 +284,25 @@ async function _getBuyYTTargetToBorrow(
   targetInForYTs: string,
   series: SeriesWithPool
 ): Promise<BigNumber | null> {
-  const now = dayjs().unix();
-  const maturity = series.maturity.unix();
-  const ttm = maturity - now;
+  const provider = getProvider(getNetwork());
+
   const ifee = series.issuanceFee;
-  const [scale, space, supply] = await Promise.all([
+  const [scale, space, supply, initScale] = await Promise.all([
     getScale(series),
     getContractByAddressAndAbi(series.pool.address, "Space"),
     getTotalSupply(series.pool.address),
+    getPoolInitScale(series.pool),
   ]);
 
-  const [_ts, _g2, reserves] = await Promise.all([
+  const [_ts, _g2, reserves, { timestamp: latestTS }] = await Promise.all([
     space.ts(),
     space.g2(),
     getPoolLiquidity(series, series.pool),
+    provider.getBlock("latest"),
   ]);
 
+  const maturity = series.maturity.unix();
+  const ttm = maturity - latestTS;
   const ts = ethersToBn(_ts, SENSE_FIXED_PRECISION);
   const g2 = ethersToBn(_g2, SENSE_FIXED_PRECISION);
 
@@ -308,6 +311,7 @@ async function _getBuyYTTargetToBorrow(
     ts: ts.toString(),
     g2: g2.toString(),
     scale: scale.toString(),
+    initScale: initScale.toString(),
     ifee: ifee.toString(),
     ptReserves: reserves.ptBalance.toString(),
     targetReserves: reserves.targetBalance.toString(),
