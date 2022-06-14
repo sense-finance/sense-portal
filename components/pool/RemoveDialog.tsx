@@ -29,7 +29,6 @@ import {
   useIsSeriesSettled,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
-import { SeriesInitialized } from "@/types/models";
 import { getContract } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { ethersToBn, bnToEthers, percentageDiff } from "@/lib/bignumber";
@@ -40,23 +39,6 @@ import { Alert } from "@/components/Alert";
 import SlippageOptions from "@/components/SlippageOptions";
 
 const log = globalLog.getLogger("RemoveDialog.tsx");
-
-function exitCopy(series: SeriesInitialized): JSX.Element {
-  return (
-    <>
-      <strong>This Zap will:</strong>
-      <br />
-      <ol sx={{ pl: 3, my: 0, "& li": { my: 2 } }}>
-        <li>Remove Principal Tokens & Target from this Space.</li>
-        <li value="2">(a) Sell Principal Tokens for Target (if before maturity).</li>
-        <li value="2">(b) Redeem Principal Tokens for Target (if after maturity).</li>
-        <li>
-          (Optional) Convert {series.targetName} to {series.underlyingName}
-        </li>
-      </ol>
-    </>
-  );
-}
 
 export default function RemoveDialog({ pool, series, onDismiss }: DialogProps): JSX.Element {
   const [liquidityToTarget, setLiquidityToTarget] = useState(false);
