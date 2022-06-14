@@ -23,7 +23,7 @@ import Skeleton from "react-loading-skeleton";
 import { motion, AnimatePresence } from "framer-motion";
 
 import { usePools } from "@/lib/hooks";
-import { bigNumberKFormat, formatExtremeNumber } from "@/lib/utils";
+import { bigNumberKFormat, formatExtremeNumber, sortMaturity } from "@/lib/utils";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
 import Hero from "@/components/Hero";
@@ -84,10 +84,6 @@ function sortBN(rowA: any, rowB: any, columnId: string | number) {
   return valA.isGreaterThan(valB) ? 1 : -1;
 }
 
-function sortMaturity(rowA: any, rowB: any, columnId: string | number) {
-  return rowA.values[columnId].unix() - rowB.values[columnId].unix();
-}
-
 const columns = [
   {
     Header: () => (
@@ -144,6 +140,7 @@ const columns = [
       </WithTooltip>
     ),
     accessor: "series.maturity",
+    sortType: sortMaturity,
     Cell: ({ value }) =>
       value ? (
         <HighlightData
@@ -167,7 +164,6 @@ const columns = [
       ) : (
         <Skeleton width={120} height={23} />
       ),
-    sortType: sortMaturity,
   },
   {
     Header: () => <div sx={{ textAlign: "center", cursor: "default" }}>Actions</div>,

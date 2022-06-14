@@ -327,3 +327,11 @@ export function createCalendarLink(position: Position): string {
   const endDate = position.series.maturity.utc().add(1, "hour").format("YYYYMMDDTHHmmSSZ");
   return `https://www.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${startDate}/${endDate}`;
 }
+
+export function sortMaturity(
+  rowA: { values: any },
+  rowB: { values: any },
+  columnId: string | number
+): number {
+  return rowA.values[columnId].unix() - rowB.values[columnId].unix();
+}

@@ -23,7 +23,7 @@ import Link from "next/link";
 import BigNumber from "bignumber.js";
 import { motion, AnimatePresence } from "framer-motion";
 
-import { formatExtremeNumber, getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
+import { formatExtremeNumber, getTargetUnderlying, getTickerMetadata, sortMaturity } from "@/lib/utils";
 import { useFixedRates, useWalletBalances } from "@/lib/hooks";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
@@ -152,10 +152,6 @@ const columns = [
       ),
   },
 ];
-
-function sortMaturity(rowA: any, rowB: any, columnId: string | number) {
-  return rowA.values[columnId].unix() - rowB.values[columnId].unix();
-}
 
 function sortRate(rowA: any, rowB: any, columnId: string | number) {
   if (!rowA.values[columnId]) return 0;
