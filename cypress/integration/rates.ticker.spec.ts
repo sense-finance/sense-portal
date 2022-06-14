@@ -46,10 +46,6 @@ describe("Rates Ticker Page", () => {
 
       cy.findByRole("radio", { name: /long/i }).click();
 
-      // NOTE: this is sensitive to the INIT_BLOCK in constants
-      // and to the currently active series on mainnet.
-      cy.findByRole("button", { name: /jul/i }).click();
-
       cy.mintTokens({
         tokenName: "WETH",
         recipient: this.aliceAddress,
