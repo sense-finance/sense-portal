@@ -263,17 +263,6 @@ export default function AddDialog({ pool, series, onDismiss }: DialogProps): JSX
     liquidityPreviewError ||
     notEnoughBalance ||
     exceedsIssuanceCap;
-  const button = (
-    <Button
-      variant="primaryLarge"
-      onClick={buttonHandler}
-      disabled={buttonDisabled}
-      loading={isPending}
-      error={exceedsIssuanceCap || previewFailed}
-    >
-      {buttonText}
-    </Button>
-  );
 
   const previews = [
     {
@@ -461,17 +450,23 @@ export default function AddDialog({ pool, series, onDismiss }: DialogProps): JSX
       )}
 
       <Box mt={4}>
-        {previewFailed && sellYTs ? (
-          <Tooltip
-            content={
-              'This transaction will fail. If you\'re a large LP, consider deactivating the "Sell Yield Tokens in the same transaction" option, as there may be insufficient liquidity in the pool.'
-            }
+        <Tooltip
+          fullWidth
+          open={previewFailed && sellYTs ? undefined : false}
+          content={
+            'This transaction will fail. If you\'re a large LP, consider deactivating the "Sell Yield Tokens in the same transaction" option, as there may be insufficient liquidity in the pool.'
+          }
+        >
+          <Button
+            variant="primaryLarge"
+            onClick={buttonHandler}
+            disabled={buttonDisabled}
+            loading={isPending}
+            error={exceedsIssuanceCap || previewFailed}
           >
-            {button}
-          </Tooltip>
-        ) : (
-          button
-        )}
+            {buttonText}
+          </Button>
+        </Tooltip>
       </Box>
 
       <Box mt={4}>
