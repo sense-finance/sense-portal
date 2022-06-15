@@ -239,11 +239,6 @@ export function YTPositionAction({ yt, hideBuy, ...props }: YTPositionActionProp
   );
 }
 
-interface LPPositionActionProps {
-  lpshare: LPShare;
-  sx?: ThemeUIStyleObject;
-}
-
 type Action = "add" | "remove" | "migrate";
 
 function getDialogByName(action: Action): FC<DialogProps> | null {
@@ -285,12 +280,6 @@ export function PoolDropdown({ pool, series }: Omit<DialogProps, "onDismiss">): 
       {Dialog && <Dialog onDismiss={() => setOpenDialog(null)} pool={pool} series={series} />}
     </div>
   );
-}
-
-export function LPPositionAction({ lpshare }: LPPositionActionProps): JSX.Element {
-  const { series, poolTvl } = lpshare;
-
-  return <PoolDropdown pool={{ ...series.pool, tvl: poolTvl }} series={series} />;
 }
 
 export function FullValueTooltip({

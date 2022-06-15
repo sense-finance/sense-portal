@@ -3,7 +3,7 @@ import { Fragment, useMemo } from "react";
 import Skeleton from "react-loading-skeleton";
 import Link from "next/link";
 import { useTable, useSortBy } from "react-table";
-import { Box, Spinner, Text, Flex, ThemeUIStyleObject, Link as ThemeUILink } from "theme-ui";
+import { Spinner, Text, Flex, ThemeUIStyleObject, Link as ThemeUILink } from "theme-ui";
 
 import WithTooltip from "@/components/WithTooltip";
 import Tooltip from "@/components/Tooltip";
@@ -14,8 +14,8 @@ import {
   YTPositionAction,
   HighlightData,
   PTPositionAction,
-  LPPositionAction,
   FullValueTooltip,
+  PoolDropdown,
 } from "@/components/portfolio/Shared";
 import {
   smallValueFormat,
@@ -596,7 +596,9 @@ function getActionElement(position: Position): JSX.Element {
     case "pt":
       return <PTPositionAction pt={position} />;
     case "lpshare":
-      return <LPPositionAction lpshare={position} />;
+      return (
+        <PoolDropdown pool={{ ...position.series.pool, tvl: position.poolTvl }} series={position.series} />
+      );
   }
 }
 
