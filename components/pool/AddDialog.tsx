@@ -463,7 +463,7 @@ export default function AddDialog({ pool, series, onDismiss }: DialogProps): JSX
             onClick={buttonHandler}
             disabled={buttonDisabled}
             loading={isPending}
-            error={exceedsIssuanceCap || previewFailed || true}
+            error={exceedsIssuanceCap || previewFailed}
           >
             {buttonText}
           </Button>
