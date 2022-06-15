@@ -14,8 +14,29 @@ export function TxSettings({ noTitle, children, ...props }: PropsWithChildren<Tx
   return (
     <Flex sx={{ alignItems: "center", justifyContent: "space-between" }} {...props}>
       {!noTitle && <Text sx={{ fontSize: 1, fontWeight: "bold" }}>Transaction Settings</Text>}
-      <Popover modal={true} content={children} sx={{ width: "33rem" }}>
-        <Icon name="gear" sx={{ verticalAlign: "middle", width: "1.9rem", height: "1.9rem" }} />
+      <Popover modal={true} content={children} sx={{ width: "33rem", mt: 2 }}>
+        <Flex
+          sx={{
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Flex
+            sx={{
+              transition: "transform 0.3s",
+              '[data-state="open"] &': { transform: "rotate(90deg)" },
+            }}
+          >
+            <Icon
+              name="gear"
+              sx={{
+                verticalAlign: "middle",
+                width: "1.9rem",
+                height: "1.9rem",
+              }}
+            />
+          </Flex>
+        </Flex>
       </Popover>
     </Flex>
   );
