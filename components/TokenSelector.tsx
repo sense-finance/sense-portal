@@ -9,6 +9,7 @@ interface TokenSelectorProps {
   value: string | "default";
   tokens: { name: string; balance?: BigNumber; value: string }[];
   onChange: (value: string) => any;
+  disabled?: boolean;
   hasDefault?: boolean;
   hideIcon?: boolean; // hide the icon on the dropdown button
   sx?: ThemeUIStyleObject;
@@ -20,12 +21,18 @@ export default function TokenSelector({
   hasDefault,
   onChange,
   hideIcon,
+  disabled,
   ...props
 }: TokenSelectorProps): JSX.Element {
   const selectedToken = tokens.find((t) => t.value === value);
 
   return (
-    <Dropdown.Input value={value} defaultValue={hasDefault ? "default" : tokens[0].value} onChange={onChange}>
+    <Dropdown.Input
+      value={value}
+      defaultValue={hasDefault ? "default" : tokens[0].value}
+      disabled={disabled}
+      onChange={onChange}
+    >
       <Dropdown.Button defaultSelected={!selectedToken}>
         {selectedToken ? (
           <>

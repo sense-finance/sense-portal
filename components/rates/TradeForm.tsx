@@ -819,7 +819,12 @@ export default function TradeForm({
         placeholder="0.0"
         labelRight={
           selectedSeries ? (
-            <TokenSelector value={selectedToken.value} tokens={tokens} onChange={handleTokenChange} />
+            <TokenSelector
+              value={selectedToken.value}
+              tokens={tokens}
+              disabled={isPurchasePending}
+              onChange={handleTokenChange}
+            />
           ) : (
             <Skeleton width={30} />
           )

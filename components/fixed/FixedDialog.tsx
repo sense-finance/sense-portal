@@ -281,6 +281,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
                 <TokenSelector
                   value={selectedToken.value}
                   tokens={tokens}
+                  disabled={isPending}
                   onChange={onTokenChange}
                   sx={{ zIndex: 3 }}
                 />

@@ -382,6 +382,7 @@ export default function AddDialog({ pool, series, onDismiss }: DialogProps): JSX
               value={selectedToken.value}
               tokens={tokens}
               onChange={onTokenChange}
+              disabled={isPending}
               sx={{ zIndex: 3 }}
             />
           }
