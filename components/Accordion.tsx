@@ -38,6 +38,12 @@ function AccordionItem({ title, children, ...props }: ItemProps): JSX.Element {
             width: "100%",
             alignItems: "center",
             justifyContent: "space-between",
+            "&:hover": {
+              cursor: "pointer",
+              "& > h3": {
+                color: "text",
+              },
+            },
           }}
         >
           <Heading as="h3" variant="styles.h3" sx={{ my: 0, color: "mutedNeutral" }}>
