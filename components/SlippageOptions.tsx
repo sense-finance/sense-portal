@@ -18,7 +18,7 @@ export default function SlippageOptions({
   ...props
 }: SlippageOptionsProps): JSX.Element {
   return (
-    <Flex sx={{ alignItems: "center" }} {...props}>
+    <Flex sx={{ justifyContent: "space-between", alignItems: "center" }} {...props}>
       <Text>Slippage</Text>
       <ToggleGroup.Root
         type="single"

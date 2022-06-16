@@ -33,7 +33,7 @@ import { chainApi } from "@/lib/api";
 
 import globalLog from "@/lib/logger";
 import PreviewTx from "@/components/PreviewTx";
-import { TxSettings } from "@/components/TxSettings";
+import { SettingsMenu } from "@/components/SettingsMenu";
 import { DEFAULT_SLIPPAGE, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
 import { formatExtremeNumber } from "@/lib/utils";
 import { Alert } from "@/components/Alert";
@@ -420,9 +420,12 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
           )}
 
           {enoughLiquidity && (
-            <TxSettings sx={{ mt: 4 }}>
-              <SlippageOptions slippage={slippage} onSlippageChange={setSlippage} />
-            </TxSettings>
+            <Flex sx={{ mt: 4, alignItems: "center", justifyContent: "space-between" }}>
+              <Text sx={{ fontSize: 1, fontWeight: "bold" }}>Transaction Settings</Text>
+              <SettingsMenu
+                content={<SlippageOptions slippage={slippage} onSlippageChange={setSlippage} />}
+              />
+            </Flex>
           )}
 
           {showImpactWarning && (

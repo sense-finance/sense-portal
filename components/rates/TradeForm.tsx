@@ -34,7 +34,7 @@ import * as Dropdown from "@/components/Dropdown";
 import WithTooltip from "@/components/WithTooltip";
 import IssuanceCap from "@/components/IssuanceCap";
 import SlippageOptions from "@/components/SlippageOptions";
-import { TxSettings } from "@/components/TxSettings";
+import { SettingsMenu } from "@/components/SettingsMenu";
 import { DEFAULT_SLIPPAGE, DEPRECATED_ADAPTERS, PRICE_IMPACT_LIMIT_PC, WETH_ADDR } from "@/lib/constants";
 import { SeriesWithPool } from "@/types/models";
 import { formatExtremeNumber } from "@/lib/utils";
@@ -906,9 +906,10 @@ export default function TradeForm({
             setHidePreview={setHidePreview}
             effectiveImpliedRate={effectiveImpreciseRate}
           />
-          <TxSettings sx={{ mt: 4 }}>
-            <SlippageOptions slippage={slippage} onSlippageChange={setSlippage} />
-          </TxSettings>
+          <Flex sx={{ mt: 4, alignItems: "center", justifyContent: "space-between" }}>
+            <Text sx={{ fontSize: 1, fontWeight: "bold" }}>Transaction Settings</Text>
+            <SettingsMenu content={<SlippageOptions slippage={slippage} onSlippageChange={setSlippage} />} />
+          </Flex>
         </div>
       )}
 

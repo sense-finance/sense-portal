@@ -14,7 +14,7 @@ import WithTooltip from "@/components/WithTooltip";
 import ExternalLink from "@/components/ExternalLink";
 import * as Accordion from "@/components/Accordion";
 import PreviewTx, { PreviewData } from "@/components/PreviewTx";
-import { TxSettings } from "@/components/TxSettings";
+import { SettingsMenu } from "@/components/SettingsMenu";
 import { PoolStat, DialogProps, SpaceName, Addresses } from "@/components/pool/Shared";
 import { dayjs } from "@/lib/dayjs";
 import {
@@ -265,26 +265,32 @@ export default function RemoveDialog({ pool, series, onDismiss }: DialogProps): 
     <PoolDialog isOpen onDismiss={onDismiss}>
       <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
         {userAddress ? (
-          <TxSettings noTitle>
-            <SlippageOptions
-              slippage={slippage}
-              onSlippageChange={setSlippage}
-              sx={{ justifyContent: "space-between" }}
-            />
-            <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
-              <Label htmlFor="sell-yts" sx={{ fontSize: 1, padding: 0 }}>
-                <WithTooltip
-                  side="right"
-                  content="If you’re a relatively large LP, consider not selling Yield Tokens in the same transaction, and rather sell Yield Tokens in chunks through numerous transactions."
-                >
-                  <Text sx={{ lineHeight: "default" }}>Get removed liquidity in {series.targetName}?</Text>
-                </WithTooltip>
-              </Label>
-              <div>
-                <Switch id="get-liquidity-in-target" onChange={handleCheckboxChange} />
-              </div>
-            </Flex>
-          </TxSettings>
+          <SettingsMenu
+            content={
+              <>
+                <SlippageOptions
+                  slippage={slippage}
+                  onSlippageChange={setSlippage}
+                  sx={{ justifyContent: "space-between" }}
+                />
+                <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
+                  <Label htmlFor="sell-yts" sx={{ fontSize: 1, padding: 0 }}>
+                    <WithTooltip
+                      side="right"
+                      content="If you’re a relatively large LP, consider not selling Yield Tokens in the same transaction, and rather sell Yield Tokens in chunks through numerous transactions."
+                    >
+                      <Text sx={{ lineHeight: "default" }}>
+                        Get removed liquidity in {series.targetName}?
+                      </Text>
+                    </WithTooltip>
+                  </Label>
+                  <div>
+                    <Switch id="get-liquidity-in-target" onChange={handleCheckboxChange} />
+                  </div>
+                </Flex>
+              </>
+            }
+          />
         ) : (
           <div />
         )}

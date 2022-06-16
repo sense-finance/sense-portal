@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
 import { useReducer, useState } from "react";
 import Skeleton from "react-loading-skeleton";
-import { Box, Text } from "theme-ui";
+import { Box, Flex, Text } from "theme-ui";
 import BigNumber from "bignumber.js";
 import { useSWRConfig } from "swr";
 
@@ -9,7 +9,7 @@ import { PT } from "@/types/models";
 import Input from "@/components/Input";
 import Button from "@/components/Button";
 import EtherscanLink from "@/components/EtherscanLink";
-import { TxSettings } from "@/components/TxSettings";
+import { SettingsMenu } from "@/components/SettingsMenu";
 import PreviewTx from "@/components/PreviewTx";
 import { PositionDialog, GeneralPositionDialogProps } from "@/components/portfolio/PositionDialog";
 
@@ -225,9 +225,10 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
           </div>
         )}
         {action === "sell" && (
-          <TxSettings sx={{ mt: 4 }}>
-            <SlippageOptions slippage={slippage} onSlippageChange={setSlippage} />
-          </TxSettings>
+          <Flex sx={{ mt: 4, alignItems: "center", justifyContent: "space-between" }}>
+            <Text sx={{ fontSize: 1, fontWeight: "bold" }}>Transaction Settings</Text>
+            <SettingsMenu content={<SlippageOptions slippage={slippage} onSlippageChange={setSlippage} />} />
+          </Flex>
         )}
         <Button
           variant="primaryLarge"
