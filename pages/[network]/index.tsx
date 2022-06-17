@@ -1,8 +1,19 @@
 /** @jsxImportSource theme-ui */
 import { useMemo, ReactNode } from "react";
-import { Box, Grid, Flex, Heading, Text, Switch, Link, Label, ThemeUICSSObject } from "theme-ui";
+import {
+  Box,
+  Grid,
+  Flex,
+  Heading,
+  Text,
+  Switch,
+  Link as ThemeUILink,
+  Label,
+  ThemeUIStyleObject,
+} from "theme-ui";
 import BigNumber from "bignumber.js";
 import Head from "next/head";
+import Link from "next/link";
 import Skeleton from "react-loading-skeleton";
 import { motion, AnimatePresence } from "framer-motion";
 import { useBreakpointIndex } from "@theme-ui/match-media";
@@ -18,17 +29,21 @@ import Icon from "@/components/Icon";
 import useStickyState from "@/lib/hooks/useStickyState";
 import { SHOW_USECASES_KEY } from "@/lib/constants";
 
-function SummaryCard({
-  name,
-  subtitle,
-  value,
-  ...props
-}: {
+interface SummaryCardProps {
   name: string;
+  title?: string;
   subtitle: string;
-  value?: BigNumber;
-  sx?: ThemeUICSSObject;
-}) {
+  href?: string;
+  sx?: ThemeUIStyleObject;
+}
+
+function formatSummaryValue(value?: BigNumber): string | undefined {
+  if (!value) return undefined;
+
+  return value.isNaN() ? "Not available" : `$${bigNumberKFormat(value)}`;
+}
+
+function SummaryCard({ name, subtitle, title, href, ...props }: SummaryCardProps) {
   return (
     <Flex
       sx={{ flexDirection: "column", px: 3, py: 2, maxWidth: ["unset", "25rem"], width: "100%" }}
@@ -38,9 +53,33 @@ function SummaryCard({
         {name}
       </Text>
       <Box sx={{ mt: 2, fontWeight: "bold" }}>
-        {value ? value.isNaN() ? "Not available" : `$${bigNumberKFormat(value)}` : <Skeleton width={100} />}
+        {title ? (
+          href ? (
+            <Link href={href} passHref>
+              <ThemeUILink
+                sx={{
+                  variant: "links.nostyle",
+                  display: "flex",
+                  fontSize: 1,
+                  color: "primary",
+                  alignItems: "center",
+                  "&:hover": {
+                    color: "mutedPrimary",
+                  },
+                }}
+              >
+                <Text sx={{ color: "primary" }}>{title}</Text>
+                <Icon name="arrowRight" sx={{ ml: 2, strokeWidth: "0.1", pb: "0.2rem" }} />
+              </ThemeUILink>
+            </Link>
+          ) : (
+            <Text>{title}</Text>
+          )
+        ) : (
+          <Skeleton width={100} />
+        )}
       </Box>
-      <Text sx={{ fontSize: "1.3rem", color: "mutedNeutral" }}>{subtitle}</Text>
+      <Text sx={{ mt: 2, fontSize: "1.3rem", color: "mutedNeutral" }}>{subtitle}</Text>
     </Flex>
   );
 }
@@ -95,23 +134,24 @@ function UseCase({
       </Flex>
 
       <Text sx={{ fontSize: 1, color: "neutral", mt: 3, flexGrow: 1 }}>{body}</Text>
-      <Link
-        href={href}
-        sx={{
-          variant: "links.nostyle",
-          display: "flex",
-          fontSize: 1,
-          mt: 2,
-          color: "primary",
-          alignItems: "center",
-          alignSelf: "end",
-          "&:hover": {
-            color: "mutedPrimary",
-          },
-        }}
-      >
-        View all
-        <Icon name="arrowRight" sx={{ ml: 2, strokeWidth: "0.1" }} />
+      <Link href={href} passHref>
+        <ThemeUILink
+          sx={{
+            variant: "links.nostyle",
+            display: "flex",
+            fontSize: 1,
+            mt: 2,
+            color: "primary",
+            alignItems: "center",
+            alignSelf: "end",
+            "&:hover": {
+              color: "mutedPrimary",
+            },
+          }}
+        >
+          View all
+          <Icon name="arrowRight" sx={{ ml: 2, strokeWidth: "0.1" }} />
+        </ThemeUILink>
       </Link>
     </Flex>
   );
@@ -262,23 +302,42 @@ export default function Home(): JSX.Element {
             <SummaryCard
               sx={{ variant: "cards.primary", border: 0, p: 0, px: 3, py: 2 }}
               name="Portfolio"
-              subtitle="Total value in Sense"
-              value={userAddress ? summary?.yt.plus(summary?.pt).plus(summary?.lpshare) : new BigNumber(0)}
-            ></SummaryCard>
-            <SummaryCard
-              name="Principal Tokens"
-              subtitle="Total value of Principal Token Positions"
-              value={userAddress ? summary?.pt : new BigNumber(0)}
+              subtitle={userAddress ? "Total value in Sense" : "Your portfolio summary will appear here"}
+              title={
+                userAddress
+                  ? formatSummaryValue(summary?.yt.plus(summary?.pt).plus(summary?.lpshare))
+                  : "Connect wallet"
+              }
             ></SummaryCard>
             <SummaryCard
               name="Yield Tokens"
-              subtitle="Total value of Yield Token Positions"
-              value={userAddress ? summary?.yt : new BigNumber(0)}
+              subtitle={
+                userAddress
+                  ? "Total value of Yield Token Positions"
+                  : "Your total Yield Tokens balance will appear here"
+              }
+              title={userAddress ? formatSummaryValue(summary?.yt) : "Trade Yields"}
+              href={userAddress ? undefined : `/${getNetwork()}/rates`}
+            ></SummaryCard>
+            <SummaryCard
+              name="Principal Tokens"
+              subtitle={
+                userAddress
+                  ? "Total value of Principal Token Positions"
+                  : "Your total Principal Tokens balance will appear here"
+              }
+              title={userAddress ? formatSummaryValue(summary?.pt) : "Fix Rate"}
+              href={userAddress ? undefined : `/${getNetwork()}/fixed`}
             ></SummaryCard>
             <SummaryCard
               name="LP Shares"
-              subtitle="Total value of LP Shares"
-              value={userAddress ? summary?.lpshare : new BigNumber(0)}
+              subtitle={
+                userAddress
+                  ? "Total value of LP Shares"
+                  : "Your total Space LP Shares balance will appear here"
+              }
+              title={userAddress ? formatSummaryValue(summary?.lpshare) : "Add Liquidity"}
+              href={userAddress ? undefined : `/${getNetwork()}/pool`}
             ></SummaryCard>
           </Grid>
           <Flex sx={{ alignItems: "center", mt: 6, mb: 5 }}>

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { render, screen } from "@/test/test-utils";
+import { render, screen, waitForElementToBeRemoved } from "@/test/test-utils";
 import userEvent from "@testing-library/user-event";
 import Popover from "./Popover";
 
@@ -25,6 +25,6 @@ describe("Popover", () => {
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
 
     userEvent.click(heading);
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await waitForElementToBeRemoved(() => screen.getByRole("dialog"));
   });
 });

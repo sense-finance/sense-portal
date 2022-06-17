@@ -3,7 +3,7 @@ import { Fragment, useMemo } from "react";
 import Skeleton from "react-loading-skeleton";
 import Link from "next/link";
 import { useTable, useSortBy } from "react-table";
-import { Box, Spinner, Text, Flex, ThemeUIStyleObject, Link as ThemeUILink } from "theme-ui";
+import { Spinner, Text, Flex, ThemeUIStyleObject, Link as ThemeUILink } from "theme-ui";
 
 import WithTooltip from "@/components/WithTooltip";
 import Tooltip from "@/components/Tooltip";
@@ -14,8 +14,8 @@ import {
   YTPositionAction,
   HighlightData,
   PTPositionAction,
-  LPPositionAction,
   FullValueTooltip,
+  PoolDropdown,
 } from "@/components/portfolio/Shared";
 import {
   smallValueFormat,
@@ -24,6 +24,7 @@ import {
   bigNumberKFormat,
   formatExtremeNumber,
   createCalendarLink,
+  sortMaturity,
 } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
 import { dayjs } from "@/lib/dayjs";
@@ -80,10 +81,6 @@ function getEmptyCopy(kind: Kind): EmptyCopy {
   }
 }
 
-function sortMaturity(rowA: any, rowB: any, columnId: string | number) {
-  return rowA.values[columnId].unix() - rowB.values[columnId].unix();
-}
-
 const cellText: ThemeUIStyleObject = {
   fontSize: 1,
   fontWeight: "bold",
@@ -134,6 +131,7 @@ const maturityColumn = (description: string) => ({
     </WithTooltip>
   ),
   accessor: "series.maturity",
+  sortType: sortMaturity,
   Cell: ({ value, row }) => {
     const isMatured = dayjs().unix() >= value?.unix();
 
@@ -146,10 +144,7 @@ const maturityColumn = (description: string) => ({
           <Flex sx={{ alignItems: "center" }}>
             <Text sx={cellText}>{value.format("MMM Do, YYYY")}</Text>
             {!isMatured && (
-              <Tooltip
-                side="top"
-                content="Clicking this icon will take you to a pre-filled Google Calendar event template."
-              >
+              <Tooltip side="top" content="Add to calendar">
                 <ThemeUILink
                   href={createCalendarLink(row.original)}
                   target="_blank"
@@ -160,6 +155,7 @@ const maturityColumn = (description: string) => ({
                     display: "inline-block",
                     visibility: "hidden",
                     opacity: 0,
+                    transition: "opacity 0.2s ease-in-out",
                   }}
                 >
                   <Icon name="googleCalendar" sx={{ ml: 2 }} />
@@ -178,7 +174,6 @@ const maturityColumn = (description: string) => ({
       />
     );
   },
-  sortType: sortMaturity,
 });
 
 const ptColumns = [
@@ -596,14 +591,16 @@ function getActionElement(position: Position): JSX.Element {
     case "pt":
       return <PTPositionAction pt={position} />;
     case "lpshare":
-      return <LPPositionAction lpshare={position} />;
+      return (
+        <PoolDropdown pool={{ ...position.series.pool, tvl: position.poolTvl }} series={position.series} />
+      );
   }
 }
 
 const actionColumn = {
   Header: "Actions",
   id: "actions",
-  Cell: ({ row }) => <Box mt={-5}>{getActionElement(row.original)}</Box>,
+  Cell: ({ row }) => getActionElement(row.original),
 };
 
 function getColumns(kind: Kind): any[] {

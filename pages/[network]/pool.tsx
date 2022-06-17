@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useMemo, useReducer, PropsWithChildren } from "react";
+import { useMemo, PropsWithChildren } from "react";
 import {
   Box,
   Text,
@@ -23,14 +23,13 @@ import Skeleton from "react-loading-skeleton";
 import { motion, AnimatePresence } from "framer-motion";
 
 import { usePools } from "@/lib/hooks";
-import { bigNumberKFormat, formatExtremeNumber } from "@/lib/utils";
+import { bigNumberKFormat, formatExtremeNumber, sortMaturity } from "@/lib/utils";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
 import Hero from "@/components/Hero";
-import { HighlightData } from "@/components/portfolio/Shared";
+import { HighlightData, PoolDropdown } from "@/components/portfolio/Shared";
 import { default as CustomStep, StepProps } from "@/components/Step";
 import KeyboardKey from "@/components/KeyboardKey";
-import PoolDialog from "@/components/pool/PoolDialog";
 import Tooltip from "@/components/Tooltip";
 import WithTooltip from "@/components/WithTooltip";
 import { SpaceName } from "@/components/pool/Shared";
@@ -45,31 +44,6 @@ function Step(props: PropsWithChildren<StepProps>): JSX.Element {
   return <CustomStep maxWidth="28rem" {...props} />;
 }
 
-function ActionsCell({ row }): JSX.Element {
-  const [isOpen, toggleIsOpen] = useReducer((prevIsOpen) => !prevIsOpen, false);
-
-  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.stopPropagation();
-    toggleIsOpen();
-  };
-
-  return (
-    <div sx={{ width: "14rem", m: "0 auto" }}>
-      <Button variant="primaryOutline" sx={{ px: 3, py: 1, m: "0 auto" }} onClick={handleClick}>
-        Manage Liquidity
-      </Button>
-      {isOpen && (
-        <PoolDialog
-          isOpen={isOpen}
-          onDismiss={toggleIsOpen}
-          pool={row.original}
-          series={row.original.series}
-        />
-      )}
-    </div>
-  );
-}
-
 function Divider(props: DividerProps): JSX.Element {
   return (
     <ThemeUIDivider {...props} aria-hidden="true" sx={{ borderColor: "primary", mx: 1, width: "5.1rem" }} />
@@ -82,10 +56,6 @@ function sortBN(rowA: any, rowB: any, columnId: string | number) {
   if (!valA) return -1;
   if (!valB) return 1;
   return valA.isGreaterThan(valB) ? 1 : -1;
-}
-
-function sortMaturity(rowA: any, rowB: any, columnId: string | number) {
-  return rowA.values[columnId].unix() - rowB.values[columnId].unix();
 }
 
 const columns = [
@@ -144,6 +114,7 @@ const columns = [
       </WithTooltip>
     ),
     accessor: "series.maturity",
+    sortType: sortMaturity,
     Cell: ({ value }) =>
       value ? (
         <HighlightData
@@ -167,7 +138,6 @@ const columns = [
       ) : (
         <Skeleton width={120} height={23} />
       ),
-    sortType: sortMaturity,
   },
   {
     Header: () => <div sx={{ textAlign: "center", cursor: "default" }}>Actions</div>,
@@ -175,7 +145,7 @@ const columns = [
     disableSortBy: true,
     Cell: ({ row }) =>
       row.original.poolId !== undefined ? (
-        <ActionsCell row={row} />
+        <PoolDropdown pool={row.original} series={row.original.series} />
       ) : (
         <div sx={{ width: "14rem", m: "0 auto" }}>
           <Skeleton width={160} height={34} />
@@ -243,7 +213,7 @@ export default function Pool(): JSX.Element {
                 as="h1"
                 sx={{ fontSize: ["2.8rem", "4.0rem", "4.8rem"], fontWeight: "body", lineHeight: 1 }}
               >
-                Overview of active Spaces
+                Overview of Active Spaces
               </Heading>
               <Text
                 as="h2"
