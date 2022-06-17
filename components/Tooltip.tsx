@@ -5,6 +5,7 @@ import * as RadixTooltip from "@radix-ui/react-tooltip";
 type RootAndContentProps = RadixTooltip.TooltipProps & RadixTooltip.TooltipContentProps;
 
 export interface TooltipProps extends RootAndContentProps {
+  flex?: boolean;
   content: ReactNode;
 }
 
@@ -14,6 +15,7 @@ export default function Tooltip({
   open,
   defaultOpen,
   onOpenChange,
+  flex,
   delayDuration = 100,
   skipDelayDuration = 300,
   ...props
@@ -29,7 +31,7 @@ export default function Tooltip({
       <RadixTooltip.Trigger asChild>
         {/* This div was added as RadixTooltip.Trigger does not seem to work
           when the trigger element is a button, or a text node. */}
-        <div tabIndex={0} sx={{ display: "inline-block" }}>
+        <div tabIndex={0} sx={{ display: flex ? "inline-flex" : "inline-block" }}>
           {children}
         </div>
       </RadixTooltip.Trigger>
