@@ -33,7 +33,8 @@ import PreviewTx, { PreviewData } from "@/components/PreviewTx";
 import * as Dropdown from "@/components/Dropdown";
 import WithTooltip from "@/components/WithTooltip";
 import IssuanceCap from "@/components/IssuanceCap";
-import { TxSettings } from "@/components/TxSettings";
+import SlippageOptions from "@/components/SlippageOptions";
+import { SettingsMenu } from "@/components/SettingsMenu";
 import { DEFAULT_SLIPPAGE, DEPRECATED_ADAPTERS, PRICE_IMPACT_LIMIT_PC, WETH_ADDR } from "@/lib/constants";
 import { SeriesWithPool } from "@/types/models";
 import { formatExtremeNumber } from "@/lib/utils";
@@ -793,10 +794,10 @@ export default function TradeForm({
             <Dropdown.Popover>
               <Dropdown.List>
                 {series ? (
-                  series.map((s: SeriesWithPool) => (
+                  series.map((s: SeriesWithPool, idx: number) => (
                     <Dropdown.Option
                       value={s.maturity.unix().toString()}
-                      key={s.maturity.unix()}
+                      key={`${s.maturity.unix()}-${idx}`}
                       label={s.maturity.format("MMM Do, YYYY")}
                     >
                       {s.maturity.format("MMM Do, YYYY")}
@@ -818,7 +819,12 @@ export default function TradeForm({
         placeholder="0.0"
         labelRight={
           selectedSeries ? (
-            <TokenSelector value={selectedToken.value} tokens={tokens} onChange={handleTokenChange} />
+            <TokenSelector
+              value={selectedToken.value}
+              tokens={tokens}
+              disabled={isPurchasePending}
+              onChange={handleTokenChange}
+            />
           ) : (
             <Skeleton width={30} />
           )
@@ -900,7 +906,10 @@ export default function TradeForm({
             setHidePreview={setHidePreview}
             effectiveImpliedRate={effectiveImpreciseRate}
           />
-          <TxSettings slippage={slippage} onSlippageChange={setSlippage} sx={{ mt: 4 }} />
+          <Flex sx={{ mt: 4, alignItems: "center", justifyContent: "space-between" }}>
+            <Text sx={{ fontSize: 1, fontWeight: "bold" }}>Transaction Settings</Text>
+            <SettingsMenu content={<SlippageOptions slippage={slippage} onSlippageChange={setSlippage} />} />
+          </Flex>
         </div>
       )}
 

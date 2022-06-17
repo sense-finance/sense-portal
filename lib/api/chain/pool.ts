@@ -243,7 +243,7 @@ export async function getPools(): Promise<GetPoolResult[]> {
     const underlyingData = prices[targetToTicker(p.series.targetName)];
 
     const apy = getPoolAPY(p, underlyingData);
-    const tvl = getPoolTVL(p, underlyingData.price);
+    const tvl = getPoolTVL(p, underlyingData?.price ?? 0);
     return {
       ...p,
       apy,

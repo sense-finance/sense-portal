@@ -7,10 +7,10 @@ import TokenIcon from "@/components/TokenIcon";
 import Icon from "@/components/Icon";
 import {
   YTPositionAction,
-  LPPositionAction,
   PTPositionAction,
   HighlightData,
   FullValueTooltip,
+  PoolDropdown,
 } from "@/components/portfolio/Shared";
 import { PT, YT, LPShare, SeriesWithPool } from "@/types/models";
 import WithTooltip from "@/components/WithTooltip";
@@ -543,7 +543,7 @@ export function PoolPositionCard({
           // }
         />
       </Box>
-      <LPPositionAction lpshare={position} />
+      <PoolDropdown pool={{ ...position.series.pool, tvl: position.poolTvl }} series={position.series} />
     </PositionCardLayout>
   );
 }

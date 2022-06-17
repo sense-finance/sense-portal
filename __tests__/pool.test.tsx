@@ -1,6 +1,6 @@
 import userEvent from "@testing-library/user-event";
 
-import { render, screen, within, mockBN } from "@/test/test-utils";
+import { render, screen, within, mockBN, fireEvent } from "@/test/test-utils";
 import Pool from "@/pages/[network]/pool";
 import { mockPools } from "@/test/__fixtures__/pools";
 import { mockBalances } from "@/test/__fixtures__/balances";
@@ -73,7 +73,7 @@ describe("Pool Page", () => {
     expect(within(rows[0]).getByText(new RegExp(`sp-${targetName}`, "gi"))).toBeInTheDocument();
   });
 
-  it("should show the relevant pool dialog for the selected row", async () => {
+  it("should render a manage button", async () => {
     render(<Pool />);
 
     // First row is the header.
@@ -83,17 +83,7 @@ describe("Pool Page", () => {
 
     expect(within(firstRow).getByText(nameRegExp)).toBeInTheDocument();
 
-    const provideLiquidityButton = within(firstRow).getByRole("button", { name: /manage liquidity/i });
-    expect(provideLiquidityButton).toBeInTheDocument();
-
-    userEvent.click(provideLiquidityButton);
-
-    const dialog = await screen.findByRole("dialog");
-    expect(dialog).toBeInTheDocument();
-    expect(within(dialog).getByRole("link", { name: /Pool/ })).toHaveAttribute(
-      "href",
-      `https://etherscan.io/address/${mockPools[0].address}`
-    );
-    expect(within(dialog).getAllByText(nameRegExp)).not.toHaveLength(0);
+    const manageDropdown = within(firstRow).getByRole("button", { name: /manage/i });
+    expect(manageDropdown).toBeInTheDocument();
   });
 });

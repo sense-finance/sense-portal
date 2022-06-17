@@ -408,10 +408,10 @@ export default function Fixed(): JSX.Element {
                     {maturities ? (
                       <>
                         <Dropdown.Option value="default">Select</Dropdown.Option>
-                        {Array.from(maturities).map((maturity) => (
+                        {Array.from(maturities).map((maturity, idx: number) => (
                           <Dropdown.Option
                             value={maturity}
-                            key={maturity}
+                            key={`${maturity}-${idx}`}
                             label={`${maturity} (${formatExtremeNumber(minAPY)}% - ${formatExtremeNumber(
                               maxAPY
                             )}%)`}

@@ -1,22 +1,23 @@
 /** @jsxImportSource theme-ui */
 import { useState, useReducer } from "react";
-import { Link, Flex, Heading, Grid, Label, Switch, Text } from "theme-ui";
-import { TabPanel } from "@reach/tabs";
+import { Box, Flex, Heading, Grid, Label, Switch, Text, Close } from "theme-ui";
 import { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
-import { dayjs } from "@/lib/dayjs";
 
 import TokenSelector from "@/components/TokenSelector";
-import InfoBox from "@/components/InfoBox";
+import PoolDialog from "@/components/pool/PoolDialog";
 import Input from "@/components/Input";
 import Tooltip from "@/components/Tooltip";
 import Button from "@/components/Button";
-import PreviewTx, { PreviewData } from "@/components/PreviewTx";
-import { TxSettings } from "@/components/TxSettings";
-import { PoolStat } from "@/components/pool/Shared";
 import WithTooltip from "@/components/WithTooltip";
 import IssuanceCap from "@/components/IssuanceCap";
+import ExternalLink from "@/components/ExternalLink";
+import * as Accordion from "@/components/Accordion";
+import PreviewTx, { PreviewData } from "@/components/PreviewTx";
+import { SettingsMenu } from "@/components/SettingsMenu";
+import { PoolStat, DialogProps, SpaceName, Addresses } from "@/components/pool/Shared";
+import { dayjs } from "@/lib/dayjs";
 import {
   useAllowance,
   useBalance,
@@ -31,7 +32,7 @@ import {
   useSwapToPTorYTPreview,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
-import { Pool, SeriesInitialized, SwapKind } from "@/types/models";
+import { SwapKind } from "@/types/models";
 import { getContract } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers, percentageDiff } from "@/lib/bignumber";
@@ -39,31 +40,11 @@ import { bigNumberKFormat } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
 import { Alert } from "@/components/Alert";
+import SlippageOptions from "@/components/SlippageOptions";
 
-const log = globalLog.getLogger("EnterPanel.tsx");
+const log = globalLog.getLogger("AddDialog.tsx");
 
-function enterCopy(series: SeriesInitialized, tokenName: string): JSX.Element {
-  return (
-    <>
-      <strong>This Zap will:</strong>
-      <br />
-      <ol sx={{ pl: 3, my: 0, "& li": { my: 2 } }}>
-        <li>Split up your {tokenName} into two parts.</li>
-        <li>Deposit one part of {tokenName} into Sense and issue Principal Tokens & Yield Tokens.</li>
-        <li>Deposit another part of {series.targetName} and freshly minted Principal Tokens into Space.</li>
-        <li>(Optional) Sell Yield Tokens for {series.targetName}.</li>
-      </ol>
-    </>
-  );
-}
-
-interface PanelProps {
-  pool: Pool & { tvl?: BigNumber };
-  series: SeriesInitialized;
-  onDismiss: () => void;
-}
-
-export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX.Element {
+export default function AddDialog({ pool, series, onDismiss }: DialogProps): JSX.Element {
   const [sellYTs, setSellYTs] = useState(false);
   const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
@@ -248,7 +229,7 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
   const isWalletConnected = !!userAddress;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
   const [buttonTextBeforeMaturity, buttonHandler, buttonDisabledBeforeMaturity] = showApprovalButton
-    ? ["Approve", handleApprove, false]
+    ? [`Approve spending your ${selectedToken.name}`, handleApprove, false]
     : [
         "Add Liquidity",
         handleAddingLiquidity,
@@ -282,21 +263,6 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
     liquidityPreviewError ||
     notEnoughBalance ||
     exceedsIssuanceCap;
-  const button = (
-    <Button
-      variant="primary"
-      onClick={buttonHandler}
-      disabled={buttonDisabled}
-      loading={isPending}
-      error={exceedsIssuanceCap || previewFailed}
-      sx={{
-        py: 1,
-        px: 4,
-      }}
-    >
-      {buttonText}
-    </Button>
-  );
 
   const previews = [
     {
@@ -340,212 +306,257 @@ export default function EnterPanel({ pool, series, onDismiss }: PanelProps): JSX
   ].filter((p) => !!p) as (PreviewData & { key: string })[];
 
   return (
-    <TabPanel sx={{ pt: 5 }}>
-      <Grid columns={2} gap={7} sx={{ pb: 4, borderBottom: "0.1rem solid", borderBottomColor: "border" }}>
-        <Flex sx={{ flexDirection: "column" }}>
-          <InfoBox sx={{ fontSize: "1.2rem" }}>
-            In a single transaction, your {selectedToken.name} will be converted into Space LP shares, and any
-            extra {series.targetName}/YTs will be returned.
-            <br />
-            <br />
-            <WithTooltip content={enterCopy(series, selectedToken.name)}>
-              How does it work under the hood?
-            </WithTooltip>
-            <br />
-            <br />
-            <Link
-              href="https://docs.sense.finance/docs/use-cases/#providing-liquidity"
-              target="_blank"
-              rel="noreferrer"
-              sx={{ variant: "links.nostyle", color: "primary", display: "inline-block" }}
-            >
-              Learn More.
-            </Link>
-          </InfoBox>
-
-          <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
-            <div>
-              <Switch id="sell-yts" onChange={handleCheckboxChange} defaultChecked={sellYTs} />
-            </div>
-            <Label htmlFor="sell-yts" sx={{ fontSize: 1 }}>
-              <WithTooltip
-                side="right"
-                content="If you’re a relatively large LP, consider not selling Yield Tokens in the same transaction, and rather sell Yield Tokens in chunks through numerous transactions."
-              >
-                Sell Yield Tokens in the same transaction?
-              </WithTooltip>
-            </Label>
-          </Flex>
-          <IssuanceCap series={series} token={selectedToken} sx={{ mt: 4 }} />
-        </Flex>
-
-        <Flex sx={{ flexDirection: "column" }}>
-          <div>
-            <Input
-              sx={{ pr: "9rem", pb: 5 }}
-              variant="large"
-              placeholder="0.0"
-              disabled={isPending && showApprovalButton}
-              labelRight={
-                <TokenSelector
-                  value={selectedToken.value}
-                  tokens={tokens}
-                  onChange={onTokenChange}
-                  sx={{ zIndex: 3 }}
+    <PoolDialog isOpen onDismiss={onDismiss}>
+      <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
+        {userAddress ? (
+          <SettingsMenu
+            content={
+              <>
+                <SlippageOptions
+                  slippage={slippage}
+                  onSlippageChange={setSlippage}
+                  sx={{ justifyContent: "space-between" }}
                 />
-              }
-              after={
-                isWalletConnected ? (
+                <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
+                  <Label htmlFor="sell-yts" sx={{ fontSize: 1, padding: 0 }}>
+                    <WithTooltip
+                      side="right"
+                      content="If you’re a relatively large LP, consider not selling Yield Tokens in the same transaction, and rather sell Yield Tokens in chunks through numerous transactions."
+                    >
+                      <Text sx={{ lineHeight: "default" }}>Sell Yield Tokens in the same transaction?</Text>
+                    </WithTooltip>
+                  </Label>
                   <div>
-                    Balance: {selectedToken.balance?.toFormat(6) ?? <Skeleton width={65} />}{" "}
-                    <Button variant="link" disabled={!selectedToken.balance} onClick={handleMaxClick}>
-                      MAX
-                    </Button>
+                    <Switch id="sell-yts" onChange={handleCheckboxChange} defaultChecked={sellYTs} />
                   </div>
-                ) : (
-                  "Connect your wallet."
-                )
-              }
-              value={selectedTokenAmountStr}
-              onChange={handleSelectedTokenAmountChange}
-            />
-          </div>
+                </Flex>
+              </>
+            }
+          />
+        ) : (
+          <div />
+        )}
+        <Text sx={{ fontSize: 3 }}>Add Liquidity</Text>
+        <Close
+          aria-label="close"
+          sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }}
+          onClick={onDismiss}
+        />
+      </Flex>
 
-          {isWalletConnected && !showApprovalButton ? (
-            <Flex sx={{ pt: 2, gap: 2, flexWrap: "wrap" }}>
-              <PreviewTx.Root sx={{ mt: 3, gridTemplateColumns: "1fr 20rem auto auto" }}>
-                {previews.map((row) => (
-                  <PreviewTx.Row
-                    key={row.key}
-                    oldValue={row.oldValue}
-                    newValue={row.newValue}
-                    title={row.title}
-                    unit={row.unit}
-                    hideFullValue={row.hideFullValue}
-                  />
-                ))}
-              </PreviewTx.Root>
-            </Flex>
-          ) : (
-            <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100%" }}>
-              <Text sx={{ fontSize: 2, color: "neutral" }}>
-                {showApprovalButton
-                  ? `Authorize Sense to use your ${selectedToken.name}`
-                  : "Connect your wallet"}
-              </Text>
-            </Flex>
-          )}
-          {userAddress && <TxSettings sx={{ mt: 4 }} slippage={slippage} onSlippageChange={setSlippage} />}
+      <Text sx={{ display: "block", fontSize: 0, textAlign: "center" }}>
+        Add liquidity to the{" "}
+        <SpaceName
+          targetName={series.targetName}
+          size={1.5}
+          mr={1}
+          fontSize={0}
+          sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
+        />{" "}
+        Space Pool, maturing on {series.maturity.format("MMM Do, YYYY")}, and earn a principally protected
+        variable yield in {series.underlyingName} terms.{" "}
+        <ExternalLink
+          href="https://docs.sense.finance/docs/use-cases/#providing-liquidity"
+          sx={{ color: "primary" }}
+        >
+          Read how
+        </ExternalLink>
+      </Text>
 
-          {showImpactWarning && (
-            <Alert title="High price impact" variant="warning" sx={{ mt: 2 }}>
-              Your transaction will impact the implied rate by {priceImpact?.toFormat(2)}%. Consider not
-              selling your YTs in the same transaction or add a small amount of liquidity.
-            </Alert>
-          )}
-
-          {exceedsIssuanceCap && (
-            <Alert title="Exceeds issuance cap" variant="error" sx={{ mt: 2 }}>
-              Your transaction would fail since Sense is currently under a guarded launch. Consider reducing
-              the amount of tokens in.
-            </Alert>
-          )}
-        </Flex>
-      </Grid>
+      <IssuanceCap series={series} token={selectedToken} sx={{ mt: 4 }} />
 
       <Heading
-        as="h5"
-        variant="microHeading"
+        as="h3"
+        variant="styles.h3"
         sx={{
-          mt: 4,
-          color: "text",
-          fontSize: 2,
-          fontWeight: "body",
+          mt: 3,
+          color: "mutedNeutral",
         }}
       >
-        Stats
+        Enter Amount
       </Heading>
+      <Box mt={2}>
+        <Input
+          sx={{ pr: "9rem", pb: 5 }}
+          variant="large"
+          placeholder="0.0"
+          disabled={isPending && showApprovalButton}
+          labelRight={
+            <TokenSelector
+              value={selectedToken.value}
+              tokens={tokens}
+              onChange={onTokenChange}
+              disabled={isPending}
+              sx={{ zIndex: 3 }}
+            />
+          }
+          after={
+            isWalletConnected ? (
+              <div>
+                Balance: {selectedToken.balance?.toFormat(6) ?? <Skeleton width={65} />}{" "}
+                <Button variant="link" disabled={!selectedToken.balance} onClick={handleMaxClick}>
+                  MAX
+                </Button>
+              </div>
+            ) : (
+              "Connect your wallet."
+            )
+          }
+          value={selectedTokenAmountStr}
+          onChange={handleSelectedTokenAmountChange}
+        />
+      </Box>
 
-      <Grid columns={2} sx={{ pt: 3, columnGap: 7, rowGap: 3 }}>
-        <PoolStat
-          title="TVL"
-          value={
-            pool.tvl === null ? `N/A` : pool.tvl ? `$${bigNumberKFormat(pool.tvl)}` : <Skeleton width={50} />
-          }
-        />
-        <PoolStat
-          title={
-            <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Principal Tokens mature, after which Space LPs can exit their liquidity position with principal protection.">
-              Maturity
-            </WithTooltip>
-          }
-          value={series.maturity.format("MMM Do, YYYY")}
-        />
-        <PoolStat
-          title={
-            <WithTooltip
-              content={
-                <>
-                  The swap fee of Space.
-                  <br />
-                  <br />
-                  This fee is deduced from the amount of future yield implied by a Principal Token,{" "}
-                  <strong>NOT</strong> the volume of a trade.
-                  <br />
-                  <br />
-                  For example, let&apos;s assume a fee of ~5%. Before a trade, the Principal Token price
-                  implies a 10% fixed APY, then when a trade occurs, the effective price of the Principal
-                  Token will imply 9.47% APY, or approximately 95% of 10% (0.95 * 10 = 9.5).
-                  <br />
-                  <br />
-                  (example used from pg 11 in yieldspace white paper)
-                </>
-              }
-            >
-              Swap Fee on Yield
-            </WithTooltip>
-          }
-          value={
-            <>
-              <Tooltip content={`Fee levied on yield when ${series.targetName} is sold`}>
-                {targetInSwapFee?.times(100).toFormat(2)}%
-              </Tooltip>{" "}
-              /{" "}
-              <Tooltip content="Fee levied on yield when Principal Tokens are sold">
-                {ptInSwapFee?.times(100).toFormat(2)}%
-              </Tooltip>
-            </>
-          }
-        />
-        <PoolStat
-          title={
-            <WithTooltip content="The issuance fee is the fee charged when users issue new PTs and YTs for a series, and they are awarded to whomever settles that series. The purpose of the issuance fee is to incentivize proactive series sponsorship.">
-              Issuance Fee
-            </WithTooltip>
-          }
-          value={`${issuanceFeeRate}%`}
-        />
-      </Grid>
+      <Heading
+        as="h3"
+        variant="styles.h3"
+        sx={{
+          mt: 3,
+          color: "mutedNeutral",
+        }}
+      >
+        Transaction Review
+      </Heading>
+      {isWalletConnected && !showApprovalButton ? (
+        <Flex sx={{ pt: 2, gap: 2, flexWrap: "wrap" }}>
+          <PreviewTx.Root sx={{ gridTemplateColumns: "1fr 20rem auto auto" }}>
+            {previews.map((row) => (
+              <PreviewTx.Row
+                key={row.key}
+                oldValue={row.oldValue}
+                newValue={row.newValue}
+                title={row.title}
+                unit={row.unit}
+                hideFullValue={row.hideFullValue}
+              />
+            ))}
+          </PreviewTx.Root>
+        </Flex>
+      ) : (
+        <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100%" }}>
+          <Text sx={{ mt: 1, fontSize: 2, color: "neutral" }}>
+            {showApprovalButton ? `Authorize Sense to use your ${selectedToken.name}` : "Connect your wallet"}
+          </Text>
+        </Flex>
+      )}
 
-      <Flex sx={{ mt: 7, justifyContent: "flex-end" }}>
-        <Button variant="primaryOutline" onClick={onDismiss} sx={{ py: 1, px: 4 }}>
-          Close
-        </Button>
+      {showImpactWarning && (
+        <Alert title="High price impact" variant="warning" sx={{ mt: 2 }}>
+          Your transaction will impact the implied rate by {priceImpact?.toFormat(2)}%. Consider not selling
+          your YTs in the same transaction or add a small amount of liquidity.
+        </Alert>
+      )}
 
-        <div sx={{ ml: 7 }}>
-          {previewFailed && sellYTs ? (
-            <Tooltip
-              content={
-                'This transaction will fail. If you\'re a large LP, consider deactivating the "Sell Yield Tokens in the same transaction" option, as there may be insufficient liquidity in the pool.'
-              }
-            >
-              {button}
-            </Tooltip>
-          ) : (
-            button
-          )}
-        </div>
-      </Flex>
-    </TabPanel>
+      {exceedsIssuanceCap && (
+        <Alert title="Exceeds issuance cap" variant="error" sx={{ mt: 2 }}>
+          Your transaction would fail since Sense is currently under a guarded launch. Consider reducing the
+          amount of tokens in.
+        </Alert>
+      )}
+
+      <Box mt={4}>
+        <Tooltip
+          fullWidth
+          open={previewFailed && sellYTs ? undefined : false}
+          content={
+            'This transaction will fail. If you\'re a large LP, consider deactivating the "Sell Yield Tokens in the same transaction" option, as there may be insufficient liquidity in the pool.'
+          }
+        >
+          <Button
+            variant="primaryLarge"
+            onClick={buttonHandler}
+            disabled={buttonDisabled}
+            loading={isPending}
+            error={exceedsIssuanceCap || previewFailed}
+          >
+            {buttonText}
+          </Button>
+        </Tooltip>
+      </Box>
+
+      <Box mt={4}>
+        <Accordion.Root>
+          <Accordion.Item title="Stats" value="stats">
+            <Grid sx={{ pt: 2, rowGap: 3 }}>
+              <PoolStat
+                title="TVL"
+                value={
+                  pool.tvl === null ? (
+                    `N/A`
+                  ) : pool.tvl ? (
+                    `$${bigNumberKFormat(pool.tvl)}`
+                  ) : (
+                    <Skeleton width={50} />
+                  )
+                }
+              />
+              <PoolStat
+                title={
+                  <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Principal Tokens mature, after which Space LPs can exit their liquidity position with principal protection.">
+                    Maturity
+                  </WithTooltip>
+                }
+                value={series.maturity.format("MMM Do, YYYY")}
+              />
+              <PoolStat
+                title={
+                  <WithTooltip
+                    content={
+                      <>
+                        The swap fee of Space.
+                        <br />
+                        <br />
+                        This fee is deduced from the amount of future yield implied by a Principal Token,{" "}
+                        <strong>NOT</strong> the volume of a trade.
+                        <br />
+                        <br />
+                        For example, let&apos;s assume a fee of ~5%. Before a trade, the Principal Token price
+                        implies a 10% fixed APY, then when a trade occurs, the effective price of the
+                        Principal Token will imply 9.47% APY, or approximately 95% of 10% (0.95 * 10 = 9.5).
+                        <br />
+                        <br />
+                        (example used from pg 11 in yieldspace white paper)
+                      </>
+                    }
+                  >
+                    Swap Fee on Yield
+                  </WithTooltip>
+                }
+                value={
+                  <>
+                    <Tooltip content={`Fee levied on yield when ${series.targetName} is sold`}>
+                      {targetInSwapFee?.times(100).toFormat(2)}%
+                    </Tooltip>{" "}
+                    /{" "}
+                    <Tooltip content="Fee levied on yield when Principal Tokens are sold">
+                      {ptInSwapFee?.times(100).toFormat(2)}%
+                    </Tooltip>
+                  </>
+                }
+              />
+              <PoolStat
+                title={
+                  <WithTooltip content="The issuance fee is the fee charged when users issue new PTs and YTs for a series, and they are awarded to whomever settles that series. The purpose of the issuance fee is to incentivize proactive series sponsorship.">
+                    Issuance Fee
+                  </WithTooltip>
+                }
+                value={`${issuanceFeeRate}%`}
+              />
+            </Grid>
+          </Accordion.Item>
+          <Accordion.Item title="Addresses" value="addresses" sx={{ pt: 3 }}>
+            <Grid sx={{ pt: 2, rowGap: 3 }}>
+              <Addresses
+                addresses={[
+                  { address: pool.address, title: "Space Pool" },
+                  { address: series.target, title: "Target Token" },
+                  { address: series.pt, title: "Principal Token" },
+                ]}
+              />
+            </Grid>
+          </Accordion.Item>
+        </Accordion.Root>
+      </Box>
+    </PoolDialog>
   );
 }

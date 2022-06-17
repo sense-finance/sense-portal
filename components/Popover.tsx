@@ -1,6 +1,8 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
 import * as RadixPopover from "@radix-ui/react-popover";
+import { ThemeUIStyleObject } from "theme-ui";
+import { motion, AnimatePresence } from "framer-motion";
 
 import {
   slideDownAndFade,
@@ -9,54 +11,53 @@ import {
   slideUpAndFade,
 } from "@/lib/animation/keyframes";
 
-interface PopoverProps extends RadixPopover.PopoverProps {
+interface PopoverProps extends Omit<RadixPopover.PopoverProps, "open" | "defaultOpen" | "onOpenChange"> {
   content: React.ReactNode;
+  sx?: ThemeUIStyleObject;
 }
 
 export default function Popover({
   content,
   children,
-  open,
-  defaultOpen,
-  onOpenChange,
   modal,
   ...props
 }: React.PropsWithChildren<PopoverProps>): JSX.Element {
+  const [open, setOpen] = React.useState(false);
+
   return (
-    <RadixPopover.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange} modal={modal}>
+    <RadixPopover.Root open={open} onOpenChange={setOpen} modal={modal}>
       <RadixPopover.Trigger sx={{ cursor: "pointer" }} asChild>
         {children}
       </RadixPopover.Trigger>
-      <RadixPopover.Content
-        sx={{
-          borderRadius: "small",
-          padding: 3,
-          width: 7,
-          fontSize: 1,
-          lineHeight: "condensedUltra",
-          color: "text",
-          backgroundColor: "background",
-          boxShadow: "lightPrimary",
-          "@media (prefers-reduced-motion: no-preference)": {
-            animationTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)",
-            willChange: "transform, opacity",
-            '&[data-state="delayed-open"]': {
-              '&[data-side="top"]': { animation: `${slideDownAndFade} 200ms` },
-              '&[data-side="right"]': { animation: `${slideLeftAndFade} 200ms` },
-              '&[data-side="bottom"]': { animation: `${slideUpAndFade} 200ms` },
-              '&[data-side="left"]': { animation: `${slideRightAndFade} 200ms` },
-            },
-          },
-        }}
-        {...props}
-      >
-        {content}
-        <RadixPopover.Arrow
-          sx={{
-            fill: "background",
-          }}
-        />
-      </RadixPopover.Content>
+      <AnimatePresence>
+        {open ? (
+          <RadixPopover.Content forceMount asChild>
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{
+                opacity: 1,
+                y: 0,
+                transition: { duration: 0.1 },
+              }}
+              exit={{ opacity: 0, y: 10, transition: { duration: 0.1 } }}
+              sx={{
+                borderRadius: "small",
+                padding: 3,
+                width: 7,
+                fontSize: 1,
+                lineHeight: "condensedUltra",
+                color: "text",
+                backgroundColor: "background",
+                boxShadow: "lightPrimary",
+              }}
+              {...props}
+            >
+              {content}
+              <RadixPopover.Arrow sx={{ fill: "background" }} />
+            </motion.div>
+          </RadixPopover.Content>
+        ) : null}
+      </AnimatePresence>
     </RadixPopover.Root>
   );
 }

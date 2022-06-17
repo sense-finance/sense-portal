@@ -1,50 +1,72 @@
 /** @jsxImportSource theme-ui */
 import { ReactNode } from "react";
-import { Flex, Text, Box, Link as ThemeUILink } from "theme-ui";
+import { Flex, Text, Link as ThemeUILink, ThemeUIStyleObject } from "theme-ui";
 import Link from "next/link";
+import BigNumber from "bignumber.js";
 
 import TokenIcon from "@/components/TokenIcon";
+import ExternalLink from "@/components/ExternalLink";
 import { getTargetUnderlying, getTickerMetadata, targetToTicker } from "@/lib/utils";
 import { getRatesDetailPath } from "@/lib/router";
+import { Pool, SeriesInitialized } from "@/types/models";
+import { getEtherscanLink } from "@/lib/utils";
+import { getNetwork } from "@/lib/network";
 
 interface PoolStatProps {
   title: ReactNode;
   value: ReactNode;
 }
+
 export function PoolStat({ title, value }: PoolStatProps): JSX.Element {
   return (
-    <Box
+    <Flex
       sx={{
-        display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
-        fontSize: 1,
+        lineHeight: "condensed",
       }}
     >
-      <Text sx={{ color: "highlightNeutral", textTransform: "uppercase", letterSpacing: "0.1rem" }}>
+      <Text
+        sx={{ color: "highlightNeutral", textTransform: "uppercase", letterSpacing: "0.1rem", fontSize: 0 }}
+      >
         {title}
       </Text>
-      <Text>{value}</Text>
-    </Box>
+      <Text sx={{ fontFamily: "heading", fontSize: 1 }}>{value}</Text>
+    </Flex>
   );
 }
 
-export function SpaceName({ targetName }: { targetName: string }): JSX.Element {
+interface SpaceNameProps {
+  targetName: string;
+  size?: number;
+  mr?: number;
+  fontSize?: number;
+  sx?: ThemeUIStyleObject;
+}
+
+export function SpaceName({
+  targetName,
+  size = 3,
+  mr = 3,
+  fontSize = 2,
+  ...props
+}: SpaceNameProps): JSX.Element {
   return (
     <Flex
       sx={{
         justifyContent: "flex-start",
         alignItems: "center",
       }}
+      {...props}
     >
       <TokenIcon
         token={getTargetUnderlying(targetName) || targetName}
         protocol={getTickerMetadata(targetToTicker(targetName))?.icon}
         assetType="pt"
-        scale={3}
-        sx={{ mr: 3, mt: -1 }}
+        scale={size}
+        sx={{ mr, mt: -1 }}
       />
-      <Text sx={{ fontWeight: "normal", fontSize: 2, position: "relative", whiteSpace: "nowrap" }}>
+      <Text sx={{ fontWeight: "normal", fontSize, position: "relative", whiteSpace: "nowrap" }}>
         sP-{targetName} -{" "}
         <Link href={getRatesDetailPath(targetName)} passHref>
           <ThemeUILink
@@ -63,5 +85,52 @@ export function SpaceName({ targetName }: { targetName: string }): JSX.Element {
         </Link>
       </Text>
     </Flex>
+  );
+}
+
+export interface DialogProps {
+  pool: Pool & { tvl?: BigNumber };
+  series: SeriesInitialized;
+  onDismiss: () => void;
+}
+
+interface AddressInfo {
+  address: string;
+  title: string;
+}
+
+export function Addresses({ addresses }: { addresses: AddressInfo[] }): JSX.Element {
+  return (
+    <>
+      {addresses.map((address) => (
+        <Flex key={address.address} sx={{ alignItems: "center", justifyContent: "space-between" }}>
+          <Text
+            sx={{
+              color: "highlightNeutral",
+              textTransform: "uppercase",
+              letterSpacing: "0.1rem",
+              fontSize: 0,
+            }}
+          >
+            {address.title}
+          </Text>
+
+          <ExternalLink
+            href={getEtherscanLink(getNetwork(), address.address, "address")}
+            sx={{
+              color: "primary",
+              borderRadius: "medium",
+              transition: "background-color 0.2s ease",
+              textTransform: "uppercase",
+              "&:hover": {
+                backgroundColor: "muted",
+              },
+            }}
+          >
+            Open
+          </ExternalLink>
+        </Flex>
+      ))}
+    </>
   );
 }

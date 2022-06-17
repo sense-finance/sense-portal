@@ -33,10 +33,11 @@ import { chainApi } from "@/lib/api";
 
 import globalLog from "@/lib/logger";
 import PreviewTx from "@/components/PreviewTx";
-import { TxSettings } from "@/components/TxSettings";
+import { SettingsMenu } from "@/components/SettingsMenu";
 import { DEFAULT_SLIPPAGE, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
 import { formatExtremeNumber } from "@/lib/utils";
 import { Alert } from "@/components/Alert";
+import SlippageOptions from "@/components/SlippageOptions";
 
 const log = globalLog.getLogger("FixedDialog.tsx");
 
@@ -280,6 +281,7 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
                 <TokenSelector
                   value={selectedToken.value}
                   tokens={tokens}
+                  disabled={isPending}
                   onChange={onTokenChange}
                   sx={{ zIndex: 3 }}
                 />
@@ -418,7 +420,12 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
           )}
 
           {enoughLiquidity && (
-            <TxSettings sx={{ mt: 4 }} slippage={slippage} onSlippageChange={setSlippage} />
+            <Flex sx={{ mt: 4, alignItems: "center", justifyContent: "space-between" }}>
+              <Text sx={{ fontSize: 1, fontWeight: "bold" }}>Transaction Settings</Text>
+              <SettingsMenu
+                content={<SlippageOptions slippage={slippage} onSlippageChange={setSlippage} />}
+              />
+            </Flex>
           )}
 
           {showImpactWarning && (
