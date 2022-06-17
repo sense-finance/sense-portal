@@ -24,7 +24,7 @@ export default function PoolDialog({
           ...(bpi === 0
             ? { variant: "dialog.mobile", animation: `${slideUp} 350ms ease` }
             : { variant: "dialog.desktop", animation: `${fadeIn} 350ms ease`, width: "41.4rem" }),
-          p: 3,
+          p: 4,
           overflow: "hidden",
           borderRadius: "medium",
         }}
