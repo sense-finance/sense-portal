@@ -27,6 +27,9 @@ export function SettingsMenu({ ...props }: SettingsMenuProps): JSX.Element {
           <Icon
             name="gear"
             sx={{
+              "&:hover": {
+                color: "mutedNeutral",
+              },
               verticalAlign: "middle",
               width: "1.9rem",
               height: "1.9rem",
