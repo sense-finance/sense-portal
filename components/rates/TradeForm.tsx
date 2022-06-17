@@ -794,10 +794,10 @@ export default function TradeForm({
             <Dropdown.Popover>
               <Dropdown.List>
                 {series ? (
-                  series.map((s: SeriesWithPool) => (
+                  series.map((s: SeriesWithPool, idx: number) => (
                     <Dropdown.Option
                       value={s.maturity.unix().toString()}
-                      key={s.maturity.unix()}
+                      key={`${s.maturity.unix()}-${idx}`}
                       label={s.maturity.format("MMM Do, YYYY")}
                     >
                       {s.maturity.format("MMM Do, YYYY")}
