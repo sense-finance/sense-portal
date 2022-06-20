@@ -9,11 +9,6 @@ import { SWRConfig } from "swr";
 import { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 
-import "@reach/combobox/styles.css";
-import "@reach/listbox/styles.css";
-import "@reach/dialog/styles.css";
-import "@reach/tabs/styles.css";
-
 import "@/public/fonts/fonts.css";
 
 import theme from "@/lib/theme";
