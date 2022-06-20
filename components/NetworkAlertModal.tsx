@@ -31,7 +31,7 @@ const NetworkAlertModal = ({
 
   if (networkError === "NETWORK_MISMATCH") {
     return (
-      <Dialog.Overlay isOpen={showDialog} sx={{ zIndex: 2 }} {...props}>
+      <Dialog.Root open={showDialog} sx={{ zIndex: 2 }} {...props}>
         <Dialog.Content
           aria-label="network mismatch"
           sx={
@@ -99,18 +99,13 @@ const NetworkAlertModal = ({
             ) : null}
           </Flex>
         </Dialog.Content>
-      </Dialog.Overlay>
+      </Dialog.Root>
     );
   }
 
   if (networkError === "UNSUPPORTED_NETWORK") {
     return (
-      <Dialog.Overlay
-        isOpen={showDialog}
-        onDismiss={() => setShowDialog(false)}
-        sx={{ zIndex: 2 }}
-        {...props}
-      >
+      <Dialog.Root open={showDialog} onOpenChange={() => setShowDialog(false)} sx={{ zIndex: 2 }} {...props}>
         <Dialog.Content
           aria-label="unsupported network"
           sx={
@@ -145,18 +140,13 @@ const NetworkAlertModal = ({
             ) : null}
           </Flex>
         </Dialog.Content>
-      </Dialog.Overlay>
+      </Dialog.Root>
     );
   }
 
   if (networkError === "CANT_CONNECT") {
     return (
-      <Dialog.Overlay
-        isOpen={showDialog}
-        onDismiss={() => setShowDialog(false)}
-        sx={{ zIndex: 2 }}
-        {...props}
-      >
+      <Dialog.Root open={showDialog} onOpenChange={() => setShowDialog(false)} sx={{ zIndex: 2 }} {...props}>
         <Dialog.Content
           aria-label="unsupported network"
           sx={
@@ -191,7 +181,7 @@ const NetworkAlertModal = ({
             </Button>
           </Flex>
         </Dialog.Content>
-      </Dialog.Overlay>
+      </Dialog.Root>
     );
   }
 

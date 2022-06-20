@@ -188,7 +188,7 @@ export default function AccountSelect(props: { sx?: ThemeUIStyleObject }): JSX.E
         walletNetworkName={chainId ? chainIdToNetworkName(chainId) : null}
       />
       <NetworkInfo openModal={() => setShowDialog(true)} address={address} pending={pending} {...props} />
-      <Dialog.Overlay isOpen={showDialog} onDismiss={handleClose} sx={{ zIndex: 2 }}>
+      <Dialog.Root open={showDialog} onOpenChange={handleClose} sx={{ zIndex: 2 }}>
         <Dialog.Content
           aria-label="change wallet"
           sx={
@@ -288,7 +288,7 @@ export default function AccountSelect(props: { sx?: ThemeUIStyleObject }): JSX.E
             </>
           )}
         </Dialog.Content>
-      </Dialog.Overlay>
+      </Dialog.Root>
     </div>
   );
 }

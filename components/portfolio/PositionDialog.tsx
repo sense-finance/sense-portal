@@ -31,7 +31,7 @@ export function PositionDialog({
   const bpi = useBreakpointIndex();
 
   return (
-    <Dialog.Overlay isOpen={isOpen} onDismiss={onDismiss} sx={{ zIndex: 2 }}>
+    <Dialog.Root open={isOpen} onOpenChange={onDismiss} sx={{ zIndex: 2 }}>
       <Dialog.Content
         aria-label="position dialog"
         sx={{
@@ -72,6 +72,6 @@ export function PositionDialog({
           </Flex>
         </Flex>
       </Dialog.Content>
-    </Dialog.Overlay>
+    </Dialog.Root>
   );
 }
