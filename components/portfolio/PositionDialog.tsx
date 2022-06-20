@@ -7,7 +7,6 @@ import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
 import { PT, YT } from "@/types/models";
 import TokenIcon from "@/components/TokenIcon";
 import * as Dialog from "@/components/Dialog";
-import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 
 interface PositionDialogProps extends GeneralPositionDialogProps {
   title: string;
@@ -35,9 +34,7 @@ export function PositionDialog({
       <Dialog.Content
         aria-label="position dialog"
         sx={{
-          ...(bpi === 0
-            ? { variant: "dialog.mobile", animation: `${slideUp} 350ms ease` }
-            : { variant: "dialog.desktop", animation: `${fadeIn} 350ms ease`, maxWidth: "59.6rem" }),
+          ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", maxWidth: "59.6rem" }),
           p: 0,
           py: 5,
           overflow: "hidden",

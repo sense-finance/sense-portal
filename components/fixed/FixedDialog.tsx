@@ -28,7 +28,6 @@ import {
 } from "@/lib/hooks";
 import { bnToEthers, percentageDiff } from "@/lib/bignumber";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
-import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 import { chainApi } from "@/lib/api";
 
 import globalLog from "@/lib/logger";
@@ -211,11 +210,8 @@ export default function FixedDialog({ rate }: FixedDialogProps): JSX.Element {
     <DialogContent
       aria-label="open fixed rate"
       sx={{
-        ...(bpi === 0
-          ? { variant: "dialog.mobile", animation: `${slideUp} 350ms ease` }
-          : { variant: "dialog.desktop", animation: `${fadeIn} 350ms ease`, maxWidth: "46rem" }),
-        px: 2,
-        py: 2,
+        ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", maxWidth: "46rem" }),
+        p: 2,
         overflow: "hidden",
         borderRadius: "medium",
       }}
