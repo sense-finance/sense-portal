@@ -11,7 +11,7 @@ interface SettingsMenuProps {
 
 export function SettingsMenu({ ...props }: SettingsMenuProps): JSX.Element {
   return (
-    <Popover modal={true} sx={{ width: "33rem", mt: 2 }} {...props}>
+    <Popover modal sx={{ width: "33rem", mt: 2 }} {...props}>
       <Flex
         sx={{
           alignItems: "center",

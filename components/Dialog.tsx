@@ -29,6 +29,9 @@ const Content = forwardRef<HTMLDivElement, ContentProps>(
               backgroundColor: "background",
               borderRadius: "medium",
               p: 4,
+              "&:focus": {
+                outline: "none",
+              },
             }}
             {...props}
             ref={ref}

@@ -22,6 +22,9 @@ export default function ExternalLink({
         fontFamily: "TT Hoves",
         display: "inline-flex",
         alignItems: "center",
+        "&:hover": {
+          color: "mutedPrimary",
+        },
       }}
       {...props}
     >
