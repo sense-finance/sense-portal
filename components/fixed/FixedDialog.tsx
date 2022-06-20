@@ -11,7 +11,7 @@ import Button from "@/components/Button";
 import Input from "@/components/Input";
 import TokenSelector from "@/components/TokenSelector";
 import WithTooltip from "@/components/WithTooltip";
-import * as Dialog from "@/components/Dialog";
+import { Close as DialogClose, Content as DialogContent } from "@/components/Dialog";
 import useAccountsStore from "@/stores/accounts";
 import useTransactionsStore from "@/stores/transactions";
 import {
@@ -42,14 +42,12 @@ import SlippageOptions from "@/components/SlippageOptions";
 const log = globalLog.getLogger("FixedDialog.tsx");
 
 interface FixedDialogProps {
-  isOpen: boolean;
-  onDismiss: () => any;
   rate: FixedRate;
 }
 
 const MIN_ACCEPTED = 0;
 
-export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProps): JSX.Element {
+export default function FixedDialog({ rate }: FixedDialogProps): JSX.Element {
   const bpi = useBreakpointIndex();
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
 
@@ -210,255 +208,249 @@ export default function FixedDialog({ isOpen, onDismiss, rate }: FixedDialogProp
     ptsToPurchase;
 
   return (
-    <Dialog.Overlay isOpen={isOpen} onDismiss={onDismiss} sx={{ zIndex: 2 }}>
-      <Dialog.Content
-        aria-label="open fixed rate"
-        sx={{
-          ...(bpi === 0
-            ? { variant: "dialog.mobile", animation: `${slideUp} 350ms ease` }
-            : { variant: "dialog.desktop", animation: `${fadeIn} 350ms ease`, maxWidth: "46rem" }),
-          px: 2,
-          py: 2,
-          overflow: "hidden",
-          borderRadius: "medium",
-        }}
-      >
-        <Flex sx={{ justifyContent: "flex-end", flex: 1 }}>
-          <Close
-            aria-label="close"
-            sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }}
-            onClick={onDismiss}
-          />
+    <DialogContent
+      aria-label="open fixed rate"
+      sx={{
+        ...(bpi === 0
+          ? { variant: "dialog.mobile", animation: `${slideUp} 350ms ease` }
+          : { variant: "dialog.desktop", animation: `${fadeIn} 350ms ease`, maxWidth: "46rem" }),
+        px: 2,
+        py: 2,
+        overflow: "hidden",
+        borderRadius: "medium",
+      }}
+    >
+      <Flex sx={{ justifyContent: "flex-end", flex: 1 }}>
+        <DialogClose asChild>
+          <Close aria-label="close" sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }} />
+        </DialogClose>
+      </Flex>
+      <Flex sx={{ flexDirection: "column", px: 3, pb: 3 }}>
+        <Heading as="h3" variant="styles.h3" sx={{ color: "mutedNeutral" }}>
+          Selected Term
+        </Heading>
+        <Flex
+          sx={{
+            mt: 2,
+            p: 3,
+            justifyContent: "space-between",
+            alignItems: "center",
+            borderRadius: "medium",
+            borderStyle: "solid",
+            borderWidth: "0.1rem",
+            borderColor: "border",
+          }}
+        >
+          <div>
+            <Text sx={{ display: "block", fontWeight: "bold" }}>
+              {rate.series.maturity.format("MMM DD, YYYY")}
+            </Text>
+            <Text sx={{ color: "highlightNeutral" }}>{rate.series.maturity.fromNow(true)}</Text>
+          </div>
+          <Text sx={{ fontSize: 4 }}>
+            {formattedEffectiveImpreciseRate !== undefined ? (
+              formattedEffectiveImpreciseRate
+            ) : (
+              <Skeleton width={60} height={20} sx={{ mx: 1 }} />
+            )}
+            % APY
+          </Text>
         </Flex>
-        <Flex sx={{ flexDirection: "column", px: 3, pb: 3 }}>
-          <Heading as="h3" variant="styles.h3" sx={{ color: "mutedNeutral" }}>
-            Selected Term
-          </Heading>
-          <Flex
+
+        <Heading
+          as="h3"
+          variant="styles.h3"
+          sx={{
+            mt: 3,
+            color: "mutedNeutral",
+          }}
+        >
+          Enter Amount
+        </Heading>
+        <Box mt={2}>
+          <Input
+            sx={{ pr: "9rem", pb: 5 }}
+            variant="large"
+            placeholder="0.0"
+            labelRight={
+              <TokenSelector
+                value={selectedToken.value}
+                tokens={tokens}
+                disabled={isPending}
+                onChange={onTokenChange}
+                sx={{ zIndex: 3 }}
+              />
+            }
+            value={amountStr}
+            onChange={onAmountChange}
+            after={
+              isWalletConnected ? (
+                <div>
+                  Balance: {selectedToken.balance?.toFormat(6) ?? <Skeleton width={65} />}{" "}
+                  <Button variant="link" disabled={!selectedToken.balance} onClick={handleMaxClick}>
+                    MAX
+                  </Button>
+                </div>
+              ) : (
+                "Connect your wallet."
+              )
+            }
+          />
+        </Box>
+        <Flex
+          sx={{
+            justifyContent: "center",
+          }}
+        >
+          <span
             sx={{
-              mt: 2,
-              p: 3,
-              justifyContent: "space-between",
+              display: "inline-flex",
               alignItems: "center",
-              borderRadius: "medium",
-              borderStyle: "solid",
-              borderWidth: "0.1rem",
+              color: "neutral",
+              py: 2,
+              fontFamily: "body",
+              fontSize: 1,
+            }}
+          >
+            {enoughLiquidity && (
+              <>
+                1 {selectedToken.name} ={" "}
+                {effectivePtPerToken ? (
+                  effectivePtPerToken.toFormat(6)
+                ) : (
+                  <Skeleton width={30} sx={{ mx: 1 }} />
+                )}{" "}
+                {targetName} PTs
+              </>
+            )}
+          </span>
+        </Flex>
+
+        <Input
+          id="token-input"
+          variant="large"
+          value={formattedPTAmount}
+          readOnly
+          sx={{
+            pr: "16rem",
+            backgroundColor: "transparent",
+          }}
+          labelRight="PTs to purchase"
+        />
+
+        {enoughLiquidity && (
+          <div
+            sx={{
+              mt: 4,
+              py: 3,
+              borderTop: "0.1rem solid",
+              borderBottom: "0.1rem solid",
               borderColor: "border",
             }}
           >
-            <div>
-              <Text sx={{ display: "block", fontWeight: "bold" }}>
-                {rate.series.maturity.format("MMM DD, YYYY")}
-              </Text>
-              <Text sx={{ color: "highlightNeutral" }}>{rate.series.maturity.fromNow(true)}</Text>
-            </div>
-            <Text sx={{ fontSize: 4 }}>
-              {formattedEffectiveImpreciseRate !== undefined ? (
-                formattedEffectiveImpreciseRate
-              ) : (
-                <Skeleton width={60} height={20} sx={{ mx: 1 }} />
-              )}
-              % APY
-            </Text>
-          </Flex>
+            <Heading as="h3" variant="styles.h3" sx={{ color: "mutedNeutral" }}>
+              Review Transaction
+            </Heading>
 
-          <Heading
-            as="h3"
-            variant="styles.h3"
-            sx={{
-              mt: 3,
-              color: "mutedNeutral",
-            }}
-          >
-            Enter Amount
-          </Heading>
-          <Box mt={2}>
-            <Input
-              sx={{ pr: "9rem", pb: 5 }}
-              variant="large"
-              placeholder="0.0"
-              labelRight={
-                <TokenSelector
-                  value={selectedToken.value}
-                  tokens={tokens}
-                  disabled={isPending}
-                  onChange={onTokenChange}
-                  sx={{ zIndex: 3 }}
-                />
-              }
-              value={amountStr}
-              onChange={onAmountChange}
-              after={
-                isWalletConnected ? (
-                  <div>
-                    Balance: {selectedToken.balance?.toFormat(6) ?? <Skeleton width={65} />}{" "}
-                    <Button variant="link" disabled={!selectedToken.balance} onClick={handleMaxClick}>
-                      MAX
-                    </Button>
-                  </div>
-                ) : (
-                  "Connect your wallet."
-                )
-              }
-            />
-          </Box>
-          <Flex
-            sx={{
-              justifyContent: "center",
-            }}
-          >
-            <span
-              sx={{
-                display: "inline-flex",
-                alignItems: "center",
-                color: "neutral",
-                py: 2,
-                fontFamily: "body",
-                fontSize: 1,
-              }}
-            >
-              {enoughLiquidity && (
-                <>
-                  1 {selectedToken.name} ={" "}
-                  {effectivePtPerToken ? (
-                    effectivePtPerToken.toFormat(6)
-                  ) : (
-                    <Skeleton width={30} sx={{ mx: 1 }} />
-                  )}{" "}
-                  {targetName} PTs
-                </>
-              )}
-            </span>
-          </Flex>
-
-          <Input
-            id="token-input"
-            variant="large"
-            value={formattedPTAmount}
-            readOnly
-            sx={{
-              pr: "16rem",
-              backgroundColor: "transparent",
-            }}
-            labelRight="PTs to purchase"
-          />
-
-          {enoughLiquidity && (
-            <div
-              sx={{
-                mt: 4,
-                py: 3,
-                borderTop: "0.1rem solid",
-                borderBottom: "0.1rem solid",
-                borderColor: "border",
-              }}
-            >
-              <Heading as="h3" variant="styles.h3" sx={{ color: "mutedNeutral" }}>
-                Review Transaction
-              </Heading>
-
-              <PreviewTx.Root sx={{ mt: 3 }}>
-                <PreviewTx.Row
-                  title="Principal Token Balance"
-                  unit={`sP-${targetName}`}
-                  oldValue={ptBalance}
-                  newValue={newPTBalance}
-                />
-                <PreviewTx.Row
-                  title={
-                    <WithTooltip
-                      content={`The average profit from holding all your Principal Tokens until maturity. The profit is denominated in % and is in terms of the Principal Token's underyling. E.g. for cDAI Principal Tokens, the underlying is DAI.`}
-                    >
-                      Avg Profit
-                    </WithTooltip>
-                  }
-                  unit="%"
-                  oldValue={oldProfit}
-                  newValue={newProfit}
-                  obfuscate={ptPosition?.hasTransfers}
-                  obfuscateReason="We do not currently support profit calculations for positions where PTs have been sourced externally or transferred out"
-                />
-                <PreviewTx.Row
-                  title={
-                    <WithTooltip
-                      content={`The amount of yield to earn if your Principal Tokens are held until maturity. (${rate.series.maturity.format(
-                        "MMM Do, YYYY"
-                      )})`}
-                    >
-                      Yield
-                    </WithTooltip>
-                  }
-                  unit={underlyingName}
-                  oldValue={oldYield}
-                  newValue={newYield}
-                  obfuscate={ptPosition?.hasTransfers}
-                  obfuscateReason="We do not currently support yield calculations for positions where PTs have been sourced externally or transferred out"
-                />
-                <PreviewTx.Row
-                  title={
-                    <WithTooltip
-                      content={`The amount of value returned from redeeming ${targetName} Principal Tokens on or after its maturity. (${rate.series.maturity.format(
-                        "MMM Do, YYYY"
-                      )})`}
-                    >
-                      Position At Maturity
-                    </WithTooltip>
-                  }
-                  unit={underlyingName}
-                  oldValue={ptBalance}
-                  newValue={newPTBalance}
-                />
-                <PreviewTx.Row
-                  title={"Implied Rate"}
-                  unit={"%"}
-                  oldValue={impliedRateBefore?.dp(3)}
-                  newValue={impliedRateAfter?.dp(3)}
-                  hideFullValue={true}
-                />
-              </PreviewTx.Root>
-            </div>
-          )}
-
-          {enoughLiquidity && (
-            <Flex sx={{ mt: 4, alignItems: "center", justifyContent: "space-between" }}>
-              <Text sx={{ fontSize: 1, fontWeight: "bold" }}>Transaction Settings</Text>
-              <SettingsMenu
-                content={<SlippageOptions slippage={slippage} onSlippageChange={setSlippage} />}
+            <PreviewTx.Root sx={{ mt: 3 }}>
+              <PreviewTx.Row
+                title="Principal Token Balance"
+                unit={`sP-${targetName}`}
+                oldValue={ptBalance}
+                newValue={newPTBalance}
               />
-            </Flex>
-          )}
+              <PreviewTx.Row
+                title={
+                  <WithTooltip
+                    content={`The average profit from holding all your Principal Tokens until maturity. The profit is denominated in % and is in terms of the Principal Token's underyling. E.g. for cDAI Principal Tokens, the underlying is DAI.`}
+                  >
+                    Avg Profit
+                  </WithTooltip>
+                }
+                unit="%"
+                oldValue={oldProfit}
+                newValue={newProfit}
+                obfuscate={ptPosition?.hasTransfers}
+                obfuscateReason="We do not currently support profit calculations for positions where PTs have been sourced externally or transferred out"
+              />
+              <PreviewTx.Row
+                title={
+                  <WithTooltip
+                    content={`The amount of yield to earn if your Principal Tokens are held until maturity. (${rate.series.maturity.format(
+                      "MMM Do, YYYY"
+                    )})`}
+                  >
+                    Yield
+                  </WithTooltip>
+                }
+                unit={underlyingName}
+                oldValue={oldYield}
+                newValue={newYield}
+                obfuscate={ptPosition?.hasTransfers}
+                obfuscateReason="We do not currently support yield calculations for positions where PTs have been sourced externally or transferred out"
+              />
+              <PreviewTx.Row
+                title={
+                  <WithTooltip
+                    content={`The amount of value returned from redeeming ${targetName} Principal Tokens on or after its maturity. (${rate.series.maturity.format(
+                      "MMM Do, YYYY"
+                    )})`}
+                  >
+                    Position At Maturity
+                  </WithTooltip>
+                }
+                unit={underlyingName}
+                oldValue={ptBalance}
+                newValue={newPTBalance}
+              />
+              <PreviewTx.Row
+                title={"Implied Rate"}
+                unit={"%"}
+                oldValue={impliedRateBefore?.dp(3)}
+                newValue={impliedRateAfter?.dp(3)}
+                hideFullValue={true}
+              />
+            </PreviewTx.Root>
+          </div>
+        )}
 
-          {showImpactWarning && (
-            <Alert title="High price impact" variant="warning" sx={{ mt: 2 }}>
-              Your transaction will impact the implied rate by {priceImpact?.toFormat(2)}%. Consider trading
-              with a smaller amount.
-            </Alert>
-          )}
+        {enoughLiquidity && (
+          <Flex sx={{ mt: 4, alignItems: "center", justifyContent: "space-between" }}>
+            <Text sx={{ fontSize: 1, fontWeight: "bold" }}>Transaction Settings</Text>
+            <SettingsMenu content={<SlippageOptions slippage={slippage} onSlippageChange={setSlippage} />} />
+          </Flex>
+        )}
 
+        {showImpactWarning && (
+          <Alert title="High price impact" variant="warning" sx={{ mt: 2 }}>
+            Your transaction will impact the implied rate by {priceImpact?.toFormat(2)}%. Consider trading
+            with a smaller amount.
+          </Alert>
+        )}
+
+        <Button
+          variant="primaryLarge"
+          onClick={handleBuy}
+          disabled={!canBuy}
+          loading={allowance && allowance.gt(0) && isPending}
+          sx={{ mt: 4 }}
+        >
+          {enoughLiquidity ? "Buy" : "Not enough liquidity"}
+        </Button>
+        {allowance && allowance.eq(0) ? (
           <Button
             variant="primaryLarge"
-            onClick={handleBuy}
-            disabled={!canBuy}
-            loading={allowance && allowance.gt(0) && isPending}
-            sx={{ mt: 4 }}
+            onClick={handleApprove}
+            disabled={isPending}
+            loading={isPending}
+            sx={{
+              mt: 2,
+            }}
           >
-            {enoughLiquidity ? "Buy" : "Not enough liquidity"}
+            Approve spending your {selectedToken.name}
           </Button>
-          {allowance && allowance.eq(0) ? (
-            <Button
-              variant="primaryLarge"
-              onClick={handleApprove}
-              disabled={isPending}
-              loading={isPending}
-              sx={{
-                mt: 2,
-              }}
-            >
-              Approve spending your {selectedToken.name}
-            </Button>
-          ) : null}
-        </Flex>
-      </Dialog.Content>
-    </Dialog.Overlay>
+        ) : null}
+      </Flex>
+    </DialogContent>
   );
 }

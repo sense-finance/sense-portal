@@ -7,7 +7,6 @@ import { useRouter } from "next/router";
 import Icon from "./Icon";
 import { getNetwork, networkToRpc, formatNetworkName, isNetworkSupported } from "@/lib/network";
 import { SupportedNetworks, DEFAULT_NETWORK } from "@/lib/constants";
-import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 import * as Dialog from "./Dialog";
 import useAccountsStore from "@/stores/accounts";
 import { switchWalletNetwork } from "@/lib/api/wallet";
@@ -31,14 +30,11 @@ const NetworkAlertModal = ({
 
   if (networkError === "NETWORK_MISMATCH") {
     return (
-      <Dialog.Root open={showDialog} sx={{ zIndex: 2 }} {...props}>
+      <Dialog.Root open={showDialog}>
         <Dialog.Content
           aria-label="network mismatch"
-          sx={
-            bpi === 0
-              ? { variant: "dialog.mobile", animation: `${slideUp} 350ms ease` }
-              : { variant: "dialog.desktop", animation: `${fadeIn} 350ms ease`, width: "45.0rem" }
-          }
+          sx={bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", width: "45.0rem" }}
+          {...props}
         >
           <Flex sx={{ flexDirection: "column", mb: 3, p: 3 }}>
             <Flex sx={{ justifyContent: "center" }}>
@@ -105,14 +101,11 @@ const NetworkAlertModal = ({
 
   if (networkError === "UNSUPPORTED_NETWORK") {
     return (
-      <Dialog.Root open={showDialog} onOpenChange={() => setShowDialog(false)} sx={{ zIndex: 2 }} {...props}>
+      <Dialog.Root open={showDialog} onOpenChange={() => setShowDialog(false)}>
         <Dialog.Content
           aria-label="unsupported network"
-          sx={
-            bpi === 0
-              ? { variant: "dialog.mobile", animation: `${slideUp} 350ms ease` }
-              : { variant: "dialog.desktop", animation: `${fadeIn} 350ms ease`, width: "45.0rem" }
-          }
+          sx={bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", width: "45.0rem" }}
+          {...props}
         >
           <Flex sx={{ flexDirection: "column", mb: 3, p: 3 }}>
             <Flex sx={{ justifyContent: "center", alignItems: "center" }}>
@@ -146,14 +139,11 @@ const NetworkAlertModal = ({
 
   if (networkError === "CANT_CONNECT") {
     return (
-      <Dialog.Root open={showDialog} onOpenChange={() => setShowDialog(false)} sx={{ zIndex: 2 }} {...props}>
+      <Dialog.Root open={showDialog} onOpenChange={() => setShowDialog(false)}>
         <Dialog.Content
           aria-label="unsupported network"
-          sx={
-            bpi === 0
-              ? { variant: "dialog.mobile", animation: `${slideUp} 350ms ease` }
-              : { variant: "dialog.desktop", animation: `${fadeIn} 350ms ease`, width: "45.0rem" }
-          }
+          sx={bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", width: "45.0rem" }}
+          {...props}
         >
           <Flex sx={{ flexDirection: "column", alignItems: "center", mb: 3 }}>
             <Flex sx={{ alignItems: "center" }}>

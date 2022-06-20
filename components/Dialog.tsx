@@ -1,8 +1,7 @@
 /** @jsxImportSource theme-ui */
-import { useState, PropsWithChildren, ReactNode, forwardRef } from "react";
+import { PropsWithChildren, ReactNode, forwardRef } from "react";
 import { ThemeUIStyleObject } from "theme-ui";
 import * as RadixDialog from "@radix-ui/react-dialog";
-import { motion, AnimatePresence } from "framer-motion";
 
 export interface ContentProps extends PropsWithChildren<RadixDialog.DialogProps> {
   sx?: ThemeUIStyleObject;
@@ -10,36 +9,34 @@ export interface ContentProps extends PropsWithChildren<RadixDialog.DialogProps>
 
 const Content = forwardRef<HTMLDivElement, ContentProps>(
   ({ children, ...props }: ContentProps, ref): JSX.Element => {
-    const [open, setOpen] = useState(true);
-
-    const handleClose = () => setOpen(false);
-
     return (
-      <AnimatePresence>
-        {open ? (
-          <RadixDialog.Portal>
-            <RadixDialog.Overlay sx={{ bg: "dialogBackground", backdropFilter: "blur(0.4rem)" }} forceMount>
-              <RadixDialog.Content
-                forceMount
-                asChild
-                onInteractOutside={handleClose}
-                onEscapeKeyDown={handleClose}
-                onPointerDownOutside={handleClose}
-                ref={ref}
-              >
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1, transition: { duration: 0.1 } }}
-                  exit={{ opacity: 0, transition: { duration: 0.1 } }}
-                  {...props}
-                >
-                  {children}
-                </motion.div>
-              </RadixDialog.Content>
-            </RadixDialog.Overlay>
-          </RadixDialog.Portal>
-        ) : null}
-      </AnimatePresence>
+      <RadixDialog.Portal>
+        <RadixDialog.Overlay
+          sx={{
+            display: "grid",
+            placeItems: "center",
+            position: "fixed",
+            inset: 0,
+            bg: "dialogBackground",
+            backdropFilter: "blur(0.4rem)",
+            overflowY: "scroll",
+            zIndex: 3,
+          }}
+        >
+          <RadixDialog.Content
+            sx={{
+              position: "fixed",
+              backgroundColor: "background",
+              borderRadius: "medium",
+              p: 4,
+            }}
+            {...props}
+            ref={ref}
+          >
+            {children}
+          </RadixDialog.Content>
+        </RadixDialog.Overlay>
+      </RadixDialog.Portal>
     );
   }
 );

@@ -1,5 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useState, useReducer } from "react";
+import { useBreakpointIndex } from "@theme-ui/match-media";
 import { Box, Flex, Heading, Grid, Label, Switch, Text, Close } from "theme-ui";
 import { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
@@ -261,8 +262,15 @@ export default function RemoveDialog({ pool, series }: DialogProps): JSX.Element
       : impliedRatePreview
   );
 
+  const bpi = useBreakpointIndex();
+
   return (
-    <DialogContent>
+    <DialogContent
+      aria-label="Remove Liquidity"
+      sx={{
+        ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", width: "41.4rem" }),
+      }}
+    >
       <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
         {userAddress ? (
           <SettingsMenu

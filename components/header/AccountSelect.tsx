@@ -7,14 +7,12 @@ import { Heading, Box, Flex, Text, Spinner, Button, Close, ThemeUIStyleObject } 
 import { useWeb3React, UnsupportedChainIdError } from "@web3-react/core";
 import { AbstractConnector } from "@web3-react/abstract-connector";
 import { toast } from "react-hot-toast";
-import { WalletConnectConnector } from "@web3-react/walletconnect-connector";
 
 import { ConnectorName, connectors } from "@/lib/connectors";
 import { useEagerConnect, useInactiveListener } from "@/lib/hooks";
 import { formatAddress } from "@/lib/utils";
 import { chainIdToNetworkName, formatNetworkName, getNetwork } from "@/lib/network";
 import useTransactionStore from "@/stores/transactions";
-import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 import AccountBox from "@/components/header/AccountBox";
 import * as Dialog from "@/components/Dialog";
 import Jazzicon from "@/components/Jazzicon";
@@ -188,15 +186,14 @@ export default function AccountSelect(props: { sx?: ThemeUIStyleObject }): JSX.E
         walletNetworkName={chainId ? chainIdToNetworkName(chainId) : null}
       />
       <NetworkInfo openModal={() => setShowDialog(true)} address={address} pending={pending} {...props} />
-      <Dialog.Root open={showDialog} onOpenChange={handleClose} sx={{ zIndex: 2 }}>
+      <Dialog.Root open={showDialog} onOpenChange={handleClose}>
         <Dialog.Content
           aria-label="change wallet"
           sx={
             bpi === 0
-              ? { variant: "dialog.mobile", animation: `${slideUp} 350ms ease` }
+              ? { variant: "dialog.mobile" }
               : {
                   variant: "dialog.desktop",
-                  animation: `${fadeIn} 350ms ease`,
                   width: "45.0rem",
                 }
           }

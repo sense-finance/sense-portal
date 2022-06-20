@@ -1,8 +1,8 @@
 /** @jsxImportSource theme-ui */
-import { useState, ReactNode, PropsWithChildren } from "react";
+import { useState, ReactNode, PropsWithChildren, FC } from "react";
 import BigNumber from "bignumber.js";
-import { Menu, MenuList, MenuButton, MenuItem, MenuItemProps } from "@reach/menu-button";
 import { Flex, Text, ThemeUIStyleObject } from "theme-ui";
+import * as Menu from "@radix-ui/react-dropdown-menu";
 import Link from "next/link";
 
 import Tooltip from "@/components/Tooltip";
@@ -61,8 +61,8 @@ export function HighlightData({ title, body, info, ...props }: HighlightDataProp
 
 export function ManageDropdown({ children }: { children: ReactNode }): JSX.Element {
   return (
-    <Menu>
-      <MenuButton
+    <Menu.Root>
+      <Menu.Trigger
         sx={{
           border: "none",
           width: "100%",
@@ -83,21 +83,21 @@ export function ManageDropdown({ children }: { children: ReactNode }): JSX.Eleme
             '[aria-expanded="true"] &': { transform: "rotate(180deg)" },
           }}
         />
-      </MenuButton>
-      <MenuList sx={{ variant: "popover.primary", minWidth: "10rem" }}>{children}</MenuList>
-    </Menu>
+      </Menu.Trigger>
+      <Menu.Content sx={{ variant: "popover.primary", minWidth: "10rem" }}>{children}</Menu.Content>
+    </Menu.Root>
   );
 }
 
-interface ManageDropdownItemProps extends MenuItemProps {
+interface ManageDropdownItemProps extends PropsWithChildren<Menu.DropdownMenuItemProps> {
   sx?: ThemeUIStyleObject;
 }
 
 export function ManageDropdownItem({ children, ...props }: ManageDropdownItemProps): JSX.Element {
   return (
-    <MenuItem sx={{ variant: "popover.item.primary" }} {...props}>
+    <Menu.Item sx={{ variant: "popover.item.primary" }} {...props}>
       {children}
-    </MenuItem>
+    </Menu.Item>
   );
 }
 
@@ -242,6 +242,17 @@ export function YTPositionAction({ yt, hideBuy, ...props }: YTPositionActionProp
 
 type Action = "add" | "remove" | "migrate";
 
+function getDialogByName(action: Action): FC<DialogProps> | null {
+  switch (action) {
+    case "add":
+      return AddDialog;
+    case "remove":
+      return RemoveDialog;
+    case "migrate":
+      return null;
+  }
+}
+
 export function PoolDropdown({ pool, series }: Omit<DialogProps, "onDismiss">): JSX.Element {
   const [openDialog, setOpenDialog] = useState<Action | null>(null);
 
@@ -252,30 +263,16 @@ export function PoolDropdown({ pool, series }: Omit<DialogProps, "onDismiss">): 
   const handleOpenChange = () => setOpenDialog(null);
   const handleSelect = (action: Action | null) => setOpenDialog(action);
 
+  const DialogContent = openDialog && getDialogByName(openDialog);
+
   return (
     <div sx={{ width: "14rem", m: "0 auto" }}>
       <ManageDropdown>
         {canAddLiquidity && (
-          <Dialog.Root
-            open={openDialog === "add"}
-            onOpenChange={handleOpenChange}
-            trigger={
-              <ManageDropdownItem onSelect={() => handleSelect("add")}>Add Liquidity</ManageDropdownItem>
-            }
-          >
-            <AddDialog pool={pool} series={series} />
-          </Dialog.Root>
+          <ManageDropdownItem onSelect={() => handleSelect("add")}>Add Liquidity</ManageDropdownItem>
         )}
 
-        <Dialog.Root
-          open={openDialog === "remove"}
-          onOpenChange={handleOpenChange}
-          trigger={
-            <ManageDropdownItem onSelect={() => handleSelect("remove")}>Remove Liquidity</ManageDropdownItem>
-          }
-        >
-          <RemoveDialog pool={pool} series={series} />
-        </Dialog.Root>
+        <ManageDropdownItem onSelect={() => handleSelect("remove")}>Remove Liquidity</ManageDropdownItem>
 
         <Tooltip side="left" content="Coming Soon!">
           <ManageDropdownItem disabled onSelect={doNothing} sx={{ color: "neutral" }}>
@@ -283,6 +280,10 @@ export function PoolDropdown({ pool, series }: Omit<DialogProps, "onDismiss">): 
           </ManageDropdownItem>
         </Tooltip>
       </ManageDropdown>
+
+      <Dialog.Root open={openDialog !== null} onOpenChange={handleOpenChange}>
+        {DialogContent && <DialogContent pool={pool} series={series} />}
+      </Dialog.Root>
     </div>
   );
 }

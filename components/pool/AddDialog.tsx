@@ -1,5 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useState, useReducer } from "react";
+import { useBreakpointIndex } from "@theme-ui/match-media";
 import { Box, Flex, Heading, Grid, Label, Switch, Text, Close } from "theme-ui";
 import { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
@@ -40,6 +41,7 @@ import { bigNumberKFormat } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
 import { Alert } from "@/components/Alert";
+import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 import SlippageOptions from "@/components/SlippageOptions";
 
 const log = globalLog.getLogger("AddDialog.tsx");
@@ -305,8 +307,16 @@ export default function AddDialog({ pool, series }: DialogProps): JSX.Element {
       : undefined,
   ].filter((p) => !!p) as (PreviewData & { key: string })[];
 
+  const bpi = useBreakpointIndex();
+
   return (
-    <DialogContent>
+    <DialogContent
+      aria-label="Add Liquidity"
+      sx={{
+        ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", width: "41.4rem" }),
+        p: 4,
+      }}
+    >
       <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
         {userAddress ? (
           <SettingsMenu

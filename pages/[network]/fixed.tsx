@@ -39,6 +39,7 @@ import { getNetwork } from "@/lib/network";
 import useAccountsStore from "@/stores/accounts";
 import { FixedRate } from "@/types/models";
 import * as Dropdown from "@/components/Dropdown";
+import * as Dialog from "@/components/Dialog";
 import useStickyState from "@/lib/hooks/useStickyState";
 import { SHOW_FIXED_STEPS_KEY } from "@/lib/constants";
 import { getRatesDetailPath } from "@/lib/router";
@@ -159,27 +160,28 @@ function sortRate(rowA: any, rowB: any, columnId: string | number) {
 }
 
 function ActionsCell({ row }): JSX.Element {
-  const [isOpen, toggleIsOpen] = useReducer((prevIsOpen) => !prevIsOpen, false);
-
-  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.stopPropagation();
-    toggleIsOpen();
-  };
+  const [open, setOpen] = useReducer((prevIsOpen) => !prevIsOpen, false);
 
   return (
     <div sx={{ width: "16rem", m: "0 auto" }}>
-      <Button
-        variant="primaryOutline"
-        sx={{
-          px: 3,
-          py: 1,
-          m: "0 auto",
-        }}
-        onClick={handleClick}
+      <Dialog.Root
+        open={open}
+        onOpenChange={setOpen}
+        trigger={
+          <Button
+            variant="primaryOutline"
+            sx={{
+              px: 3,
+              py: 1,
+              m: "0 auto",
+            }}
+          >
+            Fix Rate
+          </Button>
+        }
       >
-        Fix Rate
-      </Button>
-      {isOpen && <FixedDialog isOpen={isOpen} onDismiss={toggleIsOpen} rate={row.original} />}
+        {open && <FixedDialog rate={row.original} />}
+      </Dialog.Root>
     </div>
   );
 }
