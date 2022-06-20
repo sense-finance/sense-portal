@@ -274,7 +274,7 @@ export function PoolDropdown({ pool, series }: Omit<DialogProps, "onDismiss">): 
 
         <ManageDropdownItem onSelect={() => handleSelect("remove")}>Remove Liquidity</ManageDropdownItem>
 
-        <Tooltip side="left" content="Coming Soon!">
+        <Tooltip side="left" content="Coming Soon!" fullWidth>
           <ManageDropdownItem disabled onSelect={doNothing} sx={{ color: "neutral" }}>
             Migrate Liquidity
           </ManageDropdownItem>
