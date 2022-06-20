@@ -6,7 +6,6 @@ import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
 
 import TokenSelector from "@/components/TokenSelector";
-import PoolDialog from "@/components/pool/PoolDialog";
 import Input from "@/components/Input";
 import Tooltip from "@/components/Tooltip";
 import Button from "@/components/Button";
@@ -14,6 +13,7 @@ import WithTooltip from "@/components/WithTooltip";
 import IssuanceCap from "@/components/IssuanceCap";
 import ExternalLink from "@/components/ExternalLink";
 import * as Accordion from "@/components/Accordion";
+import { Content as DialogContent, Close as DialogClose } from "@/components/Dialog";
 import PreviewTx, { PreviewData } from "@/components/PreviewTx";
 import { SettingsMenu } from "@/components/SettingsMenu";
 import { PoolStat, DialogProps, SpaceName, Addresses } from "@/components/pool/Shared";
@@ -44,7 +44,7 @@ import SlippageOptions from "@/components/SlippageOptions";
 
 const log = globalLog.getLogger("AddDialog.tsx");
 
-export default function AddDialog({ pool, series, onDismiss }: DialogProps): JSX.Element {
+export default function AddDialog({ pool, series }: DialogProps): JSX.Element {
   const [sellYTs, setSellYTs] = useState(false);
   const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
@@ -306,7 +306,7 @@ export default function AddDialog({ pool, series, onDismiss }: DialogProps): JSX
   ].filter((p) => !!p) as (PreviewData & { key: string })[];
 
   return (
-    <PoolDialog isOpen onDismiss={onDismiss}>
+    <DialogContent>
       <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
         {userAddress ? (
           <SettingsMenu
@@ -337,11 +337,9 @@ export default function AddDialog({ pool, series, onDismiss }: DialogProps): JSX
           <div />
         )}
         <Text sx={{ fontSize: 3 }}>Add Liquidity</Text>
-        <Close
-          aria-label="close"
-          sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }}
-          onClick={onDismiss}
-        />
+        <DialogClose asChild>
+          <Close aria-label="close" sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }} />
+        </DialogClose>
       </Flex>
 
       <Text sx={{ display: "block", fontSize: 0, textAlign: "center" }}>
@@ -557,6 +555,6 @@ export default function AddDialog({ pool, series, onDismiss }: DialogProps): JSX
           </Accordion.Item>
         </Accordion.Root>
       </Box>
-    </PoolDialog>
+    </DialogContent>
   );
 }

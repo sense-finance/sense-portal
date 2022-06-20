@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useState, FC, ReactNode, PropsWithChildren } from "react";
+import { useState, ReactNode, PropsWithChildren } from "react";
 import BigNumber from "bignumber.js";
 import { Menu, MenuList, MenuButton, MenuItem, MenuItemProps } from "@reach/menu-button";
 import { Flex, Text, ThemeUIStyleObject } from "theme-ui";
@@ -12,10 +12,11 @@ import PTDialog from "@/components/portfolio/PTDialog";
 import SellYTDialog from "@/components/portfolio/SellYTDialog";
 import CollectYTDialog from "@/components/portfolio/CollectYTDialog";
 import Icon from "@/components/Icon";
+import * as Dialog from "@/components/Dialog";
 import { DialogProps } from "@/components/pool/Shared";
 import { useIsSeriesSettled } from "@/lib/hooks";
 import { dayjs } from "@/lib/dayjs";
-import { PT, YT, LPShare } from "@/types/models";
+import { PT, YT } from "@/types/models";
 import { doNothing } from "@/lib/utils";
 import { getRatesDetailPath } from "@/lib/router";
 import { DEPRECATED_ADAPTERS } from "@/lib/constants";
@@ -241,17 +242,6 @@ export function YTPositionAction({ yt, hideBuy, ...props }: YTPositionActionProp
 
 type Action = "add" | "remove" | "migrate";
 
-function getDialogByName(action: Action): FC<DialogProps> | null {
-  switch (action) {
-    case "add":
-      return AddDialog;
-    case "remove":
-      return RemoveDialog;
-    case "migrate":
-      return null;
-  }
-}
-
 export function PoolDropdown({ pool, series }: Omit<DialogProps, "onDismiss">): JSX.Element {
   const [openDialog, setOpenDialog] = useState<Action | null>(null);
 
@@ -259,25 +249,40 @@ export function PoolDropdown({ pool, series }: Omit<DialogProps, "onDismiss">): 
   const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(series.adapter.toLowerCase());
   const canAddLiquidity = !isMatured && !isDeprecatedAdapter;
 
+  const handleOpenChange = () => setOpenDialog(null);
   const handleSelect = (action: Action | null) => setOpenDialog(action);
-  const Dialog = openDialog && getDialogByName(openDialog);
 
   return (
     <div sx={{ width: "14rem", m: "0 auto" }}>
       <ManageDropdown>
         {canAddLiquidity && (
-          <ManageDropdownItem onSelect={() => handleSelect("add")}>Add Liquidity</ManageDropdownItem>
+          <Dialog.Root
+            open={openDialog === "add"}
+            onOpenChange={handleOpenChange}
+            trigger={
+              <ManageDropdownItem onSelect={() => handleSelect("add")}>Add Liquidity</ManageDropdownItem>
+            }
+          >
+            <AddDialog pool={pool} series={series} />
+          </Dialog.Root>
         )}
-        <ManageDropdownItem onSelect={() => handleSelect("remove")}>Remove Liquidity</ManageDropdownItem>
+
+        <Dialog.Root
+          open={openDialog === "remove"}
+          onOpenChange={handleOpenChange}
+          trigger={
+            <ManageDropdownItem onSelect={() => handleSelect("remove")}>Remove Liquidity</ManageDropdownItem>
+          }
+        >
+          <RemoveDialog pool={pool} series={series} />
+        </Dialog.Root>
 
         <Tooltip side="left" content="Coming Soon!">
-          <ManageDropdownItem disabled onSelect={() => handleSelect("migrate")} sx={{ color: "neutral" }}>
+          <ManageDropdownItem disabled onSelect={doNothing} sx={{ color: "neutral" }}>
             Migrate Liquidity
           </ManageDropdownItem>
         </Tooltip>
       </ManageDropdown>
-
-      {Dialog && <Dialog onDismiss={() => setOpenDialog(null)} pool={pool} series={series} />}
     </div>
   );
 }

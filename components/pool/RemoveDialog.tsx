@@ -6,13 +6,13 @@ import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
 import { ethers } from "ethers";
 
-import PoolDialog from "@/components/pool/PoolDialog";
 import Input from "@/components/Input";
 import Tooltip from "@/components/Tooltip";
 import Button from "@/components/Button";
 import WithTooltip from "@/components/WithTooltip";
 import ExternalLink from "@/components/ExternalLink";
 import * as Accordion from "@/components/Accordion";
+import { Content as DialogContent, Close as DialogClose } from "@/components/Dialog";
 import PreviewTx, { PreviewData } from "@/components/PreviewTx";
 import { SettingsMenu } from "@/components/SettingsMenu";
 import { PoolStat, DialogProps, SpaceName, Addresses } from "@/components/pool/Shared";
@@ -40,7 +40,7 @@ import SlippageOptions from "@/components/SlippageOptions";
 
 const log = globalLog.getLogger("RemoveDialog.tsx");
 
-export default function RemoveDialog({ pool, series, onDismiss }: DialogProps): JSX.Element {
+export default function RemoveDialog({ pool, series }: DialogProps): JSX.Element {
   const [liquidityToTarget, setLiquidityToTarget] = useState(false);
   const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
@@ -262,7 +262,7 @@ export default function RemoveDialog({ pool, series, onDismiss }: DialogProps): 
   );
 
   return (
-    <PoolDialog isOpen onDismiss={onDismiss}>
+    <DialogContent>
       <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
         {userAddress ? (
           <SettingsMenu
@@ -295,11 +295,9 @@ export default function RemoveDialog({ pool, series, onDismiss }: DialogProps): 
           <div />
         )}
         <Text sx={{ fontSize: 3 }}>Remove Liquidity</Text>
-        <Close
-          aria-label="close"
-          sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }}
-          onClick={onDismiss}
-        />
+        <DialogClose asChild>
+          <Close aria-label="close" sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }} />
+        </DialogClose>
       </Flex>
 
       <Text sx={{ display: "block", fontSize: 0, textAlign: "center" }}>
@@ -501,6 +499,6 @@ export default function RemoveDialog({ pool, series, onDismiss }: DialogProps): 
           </Accordion.Item>
         </Accordion.Root>
       </Box>
-    </PoolDialog>
+    </DialogContent>
   );
 }
