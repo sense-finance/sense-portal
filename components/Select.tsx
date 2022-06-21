@@ -6,7 +6,7 @@ import { Button, ThemeUIStyleObject } from "theme-ui";
 
 import Icon from "@/components/Icon";
 
-interface RootProps extends PropsWithChildren<Select.SelectProps> {
+export interface RootProps extends PropsWithChildren<Select.SelectProps> {
   label?: string | ReactNode;
   trigger?: ReactNode;
   sx?: ThemeUIStyleObject;
@@ -34,7 +34,7 @@ export const Root = forwardRef<HTMLButtonElement, RootProps>(
 
 type SelectTriggerPropsWithRef = Select.SelectTriggerProps & React.RefAttributes<HTMLButtonElement>;
 
-interface TriggerProps extends SelectTriggerPropsWithRef {
+export interface TriggerProps extends SelectTriggerPropsWithRef {
   disabled?: boolean;
   sx?: ThemeUIStyleObject;
 }
@@ -87,7 +87,7 @@ const scrollButtonStyles = {
   cursor: "default",
 };
 
-interface ContentProps extends Select.SelectContentProps {
+export interface ContentProps extends Select.SelectContentProps {
   sx?: ThemeUIStyleObject;
 }
 
@@ -120,7 +120,7 @@ export function Content({ children, ...props }: PropsWithChildren<ContentProps>)
   );
 }
 
-interface ViewportProps extends Select.SelectViewportProps {
+export interface ViewportProps extends Select.SelectViewportProps {
   sx?: ThemeUIStyleObject;
 }
 
@@ -128,7 +128,7 @@ export function Viewport({ children, ...props }: PropsWithChildren<ViewportProps
   return <Select.Viewport {...props}>{children}</Select.Viewport>;
 }
 
-interface ItemProps extends PropsWithChildren<Select.SelectItemProps> {
+export interface ItemProps extends PropsWithChildren<Select.SelectItemProps> {
   sx?: ThemeUIStyleObject;
 }
 

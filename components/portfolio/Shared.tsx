@@ -64,9 +64,9 @@ export function ManageDropdown({ children }: { children: ReactNode }): JSX.Eleme
     <Menu.Root>
       <Menu.Trigger
         sx={{
+          variant: "buttons.primaryOutline",
           border: "none",
           width: "100%",
-          variant: "buttons.primaryOutline",
           fontSize: 2,
           display: "inline-flex",
           justifyContent: "center",
@@ -242,7 +242,7 @@ export function YTPositionAction({ yt, hideBuy, ...props }: YTPositionActionProp
 
 type Action = "add" | "remove" | "migrate";
 
-function getDialogByName(action: Action): FC<DialogProps> | null {
+function getDialogByName(action: Action): FC<DialogProps & Dialog.ContentProps> | null {
   switch (action) {
     case "add":
       return AddDialog;

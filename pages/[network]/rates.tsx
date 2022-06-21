@@ -2,7 +2,6 @@
 import { useMemo } from "react";
 import { Box, Text, Button, Flex, Heading, Card, Switch, Label, useThemeUI } from "theme-ui";
 import { GetStaticPathsResult, GetStaticPropsResult, InferGetStaticPropsType } from "next";
-import { Menu, MenuItems, MenuButton, MenuItem, MenuPopover } from "@reach/menu-button";
 import Link from "next/link";
 import Head from "next/head";
 import dayjs from "dayjs";
@@ -23,7 +22,7 @@ import PrimaryLayout from "@/components/Layouts/Primary";
 import { getNetwork } from "@/lib/network";
 import Icon from "@/components/Icon";
 import { getSymbolOverview } from "@/lib/db";
-import { getTickerMetadata, doNothing, tickerToTarget } from "@/lib/utils";
+import { doNothing, getTickerMetadata, tickerToTarget } from "@/lib/utils";
 import useUiStore from "@/stores/ui";
 import Tooltip from "@/components/Tooltip";
 import KeyboardKey from "@/components/KeyboardKey";
@@ -32,6 +31,7 @@ import { useWalletBalances, useSenseSupported } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import GMTelescope from "@/components/rates/GMTelescope";
 import * as Select from "@/components/Select";
+import * as Menu from "@radix-ui/react-dropdown-menu";
 import Hero from "@/components/Hero";
 import { getRatesDetailPath } from "@/lib/router";
 
@@ -158,36 +158,35 @@ function HistoricalGraphCell({ value }): JSX.Element | null {
 
 function ExtraYieldCell({ symbol }): JSX.Element {
   return (
-    <Menu>
-      <MenuButton
-        sx={{ variant: "buttons.primaryOutline", p: "1.1rem", m: "0 auto" }}
-        onClick={(e) => e.stopPropagation()}
+    <Menu.Root>
+      <Menu.Trigger
+        sx={{
+          variant: "buttons.primaryOutline",
+          m: "0 auto",
+          p: 2,
+          fontSize: 2,
+        }}
+        onClick={(e) => e.preventDefault()}
       >
         <Icon name="threeDots" size="1.4rem" />
-      </MenuButton>
-      <MenuPopover
-        role="menu"
-        sx={{ variant: "popover.primary", minWidth: "23rem" }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <MenuItems>
+      </Menu.Trigger>
+      <Menu.Content sx={{ variant: "popover.primary", minWidth: "23rem" }}>
+        <Menu.Item onSelect={doNothing} sx={{ variant: "popover.item.primary" }}>
           <Link href={getRatesDetailPath(symbol, { action: "short" })}>
-            <MenuItem sx={{ variant: "popover.item.primary" }} onSelect={doNothing}>
-              <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-                Earn fixed/Go Short <Icon size="0.8rem" name="chevronRight" />
-              </Flex>
-            </MenuItem>
+            <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
+              Earn fixed/Go Short <Icon size="0.8rem" name="chevronRight" />
+            </Flex>
           </Link>
-          <Link href={getRatesDetailPath(symbol, { action: "long" })}>
-            <MenuItem sx={{ variant: "popover.item.primary" }} onSelect={doNothing}>
-              <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-                Go Long <Icon size="0.8rem" name="chevronRight" />
-              </Flex>
-            </MenuItem>
+        </Menu.Item>
+        <Menu.Item onSelect={doNothing} sx={{ variant: "popover.item.primary" }}>
+          <Link href={getRatesDetailPath(symbol, { action: "short" })}>
+            <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
+              Go Long <Icon size="0.8rem" name="chevronRight" />
+            </Flex>
           </Link>
-        </MenuItems>
-      </MenuPopover>
-    </Menu>
+        </Menu.Item>
+      </Menu.Content>
+    </Menu.Root>
   );
 }
 
