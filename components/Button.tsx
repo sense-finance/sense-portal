@@ -11,13 +11,13 @@ export interface IButtonProps extends ThemeUIButtonProps {
 type ButtonProps = PropsWithChildren<IButtonProps>;
 
 export default forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ children, loading, error, ...props }: ButtonProps, ref): JSX.Element => {
+  ({ children, loading, error, variant = "primary", ...props }: ButtonProps, ref): JSX.Element => {
     return (
       <Button
         ref={ref}
         sx={{ display: "inline-flex", alignItems: "center" }}
+        variant={error ? "errorOutline" : variant}
         {...props}
-        variant={error ? "errorOutline" : props.variant}
       >
         {loading ? (
           <>
