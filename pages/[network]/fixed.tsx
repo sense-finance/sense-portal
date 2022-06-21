@@ -208,6 +208,8 @@ function getAPYRange(rates?: FixedRate[]): [BigNumber, BigNumber] {
 export default function Fixed(): JSX.Element {
   const bpi = useBreakpointIndex();
   const { rates } = useFixedRates();
+  const isPending = rates === undefined;
+
   const [showSteps, setShowSteps] = useStickyState(true, SHOW_FIXED_STEPS_KEY);
 
   function handleStepsToggle() {
@@ -236,7 +238,7 @@ export default function Fixed(): JSX.Element {
   const [maturityFilter, setMaturityFilter] = useState("default");
 
   const rows = useMemo(() => {
-    if (rates === undefined) return [...Array(PAGE_SIZE).keys()];
+    if (isPending) return [...Array(PAGE_SIZE).keys()];
 
     const filteredByMaturity =
       maturityFilter === "default"
@@ -249,7 +251,7 @@ export default function Fixed(): JSX.Element {
         : filteredByMaturity.filter((rate) => rate.series.underlyingName === underlyingFilter);
 
     return filteredRates;
-  }, [rates, maturityFilter, underlyingFilter]);
+  }, [isPending, maturityFilter, rates, underlyingFilter]);
 
   const isWalletConnected = !!userAddress;
   const _columns = useMemo(() => (isWalletConnected ? columns : columns.slice(0, -1)), [isWalletConnected]);
@@ -286,8 +288,8 @@ export default function Fixed(): JSX.Element {
   );
 
   const [minAPY, maxAPY] = useMemo(
-    () => getAPYRange(rates === undefined ? [] : (rows as FixedRate[])),
-    [rates, rows]
+    () => getAPYRange(isPending ? [] : (rows as FixedRate[])),
+    [isPending, rows]
   );
 
   return (
@@ -402,19 +404,37 @@ export default function Fixed(): JSX.Element {
               mx: [4, 0],
             }}
           >
-            <Select.Root value={maturityFilter} onValueChange={setMaturityFilter} sx={{ ml: -0 }}>
+            <Select.Root
+              label="Maturity"
+              value={maturityFilter}
+              onValueChange={setMaturityFilter}
+              trigger={
+                <Tooltip
+                  open={isPending ? false : undefined}
+                  side="top"
+                  content={`APY: ${formatExtremeNumber(minAPY)}% - ${formatExtremeNumber(maxAPY)}%`}
+                  sx={{
+                    p: 2,
+                    color: "neutral",
+                  }}
+                >
+                  <Select.Trigger disabled={isPending} sx={{ px: 2 }}>
+                    {maturityFilter === "default" ? (
+                      <Text sx={{ all: "inherit", color: "highlightNeutral", opacity: "0.75" }}>Select</Text>
+                    ) : (
+                      maturityFilter
+                    )}
+                  </Select.Trigger>
+                </Tooltip>
+              }
+            >
               <Select.Content>
                 <Select.Viewport>
                   {maturities ? (
                     <>
                       <Select.Item value="default">Select</Select.Item>
                       {Array.from(maturities).map((maturity, idx: number) => (
-                        <Select.Item
-                          value={maturity}
-                          key={`${maturity}-${idx}`}
-                          // label={`${maturity} (${formatExtremeNumber(minAPY)}% - ${formatExtremeNumber( maxAPY)}%)`}
-                          sx={{ color: "text" }}
-                        >
+                        <Select.Item value={maturity} key={`${maturity}-${idx}`} sx={{ color: "text" }}>
                           {`${maturity} (${frequency.get(maturity)})`}
                         </Select.Item>
                       ))}
@@ -428,15 +448,17 @@ export default function Fixed(): JSX.Element {
 
             {underlyings ? (
               <TokenSelector
-                hideIcon
+                label="Underlying"
                 hasDefault
+                hideIcon
+                disabled={isPending}
+                value={underlyingFilter}
+                onChange={setUnderlyingFilter}
                 tokens={underlyings.map((t) => ({
                   name: t,
                   value: t,
                   balance: balances && balances[t].balance,
                 }))}
-                value={underlyingFilter}
-                onChange={setUnderlyingFilter}
               />
             ) : (
               <Skeleton />
@@ -456,7 +478,7 @@ export default function Fixed(): JSX.Element {
                       sx={{
                         py: 2,
                         textAlign: "left",
-                        pointerEvents: rates === undefined ? "none" : "auto",
+                        pointerEvents: isPending ? "none" : "auto",
                       }}
                     >
                       <Text

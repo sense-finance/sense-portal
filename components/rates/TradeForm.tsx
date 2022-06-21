@@ -785,8 +785,22 @@ export default function TradeForm({
           <span sx={{ pl: 2, fontSize: 1 }}>Select Term</span>
         </Flex>
         <Select.Root
+          defaultValue={selectedSeries?.maturity.unix().toString()}
+          value={selectedSeries?.maturity.unix().toString()}
           onValueChange={(newMaturity: string) =>
             handleDateChange(series?.findIndex((s) => s.maturity.unix().toString() === newMaturity) ?? 0)
+          }
+          trigger={
+            <Select.Trigger
+              disabled={series === undefined}
+              sx={{ pr: 2, bg: "transparent", "&:hover": { bg: "transparent" } }}
+            >
+              {series === undefined ? (
+                <Skeleton width={80} />
+              ) : (
+                selectedSeries?.maturity.format("MMM Do, YYYY") ?? "---"
+              )}
+            </Select.Trigger>
           }
         >
           <Select.Content>

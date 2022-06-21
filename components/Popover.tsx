@@ -26,6 +26,7 @@ export default function Popover({
         {open ? (
           <RadixPopover.Content forceMount asChild>
             <motion.div
+              tabIndex={0}
               initial={{ opacity: 0, y: 10 }}
               animate={{
                 opacity: 1,
