@@ -30,7 +30,7 @@ import { getContract } from "@/lib/contracts";
 import { bnToEthers, percentageDiff } from "@/lib/bignumber";
 import globalLog from "@/lib/logger";
 import PreviewTx, { PreviewData } from "@/components/PreviewTx";
-import * as Dropdown from "@/components/Dropdown";
+import * as Select from "@/components/Select";
 import WithTooltip from "@/components/WithTooltip";
 import IssuanceCap from "@/components/IssuanceCap";
 import SlippageOptions from "@/components/SlippageOptions";
@@ -784,32 +784,25 @@ export default function TradeForm({
           <Icon name="calendar" sx={{ width: "coinSmall", height: "coinSmall" }} />
           <span sx={{ pl: 2, fontSize: 1 }}>Select Term</span>
         </Flex>
-        <Dropdown.Root>
-          <Dropdown.Input
-            onChange={(newMaturity) =>
-              handleDateChange(series?.findIndex((s) => s.maturity.unix().toString() === newMaturity) ?? 0)
-            }
-          >
-            <Dropdown.Button defaultSelected={false} />
-            <Dropdown.Popover>
-              <Dropdown.List>
-                {series ? (
-                  series.map((s: SeriesWithPool, idx: number) => (
-                    <Dropdown.Option
-                      value={s.maturity.unix().toString()}
-                      key={`${s.maturity.unix()}-${idx}`}
-                      label={s.maturity.format("MMM Do, YYYY")}
-                    >
-                      {s.maturity.format("MMM Do, YYYY")}
-                    </Dropdown.Option>
-                  ))
-                ) : (
-                  <Skeleton width={80} />
-                )}
-              </Dropdown.List>
-            </Dropdown.Popover>
-          </Dropdown.Input>
-        </Dropdown.Root>
+        <Select.Root
+          onValueChange={(newMaturity: string) =>
+            handleDateChange(series?.findIndex((s) => s.maturity.unix().toString() === newMaturity) ?? 0)
+          }
+        >
+          <Select.Content>
+            <Select.Viewport>
+              {series ? (
+                series.map((s: SeriesWithPool, idx: number) => (
+                  <Select.Item value={s.maturity.unix().toString()} key={`${s.maturity.unix()}-${idx}`}>
+                    {s.maturity.format("MMM Do, YYYY")}
+                  </Select.Item>
+                ))
+              ) : (
+                <Skeleton width={80} />
+              )}
+            </Select.Viewport>
+          </Select.Content>
+        </Select.Root>
       </Flex>
       {formCopy}
       <Input

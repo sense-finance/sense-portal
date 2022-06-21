@@ -31,7 +31,7 @@ import { SupportedNetworks } from "@/lib/constants";
 import { useWalletBalances, useSenseSupported } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import GMTelescope from "@/components/rates/GMTelescope";
-import * as Dropdown from "@/components/Dropdown";
+import * as Select from "@/components/Select";
 import Hero from "@/components/Hero";
 import { getRatesDetailPath } from "@/lib/router";
 
@@ -373,64 +373,59 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
               mx: [4, 0],
             }}
           >
-            <Dropdown.Root title="Protocol" sx={{ ml: -0 }}>
-              <Dropdown.Input
-                defaultValue={ratesTableFilters.protocol}
-                onChange={(value) => setRatesTableFilter("protocol", value)}
-              >
-                <Dropdown.Button defaultSelected={ratesTableFilters.protocol === "default"} />
-                <Dropdown.Popover>
-                  <Dropdown.List>
-                    {protocols ? (
-                      <>
-                        <Dropdown.Option value="default">Select</Dropdown.Option>
-                        {protocols.map((protocol) => (
-                          <Dropdown.Option value={protocol} key={protocol}>
-                            {protocol}
-                          </Dropdown.Option>
-                        ))}
-                      </>
-                    ) : (
-                      <Skeleton width={80} />
-                    )}
-                  </Dropdown.List>
-                </Dropdown.Popover>
-              </Dropdown.Input>
-            </Dropdown.Root>
+            <Select.Root
+              value={ratesTableFilters.protocol}
+              onValueChange={(value) => setRatesTableFilter("protocol", value)}
+              sx={{ ml: -0 }}
+            >
+              <Select.Content>
+                <Select.Viewport>
+                  {protocols ? (
+                    <>
+                      <Select.Item value="default">Select</Select.Item>
+                      {protocols.map((protocol) => (
+                        <Select.Item value={protocol} key={protocol}>
+                          {protocol}
+                        </Select.Item>
+                      ))}
+                    </>
+                  ) : (
+                    <Skeleton width={80} />
+                  )}
+                </Select.Viewport>
+              </Select.Content>
+            </Select.Root>
 
-            <Dropdown.Root title="Underlying">
-              <Dropdown.Input
-                defaultValue={ratesTableFilters.underlying}
-                onChange={(value) => setRatesTableFilter("underlying", value)}
-              >
-                <Dropdown.Button defaultSelected={ratesTableFilters.underlying === "default"} />
-                <Dropdown.Popover>
-                  <Dropdown.List sx={{ width: "fit-content" }}>
-                    {underlyings ? (
-                      <>
-                        <Dropdown.Option value="default">Select</Dropdown.Option>
-                        {underlyings.map((underlying) => (
-                          <Dropdown.Option value={underlying} key={underlying} label={underlying}>
-                            <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-                              <Text sx={{ fontSize: 2, fontWeight: "body" }}>{underlying}</Text>
-                              <Text sx={{ pl: 3 }}>
-                                {underlyingBalances !== undefined ? (
-                                  underlyingBalances[underlying]?.balance.toFormat(4) ?? "0.0000"
-                                ) : (
-                                  <Skeleton />
-                                )}
-                              </Text>
-                            </Flex>
-                          </Dropdown.Option>
-                        ))}
-                      </>
-                    ) : (
-                      <Skeleton width={80} />
-                    )}
-                  </Dropdown.List>
-                </Dropdown.Popover>
-              </Dropdown.Input>
-            </Dropdown.Root>
+            <Select.Root
+              value={ratesTableFilters.underlying}
+              onValueChange={(value: string) => setRatesTableFilter("underlying", value)}
+            >
+              <Select.Content>
+                <Select.Viewport sx={{ width: "fit-content" }}>
+                  {underlyings ? (
+                    <>
+                      <Select.Item value="default">Select</Select.Item>
+                      {underlyings.map((underlying) => (
+                        <Select.Item value={underlying} key={underlying}>
+                          <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
+                            <Text sx={{ fontSize: 2, fontWeight: "body" }}>{underlying}</Text>
+                            <Text sx={{ pl: 3 }}>
+                              {underlyingBalances !== undefined ? (
+                                underlyingBalances[underlying]?.balance.toFormat(4) ?? "0.0000"
+                              ) : (
+                                <Skeleton />
+                              )}
+                            </Text>
+                          </Flex>
+                        </Select.Item>
+                      ))}
+                    </>
+                  ) : (
+                    <Skeleton width={80} />
+                  )}
+                </Select.Viewport>
+              </Select.Content>
+            </Select.Root>
 
             <Flex sx={{ alignItems: "center", justifyContent: "center", ml: 3 }}>
               <Label htmlFor="sense-supported" sx={{ fontSize: 2, flex: 1, mr: 2 }}>

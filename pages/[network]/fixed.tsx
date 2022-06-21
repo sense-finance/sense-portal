@@ -38,7 +38,7 @@ import TokenSelector from "@/components/TokenSelector";
 import { getNetwork } from "@/lib/network";
 import useAccountsStore from "@/stores/accounts";
 import { FixedRate } from "@/types/models";
-import * as Dropdown from "@/components/Dropdown";
+import * as Select from "@/components/Select";
 import * as Dialog from "@/components/Dialog";
 import useStickyState from "@/lib/hooks/useStickyState";
 import { SHOW_FIXED_STEPS_KEY } from "@/lib/constants";
@@ -402,49 +402,42 @@ export default function Fixed(): JSX.Element {
               mx: [4, 0],
             }}
           >
-            <Dropdown.Root title="Maturity" sx={{ ml: -0 }}>
-              <Dropdown.Input defaultValue={maturityFilter} onChange={setMaturityFilter}>
-                <Dropdown.Button defaultSelected={maturityFilter === "default"} />
-                <Dropdown.Popover>
-                  <Dropdown.List>
-                    {maturities ? (
-                      <>
-                        <Dropdown.Option value="default">Select</Dropdown.Option>
-                        {Array.from(maturities).map((maturity, idx: number) => (
-                          <Dropdown.Option
-                            value={maturity}
-                            key={`${maturity}-${idx}`}
-                            label={`${maturity} (${formatExtremeNumber(minAPY)}% - ${formatExtremeNumber(
-                              maxAPY
-                            )}%)`}
-                            sx={{ color: "text" }}
-                          >
-                            {`${maturity} (${frequency.get(maturity)})`}
-                          </Dropdown.Option>
-                        ))}
-                      </>
-                    ) : (
-                      <Skeleton width={80} />
-                    )}
-                  </Dropdown.List>
-                </Dropdown.Popover>
-              </Dropdown.Input>
-            </Dropdown.Root>
+            <Select.Root value={maturityFilter} onValueChange={setMaturityFilter} sx={{ ml: -0 }}>
+              <Select.Content>
+                <Select.Viewport>
+                  {maturities ? (
+                    <>
+                      <Select.Item value="default">Select</Select.Item>
+                      {Array.from(maturities).map((maturity, idx: number) => (
+                        <Select.Item
+                          value={maturity}
+                          key={`${maturity}-${idx}`}
+                          // label={`${maturity} (${formatExtremeNumber(minAPY)}% - ${formatExtremeNumber( maxAPY)}%)`}
+                          sx={{ color: "text" }}
+                        >
+                          {`${maturity} (${frequency.get(maturity)})`}
+                        </Select.Item>
+                      ))}
+                    </>
+                  ) : (
+                    <Skeleton width={80} />
+                  )}
+                </Select.Viewport>
+              </Select.Content>
+            </Select.Root>
 
             {underlyings ? (
-              <Dropdown.Root title="Underlying">
-                <TokenSelector
-                  hideIcon
-                  hasDefault
-                  tokens={underlyings.map((t) => ({
-                    name: t,
-                    value: t,
-                    balance: balances && balances[t].balance,
-                  }))}
-                  value={underlyingFilter}
-                  onChange={setUnderlyingFilter}
-                />
-              </Dropdown.Root>
+              <TokenSelector
+                hideIcon
+                hasDefault
+                tokens={underlyings.map((t) => ({
+                  name: t,
+                  value: t,
+                  balance: balances && balances[t].balance,
+                }))}
+                value={underlyingFilter}
+                onChange={setUnderlyingFilter}
+              />
             ) : (
               <Skeleton />
             )}
