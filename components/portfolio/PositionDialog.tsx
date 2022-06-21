@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { ReactNode } from "react";
-import { Flex, Text, Heading } from "theme-ui";
+import { Flex, Text, Heading, Close } from "theme-ui";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
 
@@ -36,12 +36,23 @@ export function PositionDialog({
         sx={{
           ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", maxWidth: "59.6rem" }),
           p: 0,
-          py: 5,
           overflow: "hidden",
           borderRadius: "medium",
         }}
       >
-        <Flex sx={{ flexDirection: "column", alignItems: "center" }}>
+        <Flex sx={{ py: 5, position: "relative", flexDirection: "column", alignItems: "center" }}>
+          <Dialog.Close asChild>
+            <Close
+              aria-label="close"
+              sx={{
+                position: "absolute",
+                top: 0,
+                right: 0,
+                m: 2,
+                "&:hover": { cursor: "pointer", backgroundColor: "muted" },
+              }}
+            />
+          </Dialog.Close>
           <Flex
             sx={{
               flexDirection: "column",
