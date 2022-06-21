@@ -3,14 +3,12 @@ import { PropsWithChildren, ReactNode, forwardRef } from "react";
 import { ThemeUIStyleObject } from "theme-ui";
 import * as RadixDialog from "@radix-ui/react-dialog";
 
-export interface ContentProps extends PropsWithChildren<RadixDialog.DialogProps> {
+export interface ContentProps extends PropsWithChildren<RadixDialog.DialogContentProps> {
   sx?: ThemeUIStyleObject;
 }
 
 const Content = forwardRef<HTMLDivElement, ContentProps>(
   ({ children, ...props }: ContentProps, ref): JSX.Element => {
-    const handleClose = (e) => e.preventDefault();
-
     return (
       <RadixDialog.Portal>
         <RadixDialog.Overlay
@@ -26,10 +24,6 @@ const Content = forwardRef<HTMLDivElement, ContentProps>(
           }}
         >
           <RadixDialog.Content
-            onCloseAutoFocus={handleClose}
-            onEscapeKeyDown={handleClose}
-            onPointerDownOutside={handleClose}
-            onInteractOutside={handleClose}
             sx={{
               position: "fixed",
               backgroundColor: "background",

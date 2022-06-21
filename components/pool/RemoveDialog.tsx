@@ -41,7 +41,7 @@ import SlippageOptions from "@/components/SlippageOptions";
 
 const log = globalLog.getLogger("RemoveDialog.tsx");
 
-export default function RemoveDialog({ pool, series }: DialogProps): JSX.Element {
+export default function RemoveDialog({ pool, series, ...props }: DialogProps): JSX.Element {
   const [liquidityToTarget, setLiquidityToTarget] = useState(false);
   const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
@@ -270,6 +270,7 @@ export default function RemoveDialog({ pool, series }: DialogProps): JSX.Element
       sx={{
         ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", width: "41.4rem" }),
       }}
+      {...props}
     >
       <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
         {userAddress ? (

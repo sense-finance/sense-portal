@@ -209,6 +209,10 @@ export default function FixedDialog({ rate }: FixedDialogProps): JSX.Element {
   return (
     <DialogContent
       aria-label="open fixed rate"
+      onCloseAutoFocus={(e) => e.preventDefault()}
+      onEscapeKeyDown={(e) => e.preventDefault()}
+      onPointerDownOutside={(e) => e.preventDefault()}
+      onInteractOutside={(e) => e.preventDefault()}
       sx={{
         ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", maxWidth: "46rem" }),
         p: 2,
