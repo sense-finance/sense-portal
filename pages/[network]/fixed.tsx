@@ -596,7 +596,7 @@ export default function Fixed(): JSX.Element {
                       }
                     >
                       <Flex sx={{ alignItems: "center" }}>
-                        <Icon name="info" sx={{ mb: 1, color: "text", opacity: 0.75 }} />
+                        <Icon name="info" sx={{ color: "text", opacity: 0.75 }} />
                       </Flex>
                     </Tooltip>
                   </Flex>

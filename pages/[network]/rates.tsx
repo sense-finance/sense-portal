@@ -326,6 +326,8 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
   );
   const { balances: underlyingBalances } = useWalletBalances(underlyings ?? [], userAddress);
 
+  const isPending = overview === undefined || supportedTargets === undefined || balances === undefined;
+
   return (
     <PrimaryLayout showFooter={false} showHeader={false}>
       <Head>
@@ -374,9 +376,18 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
             }}
           >
             <Select.Root
+              label="Protocol"
               value={ratesTableFilters.protocol}
               onValueChange={(value) => setRatesTableFilter("protocol", value)}
-              sx={{ ml: -0 }}
+              trigger={
+                <Select.Trigger disabled={isPending} sx={{ px: 2 }}>
+                  {ratesTableFilters.protocol === "default" ? (
+                    <Text sx={{ all: "inherit", color: "highlightNeutral", opacity: "0.75" }}>Select</Text>
+                  ) : (
+                    ratesTableFilters.protocol
+                  )}
+                </Select.Trigger>
+              }
             >
               <Select.Content>
                 <Select.Viewport>
@@ -384,7 +395,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                     <>
                       <Select.Item value="default">Select</Select.Item>
                       {protocols.map((protocol) => (
-                        <Select.Item value={protocol} key={protocol}>
+                        <Select.Item value={protocol} key={protocol} sx={{ pr: 3 }}>
                           {protocol}
                         </Select.Item>
                       ))}
@@ -397,8 +408,18 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
             </Select.Root>
 
             <Select.Root
+              label="Underlying"
               value={ratesTableFilters.underlying}
               onValueChange={(value: string) => setRatesTableFilter("underlying", value)}
+              trigger={
+                <Select.Trigger disabled={isPending} sx={{ px: 2 }}>
+                  {ratesTableFilters.underlying === "default" ? (
+                    <Text sx={{ all: "inherit", color: "highlightNeutral", opacity: "0.75" }}>Select</Text>
+                  ) : (
+                    ratesTableFilters.underlying
+                  )}
+                </Select.Trigger>
+              }
             >
               <Select.Content>
                 <Select.Viewport sx={{ width: "fit-content" }}>
@@ -407,11 +428,13 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                       <Select.Item value="default">Select</Select.Item>
                       {underlyings.map((underlying) => (
                         <Select.Item value={underlying} key={underlying}>
-                          <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-                            <Text sx={{ fontSize: 2, fontWeight: "body" }}>{underlying}</Text>
-                            <Text sx={{ pl: 3 }}>
+                          <Flex sx={{ flex: 1, alignItems: "center", justifyContent: "space-between" }}>
+                            <Text sx={{ display: "inline-block", fontSize: 2, fontWeight: "body" }}>
+                              {underlying}
+                            </Text>
+                            <Text sx={{ pl: 3, pr: 2, display: "inline-block" }}>
                               {underlyingBalances !== undefined ? (
-                                underlyingBalances[underlying]?.balance.toFormat(4) ?? "0.0000"
+                                underlyingBalances[underlying]?.balance.toFormat(2) ?? "0.00"
                               ) : (
                                 <Skeleton />
                               )}
@@ -606,7 +629,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                       }
                     >
                       <Flex sx={{ alignItems: "center" }}>
-                        <Icon name="info" sx={{ mb: 1, color: "text", opacity: 0.75 }} />
+                        <Icon name="info" sx={{ color: "text", opacity: 0.75 }} />
                       </Flex>
                     </Tooltip>
                   </Flex>
