@@ -54,7 +54,7 @@ function AccordionItem({ title, children, ...props }: ItemProps): JSX.Element {
             size="1.2rem"
             sx={{
               transition: "transform 0.2s",
-              "[data-state=open] &": { transform: "rotate(180deg)" },
+              "[data-state=open] > &": { transform: "rotate(180deg)" },
             }}
           />
         </RadixAccordion.Trigger>
