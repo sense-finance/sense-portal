@@ -235,9 +235,8 @@ export default function Header(props: HeaderProps): JSX.Element {
                     <Icon name="menu" sx={{ size: "2.4rem" }} />
                   </div>
                 </Menu.Trigger>
-
                 <Menu.Content
-                  role="menu"
+                  align="start"
                   sx={{ variant: "popover.primary", minWidth: "15.8rem", zIndex: 2, py: 2, mt: 2 }}
                   onClick={(e) => e.stopPropagation()}
                 >
