@@ -282,16 +282,7 @@ export function PoolDropdown({ pool, series }: Omit<DialogProps, "onDismiss">): 
       </ManageDropdown>
 
       <Dialog.Root open={openDialog !== null} onOpenChange={handleOpenChange}>
-        {DialogContent && (
-          <DialogContent
-            onCloseAutoFocus={(e) => e.preventDefault()}
-            onEscapeKeyDown={(e) => e.preventDefault()}
-            onPointerDownOutside={(e) => e.preventDefault()}
-            onInteractOutside={(e) => e.preventDefault()}
-            pool={pool}
-            series={series}
-          />
-        )}
+        {DialogContent && <DialogContent pool={pool} series={series} />}
       </Dialog.Root>
     </div>
   );
