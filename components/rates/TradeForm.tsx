@@ -942,9 +942,7 @@ export default function TradeForm({
             disabled={isApprovalPending}
             loading={isApprovalPending}
             onClick={handleApprove}
-            sx={{
-              mt: 3,
-            }}
+            sx={{ mt: 3 }}
           >
             {approveButtonText}
           </Button>

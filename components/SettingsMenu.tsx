@@ -21,7 +21,7 @@ export function SettingsMenu({ ...props }: SettingsMenuProps): JSX.Element {
         <Flex
           sx={{
             transition: "transform 0.3s",
-            '[data-state="open"] &': { transform: "rotate(90deg)" },
+            '[data-state="open"] > &': { transform: "rotate(90deg)" },
           }}
         >
           <Icon
