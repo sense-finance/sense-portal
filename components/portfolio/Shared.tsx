@@ -65,7 +65,6 @@ export function ManageDropdown({ children }: { children: ReactNode }): JSX.Eleme
       <Menu.Trigger
         sx={{
           variant: "buttons.primaryOutline",
-          border: "none",
           width: "100%",
           fontSize: 2,
           display: "inline-flex",
