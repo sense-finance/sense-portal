@@ -171,17 +171,19 @@ function ExtraYieldCell({ symbol }): JSX.Element {
         <Icon name="threeDots" size="1.4rem" />
       </Menu.Trigger>
       <Menu.Content sx={{ variant: "popover.primary", minWidth: "23rem" }}>
-        <Menu.Item onSelect={doNothing} sx={{ variant: "popover.item.primary" }}>
+        <Menu.Item tabIndex={0} onSelect={doNothing} sx={{ variant: "popover.item.primary" }}>
           <Link href={getRatesDetailPath(symbol, { action: "short" })}>
             <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-              Earn fixed/Go Short <Icon size="0.8rem" name="chevronRight" />
+              Earn fixed/Go Short
+              <Icon size="0.8rem" name="chevronRight" />
             </Flex>
           </Link>
         </Menu.Item>
-        <Menu.Item onSelect={doNothing} sx={{ variant: "popover.item.primary" }}>
+        <Menu.Item tabIndex={0} onSelect={doNothing} sx={{ variant: "popover.item.primary" }}>
           <Link href={getRatesDetailPath(symbol, { action: "short" })}>
             <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-              Go Long <Icon size="0.8rem" name="chevronRight" />
+              Go Long
+              <Icon size="0.8rem" name="chevronRight" />
             </Flex>
           </Link>
         </Menu.Item>

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import Rates from "@/pages/[network]/rates";
 import useUIStore from "@/stores/ui";
 
-import { render, screen, within, waitFor } from "@/test/test-utils";
+import { render, screen, within } from "@/test/test-utils";
 import { mockOverview } from "@/test/__fixtures__/rates";
 import { mockSeries } from "@/test/__fixtures__/series";
 import { mockBalances } from "@/test/__fixtures__/balances";
@@ -95,10 +95,6 @@ describe("Rates Page", () => {
     const extraYieldButton = within(rows[0]).getByRole("button");
     userEvent.click(extraYieldButton);
 
-    const dropdowns = await screen.findAllByRole("menu");
-    expect(dropdowns[0]).toBeInTheDocument();
-
-    const listItemsAfterClick = screen.queryAllByRole("menuitem");
-    expect(listItemsAfterClick).not.toHaveLength(0);
+    expect(await screen.findByRole("menuitem", { name: /go long/i })).toBeInTheDocument();
   });
 });
