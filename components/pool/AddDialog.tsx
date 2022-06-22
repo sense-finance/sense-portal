@@ -14,7 +14,7 @@ import WithTooltip from "@/components/WithTooltip";
 import IssuanceCap from "@/components/IssuanceCap";
 import ExternalLink from "@/components/ExternalLink";
 import * as Accordion from "@/components/Accordion";
-import { Content as DialogContent, Close as DialogClose } from "@/components/Dialog";
+import * as Dialog from "@/components/Dialog";
 import PreviewTx, { PreviewData } from "@/components/PreviewTx";
 import { SettingsMenu } from "@/components/SettingsMenu";
 import { PoolStat, DialogProps, SpaceName, Addresses } from "@/components/pool/Shared";
@@ -309,7 +309,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
   const bpi = useBreakpointIndex();
 
   return (
-    <DialogContent
+    <Dialog.Content
       aria-label="Add Liquidity"
       sx={{
         ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", width: "41.4rem" }),
@@ -347,9 +347,9 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
           <div />
         )}
         <Text sx={{ fontSize: 3 }}>Add Liquidity</Text>
-        <DialogClose asChild>
+        <Dialog.Close asChild>
           <Close aria-label="close" sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }} />
-        </DialogClose>
+        </Dialog.Close>
       </Flex>
 
       <Text sx={{ display: "block", fontSize: 0, textAlign: "center" }}>
@@ -565,6 +565,6 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
           </Accordion.Item>
         </Accordion.Root>
       </Box>
-    </DialogContent>
+    </Dialog.Content>
   );
 }

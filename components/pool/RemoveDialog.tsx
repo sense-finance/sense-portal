@@ -13,7 +13,7 @@ import Button from "@/components/Button";
 import WithTooltip from "@/components/WithTooltip";
 import ExternalLink from "@/components/ExternalLink";
 import * as Accordion from "@/components/Accordion";
-import { Content as DialogContent, Close as DialogClose } from "@/components/Dialog";
+import * as Dialog from "@/components/Dialog";
 import PreviewTx, { PreviewData } from "@/components/PreviewTx";
 import { SettingsMenu } from "@/components/SettingsMenu";
 import { PoolStat, DialogProps, SpaceName, Addresses } from "@/components/pool/Shared";
@@ -265,7 +265,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
   const bpi = useBreakpointIndex();
 
   return (
-    <DialogContent
+    <Dialog.Content
       aria-label="Remove Liquidity"
       sx={{
         ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", width: "41.4rem" }),
@@ -304,9 +304,9 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
           <div />
         )}
         <Text sx={{ fontSize: 3 }}>Remove Liquidity</Text>
-        <DialogClose asChild>
+        <Dialog.Close asChild>
           <Close aria-label="close" sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }} />
-        </DialogClose>
+        </Dialog.Close>
       </Flex>
 
       <Text sx={{ display: "block", fontSize: 0, textAlign: "center" }}>
@@ -508,6 +508,6 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
           </Accordion.Item>
         </Accordion.Root>
       </Box>
-    </DialogContent>
+    </Dialog.Content>
   );
 }
