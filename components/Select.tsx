@@ -35,15 +35,12 @@ export const Root = forwardRef<HTMLButtonElement, RootProps>(
 type SelectTriggerPropsWithRef = Select.SelectTriggerProps & React.RefAttributes<HTMLButtonElement>;
 
 export interface TriggerProps extends SelectTriggerPropsWithRef {
-  disabled?: boolean;
   sx?: ThemeUIStyleObject;
 }
 
-export function Trigger({ disabled, children, ...props }: PropsWithChildren<TriggerProps>): JSX.Element {
-  const Wrapper = disabled ? Button : Select.Trigger;
-
+export function Trigger({ children, ...props }: PropsWithChildren<TriggerProps>): JSX.Element {
   return (
-    <Wrapper
+    <Select.Trigger
       sx={{
         all: "unset",
         display: "inline-flex",
@@ -58,6 +55,7 @@ export function Trigger({ disabled, children, ...props }: PropsWithChildren<Trig
         cursor: "pointer",
         opacity: 0.75,
         "&:hover": { backgroundColor: "muted" },
+        "&[data-disabled]": { cursor: "default" },
       }}
       {...props}
     >
@@ -73,7 +71,7 @@ export function Trigger({ disabled, children, ...props }: PropsWithChildren<Trig
           }}
         />
       </Select.Icon>
-    </Wrapper>
+    </Select.Trigger>
   );
 }
 
