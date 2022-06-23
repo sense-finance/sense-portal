@@ -239,7 +239,7 @@ export default function FixedDialog({ rate }: FixedDialogProps): JSX.Element {
         >
           <div>
             <Text sx={{ display: "block", fontWeight: "bold" }}>
-              {rate.series.maturity.format("MMM DD, YYYY")}
+              {rate.series.maturity.format("MMM Do, YYYY")}
             </Text>
             <Text sx={{ color: "highlightNeutral" }}>{rate.series.maturity.fromNow(true)}</Text>
           </div>

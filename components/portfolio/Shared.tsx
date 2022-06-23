@@ -177,16 +177,17 @@ interface YTPositionActionProps {
 }
 
 export function YTPositionAction({ yt, hideBuy, ...props }: YTPositionActionProps): JSX.Element {
-  const [dialogAction, setDialogAction] = useState<"sell" | "collect" | undefined>(undefined);
+  const [dialogAction, setDialogAction] = useState<"sell" | "collect" | null>(null);
   const now = dayjs();
   const isMatured = now.unix() >= yt.series.maturity.unix();
 
   const { isSettled: isSeriesSettled } = useIsSeriesSettled(yt.series);
   const isWaitingForSettlement = isMatured && !isSeriesSettled;
 
-  function handleDismissDialog() {
-    setDialogAction(undefined);
+  function handleOpenChange() {
+    setDialogAction(null);
   }
+  console.log(dialogAction);
 
   const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(yt.series.adapter.toLowerCase());
 
@@ -228,13 +229,13 @@ export function YTPositionAction({ yt, hideBuy, ...props }: YTPositionActionProp
         )}
       </ManageDropdown>
 
-      {dialogAction === "sell" && (
-        <SellYTDialog yt={yt} isOpen={dialogAction === "sell"} onDismiss={handleDismissDialog} />
-      )}
+      <Dialog.Root open={dialogAction === "sell"} onOpenChange={handleOpenChange}>
+        {dialogAction === "sell" && <SellYTDialog yt={yt} />}
+      </Dialog.Root>
 
-      {dialogAction === "collect" && (
-        <CollectYTDialog yt={yt} isOpen={dialogAction === "collect"} onDismiss={handleDismissDialog} />
-      )}
+      <Dialog.Root open={dialogAction === "collect"} onOpenChange={handleOpenChange}>
+        {dialogAction === "collect" && <CollectYTDialog yt={yt} />}
+      </Dialog.Root>
     </Flex>
   );
 }

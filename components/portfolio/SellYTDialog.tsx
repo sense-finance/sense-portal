@@ -9,7 +9,7 @@ import { SwapKind, YT } from "@/types/models";
 import Input from "@/components/Input";
 import Button from "@/components/Button";
 import EtherscanLink from "@/components/EtherscanLink";
-import { PositionDialog, GeneralPositionDialogProps } from "@/components/portfolio/PositionDialog";
+import { PositionDialog } from "@/components/portfolio/PositionDialog";
 
 import { getContract } from "@/lib/contracts";
 import {
@@ -27,7 +27,7 @@ import globalLog from "@/lib/logger";
 import PreviewTx from "../PreviewTx";
 const log = globalLog.getLogger("SellYTDialog.tsx");
 
-interface SellYTDialogProps extends GeneralPositionDialogProps {
+interface SellYTDialogProps {
   yt: YT;
 }
 
