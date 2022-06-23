@@ -246,11 +246,17 @@ export default function Header(props: HeaderProps): JSX.Element {
                     target="_blank"
                     rel="noreferrer"
                   >
-                    <Menu.Item sx={{ variant: "popover.item.primary", color: "text" }} onSelect={doNothing}>
-                      <Flex sx={{ alignItems: "center" }}>
-                        <Icon name="personAdd" sx={{ size: "2.4rem" }} />
-                        <span sx={{ ml: 2 }}>We&apos;re hiring</span>
-                      </Flex>
+                    <Menu.Item
+                      sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        variant: "popover.item.primary",
+                        color: "text",
+                      }}
+                      onSelect={doNothing}
+                    >
+                      <Icon name="personAdd" sx={{ size: "2.4rem" }} />
+                      <span sx={{ ml: 2 }}>We&apos;re hiring</span>
                     </Menu.Item>
                   </a>
                   <a
@@ -259,11 +265,17 @@ export default function Header(props: HeaderProps): JSX.Element {
                     target="_blank"
                     rel="noreferrer"
                   >
-                    <Menu.Item sx={{ variant: "popover.item.primary", color: "text" }} onSelect={doNothing}>
-                      <Flex sx={{ alignItems: "center" }}>
-                        <Icon name="externalLink" sx={{ size: "2.4rem" }} />
-                        <span sx={{ ml: 2 }}>API Docs</span>
-                      </Flex>
+                    <Menu.Item
+                      sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        variant: "popover.item.primary",
+                        color: "text",
+                      }}
+                      onSelect={doNothing}
+                    >
+                      <Icon name="externalLink" sx={{ size: "2.4rem" }} />
+                      <span sx={{ ml: 2 }}>API Docs</span>
                     </Menu.Item>
                   </a>
                   <a
@@ -272,11 +284,17 @@ export default function Header(props: HeaderProps): JSX.Element {
                     target="_blank"
                     rel="noreferrer"
                   >
-                    <Menu.Item sx={{ variant: "popover.item.primary", color: "text" }} onSelect={doNothing}>
-                      <Flex sx={{ alignItems: "center" }}>
-                        <Icon name="questionMark" sx={{ size: "2.4rem" }} />
-                        <span sx={{ ml: 2 }}>FAQ</span>
-                      </Flex>
+                    <Menu.Item
+                      sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        variant: "popover.item.primary",
+                        color: "text",
+                      }}
+                      onSelect={doNothing}
+                    >
+                      <Icon name="questionMark" sx={{ size: "2.4rem" }} />
+                      <span sx={{ ml: 2 }}>FAQ</span>
                     </Menu.Item>
                   </a>
                   <a
@@ -285,11 +303,17 @@ export default function Header(props: HeaderProps): JSX.Element {
                     target="_blank"
                     rel="noreferrer"
                   >
-                    <Menu.Item sx={{ variant: "popover.item.primary", color: "text" }} onSelect={doNothing}>
-                      <Flex sx={{ alignItems: "center" }}>
-                        <Icon name="bug" sx={{ size: "2.4rem" }} />
-                        <span sx={{ ml: 2 }}>Bug Bounty</span>
-                      </Flex>
+                    <Menu.Item
+                      sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        variant: "popover.item.primary",
+                        color: "text",
+                      }}
+                      onSelect={doNothing}
+                    >
+                      <Icon name="bug" sx={{ size: "2.4rem" }} />
+                      <span sx={{ ml: 2 }}>Bug Bounty</span>
                     </Menu.Item>
                   </a>
                   <ThemeToggler />
