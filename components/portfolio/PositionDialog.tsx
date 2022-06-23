@@ -34,10 +34,8 @@ export function PositionDialog({
       <Dialog.Content
         aria-label="position dialog"
         sx={{
-          ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", maxWidth: "59.6rem" }),
-          p: 0,
-          overflow: "hidden",
-          borderRadius: "medium",
+          ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", width: "41.4rem" }),
+          p: 4,
         }}
       >
         <Flex sx={{ py: 5, position: "relative", flexDirection: "column", alignItems: "center" }}>

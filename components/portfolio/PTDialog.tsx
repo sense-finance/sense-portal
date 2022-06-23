@@ -1,7 +1,8 @@
 /** @jsxImportSource theme-ui */
 import { useReducer, useState } from "react";
 import Skeleton from "react-loading-skeleton";
-import { Box, Flex, Text } from "theme-ui";
+import { Box, Flex, Grid, Heading, Text, Close } from "theme-ui";
+import { useBreakpointIndex } from "@theme-ui/match-media";
 import BigNumber from "bignumber.js";
 import { useSWRConfig } from "swr";
 
@@ -9,11 +10,13 @@ import { PT } from "@/types/models";
 import Input from "@/components/Input";
 import Button from "@/components/Button";
 import EtherscanLink from "@/components/EtherscanLink";
+import ExternalLink from "@/components/ExternalLink";
 import { SettingsMenu } from "@/components/SettingsMenu";
 import PreviewTx from "@/components/PreviewTx";
-import { PositionDialog, GeneralPositionDialogProps } from "@/components/portfolio/PositionDialog";
-
+import * as Accordion from "@/components/Accordion";
+import * as Dialog from "@/components/Dialog";
 import { getContract } from "@/lib/contracts";
+import { PoolStat, DialogProps, SpaceName, Addresses } from "@/components/pool/Shared";
 import useBigNumberInput from "@/lib/hooks/useBigNumberInput";
 import useTransactionsStore from "@/stores/transactions";
 import useAccountsStore from "@/stores/accounts";
@@ -35,7 +38,7 @@ import globalLog from "@/lib/logger";
 
 const log = globalLog.getLogger("PTDialog.tsx");
 
-interface SellPTDialogProps extends GeneralPositionDialogProps {
+interface SellPTDialogProps {
   pt: PT;
   action: "sell" | "redeem";
 }
@@ -140,42 +143,111 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   const canDoAction =
     isWalletConnected && !showApprovalButton && enoughBalance && !isSwapPending && targetAmount;
 
-  const approveButtonText = `Approve spending your ${target} PTs from this series`;
   const defaultButtonText = `${capitalizeFirst(action)} PTs for ${target}`;
   const balanceAwareButtonText = !enoughBalance ? `Not enough ${assetName} balance` : defaultButtonText;
   const ptAmountButtonText = ptAmount.isZero() ? `Select a ${assetName} amount` : balanceAwareButtonText;
   const enoughLiquidityButtonText = !enoughLiquidity ? `Not enough liquidity` : ptAmountButtonText;
-  const buttonText = !isWalletConnected ? `Connect your wallet to ${action} PTs` : enoughLiquidityButtonText;
-  const title =
-    action === "sell"
-      ? `Sell ${target} Principal Tokens`
-      : `Redeem ${target} PTs 1-for-1 with ${underlying} worth of ${target}`;
+
+  const [buttonText, buttonHandler, buttonDisabled] = showApprovalButton
+    ? [`Approve spending your ${target} PTs`, handleApprove, isApprovalPending]
+    : [
+        !isWalletConnected ? `Connect your wallet to ${action} PTs` : enoughLiquidityButtonText,
+        action === "sell" ? handleSell : handleRedeem,
+        !canDoAction,
+      ];
+
+  const title = action === "sell" ? `Sell PTs` : `Redeem PTs`;
   const description =
     action === "sell" ? (
       <>
-        Sell your {target} PTs at a rate of ~{price?.toFixed(3) ?? <Skeleton width={30} />}{" "}
-        {series.underlyingName} per {assetName}. If you choose not to sell {target} Principal Tokens and hold
-        until {maturity.format("MMM Do")}, you&apos;ll earn a fixed rate of{" "}
-        {impliedRate?.toFormat(6) ?? <Skeleton width={30} />}% in {series.underlyingName}.
+        Sell your{" "}
+        <SpaceName
+          targetName={series.targetName}
+          size={1.5}
+          mr={1}
+          fontSize={0}
+          sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
+        />{" "}
+        {target} PTs on Sense Space. If you hold your PTs until {series.maturity.format("MMM Do, YYYY")}, you
+        will earn a fixed rate of {impliedRate?.toFormat(2) ?? <Skeleton width={30} />}% in {underlying}{" "}
+        terms.{" "}
+        <ExternalLink
+          href="https://docs.sense.finance/docs/use-cases/#earning-at-a-fixed-rate"
+          sx={{ color: "primary" }}
+        >
+          Read how
+        </ExternalLink>
       </>
-    ) : undefined;
+    ) : (
+      <>
+        Redeem your{" "}
+        <SpaceName
+          targetName={series.targetName}
+          size={1.5}
+          mr={1}
+          fontSize={0}
+          sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
+        />{" "}
+        PTs for {underlying}. Your PTs will be burned and you will receive {target}.{" "}
+        <ExternalLink
+          href="https://docs.sense.finance/docs/use-cases/#earning-at-a-fixed-rate"
+          sx={{ color: "primary" }}
+        >
+          Read how
+        </ExternalLink>
+      </>
+    );
+
+  const bpi = useBreakpointIndex();
 
   return (
-    <PositionDialog position={pt} title={title} description={description} {...props}>
-      <Box sx={{ mt: 5, width: "100%" }}>
+    <Dialog.Content
+      aria-label="position dialog"
+      sx={{
+        ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", width: "41.4rem" }),
+        p: 4,
+      }}
+      {...props}
+    >
+      <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
+        <SettingsMenu
+          content={
+            <SlippageOptions
+              slippage={slippage}
+              onSlippageChange={setSlippage}
+              sx={{ justifyContent: "space-between" }}
+            />
+          }
+        />
+        <Text sx={{ fontSize: 3 }}>{title}</Text>
+        <Dialog.Close asChild>
+          <Close aria-label="close" sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }} />
+        </Dialog.Close>
+      </Flex>
+
+      <Text sx={{ display: "block", fontSize: 0, textAlign: "center" }}>{description}</Text>
+
+      <Heading
+        as="h3"
+        variant="styles.h3"
+        sx={{
+          mt: 3,
+          color: "mutedNeutral",
+        }}
+      >
+        Enter Amount
+      </Heading>
+      <Box mt={2}>
         <Input
+          sx={{ pr: "9rem", pb: 5 }}
           variant="large"
-          id="target-input"
+          placeholder="0.0"
           value={ptAmountStr}
           onChange={onPTAmountChange}
-          sx={{
-            pr: "9rem",
-            pb: 5,
-          }}
           after={
             isWalletConnected ? (
               <div>
-                Balance: {ptBalance?.toFixed() ?? <Skeleton />}{" "}
+                Balance: {ptBalance?.toFormat(6) ?? <Skeleton width={65} />}{" "}
                 <Button variant="link" disabled={!ptBalance} onClick={handleMaxClick}>
                   MAX
                 </Button>
@@ -186,81 +258,90 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
           }
           labelRight={target ? assetName : <Skeleton width={30} />}
         />
-        {action === "sell" && enoughLiquidity && (
-          <div
-            sx={{
-              mt: 4,
-              pt: 3,
-              pb: 4,
-              borderTop: "thin solid",
-              borderBottom: "thin solid",
-              borderColor: "border",
-            }}
-          >
-            <Text as="h3" sx={{ variant: "styles.h3", color: "mutedNeutral" }}>
-              Review Transaction
-            </Text>
-            <PreviewTx.Root sx={{ mt: 3 }}>
-              <PreviewTx.Row
-                title="PT Balance"
-                oldValue={ptBalance}
-                newValue={ptBalance?.minus(ptAmount)}
-                unit={assetName}
-              />
+      </Box>
+
+      <Heading
+        as="h3"
+        variant="styles.h3"
+        sx={{
+          mt: 3,
+          color: "mutedNeutral",
+        }}
+      >
+        Transaction Review
+      </Heading>
+
+      {enoughLiquidity && (
+        <>
+          <PreviewTx.Root>
+            {action === "sell" ? (
+              <>
+                <PreviewTx.Row
+                  title="PT Balance"
+                  oldValue={ptBalance}
+                  newValue={ptBalance?.minus(ptAmount)}
+                  unit={assetName}
+                />
+                <PreviewTx.Row
+                  title={`${series.targetName} Balance`}
+                  oldValue={targetBalance}
+                  newValue={targetAmount && targetBalance?.plus(targetAmount)}
+                  unit={series.targetName}
+                />
+                <PreviewTx.Row
+                  title="Implied Rate"
+                  oldValue={impliedRateBefore?.dp(3)}
+                  newValue={impliedRateAfter?.dp(3)}
+                  unit="%"
+                  hideFullValue
+                />
+              </>
+            ) : (
               <PreviewTx.Row
                 title={`${series.targetName} Balance`}
                 oldValue={targetBalance}
                 newValue={targetAmount && targetBalance?.plus(targetAmount)}
                 unit={series.targetName}
               />
-              <PreviewTx.Row
-                title="Implied Rate"
-                oldValue={impliedRateBefore?.dp(3)}
-                newValue={impliedRateAfter?.dp(3)}
-                unit="%"
-                hideFullValue
+            )}
+            <PreviewTx.InfoRow title="Maturity" value={series.maturity.format("MMM Do, YYYY")} />
+            {targetAmount && (
+              <PreviewTx.InfoRow
+                title={action === "sell" ? "Purchased" : "Redeem"}
+                value={`~${formattedTargetAmount} ${target} = ~${formattedUnderlyingAmount} ${underlying}`}
               />
-              <PreviewTx.InfoRow title="Maturity" value={series.maturity.format("MMM Do, YYYY")} />
-            </PreviewTx.Root>
-          </div>
-        )}
-        {action === "sell" && (
-          <Flex sx={{ mt: 4, alignItems: "center", justifyContent: "space-between" }}>
-            <Text sx={{ fontSize: 1, fontWeight: "bold" }}>Transaction Settings</Text>
-            <SettingsMenu content={<SlippageOptions slippage={slippage} onSlippageChange={setSlippage} />} />
-          </Flex>
-        )}
+            )}
+          </PreviewTx.Root>
+        </>
+      )}
+
+      <Box mt={4}>
         <Button
           variant="primaryLarge"
-          loading={isSwapPending}
-          onClick={action === "sell" ? handleSell : handleRedeem}
-          disabled={!canDoAction}
-          sx={{ mt: 4 }}
+          loading={isSwapPending || isApprovalPending}
+          onClick={buttonHandler}
+          disabled={buttonDisabled}
+          error={!enoughLiquidity}
         >
           {buttonText}
         </Button>
-        {showApprovalButton && (
-          <Button
-            variant="primaryLarge"
-            onClick={handleApprove}
-            loading={isApprovalPending}
-            disabled={isApprovalPending}
-            sx={{
-              mt: 2,
-            }}
-          >
-            {approveButtonText}
-          </Button>
-        )}
-        {targetAmount && (
-          <p sx={{ textAlign: "center", fontSize: 2 }}>
-            {action === "sell" ? "Purchased" : "Redeem"}: ~
-            <span sx={{ color: "primary" }}>{formattedTargetAmount}</span> {target} = ~
-            <span sx={{ color: "primary" }}>{formattedUnderlyingAmount}</span> {underlying}
-          </p>
-        )}
-        <EtherscanLink address={address} />
       </Box>
-    </PositionDialog>
+
+      <Box mt={4}>
+        <Accordion.Root>
+          <Accordion.Item title="Addresses" value="addresses">
+            <Grid sx={{ pt: 2, rowGap: 3 }}>
+              <Addresses
+                addresses={[
+                  { address, title: "Principal Token" },
+                  { address: pt.series.pool.address, title: "Space Pool" },
+                  { address: pt.series.target, title: "Target Token" },
+                ]}
+              />
+            </Grid>
+          </Accordion.Item>
+        </Accordion.Root>
+      </Box>
+    </Dialog.Content>
   );
 }

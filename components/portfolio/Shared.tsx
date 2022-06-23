@@ -115,7 +115,7 @@ export function PTPositionAction({ pt, hideBuy, ...props }: PTPositionActionProp
   const { isSettled: isSeriesSettled } = useIsSeriesSettled(pt.series);
   const isRedeemable = isMatured && isSeriesSettled;
 
-  function handleDismissDialog() {
+  function handleOpenChange() {
     setDialogAction(undefined);
   }
 
@@ -163,9 +163,9 @@ export function PTPositionAction({ pt, hideBuy, ...props }: PTPositionActionProp
       {/* TODO: Dialog manager. We must optionally render the dialogs, they
         are continuously making calls when rendered, but we want them to
         render nicely on enter and exit. */}
-      {dialogAction && (
-        <PTDialog action={dialogAction} pt={pt} isOpen={!!dialogAction} onDismiss={handleDismissDialog} />
-      )}
+      <Dialog.Root open={dialogAction !== null} onOpenChange={handleOpenChange}>
+        {dialogAction && <PTDialog action={dialogAction} pt={pt} />}
+      </Dialog.Root>
     </Flex>
   );
 }
