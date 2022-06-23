@@ -1,18 +1,11 @@
 /** @jsxImportSource theme-ui */
-import * as React from "react";
+import { useState, PropsWithChildren, ReactNode } from "react";
 import * as RadixPopover from "@radix-ui/react-popover";
 import { ThemeUIStyleObject } from "theme-ui";
 import { motion, AnimatePresence } from "framer-motion";
 
-import {
-  slideDownAndFade,
-  slideLeftAndFade,
-  slideRightAndFade,
-  slideUpAndFade,
-} from "@/lib/animation/keyframes";
-
 interface PopoverProps extends Omit<RadixPopover.PopoverProps, "open" | "defaultOpen" | "onOpenChange"> {
-  content: React.ReactNode;
+  content: ReactNode;
   sx?: ThemeUIStyleObject;
 }
 
@@ -21,8 +14,8 @@ export default function Popover({
   children,
   modal,
   ...props
-}: React.PropsWithChildren<PopoverProps>): JSX.Element {
-  const [open, setOpen] = React.useState(false);
+}: PropsWithChildren<PopoverProps>): JSX.Element {
+  const [open, setOpen] = useState(false);
 
   return (
     <RadixPopover.Root open={open} onOpenChange={setOpen} modal={modal}>
@@ -33,6 +26,7 @@ export default function Popover({
         {open ? (
           <RadixPopover.Content forceMount asChild>
             <motion.div
+              tabIndex={0}
               initial={{ opacity: 0, y: 10 }}
               animate={{
                 opacity: 1,
@@ -41,6 +35,7 @@ export default function Popover({
               }}
               exit={{ opacity: 0, y: 10, transition: { duration: 0.1 } }}
               sx={{
+                zIndex: "100",
                 borderRadius: "small",
                 padding: 3,
                 width: 7,

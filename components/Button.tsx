@@ -2,17 +2,16 @@
 import { forwardRef, PropsWithChildren } from "react";
 import { Button, ButtonProps as ThemeUIButtonProps, Spinner, ThemeUIStyleObject } from "theme-ui";
 
-export interface ButtonProps extends ThemeUIButtonProps {
+export interface IButtonProps extends ThemeUIButtonProps {
   error?: boolean;
   loading?: boolean;
   sx?: ThemeUIStyleObject;
 }
 
-export default forwardRef<HTMLButtonElement, PropsWithChildren<ButtonProps>>(
-  (
-    { children, loading, error, variant = "primary", ...props }: PropsWithChildren<ButtonProps>,
-    ref
-  ): JSX.Element => {
+type ButtonProps = PropsWithChildren<IButtonProps>;
+
+export default forwardRef<HTMLButtonElement, ButtonProps>(
+  ({ children, loading, error, variant = "primary", ...props }: ButtonProps, ref): JSX.Element => {
     return (
       <Button
         ref={ref}

@@ -161,7 +161,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
     ) : undefined;
 
   return (
-    <PositionDialog {...props} position={pt} title={title} description={description}>
+    <PositionDialog position={pt} title={title} description={description} {...props}>
       <Box sx={{ mt: 5, width: "100%" }}>
         <Input
           variant="large"

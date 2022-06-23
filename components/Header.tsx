@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
 import { useReducer, useEffect, PropsWithChildren } from "react";
 import Link from "next/link";
-import { Menu, MenuItems, MenuPopover, MenuButton, MenuItem } from "@reach/menu-button";
+import * as Menu from "@radix-ui/react-dropdown-menu";
 import { useRouter } from "next/router";
 import {
   Flex,
@@ -81,7 +81,7 @@ function ThemeToggler(): JSX.Element {
   };
 
   return (
-    <MenuItem
+    <Menu.Item
       sx={{ variant: "popover.item.primary", color: "text" }}
       onMouseUp={handleClick}
       onSelect={doNothing}
@@ -117,7 +117,7 @@ function ThemeToggler(): JSX.Element {
         />
         <span sx={{ ml: 2 }}>{isDarkTheme ? "Light" : "Dark"} Mode</span>
       </Flex>
-    </MenuItem>
+    </Menu.Item>
   );
 }
 
@@ -209,75 +209,116 @@ export default function Header(props: HeaderProps): JSX.Element {
             <AccountSelect sx={{ display: ["hidden", "auto"] }} />
 
             {bpi >= 1 ? (
-              <Menu>
-                <MenuButton
-                  sx={{ border: 0, background: "unset", p: 0, cursor: "pointer" }}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <Icon name="menu" sx={{ size: "2.4rem", color: "text" }} />
-                </MenuButton>
-                <MenuPopover
-                  role="menu"
+              <Menu.Root>
+                <Menu.Trigger asChild onClick={(e) => e.stopPropagation()}>
+                  <div
+                    tabIndex={0}
+                    sx={{
+                      display: "flex",
+                      borderStyle: "solid",
+                      borderWidth: "0.1rem",
+                      borderColor: "transparent",
+                      borderRadius: "small",
+                      background: "unset",
+                      p: 0,
+                      cursor: "pointer",
+                      "&:hover": {
+                        backgroundColor: "muted",
+                        color: "mutedNeutral",
+                      },
+                      "&:focus": {
+                        outline: "none",
+                        borderColor: "border",
+                      },
+                    }}
+                  >
+                    <Icon name="menu" sx={{ size: "2.4rem" }} />
+                  </div>
+                </Menu.Trigger>
+                <Menu.Content
+                  align="start"
                   sx={{ variant: "popover.primary", minWidth: "15.8rem", zIndex: 2, py: 2, mt: 2 }}
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <MenuItems>
-                    <a
-                      sx={{ variant: "links.nostyle" }}
-                      href="https://sensefinance.notion.site/Sense-is-Hiring-46803aea92234788b8a4621fa3b46ac2"
-                      target="_blank"
-                      rel="noreferrer"
+                  <a
+                    sx={{ variant: "links.nostyle" }}
+                    href="https://sensefinance.notion.site/Sense-is-Hiring-46803aea92234788b8a4621fa3b46ac2"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <Menu.Item
+                      sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        variant: "popover.item.primary",
+                        color: "text",
+                      }}
+                      onSelect={doNothing}
                     >
-                      <MenuItem sx={{ variant: "popover.item.primary", color: "text" }} onSelect={doNothing}>
-                        <Flex sx={{ alignItems: "center" }}>
-                          <Icon name="personAdd" sx={{ size: "2.4rem" }} />
-                          <span sx={{ ml: 2 }}>We&apos;re hiring</span>
-                        </Flex>
-                      </MenuItem>
-                    </a>
-                    <a
-                      sx={{ variant: "links.nostyle" }}
-                      href="https://docs.sense.finance/developers/rates-api/"
-                      target="_blank"
-                      rel="noreferrer"
+                      <Icon name="personAdd" sx={{ size: "2.4rem" }} />
+                      <span sx={{ ml: 2 }}>We&apos;re hiring</span>
+                    </Menu.Item>
+                  </a>
+                  <a
+                    sx={{ variant: "links.nostyle" }}
+                    href="https://docs.sense.finance/developers/rates-api/"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <Menu.Item
+                      sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        variant: "popover.item.primary",
+                        color: "text",
+                      }}
+                      onSelect={doNothing}
                     >
-                      <MenuItem sx={{ variant: "popover.item.primary", color: "text" }} onSelect={doNothing}>
-                        <Flex sx={{ alignItems: "center" }}>
-                          <Icon name="externalLink" sx={{ size: "2.4rem" }} />
-                          <span sx={{ ml: 2 }}>API Docs</span>
-                        </Flex>
-                      </MenuItem>
-                    </a>
-                    <a
-                      sx={{ variant: "links.nostyle" }}
-                      href="https://docs.sense.finance/docs/faq/"
-                      target="_blank"
-                      rel="noreferrer"
+                      <Icon name="externalLink" sx={{ size: "2.4rem" }} />
+                      <span sx={{ ml: 2 }}>API Docs</span>
+                    </Menu.Item>
+                  </a>
+                  <a
+                    sx={{ variant: "links.nostyle" }}
+                    href="https://docs.sense.finance/docs/faq/"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <Menu.Item
+                      sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        variant: "popover.item.primary",
+                        color: "text",
+                      }}
+                      onSelect={doNothing}
                     >
-                      <MenuItem sx={{ variant: "popover.item.primary", color: "text" }} onSelect={doNothing}>
-                        <Flex sx={{ alignItems: "center" }}>
-                          <Icon name="questionMark" sx={{ size: "2.4rem" }} />
-                          <span sx={{ ml: 2 }}>FAQ</span>
-                        </Flex>
-                      </MenuItem>
-                    </a>
-                    <a
-                      sx={{ variant: "links.nostyle" }}
-                      href="https://immunefi.com/bounty/sense/"
-                      target="_blank"
-                      rel="noreferrer"
+                      <Icon name="questionMark" sx={{ size: "2.4rem" }} />
+                      <span sx={{ ml: 2 }}>FAQ</span>
+                    </Menu.Item>
+                  </a>
+                  <a
+                    sx={{ variant: "links.nostyle" }}
+                    href="https://immunefi.com/bounty/sense/"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <Menu.Item
+                      sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        variant: "popover.item.primary",
+                        color: "text",
+                      }}
+                      onSelect={doNothing}
                     >
-                      <MenuItem sx={{ variant: "popover.item.primary", color: "text" }} onSelect={doNothing}>
-                        <Flex sx={{ alignItems: "center" }}>
-                          <Icon name="bug" sx={{ size: "2.4rem" }} />
-                          <span sx={{ ml: 2 }}>Bug Bounty</span>
-                        </Flex>
-                      </MenuItem>
-                    </a>
-                    <ThemeToggler />
-                  </MenuItems>
-                </MenuPopover>
-              </Menu>
+                      <Icon name="bug" sx={{ size: "2.4rem" }} />
+                      <span sx={{ ml: 2 }}>Bug Bounty</span>
+                    </Menu.Item>
+                  </a>
+                  <ThemeToggler />
+                </Menu.Content>
+              </Menu.Root>
             ) : (
               <IconButton
                 aria-label="show menu"

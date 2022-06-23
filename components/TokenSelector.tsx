@@ -1,7 +1,8 @@
+/** @jsxImportSource theme-ui */
 import { BigNumber } from "bignumber.js";
 import { Flex, Text, ThemeUIStyleObject } from "theme-ui";
 
-import * as Dropdown from "@/components/Dropdown";
+import * as Select from "@/components/Select";
 import TokenIcon from "@/components/TokenIcon";
 import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
 
@@ -12,6 +13,7 @@ interface TokenSelectorProps {
   disabled?: boolean;
   hasDefault?: boolean;
   hideIcon?: boolean; // hide the icon on the dropdown button
+  label?: string;
   sx?: ThemeUIStyleObject;
 }
 
@@ -21,21 +23,20 @@ export default function TokenSelector({
   hasDefault,
   onChange,
   hideIcon,
+  label,
   disabled,
   ...props
 }: TokenSelectorProps): JSX.Element {
   const selectedToken = tokens.find((t) => t.value === value);
 
   return (
-    <Dropdown.Input
+    <Select.Root
+      label={label}
       value={value}
-      defaultValue={hasDefault ? "default" : tokens[0].value}
-      disabled={disabled}
-      onChange={onChange}
-    >
-      <Dropdown.Button defaultSelected={!selectedToken}>
-        {selectedToken ? (
-          <>
+      onValueChange={onChange}
+      trigger={
+        <Select.Trigger disabled={disabled} sx={{ px: 2 }}>
+          {selectedToken ? (
             <Flex sx={{ alignItems: "center" }}>
               {hideIcon ? undefined : (
                 <TokenIcon
@@ -46,24 +47,18 @@ export default function TokenSelector({
               )}
               <Text sx={{ pl: 2, fontSize: 2, fontWeight: "body" }}>{selectedToken.name}</Text>
             </Flex>
-          </>
-        ) : (
-          "Select"
-        )}
-      </Dropdown.Button>
-      <Dropdown.Popover {...props}>
-        <Dropdown.List sx={{ width: "fit-content" }}>
-          {hasDefault ? <Dropdown.Option value="default">Select</Dropdown.Option> : undefined}
+          ) : (
+            <Text sx={{ all: "inherit", color: "highlightNeutral", opacity: "0.75" }}>Select</Text>
+          )}
+        </Select.Trigger>
+      }
+    >
+      <Select.Content {...props}>
+        <Select.Viewport>
+          {hasDefault && <Select.Item value="default">Select</Select.Item>}
           {tokens.map((token) => (
-            <Dropdown.Option
-              key={token.value}
-              label={token.name}
-              value={token.value}
-              sx={{
-                p: 2,
-              }}
-            >
-              <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
+            <Select.Item key={token.value} value={token.value} sx={{ p: 2 }}>
+              <Flex sx={{ pl: 4, flex: 1, alignItems: "center", justifyContent: "space-between" }}>
                 <Flex sx={{ alignItems: "center" }}>
                   <TokenIcon
                     token={getTargetUnderlying(token.name) || token.name}
@@ -72,12 +67,12 @@ export default function TokenSelector({
                   />
                   <Text sx={{ pl: 2, fontSize: 2, fontWeight: "body" }}>{token.name}</Text>
                 </Flex>
-                <Text sx={{ pl: 3 }}>{token.balance ? token.balance.toFormat(4) : "0.0000"}</Text>
+                <Text sx={{ pl: 3, pr: 2 }}>{token.balance ? token.balance.toFormat(2) : "0.00"}</Text>
               </Flex>
-            </Dropdown.Option>
+            </Select.Item>
           ))}
-        </Dropdown.List>
-      </Dropdown.Popover>
-    </Dropdown.Input>
+        </Select.Viewport>
+      </Select.Content>
+    </Select.Root>
   );
 }

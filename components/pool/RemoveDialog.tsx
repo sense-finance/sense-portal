@@ -1,18 +1,19 @@
 /** @jsxImportSource theme-ui */
 import { useState, useReducer } from "react";
+import { useBreakpointIndex } from "@theme-ui/match-media";
 import { Box, Flex, Heading, Grid, Label, Switch, Text, Close } from "theme-ui";
 import { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
 import { ethers } from "ethers";
 
-import PoolDialog from "@/components/pool/PoolDialog";
 import Input from "@/components/Input";
 import Tooltip from "@/components/Tooltip";
 import Button from "@/components/Button";
 import WithTooltip from "@/components/WithTooltip";
 import ExternalLink from "@/components/ExternalLink";
 import * as Accordion from "@/components/Accordion";
+import * as Dialog from "@/components/Dialog";
 import PreviewTx, { PreviewData } from "@/components/PreviewTx";
 import { SettingsMenu } from "@/components/SettingsMenu";
 import { PoolStat, DialogProps, SpaceName, Addresses } from "@/components/pool/Shared";
@@ -40,7 +41,7 @@ import SlippageOptions from "@/components/SlippageOptions";
 
 const log = globalLog.getLogger("RemoveDialog.tsx");
 
-export default function RemoveDialog({ pool, series, onDismiss }: DialogProps): JSX.Element {
+export default function RemoveDialog({ pool, series, ...props }: DialogProps): JSX.Element {
   const [liquidityToTarget, setLiquidityToTarget] = useState(false);
   const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
@@ -261,8 +262,16 @@ export default function RemoveDialog({ pool, series, onDismiss }: DialogProps): 
       : impliedRatePreview
   );
 
+  const bpi = useBreakpointIndex();
+
   return (
-    <PoolDialog isOpen onDismiss={onDismiss}>
+    <Dialog.Content
+      aria-label="Remove Liquidity"
+      sx={{
+        ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", width: "41.4rem" }),
+      }}
+      {...props}
+    >
       <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
         {userAddress ? (
           <SettingsMenu
@@ -295,11 +304,9 @@ export default function RemoveDialog({ pool, series, onDismiss }: DialogProps): 
           <div />
         )}
         <Text sx={{ fontSize: 3 }}>Remove Liquidity</Text>
-        <Close
-          aria-label="close"
-          sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }}
-          onClick={onDismiss}
-        />
+        <Dialog.Close asChild>
+          <Close aria-label="close" sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }} />
+        </Dialog.Close>
       </Flex>
 
       <Text sx={{ display: "block", fontSize: 0, textAlign: "center" }}>
@@ -501,6 +508,6 @@ export default function RemoveDialog({ pool, series, onDismiss }: DialogProps): 
           </Accordion.Item>
         </Accordion.Root>
       </Box>
-    </PoolDialog>
+    </Dialog.Content>
   );
 }

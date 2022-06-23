@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import * as React from "react";
+import { useReducer } from "react";
 import { Box } from "theme-ui";
 import { useSWRConfig } from "swr";
 
@@ -22,7 +22,7 @@ interface CollectYTDialogProps extends GeneralPositionDialogProps {
 export default function CollectYTDialog({ yt, ...props }: CollectYTDialogProps): JSX.Element {
   const { address } = yt;
   const { targetName: target, underlyingName: underlying, maturity } = yt.series;
-  const [isCollectPending, toggleIsCollectPending] = React.useReducer((prevPending) => !prevPending, false);
+  const [isCollectPending, toggleIsCollectPending] = useReducer((prevPending) => !prevPending, false);
 
   const { mutate } = useSWRConfig();
   const userAccount = useAccountsStore((state) => state.currentAccount);
@@ -62,7 +62,7 @@ export default function CollectYTDialog({ yt, ...props }: CollectYTDialogProps):
   const title = `Collect yield from ${target} YTs`;
 
   return (
-    <PositionDialog {...props} position={yt} title={title} description={description}>
+    <PositionDialog position={yt} title={title} description={description} {...props}>
       <Box sx={{ mt: 3 }}>
         <Button
           variant="primaryLarge"

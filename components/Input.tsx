@@ -25,7 +25,7 @@ export default forwardRef<HTMLInputElement, InputProps>(
     return (
       // FIXME: generalize this so that the label and after are always correctly positioned
       <>
-        <motion.div layout sx={{ position: "relative" }}>
+        <motion.div sx={{ position: "relative" }}>
           <Input
             ref={ref}
             // FIXME: We should extend HTMLInputElement to have all the props and

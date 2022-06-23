@@ -1,13 +1,12 @@
 /** @jsxImportSource theme-ui */
 import { ReactNode } from "react";
-import { Flex, Text, Heading } from "theme-ui";
+import { Flex, Text, Heading, Close } from "theme-ui";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
 
 import { PT, YT } from "@/types/models";
 import TokenIcon from "@/components/TokenIcon";
 import * as Dialog from "@/components/Dialog";
-import { fadeIn, slideUp } from "@/lib/animation/keyframes";
 
 interface PositionDialogProps extends GeneralPositionDialogProps {
   title: string;
@@ -31,20 +30,29 @@ export function PositionDialog({
   const bpi = useBreakpointIndex();
 
   return (
-    <Dialog.Overlay isOpen={isOpen} onDismiss={onDismiss} sx={{ zIndex: 2 }}>
+    <Dialog.Root open={isOpen} onOpenChange={onDismiss} sx={{ zIndex: 2 }}>
       <Dialog.Content
         aria-label="position dialog"
         sx={{
-          ...(bpi === 0
-            ? { variant: "dialog.mobile", animation: `${slideUp} 350ms ease` }
-            : { variant: "dialog.desktop", animation: `${fadeIn} 350ms ease`, maxWidth: "59.6rem" }),
+          ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", maxWidth: "59.6rem" }),
           p: 0,
-          py: 5,
           overflow: "hidden",
           borderRadius: "medium",
         }}
       >
-        <Flex sx={{ flexDirection: "column", alignItems: "center" }}>
+        <Flex sx={{ py: 5, position: "relative", flexDirection: "column", alignItems: "center" }}>
+          <Dialog.Close asChild>
+            <Close
+              aria-label="close"
+              sx={{
+                position: "absolute",
+                top: 0,
+                right: 0,
+                m: 2,
+                "&:hover": { cursor: "pointer", backgroundColor: "muted" },
+              }}
+            />
+          </Dialog.Close>
           <Flex
             sx={{
               flexDirection: "column",
@@ -72,6 +80,6 @@ export function PositionDialog({
           </Flex>
         </Flex>
       </Dialog.Content>
-    </Dialog.Overlay>
+    </Dialog.Root>
   );
 }

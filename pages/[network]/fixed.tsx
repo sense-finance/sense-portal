@@ -38,7 +38,8 @@ import TokenSelector from "@/components/TokenSelector";
 import { getNetwork } from "@/lib/network";
 import useAccountsStore from "@/stores/accounts";
 import { FixedRate } from "@/types/models";
-import * as Dropdown from "@/components/Dropdown";
+import * as Select from "@/components/Select";
+import * as Dialog from "@/components/Dialog";
 import useStickyState from "@/lib/hooks/useStickyState";
 import { SHOW_FIXED_STEPS_KEY } from "@/lib/constants";
 import { getRatesDetailPath } from "@/lib/router";
@@ -159,27 +160,28 @@ function sortRate(rowA: any, rowB: any, columnId: string | number) {
 }
 
 function ActionsCell({ row }): JSX.Element {
-  const [isOpen, toggleIsOpen] = useReducer((prevIsOpen) => !prevIsOpen, false);
-
-  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.stopPropagation();
-    toggleIsOpen();
-  };
+  const [open, setOpen] = useReducer((prevIsOpen) => !prevIsOpen, false);
 
   return (
     <div sx={{ width: "16rem", m: "0 auto" }}>
-      <Button
-        variant="primaryOutline"
-        sx={{
-          px: 3,
-          py: 1,
-          m: "0 auto",
-        }}
-        onClick={handleClick}
+      <Dialog.Root
+        open={open}
+        onOpenChange={setOpen}
+        trigger={
+          <Button
+            variant="primaryOutline"
+            sx={{
+              px: 3,
+              py: 1,
+              m: "0 auto",
+            }}
+          >
+            Fix Rate
+          </Button>
+        }
       >
-        Fix Rate
-      </Button>
-      {isOpen && <FixedDialog isOpen={isOpen} onDismiss={toggleIsOpen} rate={row.original} />}
+        {open && <FixedDialog rate={row.original} />}
+      </Dialog.Root>
     </div>
   );
 }
@@ -206,6 +208,8 @@ function getAPYRange(rates?: FixedRate[]): [BigNumber, BigNumber] {
 export default function Fixed(): JSX.Element {
   const bpi = useBreakpointIndex();
   const { rates } = useFixedRates();
+  const isPending = rates === undefined;
+
   const [showSteps, setShowSteps] = useStickyState(true, SHOW_FIXED_STEPS_KEY);
 
   function handleStepsToggle() {
@@ -234,7 +238,7 @@ export default function Fixed(): JSX.Element {
   const [maturityFilter, setMaturityFilter] = useState("default");
 
   const rows = useMemo(() => {
-    if (rates === undefined) return [...Array(PAGE_SIZE).keys()];
+    if (isPending) return [...Array(PAGE_SIZE).keys()];
 
     const filteredByMaturity =
       maturityFilter === "default"
@@ -247,7 +251,7 @@ export default function Fixed(): JSX.Element {
         : filteredByMaturity.filter((rate) => rate.series.underlyingName === underlyingFilter);
 
     return filteredRates;
-  }, [rates, maturityFilter, underlyingFilter]);
+  }, [isPending, maturityFilter, rates, underlyingFilter]);
 
   const isWalletConnected = !!userAddress;
   const _columns = useMemo(() => (isWalletConnected ? columns : columns.slice(0, -1)), [isWalletConnected]);
@@ -284,8 +288,8 @@ export default function Fixed(): JSX.Element {
   );
 
   const [minAPY, maxAPY] = useMemo(
-    () => getAPYRange(rates === undefined ? [] : (rows as FixedRate[])),
-    [rates, rows]
+    () => getAPYRange(isPending ? [] : (rows as FixedRate[])),
+    [isPending, rows]
   );
 
   return (
@@ -400,49 +404,62 @@ export default function Fixed(): JSX.Element {
               mx: [4, 0],
             }}
           >
-            <Dropdown.Root title="Maturity" sx={{ ml: -0 }}>
-              <Dropdown.Input defaultValue={maturityFilter} onChange={setMaturityFilter}>
-                <Dropdown.Button defaultSelected={maturityFilter === "default"} />
-                <Dropdown.Popover>
-                  <Dropdown.List>
-                    {maturities ? (
-                      <>
-                        <Dropdown.Option value="default">Select</Dropdown.Option>
-                        {Array.from(maturities).map((maturity, idx: number) => (
-                          <Dropdown.Option
-                            value={maturity}
-                            key={`${maturity}-${idx}`}
-                            label={`${maturity} (${formatExtremeNumber(minAPY)}% - ${formatExtremeNumber(
-                              maxAPY
-                            )}%)`}
-                            sx={{ color: "text" }}
-                          >
-                            {`${maturity} (${frequency.get(maturity)})`}
-                          </Dropdown.Option>
-                        ))}
-                      </>
+            <Select.Root
+              label="Maturity"
+              value={maturityFilter}
+              onValueChange={setMaturityFilter}
+              trigger={
+                <Tooltip
+                  open={isPending ? false : undefined}
+                  side="top"
+                  content={`APY: ${formatExtremeNumber(minAPY)}% - ${formatExtremeNumber(maxAPY)}%`}
+                  sx={{
+                    p: 2,
+                    color: "neutral",
+                  }}
+                >
+                  <Select.Trigger disabled={isPending} sx={{ px: 2 }}>
+                    {maturityFilter === "default" ? (
+                      <Text sx={{ all: "inherit", color: "highlightNeutral", opacity: "0.75" }}>Select</Text>
                     ) : (
-                      <Skeleton width={80} />
+                      maturityFilter
                     )}
-                  </Dropdown.List>
-                </Dropdown.Popover>
-              </Dropdown.Input>
-            </Dropdown.Root>
+                  </Select.Trigger>
+                </Tooltip>
+              }
+            >
+              <Select.Content>
+                <Select.Viewport>
+                  {maturities ? (
+                    <>
+                      <Select.Item value="default">Select</Select.Item>
+                      {Array.from(maturities).map((maturity, idx: number) => (
+                        <Select.Item value={maturity} key={`${maturity}-${idx}`} sx={{ color: "text" }}>
+                          {`${maturity} (${frequency.get(maturity)})`}
+                        </Select.Item>
+                      ))}
+                    </>
+                  ) : (
+                    <Skeleton width={80} />
+                  )}
+                </Select.Viewport>
+              </Select.Content>
+            </Select.Root>
 
             {underlyings ? (
-              <Dropdown.Root title="Underlying">
-                <TokenSelector
-                  hideIcon
-                  hasDefault
-                  tokens={underlyings.map((t) => ({
-                    name: t,
-                    value: t,
-                    balance: balances && balances[t].balance,
-                  }))}
-                  value={underlyingFilter}
-                  onChange={setUnderlyingFilter}
-                />
-              </Dropdown.Root>
+              <TokenSelector
+                label="Underlying"
+                hasDefault
+                hideIcon
+                disabled={isPending}
+                value={underlyingFilter}
+                onChange={setUnderlyingFilter}
+                tokens={underlyings.map((t) => ({
+                  name: t,
+                  value: t,
+                  balance: balances && balances[t].balance,
+                }))}
+              />
             ) : (
               <Skeleton />
             )}
@@ -461,7 +478,7 @@ export default function Fixed(): JSX.Element {
                       sx={{
                         py: 2,
                         textAlign: "left",
-                        pointerEvents: rates === undefined ? "none" : "auto",
+                        pointerEvents: isPending ? "none" : "auto",
                       }}
                     >
                       <Text
@@ -579,7 +596,7 @@ export default function Fixed(): JSX.Element {
                       }
                     >
                       <Flex sx={{ alignItems: "center" }}>
-                        <Icon name="info" sx={{ mb: 1, color: "text", opacity: 0.75 }} />
+                        <Icon name="info" sx={{ color: "text", opacity: 0.75 }} />
                       </Flex>
                     </Tooltip>
                   </Flex>

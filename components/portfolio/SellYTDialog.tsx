@@ -131,7 +131,7 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
   const description = `Sell ${target} Yield Tokens for ${target} using liquidity from Sense Space.`;
 
   return (
-    <PositionDialog {...props} position={yt} title={title} description={description}>
+    <PositionDialog position={yt} title={title} description={description} {...props}>
       <Box sx={{ mt: 5, width: "100%" }}>
         <Input
           variant="large"

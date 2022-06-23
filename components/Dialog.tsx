@@ -1,35 +1,63 @@
 /** @jsxImportSource theme-ui */
+import { PropsWithChildren, ReactNode, forwardRef } from "react";
 import { ThemeUIStyleObject } from "theme-ui";
-import {
-  DialogOverlay as ReachDialogOverlay,
-  DialogContent as ReachDialogContent,
-  DialogOverlayProps,
-  DialogContentProps,
-} from "@reach/dialog";
+import * as RadixDialog from "@radix-ui/react-dialog";
 
-interface OverlayProps extends DialogOverlayProps {
-  children: React.ReactNode;
+export interface ContentProps extends PropsWithChildren<RadixDialog.DialogContentProps> {
   sx?: ThemeUIStyleObject;
 }
 
-function DialogOverlay({ children, ...props }: OverlayProps): JSX.Element {
+const Content = forwardRef<HTMLDivElement, ContentProps>(
+  ({ children, ...props }: ContentProps, ref): JSX.Element => {
+    return (
+      <RadixDialog.Portal>
+        <RadixDialog.Overlay
+          sx={{
+            display: "grid",
+            placeItems: "center",
+            position: "fixed",
+            inset: 0,
+            bg: "dialogBackground",
+            backdropFilter: "blur(0.4rem)",
+            overflowY: "scroll",
+            zIndex: 3,
+          }}
+        >
+          <RadixDialog.Content
+            sx={{
+              position: "fixed",
+              backgroundColor: "background",
+              borderRadius: "medium",
+              p: 4,
+              "&:focus": {
+                outline: "none",
+              },
+            }}
+            {...props}
+            ref={ref}
+          >
+            {children}
+          </RadixDialog.Content>
+        </RadixDialog.Overlay>
+      </RadixDialog.Portal>
+    );
+  }
+);
+
+interface RootProps extends PropsWithChildren<RadixDialog.DialogProps> {
+  trigger?: ReactNode;
+  sx?: ThemeUIStyleObject;
+}
+
+function Root({ trigger, children, ...props }: RootProps): JSX.Element {
   return (
-    <ReachDialogOverlay sx={{ bg: "dialogBackground", backdropFilter: "blur(0.4rem)" }} {...props}>
+    <RadixDialog.Root {...props}>
+      {trigger && <RadixDialog.Trigger asChild>{trigger}</RadixDialog.Trigger>}
       {children}
-    </ReachDialogOverlay>
+    </RadixDialog.Root>
   );
 }
 
-interface ContentProps extends DialogContentProps {
-  children: React.ReactNode;
-  sx?: ThemeUIStyleObject;
-}
+const Close = RadixDialog.Close;
 
-function DialogContent({ children, ...props }: ContentProps): JSX.Element {
-  return <ReachDialogContent {...props}>{children}</ReachDialogContent>;
-}
-
-const Overlay = DialogOverlay;
-const Content = DialogContent;
-
-export { Overlay, Content };
+export { Root, Content, Close };

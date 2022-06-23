@@ -50,6 +50,7 @@ export default function TokenIcon({
             }}
           >
             <Image
+              alt=""
               src={`/images/tokens/${protocol.toLowerCase()}.svg`}
               width={5.3 * scale}
               height={5.3 * scale}
@@ -65,7 +66,12 @@ export default function TokenIcon({
             height: toRem(10 * scale),
           }}
         >
-          <Image src={`/images/tokens/${token.toLowerCase()}.svg`} width={10 * scale} height={10 * scale} />
+          <Image
+            alt=""
+            src={`/images/tokens/${token.toLowerCase()}.svg`}
+            width={10 * scale}
+            height={10 * scale}
+          />
         </div>
 
         {isValidAssetType && (
@@ -78,7 +84,7 @@ export default function TokenIcon({
               height: toRem(10 * scale),
             }}
           >
-            <Image src={`/images/tokens/${assetType}.svg`} width={10 * scale} height={10 * scale} />
+            <Image alt="" src={`/images/tokens/${assetType}.svg`} width={10 * scale} height={10 * scale} />
           </div>
         )}
       </Box>

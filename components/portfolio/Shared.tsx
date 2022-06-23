@@ -1,8 +1,8 @@
 /** @jsxImportSource theme-ui */
-import { useState, FC, ReactNode, PropsWithChildren } from "react";
+import { useState, ReactNode, PropsWithChildren, FC } from "react";
 import BigNumber from "bignumber.js";
-import { Menu, MenuList, MenuButton, MenuItem, MenuItemProps } from "@reach/menu-button";
 import { Flex, Text, ThemeUIStyleObject } from "theme-ui";
+import * as Menu from "@radix-ui/react-dropdown-menu";
 import Link from "next/link";
 
 import Tooltip from "@/components/Tooltip";
@@ -12,10 +12,11 @@ import PTDialog from "@/components/portfolio/PTDialog";
 import SellYTDialog from "@/components/portfolio/SellYTDialog";
 import CollectYTDialog from "@/components/portfolio/CollectYTDialog";
 import Icon from "@/components/Icon";
+import * as Dialog from "@/components/Dialog";
 import { DialogProps } from "@/components/pool/Shared";
 import { useIsSeriesSettled } from "@/lib/hooks";
 import { dayjs } from "@/lib/dayjs";
-import { PT, YT, LPShare } from "@/types/models";
+import { PT, YT } from "@/types/models";
 import { doNothing } from "@/lib/utils";
 import { getRatesDetailPath } from "@/lib/router";
 import { DEPRECATED_ADAPTERS } from "@/lib/constants";
@@ -60,12 +61,11 @@ export function HighlightData({ title, body, info, ...props }: HighlightDataProp
 
 export function ManageDropdown({ children }: { children: ReactNode }): JSX.Element {
   return (
-    <Menu>
-      <MenuButton
+    <Menu.Root>
+      <Menu.Trigger
         sx={{
-          border: "none",
-          width: "100%",
           variant: "buttons.primaryOutline",
+          width: "100%",
           fontSize: 2,
           display: "inline-flex",
           justifyContent: "center",
@@ -82,21 +82,21 @@ export function ManageDropdown({ children }: { children: ReactNode }): JSX.Eleme
             '[aria-expanded="true"] &': { transform: "rotate(180deg)" },
           }}
         />
-      </MenuButton>
-      <MenuList sx={{ variant: "popover.primary", minWidth: "10rem" }}>{children}</MenuList>
-    </Menu>
+      </Menu.Trigger>
+      <Menu.Content sx={{ variant: "popover.primary", minWidth: "10rem" }}>{children}</Menu.Content>
+    </Menu.Root>
   );
 }
 
-interface ManageDropdownItemProps extends MenuItemProps {
+interface ManageDropdownItemProps extends PropsWithChildren<Menu.DropdownMenuItemProps> {
   sx?: ThemeUIStyleObject;
 }
 
 export function ManageDropdownItem({ children, ...props }: ManageDropdownItemProps): JSX.Element {
   return (
-    <MenuItem sx={{ variant: "popover.item.primary" }} {...props}>
+    <Menu.Item sx={{ variant: "popover.item.primary" }} {...props}>
       {children}
-    </MenuItem>
+    </Menu.Item>
   );
 }
 
@@ -241,7 +241,7 @@ export function YTPositionAction({ yt, hideBuy, ...props }: YTPositionActionProp
 
 type Action = "add" | "remove" | "migrate";
 
-function getDialogByName(action: Action): FC<DialogProps> | null {
+function getDialogByName(action: Action): FC<DialogProps & Dialog.ContentProps> | null {
   switch (action) {
     case "add":
       return AddDialog;
@@ -259,8 +259,10 @@ export function PoolDropdown({ pool, series }: Omit<DialogProps, "onDismiss">): 
   const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(series.adapter.toLowerCase());
   const canAddLiquidity = !isMatured && !isDeprecatedAdapter;
 
+  const handleOpenChange = () => setOpenDialog(null);
   const handleSelect = (action: Action | null) => setOpenDialog(action);
-  const Dialog = openDialog && getDialogByName(openDialog);
+
+  const DialogContent = openDialog && getDialogByName(openDialog);
 
   return (
     <div sx={{ width: "14rem", m: "0 auto" }}>
@@ -268,16 +270,19 @@ export function PoolDropdown({ pool, series }: Omit<DialogProps, "onDismiss">): 
         {canAddLiquidity && (
           <ManageDropdownItem onSelect={() => handleSelect("add")}>Add Liquidity</ManageDropdownItem>
         )}
+
         <ManageDropdownItem onSelect={() => handleSelect("remove")}>Remove Liquidity</ManageDropdownItem>
 
-        <Tooltip side="left" content="Coming Soon!">
-          <ManageDropdownItem disabled onSelect={() => handleSelect("migrate")} sx={{ color: "neutral" }}>
+        <Tooltip side="left" content="Coming Soon!" fullWidth>
+          <ManageDropdownItem disabled onSelect={doNothing} sx={{ color: "neutral" }}>
             Migrate Liquidity
           </ManageDropdownItem>
         </Tooltip>
       </ManageDropdown>
 
-      {Dialog && <Dialog onDismiss={() => setOpenDialog(null)} pool={pool} series={series} />}
+      <Dialog.Root open={openDialog !== null} onOpenChange={handleOpenChange}>
+        {DialogContent && <DialogContent pool={pool} series={series} />}
+      </Dialog.Root>
     </div>
   );
 }
