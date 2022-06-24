@@ -8,6 +8,7 @@ export interface TooltipProps extends RootAndContentProps {
   flex?: boolean;
   content: ReactNode;
   fullWidth?: boolean;
+  textAlign?: string;
 }
 
 export default function Tooltip({
@@ -17,6 +18,7 @@ export default function Tooltip({
   defaultOpen,
   onOpenChange,
   flex,
+  textAlign = "inherit",
   fullWidth = false,
   delayDuration = 100,
   skipDelayDuration = 300,
@@ -35,7 +37,11 @@ export default function Tooltip({
           when the trigger element is a button, or a text node. */}
         <div
           tabIndex={0}
-          sx={{ display: flex ? "inline-flex" : "inline-block", width: fullWidth ? "100%" : "auto" }}
+          sx={{
+            display: flex ? "inline-flex" : "inline-block",
+            width: fullWidth ? "100%" : "auto",
+            textAlign,
+          }}
         >
           {children}
         </div>

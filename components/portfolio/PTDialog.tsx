@@ -23,10 +23,8 @@ import { bnToEthers } from "@/lib/bignumber";
 import {
   useAllowance,
   useBalance,
-  usePTPrice,
   useScale,
   useIsSeriesSettled,
-  SwapDirection,
   useSwapFromPTorYTPreview,
   useImpliedRateChange,
 } from "@/lib/hooks";
@@ -59,10 +57,6 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
     isPending: isApprovalPending,
   } = useAllowance({ address, name: `${target} Principal Tokens from this series` }, userAddress);
 
-  const { price } = usePTPrice({
-    series,
-    direction: SwapDirection.ToTarget,
-  });
   const { scale: currentScale } = useScale(series);
   const { scaleAtMaturity } = useIsSeriesSettled(series);
 
@@ -147,8 +141,10 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   const ptAmountButtonText = ptAmount.isZero() ? `Select a ${assetName} amount` : balanceAwareButtonText;
   const enoughLiquidityButtonText = !enoughLiquidity ? `Not enough liquidity` : ptAmountButtonText;
 
+  const approveButtonText = isApprovalPending ? "Pending..." : `Approve spending your ${target} PTs`;
+
   const [buttonText, buttonHandler, buttonDisabled] = showApprovalButton
-    ? [`Approve spending your ${target} PTs`, handleApprove, isApprovalPending]
+    ? [approveButtonText, handleApprove, isApprovalPending]
     : [
         !isWalletConnected ? `Connect your wallet to ${action} PTs` : enoughLiquidityButtonText,
         action === "sell" ? handleSell : handleRedeem,
@@ -167,9 +163,8 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
           fontSize={0}
           sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
         />{" "}
-        {target} PTs on Sense Space. If you hold your PTs until {series.maturity.format("MMM Do, YYYY")}, you
-        will earn a fixed rate of {impliedRate?.toFormat(2) ?? <Skeleton width={30} />}% in {underlying}{" "}
-        terms.{" "}
+        PTs on Sense Space. If you hold your PTs until {series.maturity.format("MMM Do, YYYY")}, you will earn
+        a fixed rate of {impliedRate?.toFormat(2) ?? <Skeleton width={30} />}% in {underlying} terms.{" "}
         <ExternalLink
           href="https://docs.sense.finance/docs/use-cases/#earning-at-a-fixed-rate"
           sx={{ color: "primary" }}

@@ -68,7 +68,7 @@ export default function CollectYTDialog({ yt, ...props }: CollectYTDialogProps):
         fontSize={0}
         sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
       />{" "}
-      {target} YTs.{additionalDescription}{" "}
+      YTs.{additionalDescription}{" "}
       <ExternalLink
         href="https://docs.sense.finance/docs/use-cases/#trading-future-yields"
         sx={{ color: "primary" }}

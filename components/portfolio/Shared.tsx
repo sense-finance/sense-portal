@@ -210,7 +210,9 @@ export function YTPositionAction({ yt, hideBuy, ...props }: YTPositionActionProp
             <ManageDropdownItem onSelect={doNothing}>Buy</ManageDropdownItem>
           </Link>
         )}
-        {!isMatured && <ManageDropdownItem onSelect={() => setDialogAction("sell")}>Sell</ManageDropdownItem>}
+        {!isMatured && (
+          <ManageDropdownItem onSelect={() => setDialogAction("sell")}>Sell on Space</ManageDropdownItem>
+        )}
         {isWaitingForSettlement ? (
           <Tooltip
             side="right"
@@ -292,12 +294,14 @@ export function FullValueTooltip({
   value,
   hide,
   children,
-}: PropsWithChildren<{ value: BigNumber; hide?: boolean }>): JSX.Element {
+  ...props
+}: PropsWithChildren<{ value: BigNumber; hide?: boolean; textAlign: string }>): JSX.Element {
   return (
     <Tooltip
       sx={{ variant: "tooltips.small" }}
       content={value.toFormat(16)}
       open={hide !== undefined && hide ? false : undefined}
+      {...props}
     >
       {children}
     </Tooltip>
