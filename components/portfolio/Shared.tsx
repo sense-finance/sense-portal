@@ -187,7 +187,6 @@ export function YTPositionAction({ yt, hideBuy, ...props }: YTPositionActionProp
   function handleOpenChange() {
     setDialogAction(null);
   }
-  console.log(dialogAction);
 
   const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(yt.series.adapter.toLowerCase());
 
