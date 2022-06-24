@@ -19,7 +19,7 @@ interface PreviewValueProps {
 
 function PreviewValue({ value, unit, hideFullValue, prefix, ...props }: PreviewValueProps): JSX.Element {
   return value ? (
-    <FullValueTooltip value={value} hide={hideFullValue} textAlign="end">
+    <FullValueTooltip value={value} hide={hideFullValue} alignRight>
       <span sx={{ fontFamily: "heading" }}>{prefix}</span>
       <PreviewText {...props}>
         {value.abs().lt(1000) && !value.eq(0) ? value.toFormat(3) : bigNumberKFormat(value)}

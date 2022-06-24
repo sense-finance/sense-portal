@@ -8,7 +8,7 @@ export interface TooltipProps extends RootAndContentProps {
   flex?: boolean;
   content: ReactNode;
   fullWidth?: boolean;
-  textAlign?: string;
+  alignRight?: boolean;
 }
 
 export default function Tooltip({
@@ -18,8 +18,8 @@ export default function Tooltip({
   defaultOpen,
   onOpenChange,
   flex,
-  textAlign = "inherit",
-  fullWidth = false,
+  alignRight,
+  fullWidth,
   delayDuration = 100,
   skipDelayDuration = 300,
   ...props
@@ -40,7 +40,7 @@ export default function Tooltip({
           sx={{
             display: flex ? "inline-flex" : "inline-block",
             width: fullWidth ? "100%" : "auto",
-            textAlign,
+            textAlign: alignRight ? "end" : "inherit",
           }}
         >
           {children}
