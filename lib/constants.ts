@@ -106,3 +106,6 @@ export const SHOW_STETH_OFF_PEG_WARNING = true;
 // Refer to "Slippage and Front Running" here:
 // https://github.com/sense-finance/sense-v1/pull/236
 export const BUY_YT_SLIPAGGE_CUSHION = 10;
+
+export const SENSE_DISCORD_SUPPORT_CHANNEL =
+  "https://discord.com/channels/790088877381517322/889928720989691905";
