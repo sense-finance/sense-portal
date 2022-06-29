@@ -1,5 +1,9 @@
 require("dotenv").config({ path: "./.env" });
 
+const ContentSecurityPolicy = `
+  frame-ancestors 'none';
+`
+
 module.exports = {
   env: {
     NEXT_PUBLIC_INFURA_KEY: process.env.INFURA_KEY || "84842078b09946638c03157f83405213", // ethers default infura key
@@ -15,6 +19,10 @@ module.exports = {
             key: 'X-Frame-Options',
             value: 'SAMEORIGIN'
           },
+          {
+            key: 'Content-Security-Policy',
+            value: ContentSecurityPolicy.replace(/\s{2,}/g, ' ').trim()
+          }
         ],
       },
     ]
