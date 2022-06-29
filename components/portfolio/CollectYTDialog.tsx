@@ -62,7 +62,7 @@ export default function CollectYTDialog({ yt, ...props }: CollectYTDialogProps):
     <>
       Collect past yield from{" "}
       <SpaceName
-        targetName={yt.series.targetName}
+        targetName={target}
         size={1.5}
         mr={1}
         fontSize={0}
@@ -104,7 +104,7 @@ export default function CollectYTDialog({ yt, ...props }: CollectYTDialogProps):
 
       <Text sx={{ display: "block", fontSize: 0, textAlign: "center" }}>{description}</Text>
 
-      <Heading as="h3" variant="styles.h3" sx={{ color: "mutedNeutral" }}>
+      <Heading as="h3" variant="styles.h3" sx={{ color: "mutedNeutral", mt: 4 }}>
         Selected Term
       </Heading>
       <Flex
@@ -123,7 +123,7 @@ export default function CollectYTDialog({ yt, ...props }: CollectYTDialogProps):
           <Text sx={{ display: "block", fontWeight: "bold" }}>
             {yt.series.maturity.format("MMM Do, YYYY")}
           </Text>
-          <Text sx={{ color: "highlightNeutral" }}>{yt.series.maturity.fromNow(true)}</Text>
+          <Text sx={{ color: "highlightNeutral" }}>{maturity.fromNow(true)}</Text>
         </div>
         <Text sx={{ fontSize: 4 }}>{yt.impliedApy.toFormat(2)}% APY</Text>
       </Flex>
