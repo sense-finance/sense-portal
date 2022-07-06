@@ -42,7 +42,7 @@ import SlippageOptions from "@/components/SlippageOptions";
 const log = globalLog.getLogger("RemoveDialog.tsx");
 
 export default function RemoveDialog({ pool, series, ...props }: DialogProps): JSX.Element {
-  const [liquidityToTarget, setLiquidityToTarget] = useState(false);
+  const [liquidityToTarget, setLiquidityToTarget] = useState(true);
   const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
 
@@ -198,8 +198,11 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
   const seriesMatureButUnsettled = seriesMatured && !isSettled;
 
   const isWalletConnected = !!userAddress;
+  const isWstETHSeries = series.targetName === "wstETH";
+
   const enoughBalance = lpShareBalance && lpShareAmount.lte(lpShareBalance);
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
+
   const [buttonText, buttonHandler, buttonDisabled] = showApprovalButton
     ? ["Approve", handleApprove, isPending]
     : [
@@ -282,21 +285,23 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
                   onSlippageChange={setSlippage}
                   sx={{ justifyContent: "space-between" }}
                 />
-                <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
-                  <Label htmlFor="sell-yts" sx={{ fontSize: 1, padding: 0 }}>
-                    <WithTooltip
-                      side="right"
-                      content="If you’re a relatively large LP, consider not selling Yield Tokens in the same transaction, and rather sell Yield Tokens in chunks through numerous transactions."
-                    >
-                      <Text sx={{ lineHeight: "default" }}>
-                        Get removed liquidity in {series.targetName}?
-                      </Text>
-                    </WithTooltip>
-                  </Label>
-                  <div>
-                    <Switch id="get-liquidity-in-target" onChange={handleCheckboxChange} />
-                  </div>
-                </Flex>
+                {!isWstETHSeries && ( // We disable removing liquidity into underlying for wstETH while the peg is off
+                  <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
+                    <Label htmlFor="sell-yts" sx={{ fontSize: 1, padding: 0 }}>
+                      <WithTooltip
+                        side="right"
+                        content="Choose between receiving Target or zapping directly into the underlying."
+                      >
+                        <Text sx={{ lineHeight: "default" }}>
+                          Get removed liquidity in {series.targetName}?
+                        </Text>
+                      </WithTooltip>
+                    </Label>
+                    <div>
+                      <Switch id="get-liquidity-in-target" onChange={handleCheckboxChange} />
+                    </div>
+                  </Flex>
+                )}
               </>
             }
           />
@@ -401,8 +406,8 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
         </Alert>
       )}
 
-      {series.targetName === "wstETH" && liquidityToTarget && (
-        <Alert title="stETH is of its peg" variant="warning" sx={{ mt: 2 }}>
+      {isWstETHSeries && (
+        <Alert title="stETH is off its peg" variant="warning" sx={{ mt: 2 }}>
           Because stETH is off its peg with ETH by more than 0.5%, converting to underlying on Sense is
           disabled. It will automatically be re-enabled when the peg is restored within our tolerance.
         </Alert>
