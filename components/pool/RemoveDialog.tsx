@@ -288,14 +288,9 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
                 {!isWstETHSeries && ( // We disable removing liquidity into underlying for wstETH while the peg is off
                   <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
                     <Label htmlFor="sell-yts" sx={{ fontSize: 1, padding: 0 }}>
-                      <WithTooltip
-                        side="right"
-                        content="Choose between receiving Target or zapping directly into the underlying."
-                      >
-                        <Text sx={{ lineHeight: "default" }}>
-                          Get removed liquidity in {series.targetName}?
-                        </Text>
-                      </WithTooltip>
+                      <Text sx={{ lineHeight: "default" }}>
+                        Get removed liquidity in {series.targetName}?
+                      </Text>
                     </Label>
                     <div>
                       <Switch id="get-liquidity-in-target" onChange={handleCheckboxChange} />
