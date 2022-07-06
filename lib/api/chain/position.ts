@@ -445,7 +445,7 @@ export async function getAllPositions(
     dayAgoBlockNum,
   ] = await Promise.all([
     getContract("Vault"),
-    getContract("Periphery"),
+    getContract("Periphery", true),
     getContractBuilder("BaseAdapter"),
     getContractBuilder("Space"),
     getContractBuilder("Token"),
@@ -553,8 +553,10 @@ export async function getAllPositions(
           0,
           true
         )
-        .then((sellPrice) => ethersToBn(sellPrice, position.series.pool.decimals))
-        .catch(() => undefined); // occurs when we don't have approval
+        .then((sellPrice) => {
+          return ethersToBn(sellPrice.uBal, position.series.pool.decimals);
+        })
+        .catch((e) => undefined); // occurs when we don't have approval
       return {
         ...position,
         balance: ethersToBn(balance, position.series.pool.decimals),
@@ -631,21 +633,20 @@ function toYT(
   const targetPerYT = new BigNumber(1)
     .div(series.scale)
     .minus(new BigNumber(1).div(series.pool.ptPerTarget ?? new BigNumber(0)));
-  const totalPastYieldCollected = new BigNumber(yt.collected);
+  const totalYield = new BigNumber(yt.collected).plus(accruedYield);
   const totalPricePurchasedInUnderlying = new BigNumber(yt.purchasePriceInUnderlying).minus(
     new BigNumber(yt.sellPriceInUnderlying)
   );
-  const costBasis = totalPricePurchasedInUnderlying.minus(totalPastYieldCollected);
-  const position = targetPerYT
-    .times(balance)
-    .plus(accruedYield ?? new BigNumber(0))
-    .times(series.scale);
 
+  const costBasis = totalPricePurchasedInUnderlying.minus(totalYield);
+  const isMatured = series.maturity.isBefore(dayjs());
+  const positionInTarget = isMatured ? accruedYield : targetPerYT.times(balance).plus(accruedYield);
+  const position = positionInTarget.times(series.scale);
   const futurePosition = position.times(calculateYieldUntilMaturity(apy, series.maturity));
 
-  const totalCollectedInUnderlying =
-    (series.scale && totalPastYieldCollected.times(series.scale)) ?? new BigNumber(0);
-  const profitAndLoss = position.plus(totalCollectedInUnderlying).div(costBasis).minus(1).times(100);
+  const totalYieldInUnderlying = (series.scale && totalYield.times(series.scale)) ?? new BigNumber(0);
+  const profitAndLoss = position.plus(totalYieldInUnderlying).div(costBasis).minus(1).times(100);
+  const futureProfitAndLoss = futurePosition.plus(totalYieldInUnderlying).div(costBasis).minus(1).times(100);
 
   return {
     kind: "yt",
@@ -653,6 +654,7 @@ function toYT(
     futurePosition,
     costBasis,
     profitAndLoss,
+    futureProfitAndLoss,
     hasTransfers: yt.hasTransfers,
     accruedPastYield: yt.accruedYield,
     series,
@@ -715,17 +717,21 @@ function toLPShare(
   const { balance, sellPrice, underlyingPriceUSD, series: _series } = lpShare;
   const lpTotalSupply = series.pool.totalSupply;
 
-  const totalPricePurchasedInUnderlying = new BigNumber(lpShare.purchasePriceInUnderlying).minus(
+  const costBasis = new BigNumber(lpShare.purchasePriceInUnderlying).minus(
     new BigNumber(lpShare.sellPriceInUnderlying)
   );
   const poolTargetBalance = series.pool.targetBalance;
   const poolPTBalance = series.pool.ptBalance;
   const share = balance.div(lpTotalSupply).times(100);
-  const position = poolTargetBalance
-    .plus(poolPTBalance.times(series.pool.targetPerPT ?? new BigNumber(0)))
-    .div(lpTotalSupply)
-    .times(balance)
-    .times(series.scale);
+  // If we have the actual sell price of the LP Shares, then use that, but
+  // otherwise use our estimate.
+  const position =
+    sellPrice ||
+    poolTargetBalance
+      .plus(poolPTBalance.times(series.pool.targetPerPT ?? new BigNumber(0)))
+      .div(lpTotalSupply)
+      .times(balance)
+      .times(series.scale);
   const poolApy = calculatePoolApy(
     series.pool.ts,
     series.pool.targetPerPT ?? new BigNumber(0),
@@ -742,10 +748,7 @@ function toLPShare(
     .plus(poolTargetBalance)
     .times(lpShare.targetPrice);
 
-  const costBasis = totalPricePurchasedInUnderlying;
-  const profitAndLoss =
-    sellPrice &&
-    sellPrice.minus(totalPricePurchasedInUnderlying).div(totalPricePurchasedInUnderlying).times(100);
+  const profitAndLoss = position.div(costBasis).minus(1).times(100);
   return {
     kind: "lpshare",
     share,
