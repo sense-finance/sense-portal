@@ -35,14 +35,14 @@ import useTransactionsStore from "@/stores/transactions";
 import { ethersToBn, bnToEthers, percentageDiff } from "@/lib/bignumber";
 import { bigNumberKFormat } from "@/lib/utils";
 import globalLog from "@/lib/logger";
-import { DEFAULT_SLIPPAGE, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
+import { DEFAULT_SLIPPAGE, PRICE_IMPACT_LIMIT_PC, SHOW_STETH_OFF_PEG_WARNING } from "@/lib/constants";
 import { Alert } from "@/components/Alert";
 import SlippageOptions from "@/components/SlippageOptions";
 
 const log = globalLog.getLogger("RemoveDialog.tsx");
 
 export default function RemoveDialog({ pool, series, ...props }: DialogProps): JSX.Element {
-  const [liquidityToTarget, setLiquidityToTarget] = useState(false);
+  const [liquidityToTarget, setLiquidityToTarget] = useState(true);
   const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
 
@@ -198,8 +198,11 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
   const seriesMatureButUnsettled = seriesMatured && !isSettled;
 
   const isWalletConnected = !!userAddress;
+  const isWstETHSeries = series.targetName === "wstETH";
+
   const enoughBalance = lpShareBalance && lpShareAmount.lte(lpShareBalance);
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
+
   const [buttonText, buttonHandler, buttonDisabled] = showApprovalButton
     ? ["Approve", handleApprove, isPending]
     : [
@@ -282,21 +285,18 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
                   onSlippageChange={setSlippage}
                   sx={{ justifyContent: "space-between" }}
                 />
-                <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
-                  <Label htmlFor="sell-yts" sx={{ fontSize: 1, padding: 0 }}>
-                    <WithTooltip
-                      side="right"
-                      content="If you’re a relatively large LP, consider not selling Yield Tokens in the same transaction, and rather sell Yield Tokens in chunks through numerous transactions."
-                    >
+                {!(isWstETHSeries && SHOW_STETH_OFF_PEG_WARNING) && ( // We disable removing liquidity into underlying for wstETH while the peg is off
+                  <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
+                    <Label htmlFor="sell-yts" sx={{ fontSize: 1, padding: 0 }}>
                       <Text sx={{ lineHeight: "default" }}>
                         Get removed liquidity in {series.targetName}?
                       </Text>
-                    </WithTooltip>
-                  </Label>
-                  <div>
-                    <Switch id="get-liquidity-in-target" onChange={handleCheckboxChange} />
-                  </div>
-                </Flex>
+                    </Label>
+                    <div>
+                      <Switch id="get-liquidity-in-target" onChange={handleCheckboxChange} />
+                    </div>
+                  </Flex>
+                )}
               </>
             }
           />
@@ -401,8 +401,8 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
         </Alert>
       )}
 
-      {series.targetName === "wstETH" && liquidityToTarget && (
-        <Alert title="stETH is of its peg" variant="warning" sx={{ mt: 2 }}>
+      {isWstETHSeries && SHOW_STETH_OFF_PEG_WARNING && (
+        <Alert title="stETH is off its peg" variant="warning" sx={{ mt: 2 }}>
           Because stETH is off its peg with ETH by more than 0.5%, converting to underlying on Sense is
           disabled. It will automatically be re-enabled when the peg is restored within our tolerance.
         </Alert>
