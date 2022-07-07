@@ -29,8 +29,8 @@ describe("Rates Ticker Page", () => {
     });
   });
 
-  it(`should preview YTs out from Underlying in correctly`, function () {
-    const UNDERLYING_IN = "0.021";
+  it.only(`should preview YTs out from Underlying in correctly`, function () {
+    const UNDERLYING_IN = "0.0021";
     const yt = new ethers.Contract(
       ACTIVE_SERIES.YT,
       ["function balanceOf(address) external view returns (uint256)"],
@@ -71,6 +71,7 @@ describe("Rates Ticker Page", () => {
           cy.waitUntil(
             () => txSpy.returnValues[1] && getTestnetProvider().getTransactionReceipt(txSpy.returnValues[1])
           ).then(async function (txReceipt) {
+            cy.wait(1000);
             // "function" used here so that we can access Cypress (this) context
             cy.log(`${txReceipt.gasUsed.toString()} gas used to buy YTs`);
             const ytBalPost = await yt.balanceOf(this.aliceAddress);
