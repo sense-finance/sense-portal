@@ -100,6 +100,8 @@ export const SPACE_INIT_SCALE_SLOT_NUMBER = 8;
 
 export const PRICE_IMPACT_LIMIT_PC = 10;
 
+export const SHOW_STETH_OFF_PEG_WARNING = true;
+
 // Amount of slippage allowed when optimizing the target returned by buying YTs.
 // Refer to "Slippage and Front Running" here:
 // https://github.com/sense-finance/sense-v1/pull/236

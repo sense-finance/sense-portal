@@ -35,7 +35,7 @@ import useTransactionsStore from "@/stores/transactions";
 import { ethersToBn, bnToEthers, percentageDiff } from "@/lib/bignumber";
 import { bigNumberKFormat } from "@/lib/utils";
 import globalLog from "@/lib/logger";
-import { DEFAULT_SLIPPAGE, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
+import { DEFAULT_SLIPPAGE, PRICE_IMPACT_LIMIT_PC, SHOW_STETH_OFF_PEG_WARNING } from "@/lib/constants";
 import { Alert } from "@/components/Alert";
 import SlippageOptions from "@/components/SlippageOptions";
 
@@ -285,7 +285,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
                   onSlippageChange={setSlippage}
                   sx={{ justifyContent: "space-between" }}
                 />
-                {!isWstETHSeries && ( // We disable removing liquidity into underlying for wstETH while the peg is off
+                {!(isWstETHSeries && SHOW_STETH_OFF_PEG_WARNING) && ( // We disable removing liquidity into underlying for wstETH while the peg is off
                   <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
                     <Label htmlFor="sell-yts" sx={{ fontSize: 1, padding: 0 }}>
                       <Text sx={{ lineHeight: "default" }}>
@@ -401,7 +401,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
         </Alert>
       )}
 
-      {isWstETHSeries && (
+      {isWstETHSeries && SHOW_STETH_OFF_PEG_WARNING && (
         <Alert title="stETH is off its peg" variant="warning" sx={{ mt: 2 }}>
           Because stETH is off its peg with ETH by more than 0.5%, converting to underlying on Sense is
           disabled. It will automatically be re-enabled when the peg is restored within our tolerance.
