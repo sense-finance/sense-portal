@@ -469,24 +469,43 @@ const ytColumns = [
     ),
     accessor: "futurePosition",
     Cell: ({ value, row }) => (
-      <div>
-        <FullValueTooltip value={value}>
-          <Text sx={cellText}>{`${value.toFormat(4)} ${row.original.series.underlyingName}`}</Text>
-        </FullValueTooltip>
-        {row.original.profitAndLoss ? (
-          <Flex sx={{ alignItems: "center", fontSize: 0, whiteSpace: "nowrap", fontWeight: "bold" }}>
-            <span sx={{ color: "gray" }}>Avg Profit:</span>{" "}
-            <Text sx={{ color: "text", pl: 1 }}>
-              <WithTooltip
-                side="bottom"
-                content="Estimated performance of your YT balance at maturity. Includes collected and uncollected past yield and estimated future yield."
+      <HighlightData
+        body={
+          <FullValueTooltip value={value}>
+            <Text sx={cellText}>{`${value.toFormat(4)} ${row.original.series.underlyingName}`}</Text>
+          </FullValueTooltip>
+        }
+        info={
+          <div>
+            {row.original.underlyingPriceUSD && (
+              <Text
+                sx={{
+                  display: "inline-block",
+                  mt: -1,
+                  mb: 1,
+                  color: "neutral",
+                  fontSize: 1,
+                }}
               >
-                {smallValueFormat(row.original.futureProfitAndLoss, 3)}%
-              </WithTooltip>
-            </Text>
-          </Flex>
-        ) : null}
-      </div>
+                ${bigNumberKFormat(value.times(row.original.underlyingPriceUSD))} USD
+              </Text>
+            )}
+            {row.original.profitAndLoss ? (
+              <Flex sx={{ alignItems: "center" }}>
+                Avg Profit:{" "}
+                <Text sx={{ color: "text", pl: 1 }}>
+                  <WithTooltip
+                    side="bottom"
+                    content={`Estimated performance of your YT balance at maturity. Includes collected and uncollected past yield and estimated future yield.`}
+                  >
+                    {smallValueFormat(row.original.profitAndLoss, 3)}%
+                  </WithTooltip>
+                </Text>
+              </Flex>
+            ) : null}
+          </div>
+        }
+      />
     ),
   },
 ];
