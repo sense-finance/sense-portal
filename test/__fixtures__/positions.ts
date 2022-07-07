@@ -113,7 +113,7 @@ export const mockPositions = [
       futurePosition: new BigNumber(p.futurePosition),
       costBasis: new BigNumber(p.costBasis),
       profitAndLoss: new BigNumber(p.profitAndLoss),
-      futureProfitAndLoss: new BigNumber(p.futureProfitAndLoss),
+      futureProfitAndLoss: new BigNumber(p.futureProfitAndLoss ?? 0),
       // breakEvenApy: new BigNumber(p.breakEvenApy),
       apy: new BigNumber(p.apy),
       impliedApy: new BigNumber(1),
