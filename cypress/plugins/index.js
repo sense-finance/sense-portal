@@ -133,5 +133,6 @@ module.exports = (on, config) => {
   });
 
   config.env.TEST_MNEMONIC = process.env.TEST_MNEMONIC;
+  config.env.ALCHEMY_KEY = process.env.ALCHEMY_KEY;
   return config;
 };
