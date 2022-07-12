@@ -29,12 +29,16 @@ export function getTestnetProvider(): ethers.providers.JsonRpcProvider {
 }
 
 // Fork localhost network to the given block
-export function forkNetwork(block) {
+export function forkNetwork(block: string | number): Promise<any> {
   const provider = getTestnetProvider();
-  return provider.send("hardhat_reset", [{ forking: {
-    jsonRpcUrl: `https://eth-mainnet.alchemyapi.io/v2/${Cypress.env("ALCHEMY_KEY")}`,
-    blockNumber: block
-  }}]);
+  return provider.send("hardhat_reset", [
+    {
+      forking: {
+        jsonRpcUrl: `https://eth-mainnet.alchemyapi.io/v2/${Cypress.env("ALCHEMY_KEY")}`,
+        blockNumber: block,
+      },
+    },
+  ]);
 }
 
 export function startImpersonation(address: string): Promise<any> {

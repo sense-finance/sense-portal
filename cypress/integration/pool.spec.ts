@@ -1,5 +1,5 @@
 /// <reference types="Cypress" />
-/// <reference path="../support/index.d.ts" />
+import "../support/index.d.ts";
 import { ethers } from "ethers";
 
 import { INIT_BLOCK, ACCOUNTS } from "../common/constants";
