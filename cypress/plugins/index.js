@@ -16,6 +16,8 @@ require("dotenv").config();
 
 import { ethers } from "ethers";
 
+import Dotenv from "dotenv-webpack"
+import webpackPreprocessor from '@cypress/webpack-batteries-included-preprocessor'
 import { findAddress, findAbi, getContract } from "@/lib/contracts";
 import { SupportedNetworks } from "@/lib/constants";
 import { getVersion } from "@/lib/network";
@@ -26,6 +28,25 @@ import { mintTokens } from "../common/token";
 import { ACTIVE_SERIES, SENSE_ADMIN } from "../common/constants";
 
 module.exports = (on, config) => {
+  const webpackProcessorOpts = webpackPreprocessor.defaultOptions
+  webpackProcessorOpts.typescript = "typescript";
+  webpackProcessorOpts.webpackOptions.plugins = [new Dotenv()]
+
+  // Workaround for webpack issue with 'publicPath': https://github.com/cypress-io/cypress/issues/18435
+  // Not sure what triggers this issue, but as suggested by others setting publicPath to ' ' fixes it
+  const publicPath = ' ';
+  let outputOptions;
+  Object.defineProperty(webpackProcessorOpts.webpackOptions, 'output', {
+    get: () => {
+      return { ...outputOptions, publicPath };
+    },
+    set: function (x) {
+      outputOptions = x;
+    },
+  });
+
+  on('file:preprocessor', webpackPreprocessor(webpackProcessorOpts))
+
   // Utilities
   on("task", {
     findAddress({ name }) {
