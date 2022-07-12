@@ -141,7 +141,7 @@
     }
   },
   "lint-staged": {
-    "./{components,lib,pages,stores,types}/**/*.{js,ts,jsx,tsx}": [
+    "./{cypress,components,lib,pages,stores,types}/**/*.{js,ts,jsx,tsx}": [
       "prettier --write",
       "eslint"
     ]
