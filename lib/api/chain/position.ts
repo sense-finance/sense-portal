@@ -633,20 +633,20 @@ function toYT(
   const targetPerYT = new BigNumber(1)
     .div(series.scale)
     .minus(new BigNumber(1).div(series.pool.ptPerTarget ?? new BigNumber(0)));
-  const totalYield = new BigNumber(yt.collected).plus(accruedYield);
   const totalPricePurchasedInUnderlying = new BigNumber(yt.purchasePriceInUnderlying).minus(
     new BigNumber(yt.sellPriceInUnderlying)
   );
+  const collectedYieldInUnderlying =
+    (series.scale && new BigNumber(yt.collected).times(series.scale)) ?? new BigNumber(0);
 
-  const costBasis = totalPricePurchasedInUnderlying.minus(totalYield);
+  const costBasis = totalPricePurchasedInUnderlying.minus(collectedYieldInUnderlying);
   const isMatured = series.maturity.isBefore(dayjs());
   const positionInTarget = isMatured ? accruedYield : targetPerYT.times(balance).plus(accruedYield);
   const position = positionInTarget.times(series.scale);
   const futurePosition = position.times(calculateYieldUntilMaturity(apy, series.maturity));
 
-  const totalYieldInUnderlying = (series.scale && totalYield.times(series.scale)) ?? new BigNumber(0);
-  const profitAndLoss = position.plus(totalYieldInUnderlying).div(costBasis).minus(1).times(100);
-  const futureProfitAndLoss = futurePosition.plus(totalYieldInUnderlying).div(costBasis).minus(1).times(100);
+  const profitAndLoss = position.div(costBasis).minus(1).times(100);
+  const futureProfitAndLoss = futurePosition.div(costBasis).minus(1).times(100);
 
   return {
     kind: "yt",
