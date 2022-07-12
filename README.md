@@ -4,7 +4,6 @@
 
 An fully-featured interface for exploring rates in DeFi and interacting with the Sense Protocol.
 
-
 ## Development
 
 Install it and run:
@@ -19,6 +18,24 @@ yarn dev
 
 _Requires node version >= v11.15.0_
 
+
+## Testing
+
+### Unit tests
+
+```bash
+yarn test
+```
+
+### End-to-end tests
+
+Set the `TEST_MNEMONIC` environment variable to a valid mnemonic.
+Mnemonic generator: https://iancoleman.io/bip39/#english
+
+```bash
+yarn e2e # open the interactive runner
+yarn e2e:headless # run the tests direclty without any GUI
+```
 
 ### Environment
 
