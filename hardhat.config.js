@@ -7,22 +7,6 @@ require("dotenv").config();
 require("@nomiclabs/hardhat-ethers");
 require("@nomiclabs/hardhat-web3");
 
-task("fork", "Forks network at the specified block")
-  .addParam("block", "The block number to fork from")
-  .setAction((taskArgs) => {
-    return hre.network.provider.request({
-      method: "hardhat_reset",
-      params: [
-        {
-          forking: {
-            jsonRpcUrl: `https://eth-mainnet.alchemyapi.io/v2/${process.env.ALCHEMY_KEY}`,
-            blockNumber: parseInt(taskArgs.block),
-          },
-        },
-      ],
-    });
-  });
-
 module.exports = {
   networks: {
     hardhat: {
