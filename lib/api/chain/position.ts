@@ -627,7 +627,7 @@ function toYT(
   },
   series: SeriesWithData
 ): YT {
-  const { balance, apy, underlyingPriceUSD } = yt;
+  const { balance, apy, underlyingPriceUSD, collected } = yt;
   const accruedYield = yt.accruedYield ?? new BigNumber(0);
   const targetPerYT = new BigNumber(1)
     .div(series.scale)
@@ -635,9 +635,7 @@ function toYT(
   const totalPricePurchasedInUnderlying = new BigNumber(yt.purchasePriceInUnderlying).minus(
     new BigNumber(yt.sellPriceInUnderlying)
   );
-  const collectedYieldInUnderlying =
-    (series.scale && new BigNumber(yt.collected).times(series.scale)) ?? new BigNumber(0);
-  const costBasis = totalPricePurchasedInUnderlying.minus(collectedYieldInUnderlying);
+  const costBasis = totalPricePurchasedInUnderlying.minus(new BigNumber(collected));
   const isMatured = series.maturity.isBefore(dayjs());
   const positionInTarget = isMatured ? accruedYield : targetPerYT.times(balance).plus(accruedYield);
   const position = positionInTarget.times(series.scale);
