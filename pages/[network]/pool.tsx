@@ -92,7 +92,7 @@ const columns = [
   },
   {
     Header: () => (
-      <WithTooltip content="The APY is calculated using the weighted average of the Target APY, Principal implied rate, and Space swap fees.">
+      <WithTooltip content="The APY is calculated using the weighted average of the Target APY, Principal implied rate, and estimated Space swap fees.">
         APY
       </WithTooltip>
     ),

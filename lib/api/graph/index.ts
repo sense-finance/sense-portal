@@ -28,7 +28,9 @@ export * from "./types";
 export async function getActiveSeries(
   network: SupportedNetworks,
   targetName?: string
-): Promise<(Series & { maturity: dayjs.Dayjs; issuanceFee: BigNumber; pool: Pool })[]> {
+): Promise<
+  (Series & { maturity: dayjs.Dayjs; issuance: dayjs.Dayjs; issuanceFee: BigNumber; pool: Pool })[]
+> {
   const maturity = dayjs().unix();
   return fetch(getApiEndpoint(network), {
     method: "post",

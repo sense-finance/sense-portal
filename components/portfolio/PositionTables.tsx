@@ -483,7 +483,7 @@ const lpShareColumns = [
   {
     Header: () => (
       <WithTooltip
-        content={`The APY is calculated using the weighted average of the Target APY, Principal Token implied rate, and Space swap fees.`}
+        content={`The APY is calculated using the weighted average of the Target APY, Principal Token implied rate, and estimated Space swap fees.`}
       >
         Pool APY
       </WithTooltip>
