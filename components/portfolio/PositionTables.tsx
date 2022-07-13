@@ -266,7 +266,7 @@ const ptColumns = [
             )}
             {row.original.profitAndLoss && !row.original.hasTransfers ? (
               <Flex sx={{ alignItems: "center" }}>
-                Profit / Loss:{" "}
+                Avg Profit:{" "}
                 <Text sx={{ color: "text", pl: 1 }}>
                   <WithTooltip
                     side="bottom"
@@ -325,24 +325,24 @@ const ytColumns = [
   maturityColumn(
     "Maturity is the date (00:00 UTC) that the Yield Token matures, after which no more potential yield will accrue to the Yield Tokens. After this point, you'll be able to Collect any remaining accrued yield."
   ),
-  // {
-  //   Header: () => (
-  //     <WithTooltip
-  //       side="top"
-  //       content={`Cost basis is the amount of total underlying that was spent to acquire Yield Tokens, minus any past yield collected from the position.`}
-  //     >
-  //       Cost Basis
-  //     </WithTooltip>
-  //   ),
-  //   accessor: "costBasis",
-  //   Cell: ({ value, row }) => (
-  //     <FullValueTooltip value={value}>
-  //       <Text sx={cellText}>
-  //         {value.toFormat(4)} {row.original.series.underlyingName}
-  //       </Text>
-  //     </FullValueTooltip>
-  //   ),
-  // },
+  {
+    Header: () => (
+      <WithTooltip
+        side="top"
+        content={`Cost basis is the amount of total underlying that was spent to acquire Yield Tokens, minus any past yield collected from the position.`}
+      >
+        Cost Basis
+      </WithTooltip>
+    ),
+    accessor: "costBasis",
+    Cell: ({ value, row }) => (
+      <FullValueTooltip value={value}>
+        <Text sx={cellText}>
+          {value.toFormat(4)} {row.original.series.underlyingName}
+        </Text>
+      </FullValueTooltip>
+    ),
+  },
   {
     Header: "Balance",
     accessor: "balance",
@@ -431,19 +431,19 @@ const ytColumns = [
                   ${bigNumberKFormat(value.times(row.original.underlyingPriceUSD))} USD
                 </Text>
               )}
-              {/* row.original.profitAndLoss ? (
-              <Flex sx={{ alignItems: "center" }}>
-               Profit / Loss:{" "}
-               <Text sx={{ color: "text", pl: 1 }}>
-                 <WithTooltip
-                   side="bottom"
-                   content="Performance of your YT balance since you were last flat. Includes all collected and uncollected past yield."
-                 >
-                   {smallValueFormat(row.original.profitAndLoss, 3)}%
-                 </WithTooltip>
-               </Text>
-              </Flex>
-            ) : null */}
+              {row.original.profitAndLoss ? (
+                <Flex sx={{ alignItems: "center" }}>
+                  Avg Profit:{" "}
+                  <Text sx={{ color: "text", pl: 1 }}>
+                    <WithTooltip
+                      side="bottom"
+                      content="Performance of your YT balance since you were last flat. Includes all collected and uncollected past yield."
+                    >
+                      {smallValueFormat(row.original.profitAndLoss, 3)}%
+                    </WithTooltip>
+                  </Text>
+                </Flex>
+              ) : null}
             </div>
           }
         />
@@ -469,9 +469,43 @@ const ytColumns = [
     ),
     accessor: "futurePosition",
     Cell: ({ value, row }) => (
-      <FullValueTooltip value={value}>
-        <Text sx={cellText}>{`${value.toFormat(4)} ${row.original.series.underlyingName}`}</Text>
-      </FullValueTooltip>
+      <HighlightData
+        body={
+          <FullValueTooltip value={value}>
+            <Text sx={cellText}>{`${value.toFormat(4)} ${row.original.series.underlyingName}`}</Text>
+          </FullValueTooltip>
+        }
+        info={
+          <div>
+            {row.original.underlyingPriceUSD && (
+              <Text
+                sx={{
+                  display: "inline-block",
+                  mt: -1,
+                  mb: 1,
+                  color: "neutral",
+                  fontSize: 1,
+                }}
+              >
+                ${bigNumberKFormat(value.times(row.original.underlyingPriceUSD))} USD
+              </Text>
+            )}
+            {row.original.profitAndLoss ? (
+              <Flex sx={{ alignItems: "center" }}>
+                Avg Profit:{" "}
+                <Text sx={{ color: "text", pl: 1 }}>
+                  <WithTooltip
+                    side="bottom"
+                    content={`Estimated performance of your YT balance at maturity. Includes collected and uncollected past yield and estimated future yield.`}
+                  >
+                    {smallValueFormat(row.original.futureProfitAndLoss, 3)}%
+                  </WithTooltip>
+                </Text>
+              </Flex>
+            ) : null}
+          </div>
+        }
+      />
     ),
   },
 ];
@@ -517,26 +551,26 @@ const lpShareColumns = [
       </FullValueTooltip>
     ),
   },
-  // {
-  //   Header: () => (
-  //     <WithTooltip
-  //       side="top"
-  //       content={`Cost basis is the amount of total underlying that was spent to acquire LP shares.`}
-  //     >
-  //       Cost Basis
-  //     </WithTooltip>
-  //   ),
-  //   accessor: "costBasis",
-  //   Cell: ({ value, row }) => (
-  //     <FullValueTooltip value={value}>
-  //       <Text sx={cellText}>{`${value.toFormat(3)} ${row.original.series.underlyingName}`}</Text>
-  //     </FullValueTooltip>
-  //   ),
-  // },
+  {
+    Header: () => (
+      <WithTooltip
+        side="top"
+        content={`Cost basis is the amount of total underlying that was spent to acquire LP shares.`}
+      >
+        Cost Basis
+      </WithTooltip>
+    ),
+    accessor: "costBasis",
+    Cell: ({ value, row }) => (
+      <FullValueTooltip value={value}>
+        <Text sx={cellText}>{`${value.toFormat(3)} ${row.original.series.underlyingName}`}</Text>
+      </FullValueTooltip>
+    ),
+  },
   {
     Header: () => (
       <WithTooltip side="top" content={`The instantaneous valuation of your Space LP liquidity share.`}>
-        Market Value
+        Current Position
       </WithTooltip>
     ),
     accessor: "position",
@@ -566,7 +600,7 @@ const lpShareColumns = [
             )}
             {row.original.profitAndLoss ? (
               <Flex sx={{ alignItems: "center" }}>
-                Profit / Loss:{" "}
+                Avg Profit:{" "}
                 <Text sx={{ color: "text", pl: 1 }}>
                   <WithTooltip
                     content={`Performance of your ${row.original.series.targetName} Space LP liquidity share since you were last flat.`}
@@ -718,7 +752,7 @@ export default function PositionTables({
                     borderTopRightRadius: i === row.cells.length - 1 ? "medium" : 0,
                     borderBottomRightRadius: i === row.cells.length - 1 ? "medium" : 0,
                     py: 3,
-                    px: [1, 2, 4],
+                    px: [1, 2, 3],
                   }}
                   key={`${row.original.poolId}-${i}`}
                 >
