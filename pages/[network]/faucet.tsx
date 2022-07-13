@@ -8,6 +8,7 @@ import { formatNetworkName } from "@/lib/network";
 import { SupportedNetworks } from "@/lib/constants";
 import Button from "@/components/Button";
 import PrimaryLayout from "@/components/Layouts/Primary";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import Custom404 from "@/pages/404";
 import { renderMsgWithTooltip } from "@/lib/notification-utils";
 
@@ -55,75 +56,77 @@ export default function Faucet(): JSX.Element {
   }
 
   return typeof network === "string" && FAUCET_NETWORKS.includes(network) ? (
-    <PrimaryLayout pageBackground={theme?.rawColors?.gradientBackground as string | undefined}>
-      <Flex
-        sx={{
-          maxWidth: "100rem",
-          width: "100%",
-          mx: "auto",
-          mt: 3,
-          alignItems: "center",
-          flexDirection: "column",
-        }}
-      >
-        <Heading>{formatNetworkName(network as SupportedNetworks)} Faucet</Heading>
-
-        <Text sx={{ textAlign: "center", color: "highlightNeutral" }}>
-          Get some {formatNetworkName(network as SupportedNetworks)} ETH from faucets (
-          <Link
-            href="https://faucet.paradigm.xyz/"
-            target="_blank"
-            rel="noreferrer"
-            sx={{
-              variant: "links.nostyle",
-              color: "primary",
-              display: "inline-block",
-              "&:hover": {
-                color: "mutedPrimary",
-              },
-            }}
-          >
-            https://faucet.paradigm.xyz/
-          </Link>{" "}
-          or{" "}
-          <Link
-            href="https://faucets.chain.link/"
-            target="_blank"
-            rel="noreferrer"
-            sx={{
-              variant: "links.nostyle",
-              color: "primary",
-              display: "inline-block",
-              "&:hover": {
-                color: "mutedPrimary",
-              },
-            }}
-          >
-            https://faucets.chain.link/
-          </Link>
-          ).
-          <br />
-          Fund your wallet with cDAI, DAI, USDC, and cUSDC for testing.
-          <br />
-          You can claim from the faucet once every 24 hours.
-        </Text>
-
-        <Button
-          variant="primaryLarge"
-          sx={{ maxWidth: "40rem", mt: 4 }}
-          disabled={isLoading}
-          loading={isLoading}
-          onClick={handleMint}
+    <ErrorBoundary>
+      <PrimaryLayout pageBackground={theme?.rawColors?.gradientBackground as string | undefined}>
+        <Flex
+          sx={{
+            maxWidth: "100rem",
+            width: "100%",
+            mx: "auto",
+            mt: 3,
+            alignItems: "center",
+            flexDirection: "column",
+          }}
         >
-          Mint
-        </Button>
-        {isLoading && (
-          <Text sx={{ pt: 5, textAlign: "center", color: "mutedNeutral" }}>
-            It will show up in your wallet soon, feel free to leave the page.
+          <Heading>{formatNetworkName(network as SupportedNetworks)} Faucet</Heading>
+
+          <Text sx={{ textAlign: "center", color: "highlightNeutral" }}>
+            Get some {formatNetworkName(network as SupportedNetworks)} ETH from faucets (
+            <Link
+              href="https://faucet.paradigm.xyz/"
+              target="_blank"
+              rel="noreferrer"
+              sx={{
+                variant: "links.nostyle",
+                color: "primary",
+                display: "inline-block",
+                "&:hover": {
+                  color: "mutedPrimary",
+                },
+              }}
+            >
+              https://faucet.paradigm.xyz/
+            </Link>{" "}
+            or{" "}
+            <Link
+              href="https://faucets.chain.link/"
+              target="_blank"
+              rel="noreferrer"
+              sx={{
+                variant: "links.nostyle",
+                color: "primary",
+                display: "inline-block",
+                "&:hover": {
+                  color: "mutedPrimary",
+                },
+              }}
+            >
+              https://faucets.chain.link/
+            </Link>
+            ).
+            <br />
+            Fund your wallet with cDAI, DAI, USDC, and cUSDC for testing.
+            <br />
+            You can claim from the faucet once every 24 hours.
           </Text>
-        )}
-      </Flex>
-    </PrimaryLayout>
+
+          <Button
+            variant="primaryLarge"
+            sx={{ maxWidth: "40rem", mt: 4 }}
+            disabled={isLoading}
+            loading={isLoading}
+            onClick={handleMint}
+          >
+            Mint
+          </Button>
+          {isLoading && (
+            <Text sx={{ pt: 5, textAlign: "center", color: "mutedNeutral" }}>
+              It will show up in your wallet soon, feel free to leave the page.
+            </Text>
+          )}
+        </Flex>
+      </PrimaryLayout>
+    </ErrorBoundary>
   ) : (
     <Custom404 />
   );
