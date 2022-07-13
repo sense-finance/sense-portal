@@ -86,6 +86,7 @@ export interface YT extends FixedTermToken {
   impliedApy: BigNumber;
   profitAndLoss: BigNumber;
   futurePosition: BigNumber;
+  futureProfitAndLoss: BigNumber;
   // This may be used again in the future.
   // breakEvenApy: BigNumber;
   accruedPastYield: BigNumber;

@@ -2,7 +2,7 @@ import { ManipulateType } from "dayjs";
 import { daysIntoYear } from "./utils";
 
 export const MAINNET_VERSION = "v1.3.0";
-export const GOERLI_VERSION = "v1.3.0";
+export const GOERLI_VERSION = "v1.3.1";
 
 export enum SupportedNetworks {
   ETH_MAINNET = "eth-mainnet",
@@ -99,6 +99,8 @@ export const WETH_ADDR = "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2";
 export const SPACE_INIT_SCALE_SLOT_NUMBER = 8;
 
 export const PRICE_IMPACT_LIMIT_PC = 10;
+
+export const SHOW_STETH_OFF_PEG_WARNING = true;
 
 // Amount of slippage allowed when optimizing the target returned by buying YTs.
 // Refer to "Slippage and Front Running" here:

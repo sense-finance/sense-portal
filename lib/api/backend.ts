@@ -21,7 +21,7 @@ export async function submitToSSignature(account: string, signature: string) {
 }
 
 export async function getLatestRate(ticker: string): Promise<Rate> {
-  return fetchJson(`/api/v0.1/rates/${ticker}/latest`);
+  return fetchJson(`/api/v0.1/rates/${targetToTicker(ticker)}/latest`);
 }
 
 export async function getLatestRates(
