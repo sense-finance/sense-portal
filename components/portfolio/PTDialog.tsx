@@ -29,7 +29,7 @@ import {
   useImpliedRateChange,
 } from "@/lib/hooks";
 import { capitalizeFirst } from "@/lib/utils";
-import { DEFAULT_SLIPPAGE } from "@/lib/constants";
+import { DEFAULT_SLIPPAGE, MATURITY_FORMAT } from "@/lib/constants";
 import SlippageOptions from "@/components/SlippageOptions";
 import globalLog from "@/lib/logger";
 
@@ -163,8 +163,8 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
           fontSize={0}
           sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
         />{" "}
-        PTs on Sense Space. If you hold your PTs until {series.maturity.format("MMM Do, YYYY")}, you will earn
-        a fixed rate of {impliedRate?.toFormat(2) ?? <Skeleton width={30} />}% in {underlying} terms.{" "}
+        PTs on Sense Space. If you hold your PTs until {series.maturity.format(MATURITY_FORMAT)}, you will
+        earn a fixed rate of {impliedRate?.toFormat(2) ?? <Skeleton width={30} />}% in {underlying} terms.{" "}
         <ExternalLink
           href="https://docs.sense.finance/docs/use-cases/#earning-at-a-fixed-rate"
           sx={{ color: "primary" }}
@@ -298,7 +298,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
                 unit={series.targetName}
               />
             )}
-            <PreviewTx.InfoRow title="Maturity" value={series.maturity.format("MMM Do, YYYY")} />
+            <PreviewTx.InfoRow title="Maturity" value={series.maturity.format(MATURITY_FORMAT)} />
             {targetAmount && (
               <PreviewTx.InfoRow
                 title={action === "sell" ? "Purchased" : "Redeem"}

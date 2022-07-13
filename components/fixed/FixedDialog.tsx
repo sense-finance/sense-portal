@@ -33,7 +33,7 @@ import { chainApi } from "@/lib/api";
 import globalLog from "@/lib/logger";
 import PreviewTx from "@/components/PreviewTx";
 import { SettingsMenu } from "@/components/SettingsMenu";
-import { DEFAULT_SLIPPAGE, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
+import { DEFAULT_SLIPPAGE, PRICE_IMPACT_LIMIT_PC, MATURITY_FORMAT } from "@/lib/constants";
 import { formatExtremeNumber } from "@/lib/utils";
 import { Alert } from "@/components/Alert";
 import SlippageOptions from "@/components/SlippageOptions";
@@ -239,7 +239,7 @@ export default function FixedDialog({ rate }: FixedDialogProps): JSX.Element {
         >
           <div>
             <Text sx={{ display: "block", fontWeight: "bold" }}>
-              {rate.series.maturity.format("MMM Do, YYYY")}
+              {rate.series.maturity.format(MATURITY_FORMAT)}
             </Text>
             <Text sx={{ color: "highlightNeutral" }}>{rate.series.maturity.fromNow(true)}</Text>
           </div>
@@ -373,7 +373,7 @@ export default function FixedDialog({ rate }: FixedDialogProps): JSX.Element {
                 title={
                   <WithTooltip
                     content={`The amount of yield to earn if your Principal Tokens are held until maturity. (${rate.series.maturity.format(
-                      "MMM Do, YYYY"
+                      MATURITY_FORMAT
                     )})`}
                   >
                     Yield
@@ -389,7 +389,7 @@ export default function FixedDialog({ rate }: FixedDialogProps): JSX.Element {
                 title={
                   <WithTooltip
                     content={`The amount of value returned from redeeming ${targetName} Principal Tokens on or after its maturity. (${rate.series.maturity.format(
-                      "MMM Do, YYYY"
+                      MATURITY_FORMAT
                     )})`}
                   >
                     Position At Maturity

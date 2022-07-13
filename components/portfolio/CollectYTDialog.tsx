@@ -14,6 +14,7 @@ import ExternalLink from "@/components/ExternalLink";
 import { SpaceName, Addresses } from "@/components/pool/Shared";
 import * as Accordion from "@/components/Accordion";
 import * as Dialog from "@/components/Dialog";
+import { MATURITY_FORMAT } from "@/lib/constants";
 
 import globalLog from "@/lib/logger";
 const log = globalLog.getLogger("CollectYTDialog.tsx");
@@ -54,7 +55,7 @@ export default function CollectYTDialog({ yt, ...props }: CollectYTDialogProps):
   const isMatured = dayjs().unix() >= maturity.unix();
   const additionalDescription = !isMatured
     ? ` Your YT tokens are unaffected and could continue to accrue yield until ${maturity.format(
-        "MMM Do, YYYY"
+        MATURITY_FORMAT
       )}.`
     : "";
 
@@ -121,7 +122,7 @@ export default function CollectYTDialog({ yt, ...props }: CollectYTDialogProps):
       >
         <div>
           <Text sx={{ display: "block", fontWeight: "bold" }}>
-            {yt.series.maturity.format("MMM Do, YYYY")}
+            {yt.series.maturity.format(MATURITY_FORMAT)}
           </Text>
           <Text sx={{ color: "highlightNeutral" }}>{maturity.fromNow(true)}</Text>
         </div>

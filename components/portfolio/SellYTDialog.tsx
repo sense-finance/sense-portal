@@ -25,6 +25,7 @@ import useAccountsStore from "@/stores/accounts";
 import PreviewTx from "@/components/PreviewTx";
 import { bnToEthers } from "@/lib/bignumber";
 import { useAllowance, useBalance, useScale } from "@/lib/hooks";
+import { MATURITY_FORMAT } from "@/lib/constants";
 
 import globalLog from "@/lib/logger";
 const log = globalLog.getLogger("SellYTDialog.tsx");
@@ -235,7 +236,7 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
               unit="%"
               hideFullValue
             />
-            <PreviewTx.InfoRow title="Maturity" value={series.maturity.format("MMM Do, YYYY")} />
+            <PreviewTx.InfoRow title="Maturity" value={series.maturity.format(MATURITY_FORMAT)} />
             {targetAmount && (
               <PreviewTx.InfoRow
                 title="Purchased"

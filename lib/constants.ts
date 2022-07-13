@@ -104,3 +104,5 @@ export const PRICE_IMPACT_LIMIT_PC = 10;
 // Refer to "Slippage and Front Running" here:
 // https://github.com/sense-finance/sense-v1/pull/236
 export const BUY_YT_SLIPAGGE_CUSHION = 10;
+
+export const MATURITY_FORMAT = "MMM Do, YYYY";
