@@ -19,6 +19,7 @@ import BigNumber from "bignumber.js";
 
 import cache from "@/lib/api/cache";
 import PrimaryLayout from "@/components/Layouts/Primary";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { getNetwork } from "@/lib/network";
 import Icon from "@/components/Icon";
 import { getSymbolOverview } from "@/lib/db";
@@ -228,7 +229,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
     ratesTableFilters,
     supportedTargets,
     // FIXME: We should find a way to memoize the balances. If we remove the JSON.stringify,
-    // breaks pagination.
+    // then we breaks pagination.
     JSON.stringify(balances),
   ]);
 
@@ -330,317 +331,327 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
   const isPending = overview === undefined || supportedTargets === undefined || balances === undefined;
 
   return (
-    <PrimaryLayout showFooter={false} showHeader={false}>
-      <Head>
-        <title>Explore and Trade DeFi Yields</title>
-      </Head>
-      <Hero />
+    <ErrorBoundary>
+      <PrimaryLayout showFooter={false} showHeader={false}>
+        <Head>
+          <title>Explore and Trade DeFi Yields</title>
+        </Head>
+        <Hero />
 
-      <Flex sx={{ mb: 8, pt: 5, zIndex: 1, justifyContent: "center" }}>
-        <Card
-          variant="cards.page"
-          sx={{
-            position: "relative",
-          }}
-        >
-          <Box sx={{ width: "100%", pt: 3 }}>
-            <Heading
-              as="h1"
-              sx={{
-                fontSize: ["2.8rem", "4.0rem", "4.8rem"],
-                fontWeight: "body",
-                lineHeight: 1,
-              }}
-            >
-              Explore and Trade DeFi Yields
-            </Heading>
-            <Text
-              as="h2"
-              sx={{
-                pt: 3,
-                fontSize: 2,
-                fontFamily: "heading",
-                color: "highlightGray",
-                fontWeight: "body",
-              }}
-            >
-              Take long/short bets on the future yields of Sense-supported assets
-            </Text>
-          </Box>
-          <Flex
+        <Flex sx={{ mb: 8, pt: 5, zIndex: 1, justifyContent: "center" }}>
+          <Card
+            variant="cards.page"
             sx={{
-              flexDirection: ["column", "row"],
-              alignItems: "center",
-              width: "auto",
-              mt: [3, 5],
-              mx: [4, 0],
+              position: "relative",
             }}
           >
-            <Select.Root
-              label="Protocol"
-              value={ratesTableFilters.protocol}
-              onValueChange={(value) => setRatesTableFilter("protocol", value)}
-              trigger={
-                <Select.Trigger disabled={isPending} sx={{ px: 2 }}>
-                  {ratesTableFilters.protocol === "default" ? (
-                    <Text sx={{ all: "inherit", color: "highlightNeutral", opacity: "0.75" }}>Select</Text>
-                  ) : (
-                    ratesTableFilters.protocol
-                  )}
-                </Select.Trigger>
-              }
+            <Box sx={{ width: "100%", pt: 3 }}>
+              <Heading
+                as="h1"
+                sx={{
+                  fontSize: ["2.8rem", "4.0rem", "4.8rem"],
+                  fontWeight: "body",
+                  lineHeight: 1,
+                }}
+              >
+                Explore and Trade DeFi Yields
+              </Heading>
+              <Text
+                as="h2"
+                sx={{
+                  pt: 3,
+                  fontSize: 2,
+                  fontFamily: "heading",
+                  color: "highlightGray",
+                  fontWeight: "body",
+                }}
+              >
+                Take long/short bets on the future yields of Sense-supported assets
+              </Text>
+            </Box>
+            <Flex
+              sx={{
+                flexDirection: ["column", "row"],
+                alignItems: "center",
+                width: "auto",
+                mt: [3, 5],
+                mx: [4, 0],
+              }}
             >
-              <Select.Content>
-                <Select.Viewport>
-                  {protocols ? (
-                    <>
-                      <Select.Item value="default">Select</Select.Item>
-                      {protocols.map((protocol) => (
-                        <Select.Item value={protocol} key={protocol} sx={{ pr: 3 }}>
-                          {protocol}
-                        </Select.Item>
-                      ))}
-                    </>
-                  ) : (
-                    <Skeleton width={80} />
-                  )}
-                </Select.Viewport>
-              </Select.Content>
-            </Select.Root>
+              <Select.Root
+                label="Protocol"
+                value={ratesTableFilters.protocol}
+                onValueChange={(value) => setRatesTableFilter("protocol", value)}
+                trigger={
+                  <Select.Trigger disabled={isPending} sx={{ px: 2 }}>
+                    {ratesTableFilters.protocol === "default" ? (
+                      <Text sx={{ all: "inherit", color: "highlightNeutral", opacity: "0.75" }}>Select</Text>
+                    ) : (
+                      ratesTableFilters.protocol
+                    )}
+                  </Select.Trigger>
+                }
+              >
+                <Select.Content>
+                  <Select.Viewport>
+                    {protocols ? (
+                      <>
+                        <Select.Item value="default">Select</Select.Item>
+                        {protocols.map((protocol) => (
+                          <Select.Item value={protocol} key={protocol} sx={{ pr: 3 }}>
+                            {protocol}
+                          </Select.Item>
+                        ))}
+                      </>
+                    ) : (
+                      <Skeleton width={80} />
+                    )}
+                  </Select.Viewport>
+                </Select.Content>
+              </Select.Root>
 
-            <Select.Root
-              label="Underlying"
-              value={ratesTableFilters.underlying}
-              onValueChange={(value: string) => setRatesTableFilter("underlying", value)}
-              trigger={
-                <Select.Trigger disabled={isPending} sx={{ px: 2 }}>
-                  {ratesTableFilters.underlying === "default" ? (
-                    <Text sx={{ all: "inherit", color: "highlightNeutral", opacity: "0.75" }}>Select</Text>
-                  ) : (
-                    ratesTableFilters.underlying
-                  )}
-                </Select.Trigger>
-              }
-            >
-              <Select.Content>
-                <Select.Viewport sx={{ width: "fit-content" }}>
-                  {underlyings ? (
-                    <>
-                      <Select.Item value="default">Select</Select.Item>
-                      {underlyings.map((underlying) => (
-                        <Select.Item value={underlying} key={underlying}>
-                          <Flex sx={{ flex: 1, alignItems: "center", justifyContent: "space-between" }}>
-                            <Text sx={{ display: "inline-block", fontSize: 2, fontWeight: "body" }}>
-                              {underlying}
-                            </Text>
-                            <Text sx={{ pl: 3, pr: 2, display: "inline-block" }}>
-                              {underlyingBalances !== undefined ? (
-                                underlyingBalances[underlying]?.balance.toFormat(2) ?? "0.00"
-                              ) : (
-                                <Skeleton />
-                              )}
-                            </Text>
-                          </Flex>
-                        </Select.Item>
-                      ))}
-                    </>
-                  ) : (
-                    <Skeleton width={80} />
-                  )}
-                </Select.Viewport>
-              </Select.Content>
-            </Select.Root>
+              <Select.Root
+                label="Underlying"
+                value={ratesTableFilters.underlying}
+                onValueChange={(value: string) => setRatesTableFilter("underlying", value)}
+                trigger={
+                  <Select.Trigger disabled={isPending} sx={{ px: 2 }}>
+                    {ratesTableFilters.underlying === "default" ? (
+                      <Text sx={{ all: "inherit", color: "highlightNeutral", opacity: "0.75" }}>Select</Text>
+                    ) : (
+                      ratesTableFilters.underlying
+                    )}
+                  </Select.Trigger>
+                }
+              >
+                <Select.Content>
+                  <Select.Viewport sx={{ width: "fit-content" }}>
+                    {underlyings ? (
+                      <>
+                        <Select.Item value="default">Select</Select.Item>
+                        {underlyings.map((underlying) => (
+                          <Select.Item value={underlying} key={underlying}>
+                            <Flex sx={{ flex: 1, alignItems: "center", justifyContent: "space-between" }}>
+                              <Text sx={{ display: "inline-block", fontSize: 2, fontWeight: "body" }}>
+                                {underlying}
+                              </Text>
+                              <Text sx={{ pl: 3, pr: 2, display: "inline-block" }}>
+                                {underlyingBalances !== undefined ? (
+                                  underlyingBalances[underlying]?.balance.toFormat(2) ?? "0.00"
+                                ) : (
+                                  <Skeleton />
+                                )}
+                              </Text>
+                            </Flex>
+                          </Select.Item>
+                        ))}
+                      </>
+                    ) : (
+                      <Skeleton width={80} />
+                    )}
+                  </Select.Viewport>
+                </Select.Content>
+              </Select.Root>
 
-            <Flex sx={{ alignItems: "center", justifyContent: "center", ml: 3 }}>
-              <Label htmlFor="sense-supported" sx={{ fontSize: 2, flex: 1, mr: 2 }}>
-                Sense-supported
-              </Label>
-              <div>
-                <Switch
-                  id="sense-supported"
-                  disabled={!supportedTargets}
-                  checked={ratesTableFilters.senseOnly}
-                  onChange={(e) => {
-                    setSenseOnly(e.target.checked);
-                  }}
-                />
-              </div>
-            </Flex>
-
-            {userAddress && (
               <Flex sx={{ alignItems: "center", justifyContent: "center", ml: 3 }}>
-                <Label htmlFor="in-wallet" sx={{ fontSize: 2, flex: 1, mr: 2 }}>
-                  In-wallet
+                <Label htmlFor="sense-supported" sx={{ fontSize: 2, flex: 1, mr: 2 }}>
+                  Sense-supported
                 </Label>
                 <div>
                   <Switch
-                    id="in-wallet"
-                    disabled={!balances}
-                    checked={ratesTableFilters.inWalletOnly}
+                    id="sense-supported"
+                    disabled={!supportedTargets}
+                    checked={ratesTableFilters.senseOnly}
                     onChange={(e) => {
-                      setInWalletOnly(e.target.checked);
+                      setSenseOnly(e.target.checked);
                     }}
                   />
                 </div>
               </Flex>
-            )}
-          </Flex>
-          <table
-            {...table.getTableProps()}
-            sx={{ width: "100%", borderSpacing: 0, borderCollapse: "separate", mt: 3 }}
-          >
-            <thead>
-              {table.headerGroups.map((headerGroup: any, i: number) => (
-                <tr {...headerGroup.getHeaderGroupProps()} key={i}>
-                  {headerGroup.headers.map((column: any, j: number) => (
-                    <th
-                      {...column.getHeaderProps(column.getSortByToggleProps())}
-                      sx={{
-                        py: 2,
-                        textAlign: j === 6 ? "center" : "left",
-                      }}
-                      key={`${i}${j}`}
-                    >
-                      <Text
-                        sx={{
-                          color: "neutral",
-                          letterSpacing: "0.075rem",
-                          textTransform: "uppercase",
-                          fontWeight: "body",
-                          fontSize: 0,
-                          cursor: column.disableSortBy ? "default" : "pointer",
-                        }}
-                      >
-                        {column.render("Header")}
-                        {column.isSorted ? (
-                          <span sx={{ alignItems: "center", ml: 2 }}>
-                            <Icon name={column.isSortedDesc ? "chevronDown" : "chevronUp"} size={"1.2rem"} />
-                          </span>
-                        ) : null}
-                      </Text>
-                    </th>
-                  ))}
-                </tr>
-              ))}
-            </thead>
-            <tbody {...table.getTableBodyProps()}>
-              {table.page.map((row: any) => {
-                table.prepareRow(row);
 
-                return (
-                  <Link href={`/${getNetwork()}/rates/${row.values.symbol}`} key={row.values.symbol}>
-                    <tr
-                      {...row.getRowProps()}
-                      title={`${row.values.symbol} details page`}
-                      sx={{
-                        transition: "background 0.15s ease",
-                        "&:hover": {
-                          bg: "muted",
-                          cursor: "pointer",
-                        },
-                        "td:first-of-type": {
-                          borderTopLeftRadius: "medium",
-                          borderBottomLeftRadius: "medium",
-                        },
-                        "td:last-of-type": {
-                          borderTopRightRadius: "medium",
-                          borderBottomRightRadius: "medium",
-                        },
+              {userAddress && (
+                <Flex sx={{ alignItems: "center", justifyContent: "center", ml: 3 }}>
+                  <Label htmlFor="in-wallet" sx={{ fontSize: 2, flex: 1, mr: 2 }}>
+                    In-wallet
+                  </Label>
+                  <div>
+                    <Switch
+                      id="in-wallet"
+                      disabled={!balances}
+                      checked={ratesTableFilters.inWalletOnly}
+                      onChange={(e) => {
+                        setInWalletOnly(e.target.checked);
                       }}
-                    >
-                      {row.cells.map((cell: any, cidx: number) => (
-                        <td
-                          {...cell.getCellProps()}
-                          key={cidx}
+                    />
+                  </div>
+                </Flex>
+              )}
+            </Flex>
+            <table
+              {...table.getTableProps()}
+              sx={{ width: "100%", borderSpacing: 0, borderCollapse: "separate", mt: 3 }}
+            >
+              <thead>
+                {table.headerGroups.map((headerGroup: any, i: number) => (
+                  <tr {...headerGroup.getHeaderGroupProps()} key={i}>
+                    {headerGroup.headers.map((column: any, j: number) => (
+                      <th
+                        {...column.getHeaderProps(column.getSortByToggleProps())}
+                        sx={{
+                          py: 2,
+                          textAlign: j === 6 ? "center" : "left",
+                        }}
+                        key={`${i}${j}`}
+                      >
+                        <Text
                           sx={{
-                            py: 3,
-                            px: cidx === 0 ? [3, 3, 3, 4] : 0,
-                            overflow: "hidden",
-                            width:
-                              cidx === row.cells.length - 2
-                                ? "1%"
-                                : cidx === row.cells.length - 1
-                                ? "10rem"
-                                : null, // don't stretch the second last cell (the graph) of each row
-                            transition: "opacity 0.2s ease",
-                            opacity: cell.column.id === "extraYield" && !supportedTargets ? 0 : 1,
+                            color: "neutral",
+                            letterSpacing: "0.075rem",
+                            textTransform: "uppercase",
+                            fontWeight: "body",
+                            fontSize: 0,
+                            cursor: column.disableSortBy ? "default" : "pointer",
                           }}
                         >
-                          {cell.render("Cell")}
-                        </td>
-                      ))}
-                    </tr>
-                  </Link>
-                );
-              })}
-            </tbody>
-          </table>
+                          {column.render("Header")}
+                          {column.isSorted ? (
+                            <span sx={{ alignItems: "center", ml: 2 }}>
+                              <Icon
+                                name={column.isSortedDesc ? "chevronDown" : "chevronUp"}
+                                size={"1.2rem"}
+                              />
+                            </span>
+                          ) : null}
+                        </Text>
+                      </th>
+                    ))}
+                  </tr>
+                ))}
+              </thead>
+              <tbody {...table.getTableBodyProps()}>
+                {table.page.map((row: any) => {
+                  table.prepareRow(row);
 
-          {bpi > 0 ? (
-            <Flex sx={{ position: "absolute", bottom: 4, left: [3, 3, 3, 4] }}>
-              <GMTelescope />
-            </Flex>
-          ) : null}
+                  return (
+                    <Link href={`/${getNetwork()}/rates/${row.values.symbol}`} key={row.values.symbol}>
+                      <tr
+                        {...row.getRowProps()}
+                        title={`${row.values.symbol} details page`}
+                        sx={{
+                          transition: "background 0.15s ease",
+                          "&:hover": {
+                            bg: "muted",
+                            cursor: "pointer",
+                          },
+                          "td:first-of-type": {
+                            borderTopLeftRadius: "medium",
+                            borderBottomLeftRadius: "medium",
+                          },
+                          "td:last-of-type": {
+                            borderTopRightRadius: "medium",
+                            borderBottomRightRadius: "medium",
+                          },
+                        }}
+                      >
+                        {row.cells.map((cell: any, cidx: number) => (
+                          <td
+                            {...cell.getCellProps()}
+                            key={cidx}
+                            sx={{
+                              py: 3,
+                              px: cidx === 0 ? [3, 3, 3, 4] : 0,
+                              overflow: "hidden",
+                              width:
+                                cidx === row.cells.length - 2
+                                  ? "1%"
+                                  : cidx === row.cells.length - 1
+                                  ? "10rem"
+                                  : null, // don't stretch the second last cell (the graph) of each row
+                              transition: "opacity 0.2s ease",
+                              opacity: cell.column.id === "extraYield" && !supportedTargets ? 0 : 1,
+                            }}
+                          >
+                            {cell.render("Cell")}
+                          </td>
+                        ))}
+                      </tr>
+                    </Link>
+                  );
+                })}
+              </tbody>
+            </table>
 
-          <Flex sx={{ mx: 3, mt: 4, justifyContent: ["center", "flex-end"] }}>
-            <Box>
-              <Button
-                variant="secondary"
-                sx={{ border: "none" }}
-                onClick={() => table.previousPage()}
-                disabled={!table.canPreviousPage}
-              >
-                <Icon name="chevronLeft" size={["1.6rem", "1.2rem"]} />
-              </Button>{" "}
-              <Button
-                variant="secondary"
-                sx={{ border: "none" }}
-                onClick={() => table.nextPage()}
-                disabled={!table.canNextPage}
-              >
-                <Icon name="chevronRight" size={["1.6rem", "1.2rem"]} />
-              </Button>{" "}
-              <Flex
-                sx={{ display: "inline-flex", alignItems: "center", color: "text", fontSize: ["1.8rem", 2] }}
-              >
-                <span sx={{ pl: 2 }}>
-                  Page <strong>{table.state.pageIndex + 1} </strong>of{" "}
-                  <strong>{Math.max(table.pageCount, 1)}</strong>{" "}
-                </span>
-                {bpi > 0 ? (
-                  <Flex sx={{ ml: 2 }}>
-                    <Tooltip
-                      sx={{
-                        width: "18rem",
-                      }}
-                      content={
-                        <Stack gap={2}>
-                          <strong sx={{ fontSize: 2 }}>Shortcuts</strong>
-                          <Stack gap={2}>
-                            <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
-                              Next page
-                              <KeyboardKey>→</KeyboardKey>
-                            </Flex>
-                            <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
-                              Previous page
-                              <KeyboardKey>←</KeyboardKey>
-                            </Flex>
-                          </Stack>
-                        </Stack>
-                      }
-                    >
-                      <Flex sx={{ alignItems: "center" }}>
-                        <Icon name="info" sx={{ color: "text", opacity: 0.75 }} />
-                      </Flex>
-                    </Tooltip>
-                  </Flex>
-                ) : null}
+            {bpi > 0 ? (
+              <Flex sx={{ position: "absolute", bottom: 4, left: [3, 3, 3, 4] }}>
+                <GMTelescope />
               </Flex>
-            </Box>
-          </Flex>
-        </Card>
-      </Flex>
-    </PrimaryLayout>
+            ) : null}
+
+            <Flex sx={{ mx: 3, mt: 4, justifyContent: ["center", "flex-end"] }}>
+              <Box>
+                <Button
+                  variant="secondary"
+                  sx={{ border: "none" }}
+                  onClick={() => table.previousPage()}
+                  disabled={!table.canPreviousPage}
+                >
+                  <Icon name="chevronLeft" size={["1.6rem", "1.2rem"]} />
+                </Button>{" "}
+                <Button
+                  variant="secondary"
+                  sx={{ border: "none" }}
+                  onClick={() => table.nextPage()}
+                  disabled={!table.canNextPage}
+                >
+                  <Icon name="chevronRight" size={["1.6rem", "1.2rem"]} />
+                </Button>{" "}
+                <Flex
+                  sx={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    color: "text",
+                    fontSize: ["1.8rem", 2],
+                  }}
+                >
+                  <span sx={{ pl: 2 }}>
+                    Page <strong>{table.state.pageIndex + 1} </strong>of{" "}
+                    <strong>{Math.max(table.pageCount, 1)}</strong>{" "}
+                  </span>
+                  {bpi > 0 ? (
+                    <Flex sx={{ ml: 2 }}>
+                      <Tooltip
+                        sx={{
+                          width: "18rem",
+                        }}
+                        content={
+                          <Stack gap={2}>
+                            <strong sx={{ fontSize: 2 }}>Shortcuts</strong>
+                            <Stack gap={2}>
+                              <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
+                                Next page
+                                <KeyboardKey>→</KeyboardKey>
+                              </Flex>
+                              <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
+                                Previous page
+                                <KeyboardKey>←</KeyboardKey>
+                              </Flex>
+                            </Stack>
+                          </Stack>
+                        }
+                      >
+                        <Flex sx={{ alignItems: "center" }}>
+                          <Icon name="info" sx={{ color: "text", opacity: 0.75 }} />
+                        </Flex>
+                      </Tooltip>
+                    </Flex>
+                  ) : null}
+                </Flex>
+              </Box>
+            </Flex>
+          </Card>
+        </Flex>
+      </PrimaryLayout>
+    </ErrorBoundary>
   );
 }
 export async function getStaticProps(): Promise<GetStaticPropsResult<any>> {
