@@ -439,7 +439,7 @@ const ytColumns = [
                       side="bottom"
                       content="Performance of your YT balance since you were last flat. Includes all collected and uncollected past yield."
                     >
-                      {smallValueFormat(row.original.futureProfitAndLoss, 3)}%
+                      {smallValueFormat(row.original.profitAndLoss, 3)}%
                     </WithTooltip>
                   </Text>
                 </Flex>
@@ -498,7 +498,7 @@ const ytColumns = [
                     side="bottom"
                     content={`Estimated performance of your YT balance at maturity. Includes collected and uncollected past yield and estimated future yield.`}
                   >
-                    {smallValueFormat(row.original.profitAndLoss, 3)}%
+                    {smallValueFormat(row.original.futureProfitAndLoss, 3)}%
                   </WithTooltip>
                 </Text>
               </Flex>

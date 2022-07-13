@@ -554,7 +554,7 @@ export async function getAllPositions(
           true
         )
         .then((sellPrice) => ethersToBn(sellPrice.uBal, position.series.pool.decimals))
-        .catch((e) => undefined); // occurs when we don't have approval
+        .catch(() => undefined); // occurs when we don't have approval
       return {
         ...position,
         balance: ethersToBn(balance, position.series.pool.decimals),

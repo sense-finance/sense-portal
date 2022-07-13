@@ -503,7 +503,7 @@ export function PoolPositionCard({
             <WithTooltip
               content={`Cost basis is the amount of total ${underlyingName} that was spent to acquire ${position.share.toFixed(
                 6
-              )}% of ${targetName} Space LP liquidity`}
+              )}% of ${targetName} Space LP liquidity shares`}
             >
               Cost Basis
             </WithTooltip>
