@@ -9,7 +9,6 @@ import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { Position as GraphPosition, PTPosition, YTPosition, LpSharePosition } from "@/lib/api/graph";
 import { graphApi, backendApi, chainApi } from "@/lib/api";
 import { getBalance } from "@/lib/api/chain/token";
-import { getBlockFinder } from "@/lib/chain/utils";
 import { getNetwork } from "@/lib/network";
 import { targetToTicker } from "@/lib/utils";
 
@@ -280,10 +279,9 @@ interface SeriesWithData extends SeriesWithPool {
   scale: BigNumber;
   pool: {
     ts: BigNumber;
+    underlyingVolume: BigNumber;
     targetBalance: BigNumber;
     ptBalance: BigNumber;
-    pastTargetBalance?: BigNumber;
-    pastPTBalance?: BigNumber;
     targetPerPT: BigNumber;
     ptPerTarget: BigNumber;
     totalSupply: BigNumber;
@@ -434,25 +432,16 @@ export async function getAllPositions(
   targetName?: string,
   maturity?: dayjs.Dayjs
 ): Promise<Position[]> {
-  const [
-    vault,
-    periphery,
-    adapterBuilder,
-    spaceBuilder,
-    tokenBuilder,
-    ytBuilder,
-    cachedPositions,
-    dayAgoBlockNum,
-  ] = await Promise.all([
-    getContract("Vault"),
-    getContract("Periphery"),
-    getContractBuilder("BaseAdapter"),
-    getContractBuilder("Space"),
-    getContractBuilder("Token"),
-    getContractBuilder("YT"),
-    graphApi.getPositions(getNetwork(), address, targetName, maturity?.unix()),
-    getBlockFinder().getNearestBlockAfterTimestamp(dayjs().subtract(1, "day").unix()),
-  ]);
+  const [vault, periphery, adapterBuilder, spaceBuilder, tokenBuilder, ytBuilder, cachedPositions] =
+    await Promise.all([
+      getContract("Vault"),
+      getContract("Periphery"),
+      getContractBuilder("BaseAdapter"),
+      getContractBuilder("Space"),
+      getContractBuilder("Token"),
+      getContractBuilder("YT"),
+      graphApi.getPositions(getNetwork(), address, targetName, maturity?.unix()),
+    ]);
 
   const { lpsharePositions, ptpositions, ytpositions } = cachedPositions;
 
@@ -500,23 +489,15 @@ export async function getAllPositions(
             ptPerTarget,
           };
         });
-      const pastPoolData = vault
-        .getPoolTokens(series.pool.poolId, { blockTag: dayAgoBlockNum.number })
-        .then(async ([tokens, balances]) => {
-          const tIdx = tokens.findIndex((t: string) => t.toLowerCase() === series.target.toLowerCase());
-          return {
-            pastTargetBalance: ethersToBn(balances[tIdx], series.decimals),
-            pastPTBalance: ethersToBn(balances[1 - tIdx], series.decimals),
-          };
-        })
-        .catch(() => ({}));
+
       const totalSupply = tokenBuilder(series.pool.address)
         .totalSupply()
         .then((s: ethers.BigNumber) => ethersToBn(s, series.pool.decimals));
-      return Promise.all([scale, poolData, pastPoolData, totalSupply, ts, initScale]).then(
-        ([scale, poolData, pastPoolData, totalSupply, ts, initScale]) => ({
+      return Promise.all([scale, poolData, totalSupply, ts, initScale]).then(
+        ([scale, poolData, totalSupply, ts, initScale]) => ({
           ...series,
           maturity: dayjs.unix(series.maturity),
+          issuance: dayjs.unix(series.issuance),
           issuanceFee: new BigNumber(series.issuanceFee),
           scale,
           ts,
@@ -524,7 +505,6 @@ export async function getAllPositions(
             ...series.pool,
             ...poolData,
             totalSupply,
-            ...pastPoolData,
             ts,
             impliedApy: chainApi._calculateImpliedRate(
               poolData.ptBalance,
@@ -726,16 +706,15 @@ function toLPShare(
     .div(lpTotalSupply)
     .times(balance)
     .times(series.scale);
+
   const poolApy = calculatePoolApy(
-    series.pool.ts,
     series.pool.targetPerPT ?? new BigNumber(0),
     lpShare.apy ?? 0,
     series.scale,
     series.maturity,
-    { pt: series.pool.ptBalance, target: series.pool.targetBalance },
-    series.pool.pastPTBalance && series.pool.pastTargetBalance
-      ? { pt: series.pool.pastPTBalance, target: series.pool.pastTargetBalance }
-      : undefined
+    series.issuance,
+    series.pool.underlyingVolume,
+    { pt: series.pool.ptBalance, target: series.pool.targetBalance }
   );
   const poolTvl = poolPTBalance
     .times(series.pool.targetPerPT ?? new BigNumber(0))

@@ -7,7 +7,6 @@ import { getContract, getContractBuilder, getContractByAddressAndAbi } from "@/l
 import { Pool, SeriesInitialized, SeriesWithPool } from "@/types/models";
 import { ethersToBn } from "@/lib/bignumber";
 import { graphApi, backendApi, chainApi } from "@/lib/api";
-import { getBlockFinder } from "@/lib/chain/utils";
 import {
   SENSE_FIXED_PRECISION,
   TEST_ADAPTER_ADDRESSES,
@@ -15,6 +14,8 @@ import {
   SPACE_INIT_SCALE_SLOT_NUMBER,
   ONE_YEAR_SECONDS,
   BUY_YT_SLIPAGGE_CUSHION,
+  ONE_DAY_MS,
+  ONE_YEAR_DAYS,
 } from "@/lib/constants";
 import { getImpreciseImpliedRate } from "./position";
 import { getNetwork, getProvider } from "@/lib/network";
@@ -66,55 +67,48 @@ export function _calculateImpliedRate(
 }
 
 export function calculatePoolApy(
-  ts: BigNumber,
   targetPerPT: BigNumber,
   targetApy: number,
   scale: BigNumber,
   maturity: dayjs.Dayjs,
-  balance: PoolBalance,
-  _pastBalance?: PoolBalance
+  issuance: dayjs.Dayjs,
+  underlyingVolume: BigNumber,
+  balance: PoolBalance
 ): BigNumber {
   if (maturity.diff() < 0) {
     return new BigNumber(targetApy);
   } else {
-    // FIXME: We should figure out how to include fees in the calculation.
-    // const pastBalance = _pastBalance ? _pastBalance : balance;
-    // const ttm = Math.abs(maturity.diff(undefined, "second"));
-    // const a = new BigNumber(1).minus(ts.times(ttm));
-    // "Current" invariant using past reserves (the invariant as if time were the only factor)
-    // const timeOnlyInvariant = new BigNumber(pastBalance.pt.toNumber() ** a.toNumber()).plus(
-    //   pastBalance.target.toNumber() ** a.toNumber()
-    // );
-    // True current invariant (factors in changes due to time and fees)
-    // const invariant = new BigNumber(balance.pt.toNumber() ** a.toNumber()).plus(
-    //   balance.target.toNumber() ** a.toNumber()
-    // );
-    // Invariant growth due only to fees
-    // const growthFromFees = invariant.div(timeOnlyInvariant).pow(ONE_YEAR_DAYS);
-
     const ptImpliedRate = getImpreciseImpliedRate(targetPerPT.times(scale), new BigNumber(1), maturity);
     const targetInUnderlying = balance.target.times(scale);
     const ptInUnderlying = balance.pt.times(targetPerPT).times(scale);
     const total = ptInUnderlying.plus(targetInUnderlying);
     const weightedPTApy = ptImpliedRate.times(ptInUnderlying.div(total));
     const weightedTargetApy = new BigNumber(targetApy).times(targetInUnderlying.div(total));
-    // Take the apy as the weighted sum of the Target and PT APYs, amplified by the grwoth
-    // from fees (which in effect densify the LP shares, and make each redeemable for more PTs/Target).
-    return weightedPTApy.plus(weightedTargetApy);
+
+    const timeSinceInit = Math.abs(issuance.diff());
+    // Extrapolate the volume we've seen since issuance out into a yearly value (note that this is a very rough estimate).
+    const estVolumePerYear = underlyingVolume.div(timeSinceInit / ONE_DAY_MS).times(ONE_YEAR_DAYS);
+    // Space fees are taken as a percent of yield, so use the current PT implied rate as the base yield from which to take.
+    // Then, determine the percent of the current pool our estimated yearly volume is (even if the pool won't be around for a year,
+    // since we're calculating apy) and use that to weight the avg additional underlying we collect per underlying traded.
+    const estYieldFromFees = ptImpliedRate.div(100).times(0.05).times(estVolumePerYear.div(total));
+
+    // Take the apy as the weighted sum of the Target and PT APYs, plus the estimated yield from fees.
+    return weightedPTApy.plus(weightedTargetApy).plus(estYieldFromFees);
   }
 }
 
-interface PoolWithData extends Omit<graphApi.Pool, "series"> {
+interface PoolWithData extends Omit<graphApi.Pool, "series" | "underlyingVolume"> {
   targetPerPT: BigNumber | null;
   targetBalance: BigNumber;
   ptBalance: BigNumber;
-  pastTargetBalance?: BigNumber;
-  pastPTBalance?: BigNumber;
   scale: BigNumber;
   ts: BigNumber;
+  underlyingVolume: BigNumber;
   series: Omit<graphApi.Pool["series"], "targetBalance" | "issuanceFee" | "cap" | "maturity"> & {
     targetBalance: BigNumber;
     maturity: dayjs.Dayjs;
+    issuance: dayjs.Dayjs;
     issuanceFee: BigNumber;
     cap: BigNumber;
   };
@@ -126,15 +120,16 @@ export function getPoolAPY(
 ): BigNumber | null {
   return pool.targetPerPT
     ? calculatePoolApy(
-        pool.ts,
         pool.targetPerPT,
         underlying?.earn ?? 0,
         pool.scale,
         pool.series.maturity,
-        { pt: pool.ptBalance, target: pool.targetBalance },
-        pool.pastTargetBalance && pool.pastPTBalance
-          ? { pt: pool.pastPTBalance, target: pool.pastTargetBalance }
-          : undefined
+        pool.series.issuance,
+        pool.underlyingVolume,
+        {
+          pt: pool.ptBalance,
+          target: pool.targetBalance,
+        }
       )
     : null;
 }
@@ -157,14 +152,12 @@ export function getTokenBalances(
 
 export async function getPools(): Promise<GetPoolResult[]> {
   const now = dayjs().unix();
-  const aDayAgo = dayjs().subtract(1, "day").unix();
-  const [pools, vault, spaceBuilder, adapterBuilder, tokenBuilder, dayAgoBlock] = await Promise.all([
+  const [pools, vault, spaceBuilder, adapterBuilder, tokenBuilder] = await Promise.all([
     graphApi.getPools(getNetwork()),
     getContract("Vault"),
     getContractBuilder("Space"),
     getContractBuilder("BaseAdapter"),
     getContractBuilder("Token"),
-    getBlockFinder().getNearestBlockAfterTimestamp(aDayAgo),
   ]);
 
   // TODO(andrea): filter by active series on the backend
@@ -189,25 +182,12 @@ export async function getPools(): Promise<GetPoolResult[]> {
         tokenBuilder(pool.series.target).balanceOf(pool.series.adapter),
         space.ts(),
       ]);
-      const _pastProm: Promise<{ balances: any[] } | undefined> = vault
-        .getPoolTokens(pool.poolId, { blockTag: dayAgoBlock.number })
-        .catch(() => undefined);
-      // This can fail if the space is newly deployed. We cheat a bit and pass it the current
-      // balances, so the calculations below stay the same.
-      // Ideally we'd start from `max(spaceDeployBlock, dayAgoBlock.number), but
-      // finding the deploy block is expensive. We can consider caching it in the future.
       const [tokenBalances, ptIndex, _scale, _balance, ts] = await _latestProm;
-      const _pastTokenBalances = await _pastProm;
 
       const scale = ethersToBn(_scale, SENSE_FIXED_PRECISION);
       const { targetBalance: tBal, ptBalance: ptBal } = getTokenBalances(tokenBalances.balances, ptIndex);
       const targetBalance = ethersToBn(tBal, pool.series.decimals);
       const ptBalance = ethersToBn(ptBal, pool.series.decimals);
-
-      const pastTargetBalance =
-        _pastTokenBalances && ethersToBn(_pastTokenBalances.balances[1 - ptIndex], pool.series.decimals);
-      const pastPTBalance =
-        _pastTokenBalances && ethersToBn(_pastTokenBalances.balances[ptIndex], pool.series.decimals);
 
       const [targetPerPT, cap] = await Promise.all([
         chainApi._getTargetPerPT(space, pool.series, {
@@ -223,14 +203,14 @@ export async function getPools(): Promise<GetPoolResult[]> {
         targetPerPT: isRight(targetPerPT) ? unwrap(targetPerPT) : null,
         targetBalance,
         ptBalance,
-        pastTargetBalance,
-        pastPTBalance,
         scale,
         ts: ethersToBn(ts, SENSE_FIXED_PRECISION),
+        underlyingVolume: new BigNumber(pool.underlyingVolume),
         series: {
           ...pool.series,
           targetBalance: ethersToBn(_balance, pool.series.decimals),
           maturity: dayjs.unix(pool.series.maturity),
+          issuance: dayjs.unix(pool.series.issuance),
           issuanceFee: new BigNumber(pool.series.issuanceFee),
           cap,
         },
