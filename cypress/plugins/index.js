@@ -41,7 +41,7 @@ module.exports = (on, config) => {
     get: () => {
       return { ...outputOptions, publicPath };
     },
-    set: function (x) {
+    set: (x) => {
       outputOptions = x;
     },
   });

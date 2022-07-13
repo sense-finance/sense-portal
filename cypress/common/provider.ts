@@ -29,7 +29,7 @@ export function getTestnetProvider(): ethers.providers.JsonRpcProvider {
 }
 
 // Fork localhost network to the given block
-export function forkNetwork(block: string | number): Promise<any> {
+export function forkNetwork(block: string | number): Promise<unknown> {
   const provider = getTestnetProvider();
   return provider.send("hardhat_reset", [
     {
@@ -41,12 +41,12 @@ export function forkNetwork(block: string | number): Promise<any> {
   ]);
 }
 
-export function startImpersonation(address: string): Promise<any> {
+export function startImpersonation(address: string): Promise<unknown> {
   const provider = getTestnetProvider();
   return provider.send("hardhat_impersonateAccount", [address]);
 }
 
-export function stopImpersonation(address: string): Promise<any> {
+export function stopImpersonation(address: string): Promise<unknown> {
   const provider = getTestnetProvider();
   return provider.send("hardhat_stopImpersonatingAccount", [address]);
 }
