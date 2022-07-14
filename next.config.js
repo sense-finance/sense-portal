@@ -1,7 +1,7 @@
 require("dotenv").config({ path: "./.env" });
 
 const ContentSecurityPolicy = `
-  frame-ancestors 'none';
+  frame-ancestors 'self';
 `
 
 module.exports = {
