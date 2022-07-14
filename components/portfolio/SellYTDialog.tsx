@@ -1,17 +1,19 @@
 /** @jsxImportSource theme-ui */
 import * as React from "react";
 import Skeleton from "react-loading-skeleton";
-import { Box, Text } from "theme-ui";
+import { useBreakpointIndex } from "@theme-ui/match-media";
+import { Box, Flex, Grid, Heading, Text, Close } from "theme-ui";
 import BigNumber from "bignumber.js";
 import { useSWRConfig } from "swr";
 
-import { SwapKind, YT } from "@/types/models";
 import Input from "@/components/Input";
 import Button from "@/components/Button";
-import EtherscanLink from "@/components/EtherscanLink";
-import { PositionDialog, GeneralPositionDialogProps } from "@/components/portfolio/PositionDialog";
-
+import ExternalLink from "@/components/ExternalLink";
+import * as Accordion from "@/components/Accordion";
+import * as Dialog from "@/components/Dialog";
 import { getContract } from "@/lib/contracts";
+import { SwapKind, YT } from "@/types/models";
+import { SpaceName, Addresses } from "@/components/pool/Shared";
 import {
   useBigNumberInput,
   useImpliedRateChange,
@@ -20,14 +22,15 @@ import {
 } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import useAccountsStore from "@/stores/accounts";
+import PreviewTx from "@/components/PreviewTx";
 import { bnToEthers } from "@/lib/bignumber";
 import { useAllowance, useBalance, useScale } from "@/lib/hooks";
+import { MATURITY_FORMAT } from "@/lib/constants";
 
 import globalLog from "@/lib/logger";
-import PreviewTx from "../PreviewTx";
 const log = globalLog.getLogger("SellYTDialog.tsx");
 
-interface SellYTDialogProps extends GeneralPositionDialogProps {
+interface SellYTDialogProps {
   yt: YT;
 }
 
@@ -56,6 +59,11 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
   const formattedTargetAmount = targetAmount && !targetAmount.isZero() ? targetAmount.toFixed(5) : "0.0";
   const formattedUnderlyingAmount =
     underlyingAmount && !underlyingAmount.isZero() ? underlyingAmount.toFixed(5) : "0.0";
+  const purchasedRowText =
+    targetAmount === null
+      ? "N/A"
+      : `~${formattedTargetAmount} ${target} = ~${formattedUnderlyingAmount} ${underlying}`;
+
   const handleMaxClick = () => setYTAmount(ytBalance);
 
   const { tokenOut: targetNeededToBuyPTs, mutate: mutateTargetPreview } = useSwapToPTorYTPreview(
@@ -113,11 +121,7 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
   const canSell =
     isWalletConnected && !showApprovalButton && enoughBalance && enoughLiquidity && !isSwapPending;
 
-  const approveButtonText = isApprovalPending
-    ? "Pending..."
-    : `Approve spending your ${target} YTs from this series`;
-
-  const buttonDisabled = !canSell;
+  const approveButtonText = isApprovalPending ? "Pending..." : `Approve spending your ${target} YTs`;
 
   const defaultButtonText = `Sell YTs for ${target}`;
   const balanceAwareButtonText = !enoughBalance ? `Not enough ${target} balance` : defaultButtonText;
@@ -125,27 +129,73 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
 
   const amountButtonText = ytAmount.isZero() ? `Select a ${target} amount` : enoughLiquidityButtonText;
 
-  const buttonText = !isWalletConnected ? `Connect your wallet to sell YTs` : amountButtonText;
-  const title = `Sell ${target} Yield Tokens for ${target}`;
+  const [buttonText, buttonHandler, buttonDisabled] = showApprovalButton
+    ? [approveButtonText, handleApprove, isApprovalPending]
+    : [!isWalletConnected ? `Connect your wallet to sell YTs` : amountButtonText, handleSell, !canSell];
 
-  const description = `Sell ${target} Yield Tokens for ${target} using liquidity from Sense Space.`;
+  const title = `Sell YTs`;
+  const description = (
+    <>
+      Sell{" "}
+      <SpaceName
+        targetName={series.targetName}
+        size={1.5}
+        mr={1}
+        fontSize={0}
+        sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
+      />{" "}
+      YTs on Sense Space.{" "}
+      <ExternalLink
+        href="https://docs.sense.finance/docs/use-cases/#trading-future-yields"
+        sx={{ color: "primary" }}
+      >
+        Read how
+      </ExternalLink>
+    </>
+  );
+
+  const bpi = useBreakpointIndex();
 
   return (
-    <PositionDialog position={yt} title={title} description={description} {...props}>
-      <Box sx={{ mt: 5, width: "100%" }}>
+    <Dialog.Content
+      aria-label="position dialog"
+      sx={{
+        ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", width: "41.4rem" }),
+        p: 4,
+      }}
+      {...props}
+    >
+      <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
+        <div />
+        <Text sx={{ fontSize: 3 }}>{title}</Text>
+        <Dialog.Close asChild>
+          <Close aria-label="close" sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }} />
+        </Dialog.Close>
+      </Flex>
+
+      <Text sx={{ display: "block", fontSize: 0, textAlign: "center" }}>{description}</Text>
+
+      <Heading
+        as="h3"
+        variant="styles.h3"
+        sx={{
+          mt: 3,
+          color: "mutedNeutral",
+        }}
+      >
+        Enter Amount
+      </Heading>
+      <Box mt={2}>
         <Input
+          sx={{ pr: "9rem", pb: 5 }}
           variant="large"
-          id="target-input"
+          placeholder="0.0"
           value={ytAmountStr}
           onChange={onYTAmountChange}
-          sx={{
-            pr: "9rem",
-            pb: 5,
-          }}
           after={
             isWalletConnected ? (
               <div>
-                Balance: {ytBalance?.toFixed() ?? <Skeleton />}{" "}
+                Balance: {ytBalance?.toFormat(6) ?? <Skeleton width={65} />}{" "}
                 <Button variant="link" disabled={!ytBalance} onClick={handleMaxClick}>
                   MAX
                 </Button>
@@ -156,73 +206,77 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
           }
           labelRight={target ? assetName : <Skeleton width={30} />}
         />
-        {enoughLiquidity && (
-          <div
-            sx={{
-              mt: 4,
-              pt: 3,
-              pb: 4,
-              borderTop: "thin solid",
-              borderBottom: "thin solid",
-              borderColor: "border",
-            }}
-          >
-            <Text as="h3" sx={{ variant: "styles.h3", color: "mutedNeutral" }}>
-              Review Transaction
-            </Text>
-            <PreviewTx.Root sx={{ mt: 3 }}>
-              <PreviewTx.Row
-                title="YT Balance"
-                oldValue={ytBalance}
-                newValue={ytBalance?.minus(ytAmount)}
-                unit={assetName}
-              />
-              <PreviewTx.Row
-                title={`${series.targetName} Balance`}
-                oldValue={targetBalance}
-                newValue={targetAmount && targetBalance?.plus(targetAmount)}
-                unit={series.targetName}
-              />
-              <PreviewTx.Row
-                title="Implied Rate"
-                oldValue={impliedRateBefore?.dp(3)}
-                newValue={impliedRateAfter?.dp(3)}
-                unit="%"
-                hideFullValue
-              />
-              <PreviewTx.InfoRow title="Maturity" value={series.maturity.format("MMM Do, YYYY")} />
-            </PreviewTx.Root>
-          </div>
-        )}
+      </Box>
 
+      <Heading
+        as="h3"
+        variant="styles.h3"
+        sx={{
+          mt: 3,
+          color: "mutedNeutral",
+        }}
+      >
+        Transaction Review
+      </Heading>
+
+      {enoughLiquidity && (
+        <>
+          <PreviewTx.Root sx={{ mt: 3 }}>
+            <PreviewTx.Row
+              title="YT Balance"
+              oldValue={ytBalance}
+              newValue={ytBalance?.minus(ytAmount)}
+              unit={assetName}
+            />
+            <PreviewTx.Row
+              title={`${series.targetName} Balance`}
+              oldValue={targetBalance}
+              newValue={targetAmount && targetBalance?.plus(targetAmount)}
+              unit={series.targetName}
+            />
+            <PreviewTx.Row
+              title="Implied Rate"
+              oldValue={impliedRateBefore?.dp(3)}
+              newValue={impliedRateAfter?.dp(3)}
+              unit="%"
+              hideFullValue
+            />
+            <PreviewTx.InfoRow title="Maturity" value={series.maturity.format(MATURITY_FORMAT)} />
+            <PreviewTx.InfoRow
+              title="Purchased"
+              value={targetAmount === undefined ? targetAmount : purchasedRowText}
+            />
+          </PreviewTx.Root>
+        </>
+      )}
+
+      <Box mt={4}>
         <Button
           variant="primaryLarge"
-          loading={isSwapPending}
-          onClick={handleSell}
+          loading={isSwapPending || isApprovalPending}
+          onClick={buttonHandler}
           disabled={buttonDisabled}
-          sx={{ mt: 4 }}
+          error={!enoughLiquidity}
         >
           {buttonText}
         </Button>
-        {showApprovalButton && (
-          <Button
-            variant="primaryLarge"
-            onClick={handleApprove}
-            disabled={isApprovalPending}
-            loading={isApprovalPending}
-            sx={{
-              mt: 2,
-            }}
-          >
-            {approveButtonText}
-          </Button>
-        )}
-        <p sx={{ textAlign: "center", fontSize: 2 }}>
-          Purchased: ~<span sx={{ color: "primary" }}>{formattedTargetAmount}</span> {target} ={" "}
-          <span sx={{ color: "primary" }}>{formattedUnderlyingAmount}</span> {underlying}
-        </p>
-        <EtherscanLink address={address} />
       </Box>
-    </PositionDialog>
+
+      <Box mt={4}>
+        <Accordion.Root>
+          <Accordion.Item title="Addresses" value="addresses">
+            <Grid sx={{ pt: 2, rowGap: 3 }}>
+              <Addresses
+                addresses={[
+                  { address, title: "Yield Token" },
+                  { address: yt.series.pool.address, title: "Space Pool" },
+                  { address: yt.series.target, title: "Target Token" },
+                ]}
+              />
+            </Grid>
+          </Accordion.Item>
+        </Accordion.Root>
+      </Box>
+    </Dialog.Content>
   );
 }
