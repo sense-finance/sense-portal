@@ -487,99 +487,101 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                 </Flex>
               )}
             </Flex>
-            <table
-              {...table.getTableProps()}
-              sx={{ width: "100%", borderSpacing: 0, borderCollapse: "separate", mt: 3 }}
-            >
-              <thead>
-                {table.headerGroups.map((headerGroup: any, i: number) => (
-                  <tr {...headerGroup.getHeaderGroupProps()} key={i}>
-                    {headerGroup.headers.map((column: any, j: number) => (
-                      <th
-                        {...column.getHeaderProps(column.getSortByToggleProps())}
-                        sx={{
-                          py: 2,
-                          textAlign: j === 6 ? "center" : "left",
-                        }}
-                        key={`${i}${j}`}
-                      >
-                        <Text
+            <ErrorBoundary>
+              <table
+                {...table.getTableProps()}
+                sx={{ width: "100%", borderSpacing: 0, borderCollapse: "separate", mt: 3 }}
+              >
+                <thead>
+                  {table.headerGroups.map((headerGroup: any, i: number) => (
+                    <tr {...headerGroup.getHeaderGroupProps()} key={i}>
+                      {headerGroup.headers.map((column: any, j: number) => (
+                        <th
+                          {...column.getHeaderProps(column.getSortByToggleProps())}
                           sx={{
-                            color: "neutral",
-                            letterSpacing: "0.075rem",
-                            textTransform: "uppercase",
-                            fontWeight: "body",
-                            fontSize: 0,
-                            cursor: column.disableSortBy ? "default" : "pointer",
+                            py: 2,
+                            textAlign: j === 6 ? "center" : "left",
                           }}
+                          key={`${i}${j}`}
                         >
-                          {column.render("Header")}
-                          {column.isSorted ? (
-                            <span sx={{ alignItems: "center", ml: 2 }}>
-                              <Icon
-                                name={column.isSortedDesc ? "chevronDown" : "chevronUp"}
-                                size={"1.2rem"}
-                              />
-                            </span>
-                          ) : null}
-                        </Text>
-                      </th>
-                    ))}
-                  </tr>
-                ))}
-              </thead>
-              <tbody {...table.getTableBodyProps()}>
-                {table.page.map((row: any) => {
-                  table.prepareRow(row);
-
-                  return (
-                    <Link href={`/${getNetwork()}/rates/${row.values.symbol}`} key={row.values.symbol}>
-                      <tr
-                        {...row.getRowProps()}
-                        title={`${row.values.symbol} details page`}
-                        sx={{
-                          transition: "background 0.15s ease",
-                          "&:hover": {
-                            bg: "muted",
-                            cursor: "pointer",
-                          },
-                          "td:first-of-type": {
-                            borderTopLeftRadius: "medium",
-                            borderBottomLeftRadius: "medium",
-                          },
-                          "td:last-of-type": {
-                            borderTopRightRadius: "medium",
-                            borderBottomRightRadius: "medium",
-                          },
-                        }}
-                      >
-                        {row.cells.map((cell: any, cidx: number) => (
-                          <td
-                            {...cell.getCellProps()}
-                            key={cidx}
+                          <Text
                             sx={{
-                              py: 3,
-                              px: cidx === 0 ? [3, 3, 3, 4] : 0,
-                              overflow: "hidden",
-                              width:
-                                cidx === row.cells.length - 2
-                                  ? "1%"
-                                  : cidx === row.cells.length - 1
-                                  ? "10rem"
-                                  : null, // don't stretch the second last cell (the graph) of each row
-                              transition: "opacity 0.2s ease",
-                              opacity: cell.column.id === "extraYield" && !supportedTargets ? 0 : 1,
+                              color: "neutral",
+                              letterSpacing: "0.075rem",
+                              textTransform: "uppercase",
+                              fontWeight: "body",
+                              fontSize: 0,
+                              cursor: column.disableSortBy ? "default" : "pointer",
                             }}
                           >
-                            {cell.render("Cell")}
-                          </td>
-                        ))}
-                      </tr>
-                    </Link>
-                  );
-                })}
-              </tbody>
-            </table>
+                            {column.render("Header")}
+                            {column.isSorted ? (
+                              <span sx={{ alignItems: "center", ml: 2 }}>
+                                <Icon
+                                  name={column.isSortedDesc ? "chevronDown" : "chevronUp"}
+                                  size={"1.2rem"}
+                                />
+                              </span>
+                            ) : null}
+                          </Text>
+                        </th>
+                      ))}
+                    </tr>
+                  ))}
+                </thead>
+                <tbody {...table.getTableBodyProps()}>
+                  {table.page.map((row: any) => {
+                    table.prepareRow(row);
+
+                    return (
+                      <Link href={`/${getNetwork()}/rates/${row.values.symbol}`} key={row.values.symbol}>
+                        <tr
+                          {...row.getRowProps()}
+                          title={`${row.values.symbol} details page`}
+                          sx={{
+                            transition: "background 0.15s ease",
+                            "&:hover": {
+                              bg: "muted",
+                              cursor: "pointer",
+                            },
+                            "td:first-of-type": {
+                              borderTopLeftRadius: "medium",
+                              borderBottomLeftRadius: "medium",
+                            },
+                            "td:last-of-type": {
+                              borderTopRightRadius: "medium",
+                              borderBottomRightRadius: "medium",
+                            },
+                          }}
+                        >
+                          {row.cells.map((cell: any, cidx: number) => (
+                            <td
+                              {...cell.getCellProps()}
+                              key={cidx}
+                              sx={{
+                                py: 3,
+                                px: cidx === 0 ? [3, 3, 3, 4] : 0,
+                                overflow: "hidden",
+                                width:
+                                  cidx === row.cells.length - 2
+                                    ? "1%"
+                                    : cidx === row.cells.length - 1
+                                    ? "10rem"
+                                    : null, // don't stretch the second last cell (the graph) of each row
+                                transition: "opacity 0.2s ease",
+                                opacity: cell.column.id === "extraYield" && !supportedTargets ? 0 : 1,
+                              }}
+                            >
+                              {cell.render("Cell")}
+                            </td>
+                          ))}
+                        </tr>
+                      </Link>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </ErrorBoundary>
 
             {bpi > 0 ? (
               <Flex sx={{ position: "absolute", bottom: 4, left: [3, 3, 3, 4] }}>
