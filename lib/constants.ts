@@ -109,3 +109,4 @@ export const BUY_YT_SLIPAGGE_CUSHION = 10;
 
 export const SENSE_DISCORD_SUPPORT_CHANNEL =
   "https://discord.com/channels/790088877381517322/889928720989691905";
+export const MATURITY_FORMAT = "MMM Do, YYYY";

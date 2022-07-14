@@ -27,6 +27,7 @@ import useSWR from "swr";
 import { chainApi } from "@/lib/api";
 import { dayjs } from "@/lib/dayjs";
 import { FullValueTooltip } from "@/components/portfolio/Shared";
+import { MATURITY_FORMAT } from "@/lib/constants";
 import ExternalLink from "@/components/ExternalLink";
 
 const PAGE_SIZE = 10;
@@ -50,7 +51,7 @@ const columns = [
     id: "maturity",
     Cell: ({ value }) =>
       value ? (
-        <Text sx={{ fontWeight: "bold" }}>{value.format("MMM Do YYYY")}</Text>
+        <Text sx={{ fontWeight: "bold" }}>{value.format(MATURITY_FORMAT)}</Text>
       ) : (
         <Skeleton width={120} height={23} />
       ),

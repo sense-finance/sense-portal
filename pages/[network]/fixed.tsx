@@ -42,7 +42,7 @@ import { FixedRate } from "@/types/models";
 import * as Select from "@/components/Select";
 import * as Dialog from "@/components/Dialog";
 import useStickyState from "@/lib/hooks/useStickyState";
-import { SHOW_FIXED_STEPS_KEY } from "@/lib/constants";
+import { MATURITY_FORMAT, SHOW_FIXED_STEPS_KEY } from "@/lib/constants";
 import { getRatesDetailPath } from "@/lib/router";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "impliedRate", desc: true }];
@@ -109,7 +109,7 @@ const columns = [
     Cell: ({ value }) =>
       value ? (
         <HighlightData
-          body={<Text sx={{ fontWeight: "normal" }}>{value.format("MMM Do, YYYY")}</Text>}
+          body={<Text sx={{ fontWeight: "normal" }}>{value.format(MATURITY_FORMAT)}</Text>}
           info={
             <div>
               <Text
@@ -227,7 +227,7 @@ export default function Fixed(): JSX.Element {
   const { balances } = useWalletBalances(underlyings, userAddress);
 
   const _maturities = useMemo(
-    () => rates?.map((rate) => rate.series.maturity.format("MMM Do, YYYY")) ?? [],
+    () => rates?.map((rate) => rate.series.maturity.format(MATURITY_FORMAT)) ?? [],
     [rates]
   );
 
@@ -244,7 +244,7 @@ export default function Fixed(): JSX.Element {
     const filteredByMaturity =
       maturityFilter === "default"
         ? rates
-        : rates.filter((rate) => rate.series.maturity.format("MMM Do, YYYY") === maturityFilter);
+        : rates.filter((rate) => rate.series.maturity.format(MATURITY_FORMAT) === maturityFilter);
 
     const filteredRates =
       underlyingFilter === "default"
