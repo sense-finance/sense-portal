@@ -25,7 +25,6 @@ const Content = forwardRef<HTMLDivElement, ContentProps>(
         >
           <RadixDialog.Content
             sx={{
-              position: "fixed",
               backgroundColor: "background",
               borderRadius: "medium",
               p: 4,

@@ -10,7 +10,7 @@ import Input from "@/components/Input";
 import Button from "@/components/Button";
 import EtherscanLink from "@/components/EtherscanLink";
 import { SettingsMenu } from "@/components/SettingsMenu";
-import PreviewTx from "@/components/PreviewTx";
+import * as PreviewTx from "@/components/PreviewTx";
 import { PositionDialog, GeneralPositionDialogProps } from "@/components/portfolio/PositionDialog";
 
 import { getContract } from "@/lib/contracts";

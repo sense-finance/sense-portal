@@ -15,7 +15,7 @@ import IssuanceCap from "@/components/IssuanceCap";
 import ExternalLink from "@/components/ExternalLink";
 import * as Accordion from "@/components/Accordion";
 import * as Dialog from "@/components/Dialog";
-import PreviewTx, { PreviewData } from "@/components/PreviewTx";
+import * as PreviewTx from "@/components/PreviewTx";
 import { SettingsMenu } from "@/components/SettingsMenu";
 import { PoolStat, DialogProps, SpaceName, Addresses } from "@/components/pool/Shared";
 import { dayjs } from "@/lib/dayjs";
@@ -304,7 +304,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
           hideFullValue: true,
         }
       : undefined,
-  ].filter((p) => !!p) as (PreviewData & { key: string })[];
+  ].filter((p) => !!p) as (PreviewTx.PreviewData & { key: string })[];
 
   const bpi = useBreakpointIndex();
 

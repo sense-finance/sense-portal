@@ -41,12 +41,20 @@ export type SeriesInitialized = {
   scaleAtMaturity?: BigNumber;
   cap?: BigNumber;
   guarded?: boolean;
+  adapterMeta: {
+    deployer: string;
+    number: number;
+  };
 };
 
 export interface Pool {
   poolId: string;
   address: string;
   decimals: number;
+}
+
+export interface WithImpliedRate {
+  impliedRate: BigNumber;
 }
 
 export type SeriesWithPool = SeriesInitialized & {

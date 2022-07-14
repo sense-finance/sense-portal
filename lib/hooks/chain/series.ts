@@ -3,19 +3,46 @@ import { useMemo } from "react";
 import BigNumber from "bignumber.js";
 
 import { chainApi } from "@/lib/api";
-import { SeriesInitialized, SeriesWithPool } from "@/types/models";
+import { SeriesInitialized, SeriesWithPool, WithImpliedRate } from "@/types/models";
 import { ONE_DAY_MS, TEN_SECONDS_MS } from "@/lib/constants";
 import { useWalletBalances } from "./wallet";
 import globalLog from "@/lib/logger";
 
 const log = globalLog.getLogger("hooks/chain/series.ts");
 
-export function useActiveSeries(targetName?: string) {
+const ACTIVE_SERIES_DEFAULT_OPTS = { withApy: false };
+
+export function useActiveSeries(targetName?: string, _opts?: { withApy: boolean }) {
+  const opts = { ...ACTIVE_SERIES_DEFAULT_OPTS, ..._opts };
   const key = targetName ? `${targetName}/series` : `series`;
-  const response = useSWR<SeriesWithPool[]>(key, () => chainApi.getActiveSeries(targetName), {
-    refreshInterval: ONE_DAY_MS,
-    revalidateOnFocus: false,
-  });
+  const response = useSWR<(SeriesWithPool & { impliedRate?: BigNumber })[]>(
+    key,
+    async () => {
+      let series = await chainApi.getActiveSeries(targetName);
+      if (opts.withApy) {
+        series = await Promise.all(
+          series.map(async (series) => {
+            const [{ targetBalance, ptBalance }, totalSupply] = await Promise.all([
+              chainApi.getPoolLiquidity(series, series.pool),
+              chainApi.getTotalSupply(series.pool.address),
+            ]);
+            const impliedRate = await chainApi.calculateImpliedRate(
+              series.pool,
+              ptBalance,
+              targetBalance,
+              totalSupply
+            );
+            return { ...series, impliedRate };
+          })
+        );
+      }
+      return series;
+    },
+    {
+      refreshInterval: ONE_DAY_MS,
+      revalidateOnFocus: false,
+    }
+  );
 
   if (response.error) log.error(response.error);
 

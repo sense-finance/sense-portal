@@ -20,11 +20,13 @@ interface PreviewValueProps {
 function PreviewValue({ value, unit, hideFullValue, prefix, ...props }: PreviewValueProps): JSX.Element {
   return value ? (
     <FullValueTooltip value={value} hide={hideFullValue}>
+      <span sx={{ whiteSpace: "nowrap"}}>
       {prefix}
       <PreviewText {...props}>
         {value.abs().lt(1000) && !value.eq(0) ? value.toFormat(3) : bigNumberKFormat(value)}
       </PreviewText>{" "}
       {unit}
+      </span>
     </FullValueTooltip>
   ) : (
     <div>
@@ -56,7 +58,6 @@ function PreviewText({ children, ...props }: PropsWithChildren<PreviewTextProps>
 }
 
 export interface PreviewData {
-  title: ReactNode;
   oldValue?: BigNumber | null;
   newValue?: BigNumber | null;
   prefix?: string;
@@ -67,8 +68,7 @@ export interface PreviewData {
   ignoreValueColor?: boolean;
 }
 
-function PreviewRow({
-  title,
+function PreviewData({
   oldValue,
   newValue,
   prefix,
@@ -77,14 +77,10 @@ function PreviewRow({
   obfuscate,
   obfuscateReason,
   ignoreValueColor,
-}: PropsWithChildren<PreviewData>): JSX.Element {
+}: PreviewData) {
   const hasLoaded = oldValue !== undefined && newValue !== undefined;
-  return (
-    <>
-      <Text variant="caps" sx={{ color: "highlightNeutral", whiteSpace: "nowrap" }}>
-        {title}
-      </Text>
-      <div sx={{ justifySelf: "end" }}>
+
+  return <><div sx={{ justifySelf: "end" }}>
         {obfuscate ? (
           <Obfuscate>N/A</Obfuscate>
         ) : (
@@ -116,7 +112,27 @@ function PreviewRow({
                 : "text",
           }}
         />
-      )}
+      )}</>
+}
+
+interface PreviewTitleProps {
+  sx?: ThemeUIStyleObject;
+}
+
+function PreviewTitle({ children, ...props }: PropsWithChildren<PreviewTitleProps>) {
+  return <Text variant="caps" sx={{ color: "highlightNeutral", whiteSpace: "nowrap" }} {...props}>
+  {children}
+</Text>
+}
+
+function PreviewRow({
+  title,
+  ...props
+}: PropsWithChildren<PreviewData & { title?: string }>): JSX.Element {
+  return (
+    <>
+      <PreviewTitle>{ title }</PreviewTitle>
+      <PreviewData {...props}/>
     </>
   );
 }
@@ -168,14 +184,8 @@ function PreviewRoot({ children, ...props }: PropsWithChildren<PreviewRootProps>
   );
 }
 
-const Root = PreviewRoot;
-const Row = PreviewRow;
-const InfoRow = PreviewInfoRow;
-
-const PreviewTx = {
-  Root,
-  Row,
-  InfoRow,
-};
-
-export default PreviewTx;
+export const Root = PreviewRoot;
+export const Row = PreviewRow;
+export const InfoRow = PreviewInfoRow;
+export const Data = PreviewData;
+export const Title = PreviewTitle;

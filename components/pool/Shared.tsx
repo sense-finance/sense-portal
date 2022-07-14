@@ -64,7 +64,7 @@ export function SpaceName({
         protocol={getTickerMetadata(targetToTicker(targetName))?.icon}
         assetType="pt"
         scale={size}
-        sx={{ mr, mt: -1 }}
+        sx={{ mr, alignSelf: "center" }}
       />
       <Text sx={{ fontWeight: "normal", fontSize, position: "relative", whiteSpace: "nowrap" }}>
         sP-{targetName} -{" "}

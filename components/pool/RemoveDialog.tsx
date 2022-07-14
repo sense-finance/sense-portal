@@ -14,7 +14,7 @@ import WithTooltip from "@/components/WithTooltip";
 import ExternalLink from "@/components/ExternalLink";
 import * as Accordion from "@/components/Accordion";
 import * as Dialog from "@/components/Dialog";
-import PreviewTx, { PreviewData } from "@/components/PreviewTx";
+import * as PreviewTx from "@/components/PreviewTx";
 import { SettingsMenu } from "@/components/SettingsMenu";
 import { PoolStat, DialogProps, SpaceName, Addresses } from "@/components/pool/Shared";
 import { dayjs } from "@/lib/dayjs";
@@ -217,7 +217,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
           isPending,
       ];
 
-  const _previews: (PreviewData & { key: string })[] = [
+  const _previews: (PreviewTx.PreviewData & { key: string, title?: string })[] = [
     {
       key: "LP Share Balance",
       title: "LP Share Balance",

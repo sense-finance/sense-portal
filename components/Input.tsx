@@ -29,15 +29,15 @@ export default forwardRef<HTMLInputElement, InputProps>(
           <Input
             ref={ref}
             // FIXME: We should extend HTMLInputElement to have all the props and
-            // give this component a proper arial label that comes from the
+            // give this component a proper aria label that comes from the
             // parent.
             sx={{
               borderColor: getErrorColorOrDefault("border"),
               "&:focus": {
                 borderColor: getErrorColorOrDefault("neutral"),
               },
-              transition: "borderColor 0.2s ease-in-out",
             }}
+            variant="forms.input"
             {...props}
           />
           {labelRight && (

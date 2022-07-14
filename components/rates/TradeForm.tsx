@@ -29,7 +29,7 @@ import useTransactionsStore from "@/stores/transactions";
 import { getContract } from "@/lib/contracts";
 import { bnToEthers, percentageDiff } from "@/lib/bignumber";
 import globalLog from "@/lib/logger";
-import PreviewTx, { PreviewData } from "@/components/PreviewTx";
+import * as PreviewTx from "@/components/PreviewTx";
 import * as Select from "@/components/Select";
 import WithTooltip from "@/components/WithTooltip";
 import IssuanceCap from "@/components/IssuanceCap";
@@ -238,8 +238,8 @@ function ReviewTransactionSection({
       },
     ];
 
-    let ptRows: (PreviewData & { key: string })[] = [];
-    let ytRows: (PreviewData & { key: string })[] = [];
+    let ptRows: (PreviewTx.PreviewData & { key: string })[] = [];
+    let ytRows: (PreviewTx.PreviewData & { key: string })[] = [];
     if (wantsYTs) {
       // const targetApy = relevantPosition?.apy ?? 0;
       // const yieldUntilMaturity = calculateYieldUntilMaturity(targetApy, series.maturity);
@@ -793,7 +793,12 @@ export default function TradeForm({
           trigger={
             <Select.Trigger
               disabled={series === undefined}
-              sx={{ pr: 2, bg: "transparent", "&:hover": { bg: "transparent" } }}
+              sx={{
+                variant: "forms.select.filter",
+                pr: 2,
+                bg: "transparent",
+                "&:hover": { bg: "transparent" },
+              }}
             >
               {series === undefined ? (
                 <Skeleton width={80} />

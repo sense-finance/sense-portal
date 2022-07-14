@@ -24,7 +24,7 @@ import { bnToEthers } from "@/lib/bignumber";
 import { useAllowance, useBalance, useScale } from "@/lib/hooks";
 
 import globalLog from "@/lib/logger";
-import PreviewTx from "../PreviewTx";
+import * as PreviewTx from "@/components/PreviewTx";
 const log = globalLog.getLogger("SellYTDialog.tsx");
 
 interface SellYTDialogProps extends GeneralPositionDialogProps {

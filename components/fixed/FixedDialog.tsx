@@ -6,7 +6,6 @@ import BigNumber from "bignumber.js";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import Skeleton from "react-loading-skeleton";
 
-import { FixedRate } from "@/types/models";
 import Button from "@/components/Button";
 import Input from "@/components/Input";
 import TokenSelector from "@/components/TokenSelector";
@@ -31,17 +30,18 @@ import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { chainApi } from "@/lib/api";
 
 import globalLog from "@/lib/logger";
-import PreviewTx from "@/components/PreviewTx";
+import * as PreviewTx from "@/components/PreviewTx";
 import { SettingsMenu } from "@/components/SettingsMenu";
 import { DEFAULT_SLIPPAGE, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
 import { formatExtremeNumber } from "@/lib/utils";
 import { Alert } from "@/components/Alert";
 import SlippageOptions from "@/components/SlippageOptions";
+import { SeriesWithPool, WithImpliedRate } from "@/types/models";
 
 const log = globalLog.getLogger("FixedDialog.tsx");
 
 interface FixedDialogProps {
-  rate: FixedRate;
+  rate: SeriesWithPool & WithImpliedRate;
 }
 
 const MIN_ACCEPTED = 0;
