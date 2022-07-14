@@ -59,6 +59,11 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
   const formattedTargetAmount = targetAmount && !targetAmount.isZero() ? targetAmount.toFixed(5) : "0.0";
   const formattedUnderlyingAmount =
     underlyingAmount && !underlyingAmount.isZero() ? underlyingAmount.toFixed(5) : "0.0";
+  const purchasedRowText =
+    targetAmount === null
+      ? "N/A"
+      : `~${formattedTargetAmount} ${target} = ~${formattedUnderlyingAmount} ${underlying}`;
+
   const handleMaxClick = () => setYTAmount(ytBalance);
 
   const { tokenOut: targetNeededToBuyPTs, mutate: mutateTargetPreview } = useSwapToPTorYTPreview(
@@ -237,12 +242,10 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
               hideFullValue
             />
             <PreviewTx.InfoRow title="Maturity" value={series.maturity.format(MATURITY_FORMAT)} />
-            {targetAmount && (
-              <PreviewTx.InfoRow
-                title="Purchased"
-                value={`~${formattedTargetAmount} ${target} = ~${formattedUnderlyingAmount} ${underlying}`}
-              />
-            )}
+            <PreviewTx.InfoRow
+              title="Purchased"
+              value={targetAmount === undefined ? targetAmount : purchasedRowText}
+            />
           </PreviewTx.Root>
         </>
       )}

@@ -146,7 +146,7 @@ function PreviewInfoRow({ title, value }: PropsWithChildren<PreviewInfoRowProps>
           textAlign: "end",
         }}
       >
-        {value}
+        {value ?? <Skeleton />}
       </Text>
     </>
   );
