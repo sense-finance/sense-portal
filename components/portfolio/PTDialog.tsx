@@ -267,7 +267,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
 
       {enoughLiquidity && (
         <>
-          <PreviewTx.Root>
+          <PreviewTx.Root sx={{ mt: 3 }}>
             {action === "sell" ? (
               <>
                 <PreviewTx.Row
