@@ -27,7 +27,13 @@ export function PoolStat({ title, value }: PoolStatProps): JSX.Element {
       }}
     >
       <Text
-        sx={{ color: "highlightNeutral", textTransform: "uppercase", letterSpacing: "0.1rem", fontSize: 0 }}
+        sx={{
+          color: "highlightNeutral",
+          textTransform: "uppercase",
+          letterSpacing: "0.1rem",
+          fontSize: 0,
+          fontWeight: "bold",
+        }}
       >
         {title}
       </Text>
@@ -109,6 +115,7 @@ export function Addresses({ addresses }: { addresses: AddressInfo[] }): JSX.Elem
               textTransform: "uppercase",
               letterSpacing: "0.1rem",
               fontSize: 0,
+              fontWeight: "bold",
             }}
           >
             {address.title}

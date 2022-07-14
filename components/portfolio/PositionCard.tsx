@@ -24,7 +24,7 @@ import {
   timeTil,
 } from "@/lib/utils";
 import { getRatesDetailPath } from "@/lib/router";
-import { DEPRECATED_ADAPTERS } from "@/lib/constants";
+import { DEPRECATED_ADAPTERS, MATURITY_FORMAT } from "@/lib/constants";
 import Obfuscate from "@/components/Obfuscate";
 
 interface PositionCardLayoutProps {
@@ -204,7 +204,7 @@ export function PTCard({ pt, hideBuy, ...props }: PropsWithChildren<PTCardProps>
               Maturity
             </WithTooltip>
           }
-          value={pt.series.maturity.format("MMM Do, YYYY")}
+          value={pt.series.maturity.format(MATURITY_FORMAT)}
         />
         <CardData
           title={
@@ -261,7 +261,7 @@ export function PTCard({ pt, hideBuy, ...props }: PropsWithChildren<PTCardProps>
           info={
             !pt.hasTransfers && (
               <>
-                Profit / Loss:{" "}
+                Avg Profit:{" "}
                 <Text sx={{ color: "text", pl: 1 }}>
                   <WithTooltip
                     content={`Performance of your ${targetName} PT balance since you were last flat.`}
@@ -279,7 +279,7 @@ export function PTCard({ pt, hideBuy, ...props }: PropsWithChildren<PTCardProps>
           title={
             <WithTooltip
               content={`The amount of value returned from redeeming ${targetName} PTs on or after its maturity ${pt.series.maturity.format(
-                "MMM Do, YYYY"
+                MATURITY_FORMAT
               )}.`}
             >
               Future Position
@@ -319,24 +319,6 @@ export function YTCard({ yt, hideBuy, ...props }: PropsWithChildren<YTCardProps>
   const { targetName, underlyingName } = yt.series;
   const isMatured = dayjs().unix() >= yt.series.maturity.unix();
 
-  // const hiddenCostBasis = <>
-  //       <CardData
-  //         title={
-  //           <WithTooltip
-  //             content={`Cost basis is the amount of total ${underlyingName} that was spent to acquire ${yt.balance} ${targetName} YTs, minus any past yield collected from the position.`}
-  //           >
-  //             Cost Basis
-  //           </WithTooltip>
-  //         }
-  //         value={
-  //           <FullValueTooltip value={yt.costBasis}>
-  //             <span>
-  //               {yt.costBasis.toFormat(4)} {underlyingName}
-  //             </span>
-  //           </FullValueTooltip>
-  //         }
-  //       />
-  //   </>
   return (
     <PositionCardLayout
       series={yt.series}
@@ -352,7 +334,7 @@ export function YTCard({ yt, hideBuy, ...props }: PropsWithChildren<YTCardProps>
               Maturity
             </WithTooltip>
           }
-          value={yt.series.maturity.format("MMM Do, YYYY")}
+          value={yt.series.maturity.format(MATURITY_FORMAT)}
         />
         <CardData
           title="Balance"
@@ -379,6 +361,22 @@ export function YTCard({ yt, hideBuy, ...props }: PropsWithChildren<YTCardProps>
             <FullValueTooltip value={yt.accruedPastYield}>{yt.accruedPastYield.toFormat(3)}</FullValueTooltip>
           }
         />
+        <CardData
+          title={
+            <WithTooltip
+              content={`Cost basis is the amount of total ${underlyingName} that was spent to acquire ${yt.balance} ${targetName} YTs, minus any past yield collected from the position.`}
+            >
+              Cost Basis
+            </WithTooltip>
+          }
+          value={
+            <FullValueTooltip value={yt.costBasis}>
+              <span>
+                {yt.costBasis.toFormat(4)} {underlyingName}
+              </span>
+            </FullValueTooltip>
+          }
+        />
       </Grid>
 
       <Box sx={cardSectionStyle}>
@@ -391,22 +389,20 @@ export function YTCard({ yt, hideBuy, ...props }: PropsWithChildren<YTCardProps>
           body={
             <FullValueTooltip value={yt.accruedPastYield}>
               <span>
-                {yt.position.toFormat(3)} {underlyingName}
+                {yt.position.toFormat(4)} {underlyingName}
               </span>
             </FullValueTooltip>
           }
-          // info={
-          //   <>
-          //     Profit / Loss:{" "}
-          //     <Text sx={{ color: "text", pl: 1 }}>
-          //       <WithTooltip
-          //         content="Performance of your YT balance since you were last flat. Includes all collected and uncollected past yield."
-          //       >
-          //         {smallValueFormat(yt.profitAndLoss, 3)}%
-          //       </WithTooltip>
-          //     </Text>
-          //   </>
-          // }
+          info={
+            <>
+              Avg Profit:{" "}
+              <Text sx={{ color: "text", pl: 1 }}>
+                <WithTooltip content="Performance of your YT balance since you were last flat. Includes all collected and uncollected past yield.">
+                  {smallValueFormat(yt.profitAndLoss, 3)}%
+                </WithTooltip>
+              </Text>
+            </>
+          }
         />
 
         <HighlightData
@@ -422,7 +418,7 @@ export function YTCard({ yt, hideBuy, ...props }: PropsWithChildren<YTCardProps>
                   <br />
                   NOTE: This is just an estimation. We assume that the {targetName} APY is held constant at{" "}
                   {yt.apy?.toFixed(6)}% until the Yield Token’s maturity (
-                  {yt.series.maturity.format("MMM Do, YYYY")}
+                  {yt.series.maturity.format(MATURITY_FORMAT)}
                   ).
                 </>
               }
@@ -437,6 +433,16 @@ export function YTCard({ yt, hideBuy, ...props }: PropsWithChildren<YTCardProps>
               </span>
             </FullValueTooltip>
           }
+          info={
+            <>
+              Avg Profit:{" "}
+              <Text sx={{ color: "text", pl: 1 }}>
+                <WithTooltip content="Estimated performance of your YT balance at maturity. Includes collected and uncollected past yield and estimated future yield.">
+                  {smallValueFormat(yt.futureProfitAndLoss, 3)}%
+                </WithTooltip>
+              </Text>
+            </>
+          }
         />
       </Box>
 
@@ -450,25 +456,6 @@ export function PoolPositionCard({
   ...props
 }: PropsWithChildren<PoolPositionCardProps>): JSX.Element {
   const { targetName, underlyingName } = position.series;
-
-  // const hiddenCostBasis = <>
-  //       <CardData
-  //         title={
-  //           <WithTooltip
-  //             content={`Cost basis is the amount of total ${underlyingName} that was spent to acquire ${position.share.toFixed(
-  //               6
-  //             )}% of ${targetName} Space LP liquidity`}
-  //           >
-  //             Cost Basis
-  //           </WithTooltip>
-  //         }
-  //         value={
-  //           <FullValueTooltip value={position.costBasis}>
-  //             {position.costBasis.toFormat(4)} {underlyingName}
-  //           </FullValueTooltip>
-  //         }
-  //       />
-  //   </>
 
   return (
     <PositionCardLayout
@@ -487,7 +474,7 @@ export function PoolPositionCard({
               Maturity
             </WithTooltip>
           }
-          value={position.series.maturity.format("MMM Do, YYYY")}
+          value={position.series.maturity.format(MATURITY_FORMAT)}
         />
         <CardData
           title={
@@ -511,6 +498,22 @@ export function PoolPositionCard({
           }
           value={<FullValueTooltip value={position.share}>{position.share.toFormat(6)}%</FullValueTooltip>}
         />
+        <CardData
+          title={
+            <WithTooltip
+              content={`Cost basis is the amount of total ${underlyingName} that was spent to acquire ${position.share.toFixed(
+                6
+              )}% of ${targetName} Space LP liquidity shares`}
+            >
+              Cost Basis
+            </WithTooltip>
+          }
+          value={
+            <FullValueTooltip value={position.costBasis}>
+              {position.costBasis.toFormat(4)} {underlyingName}
+            </FullValueTooltip>
+          }
+        />
       </Grid>
 
       <Box sx={cardSectionStyle}>
@@ -519,28 +522,28 @@ export function PoolPositionCard({
             <WithTooltip
               content={`The instantaneous valuation of your ${targetName} Space LP liquidity share.`}
             >
-              Market Value
+              Current Position
             </WithTooltip>
           }
           body={
             <FullValueTooltip value={position.position}>
-              {position.position.toFormat(3)} {underlyingName}
+              {position.position.toFormat(4)} {underlyingName}
             </FullValueTooltip>
           }
-          // info={
-          //   position.profitAndLoss ? (
-          //     <>
-          //       Profit / Loss:{" "}
-          //       <Text sx={{ color: "text", pl: 1 }}>
-          //         <WithTooltip
-          //           content={`Performance of your ${targetName} Space LP liquidity share since you were last flat.`}
-          //         >
-          //           {smallValueFormat(position.profitAndLoss, 3)}% in {underlyingName} terms
-          //         </WithTooltip>
-          //       </Text>
-          //     </>
-          //   ) : null
-          // }
+          info={
+            position.profitAndLoss ? (
+              <>
+                Avg Profit:{" "}
+                <Text sx={{ color: "text", pl: 1 }}>
+                  <WithTooltip
+                    content={`Performance of your ${targetName} Space LP liquidity share since you were last flat.`}
+                  >
+                    {smallValueFormat(position.profitAndLoss, 3)}%
+                  </WithTooltip>
+                </Text>
+              </>
+            ) : null
+          }
         />
       </Box>
       <PoolDropdown pool={{ ...position.series.pool, tvl: position.poolTvl }} series={position.series} />

@@ -19,15 +19,15 @@ interface PreviewValueProps {
 
 function PreviewValue({ value, unit, hideFullValue, prefix, ...props }: PreviewValueProps): JSX.Element {
   return value ? (
-    <FullValueTooltip value={value} hide={hideFullValue}>
-      {prefix}
+    <FullValueTooltip value={value} hide={hideFullValue} alignRight>
+      <span sx={{ fontFamily: "heading" }}>{prefix}</span>
       <PreviewText {...props}>
         {value.abs().lt(1000) && !value.eq(0) ? value.toFormat(3) : bigNumberKFormat(value)}
       </PreviewText>{" "}
-      {unit}
+      <span sx={{ fontFamily: "heading" }}>{unit}</span>
     </FullValueTooltip>
   ) : (
-    <div>
+    <div sx={{ textAlign: "end" }}>
       {value === null ? "N/A" : <Skeleton width={40} />} {unit}
     </div>
   );
@@ -41,6 +41,7 @@ function PreviewText({ children, ...props }: PropsWithChildren<PreviewTextProps>
   return (
     <Text
       sx={{
+        fontFamily: "heading",
         lineHeight: "1",
         textOverflow: "ellipsis",
         overflow: "hidden",
@@ -91,7 +92,9 @@ function PreviewRow({
           <PreviewValue value={oldValue} hideFullValue={hideFullValue} />
         )}
       </div>
-      <Icon name="arrowRight" sx={{ mx: 2 }} />
+      <span sx={{ display: "flex", px: 2 }}>
+        <Icon name="arrowRight" sx={{ mx: "auto" }} />
+      </span>
       {obfuscate ? (
         <div>
           <Obfuscate reason={obfuscateReason}>N/A</Obfuscate>
@@ -134,14 +137,16 @@ function PreviewInfoRow({ title, value }: PropsWithChildren<PreviewInfoRowProps>
       </Text>
       <Text
         sx={{
+          fontFamily: "heading",
           gridColumn: "span 3",
           display: "inline-block",
           color: "text",
           lineHeight: "1",
           verticalAlign: "middle",
+          textAlign: "end",
         }}
       >
-        {value}
+        {value ?? <Skeleton />}
       </Text>
     </>
   );

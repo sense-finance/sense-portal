@@ -2,7 +2,7 @@ import { ManipulateType } from "dayjs";
 import { daysIntoYear } from "./utils";
 
 export const MAINNET_VERSION = "v1.3.0";
-export const GOERLI_VERSION = "v1.3.0";
+export const GOERLI_VERSION = "v1.3.1";
 
 export enum SupportedNetworks {
   ETH_MAINNET = "eth-mainnet",
@@ -106,3 +106,5 @@ export const SHOW_STETH_OFF_PEG_WARNING = true;
 // Refer to "Slippage and Front Running" here:
 // https://github.com/sense-finance/sense-v1/pull/236
 export const BUY_YT_SLIPAGGE_CUSHION = 10;
+
+export const MATURITY_FORMAT = "MMM Do, YYYY";

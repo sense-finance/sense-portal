@@ -12,9 +12,10 @@
 // This function is called when a project is opened or re-opened (e.g. due to
 // the project's config changing)
 
-require("dotenv").config();
-
+import dotenv from "dotenv";
 import { ethers } from "ethers";
+import Dotenv from "dotenv-webpack";
+import webpackPreprocessor from "@cypress/webpack-batteries-included-preprocessor";
 
 import { findAddress, findAbi, getContract } from "@/lib/contracts";
 import { SupportedNetworks } from "@/lib/constants";
@@ -25,7 +26,28 @@ import { getTestnetProvider, startImpersonation, stopImpersonation } from "../co
 import { mintTokens } from "../common/token";
 import { ACTIVE_SERIES, SENSE_ADMIN } from "../common/constants";
 
+dotenv.config();
+
 module.exports = (on, config) => {
+  const webpackProcessorOpts = webpackPreprocessor.defaultOptions;
+  webpackProcessorOpts.typescript = "typescript";
+  webpackProcessorOpts.webpackOptions.plugins = [new Dotenv()];
+
+  // Workaround for webpack issue with 'publicPath': https://github.com/cypress-io/cypress/issues/18435
+  // Not sure what triggers this issue, but as suggested by others setting publicPath to ' ' fixes it
+  const publicPath = " ";
+  let outputOptions;
+  Object.defineProperty(webpackProcessorOpts.webpackOptions, "output", {
+    get: () => {
+      return { ...outputOptions, publicPath };
+    },
+    set: (x) => {
+      outputOptions = x;
+    },
+  });
+
+  on("file:preprocessor", webpackPreprocessor(webpackProcessorOpts));
+
   // Utilities
   on("task", {
     findAddress({ name }) {
@@ -112,5 +134,6 @@ module.exports = (on, config) => {
   });
 
   config.env.TEST_MNEMONIC = process.env.TEST_MNEMONIC;
+  config.env.ALCHEMY_KEY = process.env.ALCHEMY_KEY;
   return config;
 };
