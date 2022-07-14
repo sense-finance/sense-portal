@@ -8,6 +8,7 @@ export const SERIES_FRAGMENT = `fragment SeriesData on Serie {
   underlyingName
   adapter
   maturity
+  issuance
   decimals
   mscale
   issuanceFee
@@ -17,4 +18,5 @@ export const POOL_FRAGMENT = `fragment PoolData on Pool {
   poolId
   address
   decimals
+  underlyingVolume
 }`;
