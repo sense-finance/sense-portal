@@ -16,6 +16,7 @@ import {
   BUY_YT_SLIPAGGE_CUSHION,
   ONE_DAY_MS,
   ONE_YEAR_DAYS,
+  POOL_FEE_PCT,
 } from "@/lib/constants";
 import { getImpreciseImpliedRate } from "./position";
 import { getNetwork, getProvider } from "@/lib/network";
@@ -91,7 +92,7 @@ export function calculatePoolApy(
     // Space fees are taken as a percent of yield, so use the current PT implied rate as the base yield from which to take.
     // Then, determine the percent of the current pool our estimated yearly volume is (even if the pool won't be around for a year,
     // since we're calculating apy) and use that to weight the avg additional underlying we collect per underlying traded.
-    const estYieldFromFees = ptImpliedRate.div(100).times(0.05).times(estVolumePerYear.div(total));
+    const estYieldFromFees = ptImpliedRate.div(100).times(POOL_FEE_PCT).times(estVolumePerYear.div(total));
 
     // Take the apy as the weighted sum of the Target and PT APYs, plus the estimated yield from fees.
     return weightedPTApy.plus(weightedTargetApy).plus(estYieldFromFees);
@@ -105,7 +106,7 @@ interface PoolWithData extends Omit<graphApi.Pool, "series" | "underlyingVolume"
   scale: BigNumber;
   ts: BigNumber;
   underlyingVolume: BigNumber;
-  series: Omit<graphApi.Pool["series"], "targetBalance" | "issuanceFee" | "cap" | "maturity"> & {
+  series: Omit<graphApi.Pool["series"], "targetBalance" | "issuanceFee" | "cap" | "maturity" | "issuance"> & {
     targetBalance: BigNumber;
     maturity: dayjs.Dayjs;
     issuance: dayjs.Dayjs;

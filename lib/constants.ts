@@ -108,3 +108,6 @@ export const SHOW_STETH_OFF_PEG_WARNING = true;
 export const BUY_YT_SLIPAGGE_CUSHION = 10;
 
 export const MATURITY_FORMAT = "MMM Do, YYYY";
+
+// NOTE: This is an assumption and does not accurately account for pools with 0 fees
+export const POOL_FEE_PCT = 0.05;
