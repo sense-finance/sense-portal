@@ -12,7 +12,7 @@ export default function useEagerConnect(): boolean {
   useEffect(() => {
     if (window.ethereum && !active && !tried) {
       if (window.ethereum.isTally) {
-        void injectedTallyConnector.isAuthorized().then((isAuthorized) => {
+        injectedTallyConnector.isAuthorized().then((isAuthorized) => {
           if (isAuthorized) {
             activate(injectedTallyConnector, undefined, true).catch(() => {
               setTried(true);
@@ -28,7 +28,7 @@ export default function useEagerConnect(): boolean {
           }
         });
       } else if (window.ethereum.isMetaMask) {
-        void injectedMetaMaskConnector.isAuthorized().then((isAuthorized) => {
+        injectedMetaMaskConnector.isAuthorized().then((isAuthorized) => {
           if (isAuthorized) {
             activate(injectedMetaMaskConnector, undefined, true).catch(() => {
               setTried(true);
