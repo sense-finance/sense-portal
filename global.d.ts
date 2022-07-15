@@ -4,7 +4,8 @@ interface Navigator {
 
 interface Window {
   ethereum?: {
-    isMetaMask?: true;
+    isMetaMask?: boolean;
+    isTally?: boolean;
     on?: (...args: any[]) => void;
     removeListener?: (...args: any[]) => void;
     autoRefreshOnNetworkChange?: boolean;
