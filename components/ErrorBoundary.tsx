@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { PropsWithChildren, useReducer, useState } from "react";
-import { ErrorBoundary as EBoundary, FallbackProps } from "react-error-boundary";
+import { ErrorBoundary as ReactErrorBoundary, FallbackProps } from "react-error-boundary";
 import { Flex, Grid, Heading, Text, IconButton, ThemeUIStyleObject } from "theme-ui";
 import { motion } from "framer-motion";
 
@@ -109,13 +109,13 @@ export function ErrorBoundary({ children }: ErrorBoundaryProps): JSX.Element {
   }
 
   return (
-    <EBoundary
+    <ReactErrorBoundary
       FallbackComponent={ErrorFallback}
       onError={handleError}
       onReset={forceUpdate}
       resetKeys={[updateCount]}
     >
       {children}
-    </EBoundary>
+    </ReactErrorBoundary>
   );
 }
