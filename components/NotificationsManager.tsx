@@ -14,6 +14,7 @@ import { dayjs } from "@/lib/dayjs";
 import ExternalLink from "@/components/ExternalLink";
 import { getEtherscanLink } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
+import { useErrorHandler } from "react-error-boundary";
 
 const log = globalLog.getLogger("NotificationsManager.tsx");
 
