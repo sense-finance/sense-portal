@@ -429,61 +429,51 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
       <SectionLabel sx={{ mt: 4 }}>Transaction Review</SectionLabel>
       {isWalletConnected && !showApprovalButton && selectedSeries ? (
         <div>
-          <PreviewTx.Root sx={{ mt: 3, gridTemplateColumns: "1fr auto auto auto 2rem auto auto auto" }}>
+          <PreviewTx.Root sx={{ mt: 3 }} double>
             <div></div>
-            <div sx={{ gridColumn: "2 / span 3", justifySelf: "center" }}>
-              <PreviewTx.Title sx={{ whiteSpace: "normal" }}>
-                SP-{series.targetName}-{series.maturity.format("DD-MM")}
-              </PreviewTx.Title>
-            </div>
-            <div></div>
-            <div sx={{ gridColumn: "6 / span 3", justifySelf: "center" }}>
-              <PreviewTx.Title sx={{ whiteSpace: "normal" }}>
-                SP-{dstSeries?.targetName}-{dstSeries?.maturity.format("DD-MM")}
-              </PreviewTx.Title>
-            </div>
-
-            <PreviewTx.Title sx={{ whiteSpace: "normal", maxWidth: "6rem" }}>LP Share</PreviewTx.Title>
-            <PreviewTx.Data oldValue={srcLpShareBalance} newValue={newSrcLpShareBalance} />
-            <div></div>
-            <PreviewTx.Data oldValue={dstLpShareBalance} newValue={newDstLpShareBalance} />
+            <PreviewTx.Title sx={{ justifySelf: "center" }}>
+              SP-{series.targetName}-{series.maturity.format("DD-MM")}
+            </PreviewTx.Title>
+            <PreviewTx.Title sx={{ justifySelf: "center" }}>
+              SP-{dstSeries?.targetName}-{dstSeries?.maturity.format("DD-MM")}
+            </PreviewTx.Title>
+            <PreviewTx.DoubleRow
+              title="LP Share"
+              oldValue1={srcLpShareBalance}
+              newValue1={newSrcLpShareBalance}
+              oldValue2={dstLpShareBalance}
+              newValue2={newDstLpShareBalance}
+            />
+            <PreviewTx.DoubleRow
+              title="Relative Share"
+              unit="%"
+              oldValue1={oldSrcRelativeShare}
+              newValue1={newSrcRelativeShare}
+              oldValue2={oldDstRelativeShare}
+              newValue2={newDstRelativeShare}
+            />
 
             {(sellYTs || intoTarget) && (
-              <>
-                <PreviewTx.Title sx={{ whiteSpace: "normal", maxWidth: "6rem" }}>
-                  Relative Share
-                </PreviewTx.Title>
-                <PreviewTx.Data oldValue={oldSrcRelativeShare} newValue={newSrcRelativeShare} />
-                <div></div>
-                <PreviewTx.Data oldValue={oldDstRelativeShare} newValue={newDstRelativeShare} unit="%" />
-
-                <PreviewTx.Title sx={{ whiteSpace: "normal", maxWidth: "6rem" }}>
-                  Implied Rate
-                </PreviewTx.Title>
-                <PreviewTx.Data
-                  oldValue={oldSrcImpliedRate}
-                  newValue={newSrcImpliedRate}
-                  hideFullValue={true}
-                />
-                <div></div>
-                <PreviewTx.Data
-                  oldValue={oldDstImpliedRate}
-                  newValue={newDstImpliedRate}
-                  unit="%"
-                  hideFullValue={true}
-                />
-              </>
+              <PreviewTx.DoubleRow
+                title="Implied Rate"
+                unit="%"
+                hideFullValue
+                oldValue1={oldSrcImpliedRate}
+                newValue1={newSrcImpliedRate}
+                oldValue2={oldDstImpliedRate}
+                newValue2={newDstImpliedRate}
+              />
             )}
           </PreviewTx.Root>
-          <PreviewTx.Root sx={{ mt: 3, gridTemplateColumns: "1fr auto auto auto" }}>
-            <PreviewTx.Title sx={{ whiteSpace: "normal" }}>{series.targetName} Balance</PreviewTx.Title>
+          <PreviewTx.Root sx={{ mt: 3 }}>
+            <PreviewTx.Title>{series.targetName} Balance</PreviewTx.Title>
             <PreviewTx.Data
               oldValue={targetBalance}
               newValue={(tExpected && targetBalance?.plus(tExpected)) ?? targetBalance}
             />
             {!intoTarget && (
               <>
-                <PreviewTx.Title sx={{ whiteSpace: "normal" }}>
+                <PreviewTx.Title>
                   PT Balance (sP-{series.targetName}-{series.maturity.format("DD-MM")})
                 </PreviewTx.Title>
                 <PreviewTx.Data
