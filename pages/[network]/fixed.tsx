@@ -145,7 +145,7 @@ const columns = [
     Header: () => <div sx={{ textAlign: "center", cursor: "default" }}>Actions</div>,
     id: "actions",
     Cell: ({ row }) =>
-      row.original !== undefined ? (
+      typeof row.original === "object" ? (
         <ActionsCell row={row} />
       ) : (
         <Flex sx={{ justifyContent: "center" }}>
@@ -181,7 +181,7 @@ function ActionsCell({ row }): JSX.Element {
           </Button>
         }
       >
-        {open && <FixedDialog rate={row.original} />}
+        {open && <FixedDialog series={row.original} />}
       </Dialog.Root>
     </div>
   );
