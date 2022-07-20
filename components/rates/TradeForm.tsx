@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useEffect, useReducer, useState, ReactElement, useMemo } from "react";
+import { useEffect, useReducer, useState, ReactElement, useMemo, ReactNode } from "react";
 import { useSWRConfig } from "swr";
 import { Box, Flex, Spinner, ThemeUIStyleObject, Text, Link } from "theme-ui";
 import * as RadioGroup from "@radix-ui/react-radio-group";
@@ -244,8 +244,8 @@ function ReviewTransactionSection({
       },
     ];
 
-    let ptRows: (PreviewTx.PreviewData & { key: string })[] = [];
-    let ytRows: (PreviewTx.PreviewData & { key: string })[] = [];
+    let ptRows: (PreviewTx.PreviewData & { key: string; title: ReactNode })[] = [];
+    let ytRows: (PreviewTx.PreviewData & { key: string; title: ReactNode })[] = [];
     if (wantsYTs) {
       // const targetApy = relevantPosition?.apy ?? 0;
       // const yieldUntilMaturity = calculateYieldUntilMaturity(targetApy, series.maturity);

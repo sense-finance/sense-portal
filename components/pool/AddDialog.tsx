@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useState, useReducer } from "react";
+import { useState, useReducer, ReactNode } from "react";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import { Box, Flex, Heading, Grid, Label, Switch, Text, Close } from "theme-ui";
 import { useSWRConfig } from "swr";
@@ -304,7 +304,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
           hideFullValue: true,
         }
       : undefined,
-  ].filter((p) => !!p) as (PreviewTx.PreviewData & { key: string })[];
+  ].filter((p) => !!p) as (PreviewTx.PreviewData & { key: string; title: ReactNode })[];
 
   const bpi = useBreakpointIndex();
 

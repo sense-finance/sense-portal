@@ -134,7 +134,10 @@ function PreviewTitle({ children, ...props }: PropsWithChildren<PreviewTitleProp
   );
 }
 
-function PreviewRow({ title, ...props }: PropsWithChildren<PreviewData & { title?: string }>): JSX.Element {
+function PreviewRow({
+  title,
+  ...props
+}: PropsWithChildren<PreviewData & { title?: ReactNode }>): JSX.Element {
   return (
     <>
       <PreviewTitle>{title}</PreviewTitle>
