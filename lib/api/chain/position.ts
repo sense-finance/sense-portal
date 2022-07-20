@@ -506,6 +506,7 @@ export async function getAllPositions(
             ...poolData,
             totalSupply,
             ts,
+            underlyingVolume: new BigNumber(series.pool.underlyingVolume),
             impliedApy: chainApi._calculateImpliedRate(
               poolData.ptBalance,
               poolData.targetBalance,
