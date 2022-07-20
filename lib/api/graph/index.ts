@@ -6,8 +6,7 @@ import { Positions, Series, Pool } from "./types";
 import { SupportedNetworks } from "@/lib/constants";
 
 const GRAPH_API_MAINNET = "https://api.thegraph.com/subgraphs/name/sense-finance/sense-v1";
-const GRAPH_API_GOERLI =
-  "https://api.thegraph.com/subgraphs/id/QmXSEQ42sg9gsAGpt9JxL1Y3xVxJ6Ad8Vad9s6T1m33FJz";
+const GRAPH_API_GOERLI = "https://api.thegraph.com/subgraphs/name/sense-finance/sense-staging";
 
 function getApiEndpoint(network: SupportedNetworks) {
   switch (network) {
