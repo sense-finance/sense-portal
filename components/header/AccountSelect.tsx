@@ -96,11 +96,13 @@ export default function AccountSelect(props: { sx?: ThemeUIStyleObject }): JSX.E
     chainId,
   } = useWeb3React();
 
-  const triedEager = useEagerConnect();
   const [networkError, setNetworkError] = useState<NetworkError>(null);
   const { currentAccount: account, connectAccount, disconnectAccount } = useAccountsStore((state) => state);
   const [showDialog, setShowDialog] = useState(false);
   const [changeWallet, setChangeWallet] = useState(false);
+
+  // try to eagerly connect to an injected provider, if it exists and has granted access already
+  const triedEager = useEagerConnect();
 
   // When there's no account connected, react to logins (broadly speaking) on the injected provider, if it exists.
   useInactiveListener(!triedEager);

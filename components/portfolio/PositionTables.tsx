@@ -30,7 +30,7 @@ import { getNetwork } from "@/lib/network";
 import { dayjs } from "@/lib/dayjs";
 import Button from "@/components/Button";
 import { getRatesDetailPath } from "@/lib/router";
-import { DEPRECATED_ADAPTERS } from "@/lib/constants";
+import { DEPRECATED_ADAPTERS, MATURITY_FORMAT } from "@/lib/constants";
 import Obfuscate from "@/components/Obfuscate";
 
 interface EmptyCopy {
@@ -142,7 +142,7 @@ const maturityColumn = (description: string) => ({
         }}
         body={
           <Flex sx={{ alignItems: "center" }}>
-            <Text sx={cellText}>{value.format("MMM Do, YYYY")}</Text>
+            <Text sx={cellText}>{value.format(MATURITY_FORMAT)}</Text>
             {!isMatured && (
               <Tooltip side="top" content="Add to calendar">
                 <ThemeUILink
@@ -517,7 +517,7 @@ const lpShareColumns = [
   {
     Header: () => (
       <WithTooltip
-        content={`The APY is calculated using the weighted average of the Target APY, Principal Token implied rate, and Space swap fees.`}
+        content={`The APY is calculated using the weighted average of the Target APY, Principal Token implied rate, and estimated Space swap fees.`}
       >
         Pool APY
       </WithTooltip>

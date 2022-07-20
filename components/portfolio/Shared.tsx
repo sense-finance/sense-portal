@@ -116,7 +116,7 @@ export function PTPositionAction({ pt, hideBuy, ...props }: PTPositionActionProp
   const { isSettled: isSeriesSettled } = useIsSeriesSettled(pt.series);
   const isRedeemable = isMatured && isSeriesSettled;
 
-  function handleDismissDialog() {
+  function handleOpenChange() {
     setDialogAction(undefined);
   }
 
@@ -164,9 +164,9 @@ export function PTPositionAction({ pt, hideBuy, ...props }: PTPositionActionProp
       {/* TODO: Dialog manager. We must optionally render the dialogs, they
         are continuously making calls when rendered, but we want them to
         render nicely on enter and exit. */}
-      {dialogAction && (
-        <PTDialog action={dialogAction} pt={pt} isOpen={!!dialogAction} onDismiss={handleDismissDialog} />
-      )}
+      <Dialog.Root open={dialogAction !== null} onOpenChange={handleOpenChange}>
+        {dialogAction && <PTDialog action={dialogAction} pt={pt} />}
+      </Dialog.Root>
     </Flex>
   );
 }
@@ -178,15 +178,15 @@ interface YTPositionActionProps {
 }
 
 export function YTPositionAction({ yt, hideBuy, ...props }: YTPositionActionProps): JSX.Element {
-  const [dialogAction, setDialogAction] = useState<"sell" | "collect" | undefined>(undefined);
+  const [dialogAction, setDialogAction] = useState<"sell" | "collect" | null>(null);
   const now = dayjs();
   const isMatured = now.unix() >= yt.series.maturity.unix();
 
   const { isSettled: isSeriesSettled } = useIsSeriesSettled(yt.series);
   const isWaitingForSettlement = isMatured && !isSeriesSettled;
 
-  function handleDismissDialog() {
-    setDialogAction(undefined);
+  function handleOpenChange() {
+    setDialogAction(null);
   }
 
   const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(yt.series.adapter.toLowerCase());
@@ -210,7 +210,9 @@ export function YTPositionAction({ yt, hideBuy, ...props }: YTPositionActionProp
             <ManageDropdownItem onSelect={doNothing}>Buy</ManageDropdownItem>
           </Link>
         )}
-        {!isMatured && <ManageDropdownItem onSelect={() => setDialogAction("sell")}>Sell</ManageDropdownItem>}
+        {!isMatured && (
+          <ManageDropdownItem onSelect={() => setDialogAction("sell")}>Sell on Space</ManageDropdownItem>
+        )}
         {isWaitingForSettlement ? (
           <Tooltip
             side="right"
@@ -229,13 +231,13 @@ export function YTPositionAction({ yt, hideBuy, ...props }: YTPositionActionProp
         )}
       </ManageDropdown>
 
-      {dialogAction === "sell" && (
-        <SellYTDialog yt={yt} isOpen={dialogAction === "sell"} onDismiss={handleDismissDialog} />
-      )}
+      <Dialog.Root open={dialogAction === "sell"} onOpenChange={handleOpenChange}>
+        {dialogAction === "sell" && <SellYTDialog yt={yt} />}
+      </Dialog.Root>
 
-      {dialogAction === "collect" && (
-        <CollectYTDialog yt={yt} isOpen={dialogAction === "collect"} onDismiss={handleDismissDialog} />
-      )}
+      <Dialog.Root open={dialogAction === "collect"} onOpenChange={handleOpenChange}>
+        {dialogAction === "collect" && <CollectYTDialog yt={yt} />}
+      </Dialog.Root>
     </Flex>
   );
 }
@@ -288,12 +290,14 @@ export function FullValueTooltip({
   value,
   hide,
   children,
-}: PropsWithChildren<{ value: BigNumber; hide?: boolean }>): JSX.Element {
+  ...props
+}: PropsWithChildren<{ value: BigNumber; hide?: boolean; alignRight?: boolean }>): JSX.Element {
   return (
     <Tooltip
       sx={{ variant: "tooltips.small" }}
       content={value.toFormat(16)}
       open={hide !== undefined && hide ? false : undefined}
+      {...props}
     >
       {children}
     </Tooltip>

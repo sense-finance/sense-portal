@@ -39,7 +39,7 @@ import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers, percentageDiff } from "@/lib/bignumber";
 import { bigNumberKFormat } from "@/lib/utils";
 import globalLog from "@/lib/logger";
-import { DEFAULT_SLIPPAGE, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
+import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
 import { Alert } from "@/components/Alert";
 import SlippageOptions from "@/components/SlippageOptions";
 
@@ -361,7 +361,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
           fontSize={0}
           sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
         />{" "}
-        Space Pool, maturing on {series.maturity.format("MMM Do, YYYY")}, and earn a principally protected
+        Space Pool, maturing on {series.maturity.format(MATURITY_FORMAT)}, and earn a principally protected
         variable yield in {series.underlyingName} terms.{" "}
         <ExternalLink
           href="https://docs.sense.finance/docs/use-cases/#providing-liquidity"
@@ -504,7 +504,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
                     Maturity
                   </WithTooltip>
                 }
-                value={series.maturity.format("MMM Do, YYYY")}
+                value={series.maturity.format(MATURITY_FORMAT)}
               />
               <PoolStat
                 title={

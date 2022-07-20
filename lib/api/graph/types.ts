@@ -10,6 +10,7 @@ export interface Series {
   underlyingName: string;
   adapter: string;
   maturity: number;
+  issuance: number;
   issuanceFee: string;
   mscale: string;
   adapterMeta: {
@@ -22,6 +23,7 @@ export interface Pool {
   poolId: string;
   address: string;
   decimals: number;
+  underlyingVolume: string;
   series: Series;
 }
 

@@ -40,7 +40,7 @@ import useAccountsStore from "@/stores/accounts";
 import * as Select from "@/components/Select";
 import * as Dialog from "@/components/Dialog";
 import useStickyState from "@/lib/hooks/useStickyState";
-import { SHOW_FIXED_STEPS_KEY } from "@/lib/constants";
+import { MATURITY_FORMAT, SHOW_FIXED_STEPS_KEY } from "@/lib/constants";
 import { getRatesDetailPath } from "@/lib/router";
 import { SeriesWithPool, WithImpliedRate } from "@/types/models";
 
@@ -109,7 +109,7 @@ const columns = [
     Cell: ({ value }) =>
       value ? (
         <HighlightData
-          body={<Text sx={{ fontWeight: "normal" }}>{value.format("MMM Do, YYYY")}</Text>}
+          body={<Text sx={{ fontWeight: "normal" }}>{value.format(MATURITY_FORMAT)}</Text>}
           info={
             <div>
               <Text
@@ -225,7 +225,7 @@ export default function Fixed(): JSX.Element {
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
   const { balances } = useWalletBalances(underlyings, userAddress);
 
-  const _maturities = useMemo(() => series?.map((s) => s.maturity.format("MMM Do, YYYY")) ?? [], [series]);
+  const _maturities = useMemo(() => series?.map((s) => s.maturity.format(MATURITY_FORMAT)) ?? [], [series]);
 
   const frequency = useMemo(
     () => _maturities.reduce((acc, e) => acc.set(e, (acc.get(e) || 0) + 1), new Map()),
@@ -240,7 +240,7 @@ export default function Fixed(): JSX.Element {
     const filteredByMaturity =
       maturityFilter === "default"
         ? series
-        : series.filter((s) => s.maturity.format("MMM Do, YYYY") === maturityFilter);
+        : series.filter((s) => s.maturity.format(MATURITY_FORMAT) === maturityFilter);
 
     const filteredSeries =
       underlyingFilter === "default"

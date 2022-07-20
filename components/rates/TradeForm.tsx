@@ -35,7 +35,13 @@ import WithTooltip from "@/components/WithTooltip";
 import IssuanceCap from "@/components/IssuanceCap";
 import SlippageOptions from "@/components/SlippageOptions";
 import { SettingsMenu } from "@/components/SettingsMenu";
-import { DEFAULT_SLIPPAGE, DEPRECATED_ADAPTERS, PRICE_IMPACT_LIMIT_PC, WETH_ADDR } from "@/lib/constants";
+import {
+  DEFAULT_SLIPPAGE,
+  DEPRECATED_ADAPTERS,
+  MATURITY_FORMAT,
+  PRICE_IMPACT_LIMIT_PC,
+  WETH_ADDR,
+} from "@/lib/constants";
 import { SeriesWithPool } from "@/types/models";
 import { formatExtremeNumber } from "@/lib/utils";
 import { Alert } from "@/components/Alert";
@@ -335,7 +341,7 @@ function ReviewTransactionSection({
           title: (
             <WithTooltip
               content={`The amount of yield to earn if your Principal Tokens are held until maturity. (${series?.maturity.format(
-                "MMM Do, YYYY"
+                MATURITY_FORMAT
               )})`}
             >
               Yield
@@ -354,7 +360,7 @@ function ReviewTransactionSection({
             <WithTooltip
               content={`The amount of value returned from redeeming ${
                 series?.targetName
-              } Principal Tokens on or after its maturity. (${series?.maturity.format("MMM Do, YYYY")})`}
+              } Principal Tokens on or after its maturity. (${series?.maturity.format(MATURITY_FORMAT)})`}
             >
               Position At Maturity
             </WithTooltip>
@@ -430,7 +436,7 @@ function ReviewTransactionSection({
             )
           }
         />
-        <PreviewTx.InfoRow title="Maturity" value={series.maturity.format("MMM Do, YYYY")} />
+        <PreviewTx.InfoRow title="Maturity" value={series.maturity.format(MATURITY_FORMAT)} />
       </PreviewTx.Root>
     </div>
   );
@@ -803,7 +809,7 @@ export default function TradeForm({
               {series === undefined ? (
                 <Skeleton width={80} />
               ) : (
-                selectedSeries?.maturity.format("MMM Do, YYYY") ?? "---"
+                selectedSeries?.maturity.format(MATURITY_FORMAT) ?? "---"
               )}
             </Select.Trigger>
           }
@@ -813,7 +819,7 @@ export default function TradeForm({
               {series ? (
                 series.map((s: SeriesWithPool, idx: number) => (
                   <Select.Item value={s.maturity.unix().toString()} key={`${s.maturity.unix()}-${idx}`}>
-                    {s.maturity.format("MMM Do, YYYY")}
+                    {s.maturity.format(MATURITY_FORMAT)}
                   </Select.Item>
                 ))
               ) : (

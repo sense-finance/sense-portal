@@ -35,7 +35,7 @@ import WithTooltip from "@/components/WithTooltip";
 import { SpaceName } from "@/components/pool/Shared";
 import { getNetwork } from "@/lib/network";
 import useStickyState from "@/lib/hooks/useStickyState";
-import { SHOW_POOL_STEPS_KEY } from "@/lib/constants";
+import { MATURITY_FORMAT, SHOW_POOL_STEPS_KEY } from "@/lib/constants";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "apy", desc: true }];
 const PAGE_SIZE = 12;
@@ -92,7 +92,7 @@ const columns = [
   },
   {
     Header: () => (
-      <WithTooltip content="The APY is calculated using the weighted average of the Target APY, Principal implied rate, and Space swap fees.">
+      <WithTooltip content="The APY is calculated using the weighted average of the Target APY, Principal implied rate, and estimated Space swap fees.">
         APY
       </WithTooltip>
     ),
@@ -118,7 +118,7 @@ const columns = [
     Cell: ({ value }) =>
       value ? (
         <HighlightData
-          body={<Text sx={{ fontWeight: "normal" }}>{value.format("MMM Do, YYYY")}</Text>}
+          body={<Text sx={{ fontWeight: "normal" }}>{value.format(MATURITY_FORMAT)}</Text>}
           info={
             <div>
               <Text

@@ -26,10 +26,17 @@ function getApiEndpoint(network: SupportedNetworks) {
 
 export * from "./types";
 
+interface SeriesWithData extends Omit<Series, "maturity" | "issuance" | "issuanceFee"> {
+  maturity: dayjs.Dayjs;
+  issuance: dayjs.Dayjs;
+  issuanceFee: BigNumber;
+  pool: Pool;
+}
+
 export async function getActiveSeries(
   network: SupportedNetworks,
   targetName?: string
-): Promise<(Series & { maturity: dayjs.Dayjs; issuanceFee: BigNumber; pool: Pool })[]> {
+): Promise<SeriesWithData[]> {
   const maturity = dayjs().unix();
   return fetch(getApiEndpoint(network), {
     method: "post",

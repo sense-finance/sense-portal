@@ -24,7 +24,7 @@ import {
   timeTil,
 } from "@/lib/utils";
 import { getRatesDetailPath } from "@/lib/router";
-import { DEPRECATED_ADAPTERS } from "@/lib/constants";
+import { DEPRECATED_ADAPTERS, MATURITY_FORMAT } from "@/lib/constants";
 import Obfuscate from "@/components/Obfuscate";
 
 interface PositionCardLayoutProps {
@@ -204,7 +204,7 @@ export function PTCard({ pt, hideBuy, ...props }: PropsWithChildren<PTCardProps>
               Maturity
             </WithTooltip>
           }
-          value={pt.series.maturity.format("MMM Do, YYYY")}
+          value={pt.series.maturity.format(MATURITY_FORMAT)}
         />
         <CardData
           title={
@@ -279,7 +279,7 @@ export function PTCard({ pt, hideBuy, ...props }: PropsWithChildren<PTCardProps>
           title={
             <WithTooltip
               content={`The amount of value returned from redeeming ${targetName} PTs on or after its maturity ${pt.series.maturity.format(
-                "MMM Do, YYYY"
+                MATURITY_FORMAT
               )}.`}
             >
               Future Position
@@ -334,7 +334,7 @@ export function YTCard({ yt, hideBuy, ...props }: PropsWithChildren<YTCardProps>
               Maturity
             </WithTooltip>
           }
-          value={yt.series.maturity.format("MMM Do, YYYY")}
+          value={yt.series.maturity.format(MATURITY_FORMAT)}
         />
         <CardData
           title="Balance"
@@ -418,7 +418,7 @@ export function YTCard({ yt, hideBuy, ...props }: PropsWithChildren<YTCardProps>
                   <br />
                   NOTE: This is just an estimation. We assume that the {targetName} APY is held constant at{" "}
                   {yt.apy?.toFixed(6)}% until the Yield Token’s maturity (
-                  {yt.series.maturity.format("MMM Do, YYYY")}
+                  {yt.series.maturity.format(MATURITY_FORMAT)}
                   ).
                 </>
               }
@@ -474,12 +474,12 @@ export function PoolPositionCard({
               Maturity
             </WithTooltip>
           }
-          value={position.series.maturity.format("MMM Do, YYYY")}
+          value={position.series.maturity.format(MATURITY_FORMAT)}
         />
         <CardData
           title={
             <WithTooltip
-              content={`The APY is calculated using the weighted average of the Target APY, Principal Token implied rate, and Space swap fees.`}
+              content={`The APY is calculated using the weighted average of the Target APY, Principal Token implied rate, and estimated Space swap fees.`}
             >
               Pool APY
             </WithTooltip>

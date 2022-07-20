@@ -28,6 +28,7 @@ export interface FixedRate {
 export type SeriesInitialized = {
   adapter: string;
   maturity: dayjs.Dayjs;
+  issuance: dayjs.Dayjs;
   pt: string;
   yt: string;
   sponsor: string;

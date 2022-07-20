@@ -35,7 +35,12 @@ import useTransactionsStore from "@/stores/transactions";
 import { ethersToBn, bnToEthers, percentageDiff } from "@/lib/bignumber";
 import { bigNumberKFormat } from "@/lib/utils";
 import globalLog from "@/lib/logger";
-import { DEFAULT_SLIPPAGE, PRICE_IMPACT_LIMIT_PC, SHOW_STETH_OFF_PEG_WARNING } from "@/lib/constants";
+import {
+  DEFAULT_SLIPPAGE,
+  MATURITY_FORMAT,
+  PRICE_IMPACT_LIMIT_PC,
+  SHOW_STETH_OFF_PEG_WARNING,
+} from "@/lib/constants";
 import { Alert } from "@/components/Alert";
 import SlippageOptions from "@/components/SlippageOptions";
 
@@ -318,7 +323,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
           fontSize={0}
           sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
         />{" "}
-        Space Pool, maturing on {series.maturity.format("MMM Do, YYYY")}.{" "}
+        Space Pool, maturing on {series.maturity.format(MATURITY_FORMAT)}.{" "}
         <ExternalLink
           href="https://docs.sense.finance/docs/core-concepts/#sense-space-🌌"
           sx={{ color: "primary" }}
@@ -447,7 +452,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
                     Maturity
                   </WithTooltip>
                 }
-                value={series.maturity.format("MMM Do, YYYY")}
+                value={series.maturity.format(MATURITY_FORMAT)}
               />
               <PoolStat
                 title={

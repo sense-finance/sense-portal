@@ -5,14 +5,20 @@ import { AbstractConnector } from "@web3-react/abstract-connector";
 import { networkToRpc, chainIdToNetworkName } from "@/lib/network";
 import { SUPPORTED_CHAIN_IDS } from "@/lib/constants";
 
-export type ConnectorName = "metaMask" | "walletConnect" | "walletLink";
+export type ConnectorName = "metaMask" | "walletConnect" | "walletLink" | "tally";
 
-export const injectedConnector = new InjectedConnector({
+export const injectedMetaMaskConnector = new InjectedConnector({
   supportedChainIds: SUPPORTED_CHAIN_IDS,
 });
 
+export const injectedTallyConnector = new InjectedConnector({
+  // currently tally supports only mainnet
+  // see: https://github.com/ethereum/EIPs/blob/master/EIPS/eip-155.md
+  supportedChainIds: [1],
+});
+
 export const connectors: Array<[ConnectorName, AbstractConnector]> = [
-  ["metaMask", injectedConnector],
+  ["metaMask", injectedMetaMaskConnector],
   [
     "walletConnect",
     new WalletConnectConnector({
@@ -24,6 +30,7 @@ export const connectors: Array<[ConnectorName, AbstractConnector]> = [
       qrcode: true,
     }),
   ],
+  ["tally", injectedTallyConnector],
   // [
   //   "walletLink",
   //   new WalletLinkConnector({
