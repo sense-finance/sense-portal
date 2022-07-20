@@ -1,18 +1,7 @@
 /** @jsxImportSource theme-ui */
 import { useState, useReducer, PropsWithChildren, useCallback, useMemo, useEffect } from "react";
 import { useBreakpointIndex } from "@theme-ui/match-media";
-import {
-  Box,
-  Flex,
-  Heading,
-  Grid,
-  Label,
-  Switch,
-  Text,
-  Close,
-  LabelProps,
-  ThemeUIStyleObject,
-} from "theme-ui";
+import { Box, Flex, Heading, Grid, Label, Switch, Text, Close, ThemeUIStyleObject } from "theme-ui";
 import { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
@@ -43,16 +32,10 @@ import {
 import useAccountsStore from "@/stores/accounts";
 import { getContract } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
-import { ethersToBn, bnToEthers, percentageDiff } from "@/lib/bignumber";
+import { ethersToBn, bnToEthers } from "@/lib/bignumber";
 import { bigNumberKFormat, getTickerMetadata, targetToTicker } from "@/lib/utils";
 import globalLog from "@/lib/logger";
-import {
-  DEFAULT_SLIPPAGE,
-  MATURITY_FORMAT,
-  PRICE_IMPACT_LIMIT_PC,
-  SHOW_STETH_OFF_PEG_WARNING,
-} from "@/lib/constants";
-import { Alert } from "@/components/Alert";
+import { DEFAULT_SLIPPAGE, MATURITY_FORMAT } from "@/lib/constants";
 import SlippageOptions from "@/components/SlippageOptions";
 import TokenIcon from "../TokenIcon";
 import * as SeriesSelector from "../SeriesSelector";
@@ -153,6 +136,7 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
   const shareRemoved = srcLpShareTotalSupply ? lpShareAmount.div(srcLpShareTotalSupply) : new BigNumber(0);
   const tExpectedFromRemove = srcPoolTBalance && shareRemoved.times(srcPoolTBalance);
   const ptExpectedFromRemove = srcPoolPtBalance && shareRemoved.times(srcPoolPtBalance);
+  // TODO: somehow incorporate amount from PT -> target swap on remove
   const {
     impliedRateBefore: oldSrcImpliedRate,
     impliedRateAfter: newSrcImpliedRate,
@@ -164,21 +148,6 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
     ptExpectedFromRemove?.negated() ?? new BigNumber(0),
     srcLpShareDelta
   );
-
-  const {
-    impliedRateBefore: oldDstImpliedRate,
-    impliedRateAfter: newDstImpliedRate,
-    mutate: mutateDstImpliedRate,
-  } = useImpliedRateChange(
-    series,
-    pool,
-    tExpected ?? new BigNumber(0),
-    ptExpected ?? new BigNumber(0),
-    dstLpShareDelta ?? new BigNumber(0)
-  );
-  const srcPriceImpact =
-    oldSrcImpliedRate && newSrcImpliedRate && percentageDiff(oldSrcImpliedRate, newSrcImpliedRate);
-  const showImpactWarning = srcPriceImpact?.gt(PRICE_IMPACT_LIMIT_PC) && ptExpected?.lte(0);
 
   const handleMaxClick = () => setLPShareAmount(srcLpShareBalance);
   const oldSrcRelativeShare =
@@ -270,7 +239,6 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
             newDstLpShareBalance && dstLpShareDecimals && [newDstLpShareBalance, dstLpShareDecimals]
           );
           mutateLiquidityPreview();
-          mutateDstImpliedRate();
           mutateSrcImpliedRate();
           mutate(`${userAddress}/history/swaps`);
         },
@@ -456,18 +424,6 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
               oldValue2={oldDstRelativeShare}
               newValue2={newDstRelativeShare}
             />
-
-            {(sellYTs || intoTarget) && (
-              <PreviewTx.DoubleRow
-                title="Implied Rate"
-                unit="%"
-                hideFullValue
-                oldValue1={oldSrcImpliedRate}
-                newValue1={newSrcImpliedRate}
-                oldValue2={oldDstImpliedRate}
-                newValue2={newDstImpliedRate}
-              />
-            )}
           </PreviewTx.Root>
           <PreviewTx.Root sx={{ mt: 3 }}>
             <PreviewTx.Title>{series.targetName} Balance</PreviewTx.Title>
@@ -510,13 +466,6 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
               : "Select a series"}
           </Text>
         </Flex>
-      )}
-
-      {showImpactWarning && !seriesMatured && (
-        <Alert title="High price impact" variant="warning" sx={{ mt: 2 }}>
-          Your transaction will impact the implied rate by {srcPriceImpact?.toFormat(2)}%. Consider removing a
-          smaller amount of liquidity.
-        </Alert>
       )}
 
       <Box mt={4}>
