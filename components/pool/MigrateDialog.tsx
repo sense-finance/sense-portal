@@ -262,7 +262,6 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
       {
         mined: () => {
           mutate(`${userAddress}/positions/`);
-          mutate(`${userAddress}/positions/${series.targetName}`);
           mutateTargetBalance(newTargetBalance && targetDecimals && [newTargetBalance, targetDecimals]);
           mutateSrcLpShareBalance(
             newSrcLpShareBalance && srcLpShareDecimals && [newSrcLpShareBalance, srcLpShareDecimals]
