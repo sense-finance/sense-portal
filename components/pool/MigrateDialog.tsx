@@ -46,7 +46,12 @@ import useTransactionsStore from "@/stores/transactions";
 import { ethersToBn, bnToEthers, percentageDiff } from "@/lib/bignumber";
 import { bigNumberKFormat, getTickerMetadata, targetToTicker } from "@/lib/utils";
 import globalLog from "@/lib/logger";
-import { DEFAULT_SLIPPAGE, PRICE_IMPACT_LIMIT_PC, SHOW_STETH_OFF_PEG_WARNING } from "@/lib/constants";
+import {
+  DEFAULT_SLIPPAGE,
+  MATURITY_FORMAT,
+  PRICE_IMPACT_LIMIT_PC,
+  SHOW_STETH_OFF_PEG_WARNING,
+} from "@/lib/constants";
 import { Alert } from "@/components/Alert";
 import SlippageOptions from "@/components/SlippageOptions";
 import TokenIcon from "../TokenIcon";
@@ -373,7 +378,7 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
 
         <Flex sx={{ flexDirection: "column", alignItems: "flex-end" }}>
           <Text sx={{ fontWeight: "bold" }}>{oldSrcImpliedRate?.toFormat(3)}% APY</Text>
-          <Text sx={{ color: "mutedNeutral", fontSize: 0 }}>{series.maturity.format("MMM DD, YYYY")}</Text>
+          <Text sx={{ color: "mutedNeutral", fontSize: 0 }}>{series.maturity.format(MATURITY_FORMAT)}</Text>
         </Flex>
       </Grid>
 

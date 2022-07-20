@@ -8,6 +8,7 @@ import BigNumber from "bignumber.js";
 import AdapterInfo from "@/components/AdapterInfo";
 import theme from "@/lib/theme";
 import { bigNumberKFormat } from "@/lib/utils";
+import { MATURITY_FORMAT } from "@/lib/constants";
 
 export interface SeriesSelectorProps {
   value: string;
@@ -36,7 +37,7 @@ function SeriesItem({ apy, targetName, maturity, adapterDeployer, adapterNumber 
     <Flex sx={{ justifyContent: "space-between", p: 1 }}>
       <Flex sx={{ flexDirection: "column" }}>
         <Text sx={{ fontWeight: "bold" }}>{apy ? bigNumberKFormat(apy) : "0.000"}% APY</Text>
-        <Text sx={{ color: "neutral", fontSize: 0 }}>{maturity?.format("MMM DD, YYYY")}</Text>
+        <Text sx={{ color: "neutral", fontSize: 0 }}>{maturity?.format(MATURITY_FORMAT)}</Text>
       </Flex>
       <AdapterInfo targetName={targetName} deployer={adapterDeployer} number={adapterNumber} />
     </Flex>
