@@ -9,8 +9,9 @@ interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   placeholder?: string;
   onChange?: (value: unknown) => void;
   value?: string;
-  warning?: string;
-  error?: string;
+  message?: string;
+  warning?: boolean;
+  error?: boolean;
   variant?: string;
   after?: ReactNode;
   labelRight?: ReactNode;
@@ -19,9 +20,7 @@ interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
 }
 
 export default forwardRef<HTMLInputElement, InputProps>(
-  ({ warning, error, after, labelRight, ...props }: InputProps, ref): JSX.Element => {
-    const getErrorColorOrDefault = (defaultValue: string) =>
-      error ? "error" : warning ? "warning" : defaultValue;
+  ({ warning, error, message, after, labelRight, ...props }: InputProps, ref): JSX.Element => {
     return (
       // FIXME: generalize this so that the label and after are always correctly positioned
       <>
@@ -31,13 +30,9 @@ export default forwardRef<HTMLInputElement, InputProps>(
             // FIXME: We should extend HTMLInputElement to have all the props and
             // give this component a proper arial label that comes from the
             // parent.
-            sx={{
-              borderColor: getErrorColorOrDefault("border"),
-              "&:focus": {
-                borderColor: getErrorColorOrDefault("neutral"),
-              },
-              transition: "borderColor 0.2s ease-in-out",
-            }}
+            data-warning={warning}
+            data-error={error}
+            variant="forms.input"
             {...props}
           />
           {labelRight && (
@@ -78,16 +73,25 @@ export default forwardRef<HTMLInputElement, InputProps>(
         </motion.div>
         <AnimatePresence>
           <motion.div
-            key={error || warning}
+            key={message}
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
           >
-            {(error || warning) && (
+            {message && (
               <Text
-                sx={{ display: "inline-block", color: getErrorColorOrDefault("text"), fontSize: 1, pt: 2 }}
+                data-error={error}
+                data-warning={warning}
+                sx={{
+                  display: "inline-block",
+                  color: "text",
+                  fontSize: 1,
+                  pt: 2,
+                  "&[data-error]": { color: "error" },
+                  "&[data-warning]": { color: "warning" },
+                }}
               >
-                {error || warning}
+                {message}
               </Text>
             )}
           </motion.div>
