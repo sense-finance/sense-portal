@@ -292,7 +292,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
                 />
                 {!(isWstETHSeries && SHOW_STETH_OFF_PEG_WARNING) && ( // We disable removing liquidity into underlying for wstETH while the peg is off
                   <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
-                    <Label htmlFor="sell-yts" sx={{ fontSize: 1, padding: 0 }}>
+                    <Label htmlFor="get-liquidity-in-target" sx={{ fontSize: 1, padding: 0 }}>
                       <Text sx={{ lineHeight: "default" }}>
                         Get removed liquidity in {series.targetName}?
                       </Text>
@@ -302,6 +302,14 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
                     </div>
                   </Flex>
                 )}
+                <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
+                  <Label htmlFor="sell-pts" sx={{ fontSize: 1, padding: 0 }}>
+                    <Text sx={{ lineHeight: "default" }}>Sell PTs in the same transaction?</Text>
+                  </Label>
+                  <div>
+                    <Switch id="sell-pts" onChange={handleCheckboxChange} />
+                  </div>
+                </Flex>
               </>
             }
           />
