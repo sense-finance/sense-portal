@@ -71,7 +71,6 @@ export function ErrorFallback({ error, resetErrorBoundary }: FallbackProps): JSX
   return (
     <Grid
       sx={{
-        height: "100%",
         placeItems: "center",
         background: "url(/images/bugs_bg.jpeg)",
         backgroundRepeat: "repeat",
@@ -82,7 +81,7 @@ export function ErrorFallback({ error, resetErrorBoundary }: FallbackProps): JSX
         Oh no, something went wrong!
       </Heading>
 
-      <Flex sx={{ width: "100%", justifyContent: "center", alignItems: "center", gap: 2 }}>
+      <Flex sx={{ justifyContent: "center", alignItems: "center", gap: 2 }}>
         <Text sx={{ textAlign: "center", color: "mutedNeutral", maxWidth: "50%" }}>{error.message}</Text>
         <CopyToClipboard text={error.message} />
       </Flex>
@@ -100,33 +99,16 @@ export function ErrorFallback({ error, resetErrorBoundary }: FallbackProps): JSX
   );
 }
 
-interface ErrorBoundaryProps {
-  fullHeight?: boolean;
-}
+type ErrorBoundaryProps = PropsWithChildren<Record<never, unknown>>;
 
-export function ErrorBoundary({ children, fullHeight }: PropsWithChildren<ErrorBoundaryProps>): JSX.Element {
+export function ErrorBoundary({ children }: ErrorBoundaryProps): JSX.Element {
   const [updateCount, forceUpdate] = useReducer((c) => c + 1, 0);
 
   function handleError(error: Error, info: { componentStack: string }) {
     log.error(error.message, info);
   }
 
-  return fullHeight ? (
-    <div
-      sx={{
-        height: "100vh",
-      }}
-    >
-      <ReactErrorBoundary
-        FallbackComponent={ErrorFallback}
-        onError={handleError}
-        onReset={forceUpdate}
-        resetKeys={[updateCount]}
-      >
-        {children}
-      </ReactErrorBoundary>
-    </div>
-  ) : (
+  return (
     <ReactErrorBoundary
       FallbackComponent={ErrorFallback}
       onError={handleError}

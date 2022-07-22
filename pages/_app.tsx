@@ -4,7 +4,7 @@ import { Web3Provider } from "@ethersproject/providers";
 import { ThemeProvider, Flex, useThemeUI, Theme } from "theme-ui";
 import { Interpolation } from "@emotion/serialize";
 import { Web3ReactProvider } from "@web3-react/core";
-import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { ErrorBoundary as ReactErrorBoundary } from "react-error-boundary";
 import { Global } from "@emotion/react";
 import Head from "next/head";
 import { SWRConfig } from "swr";
@@ -15,6 +15,7 @@ import "@/public/fonts/fonts.css";
 
 import theme from "@/lib/theme";
 import NotificationsManager from "@/components/NotificationsManager";
+import Error from "@/pages/error";
 
 const globalStyles: Interpolation<Theme> = {
   "*": {
@@ -47,7 +48,7 @@ function Providers({ children }): JSX.Element {
       highlightColor={theme?.rawColors?.navy5 as string | undefined}
       inline
     >
-      <ErrorBoundary fullHeight>
+      <ReactErrorBoundary FallbackComponent={Error}>
         <Web3ReactProvider getLibrary={(provider) => new Web3Provider(provider)}>
           <SWRConfig value={{ fetcher: (url) => fetch(url).then((r) => r.json()) }}>
             <NotificationsManager />
@@ -61,7 +62,7 @@ function Providers({ children }): JSX.Element {
             </Flex>
           </SWRConfig>
         </Web3ReactProvider>
-      </ErrorBoundary>
+      </ReactErrorBoundary>
     </SkeletonTheme>
   );
 }
