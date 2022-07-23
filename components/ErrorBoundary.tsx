@@ -1,13 +1,17 @@
 /** @jsxImportSource theme-ui */
 import { PropsWithChildren, useReducer, useState } from "react";
-import { ErrorBoundary as EBoundary, FallbackProps } from "react-error-boundary";
-import { Box, Flex, Grid, Heading, Text, IconButton, ThemeUIStyleObject } from "theme-ui";
+import { ErrorBoundary as ReactErrorBoundary, FallbackProps } from "react-error-boundary";
+import { Flex, Grid, Heading, Text, IconButton, ThemeUIStyleObject } from "theme-ui";
 import { motion } from "framer-motion";
 
 import Button from "@/components/Button";
 import ExternalLink from "@/components/ExternalLink";
 import Tooltip from "@/components/Tooltip";
 import Icon from "@/components/Icon";
+import { SENSE_DISCORD_SUPPORT_CHANNEL } from "@/lib/constants";
+import globalLog from "@/lib/logger";
+
+const log = globalLog.getLogger("ErrorBoundary.tsx");
 
 interface SuccessIndicatorProps {
   sx?: ThemeUIStyleObject;
@@ -86,7 +90,7 @@ export function ErrorFallback({ error, resetErrorBoundary }: FallbackProps): JSX
         <Button onClick={resetErrorBoundary}>Try again</Button>
         <ExternalLink
           sx={{ variant: "links.primary", color: "primary" }}
-          href={"https://discord.com/channels/790088877381517322/889928720989691905"}
+          href={SENSE_DISCORD_SUPPORT_CHANNEL}
         >
           Let us know
         </ExternalLink>
@@ -100,9 +104,18 @@ type ErrorBoundaryProps = PropsWithChildren<Record<never, unknown>>;
 export function ErrorBoundary({ children }: ErrorBoundaryProps): JSX.Element {
   const [updateCount, forceUpdate] = useReducer((c) => c + 1, 0);
 
+  function handleError(error: Error, info: { componentStack: string }) {
+    log.error(error.message, info);
+  }
+
   return (
-    <EBoundary FallbackComponent={ErrorFallback} onReset={forceUpdate} resetKeys={[updateCount]}>
+    <ReactErrorBoundary
+      FallbackComponent={ErrorFallback}
+      onError={handleError}
+      onReset={forceUpdate}
+      resetKeys={[updateCount]}
+    >
       {children}
-    </EBoundary>
+    </ReactErrorBoundary>
   );
 }

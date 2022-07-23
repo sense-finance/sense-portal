@@ -8,6 +8,7 @@ import { PTCard, YTCard, PoolPositionCard } from "@/components/portfolio/Positio
 import { Kind, Position } from "@/types/models";
 import * as Radio from "@/components/RadioGroup";
 import PositionTables from "@/components/portfolio/PositionTables";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 const DEFAULT_KIND: Kind = "yt";
 
@@ -17,7 +18,7 @@ interface PositionCardsProps {
 
 function PositionCards({ positions }: PositionCardsProps): JSX.Element {
   return (
-    <>
+    <ErrorBoundary>
       {!positions ? (
         <Flex sx={{ flexWrap: "wrap", gap: "5rem" }}>
           {[...new Array(4)].map((_, i) => (
@@ -41,7 +42,7 @@ function PositionCards({ positions }: PositionCardsProps): JSX.Element {
           })}
         </Flex>
       )}
-    </>
+    </ErrorBoundary>
   );
 }
 
@@ -73,7 +74,7 @@ export default function PositionsSection({ positions, showName }: PositionsSecti
   const showOverflow = positions && positions?.filter((p) => p.kind === kind).length > 0;
 
   return (
-    <>
+    <ErrorBoundary>
       <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
         {isTableView || positions?.length === 0 ? (
           <Flex
@@ -113,6 +114,6 @@ export default function PositionsSection({ positions, showName }: PositionsSecti
           <PositionCards positions={positions} />
         )}
       </div>
-    </>
+    </ErrorBoundary>
   );
 }
