@@ -1,8 +1,7 @@
 import { InjectedConnector } from "@web3-react/injected-connector";
 import { WalletConnectConnector } from "@web3-react/walletconnect-connector";
 // import { WalletLinkConnector } from "@web3-react/walletlink-connector";
-import { LedgerConnector } from "@web3-react/ledger-connector";
-import { TrezorConnector } from "@web3-react/trezor-connector";
+import { LedgerConnector, TrezorConnector } from "@oasisdex/connectors";
 import { AbstractConnector } from "@web3-react/abstract-connector";
 import { networkToRpc, chainIdToNetworkName } from "@/lib/network";
 import { SUPPORTED_CHAIN_IDS } from "@/lib/constants";
