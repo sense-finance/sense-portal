@@ -48,6 +48,7 @@ const log = globalLog.getLogger("RemoveDialog.tsx");
 
 export default function RemoveDialog({ pool, series, ...props }: DialogProps): JSX.Element {
   const [liquidityToTarget, setLiquidityToTarget] = useState(true);
+  const [sellPTs, setSellPTs] = useState(false);
   const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
 
@@ -95,6 +96,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
   } = useRemoveLiquidityPreview(
     { ...series, pool },
     allowance?.gt(0) ? lpShareAmount : new BigNumber(0),
+    sellPTs,
     liquidityToTarget
       ? { address: series.target, decimals: series.decimals }
       : { address: series.underlying, decimals: underlyingDecimals?.toNumber() }
@@ -113,8 +115,9 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
   const showImpactWarning = priceImpact?.gt(PRICE_IMPACT_LIMIT_PC) && ptAmount?.lte(0);
 
   const handleMaxClick = () => setLPShareAmount(lpShareBalance);
-  const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) =>
+  const handleCheckLiquidityToTarget = (e: React.ChangeEvent<HTMLInputElement>) =>
     setLiquidityToTarget(e.target.checked);
+  const handleCheckSellPTs = (e: React.ChangeEvent<HTMLInputElement>) => setSellPTs(e.target.checked);
 
   const track = useTransactionsStore((state) => state.track);
 
@@ -149,7 +152,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
         amount: lpAmount.toString(),
         minAmountsOut: minAmountsOut.map((m) => m.toString()),
         minAccepted: minAccepted.toString(),
-        intoTarget: true,
+        intoTarget: sellPTs,
       })
     );
 
@@ -160,7 +163,14 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
 
     track(
       () =>
-        removeLiquidity(series.adapter, series.maturity.unix(), lpAmount, minAmountsOut, minAccepted, true),
+        removeLiquidity(
+          series.adapter,
+          series.maturity.unix(),
+          lpAmount,
+          minAmountsOut,
+          minAccepted,
+          sellPTs
+        ),
       `Remove liquidity from the pool sP-${series.targetName} - ${series.targetName}.`,
       `Sense was unable to remove liquidity from the pool sP-${series.targetName} - ${series.targetName}.`,
       {
@@ -298,7 +308,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
                       </Text>
                     </Label>
                     <div>
-                      <Switch id="get-liquidity-in-target" onChange={handleCheckboxChange} />
+                      <Switch id="get-liquidity-in-target" onChange={handleCheckLiquidityToTarget} />
                     </div>
                   </Flex>
                 )}
@@ -307,7 +317,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
                     <Text sx={{ lineHeight: "default" }}>Sell PTs in the same transaction?</Text>
                   </Label>
                   <div>
-                    <Switch id="sell-pts" onChange={handleCheckboxChange} />
+                    <Switch id="sell-pts" onChange={handleCheckSellPTs} />
                   </div>
                 </Flex>
               </>

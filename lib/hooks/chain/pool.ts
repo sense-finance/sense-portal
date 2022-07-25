@@ -1,4 +1,4 @@
-import useSWR from "swr";
+import useSWR, { SWRResponse } from "swr";
 import BigNumber from "bignumber.js";
 
 import { chainApi } from "@/lib/api";
@@ -294,6 +294,7 @@ export function useAddLiquidityPreview(
 export function useRemoveLiquidityPreview(
   series: SeriesWithPool,
   _amount: BigNumber,
+  sellPTs: boolean,
   outputToken: { address: string; decimals?: number }
 ) {
   const response = useSWR(
@@ -322,7 +323,7 @@ export function useRemoveLiquidityPreview(
           amount: amount.toString(),
           minAmountsOut: [0, 0],
           minAccepted: 0,
-          intoTarget: true,
+          intoTarget: sellPTs,
         })
       );
       // TODO: handle `removeLiquidity` when it return a `zBal` (PT balance) as well,
@@ -337,11 +338,11 @@ export function useRemoveLiquidityPreview(
         // https://github.com/balancer-labs/docs-developers/blob/main/resources/joins-and-exits/pool-exits.md#minamountsout
         [0, 0],
         0,
-        // Note that we're by default setting intoTarget to true, which means we'll always be
+        // Note that we're sometimes setting intoTarget to true, which means we'll always be
         // removing liquidity into Target. There's a rare edgecase where this will fail –
         // when there's not enough liq in the pool to make the swap from PTs to Target –
         // but we're not checking for that condition and guarding against it just yet (TODO).
-        true
+        sellPTs
       );
 
       const res = {
