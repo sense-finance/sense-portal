@@ -24,7 +24,7 @@ import { dayjs } from "@/lib/dayjs";
 
 import { getTestnetProvider, startImpersonation, stopImpersonation } from "../common/provider";
 import { mintTokens } from "../common/token";
-import { ACTIVE_SERIES, SENSE_ADMIN } from "../common/constants";
+import { ACCOUNTS, ACTIVE_SERIES, SENSE_ADMIN } from "../common/constants";
 
 dotenv.config();
 
@@ -55,6 +55,43 @@ module.exports = (on, config) => {
     },
   });
 
+  on("task", {
+    async transferFromPeriphery({ address, amount }) {
+      const peripheryAddress = await findAddress("Periphery", SupportedNetworks.ETH_LOCALHOST);
+      const provider = getTestnetProvider();
+      const alice = provider.getSigner(ACCOUNTS.ALICE);
+      await startImpersonation(peripheryAddress);
+      const signer = getTestnetProvider().getSigner(peripheryAddress);
+      const periphery = (await getContract("Periphery")).connect(signer);
+
+      const version = await getVersion(SupportedNetworks.ETH_LOCALHOST);
+
+      const [tokenAbi, wstETHAddress] = await Promise.all([
+        findAbi("ERC20", version),
+        findAddress("wstETH", SupportedNetworks.ETH_LOCALHOST),
+      ]);
+      const wstETH = new ethers.Contract(wstETHAddress, tokenAbi, signer);
+
+      const wstETHDecimals = await wstETH.decimals();
+      const aliceAddress = await alice.getAddress();
+      const [, wethAddress] = await Promise.all([
+        findAbi("Token", version),
+        findAddress("WETH", SupportedNetworks.ETH_LOCALHOST),
+      ]);
+
+      // Give the admin enough tokens to be able to stake.
+      await mintTokens(provider, wethAddress, peripheryAddress, ethers.BigNumber.from("1000000000000000000"));
+
+      await wstETH.approve(peripheryAddress, ethers.constants.MaxUint256).then((tx) => tx.wait());
+      await wstETH
+        .transferFrom(aliceAddress, peripheryAddress, ethers.utils.parseUnits("0.1", wstETHDecimals))
+        .then((tx) => tx.wait());
+
+      await stopImpersonation(periphery);
+
+      return null;
+    },
+  });
   // Backend admin
   on("task", {
     async setGuarded({ guarded }) {

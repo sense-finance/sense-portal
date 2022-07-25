@@ -172,6 +172,7 @@ function ToastCard({ t, toastToTx }: TxToast): JSX.Element {
     <Box
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
+      data-testid={`toast-${t.id}`}
       sx={{
         position: "relative",
         overflow: "hidden",

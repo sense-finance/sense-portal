@@ -94,6 +94,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
     targetAmount,
     issuedYTsAmount,
     totalLpShareAmount,
+    data: liquidityPreviewData,
     mutate: mutateLiquidityPreview,
     error: liquidityPreviewError,
   } = useAddLiquidityPreview(
@@ -228,8 +229,8 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
   };
 
   const isWalletConnected = !!userAddress;
-  const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
-  const [buttonTextBeforeMaturity, buttonHandler, buttonDisabledBeforeMaturity] = showApprovalButton
+  const needsApproval = allowance?.isEqualTo(0) && isWalletConnected;
+  const [buttonTextBeforeMaturity, buttonHandler, buttonDisabledBeforeMaturity] = needsApproval
     ? [`Approve spending your ${selectedToken.name}`, handleApprove, false]
     : [
         "Add Liquidity",
@@ -255,12 +256,14 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
     ? "Not enough balance"
     : buttonTextBeforeMaturity;
 
+  const previewIsPending = !liquidityPreviewError && liquidityPreviewData === undefined;
   const previewFailed = !!liquidityPreviewError && !notEnoughBalance;
 
   const buttonDisabled =
     isMatured ||
     buttonDisabledBeforeMaturity ||
     isPending ||
+    previewIsPending ||
     liquidityPreviewError ||
     notEnoughBalance ||
     exceedsIssuanceCap;
@@ -388,7 +391,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
           sx={{ pr: "9rem", pb: 5 }}
           variant="large"
           placeholder="0.0"
-          disabled={isPending && showApprovalButton}
+          disabled={isPending && needsApproval}
           labelRight={
             <TokenSelector
               value={selectedToken.value}
@@ -425,7 +428,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
       >
         Transaction Review
       </Heading>
-      {isWalletConnected && !showApprovalButton ? (
+      {isWalletConnected && !needsApproval ? (
         <Flex sx={{ pt: 2, gap: 2, flexWrap: "wrap" }}>
           <PreviewTx.Root sx={{ gridTemplateColumns: "1fr 20rem auto auto" }}>
             {previews.map((row) => (
@@ -443,7 +446,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
       ) : (
         <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100%" }}>
           <Text sx={{ mt: 1, fontSize: 2, color: "neutral" }}>
-            {showApprovalButton ? `Authorize Sense to use your ${selectedToken.name}` : "Connect your wallet"}
+            {needsApproval ? `Authorize Sense to use your ${selectedToken.name}` : "Connect your wallet"}
           </Text>
         </Flex>
       )}
@@ -474,7 +477,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
             variant="primaryLarge"
             onClick={buttonHandler}
             disabled={buttonDisabled}
-            loading={isPending}
+            loading={isPending || previewIsPending}
             error={exceedsIssuanceCap || previewFailed}
           >
             {buttonText}
