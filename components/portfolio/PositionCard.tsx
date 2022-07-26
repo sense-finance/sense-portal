@@ -26,6 +26,7 @@ import {
 import { getRatesDetailPath } from "@/lib/router";
 import { DEPRECATED_ADAPTERS, MATURITY_FORMAT } from "@/lib/constants";
 import Obfuscate from "@/components/Obfuscate";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 interface PositionCardLayoutProps {
   title: string;
@@ -100,86 +101,88 @@ function PositionCardLayout({
   const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(series.adapter.toLowerCase());
 
   return (
-    <Flex sx={{ flexDirection: "column", flexBasis: ["32rem", "34rem"] }} {...props}>
-      {isMatured ? (
-        <Flex
-          sx={{ backgroundColor: isDeprecatedAdapter ? "warning" : "success", ...maturityIndicatorStyles }}
-        >
-          <Icon name="tada" size={"1.6rem"} />
-          <Text
-            sx={{ pl: 2, fontSize: 0, fontWeight: "bold", textTransform: "uppercase", color: "background" }}
+    <ErrorBoundary>
+      <Flex sx={{ flexDirection: "column", flexBasis: ["32rem", "34rem"] }} {...props}>
+        {isMatured ? (
+          <Flex
+            sx={{ backgroundColor: isDeprecatedAdapter ? "warning" : "success", ...maturityIndicatorStyles }}
           >
-            Matured
-          </Text>
-        </Flex>
-      ) : (
-        <Flex
-          sx={{ backgroundColor: isDeprecatedAdapter ? "warning" : "primary", ...maturityIndicatorStyles }}
-        >
-          <Icon name="clock" size={"1.6rem"} />
-          <Text
-            sx={{ pl: 2, fontSize: 0, fontWeight: "bold", textTransform: "uppercase", color: "background" }}
+            <Icon name="tada" size={"1.6rem"} />
+            <Text
+              sx={{ pl: 2, fontSize: 0, fontWeight: "bold", textTransform: "uppercase", color: "background" }}
+            >
+              Matured
+            </Text>
+          </Flex>
+        ) : (
+          <Flex
+            sx={{ backgroundColor: isDeprecatedAdapter ? "warning" : "primary", ...maturityIndicatorStyles }}
           >
-            {timeTil(now, maturity)} till maturity
-          </Text>
-        </Flex>
-      )}
-      <Flex
-        sx={{
-          flex: "1 1 0%",
-          flexDirection: "column",
-          py: 4,
-          px: 3,
-          fontFamily: "body",
-          borderBottomLeftRadius: "medium",
-          borderBottomRightRadius: "medium",
-          backgroundColor: "background",
-        }}
-      >
-        <Flex sx={{ justifyContent: "center" }}>
+            <Icon name="clock" size={"1.6rem"} />
+            <Text
+              sx={{ pl: 2, fontSize: 0, fontWeight: "bold", textTransform: "uppercase", color: "background" }}
+            >
+              {timeTil(now, maturity)} till maturity
+            </Text>
+          </Flex>
+        )}
+        <Flex
+          sx={{
+            flex: "1 1 0%",
+            flexDirection: "column",
+            py: 4,
+            px: 3,
+            fontFamily: "body",
+            borderBottomLeftRadius: "medium",
+            borderBottomRightRadius: "medium",
+            backgroundColor: "background",
+          }}
+        >
+          <Flex sx={{ justifyContent: "center" }}>
+            <Link href={getRatesDetailPath(target)}>
+              <h2
+                sx={{
+                  cursor: "pointer",
+                  fontSize: 3,
+                  fontWeight: "bold",
+                  my: 0,
+                }}
+              >
+                {title}
+              </h2>
+            </Link>
+          </Flex>
+
           <Link href={getRatesDetailPath(target)}>
-            <h2
+            <Flex sx={{ justifyContent: "center", pt: 2 }}>
+              <TokenIcon
+                sx={{ cursor: "pointer" }}
+                token={getTargetUnderlying(target) ?? target}
+                protocol={getTickerMetadata(target)?.icon}
+                assetType={assetType}
+              />
+            </Flex>
+          </Link>
+
+          {isDeprecatedAdapter && (
+            <Text
               sx={{
-                cursor: "pointer",
-                fontSize: 3,
-                fontWeight: "bold",
-                my: 0,
+                mt: 2,
+                textAlign: "center",
+                display: "inline-block",
+                color: "warning",
+                fontSize: 2,
+                fontWeight: 600,
               }}
             >
-              {title}
-            </h2>
-          </Link>
+              Deprecated
+            </Text>
+          )}
+
+          {children}
         </Flex>
-
-        <Link href={getRatesDetailPath(target)}>
-          <Flex sx={{ justifyContent: "center", pt: 2 }}>
-            <TokenIcon
-              sx={{ cursor: "pointer" }}
-              token={getTargetUnderlying(target) ?? target}
-              protocol={getTickerMetadata(target)?.icon}
-              assetType={assetType}
-            />
-          </Flex>
-        </Link>
-
-        {isDeprecatedAdapter && (
-          <Text
-            sx={{
-              mt: 2,
-              textAlign: "center",
-              display: "inline-block",
-              color: "warning",
-              fontSize: 2,
-              fontWeight: 600,
-            }}
-          >
-            Deprecated
-          </Text>
-        )}
-
-        {children}
       </Flex>
-    </Flex>
+    </ErrorBoundary>
   );
 }
 
@@ -479,7 +482,7 @@ export function PoolPositionCard({
         <CardData
           title={
             <WithTooltip
-              content={`The APY is calculated using the weighted average of the Target APY, Principal Token implied rate, and Space swap fees.`}
+              content={`The APY is calculated using the weighted average of the Target APY, Principal Token implied rate, and estimated Space swap fees.`}
             >
               Pool APY
             </WithTooltip>
