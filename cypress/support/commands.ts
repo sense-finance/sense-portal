@@ -1,3 +1,4 @@
+// eslint-disable-next-line @typescript-eslint/triple-slash-reference
 /// <reference path="../support/index.d.ts" />
 
 import { ethers } from "ethers";
@@ -44,5 +45,15 @@ Cypress.Commands.add(
     });
   }
 );
+
+// Disables logging of the `fetch` command since it mostly pollutes the logs.
+// https://gist.github.com/simenbrekken/3d2248f9e50c1143bf9dbe02e67f5399?permalink_comment_id=4162440#gistcomment-4162440
+const origLog = Cypress.log;
+// @ts-ignore
+Cypress.log = (opts, ...other) => {
+  if (opts.displayName === "fetch") return;
+
+  return origLog(opts, ...other);
+};
 
 export {};

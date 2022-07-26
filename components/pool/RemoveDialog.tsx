@@ -73,7 +73,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
   } = useBalance(series.target, userAddress);
   const isPending = _isPending || isApprovalPending;
 
-  const { balance: ptBalance } = useBalance(series.pt, userAddress);
+  const { balance: ptBalance, mutate: mutatePTBalance } = useBalance(series.pt, userAddress);
   const {
     balance: underlyingBalance,
     decimals: underlyingDecimals,
@@ -91,6 +91,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
     targetAmount,
     underlyingAmount,
     ptAmount,
+    data: liquidityPreviewData,
     mutate: mutateLiquidityPreview,
     error: liquidityPreviewError,
   } = useRemoveLiquidityPreview(
@@ -182,6 +183,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
             newUnderlyingBalance && underlyingDecimals && [newUnderlyingBalance, underlyingDecimals]
           );
           mutateLPShareBalance(newLPShareBalance && lpShareDecimals && [newLPShareBalance, lpShareDecimals]);
+          mutatePTBalance();
           mutateLiquidityPreview();
           mutateImpliedRate();
           mutate(`${userAddress}/history/swaps`);
@@ -215,6 +217,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
   const isWalletConnected = !!userAddress;
   const isWstETHSeries = series.targetName === "wstETH";
 
+  const previewIsPending = !liquidityPreviewError && liquidityPreviewData === undefined;
   const enoughBalance = lpShareBalance && lpShareAmount.lte(lpShareBalance);
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
 
@@ -225,6 +228,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
         handleRemovingLiquidity,
         seriesMatureButUnsettled ||
           liquidityPreviewError ||
+          previewIsPending ||
           (!scale && !liquidityToTarget) ||
           lpShareAmount.isZero() ||
           lpShareBalance?.isZero() ||
@@ -441,7 +445,8 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
             variant="primaryLarge"
             onClick={buttonHandler}
             disabled={buttonDisabled}
-            loading={isPending}
+            loading={isPending || previewIsPending}
+            error={liquidityPreviewError}
           >
             {buttonText}
           </Button>
