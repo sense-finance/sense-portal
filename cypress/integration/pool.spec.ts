@@ -9,10 +9,10 @@ import * as poolApi from "@/lib/api/chain/pool";
 describe("Pool Page", () => {
   beforeEach(() => {
     forkNetwork(INIT_BLOCK);
-    cy.wrap(getSigner(ACCOUNTS.ALICE))
-      .as("alice")
-      .then((alice) => alice.getAddress())
-      .as("aliceAddress");
+    cy.wrap(getSigner(ACCOUNTS.JEFF))
+      .as("jeff")
+      .then((jeff) => jeff.getAddress())
+      .as("jeffAddress");
   });
 
   it("should visit the pools page", function () {
@@ -30,24 +30,24 @@ describe("Pool Page", () => {
     //     ethers.utils.hexDataSlice(data, 4)
     //   ) as unknown as string
     // );
-    visitPage("/pool", this.alice).then(() => {
+    visitPage("/pool", this.jeff).then(() => {
       cy.mintTokens({
         tokenName: "WETH",
-        recipient: this.aliceAddress,
+        recipient: this.jeffAddress,
         amount: "10",
       });
 
       cy.mintTokens({
         tokenName: "wstETH",
-        recipient: this.aliceAddress,
+        recipient: this.jeffAddress,
         amount: "10",
       });
 
-      cy.log(this.aliceAddress);
+      cy.log(this.jeffAddress);
       cy.task("findAddress", { name: "Periphery" }).then((address) => {
         cy.log(address);
       });
-      // cy.task("transferFromPeriphery", { address: this.aliceAddress, amount: "0.1" });
+      // cy.task("transferFromPeriphery", { address: this.jeffAddress, amount: "0.1" });
       cy.findAllByRole("button", { name: /manage/i })
         .should("have.lengthOf.at.least", 1)
         .first()
