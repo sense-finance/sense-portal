@@ -10,42 +10,29 @@ export default function useEagerConnect(): boolean {
   const [tried, setTried] = useState(false);
 
   useEffect(() => {
-    if (window.ethereum && !active && !tried) {
-      if (window.ethereum.isTally) {
-        injectedTallyConnector.isAuthorized().then((isAuthorized) => {
-          if (isAuthorized) {
-            activate(injectedTallyConnector, undefined, true).catch(() => {
-              setTried(true);
-            });
-          } else {
-            if (isMobile) {
-              activate(injectedTallyConnector, undefined, true).catch(() => {
-                setTried(true);
-              });
-            } else {
-              setTried(true);
-            }
-          }
-        });
-      } else if (window.ethereum.isMetaMask) {
-        injectedMetaMaskConnector.isAuthorized().then((isAuthorized) => {
-          if (isAuthorized) {
-            activate(injectedMetaMaskConnector, undefined, true).catch(() => {
-              setTried(true);
-            });
-          } else {
-            if (isMobile) {
-              activate(injectedMetaMaskConnector, undefined, true).catch(() => {
-                setTried(true);
-              });
-            } else {
-              setTried(true);
-            }
-          }
-        });
-      }
-    } else {
+    const { ethereum } = window;
+
+    if (!ethereum || active || tried) {
       setTried(true);
+      return;
+    }
+
+    if (ethereum.isTally) {
+      injectedTallyConnector.isAuthorized().then((isAuthorized) => {
+        if (isAuthorized || isMobile) {
+          activate(injectedTallyConnector, undefined, true).catch(() => setTried(true));
+        } else {
+          setTried(true);
+        }
+      });
+    } else if (ethereum.isMetaMask) {
+      injectedMetaMaskConnector.isAuthorized().then((isAuthorized) => {
+        if (isAuthorized || isMobile) {
+          activate(injectedMetaMaskConnector, undefined, true).catch(() => setTried(true));
+        } else {
+          setTried(true);
+        }
+      });
     }
   }, [activate, active, tried]); // intentionally only running on mount (make sure it's only mounted once :)
 
