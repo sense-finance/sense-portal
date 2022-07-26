@@ -58,15 +58,28 @@ function PreviewText({ children, ...props }: PropsWithChildren<PreviewTextProps>
   );
 }
 
-export interface PreviewData {
-  oldValue?: BigNumber | null;
-  newValue?: BigNumber | null;
+export interface BasePreviewData {
   prefix?: string;
   unit?: string;
   hideFullValue?: boolean;
   obfuscate?: boolean;
   obfuscateReason?: string;
   ignoreValueColor?: boolean;
+}
+
+export interface PreviewData extends BasePreviewData {
+  oldValue?: BigNumber | null;
+  newValue?: BigNumber | null;
+}
+export interface DualValuePreviewData extends BasePreviewData {
+  oldValue1?: BigNumber | null;
+  oldValue2?: BigNumber | null;
+  newValue1?: BigNumber | null;
+  newValue2?: BigNumber | null;
+}
+
+export interface PreviewRowProps {
+  title?: ReactNode;
 }
 
 function PreviewData({
@@ -78,7 +91,7 @@ function PreviewData({
   obfuscate,
   obfuscateReason,
   ignoreValueColor,
-}: PreviewData) {
+}: PreviewData): JSX.Element {
   const hasLoaded = oldValue !== undefined && newValue !== undefined;
 
   return (
@@ -126,7 +139,7 @@ interface PreviewTitleProps {
   sx?: ThemeUIStyleObject;
 }
 
-function PreviewTitle({ children, ...props }: PropsWithChildren<PreviewTitleProps>) {
+function PreviewTitle({ children, ...props }: PropsWithChildren<PreviewTitleProps>): JSX.Element {
   return (
     <Text variant="caps" sx={{ color: "highlightNeutral", whiteSpace: "nowrap" }} {...props}>
       {children}
@@ -134,10 +147,7 @@ function PreviewTitle({ children, ...props }: PropsWithChildren<PreviewTitleProp
   );
 }
 
-function PreviewRow({
-  title,
-  ...props
-}: PropsWithChildren<PreviewData & { title?: ReactNode }>): JSX.Element {
+function PreviewRow({ title, ...props }: PropsWithChildren<PreviewData & PreviewRowProps>): JSX.Element {
   return (
     <>
       <PreviewTitle>{title}</PreviewTitle>
@@ -154,15 +164,7 @@ function PreviewDoubleRow({
   newValue1,
   newValue2,
   ...props
-}: PropsWithChildren<
-  Omit<PreviewData, "oldValue" | "newValue"> & {
-    title?: string;
-    oldValue1?: BigNumber | null;
-    oldValue2?: BigNumber | null;
-    newValue1?: BigNumber | null;
-    newValue2?: BigNumber | null;
-  }
->): JSX.Element {
+}: PropsWithChildren<DualValuePreviewData & PreviewRowProps>): JSX.Element {
   return (
     <>
       <PreviewTitle sx={{ whiteSpace: "normal", maxWidth: "6rem" }}>{title}</PreviewTitle>
