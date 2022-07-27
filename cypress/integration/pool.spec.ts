@@ -13,7 +13,7 @@ describe("Pool Page", () => {
       .as("jeffAddress");
   });
 
-  it.only("should maintain settings toggle state", function () {
+  it("should maintain settings toggle state", function () {
     cy.task("setGuarded", { guarded: false });
     visitPage("/pool", this.jeff).then(() => {
       cy.mintTokens({

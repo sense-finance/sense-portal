@@ -274,6 +274,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
   const previews = _previews.concat(
     ptAmount && ptAmount.gt(0)
       ? [
+          ...impliedRatePreview,
           {
             key: "PT Balance",
             title: `pt-${liquidityToTarget ? series.targetName : series.underlyingName} Balance`,

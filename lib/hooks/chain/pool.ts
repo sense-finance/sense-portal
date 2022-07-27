@@ -300,7 +300,7 @@ export function useRemoveLiquidityPreview(
   const response = useSWR(
     `${series.adapter}/${series.maturity.unix()}/remove-liquidity/${_amount.toFixed()}/${
       outputToken.address
-    }`,
+    }/${sellPTs ? 1 : 0}`,
     async () => {
       if (_amount.isZero())
         return {
