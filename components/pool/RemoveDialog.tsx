@@ -312,7 +312,11 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
                       </Text>
                     </Label>
                     <div>
-                      <Switch id="get-liquidity-in-target" onChange={handleCheckLiquidityToTarget} />
+                      <Switch
+                        id="get-liquidity-in-target"
+                        defaultChecked={liquidityToTarget}
+                        onChange={handleCheckLiquidityToTarget}
+                      />
                     </div>
                   </Flex>
                 )}
@@ -321,7 +325,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
                     <Text sx={{ lineHeight: "default" }}>Sell PTs in the same transaction?</Text>
                   </Label>
                   <div>
-                    <Switch id="sell-pts" onChange={handleCheckSellPTs} />
+                    <Switch id="sell-pts" defaultChecked={sellPTs} onChange={handleCheckSellPTs} />
                   </div>
                 </Flex>
               </>
