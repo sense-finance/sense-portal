@@ -11,7 +11,7 @@ import Input from "@/components/Input";
 import Button from "@/components/Button";
 import ExternalLink from "@/components/ExternalLink";
 import { SettingsMenu } from "@/components/SettingsMenu";
-import PreviewTx from "@/components/PreviewTx";
+import * as PreviewTx from "@/components/PreviewTx";
 import * as Accordion from "@/components/Accordion";
 import * as Dialog from "@/components/Dialog";
 import { getContract } from "@/lib/contracts";

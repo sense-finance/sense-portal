@@ -9,7 +9,9 @@ import dayjs from "dayjs";
 const log = globalLog.getLogger("hooks/chain/positions.ts");
 
 export function usePositions(address?: string, targetName?: string, maturity?: dayjs.Dayjs) {
-  const key = address ? `${address}/positions/${targetName}/${maturity?.unix()}` : null;
+  const key = address
+    ? `${address}/positions/${targetName ? targetName : ""}${maturity ? `/${maturity.unix()}` : ""}`
+    : null;
 
   const response = useSWR<Position[]>(
     key,
