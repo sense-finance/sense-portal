@@ -3,21 +3,29 @@ import { useMemo } from "react";
 import BigNumber from "bignumber.js";
 
 import { chainApi } from "@/lib/api";
-import { SeriesInitialized, SeriesWithPool, WithImpliedRate } from "@/types/models";
+import { SeriesInitialized, SeriesWithPool } from "@/types/models";
 import { ONE_DAY_MS, TEN_SECONDS_MS } from "@/lib/constants";
-import { useWalletBalances } from "./wallet";
 import globalLog from "@/lib/logger";
+import { ApiResponse } from "./types";
+import { useWalletBalances } from "./wallet";
 
 const log = globalLog.getLogger("hooks/chain/series.ts");
 
 const ACTIVE_SERIES_DEFAULT_OPTS = { withApy: false };
 
-export function useActiveSeries(targetName?: string, _opts?: { withApy: boolean }) {
+type ActiveSeriesResponse = (SeriesWithPool & { impliedRate?: BigNumber })[];
+
+export function useActiveSeries(
+  targetName?: string,
+  _opts?: { withApy: boolean }
+): ApiResponse<ActiveSeriesResponse, "series"> {
   const opts = { ...ACTIVE_SERIES_DEFAULT_OPTS, ..._opts };
-  const key = targetName ? `${targetName}/series` : `series`;
-  const response = useSWR<(SeriesWithPool & { impliedRate?: BigNumber })[]>(
+  const optKeys = `withApy=${opts.withApy}`;
+  const key = targetName ? `${targetName}/series?${optKeys}` : `series?${optKeys}`;
+  const response = useSWR(
     key,
     async () => {
+      console.log("EHY");
       let series = await chainApi.getActiveSeries(targetName);
       if (opts.withApy) {
         series = await Promise.all(

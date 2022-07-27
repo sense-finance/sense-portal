@@ -33,7 +33,7 @@ import useAccountsStore from "@/stores/accounts";
 import { getContract } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { ethersToBn, bnToEthers, percentageDiff } from "@/lib/bignumber";
-import { bigNumberKFormat } from "@/lib/utils";
+import { bigNumberKFormat, isNotNullable } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import {
   DEFAULT_SLIPPAGE,
@@ -222,7 +222,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
           isPending,
       ];
 
-  const _previews: (PreviewTx.PreviewData & { key: string, title?: string })[] = [
+  const previews = [
     {
       key: "LP Share Balance",
       title: "LP Share Balance",
@@ -242,33 +242,24 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
       oldValue: liquidityToTarget ? targetBalance : underlyingBalance,
       newValue: liquidityToTarget ? newTargetBalance : newUnderlyingBalance,
     },
-  ];
-
-  const impliedRatePreview = seriesMatured
-    ? []
-    : [
-        {
+    ptAmount && ptAmount.gt(0)
+      ? {
+          key: "PT Balance",
+          title: `sP-${series.targetName} Balance`,
+          oldValue: ptBalance,
+          newValue: ptBalance?.plus(ptAmount),
+        }
+      : seriesMatured
+      ? {
           key: "Implied Rate",
           title: "Implied Rate",
           unit: "%",
           oldValue: impliedRateBefore,
           newValue: !liquidityPreviewError ? impliedRateAfter : null,
           hideFullValue: true,
-        },
-      ];
-
-  const previews = _previews.concat(
-    ptAmount && ptAmount.gt(0)
-      ? [
-          {
-            key: "PT Balance",
-            title: `pt-${liquidityToTarget ? series.targetName : series.underlyingName} Balance`,
-            oldValue: ptBalance,
-            newValue: ptBalance?.plus(ptAmount),
-          },
-        ]
-      : impliedRatePreview
-  );
+        }
+      : undefined,
+  ].filter(isNotNullable);
 
   const bpi = useBreakpointIndex();
 

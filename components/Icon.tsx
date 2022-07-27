@@ -29,7 +29,7 @@ const Icon = React.forwardRef<HTMLDivElement, IconProps>(
       <Box
         ref={forwardedRef}
         as="svg"
-        sx={{ size: size, minWidth: size }}
+        sx={{ size, minWidth: size }}
         // @ts-ignore
         viewBox={icons[name].viewBox || "0 0 24 24"}
         color={color}

@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useMemo, useState, useReducer } from "react";
+import { useMemo, useState, useReducer, useEffect } from "react";
 import {
   Box,
   Text,
@@ -220,6 +220,7 @@ export default function Fixed(): JSX.Element {
     const underlyings = series?.map((r) => r.underlyingName) ?? [];
     return [...new Set(underlyings)];
   }, [series]);
+
   const [underlyingFilter, setUnderlyingFilter] = useState("default");
 
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);

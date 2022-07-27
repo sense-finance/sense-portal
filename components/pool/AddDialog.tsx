@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useState, useReducer, ReactNode } from "react";
+import { useState, useReducer } from "react";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import { Box, Flex, Heading, Grid, Label, Switch, Text, Close } from "theme-ui";
 import { useSWRConfig } from "swr";
@@ -37,7 +37,7 @@ import { SwapKind } from "@/types/models";
 import { getContract } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers, percentageDiff } from "@/lib/bignumber";
-import { bigNumberKFormat } from "@/lib/utils";
+import { bigNumberKFormat, isNotNullable } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
 import { Alert } from "@/components/Alert";
@@ -304,7 +304,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
           hideFullValue: true,
         }
       : undefined,
-  ].filter((p) => !!p) as (PreviewTx.PreviewData & { key: string; title: ReactNode })[];
+  ].filter(isNotNullable);
 
   const bpi = useBreakpointIndex();
 

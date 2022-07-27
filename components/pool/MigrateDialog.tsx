@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useState, useReducer, PropsWithChildren, useCallback, useMemo, useEffect } from "react";
+import { useState, useReducer, PropsWithChildren, useMemo, useEffect } from "react";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import { Box, Flex, Heading, Grid, Label, Switch, Text, Close, ThemeUIStyleObject } from "theme-ui";
 import { useSWRConfig } from "swr";
@@ -71,15 +71,18 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
 
   const { series: _activeSeries } = useActiveSeries(series.targetName, { withApy: true });
 
-  const otherSeries = _activeSeries?.filter((s) => !s.maturity.isSame(series.maturity));
+  const otherSeries = useMemo(
+    () => _activeSeries?.filter((s) => !s.maturity.isSame(series.maturity)),
+    [_activeSeries, series.maturity]
+  );
   const noOtherSeries = otherSeries === undefined || otherSeries.length === 0;
   useEffect(() => {
-    if (otherSeries === undefined || otherSeries.length === 0) return;
+    if (noOtherSeries) return;
     setSelectedSeries(otherSeries[0].maturity.unix().toString());
-  }, [otherSeries?.length]);
+  }, [otherSeries, noOtherSeries]);
   const dstSeries = useMemo(
     () => otherSeries?.find((s) => selectedSeries && s.maturity.unix() === Number.parseInt(selectedSeries)),
-    [otherSeries === undefined, selectedSeries]
+    [otherSeries, selectedSeries]
   );
   const {
     allowance,
@@ -136,12 +139,8 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
   const shareRemoved = srcLpShareTotalSupply ? lpShareAmount.div(srcLpShareTotalSupply) : new BigNumber(0);
   const tExpectedFromRemove = srcPoolTBalance && shareRemoved.times(srcPoolTBalance);
   const ptExpectedFromRemove = srcPoolPtBalance && shareRemoved.times(srcPoolPtBalance);
-  // TODO: somehow incorporate amount from PT -> target swap on remove
-  const {
-    impliedRateBefore: oldSrcImpliedRate,
-    impliedRateAfter: newSrcImpliedRate,
-    mutate: mutateSrcImpliedRate,
-  } = useImpliedRateChange(
+  // TODO: incorporate PT -> target swap into src pool balance change so impliedRateAfter is correct
+  const { impliedRateBefore: oldSrcImpliedRate, mutate: mutateSrcImpliedRate } = useImpliedRateChange(
     series,
     pool,
     tExpectedFromRemove?.negated() ?? new BigNumber(0),
@@ -187,7 +186,7 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
 
   const track = useTransactionsStore((state) => state.track);
   const { mutate } = useSWRConfig();
-  const handleMigratingLiquidity = useCallback(async () => {
+  const handleMigratingLiquidity = async () => {
     if (!dstSeries) return log.error("couldn't remove liquidity: no destination series");
     if (!dstLpShareBalance || !dstLpShareDelta)
       return log.error("couldn't remove liquidity: no LP share balance");
@@ -246,7 +245,7 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
         finally: toggleIsPending,
       }
     );
-  }, [lpShareAmount, dstSeries, dstLpShareBalance, dstLpShareDelta, srcLpShareTotalSupply, tExpected]);
+  };
 
   const buttonText = showApprovalButton
     ? "Approve"

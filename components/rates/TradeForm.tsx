@@ -51,6 +51,7 @@ import { chainApi } from "@/lib/api";
 const log = globalLog.getLogger("TradeForm.tsx");
 
 export type TradeType = "long" | "short";
+type DisplayPreviewData = PreviewTx.PreviewData & PreviewTx.PreviewRowProps & { key: string };
 
 export function isValidTradeType(action: string): boolean {
   return ["long", "short"].includes(action);
@@ -244,8 +245,8 @@ function ReviewTransactionSection({
       },
     ];
 
-    let ptRows: (PreviewTx.PreviewData & { key: string; title: ReactNode })[] = [];
-    let ytRows: (PreviewTx.PreviewData & { key: string; title: ReactNode })[] = [];
+    let ptRows: DisplayPreviewData[] = [];
+    let ytRows: DisplayPreviewData[] = [];
     if (wantsYTs) {
       // const targetApy = relevantPosition?.apy ?? 0;
       // const yieldUntilMaturity = calculateYieldUntilMaturity(targetApy, series.maturity);
