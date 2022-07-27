@@ -93,13 +93,13 @@ export function getConnectorsByNetworkName(network: SupportedNetworks): Array<Co
   );
 }
 
-export function getActiveInjectedConnector(
-  ethereum: NonNullable<typeof window.ethereum>
-): InjectedConnector | null {
-  if (ethereum.isTally) {
+export function getInjectedConnector(): InjectedConnector | null {
+  const { ethereum } = window;
+
+  if (ethereum?.isTally) {
     return injectedTallyConnector;
   }
-  if (ethereum.isMetaMask) {
+  if (ethereum?.isMetaMask) {
     return injectedMetaMaskConnector;
   }
 

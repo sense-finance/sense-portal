@@ -1,12 +1,31 @@
 import { useEffect } from "react";
 import { useWeb3React } from "@web3-react/core";
 
-import { injectedMetaMaskConnector, injectedTallyConnector } from "../connectors";
+import { getInjectedConnector } from "../connectors";
 import globalLog from "@/lib/logger";
 
 const log = globalLog.getLogger("lib/hooks/useInactiveListener.ts");
 
 const handleErrorWithMsg = (message: string) => (error: unknown) => log.error(message, error);
+
+type ActivateFn = ReturnType<typeof useWeb3React>["activate"];
+const handleChainChanged = (activate: ActivateFn) => (): void => {
+  const injectedConnector = getInjectedConnector();
+  if (injectedConnector) {
+    activate(injectedConnector, undefined, true).catch(
+      handleErrorWithMsg("Failed to activate after chain changed")
+    );
+  }
+};
+
+const handleAccountsChanged = (activate: ActivateFn) => (): void => {
+  const injectedConnector = getInjectedConnector();
+  if (injectedConnector) {
+    activate(injectedConnector, undefined, true).catch(
+      handleErrorWithMsg("Failed to activate after accounts changed")
+    );
+  }
+};
 
 //  https://github.com/Uniswap/uniswap-interface/blob/main/src/hooks/index.ts
 /**
@@ -21,39 +40,13 @@ export default function useInactiveListener(suppress = false): void {
     const { ethereum } = window;
 
     if (ethereum && ethereum.on && !active && !error && !suppress) {
-      const handleChainChanged = (): void => {
-        if (ethereum.isTally) {
-          activate(injectedTallyConnector, undefined, true).catch(
-            handleErrorWithMsg("Failed to activate after chain changed")
-          );
-        } else if (ethereum.isMetaMask) {
-          activate(injectedMetaMaskConnector, undefined, true).catch(
-            handleErrorWithMsg("Failed to activate after chain changed")
-          );
-        }
-      };
-
-      const handleAccountsChanged = (accounts: string[]): void => {
-        if (accounts.length > 0) {
-          if (ethereum.isTally) {
-            activate(injectedTallyConnector, undefined, true).catch(
-              handleErrorWithMsg("Failed to activate after accounts changed")
-            );
-          } else if (ethereum.isMetaMask) {
-            activate(injectedMetaMaskConnector, undefined, true).catch(
-              handleErrorWithMsg("Failed to activate after accounts changed")
-            );
-          }
-        }
-      };
-
-      ethereum.on("chainChanged", handleChainChanged);
-      ethereum.on("accountsChanged", handleAccountsChanged);
+      ethereum.on("chainChanged", handleChainChanged(activate));
+      ethereum.on("accountsChanged", handleAccountsChanged(activate));
 
       return (): void => {
         if (ethereum.removeListener) {
-          ethereum.removeListener("chainChanged", handleChainChanged);
-          ethereum.removeListener("accountsChanged", handleAccountsChanged);
+          ethereum.removeListener("chainChanged", handleChainChanged(activate));
+          ethereum.removeListener("accountsChanged", handleAccountsChanged(activate));
         }
       };
     }

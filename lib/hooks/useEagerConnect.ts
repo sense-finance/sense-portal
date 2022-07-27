@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useWeb3React } from "@web3-react/core";
 import { isMobile } from "react-device-detect";
 
-import { getActiveInjectedConnector } from "../connectors";
+import { getInjectedConnector } from "../connectors";
 
 // https://github.com/NoahZinsmeister/web3-react/tree/v6/example
 export default function useEagerConnect(): boolean {
@@ -17,7 +17,7 @@ export default function useEagerConnect(): boolean {
       return;
     }
 
-    const injectedConnector = getActiveInjectedConnector(ethereum);
+    const injectedConnector = getInjectedConnector();
     injectedConnector?.isAuthorized().then((isAuthorized) => {
       if (isAuthorized || isMobile) {
         activate(injectedConnector, undefined, true).catch(() => setTried(true));
