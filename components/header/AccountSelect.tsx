@@ -8,7 +8,7 @@ import { useWeb3React, UnsupportedChainIdError } from "@web3-react/core";
 import { AbstractConnector } from "@web3-react/abstract-connector";
 import { toast } from "react-hot-toast";
 
-import { ConnectorName, connectors } from "@/lib/connectors";
+import { ConnectorName, connectors, getConnectorsByNetworkName } from "@/lib/connectors";
 import { useEagerConnect, useInactiveListener } from "@/lib/hooks";
 import { formatAddress } from "@/lib/utils";
 import { chainIdToNetworkName, formatNetworkName, getNetwork } from "@/lib/network";
@@ -150,7 +150,7 @@ export default function AccountSelect(props: { sx?: ThemeUIStyleObject }): JSX.E
     }
 
     if (address && library) {
-      const name = connectors.find(([, _connector]) => _connector === connector)?.[0];
+      const name = connectors.find((info) => info.connector === connector)?.[0];
       if (name) {
         const signer = library.getSigner();
         signToS(address, signer).then((hasSigned) => {
@@ -237,7 +237,7 @@ export default function AccountSelect(props: { sx?: ThemeUIStyleObject }): JSX.E
           </Flex>
           {changeWallet || !account ? (
             <Stack gap={3}>
-              {connectors.map(([name, connector]) => (
+              {getConnectorsByNetworkName(getNetwork()).map(({ name, connector, icon }) => (
                 <Button
                   key={name}
                   onClick={() => handleConnectWallet(name, connector)}
@@ -258,7 +258,7 @@ export default function AccountSelect(props: { sx?: ThemeUIStyleObject }): JSX.E
                     },
                   }}
                 >
-                  <Icon name={name} size={4} />
+                  <Icon name={icon} size={4} />
                   <Text sx={{ ml: 3 }}>{name[0].toUpperCase() + name.slice(1)}</Text>
                 </Button>
               ))}

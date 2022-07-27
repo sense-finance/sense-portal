@@ -7,6 +7,7 @@ import {
   MAINNET_VERSION,
   VERSIONING_CONTRACT,
   GOERLI_VERSION,
+  ChainIDs,
 } from "./constants";
 import globalLog from "@/lib/logger";
 
@@ -59,7 +60,7 @@ export function formatNetworkName(network: SupportedNetworks): string {
   }
 }
 
-export function chainIdToNetworkName(chainId: number): SupportedNetworks {
+export function chainIdToNetworkName(chainId: ChainIDs): SupportedNetworks {
   switch (chainId) {
     case 1:
       return SupportedNetworks.ETH_MAINNET;
