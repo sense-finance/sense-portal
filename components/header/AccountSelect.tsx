@@ -150,7 +150,7 @@ export default function AccountSelect(props: { sx?: ThemeUIStyleObject }): JSX.E
     }
 
     if (address && library) {
-      const name = connectors.find((info) => info.connector === connector)?.[0];
+      const name = connectors.find((info) => info.connector === connector)?.name;
       if (name) {
         const signer = library.getSigner();
         signToS(address, signer).then((hasSigned) => {
