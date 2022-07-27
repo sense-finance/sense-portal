@@ -96,3 +96,16 @@ export function getConnectorsByNetworkName(network: SupportedNetworks): Array<Co
     supportedChainIds.map(chainIdToNetworkName).includes(network)
   );
 }
+
+export function getActiveInjectedConnector(
+  ethereum: NonNullable<typeof window.ethereum>
+): InjectedConnector | null {
+  if (ethereum.isTally) {
+    return injectedTallyConnector;
+  }
+  if (ethereum.isMetaMask) {
+    return injectedMetaMaskConnector;
+  }
+
+  return null;
+}
