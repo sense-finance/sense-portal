@@ -1,8 +1,10 @@
+/** @jsxImportSource theme-ui */
 import { AppProps } from "next/app";
 import { Web3Provider } from "@ethersproject/providers";
-import { ThemeProvider, Flex, useThemeUI } from "theme-ui";
+import { ThemeProvider, Flex, useThemeUI, Theme } from "theme-ui";
+import { Interpolation } from "@emotion/serialize";
 import { Web3ReactProvider } from "@web3-react/core";
-import { ErrorBoundary } from "react-error-boundary";
+import { ErrorBoundary as ReactErrorBoundary } from "react-error-boundary";
 import { Global } from "@emotion/react";
 import Head from "next/head";
 import { SWRConfig } from "swr";
@@ -15,6 +17,28 @@ import theme from "@/lib/theme";
 import NotificationsManager from "@/components/NotificationsManager";
 import Error from "@/pages/error";
 
+const globalStyles: Interpolation<Theme> = {
+  "*": {
+    WebkitFontSmoothing: "antialiased",
+    MozOsxFontSmoothing: "grayscale",
+    textRendering: "optimizeLegibility",
+    boxSizing: "border-box",
+  },
+  html: {
+    /* 10px */
+    fontSize: "62.5%",
+    scrollBehavior: "smooth",
+  },
+  body: {
+    /* 16px */
+    fontSize: "1.6rem",
+    margin: 0,
+  },
+  img: {
+    maxWidth: "100%",
+  },
+};
+
 function Providers({ children }): JSX.Element {
   const { theme } = useThemeUI();
 
@@ -24,7 +48,7 @@ function Providers({ children }): JSX.Element {
       highlightColor={theme?.rawColors?.navy5 as string | undefined}
       inline
     >
-      <ErrorBoundary FallbackComponent={Error}>
+      <ReactErrorBoundary FallbackComponent={Error}>
         <Web3ReactProvider getLibrary={(provider) => new Web3Provider(provider)}>
           <SWRConfig value={{ fetcher: (url) => fetch(url).then((r) => r.json()) }}>
             <NotificationsManager />
@@ -38,14 +62,14 @@ function Providers({ children }): JSX.Element {
             </Flex>
           </SWRConfig>
         </Web3ReactProvider>
-      </ErrorBoundary>
+      </ReactErrorBoundary>
     </SkeletonTheme>
   );
 }
 
 export default function App({ Component, pageProps }: AppProps): JSX.Element {
   return (
-    <div>
+    <>
       <Head>
         <link rel="preload" href="/fonts/TTHovesLight.woff" as="font" crossOrigin="" />
         <link rel="preload" href="/fonts/TTHovesMedium.woff" as="font" crossOrigin="" />
@@ -62,35 +86,13 @@ export default function App({ Component, pageProps }: AppProps): JSX.Element {
         <link rel="dns-prefetch" href="https://eth-goerli.alchemyapi.io" />
         <link rel="dns-prefetch" href="https://api.thegraph.com" />
       </Head>
-      <Global
-        styles={{
-          "*": {
-            WebkitFontSmoothing: "antialiased",
-            MozOsxFontSmoothing: "grayscale",
-            textRendering: "optimizeLegibility",
-            boxSizing: "border-box",
-          },
-          html: {
-            /* 10px */
-            fontSize: "62.5%",
-            scrollBehavior: "smooth",
-          },
-          body: {
-            /* 16px */
-            fontSize: "1.6rem",
-            margin: 0,
-          },
-          img: {
-            maxWidth: "100%",
-          },
-        }}
-      />
+      <Global styles={globalStyles} />
       {/* @ts-ignore */}
       <ThemeProvider theme={theme}>
         <Providers>
           <Component {...pageProps} />
         </Providers>
       </ThemeProvider>
-    </div>
+    </>
   );
 }

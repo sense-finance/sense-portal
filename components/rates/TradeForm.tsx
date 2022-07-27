@@ -35,6 +35,7 @@ import WithTooltip from "@/components/WithTooltip";
 import IssuanceCap from "@/components/IssuanceCap";
 import SlippageOptions from "@/components/SlippageOptions";
 import { SettingsMenu } from "@/components/SettingsMenu";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import {
   DEFAULT_SLIPPAGE,
   DEPRECATED_ADAPTERS,
@@ -912,23 +913,27 @@ export default function TradeForm({
 
       {userAddress && selectedSeries && enoughLiquidity && targetRefunded && (
         <div>
-          <ReviewTransactionSection
-            series={selectedSeries}
-            wantsYTs={wantsYTs}
-            gainedAmount={gainedAmount}
-            targetRefunded={targetRefunded}
-            amount={amount}
-            selectedToken={selectedToken}
-            impliedRateBefore={impliedRateBefore}
-            impliedRateAfter={impliedRateAfter}
-            hidePreview={hidePreview}
-            setHidePreview={setHidePreview}
-            effectiveImpliedRate={effectiveImpreciseRate}
-          />
-          <Flex sx={{ mt: 4, alignItems: "center", justifyContent: "space-between" }}>
-            <Text sx={{ fontSize: 1, fontWeight: "bold" }}>Transaction Settings</Text>
-            <SettingsMenu content={<SlippageOptions slippage={slippage} onSlippageChange={setSlippage} />} />
-          </Flex>
+          <ErrorBoundary>
+            <ReviewTransactionSection
+              series={selectedSeries}
+              wantsYTs={wantsYTs}
+              gainedAmount={gainedAmount}
+              targetRefunded={targetRefunded}
+              amount={amount}
+              selectedToken={selectedToken}
+              impliedRateBefore={impliedRateBefore}
+              impliedRateAfter={impliedRateAfter}
+              hidePreview={hidePreview}
+              setHidePreview={setHidePreview}
+              effectiveImpliedRate={effectiveImpreciseRate}
+            />
+            <Flex sx={{ mt: 4, alignItems: "center", justifyContent: "space-between" }}>
+              <Text sx={{ fontSize: 1, fontWeight: "bold" }}>Transaction Settings</Text>
+              <SettingsMenu
+                content={<SlippageOptions slippage={slippage} onSlippageChange={setSlippage} />}
+              />
+            </Flex>
+          </ErrorBoundary>
         </div>
       )}
 

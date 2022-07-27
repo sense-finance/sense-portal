@@ -35,6 +35,7 @@ import WithTooltip from "@/components/WithTooltip";
 import { SpaceName } from "@/components/pool/Shared";
 import { getNetwork } from "@/lib/network";
 import useStickyState from "@/lib/hooks/useStickyState";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { MATURITY_FORMAT, SHOW_POOL_STEPS_KEY } from "@/lib/constants";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "apy", desc: true }];
@@ -199,258 +200,270 @@ export default function Pool(): JSX.Element {
   );
 
   return (
-    <PrimaryLayout showFooter={false} showHeader={false}>
-      <Head>
-        <title>Pool Overview</title>
-      </Head>
-      <Hero rotation={180} sx={{ background: (theme) => theme?.colors?.poolBannerBackground }} />
+    <ErrorBoundary>
+      <PrimaryLayout showFooter={false} showHeader={false}>
+        <Head>
+          <title>Pool Overview</title>
+        </Head>
+        <Hero rotation={180} sx={{ background: (theme) => theme?.colors?.poolBannerBackground }} />
 
-      <Flex sx={{ mb: 8, pt: 5, zIndex: 1, justifyContent: "center" }}>
-        <Card variant="cards.page">
-          <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
-            <Box sx={{ pt: 3 }}>
-              <Heading
-                as="h1"
-                sx={{ fontSize: ["2.8rem", "4.0rem", "4.8rem"], fontWeight: "body", lineHeight: 1 }}
-              >
-                Overview of Active Spaces
-              </Heading>
-              <Text
-                as="h2"
-                sx={{
-                  pt: 3,
-                  fontSize: 2,
-                  fontFamily: "heading",
-                  color: "highlightNeutral",
-                  fontWeight: "body",
-                }}
-              >
-                Hold your LP position until series maturity to be principally protected in underlying terms.
-              </Text>
-              <ThemeUILink
-                href="https://docs.sense.finance/docs/use-cases/#providing-liquidity"
-                target="_blank"
-                rel="noreferrer"
-                sx={{
-                  variant: "links.nostyle",
-                  color: "primary",
-                  display: "inline-block",
-                  fontSize: 1,
-                  "&:hover": {
-                    color: "mutedPrimary",
-                  },
-                }}
-              >
-                Learn More.
-              </ThemeUILink>
-            </Box>
-            <Flex sx={{ alignItems: "center" }}>
-              <div>
-                <Switch id="show-steps" variant="small" checked={showSteps} onChange={handleStepsToggle} />
-              </div>
-              <Label htmlFor="show-steps" sx={{ fontSize: 1 }}>
-                Steps
-              </Label>
-            </Flex>
-          </Flex>
-          <AnimatePresence>
-            {showSteps && (
-              <motion.div
-                key="steps"
-                initial={{ opacity: 0, height: 0, marginTop: 0 }}
-                animate={{ opacity: 1, height: "auto", marginTop: 64 }}
-                exit={{ opacity: 0, height: 0, marginTop: 0 }}
-                transition={{ type: "tween", ease: "easeOut" }}
-                sx={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                }}
-              >
-                <Step number="1">
-                  Click &quot;Open Position&quot; to open an LP position, add liquidity to a Space pool, and
-                  earn a variable APY in the underlying token.
-                </Step>
-                <Divider />
-                <Step number="2">
-                  Wait for maturity or withdraw early. See your Space LP shares in your{" "}
-                  <Link href={`/${getNetwork()}/`}>
-                    <a
-                      sx={{
-                        color: "primary",
-                        "&:hover": {
-                          color: "mutedPrimary",
-                          cursor: "pointer",
-                        },
-                      }}
-                    >
-                      Portfolio
-                    </a>
-                  </Link>
-                  .
-                </Step>
-                <Divider />
-                <Step number="3">
-                  At or after maturity, return to your{" "}
-                  <Link href={`/${getNetwork()}/`}>
-                    <a
-                      sx={{
-                        color: "primary",
-                        "&:hover": {
-                          color: "mutedPrimary",
-                          cursor: "pointer",
-                        },
-                      }}
-                    >
-                      Portfolio
-                    </a>
-                  </Link>{" "}
-                  and withdraw or migrate liquidity to a new Space pool.
-                </Step>
-              </motion.div>
-            )}
-          </AnimatePresence>
-          <table
-            {...table.getTableProps()}
-            sx={{ width: "100%", borderSpacing: 0, borderCollapse: "separate", mt: 5 }}
-          >
-            <thead>
-              {table.headerGroups.map((headerGroup: any, i: number) => (
-                <tr {...headerGroup.getHeaderGroupProps()} key={i}>
-                  {headerGroup.headers.map((column: any) => (
-                    <th
-                      {...column.getHeaderProps(column.getSortByToggleProps())}
-                      key={column.Header}
-                      sx={{
-                        py: 2,
-                        textAlign: "left",
-                      }}
-                    >
-                      <Text
-                        sx={{
-                          color: "neutral",
-                          letterSpacing: "0.075rem",
-                          textTransform: "uppercase",
-                          fontWeight: "body",
-                          fontSize: 0,
-                          cursor: column.disableSortBy ? "default" : "pointer",
-                        }}
-                      >
-                        {column.render("Header")}
-                        {column.isSorted ? (
-                          <span sx={{ alignItems: "center", ml: 2 }}>
-                            <Icon name={column.isSortedDesc ? "chevronDown" : "chevronUp"} size={"1.2rem"} />
-                          </span>
-                        ) : null}
-                      </Text>
-                    </th>
-                  ))}
-                </tr>
-              ))}
-            </thead>
-            <tbody {...table.getTableBodyProps()}>
-              {table.page.map((row: any, i: number) => {
-                table.prepareRow(row);
-
-                return (
-                  <tr
-                    {...row.getRowProps()}
-                    key={row.original.poolId ?? i}
-                    sx={{
-                      transition: "background 0.15s ease",
-                      "&:hover": { bg: "muted" },
-                      "td:first-of-type": {
-                        borderTopLeftRadius: "medium",
-                        borderBottomLeftRadius: "medium",
-                      },
-                      "td:last-of-type": {
-                        borderTopRightRadius: "medium",
-                        borderBottomRightRadius: "medium",
-                      },
-                    }}
-                  >
-                    {row.cells.map((cell: any, cidx: number) => (
-                      <td
-                        {...cell.getCellProps()}
-                        sx={{
-                          py: [3, 3, 3, 4],
-                          pl: cidx === 0 ? [3, 3, 3, 4] : 0,
-                          minWidth: "16rem",
-                          overflow: "hidden",
-                        }}
-                        key={`${row.original.poolId}-${cidx}`}
-                      >
-                        {cell.render("Cell")}
-                      </td>
-                    ))}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-
-          {rows.length === 0 ? (
-            <Box sx={{ p: 4, textAlign: "center", color: "highlightNeutral" }}>
-              There are no active spaces
-            </Box>
-          ) : null}
-
-          <Flex sx={{ mx: 3, mt: 4, justifyContent: ["center", "flex-end"] }}>
-            <Box>
-              <Button
-                variant="secondary"
-                sx={{ border: "none" }}
-                onClick={table.previousPage}
-                disabled={!table.canPreviousPage}
-              >
-                <Icon name="chevronLeft" size={["1.6rem", "1.2rem"]} />
-              </Button>{" "}
-              <Button
-                variant="secondary"
-                sx={{ border: "none" }}
-                onClick={table.nextPage}
-                disabled={!table.canNextPage}
-              >
-                <Icon name="chevronRight" size={["1.6rem", "1.2rem"]} />
-              </Button>{" "}
-              <Flex
-                sx={{ display: "inline-flex", alignItems: "center", color: "text", fontSize: ["1.8rem", 2] }}
-              >
-                <span sx={{ pl: 2 }}>
-                  Page <strong>{table.state.pageIndex + 1} </strong>of{" "}
-                  <strong>{Math.max(table.pageCount, 1)}</strong>{" "}
-                </span>
-                {bpi > 0 ? (
-                  <Flex sx={{ ml: 2 }}>
-                    <Tooltip
-                      sx={{ width: "18rem" }}
-                      content={
-                        <Stack gap={2}>
-                          <strong sx={{ fontSize: 2 }}>Shortcuts</strong>
-                          <Stack gap={2}>
-                            <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
-                              Next page
-                              <KeyboardKey>→</KeyboardKey>
-                            </Flex>
-                            <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
-                              Previous page
-                              <KeyboardKey>←</KeyboardKey>
-                            </Flex>
-                          </Stack>
-                        </Stack>
-                      }
-                    >
-                      <Flex sx={{ alignItems: "center" }}>
-                        <Icon name="info" sx={{ color: "text", opacity: 0.75 }} />
-                      </Flex>
-                    </Tooltip>
-                  </Flex>
-                ) : null}
+        <Flex sx={{ mb: 8, pt: 5, zIndex: 1, justifyContent: "center" }}>
+          <Card variant="cards.page">
+            <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
+              <Box sx={{ pt: 3 }}>
+                <Heading
+                  as="h1"
+                  sx={{ fontSize: ["2.8rem", "4.0rem", "4.8rem"], fontWeight: "body", lineHeight: 1 }}
+                >
+                  Overview of Active Spaces
+                </Heading>
+                <Text
+                  as="h2"
+                  sx={{
+                    pt: 3,
+                    fontSize: 2,
+                    fontFamily: "heading",
+                    color: "highlightNeutral",
+                    fontWeight: "body",
+                  }}
+                >
+                  Hold your LP position until series maturity to be principally protected in underlying terms.
+                </Text>
+                <ThemeUILink
+                  href="https://docs.sense.finance/docs/use-cases/#providing-liquidity"
+                  target="_blank"
+                  rel="noreferrer"
+                  sx={{
+                    variant: "links.nostyle",
+                    color: "primary",
+                    display: "inline-block",
+                    fontSize: 1,
+                    "&:hover": {
+                      color: "mutedPrimary",
+                    },
+                  }}
+                >
+                  Learn More.
+                </ThemeUILink>
+              </Box>
+              <Flex sx={{ alignItems: "center" }}>
+                <div>
+                  <Switch id="show-steps" variant="small" checked={showSteps} onChange={handleStepsToggle} />
+                </div>
+                <Label htmlFor="show-steps" sx={{ fontSize: 1 }}>
+                  Steps
+                </Label>
               </Flex>
-            </Box>
-          </Flex>
-        </Card>
-      </Flex>
-    </PrimaryLayout>
+            </Flex>
+            <AnimatePresence>
+              {showSteps && (
+                <motion.div
+                  key="steps"
+                  initial={{ opacity: 0, height: 0, marginTop: 0 }}
+                  animate={{ opacity: 1, height: "auto", marginTop: 64 }}
+                  exit={{ opacity: 0, height: 0, marginTop: 0 }}
+                  transition={{ type: "tween", ease: "easeOut" }}
+                  sx={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                  }}
+                >
+                  <Step number="1">
+                    Click &quot;Open Position&quot; to open an LP position, add liquidity to a Space pool, and
+                    earn a variable APY in the underlying token.
+                  </Step>
+                  <Divider />
+                  <Step number="2">
+                    Wait for maturity or withdraw early. See your Space LP shares in your{" "}
+                    <Link href={`/${getNetwork()}/`}>
+                      <a
+                        sx={{
+                          color: "primary",
+                          "&:hover": {
+                            color: "mutedPrimary",
+                            cursor: "pointer",
+                          },
+                        }}
+                      >
+                        Portfolio
+                      </a>
+                    </Link>
+                    .
+                  </Step>
+                  <Divider />
+                  <Step number="3">
+                    At or after maturity, return to your{" "}
+                    <Link href={`/${getNetwork()}/`}>
+                      <a
+                        sx={{
+                          color: "primary",
+                          "&:hover": {
+                            color: "mutedPrimary",
+                            cursor: "pointer",
+                          },
+                        }}
+                      >
+                        Portfolio
+                      </a>
+                    </Link>{" "}
+                    and withdraw or migrate liquidity to a new Space pool.
+                  </Step>
+                </motion.div>
+              )}
+            </AnimatePresence>
+            <ErrorBoundary>
+              <table
+                {...table.getTableProps()}
+                sx={{ width: "100%", borderSpacing: 0, borderCollapse: "separate", mt: 5 }}
+              >
+                <thead>
+                  {table.headerGroups.map((headerGroup: any, i: number) => (
+                    <tr {...headerGroup.getHeaderGroupProps()} key={i}>
+                      {headerGroup.headers.map((column: any) => (
+                        <th
+                          {...column.getHeaderProps(column.getSortByToggleProps())}
+                          key={column.Header}
+                          sx={{
+                            py: 2,
+                            textAlign: "left",
+                          }}
+                        >
+                          <Text
+                            sx={{
+                              color: "neutral",
+                              letterSpacing: "0.075rem",
+                              textTransform: "uppercase",
+                              fontWeight: "body",
+                              fontSize: 0,
+                              cursor: column.disableSortBy ? "default" : "pointer",
+                            }}
+                          >
+                            {column.render("Header")}
+                            {column.isSorted ? (
+                              <span sx={{ alignItems: "center", ml: 2 }}>
+                                <Icon
+                                  name={column.isSortedDesc ? "chevronDown" : "chevronUp"}
+                                  size={"1.2rem"}
+                                />
+                              </span>
+                            ) : null}
+                          </Text>
+                        </th>
+                      ))}
+                    </tr>
+                  ))}
+                </thead>
+                <tbody {...table.getTableBodyProps()}>
+                  {table.page.map((row: any, i: number) => {
+                    table.prepareRow(row);
+
+                    return (
+                      <tr
+                        {...row.getRowProps()}
+                        key={row.original.poolId ?? i}
+                        sx={{
+                          transition: "background 0.15s ease",
+                          "&:hover": { bg: "muted" },
+                          "td:first-of-type": {
+                            borderTopLeftRadius: "medium",
+                            borderBottomLeftRadius: "medium",
+                          },
+                          "td:last-of-type": {
+                            borderTopRightRadius: "medium",
+                            borderBottomRightRadius: "medium",
+                          },
+                        }}
+                      >
+                        {row.cells.map((cell: any, cidx: number) => (
+                          <td
+                            {...cell.getCellProps()}
+                            sx={{
+                              py: [3, 3, 3, 4],
+                              pl: cidx === 0 ? [3, 3, 3, 4] : 0,
+                              minWidth: "16rem",
+                              overflow: "hidden",
+                            }}
+                            key={`${row.original.poolId}-${cidx}`}
+                          >
+                            {cell.render("Cell")}
+                          </td>
+                        ))}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </ErrorBoundary>
+
+            {rows.length === 0 ? (
+              <Box sx={{ p: 4, textAlign: "center", color: "highlightNeutral" }}>
+                There are no active spaces
+              </Box>
+            ) : null}
+
+            <Flex sx={{ mx: 3, mt: 4, justifyContent: ["center", "flex-end"] }}>
+              <Box>
+                <Button
+                  variant="secondary"
+                  sx={{ border: "none" }}
+                  onClick={table.previousPage}
+                  disabled={!table.canPreviousPage}
+                >
+                  <Icon name="chevronLeft" size={["1.6rem", "1.2rem"]} />
+                </Button>{" "}
+                <Button
+                  variant="secondary"
+                  sx={{ border: "none" }}
+                  onClick={table.nextPage}
+                  disabled={!table.canNextPage}
+                >
+                  <Icon name="chevronRight" size={["1.6rem", "1.2rem"]} />
+                </Button>{" "}
+                <Flex
+                  sx={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    color: "text",
+                    fontSize: ["1.8rem", 2],
+                  }}
+                >
+                  <span sx={{ pl: 2 }}>
+                    Page <strong>{table.state.pageIndex + 1} </strong>of{" "}
+                    <strong>{Math.max(table.pageCount, 1)}</strong>{" "}
+                  </span>
+                  {bpi > 0 ? (
+                    <Flex sx={{ ml: 2 }}>
+                      <Tooltip
+                        sx={{ width: "18rem" }}
+                        content={
+                          <Stack gap={2}>
+                            <strong sx={{ fontSize: 2 }}>Shortcuts</strong>
+                            <Stack gap={2}>
+                              <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
+                                Next page
+                                <KeyboardKey>→</KeyboardKey>
+                              </Flex>
+                              <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
+                                Previous page
+                                <KeyboardKey>←</KeyboardKey>
+                              </Flex>
+                            </Stack>
+                          </Stack>
+                        }
+                      >
+                        <Flex sx={{ alignItems: "center" }}>
+                          <Icon name="info" sx={{ color: "text", opacity: 0.75 }} />
+                        </Flex>
+                      </Tooltip>
+                    </Flex>
+                  ) : null}
+                </Flex>
+              </Box>
+            </Flex>
+          </Card>
+        </Flex>
+      </PrimaryLayout>
+    </ErrorBoundary>
   );
 }

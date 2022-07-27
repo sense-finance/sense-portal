@@ -35,6 +35,7 @@ import TokenIcon from "@/components/TokenIcon";
 import KeyboardKey from "@/components/KeyboardKey";
 import Tooltip from "@/components/Tooltip";
 import TokenSelector from "@/components/TokenSelector";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { getNetwork } from "@/lib/network";
 import useAccountsStore from "@/stores/accounts";
 import * as Select from "@/components/Select";
@@ -291,319 +292,333 @@ export default function Fixed(): JSX.Element {
   );
 
   return (
-    <PrimaryLayout showFooter={false} showHeader={false}>
-      <Head>
-        <title>Fixed Rates</title>
-      </Head>
-      <Hero rotation={180} />
+    <ErrorBoundary>
+      <PrimaryLayout showFooter={false} showHeader={false}>
+        <Head>
+          <title>Fixed Rates</title>
+        </Head>
+        <Hero rotation={180} />
 
-      <Flex sx={{ mb: 8, pt: 5, zIndex: 1, justifyContent: "center" }}>
-        <Card variant="cards.page">
-          <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
-            <Box sx={{ width: "100%", pt: 3 }}>
-              <Heading
-                as="h1"
-                sx={{
-                  fontSize: ["2.8rem", "4.0rem", "4.8rem"],
-                  fontWeight: "body",
-                  lineHeight: 1,
-                }}
-              >
-                Fixed Rates
-              </Heading>
-              <Text
-                as="h2"
-                sx={{
-                  pt: 3,
-                  fontSize: 2,
-                  fontFamily: "heading",
-                  color: "highlightNeutral",
-                  fontWeight: "body",
-                }}
-              >
-                Buy and hold Principal Tokens until maturity to earn a fixed APY on an underlying asset
-              </Text>
-            </Box>
-
-            <Flex sx={{ alignItems: "center" }}>
-              <div>
-                <Switch id="show-steps" variant="small" checked={showSteps} onChange={handleStepsToggle} />
-              </div>
-              <Label htmlFor="show-steps" sx={{ fontSize: 1 }}>
-                Steps
-              </Label>
-            </Flex>
-          </Flex>
-          <AnimatePresence>
-            {showSteps && (
-              <motion.div
-                key="steps"
-                initial={{ opacity: 0, height: 0, marginTop: 0 }}
-                animate={{ opacity: 1, height: "auto", marginTop: 64 }}
-                exit={{ opacity: 0, height: 0, marginTop: 0 }}
-                transition={{ type: "tween", ease: "easeOut" }}
-                sx={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                }}
-              >
-                <Step number="1">Filter the table by maturity and underlying token.</Step>
-                <Divider />
-                <Step number="2">
-                  Click &quot;Fix Rate&quot; to buy Principal Tokens and earn a fixed APY in the underlying
-                  token.
-                </Step>
-                <Divider />
-                <Step number="3">
-                  Wait for maturity or sell your Principal Tokens early. See your Principal Tokens in your{" "}
-                  <Link href={`/${getNetwork()}/`}>
-                    <a
-                      sx={{
-                        color: "primary",
-                        "&:hover": {
-                          color: "mutedPrimary",
-                          cursor: "pointer",
-                        },
-                      }}
-                    >
-                      Portfolio
-                    </a>
-                  </Link>
-                  .
-                </Step>
-                <Divider />
-                <Step number="4">
-                  Return to your{" "}
-                  <Link href={`/${getNetwork()}/`}>
-                    <a
-                      sx={{
-                        color: "primary",
-                        "&:hover": {
-                          color: "mutedPrimary",
-                          cursor: "pointer",
-                        },
-                      }}
-                    >
-                      Portfolio
-                    </a>
-                  </Link>{" "}
-                  to redeem your Principal Tokens for your principal and yield.
-                </Step>
-              </motion.div>
-            )}
-          </AnimatePresence>
-          <Flex
-            sx={{
-              flexDirection: ["column", "row"],
-              alignItems: "center",
-              width: "auto",
-              mt: [3, 7],
-              mx: [4, 0],
-            }}
-          >
-            <Select.Root
-              label="Maturity"
-              value={maturityFilter}
-              onValueChange={setMaturityFilter}
-              trigger={
-                <Tooltip
-                  open={isPending ? false : undefined}
-                  side="top"
-                  content={`APY: ${formatExtremeNumber(minAPY)}% - ${formatExtremeNumber(maxAPY)}%`}
+        <Flex sx={{ mb: 8, pt: 5, zIndex: 1, justifyContent: "center" }}>
+          <Card variant="cards.page">
+            <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
+              <Box sx={{ width: "100%", pt: 3 }}>
+                <Heading
+                  as="h1"
                   sx={{
-                    p: 2,
-                    color: "neutral",
+                    fontSize: ["2.8rem", "4.0rem", "4.8rem"],
+                    fontWeight: "body",
+                    lineHeight: 1,
                   }}
                 >
-                  <Select.Trigger disabled={isPending} sx={{ variant: "forms.select.filter", px: 2 }}>
-                    {maturityFilter === "default" ? (
-                      <Text sx={{ all: "inherit", color: "highlightNeutral", opacity: "0.75" }}>Select</Text>
-                    ) : (
-                      maturityFilter
-                    )}
-                  </Select.Trigger>
-                </Tooltip>
-              }
-            >
-              <Select.Content>
-                <Select.Viewport>
-                  {maturities ? (
-                    <>
-                      <Select.Item value="default">Select</Select.Item>
-                      {Array.from(maturities).map((maturity, idx: number) => (
-                        <Select.Item value={maturity} key={`${maturity}-${idx}`} sx={{ color: "text" }}>
-                          {`${maturity} (${frequency.get(maturity)})`}
-                        </Select.Item>
-                      ))}
-                    </>
-                  ) : (
-                    <Skeleton width={80} />
-                  )}
-                </Select.Viewport>
-              </Select.Content>
-            </Select.Root>
+                  Fixed Rates
+                </Heading>
+                <Text
+                  as="h2"
+                  sx={{
+                    pt: 3,
+                    fontSize: 2,
+                    fontFamily: "heading",
+                    color: "highlightNeutral",
+                    fontWeight: "body",
+                  }}
+                >
+                  Buy and hold Principal Tokens until maturity to earn a fixed APY on an underlying asset
+                </Text>
+              </Box>
 
-            {underlyings ? (
-              <TokenSelector
-                label="Underlying"
-                hasDefault
-                hideIcon
-                disabled={isPending}
-                value={underlyingFilter}
-                onChange={setUnderlyingFilter}
-                tokens={underlyings.map((t) => ({
-                  name: t,
-                  value: t,
-                  balance: balances && balances[t].balance,
-                }))}
-              />
-            ) : (
-              <Skeleton />
-            )}
-          </Flex>
-          <table
-            {...table.getTableProps()}
-            sx={{ width: "100%", borderSpacing: 0, borderCollapse: "separate", mt: 3 }}
-          >
-            <thead>
-              {table.headerGroups.map((headerGroup: any, i: number) => (
-                <tr {...headerGroup.getHeaderGroupProps()} key={i}>
-                  {headerGroup.headers.map((column: any) => (
-                    <th
-                      {...column.getHeaderProps(column.getSortByToggleProps())}
-                      key={column.Header}
-                      sx={{
-                        py: 2,
-                        textAlign: "left",
-                        pointerEvents: isPending ? "none" : "auto",
-                      }}
-                    >
-                      <Text
+              <Flex sx={{ alignItems: "center" }}>
+                <div>
+                  <Switch id="show-steps" variant="small" checked={showSteps} onChange={handleStepsToggle} />
+                </div>
+                <Label htmlFor="show-steps" sx={{ fontSize: 1 }}>
+                  Steps
+                </Label>
+              </Flex>
+            </Flex>
+            <AnimatePresence>
+              {showSteps && (
+                <motion.div
+                  key="steps"
+                  initial={{ opacity: 0, height: 0, marginTop: 0 }}
+                  animate={{ opacity: 1, height: "auto", marginTop: 64 }}
+                  exit={{ opacity: 0, height: 0, marginTop: 0 }}
+                  transition={{ type: "tween", ease: "easeOut" }}
+                  sx={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                  }}
+                >
+                  <Step number="1">Filter the table by maturity and underlying token.</Step>
+                  <Divider />
+                  <Step number="2">
+                    Click &quot;Fix Rate&quot; to buy Principal Tokens and earn a fixed APY in the underlying
+                    token.
+                  </Step>
+                  <Divider />
+                  <Step number="3">
+                    Wait for maturity or sell your Principal Tokens early. See your Principal Tokens in your{" "}
+                    <Link href={`/${getNetwork()}/`}>
+                      <a
                         sx={{
-                          color: "neutral",
-                          letterSpacing: "0.075rem",
-                          textTransform: "uppercase",
-                          fontWeight: "body",
-                          fontSize: 0,
-                          cursor: column.disableSortBy ? "default" : "pointer",
+                          color: "primary",
+                          "&:hover": {
+                            color: "mutedPrimary",
+                            cursor: "pointer",
+                          },
                         }}
                       >
-                        {column.render("Header")}
-                        {column.isSorted ? (
-                          <span sx={{ alignItems: "center", ml: 2 }}>
-                            <Icon name={column.isSortedDesc ? "chevronDown" : "chevronUp"} size={"1.2rem"} />
-                          </span>
-                        ) : null}
-                      </Text>
-                    </th>
-                  ))}
-                </tr>
-              ))}
-            </thead>
-            <tbody {...table.getTableBodyProps()}>
-              {table.page.map((row: any, ridx: number) => {
-                const key = row.original.series
-                  ? `${row.original.series.target}-${row.original.series.maturity}`
-                  : ridx;
-                table.prepareRow(row);
-
-                return (
-                  <tr
-                    {...row.getRowProps()}
-                    key={key}
+                        Portfolio
+                      </a>
+                    </Link>
+                    .
+                  </Step>
+                  <Divider />
+                  <Step number="4">
+                    Return to your{" "}
+                    <Link href={`/${getNetwork()}/`}>
+                      <a
+                        sx={{
+                          color: "primary",
+                          "&:hover": {
+                            color: "mutedPrimary",
+                            cursor: "pointer",
+                          },
+                        }}
+                      >
+                        Portfolio
+                      </a>
+                    </Link>{" "}
+                    to redeem your Principal Tokens for your principal and yield.
+                  </Step>
+                </motion.div>
+              )}
+            </AnimatePresence>
+            <Flex
+              sx={{
+                flexDirection: ["column", "row"],
+                alignItems: "center",
+                width: "auto",
+                mt: [3, 7],
+                mx: [4, 0],
+              }}
+            >
+              <Select.Root
+                label="Maturity"
+                value={maturityFilter}
+                onValueChange={setMaturityFilter}
+                trigger={
+                  <Tooltip
+                    open={isPending ? false : undefined}
+                    side="top"
+                    content={`APY: ${formatExtremeNumber(minAPY)}% - ${formatExtremeNumber(maxAPY)}%`}
                     sx={{
-                      transition: "background 0.15s ease",
-                      "&:hover": { bg: "muted" },
-                      "td:first-of-type": {
-                        borderTopLeftRadius: "medium",
-                        borderBottomLeftRadius: "medium",
-                      },
-                      "td:last-of-type": {
-                        borderTopRightRadius: "medium",
-                        borderBottomRightRadius: "medium",
-                      },
+                      p: 2,
+                      color: "neutral",
                     }}
                   >
-                    {row.cells.map((cell: any, cidx: number) => (
-                      <td
-                        {...cell.getCellProps()}
+                    <Select.Trigger disabled={isPending} sx={{ variant: "forms.select.filter", px: 2 }}>
+                      {maturityFilter === "default" ? (
+                        <Text sx={{ all: "inherit", color: "highlightNeutral", opacity: "0.75" }}>
+                          Select
+                        </Text>
+                      ) : (
+                        maturityFilter
+                      )}
+                    </Select.Trigger>
+                  </Tooltip>
+                }
+              >
+                <Select.Content>
+                  <Select.Viewport>
+                    {maturities ? (
+                      <>
+                        <Select.Item value="default">Select</Select.Item>
+                        {Array.from(maturities).map((maturity, idx: number) => (
+                          <Select.Item value={maturity} key={`${maturity}-${idx}`} sx={{ color: "text" }}>
+                            {`${maturity} (${frequency.get(maturity)})`}
+                          </Select.Item>
+                        ))}
+                      </>
+                    ) : (
+                      <Skeleton width={80} />
+                    )}
+                  </Select.Viewport>
+                </Select.Content>
+              </Select.Root>
+
+              {underlyings ? (
+                <TokenSelector
+                  label="Underlying"
+                  hasDefault
+                  hideIcon
+                  disabled={isPending}
+                  value={underlyingFilter}
+                  onChange={setUnderlyingFilter}
+                  tokens={underlyings.map((t) => ({
+                    name: t,
+                    value: t,
+                    balance: balances && balances[t].balance,
+                  }))}
+                />
+              ) : (
+                <Skeleton />
+              )}
+            </Flex>
+            <ErrorBoundary>
+              <table
+                {...table.getTableProps()}
+                sx={{ width: "100%", borderSpacing: 0, borderCollapse: "separate", mt: 3 }}
+              >
+                <thead>
+                  {table.headerGroups.map((headerGroup: any, i: number) => (
+                    <tr {...headerGroup.getHeaderGroupProps()} key={i}>
+                      {headerGroup.headers.map((column: any) => (
+                        <th
+                          {...column.getHeaderProps(column.getSortByToggleProps())}
+                          key={column.Header}
+                          sx={{
+                            py: 2,
+                            textAlign: "left",
+                            pointerEvents: isPending ? "none" : "auto",
+                          }}
+                        >
+                          <Text
+                            sx={{
+                              color: "neutral",
+                              letterSpacing: "0.075rem",
+                              textTransform: "uppercase",
+                              fontWeight: "body",
+                              fontSize: 0,
+                              cursor: column.disableSortBy ? "default" : "pointer",
+                            }}
+                          >
+                            {column.render("Header")}
+                            {column.isSorted ? (
+                              <span sx={{ alignItems: "center", ml: 2 }}>
+                                <Icon
+                                  name={column.isSortedDesc ? "chevronDown" : "chevronUp"}
+                                  size={"1.2rem"}
+                                />
+                              </span>
+                            ) : null}
+                          </Text>
+                        </th>
+                      ))}
+                    </tr>
+                  ))}
+                </thead>
+                <tbody {...table.getTableBodyProps()}>
+                  {table.page.map((row: any, ridx: number) => {
+                    const key = row.original.series
+                      ? `${row.original.series.target}-${row.original.series.maturity}`
+                      : ridx;
+                    table.prepareRow(row);
+
+                    return (
+                      <tr
+                        {...row.getRowProps()}
+                        key={key}
                         sx={{
-                          py: [3, 3, 3, 4],
-                          px: cidx === 0 ? [3, 3, 3, 4] : 0,
-                          overflow: "hidden",
+                          transition: "background 0.15s ease",
+                          "&:hover": { bg: "muted" },
+                          "td:first-of-type": {
+                            borderTopLeftRadius: "medium",
+                            borderBottomLeftRadius: "medium",
+                          },
+                          "td:last-of-type": {
+                            borderTopRightRadius: "medium",
+                            borderBottomRightRadius: "medium",
+                          },
                         }}
-                        key={`${key}-${cidx}`}
                       >
-                        {cell.render("Cell")}
-                      </td>
-                    ))}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          {rows.length === 0 && (
-            <Box sx={{ p: 4, textAlign: "center", color: "highlightNeutral" }}>
-              There are no active series
-            </Box>
-          )}
-          <Flex sx={{ mx: 3, mt: 4, justifyContent: ["center", "flex-end"] }}>
-            <Box>
-              <Button
-                variant="secondary"
-                sx={{ border: "none", transition: "none" }}
-                onClick={table.previousPage}
-                disabled={!table.canPreviousPage}
-              >
-                <Icon name="chevronLeft" size={["1.6rem", "1.2rem"]} />
-              </Button>{" "}
-              <Button
-                variant="secondary"
-                sx={{ border: "none", transition: "none" }}
-                onClick={table.nextPage}
-                disabled={!table.canNextPage}
-              >
-                <Icon name="chevronRight" size={["1.6rem", "1.2rem"]} />
-              </Button>{" "}
-              <Flex
-                sx={{ display: "inline-flex", alignItems: "center", color: "text", fontSize: ["1.8rem", 2] }}
-              >
-                <span sx={{ pl: 2 }}>
-                  Page <strong>{table.state.pageIndex + 1} </strong>of{" "}
-                  <strong>{Math.max(table.pageCount, 1)}</strong>{" "}
-                </span>
-                {bpi > 0 ? (
-                  <Flex sx={{ ml: 2 }}>
-                    <Tooltip
-                      sx={{ width: "18rem" }}
-                      content={
-                        <Stack gap={2}>
-                          <strong sx={{ fontSize: 2 }}>Shortcuts</strong>
+                        {row.cells.map((cell: any, cidx: number) => (
+                          <td
+                            {...cell.getCellProps()}
+                            sx={{
+                              py: [3, 3, 3, 4],
+                              px: cidx === 0 ? [3, 3, 3, 4] : 0,
+                              overflow: "hidden",
+                            }}
+                            key={`${key}-${cidx}`}
+                          >
+                            {cell.render("Cell")}
+                          </td>
+                        ))}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </ErrorBoundary>
+            {rows.length === 0 && (
+              <Box sx={{ p: 4, textAlign: "center", color: "highlightNeutral" }}>
+                There are no active series
+              </Box>
+            )}
+            <Flex sx={{ mx: 3, mt: 4, justifyContent: ["center", "flex-end"] }}>
+              <Box>
+                <Button
+                  variant="secondary"
+                  sx={{ border: "none", transition: "none" }}
+                  onClick={table.previousPage}
+                  disabled={!table.canPreviousPage}
+                >
+                  <Icon name="chevronLeft" size={["1.6rem", "1.2rem"]} />
+                </Button>{" "}
+                <Button
+                  variant="secondary"
+                  sx={{ border: "none", transition: "none" }}
+                  onClick={table.nextPage}
+                  disabled={!table.canNextPage}
+                >
+                  <Icon name="chevronRight" size={["1.6rem", "1.2rem"]} />
+                </Button>{" "}
+                <Flex
+                  sx={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    color: "text",
+                    fontSize: ["1.8rem", 2],
+                  }}
+                >
+                  <span sx={{ pl: 2 }}>
+                    Page <strong>{table.state.pageIndex + 1} </strong>of{" "}
+                    <strong>{Math.max(table.pageCount, 1)}</strong>{" "}
+                  </span>
+                  {bpi > 0 ? (
+                    <Flex sx={{ ml: 2 }}>
+                      <Tooltip
+                        sx={{ width: "18rem" }}
+                        content={
                           <Stack gap={2}>
-                            <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
-                              Next page
-                              <KeyboardKey>→</KeyboardKey>
-                            </Flex>
-                            <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
-                              Previous page
-                              <KeyboardKey>←</KeyboardKey>
-                            </Flex>
+                            <strong sx={{ fontSize: 2 }}>Shortcuts</strong>
+                            <Stack gap={2}>
+                              <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
+                                Next page
+                                <KeyboardKey>→</KeyboardKey>
+                              </Flex>
+                              <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
+                                Previous page
+                                <KeyboardKey>←</KeyboardKey>
+                              </Flex>
+                            </Stack>
                           </Stack>
-                        </Stack>
-                      }
-                    >
-                      <Flex sx={{ alignItems: "center" }}>
-                        <Icon name="info" sx={{ color: "text", opacity: 0.75 }} />
-                      </Flex>
-                    </Tooltip>
-                  </Flex>
-                ) : null}
-              </Flex>
-            </Box>
-          </Flex>
-        </Card>
-      </Flex>
-    </PrimaryLayout>
+                        }
+                      >
+                        <Flex sx={{ alignItems: "center" }}>
+                          <Icon name="info" sx={{ color: "text", opacity: 0.75 }} />
+                        </Flex>
+                      </Tooltip>
+                    </Flex>
+                  ) : null}
+                </Flex>
+              </Box>
+            </Flex>
+          </Card>
+        </Flex>
+      </PrimaryLayout>
+    </ErrorBoundary>
   );
 }
