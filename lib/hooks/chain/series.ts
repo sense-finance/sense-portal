@@ -25,7 +25,6 @@ export function useActiveSeries(
   const response = useSWR(
     key,
     async () => {
-      console.log("EHY");
       let series = await chainApi.getActiveSeries(targetName);
       if (opts.withApy) {
         series = await Promise.all(
