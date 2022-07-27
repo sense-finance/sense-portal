@@ -252,6 +252,7 @@ export default function AccountSelect(props: { sx?: ThemeUIStyleObject }): JSX.E
                     borderRadius: "medium",
                     flexDirection: "row",
                     alignItems: "center",
+                    color: "text",
                     "&:hover": {
                       backgroundColor: "muted",
                       borderColor: "primary",
