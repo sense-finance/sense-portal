@@ -87,10 +87,6 @@ export const connectorsMap: Record<ConnectorName, ConnectorInfo> = {
 export const connectorNames: Array<ConnectorName> = Object.keys(connectorsMap) as Array<ConnectorName>;
 export const connectors: Array<ConnectorInfo> = connectorNames.map((name) => connectorsMap[name]);
 
-export function getConnectorsByChainId(chainId: number): Array<ConnectorInfo> {
-  return connectors.filter(({ supportedChainIds }) => supportedChainIds.includes(chainId));
-}
-
 export function getConnectorsByNetworkName(network: SupportedNetworks): Array<ConnectorInfo> {
   return connectors.filter(({ supportedChainIds }) =>
     supportedChainIds.map(chainIdToNetworkName).includes(network)
