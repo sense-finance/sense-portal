@@ -110,7 +110,7 @@ describe("Pool Page", () => {
       cy.findByTestId(/toast/i).contains(/mined/i);
 
       cy.log("Assert PT Balance increases");
-      cy.findByRole("dialog").should("be.visible").contains(`pt-${ACTIVE_SERIES.TARGET_NAME}`);
+      cy.findByRole("dialog").should("be.visible").contains(`sP-${ACTIVE_SERIES.TARGET_NAME}`);
     });
   });
 });
