@@ -301,7 +301,7 @@ export function useMigrateLiquidityPreview(
     newSeries
       ? `/migrate-liquidity/from/${oldSeries.adapter}-${oldSeries.maturity.unix()}/to/${
           newSeries.adapter
-        }-${newSeries.maturity.unix()}/${amount.toFixed()}`
+        }-${newSeries.maturity.unix()}/${amount.toFixed()}/${opts.sellYTs}/${opts.intoTarget}`
       : null,
     async () => {
       if (amount.isZero() || newSeries === undefined)

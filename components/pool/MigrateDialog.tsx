@@ -66,7 +66,7 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
   );
 
   const [sellYTs, toggleSellYTs] = useReducer((sell) => !sell, false);
-  const intoTarget = true;
+  const [sellPTs, toggleSellPTs] = useReducer((sell) => !sell, false);
   const [selectedSeries, setSelectedSeries] = useState<string | undefined>();
 
   const { series: _activeSeries } = useActiveSeries(series.targetName, { withApy: true });
@@ -129,7 +129,7 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
     { ...series, pool },
     dstSeries,
     allowance?.gt(0) ? lpShareAmount : new BigNumber(0),
-    { sellYTs, intoTarget }
+    { sellYTs, intoTarget: sellPTs }
   );
 
   const srcLpShareDelta =
@@ -222,7 +222,7 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
           minAmountsOut,
           minAccepted,
           sellYTs ? 0 : 1,
-          intoTarget,
+          sellPTs,
           minBptOut
         ),
       `Migrate liquidity from the pool sP-${series.targetName} - ${series.targetName}.`,
@@ -290,6 +290,14 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
                   </Label>
                   <div>
                     <Switch id="sell-yts" onChange={toggleSellYTs} defaultChecked={sellYTs} />
+                  </div>
+                </Flex>
+                <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
+                  <Label htmlFor="sell-pts" sx={{ fontSize: 1, padding: 0 }}>
+                    <Text sx={{ lineHeight: "default" }}>Sell PTs in the same transaction?</Text>
+                  </Label>
+                  <div>
+                    <Switch id="sell-pts" onChange={toggleSellPTs} defaultChecked={sellPTs} />
                   </div>
                 </Flex>
               </>
@@ -430,7 +438,7 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
               oldValue={targetBalance}
               newValue={(tExpected && targetBalance?.plus(tExpected)) ?? targetBalance}
             />
-            {!intoTarget && (
+            {!sellPTs && (
               <>
                 <PreviewTx.Title>
                   PT Balance (sP-{series.targetName}-{series.maturity.format("DD-MM")})
