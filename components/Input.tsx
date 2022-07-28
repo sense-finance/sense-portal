@@ -25,16 +25,7 @@ export default forwardRef<HTMLInputElement, InputProps>(
       // FIXME: generalize this so that the label and after are always correctly positioned
       <>
         <motion.div sx={{ position: "relative" }}>
-          <Input
-            ref={ref}
-            // FIXME: We should extend HTMLInputElement to have all the props and
-            // give this component a proper aria label that comes from the
-            // parent.
-            data-warning={warning}
-            data-error={error}
-            variant="forms.input"
-            {...props}
-          />
+          <Input ref={ref} data-warning={warning} data-error={error} variant="forms.input" {...props} />
           {labelRight && (
             <Box
               sx={{

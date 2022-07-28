@@ -26,6 +26,7 @@ export function SettingsMenu({ ...props }: SettingsMenuProps): JSX.Element {
         >
           <Icon
             name="gear"
+            data-testid="settings-menu-icon"
             sx={{
               "&:hover": {
                 color: "mutedNeutral",

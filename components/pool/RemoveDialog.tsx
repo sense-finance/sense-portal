@@ -48,6 +48,7 @@ const log = globalLog.getLogger("RemoveDialog.tsx");
 
 export default function RemoveDialog({ pool, series, ...props }: DialogProps): JSX.Element {
   const [liquidityToTarget, setLiquidityToTarget] = useState(true);
+  const [sellPTs, setSellPTs] = useState(false);
   const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
 
@@ -72,7 +73,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
   } = useBalance(series.target, userAddress);
   const isPending = _isPending || isApprovalPending;
 
-  const { balance: ptBalance } = useBalance(series.pt, userAddress);
+  const { balance: ptBalance, mutate: mutatePTBalance } = useBalance(series.pt, userAddress);
   const {
     balance: underlyingBalance,
     decimals: underlyingDecimals,
@@ -90,11 +91,13 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
     targetAmount,
     underlyingAmount,
     ptAmount,
+    data: liquidityPreviewData,
     mutate: mutateLiquidityPreview,
     error: liquidityPreviewError,
   } = useRemoveLiquidityPreview(
     { ...series, pool },
     allowance?.gt(0) ? lpShareAmount : new BigNumber(0),
+    sellPTs,
     liquidityToTarget
       ? { address: series.target, decimals: series.decimals }
       : { address: series.underlying, decimals: underlyingDecimals?.toNumber() }
@@ -113,8 +116,9 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
   const showImpactWarning = priceImpact?.gt(PRICE_IMPACT_LIMIT_PC) && ptAmount?.lte(0);
 
   const handleMaxClick = () => setLPShareAmount(lpShareBalance);
-  const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) =>
+  const handleCheckLiquidityToTarget = (e: React.ChangeEvent<HTMLInputElement>) =>
     setLiquidityToTarget(e.target.checked);
+  const handleCheckSellPTs = (e: React.ChangeEvent<HTMLInputElement>) => setSellPTs(e.target.checked);
 
   const track = useTransactionsStore((state) => state.track);
 
@@ -149,7 +153,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
         amount: lpAmount.toString(),
         minAmountsOut: minAmountsOut.map((m) => m.toString()),
         minAccepted: minAccepted.toString(),
-        intoTarget: true,
+        intoTarget: sellPTs,
       })
     );
 
@@ -160,7 +164,14 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
 
     track(
       () =>
-        removeLiquidity(series.adapter, series.maturity.unix(), lpAmount, minAmountsOut, minAccepted, true),
+        removeLiquidity(
+          series.adapter,
+          series.maturity.unix(),
+          lpAmount,
+          minAmountsOut,
+          minAccepted,
+          sellPTs
+        ),
       `Remove liquidity from the pool sP-${series.targetName} - ${series.targetName}.`,
       `Sense was unable to remove liquidity from the pool sP-${series.targetName} - ${series.targetName}.`,
       {
@@ -172,6 +183,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
             newUnderlyingBalance && underlyingDecimals && [newUnderlyingBalance, underlyingDecimals]
           );
           mutateLPShareBalance(newLPShareBalance && lpShareDecimals && [newLPShareBalance, lpShareDecimals]);
+          mutatePTBalance();
           mutateLiquidityPreview();
           mutateImpliedRate();
           mutate(`${userAddress}/history/swaps`);
@@ -205,6 +217,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
   const isWalletConnected = !!userAddress;
   const isWstETHSeries = series.targetName === "wstETH";
 
+  const previewIsPending = !liquidityPreviewError && liquidityPreviewData === undefined;
   const enoughBalance = lpShareBalance && lpShareAmount.lte(lpShareBalance);
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
 
@@ -215,6 +228,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
         handleRemovingLiquidity,
         seriesMatureButUnsettled ||
           liquidityPreviewError ||
+          previewIsPending ||
           (!scale && !liquidityToTarget) ||
           lpShareAmount.isZero() ||
           lpShareBalance?.isZero() ||
@@ -283,16 +297,28 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
                 />
                 {!(isWstETHSeries && SHOW_STETH_OFF_PEG_WARNING) && ( // We disable removing liquidity into underlying for wstETH while the peg is off
                   <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
-                    <Label htmlFor="sell-yts" sx={{ fontSize: 1, padding: 0 }}>
+                    <Label htmlFor="get-liquidity-in-target" sx={{ fontSize: 1, padding: 0 }}>
                       <Text sx={{ lineHeight: "default" }}>
                         Get removed liquidity in {series.targetName}?
                       </Text>
                     </Label>
                     <div>
-                      <Switch id="get-liquidity-in-target" onChange={handleCheckboxChange} />
+                      <Switch
+                        id="get-liquidity-in-target"
+                        onChange={handleCheckLiquidityToTarget}
+                        defaultChecked={liquidityToTarget}
+                      />
                     </div>
                   </Flex>
                 )}
+                <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
+                  <Label htmlFor="sell-pts" sx={{ fontSize: 1, padding: 0 }}>
+                    <Text sx={{ lineHeight: "default" }}>Sell PTs in the same transaction?</Text>
+                  </Label>
+                  <div>
+                    <Switch id="sell-pts" onChange={handleCheckSellPTs} defaultChecked={sellPTs} />
+                  </div>
+                </Flex>
               </>
             }
           />
@@ -414,7 +440,8 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
             variant="primaryLarge"
             onClick={buttonHandler}
             disabled={buttonDisabled}
-            loading={isPending}
+            loading={isPending || previewIsPending}
+            error={liquidityPreviewError}
           >
             {buttonText}
           </Button>
