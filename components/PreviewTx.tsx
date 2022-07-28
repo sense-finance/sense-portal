@@ -19,15 +19,17 @@ interface PreviewValueProps {
 
 function PreviewValue({ value, unit, hideFullValue, prefix, ...props }: PreviewValueProps): JSX.Element {
   return value ? (
-    <FullValueTooltip value={value} hide={hideFullValue} alignRight>
-      <span sx={{ fontFamily: "heading" }}>{prefix}</span>
-      <PreviewText {...props}>
-        {value.abs().lt(1000) && !value.eq(0) ? value.toFormat(3) : bigNumberKFormat(value)}
-      </PreviewText>{" "}
-      <span sx={{ fontFamily: "heading" }}>{unit}</span>
+    <FullValueTooltip value={value} hide={hideFullValue}>
+      <span sx={{ whiteSpace: "nowrap" }}>
+        <span sx={{ fontFamily: "heading" }}>{prefix}</span>
+        <PreviewText {...props}>
+          {value.abs().lt(1000) && !value.eq(0) ? value.toFormat(3) : bigNumberKFormat(value)}
+        </PreviewText>{" "}
+        <span sx={{ fontFamily: "heading" }}>{unit}</span>
+      </span>
     </FullValueTooltip>
   ) : (
-    <div sx={{ textAlign: "end" }}>
+    <div sx={{ textAlign: "end", whiteSpace: "nowrap" }}>
       {value === null ? "N/A" : <Skeleton width={40} />} {unit}
     </div>
   );
@@ -56,10 +58,7 @@ function PreviewText({ children, ...props }: PropsWithChildren<PreviewTextProps>
   );
 }
 
-export interface PreviewData {
-  title: ReactNode;
-  oldValue?: BigNumber | null;
-  newValue?: BigNumber | null;
+export interface BasePreviewData {
   prefix?: string;
   unit?: string;
   hideFullValue?: boolean;
@@ -68,8 +67,22 @@ export interface PreviewData {
   ignoreValueColor?: boolean;
 }
 
-function PreviewRow({
-  title,
+export interface PreviewData extends BasePreviewData {
+  oldValue?: BigNumber | null;
+  newValue?: BigNumber | null;
+}
+export interface DualValuePreviewData extends BasePreviewData {
+  oldValue1?: BigNumber | null;
+  oldValue2?: BigNumber | null;
+  newValue1?: BigNumber | null;
+  newValue2?: BigNumber | null;
+}
+
+export interface PreviewRowProps {
+  title?: ReactNode;
+}
+
+function PreviewData({
   oldValue,
   newValue,
   prefix,
@@ -78,13 +91,11 @@ function PreviewRow({
   obfuscate,
   obfuscateReason,
   ignoreValueColor,
-}: PropsWithChildren<PreviewData>): JSX.Element {
+}: PreviewData): JSX.Element {
   const hasLoaded = oldValue !== undefined && newValue !== undefined;
+
   return (
     <>
-      <Text variant="caps" sx={{ color: "highlightNeutral", whiteSpace: "nowrap" }}>
-        {title}
-      </Text>
       <div sx={{ justifySelf: "end" }}>
         {obfuscate ? (
           <Obfuscate>N/A</Obfuscate>
@@ -95,31 +106,74 @@ function PreviewRow({
       <span sx={{ display: "flex", px: 2 }}>
         <Icon name="arrowRight" sx={{ mx: "auto" }} />
       </span>
-      {obfuscate ? (
-        <div>
+      <div sx={{ justifySelf: "start" }}>
+        {obfuscate ? (
           <Obfuscate reason={obfuscateReason}>N/A</Obfuscate>
-        </div>
-      ) : (
-        <PreviewValue
-          value={hasLoaded ? newValue : undefined}
-          unit={unit}
-          hideFullValue={hideFullValue}
-          prefix={prefix}
-          sx={{
-            color:
-              hasLoaded &&
-              newValue &&
-              oldValue &&
-              !newValue.isZero() &&
-              !newValue.isEqualTo(oldValue) &&
-              !ignoreValueColor
-                ? newValue.gt(oldValue)
-                  ? "success"
-                  : "error"
-                : "text",
-          }}
-        />
-      )}
+        ) : (
+          <PreviewValue
+            value={hasLoaded ? newValue : undefined}
+            unit={unit}
+            hideFullValue={hideFullValue}
+            prefix={prefix}
+            sx={{
+              color:
+                hasLoaded &&
+                newValue &&
+                oldValue &&
+                !newValue.isZero() &&
+                !newValue.isEqualTo(oldValue) &&
+                !ignoreValueColor
+                  ? newValue.gt(oldValue)
+                    ? "success"
+                    : "error"
+                  : "text",
+            }}
+          />
+        )}
+      </div>
+    </>
+  );
+}
+
+interface PreviewTitleProps {
+  sx?: ThemeUIStyleObject;
+}
+
+function PreviewTitle({ children, ...props }: PropsWithChildren<PreviewTitleProps>): JSX.Element {
+  return (
+    <Text variant="caps" sx={{ color: "highlightNeutral", whiteSpace: "nowrap" }} {...props}>
+      {children}
+    </Text>
+  );
+}
+
+function PreviewRow({ title, ...props }: PropsWithChildren<PreviewData & PreviewRowProps>): JSX.Element {
+  return (
+    <>
+      <PreviewTitle>{title}</PreviewTitle>
+      <PreviewData {...props} />
+    </>
+  );
+}
+
+function PreviewDoubleRow({
+  title,
+  unit,
+  oldValue1,
+  oldValue2,
+  newValue1,
+  newValue2,
+  ...props
+}: PropsWithChildren<DualValuePreviewData & PreviewRowProps>): JSX.Element {
+  return (
+    <>
+      <PreviewTitle sx={{ whiteSpace: "normal", maxWidth: "6rem" }}>{title}</PreviewTitle>
+      <Grid sx={{ gridTemplateColumns: "1fr auto 1fr", columnGap: 0 }}>
+        <PreviewData {...props} oldValue={oldValue1} newValue={newValue1} />
+      </Grid>
+      <Grid sx={{ gridTemplateColumns: "1fr auto 1fr", columnGap: 0 }}>
+        <PreviewData {...props} oldValue={oldValue2} newValue={newValue2} unit={unit} />
+      </Grid>
     </>
   );
 }
@@ -153,17 +207,18 @@ function PreviewInfoRow({ title, value }: PropsWithChildren<PreviewInfoRowProps>
 }
 
 interface PreviewRootProps {
+  double?: boolean;
   sx?: ThemeUIStyleObject;
 }
 
-function PreviewRoot({ children, ...props }: PropsWithChildren<PreviewRootProps>): JSX.Element {
+function PreviewRoot({ children, double, ...props }: PropsWithChildren<PreviewRootProps>): JSX.Element {
   return (
     <Grid
       sx={{
-        gridTemplateColumns: "1fr auto auto auto",
+        gridTemplateColumns: double ? "1fr 35% 35%" : "1fr auto auto auto",
         alignItems: "center",
         fontSize: 1,
-        gridColumnGap: 0,
+        gridColumnGap: double ? "2rem" : 0,
         gridRowGap: 3,
       }}
       {...props}
@@ -173,14 +228,9 @@ function PreviewRoot({ children, ...props }: PropsWithChildren<PreviewRootProps>
   );
 }
 
-const Root = PreviewRoot;
-const Row = PreviewRow;
-const InfoRow = PreviewInfoRow;
-
-const PreviewTx = {
-  Root,
-  Row,
-  InfoRow,
-};
-
-export default PreviewTx;
+export const Root = PreviewRoot;
+export const Row = PreviewRow;
+export const DoubleRow = PreviewDoubleRow;
+export const InfoRow = PreviewInfoRow;
+export const Data = PreviewData;
+export const Title = PreviewTitle;

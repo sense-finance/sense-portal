@@ -22,12 +22,11 @@ import {
 } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import useAccountsStore from "@/stores/accounts";
-import PreviewTx from "@/components/PreviewTx";
 import { bnToEthers } from "@/lib/bignumber";
 import { useAllowance, useBalance, useScale } from "@/lib/hooks";
 import { MATURITY_FORMAT } from "@/lib/constants";
-
 import globalLog from "@/lib/logger";
+import * as PreviewTx from "@/components/PreviewTx";
 const log = globalLog.getLogger("SellYTDialog.tsx");
 
 interface SellYTDialogProps {

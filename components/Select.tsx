@@ -42,29 +42,21 @@ export function Trigger({ children, ...props }: PropsWithChildren<TriggerProps>)
   return (
     <Select.Trigger
       sx={{
-        all: "unset",
-        display: "inline-flex",
-        gap: 2,
-        alignItems: "center",
-        justifyContent: "center",
-        lineHeight: 1,
-        backgroundColor: "background",
-        color: "mutedPrimary",
-        border: "none",
-        outline: "none",
-        cursor: "pointer",
-        opacity: 0.75,
-        "&:hover": { backgroundColor: "muted" },
-        "&[data-disabled]": { cursor: "default" },
+        "&[disabled]": {
+          opacity: 0.5,
+        },
       }}
       {...props}
     >
-      <Select.Value>{children}</Select.Value>
+      <Select.Value asChild>
+        <div sx={{ width: "100%" }}>{children}</div>
+      </Select.Value>
       <Select.Icon asChild>
         <Icon
           name="chevronDown"
           size="1.2rem"
           sx={{
+            ml: 2,
             color: "text",
             transition: "transform 0.2s",
             '[aria-expanded="true"] &': { transform: "rotate(180deg)" },
@@ -95,7 +87,7 @@ export function Content({ children, ...props }: PropsWithChildren<ContentProps>)
       sx={{
         backgroundColor: "background",
         borderRadius: "medium",
-        border: "1px solid",
+        border: "0.1rem solid",
         borderColor: "border",
         boxShadow: "lightPrimary",
         overflow: "hidden",
@@ -122,10 +114,7 @@ export interface ViewportProps extends Select.SelectViewportProps {
   sx?: ThemeUIStyleObject;
 }
 
-export function Viewport({ children, ...props }: PropsWithChildren<ViewportProps>): JSX.Element {
-  return <Select.Viewport {...props}>{children}</Select.Viewport>;
-}
-
+export const Viewport = Select.Viewport;
 export interface ItemProps extends PropsWithChildren<Select.SelectItemProps> {
   sx?: ThemeUIStyleObject;
 }
@@ -172,7 +161,7 @@ export const Item = forwardRef<HTMLDivElement, ItemProps>(
           <Icon name="check" />
         </Select.ItemIndicator>
         <Select.ItemText asChild>
-          <div sx={{ display: "inline-flex", flex: 1 }}>{children}</div>
+          <div sx={{ flex: 1, ml: 2 }}>{children}</div>
         </Select.ItemText>
       </Select.Item>
     );

@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useMemo, useState, useReducer } from "react";
+import { useMemo, useState, useReducer, useEffect } from "react";
 import {
   Box,
   Text,
@@ -24,7 +24,7 @@ import BigNumber from "bignumber.js";
 import { motion, AnimatePresence } from "framer-motion";
 
 import { formatExtremeNumber, getTargetUnderlying, getTickerMetadata, sortMaturity } from "@/lib/utils";
-import { useFixedRates, useWalletBalances } from "@/lib/hooks";
+import { useActiveSeries, useWalletBalances } from "@/lib/hooks";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
 import Hero from "@/components/Hero";
@@ -38,21 +38,22 @@ import TokenSelector from "@/components/TokenSelector";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { getNetwork } from "@/lib/network";
 import useAccountsStore from "@/stores/accounts";
-import { FixedRate } from "@/types/models";
 import * as Select from "@/components/Select";
 import * as Dialog from "@/components/Dialog";
 import useStickyState from "@/lib/hooks/useStickyState";
 import { MATURITY_FORMAT, SHOW_FIXED_STEPS_KEY } from "@/lib/constants";
 import { getRatesDetailPath } from "@/lib/router";
+import { SeriesWithPool, WithImpliedRate } from "@/types/models";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "impliedRate", desc: true }];
 const PAGE_SIZE = 10;
+const PENDING_ROWS = [...Array(PAGE_SIZE).keys()];
 
 const columns = [
   {
     Header: "Principal Tokens",
     id: "target",
-    accessor: "series.targetName",
+    accessor: "targetName",
     Cell: ({ value }) => (
       <Flex sx={{ alignItems: "center" }}>
         {value ? (
@@ -96,7 +97,7 @@ const columns = [
   },
   {
     Header: "Yield Source",
-    accessor: "series.targetName",
+    accessor: "targetName",
     id: "source",
     disableSortBy: true,
     Cell: ({ value }) =>
@@ -104,7 +105,7 @@ const columns = [
   },
   {
     Header: "Maturity",
-    accessor: "series.maturity",
+    accessor: "maturity",
     sortType: sortMaturity,
     Cell: ({ value }) =>
       value ? (
@@ -145,7 +146,7 @@ const columns = [
     Header: () => <div sx={{ textAlign: "center", cursor: "default" }}>Actions</div>,
     id: "actions",
     Cell: ({ row }) =>
-      row.original.series !== undefined ? (
+      typeof row.original === "object" ? (
         <ActionsCell row={row} />
       ) : (
         <Flex sx={{ justifyContent: "center" }}>
@@ -181,7 +182,7 @@ function ActionsCell({ row }): JSX.Element {
           </Button>
         }
       >
-        {open && <FixedDialog rate={row.original} />}
+        {open && <FixedDialog series={row.original} />}
       </Dialog.Root>
     </div>
   );
@@ -193,14 +194,13 @@ function Divider(props: DividerProps): JSX.Element {
   );
 }
 
-function getAPYRange(rates?: FixedRate[]): [BigNumber, BigNumber] {
-  if (rates === undefined || rates.length === 0) return [new BigNumber(0), new BigNumber(0)];
-
-  let min = rates[0];
-  let max = rates[0];
-  for (let i = 1; i < rates.length; i++) {
-    if (rates[i].impliedRate.isLessThan(min.impliedRate)) min = rates[i];
-    if (rates[i].impliedRate.isGreaterThan(max.impliedRate)) max = rates[i];
+function getAPYRange(series?: WithImpliedRate[]): [BigNumber, BigNumber] {
+  if (series === undefined || series.length === 0) return [new BigNumber(0), new BigNumber(0)];
+  let min = series[0];
+  let max = series[0];
+  for (let i = 1; i < series.length; i++) {
+    if (series[i].impliedRate.isLessThan(min.impliedRate)) min = series[i];
+    if (series[i].impliedRate.isGreaterThan(max.impliedRate)) max = series[i];
   }
 
   return [min.impliedRate, max.impliedRate];
@@ -208,8 +208,8 @@ function getAPYRange(rates?: FixedRate[]): [BigNumber, BigNumber] {
 
 export default function Fixed(): JSX.Element {
   const bpi = useBreakpointIndex();
-  const { rates } = useFixedRates();
-  const isPending = rates === undefined;
+  const { series } = useActiveSeries(undefined, { withApy: true });
+  const isPending = series === undefined;
 
   const [showSteps, setShowSteps] = useStickyState(true, SHOW_FIXED_STEPS_KEY);
 
@@ -218,18 +218,16 @@ export default function Fixed(): JSX.Element {
   }
 
   const underlyings = useMemo(() => {
-    const underlyings = rates?.map((r) => r.series.underlyingName) ?? [];
+    const underlyings = series?.map((r) => r.underlyingName) ?? [];
     return [...new Set(underlyings)];
-  }, [rates]);
+  }, [series]);
+
   const [underlyingFilter, setUnderlyingFilter] = useState("default");
 
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
   const { balances } = useWalletBalances(underlyings, userAddress);
 
-  const _maturities = useMemo(
-    () => rates?.map((rate) => rate.series.maturity.format(MATURITY_FORMAT)) ?? [],
-    [rates]
-  );
+  const _maturities = useMemo(() => series?.map((s) => s.maturity.format(MATURITY_FORMAT)) ?? [], [series]);
 
   const frequency = useMemo(
     () => _maturities.reduce((acc, e) => acc.set(e, (acc.get(e) || 0) + 1), new Map()),
@@ -239,20 +237,20 @@ export default function Fixed(): JSX.Element {
   const [maturityFilter, setMaturityFilter] = useState("default");
 
   const rows = useMemo(() => {
-    if (isPending) return [...Array(PAGE_SIZE).keys()];
+    if (isPending) return PENDING_ROWS;
 
     const filteredByMaturity =
       maturityFilter === "default"
-        ? rates
-        : rates.filter((rate) => rate.series.maturity.format(MATURITY_FORMAT) === maturityFilter);
+        ? series
+        : series.filter((s) => s.maturity.format(MATURITY_FORMAT) === maturityFilter);
 
-    const filteredRates =
+    const filteredSeries =
       underlyingFilter === "default"
         ? filteredByMaturity
-        : filteredByMaturity.filter((rate) => rate.series.underlyingName === underlyingFilter);
+        : filteredByMaturity.filter((s) => s.underlyingName === underlyingFilter);
 
-    return filteredRates;
-  }, [isPending, maturityFilter, rates, underlyingFilter]);
+    return filteredSeries;
+  }, [isPending, maturityFilter, series, underlyingFilter]);
 
   const isWalletConnected = !!userAddress;
   const _columns = useMemo(() => (isWalletConnected ? columns : columns.slice(0, -1)), [isWalletConnected]);
@@ -289,7 +287,7 @@ export default function Fixed(): JSX.Element {
   );
 
   const [minAPY, maxAPY] = useMemo(
-    () => getAPYRange(isPending ? [] : (rows as FixedRate[])),
+    () => getAPYRange(isPending ? [] : (rows as (SeriesWithPool & WithImpliedRate)[])),
     [isPending, rows]
   );
 
@@ -420,7 +418,7 @@ export default function Fixed(): JSX.Element {
                       color: "neutral",
                     }}
                   >
-                    <Select.Trigger disabled={isPending} sx={{ px: 2 }}>
+                    <Select.Trigger disabled={isPending} sx={{ variant: "forms.select.filter", px: 2 }}>
                       {maturityFilter === "default" ? (
                         <Text sx={{ all: "inherit", color: "highlightNeutral", opacity: "0.75" }}>
                           Select

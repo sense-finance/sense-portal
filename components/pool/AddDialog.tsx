@@ -15,7 +15,7 @@ import IssuanceCap from "@/components/IssuanceCap";
 import ExternalLink from "@/components/ExternalLink";
 import * as Accordion from "@/components/Accordion";
 import * as Dialog from "@/components/Dialog";
-import PreviewTx, { PreviewData } from "@/components/PreviewTx";
+import * as PreviewTx from "@/components/PreviewTx";
 import { SettingsMenu } from "@/components/SettingsMenu";
 import { PoolStat, DialogProps, SpaceName, Addresses } from "@/components/pool/Shared";
 import { dayjs } from "@/lib/dayjs";
@@ -37,7 +37,7 @@ import { SwapKind } from "@/types/models";
 import { getContract } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers, percentageDiff } from "@/lib/bignumber";
-import { bigNumberKFormat } from "@/lib/utils";
+import { bigNumberKFormat, isNotNullable } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
 import { Alert } from "@/components/Alert";
@@ -307,7 +307,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
           hideFullValue: true,
         }
       : undefined,
-  ].filter((p) => !!p) as (PreviewData & { key: string })[];
+  ].filter(isNotNullable);
 
   const bpi = useBreakpointIndex();
 

@@ -13,6 +13,10 @@ export interface Series {
   issuance: number;
   issuanceFee: string;
   mscale: string;
+  adapterMeta: {
+    deployer: string;
+    number: number;
+  };
 }
 
 export interface Pool {

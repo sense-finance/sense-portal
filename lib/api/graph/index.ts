@@ -49,7 +49,7 @@ export async function getActiveSeries(
       if (res.errors) {
         throw new Error("Failed to fetch series");
       } else {
-        return res.data.series.map((s) => ({
+        return res.data.series.map((s: Series) => ({
           ...s,
           maturity: dayjs.unix(s.maturity),
           issuanceFee: new BigNumber(s.issuanceFee),
