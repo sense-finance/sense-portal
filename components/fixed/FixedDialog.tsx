@@ -6,7 +6,6 @@ import BigNumber from "bignumber.js";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import Skeleton from "react-loading-skeleton";
 
-import { FixedRate } from "@/types/models";
 import Button from "@/components/Button";
 import Input from "@/components/Input";
 import TokenSelector from "@/components/TokenSelector";
@@ -31,37 +30,38 @@ import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { chainApi } from "@/lib/api";
 
 import globalLog from "@/lib/logger";
-import PreviewTx from "@/components/PreviewTx";
+import * as PreviewTx from "@/components/PreviewTx";
 import { SettingsMenu } from "@/components/SettingsMenu";
 import { DEFAULT_SLIPPAGE, PRICE_IMPACT_LIMIT_PC, MATURITY_FORMAT } from "@/lib/constants";
 import { formatExtremeNumber } from "@/lib/utils";
 import { Alert } from "@/components/Alert";
 import SlippageOptions from "@/components/SlippageOptions";
+import { SeriesWithPool, WithImpliedRate } from "@/types/models";
 
 const log = globalLog.getLogger("FixedDialog.tsx");
 
 interface FixedDialogProps {
-  rate: FixedRate;
+  series: SeriesWithPool & WithImpliedRate;
 }
 
 const MIN_ACCEPTED = 0;
 
-export default function FixedDialog({ rate }: FixedDialogProps): JSX.Element {
+export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
   const bpi = useBreakpointIndex();
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
 
-  const targetName = rate.series.targetName;
-  const underlyingName = rate.series.underlyingName;
-  const { price: ptPerTarget } = usePTPrice({ series: rate.series, direction: SwapDirection.FromTarget });
-  const { price: targetPerPT } = usePTPrice({ series: rate.series, direction: SwapDirection.ToTarget });
-  const { balance: ptBalance, isValidating: ptBalanceIsValidating } = useBalance(rate.series.pt, userAddress);
+  const targetName = series.targetName;
+  const underlyingName = series.underlyingName;
+  const { price: ptPerTarget } = usePTPrice({ series: series, direction: SwapDirection.FromTarget });
+  const { price: targetPerPT } = usePTPrice({ series: series, direction: SwapDirection.ToTarget });
+  const { balance: ptBalance, isValidating: ptBalanceIsValidating } = useBalance(series.pt, userAddress);
 
-  const { scale } = useScale(rate.series);
+  const { scale } = useScale(series);
   const {
     positions,
     mutate: mutatePositions,
     isValidating: positionIsValidating,
-  } = usePositions(userAddress, targetName, rate.series.maturity);
+  } = usePositions(userAddress, targetName, series.maturity);
   const hidePreview = positionIsValidating || ptBalanceIsValidating;
   const ptPosition = positions?.find((p) => p.kind === "pt");
 
@@ -69,7 +69,7 @@ export default function FixedDialog({ rate }: FixedDialogProps): JSX.Element {
   const [amount, amountStr, onAmountChange, setAmount] = useBigNumberInput(new BigNumber(0));
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
 
-  const { tokens, mutate: mutateBalances } = useValidTokenTender(rate.series, userAddress);
+  const { tokens, mutate: mutateBalances } = useValidTokenTender(series, userAddress);
   function onTokenChange(val: string) {
     const idx = tokens.findIndex((t) => t.name === val);
     if (idx >= 0) setSelectedTokenIdx(idx);
@@ -83,8 +83,8 @@ export default function FixedDialog({ rate }: FixedDialogProps): JSX.Element {
   } = useAllowance(selectedToken, userAddress);
   const isPending = _isPending || isApprovalPending;
   const { tokenOut: ptsToPurchase } = useSwapToPTorYTPreview(
-    rate.series.pool,
-    rate.series,
+    series.pool,
+    series,
     amount,
     selectedToken,
     false
@@ -106,7 +106,7 @@ export default function FixedDialog({ rate }: FixedDialogProps): JSX.Element {
     chainApi.getImpreciseImpliedRate(
       isSwappingTarget ? effectiveTokenPerPT.times(scale) : effectiveTokenPerPT,
       new BigNumber(1),
-      rate.series.maturity
+      series.maturity
     );
   const formattedEffectiveImpreciseRate =
     effectiveImpreciseRate === null
@@ -126,13 +126,7 @@ export default function FixedDialog({ rate }: FixedDialogProps): JSX.Element {
     impliedRateAfter,
     impliedRateBefore,
     mutate: mutateImpliedRate,
-  } = useImpliedRateChange(
-    rate.series,
-    rate.series.pool,
-    targetDelta,
-    ptsToPurchase?.negated(),
-    new BigNumber(0)
-  );
+  } = useImpliedRateChange(series, series.pool, targetDelta, ptsToPurchase?.negated(), new BigNumber(0));
   const priceImpact =
     impliedRateBefore && impliedRateAfter && percentageDiff(impliedRateBefore, impliedRateAfter);
   const showImpactWarning = priceImpact?.gt(PRICE_IMPACT_LIMIT_PC);
@@ -157,14 +151,14 @@ export default function FixedDialog({ rate }: FixedDialogProps): JSX.Element {
     toggleIsPending();
 
     const periphery = await getContract("Periphery", true);
-    const adapter = await getContractByAddressAndAbi(rate.series.adapter, "BaseAdapter");
+    const adapter = await getContractByAddressAndAbi(series.adapter, "BaseAdapter");
     const swapForPTs = isSwappingTarget ? periphery.swapTargetForPTs : periphery.swapUnderlyingForPTs;
 
     log.debug(
       `Calling \`Periphery.${isSwappingTarget ? "swapTargetForPTs" : "swapUnderlyingForPTs"}\` with:`,
       JSON.stringify({
         adapter: adapter.address,
-        maturity: rate.series.maturity.unix(),
+        maturity: series.maturity.unix(),
         amount: bnToEthers(amount, selectedToken.decimals).toString(),
         minAccepted: MIN_ACCEPTED,
       })
@@ -174,7 +168,7 @@ export default function FixedDialog({ rate }: FixedDialogProps): JSX.Element {
       () =>
         swapForPTs(
           adapter.address,
-          rate.series.maturity.unix(),
+          series.maturity.unix(),
           bnToEthers(amount, selectedToken.decimals),
           MIN_ACCEPTED
         ),
@@ -239,9 +233,9 @@ export default function FixedDialog({ rate }: FixedDialogProps): JSX.Element {
         >
           <div>
             <Text sx={{ display: "block", fontWeight: "bold" }}>
-              {rate.series.maturity.format(MATURITY_FORMAT)}
+              {series.maturity.format(MATURITY_FORMAT)}
             </Text>
-            <Text sx={{ color: "highlightNeutral" }}>{rate.series.maturity.fromNow(true)}</Text>
+            <Text sx={{ color: "highlightNeutral" }}>{series.maturity.fromNow(true)}</Text>
           </div>
           <Text sx={{ fontSize: 4 }}>
             {formattedEffectiveImpreciseRate !== undefined ? (
@@ -372,7 +366,7 @@ export default function FixedDialog({ rate }: FixedDialogProps): JSX.Element {
               <PreviewTx.Row
                 title={
                   <WithTooltip
-                    content={`The amount of yield to earn if your Principal Tokens are held until maturity. (${rate.series.maturity.format(
+                    content={`The amount of yield to earn if your Principal Tokens are held until maturity. (${series.maturity.format(
                       MATURITY_FORMAT
                     )})`}
                   >
@@ -388,7 +382,7 @@ export default function FixedDialog({ rate }: FixedDialogProps): JSX.Element {
               <PreviewTx.Row
                 title={
                   <WithTooltip
-                    content={`The amount of value returned from redeeming ${targetName} Principal Tokens on or after its maturity. (${rate.series.maturity.format(
+                    content={`The amount of value returned from redeeming ${targetName} Principal Tokens on or after its maturity. (${series.maturity.format(
                       MATURITY_FORMAT
                     )})`}
                   >

@@ -291,6 +291,58 @@ export function useAddLiquidityPreview(
   };
 }
 
+export function useMigrateLiquidityPreview(
+  oldSeries: SeriesWithPool,
+  newSeries: SeriesWithPool | undefined,
+  amount: BigNumber,
+  opts: { sellYTs: boolean; intoTarget: boolean }
+) {
+  const response = useSWR(
+    newSeries
+      ? `/migrate-liquidity/from/${oldSeries.adapter}-${oldSeries.maturity.unix()}/to/${
+          newSeries.adapter
+        }-${newSeries.maturity.unix()}/${amount.toFixed()}`
+      : null,
+    async () => {
+      if (amount.isZero() || newSeries === undefined)
+        return {
+          targetAmount: new BigNumber(0),
+          ytAmount: new BigNumber(0),
+          totalLpShareAmount: undefined,
+        };
+      const peripheryContract = await getContract("Periphery", true);
+      const { tAmount, issued, lpShares, ptBal } = await peripheryContract.callStatic.migrateLiquidity(
+        oldSeries.adapter,
+        newSeries.adapter,
+        oldSeries.maturity.unix(),
+        newSeries.maturity.unix(),
+        bnToEthers(amount, oldSeries.pool.decimals),
+        [0, 0], // minAmountsOut
+        0, // minAccepted
+        opts.sellYTs ? 0 : 1,
+        opts.intoTarget,
+        0 // minBptOut
+      );
+      return {
+        targetAmount: ethersToBn(tAmount, newSeries.decimals),
+        ptAmount: ethersToBn(ptBal, newSeries.decimals),
+        ytAmount: ethersToBn(issued, newSeries.decimals),
+        totalLpShareAmount: ethersToBn(lpShares, newSeries.pool.decimals),
+      };
+    }
+  );
+
+  if (response.error) log.error(response.error);
+
+  return {
+    targetAmount: response.data?.targetAmount,
+    ptAmount: response.data?.ptAmount,
+    ytAmount: response.data?.ytAmount,
+    totalLpShareAmount: response.data?.totalLpShareAmount,
+    ...response,
+  };
+}
+
 export function useRemoveLiquidityPreview(
   series: SeriesWithPool,
   _amount: BigNumber,

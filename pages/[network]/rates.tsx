@@ -383,7 +383,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                 value={ratesTableFilters.protocol}
                 onValueChange={(value) => setRatesTableFilter("protocol", value)}
                 trigger={
-                  <Select.Trigger disabled={isPending} sx={{ px: 2 }}>
+                  <Select.Trigger disabled={isPending} sx={{ variant: "forms.select.filter", px: 2 }}>
                     {ratesTableFilters.protocol === "default" ? (
                       <Text sx={{ all: "inherit", color: "highlightNeutral", opacity: "0.75" }}>Select</Text>
                     ) : (
@@ -415,7 +415,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                 value={ratesTableFilters.underlying}
                 onValueChange={(value: string) => setRatesTableFilter("underlying", value)}
                 trigger={
-                  <Select.Trigger disabled={isPending} sx={{ px: 2 }}>
+                  <Select.Trigger disabled={isPending} sx={{ variant: "forms.select.filter", px: 2 }}>
                     {ratesTableFilters.underlying === "default" ? (
                       <Text sx={{ all: "inherit", color: "highlightNeutral", opacity: "0.75" }}>Select</Text>
                     ) : (

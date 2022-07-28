@@ -33,7 +33,7 @@ export default function TokenIcon({
       <Box
         sx={{
           position: "relative",
-          mx: "auto",
+          m: "auto",
           pr: isValidAssetType ? toRem(4 * scale) : 0,
         }}
       >

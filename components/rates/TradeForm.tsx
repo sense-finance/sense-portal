@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useEffect, useReducer, useState, ReactElement, useMemo } from "react";
+import { useEffect, useReducer, useState, ReactElement, useMemo, ReactNode } from "react";
 import { useSWRConfig } from "swr";
 import { Box, Flex, Spinner, ThemeUIStyleObject, Text, Link } from "theme-ui";
 import * as RadioGroup from "@radix-ui/react-radio-group";
@@ -29,7 +29,7 @@ import useTransactionsStore from "@/stores/transactions";
 import { getContract } from "@/lib/contracts";
 import { bnToEthers, percentageDiff } from "@/lib/bignumber";
 import globalLog from "@/lib/logger";
-import PreviewTx, { PreviewData } from "@/components/PreviewTx";
+import * as PreviewTx from "@/components/PreviewTx";
 import * as Select from "@/components/Select";
 import WithTooltip from "@/components/WithTooltip";
 import IssuanceCap from "@/components/IssuanceCap";
@@ -52,6 +52,7 @@ import { chainApi } from "@/lib/api";
 const log = globalLog.getLogger("TradeForm.tsx");
 
 export type TradeType = "long" | "short";
+type DisplayPreviewData = PreviewTx.PreviewData & PreviewTx.PreviewRowProps & { key: string };
 
 export function isValidTradeType(action: string): boolean {
   return ["long", "short"].includes(action);
@@ -245,8 +246,8 @@ function ReviewTransactionSection({
       },
     ];
 
-    let ptRows: (PreviewData & { key: string })[] = [];
-    let ytRows: (PreviewData & { key: string })[] = [];
+    let ptRows: DisplayPreviewData[] = [];
+    let ytRows: DisplayPreviewData[] = [];
     if (wantsYTs) {
       // const targetApy = relevantPosition?.apy ?? 0;
       // const yieldUntilMaturity = calculateYieldUntilMaturity(targetApy, series.maturity);
@@ -800,7 +801,12 @@ export default function TradeForm({
           trigger={
             <Select.Trigger
               disabled={series === undefined}
-              sx={{ pr: 2, bg: "transparent", "&:hover": { bg: "transparent" } }}
+              sx={{
+                variant: "forms.select.filter",
+                pr: 2,
+                bg: "transparent",
+                "&:hover": { bg: "transparent" },
+              }}
             >
               {series === undefined ? (
                 <Skeleton width={80} />

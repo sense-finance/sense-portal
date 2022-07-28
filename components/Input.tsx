@@ -28,7 +28,7 @@ export default forwardRef<HTMLInputElement, InputProps>(
           <Input
             ref={ref}
             // FIXME: We should extend HTMLInputElement to have all the props and
-            // give this component a proper arial label that comes from the
+            // give this component a proper aria label that comes from the
             // parent.
             data-warning={warning}
             data-error={error}

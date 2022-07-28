@@ -246,6 +246,10 @@ export function capitalizeFirst(str: string): string {
 /* eslint-disable  @typescript-eslint/no-empty-function */
 export function doNothing(): void {}
 
+export function isNotNullable<TValue>(p: TValue | undefined | null): p is TValue {
+  return !!p;
+}
+
 /**
  * Shows small negative numbers as 0 when they are smaller than 1 * 10^-dp.
  * smallValueFormat(-0.0001, 3) -> 0.000

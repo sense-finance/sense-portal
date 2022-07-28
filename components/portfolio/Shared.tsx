@@ -8,6 +8,7 @@ import Link from "next/link";
 import Tooltip from "@/components/Tooltip";
 import AddDialog from "@/components/pool/AddDialog";
 import RemoveDialog from "@/components/pool/RemoveDialog";
+import MigrateDialog from "@/components/pool/MigrateDialog";
 import PTDialog from "@/components/portfolio/PTDialog";
 import SellYTDialog from "@/components/portfolio/SellYTDialog";
 import CollectYTDialog from "@/components/portfolio/CollectYTDialog";
@@ -250,7 +251,7 @@ function getDialogByName(action: Action): FC<DialogProps & Dialog.ContentProps> 
     case "remove":
       return RemoveDialog;
     case "migrate":
-      return null;
+      return MigrateDialog;
   }
 }
 
@@ -275,11 +276,7 @@ export function PoolDropdown({ pool, series }: Omit<DialogProps, "onDismiss">): 
 
         <ManageDropdownItem onSelect={() => handleSelect("remove")}>Remove Liquidity</ManageDropdownItem>
 
-        <Tooltip side="left" content="Coming Soon!" fullWidth>
-          <ManageDropdownItem disabled onSelect={doNothing} sx={{ color: "neutral" }}>
-            Migrate Liquidity
-          </ManageDropdownItem>
-        </Tooltip>
+        <ManageDropdownItem onSelect={() => handleSelect("migrate")}>Migrate Liquidity</ManageDropdownItem>
       </ManageDropdown>
 
       <Dialog.Root open={openDialog !== null} onOpenChange={handleOpenChange}>

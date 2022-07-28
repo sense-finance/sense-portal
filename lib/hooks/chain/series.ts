@@ -5,17 +5,51 @@ import BigNumber from "bignumber.js";
 import { chainApi } from "@/lib/api";
 import { SeriesInitialized, SeriesWithPool } from "@/types/models";
 import { ONE_DAY_MS, TEN_SECONDS_MS } from "@/lib/constants";
-import { useWalletBalances } from "./wallet";
 import globalLog from "@/lib/logger";
+import { ApiResponse } from "./types";
+import { useWalletBalances } from "./wallet";
 
 const log = globalLog.getLogger("hooks/chain/series.ts");
 
-export function useActiveSeries(targetName?: string) {
-  const key = targetName ? `${targetName}/series` : `series`;
-  const response = useSWR<SeriesWithPool[]>(key, () => chainApi.getActiveSeries(targetName), {
-    refreshInterval: ONE_DAY_MS,
-    revalidateOnFocus: false,
-  });
+const ACTIVE_SERIES_DEFAULT_OPTS = { withApy: false };
+
+type ActiveSeriesResponse = (SeriesWithPool & { impliedRate?: BigNumber })[];
+
+export function useActiveSeries(
+  targetName?: string,
+  _opts?: { withApy: boolean }
+): ApiResponse<ActiveSeriesResponse, "series"> {
+  const opts = { ...ACTIVE_SERIES_DEFAULT_OPTS, ..._opts };
+  const optKeys = `withApy=${opts.withApy}`;
+  const key = targetName ? `${targetName}/series?${optKeys}` : `series?${optKeys}`;
+  const response = useSWR(
+    key,
+    async () => {
+      let series = await chainApi.getActiveSeries(targetName);
+      if (opts.withApy) {
+        series = await Promise.all(
+          series.map(async (series) => {
+            const [{ targetBalance, ptBalance }, totalSupply] = await Promise.all([
+              chainApi.getPoolLiquidity(series, series.pool),
+              chainApi.getTotalSupply(series.pool.address),
+            ]);
+            const impliedRate = await chainApi.calculateImpliedRate(
+              series.pool,
+              ptBalance,
+              targetBalance,
+              totalSupply
+            );
+            return { ...series, impliedRate };
+          })
+        );
+      }
+      return series;
+    },
+    {
+      refreshInterval: ONE_DAY_MS,
+      revalidateOnFocus: false,
+    }
+  );
 
   if (response.error) log.error(response.error);
 
