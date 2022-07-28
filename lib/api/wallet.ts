@@ -1,12 +1,13 @@
-import globalLog from "@/lib/logger";
+import { ethers } from "ethers";
+
 import { findAddress, getContractByAddressAndAbi } from "@/lib/contracts";
 import { formatNetworkName, getNetwork, networkToRpc } from "@/lib/network";
-import { ethers } from "ethers";
 import { SupportedNetworks } from "@/lib/constants";
+import globalLog from "@/lib/logger";
 
 const log = globalLog.getLogger("wallet.ts");
 
-export async function addTokenToWallet(ticker: string) {
+export async function addTokenToWallet(ticker: string): Promise<void> {
   const tokenAddress = await findAddress(ticker, getNetwork());
   const targetContract = await getContractByAddressAndAbi(tokenAddress, "Token");
   const symbol = await targetContract.symbol();
@@ -33,7 +34,7 @@ export async function addTokenToWallet(ticker: string) {
   }
 }
 
-export async function switchWalletNetwork(network: SupportedNetworks) {
+export async function switchWalletNetwork(network: SupportedNetworks): Promise<void> {
   const rpcUrl = networkToRpc(network);
   const provider = new ethers.providers.JsonRpcProvider(rpcUrl);
   const { chainId } = await provider.getNetwork();

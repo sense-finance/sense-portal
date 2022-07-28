@@ -7,6 +7,7 @@ import {
   MAINNET_VERSION,
   VERSIONING_CONTRACT,
   GOERLI_VERSION,
+  ChainIDs,
 } from "./constants";
 import globalLog from "@/lib/logger";
 
@@ -59,19 +60,25 @@ export function formatNetworkName(network: SupportedNetworks): string {
   }
 }
 
-export function chainIdToNetworkName(chainId: number): SupportedNetworks {
-  switch (chainId) {
-    case 1:
-      return SupportedNetworks.ETH_MAINNET;
-    case 5:
-      return SupportedNetworks.ETH_GOERLI;
-    case 31337:
-      return SupportedNetworks.ETH_LOCALHOST;
-    case 500100:
-      return SupportedNetworks.ETH_EMERALD;
-    default:
-      throw new Error(`Unsupported chain id ${chainId}`);
-  }
+export const idToNetworkMap: Record<ChainIDs, SupportedNetworks> = {
+  1: SupportedNetworks.ETH_MAINNET,
+  5: SupportedNetworks.ETH_GOERLI,
+  31337: SupportedNetworks.ETH_LOCALHOST,
+  500100: SupportedNetworks.ETH_EMERALD,
+};
+
+export const networkToIdMap: Record<SupportedNetworks, ChainIDs> = {
+  [SupportedNetworks.ETH_MAINNET]: 1,
+  [SupportedNetworks.ETH_GOERLI]: 5,
+  [SupportedNetworks.ETH_LOCALHOST]: 31337,
+  [SupportedNetworks.ETH_EMERALD]: 500100,
+};
+
+export function chainIdToNetworkName(chainId: ChainIDs): SupportedNetworks {
+  const network = idToNetworkMap[chainId];
+  if (network) return network;
+
+  throw new Error(`Unsupported network with chainId ${chainId}`);
 }
 
 export function isNetworkSupported(network: SupportedNetworks): boolean {
@@ -121,10 +128,7 @@ export function getNetwork(): SupportedNetworks {
 }
 
 type ProviderSingletons = {
-  [SupportedNetworks.ETH_MAINNET]: null | zeroExSeqProviders.MulticallProvider;
-  [SupportedNetworks.ETH_GOERLI]: null | zeroExSeqProviders.MulticallProvider;
-  [SupportedNetworks.ETH_EMERALD]: null | zeroExSeqProviders.MulticallProvider;
-  [SupportedNetworks.ETH_LOCALHOST]: null | zeroExSeqProviders.MulticallProvider;
+  [network in SupportedNetworks]: zeroExSeqProviders.MulticallProvider | null;
 };
 
 const providerSingletons: ProviderSingletons = {

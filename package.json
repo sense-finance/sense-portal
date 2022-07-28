@@ -23,6 +23,7 @@
     "@0xsequence/multicall": "^0.35.5",
     "@emotion/core": "^11.0.0",
     "@metamask/jazzicon": "^2.0.0",
+    "@oasisdex/connectors": "^0.1.0",
     "@radix-ui/react-accordion": "^0.1.6",
     "@radix-ui/react-dialog": "0.1.7",
     "@radix-ui/react-dropdown-menu": "^0.1.6",
