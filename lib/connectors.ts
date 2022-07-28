@@ -3,8 +3,8 @@ import { WalletConnectConnector } from "@web3-react/walletconnect-connector";
 // import { WalletLinkConnector } from "@web3-react/walletlink-connector";
 import { LedgerConnector, TrezorConnector } from "@oasisdex/connectors";
 import { AbstractConnector } from "@web3-react/abstract-connector";
-import { networkToRpc, chainIdToNetworkName } from "@/lib/network";
-import { SupportedNetworks, SUPPORTED_CHAIN_IDS } from "@/lib/constants";
+import { networkToRpc, chainIdToNetworkName, networkToIdMap } from "@/lib/network";
+import { ChainIDs, SupportedNetworks, SUPPORTED_CHAIN_IDS } from "@/lib/constants";
 
 export type ConnectorName = "metaMask" | "walletConnect" | "ledger" | "trezor" | "tally";
 
@@ -15,7 +15,7 @@ export const injectedMetaMaskConnector = new InjectedConnector({
 export const injectedTallyConnector = new InjectedConnector({
   // currently tally supports only mainnet
   // see: https://github.com/ethereum/EIPs/blob/master/EIPS/eip-155.md
-  supportedChainIds: [1],
+  supportedChainIds: [ChainIDs.ETH_MAINNET],
 });
 
 export interface ConnectorInfo {
@@ -35,7 +35,7 @@ export const connectorsMap: Record<ConnectorName, ConnectorInfo> = {
   tally: {
     name: "tally",
     icon: "tally",
-    supportedChainIds: [1],
+    supportedChainIds: [ChainIDs.ETH_MAINNET],
     connector: injectedTallyConnector,
   },
   walletConnect: {
@@ -54,29 +54,28 @@ export const connectorsMap: Record<ConnectorName, ConnectorInfo> = {
   ledger: {
     name: "ledger",
     icon: "ledger",
-    supportedChainIds: [1],
-
+    supportedChainIds: [ChainIDs.ETH_MAINNET],
     connector: new LedgerConnector({
-      chainId: 1,
-      url: networkToRpc(chainIdToNetworkName(1), "alchemy"),
+      chainId: ChainIDs.ETH_MAINNET,
+      url: networkToRpc(chainIdToNetworkName(ChainIDs.ETH_MAINNET), "alchemy"),
     }),
   },
   trezor: {
     name: "trezor",
     icon: "trezor",
-    supportedChainIds: [1],
+    supportedChainIds: [ChainIDs.ETH_MAINNET],
     connector: new TrezorConnector({
-      chainId: 1,
-      url: networkToRpc(chainIdToNetworkName(1), "alchemy"),
+      chainId: ChainIDs.ETH_MAINNET,
+      url: networkToRpc(chainIdToNetworkName(ChainIDs.ETH_MAINNET), "alchemy"),
       manifestEmail: "dummy@abc.xyz",
       manifestAppUrl: "http://localhost:1234",
-      config: { networkId: 1 },
+      config: { networkId: ChainIDs.ETH_MAINNET },
     }),
   },
   // walletLink: {
   //     name: "walletLink",
   //     icon: "walletLink",
-  //     supportedChainIds: [1],
+  //     supportedChainIds: [ChainIDs.ETH_MAINNET],
   // connector:   new WalletLinkConnector({
   //   url: networkToRpc(SupportedNetworks.ETH_MAINNET, "alchemy"),
   //   appName: "sense",
@@ -88,9 +87,7 @@ export const connectorNames: Array<ConnectorName> = Object.keys(connectorsMap) a
 export const connectors: Array<ConnectorInfo> = connectorNames.map((name) => connectorsMap[name]);
 
 export function getConnectorsByNetworkName(network: SupportedNetworks): Array<ConnectorInfo> {
-  return connectors.filter(({ supportedChainIds }) =>
-    supportedChainIds.map(chainIdToNetworkName).includes(network)
-  );
+  return connectors.filter(({ supportedChainIds }) => supportedChainIds.includes(networkToIdMap[network]));
 }
 
 export function getInjectedConnector(): InjectedConnector | null {

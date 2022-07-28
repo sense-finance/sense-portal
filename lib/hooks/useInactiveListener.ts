@@ -18,14 +18,18 @@ const handleChainChanged = (activate: ActivateFn) => (): void => {
   }
 };
 
-const handleAccountsChanged = (activate: ActivateFn) => (): void => {
-  const injectedConnector = getInjectedConnector();
-  if (injectedConnector) {
-    activate(injectedConnector, undefined, true).catch(
-      handleErrorWithMsg("Failed to activate after accounts changed")
-    );
-  }
-};
+const handleAccountsChanged =
+  (activate: ActivateFn) =>
+  (accounts: string[]): void => {
+    if (accounts.length === 0) return;
+
+    const injectedConnector = getInjectedConnector();
+    if (injectedConnector) {
+      activate(injectedConnector, undefined, true).catch(
+        handleErrorWithMsg("Failed to activate after accounts changed")
+      );
+    }
+  };
 
 //  https://github.com/Uniswap/uniswap-interface/blob/main/src/hooks/index.ts
 /**
