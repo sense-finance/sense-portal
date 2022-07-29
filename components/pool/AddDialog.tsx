@@ -265,7 +265,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
     buttonDisabledBeforeMaturity ||
     isPending ||
     previewIsPending ||
-    liquidityPreviewError ||
+    previewFailed ||
     notEnoughBalance ||
     exceedsIssuanceCap;
 

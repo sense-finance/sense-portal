@@ -43,6 +43,7 @@ import {
 } from "@/lib/constants";
 import { Alert } from "@/components/Alert";
 import SlippageOptions from "@/components/SlippageOptions";
+import Icon from "@/components/Icon";
 
 const log = globalLog.getLogger("RemoveDialog.tsx");
 
@@ -111,9 +112,11 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
     impliedRateAfter,
     mutate: mutateImpliedRate,
   } = useImpliedRateChange(series, pool, tExpected?.negated(), new BigNumber(0), lpShareDelta);
-  const priceImpact =
+  const relativePriceImpact =
     impliedRateBefore && impliedRateAfter && percentageDiff(impliedRateBefore, impliedRateAfter);
-  const showImpactWarning = priceImpact?.gt(PRICE_IMPACT_LIMIT_PC) && ptAmount?.lte(0);
+  const showImpactWarning = relativePriceImpact?.gt(PRICE_IMPACT_LIMIT_PC) && ptAmount?.lte(0);
+  const absolutePriceImpact =
+    impliedRateBefore && impliedRateAfter && impliedRateAfter.minus(impliedRateBefore);
 
   const handleMaxClick = () => setLPShareAmount(lpShareBalance);
   const handleCheckLiquidityToTarget = (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -256,14 +259,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
       oldValue: liquidityToTarget ? targetBalance : underlyingBalance,
       newValue: liquidityToTarget ? newTargetBalance : newUnderlyingBalance,
     },
-    ptAmount && ptAmount.gt(0)
-      ? {
-          key: "PT Balance",
-          title: `sP-${series.targetName} Balance`,
-          oldValue: ptBalance,
-          newValue: ptBalance?.plus(ptAmount),
-        }
-      : seriesMatured
+    !seriesMatured
       ? {
           key: "Implied Rate",
           title: "Implied Rate",
@@ -271,6 +267,14 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
           oldValue: impliedRateBefore,
           newValue: !liquidityPreviewError ? impliedRateAfter : null,
           hideFullValue: true,
+        }
+      : undefined,
+    ptAmount && ptAmount.gt(0) && !sellPTs
+      ? {
+          key: "PT Balance",
+          title: `sP-${series.targetName} Balance`,
+          oldValue: ptBalance,
+          newValue: ptBalance?.plus(ptAmount),
         }
       : undefined,
   ].filter(isNotNullable);
@@ -295,22 +299,23 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
                   onSlippageChange={setSlippage}
                   sx={{ justifyContent: "space-between" }}
                 />
-                {!(isWstETHSeries && SHOW_STETH_OFF_PEG_WARNING) && ( // We disable removing liquidity into underlying for wstETH while the peg is off
-                  <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
-                    <Label htmlFor="get-liquidity-in-target" sx={{ fontSize: 1, padding: 0 }}>
-                      <Text sx={{ lineHeight: "default" }}>
-                        Get removed liquidity in {series.targetName}?
-                      </Text>
-                    </Label>
-                    <div>
-                      <Switch
-                        id="get-liquidity-in-target"
-                        onChange={handleCheckLiquidityToTarget}
-                        defaultChecked={liquidityToTarget}
-                      />
-                    </div>
-                  </Flex>
-                )}
+                {!(isWstETHSeries && SHOW_STETH_OFF_PEG_WARNING) &&
+                  sellPTs && ( // We disable removing liquidity into underlying for wstETH while the peg is off
+                    <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
+                      <Label htmlFor="get-liquidity-in-target" sx={{ fontSize: 1, padding: 0 }}>
+                        <Text sx={{ lineHeight: "default" }}>
+                          Get removed liquidity in {series.targetName}?
+                        </Text>
+                      </Label>
+                      <div>
+                        <Switch
+                          id="get-liquidity-in-target"
+                          onChange={handleCheckLiquidityToTarget}
+                          defaultChecked={liquidityToTarget}
+                        />
+                      </div>
+                    </Flex>
+                  )}
                 <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
                   <Label htmlFor="sell-pts" sx={{ fontSize: 1, padding: 0 }}>
                     <WithTooltip
@@ -425,8 +430,20 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
 
       {showImpactWarning && !seriesMatured && (
         <Alert title="High price impact" variant="warning" sx={{ mt: 2 }}>
-          Your transaction will impact the implied rate by {priceImpact?.toFormat(2)}%. Consider removing a
-          smaller amount of liquidity.
+          Your transaction will impact the implied rate by {relativePriceImpact?.toFormat(2)}% (
+          {absolutePriceImpact?.toFormat(2)}%). Consider withdrawing with smaller amounts, or withdraw PTs
+          (via the transaction settings menu{" "}
+          <Icon
+            name="gear"
+            sx={{
+              display: "inline-block",
+              "&:hover": { color: "mutedNeutral" },
+              verticalAlign: "middle",
+              width: "1.6rem",
+              height: "1.6rem",
+            }}
+          />
+          ) to exit separately.
         </Alert>
       )}
 
