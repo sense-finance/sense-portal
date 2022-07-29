@@ -136,7 +136,7 @@ describe("Pool Page", () => {
 
       cy.log("Assert the a high price impact warning is shown");
       cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("1");
-      cy.findByRole("alert")
+      cy.findAllByRole("alert")
         .should("have.lengthOf", 2)
         .first()
         .findByRole("heading", { name: /price impact/i })
