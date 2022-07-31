@@ -115,8 +115,6 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
   const relativePriceImpact =
     impliedRateBefore && impliedRateAfter && percentageDiff(impliedRateBefore, impliedRateAfter);
   const showImpactWarning = relativePriceImpact?.gt(PRICE_IMPACT_LIMIT_PC) && ptAmount?.lte(0);
-  const absolutePriceImpact =
-    impliedRateBefore && impliedRateAfter && impliedRateAfter.minus(impliedRateBefore);
 
   const handleMaxClick = () => setLPShareAmount(lpShareBalance);
   const handleCheckLiquidityToTarget = (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -220,6 +218,9 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
   const isWalletConnected = !!userAddress;
   const isWstETHSeries = series.targetName === "wstETH";
 
+  // We disable removing liquidity into underlying for wstETH while the peg is off
+  const showWhileDepeg = isWstETHSeries && SHOW_STETH_OFF_PEG_WARNING;
+
   const previewIsPending = !liquidityPreviewError && liquidityPreviewData === undefined;
   const enoughBalance = lpShareBalance && lpShareAmount.lte(lpShareBalance);
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
@@ -299,23 +300,6 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
                   onSlippageChange={setSlippage}
                   sx={{ justifyContent: "space-between" }}
                 />
-                {!(isWstETHSeries && SHOW_STETH_OFF_PEG_WARNING) &&
-                  sellPTs && ( // We disable removing liquidity into underlying for wstETH while the peg is off
-                    <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
-                      <Label htmlFor="get-liquidity-in-target" sx={{ fontSize: 1, padding: 0 }}>
-                        <Text sx={{ lineHeight: "default" }}>
-                          Get removed liquidity in {series.targetName}?
-                        </Text>
-                      </Label>
-                      <div>
-                        <Switch
-                          id="get-liquidity-in-target"
-                          onChange={handleCheckLiquidityToTarget}
-                          defaultChecked={liquidityToTarget}
-                        />
-                      </div>
-                    </Flex>
-                  )}
                 <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
                   <Label htmlFor="sell-pts" sx={{ fontSize: 1, padding: 0 }}>
                     <WithTooltip
@@ -331,6 +315,22 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
                     <Switch id="sell-pts" onChange={handleCheckSellPTs} defaultChecked={sellPTs} />
                   </div>
                 </Flex>
+                {!showWhileDepeg && sellPTs && (
+                  <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
+                    <Label htmlFor="get-liquidity-in-target" sx={{ fontSize: 1, padding: 0 }}>
+                      <Text sx={{ lineHeight: "default" }}>
+                        Get removed liquidity in {series.targetName}?
+                      </Text>
+                    </Label>
+                    <div>
+                      <Switch
+                        id="get-liquidity-in-target"
+                        onChange={handleCheckLiquidityToTarget}
+                        defaultChecked={liquidityToTarget}
+                      />
+                    </div>
+                  </Flex>
+                )}
               </>
             }
           />
@@ -430,9 +430,8 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
 
       {showImpactWarning && !seriesMatured && (
         <Alert title="High price impact" variant="warning" sx={{ mt: 2 }}>
-          Your transaction will impact the implied rate by {relativePriceImpact?.toFormat(2)}% (
-          {absolutePriceImpact?.toFormat(2)}%). Consider withdrawing with smaller amounts, or withdraw PTs
-          (via the transaction settings menu{" "}
+          Your transaction will impact the implied rate by {relativePriceImpact?.toFormat(2)}%. Consider
+          withdrawing with smaller amounts, or withdraw PTs (via the transaction settings menu{" "}
           <Icon
             name="gear"
             sx={{

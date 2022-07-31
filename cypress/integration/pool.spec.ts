@@ -3,6 +3,7 @@
 import { INIT_BLOCK, ACCOUNTS, ACTIVE_SERIES } from "../common/constants";
 import { visitPage } from "../common";
 import { forkNetwork, getSigner } from "../common/provider";
+import { ethers } from "ethers";
 
 describe("Pool Page", () => {
   type DialogName = "Add" | "Remove" | "Migrate";
@@ -46,10 +47,12 @@ describe("Pool Page", () => {
           amount: "10",
         });
       });
+
+    cy.task("setGuarded", { guarded: false });
+    cy.task("setGuard", { adapter: ACTIVE_SERIES.ADAPTER_ADDRESS, cap: ethers.constants.MaxUint256 });
   });
 
   it("should maintain settings toggle state", function () {
-    cy.task("setGuarded", { guarded: false });
     visitPage("/pool", this.jeff).then(() => {
       openDialog("Add");
 
@@ -81,7 +84,6 @@ describe("Pool Page", () => {
   });
 
   it("should be able to add and remove liqudity from a series", function () {
-    cy.task("setGuarded", { guarded: false });
     visitPage("/pool", this.jeff).then(() => {
       addLiquidity("0.1");
       openDialog("Remove");
@@ -100,7 +102,7 @@ describe("Pool Page", () => {
     });
   });
 
-  it("should reflect the divider's guarded state", function () {
+  it.only("should not show guarded launch info when divider is not guarded and cap is MaxUint256", function () {
     visitPage("/pool", this.jeff).then(() => {
       openDialog("Add");
 
@@ -108,17 +110,33 @@ describe("Pool Page", () => {
       cy.findByRole("button", { name: /approve/i }).click();
       cy.findByTestId(/toast/i).contains(/authorize/i);
 
-      cy.log("Assert the divider is guarded");
-      cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("10");
-      cy.findByRole("button", { name: /add liquidity/i }).should("be.disabled");
-
-      cy.task("setGuarded", { guarded: false });
+      cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.01");
       cy.findByRole("button", { name: /add liquidity/i }).should("be.not.disabled");
     });
   });
 
-  it.only("should show price impact warning", function () {
-    cy.task("setGuarded", { guarded: false });
+  it.only("should show guarded launch info when divider is guarded and cap is set", function () {
+    cy.mintTokens({
+      tokenName: "WETH",
+      recipient: ACTIVE_SERIES.ADAPTER_ADDRESS,
+      amount: "100",
+    });
+    cy.task("setGuarded", { guarded: true });
+    cy.task("setGuard", { adapter: ACTIVE_SERIES.ADAPTER_ADDRESS, cap: "10" });
+    visitPage("/pool", this.jeff).then(() => {
+      openDialog("Add");
+
+      cy.log("Approve spending of WETH");
+      cy.findByRole("button", { name: /approve/i }).click();
+      cy.findByTestId(/toast/i).contains(/authorize/i);
+
+      cy.findByRole("heading", { name: /guarded launch cap/i }).should("be.visible");
+      cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.01");
+      cy.findByRole("button", { name: /add liquidity/i }).should("be.disabled");
+    });
+  });
+
+  it("should show price impact warning", function () {
     visitPage("/pool", this.jeff).then(() => {
       addLiquidity("10");
       openDialog("Remove");
