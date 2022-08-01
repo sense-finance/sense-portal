@@ -104,7 +104,7 @@ interface PTPositionActionProps {
 }
 
 export function PTPositionAction({ pt, hideBuy, ...props }: PTPositionActionProps): JSX.Element {
-  const [dialogAction, setDialogAction] = useState<"sell" | "redeem" | undefined>(undefined);
+  const [dialogAction, setDialogAction] = useState<"exit" | "redeem" | undefined>(undefined);
 
   const now = dayjs();
   const isMatured = now.unix() >= pt.series.maturity.unix();
@@ -136,7 +136,7 @@ export function PTPositionAction({ pt, hideBuy, ...props }: PTPositionActionProp
             <ManageDropdownItem onSelect={doNothing}>Buy</ManageDropdownItem>
           </Link>
         )}
-        <ManageDropdownItem onSelect={() => setDialogAction("sell")}>Exit Now</ManageDropdownItem>
+        <ManageDropdownItem onSelect={() => setDialogAction("exit")}>Exit Now</ManageDropdownItem>
 
         {!isRedeemable ? (
           <Tooltip
