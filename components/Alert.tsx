@@ -16,15 +16,12 @@ export function Alert({
   ...props
 }: PropsWithChildren<AlertProps>): JSX.Element {
   return (
-    <div
-      sx={{
-        variant: `alert.${variant}`,
-      }}
-      {...props}
-    >
+    <div sx={{ variant: `alert.${variant}` }} role="alert" {...props}>
       <Flex sx={{ alignItems: "center", fontSize: 1 }}>
         <Icon name="info" size="2.4rem" />
-        <Text sx={{ color: "coolGray6", fontFamily: "heading", pl: 3, lineHeight: 1 }}>{title}</Text>
+        <Text role="heading" sx={{ color: "coolGray6", fontFamily: "heading", pl: 3, lineHeight: 1 }}>
+          {title}
+        </Text>
       </Flex>
       <Text
         sx={{ pl: 6, fontSize: 1, fontFamily: "heading", color: "mutedNeutral", mt: 2, display: "block" }}

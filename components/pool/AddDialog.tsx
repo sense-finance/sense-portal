@@ -244,6 +244,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
   const isMatured = now.unix() >= series.maturity.unix();
   const notEnoughBalance = !!selectedToken.balance?.lt(selectedTokenAmount);
   const exceedsIssuanceCap =
+    series.guarded &&
     series.cap &&
     targetAmountIn &&
     targetAmountIn.plus(series.targetBalance ?? new BigNumber(0)).gt(series.cap);
@@ -264,7 +265,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
     buttonDisabledBeforeMaturity ||
     isPending ||
     previewIsPending ||
-    liquidityPreviewError ||
+    previewFailed ||
     notEnoughBalance ||
     exceedsIssuanceCap;
 

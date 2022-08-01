@@ -294,7 +294,14 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
                 </Flex>
                 <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
                   <Label htmlFor="sell-pts" sx={{ fontSize: 1, padding: 0 }}>
-                    <Text sx={{ lineHeight: "default" }}>Sell PTs in the same transaction?</Text>
+                    <WithTooltip
+                      side="right"
+                      content="If you’re a relatively large LP, consider removing PTs and selling them in chunks or holding them until maturity."
+                    >
+                      <Text sx={{ lineHeight: "default" }}>
+                        Sell Principal Tokens in the same transaction?
+                      </Text>
+                    </WithTooltip>
                   </Label>
                   <div>
                     <Switch id="sell-pts" onChange={toggleSellPTs} defaultChecked={sellPTs} />

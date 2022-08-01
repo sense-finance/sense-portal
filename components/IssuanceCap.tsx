@@ -17,7 +17,7 @@ function IssuanceCapLayout({ children, ...props }): JSX.Element {
   return (
     <Box px={4} py={2} sx={{ borderRadius: "medium", backgroundColor: "highlightPrimary" }} {...props}>
       <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
-        <Text variant="caps" sx={{ fontSize: 2 }}>
+        <Text role="heading" variant="caps" sx={{ fontSize: 2 }}>
           Guarded Launch Cap
         </Text>
 

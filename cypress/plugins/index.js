@@ -66,6 +66,29 @@ module.exports = (on, config) => {
       // Cypress expects the return value for tasks to be null rather than undefined if there's nothing to return
       return null;
     },
+
+    async setGuard({ adapter, cap }) {
+      await startImpersonation(SENSE_ADMIN);
+      const signer = getTestnetProvider().getSigner(SENSE_ADMIN);
+      const divider = (await getContract("Divider")).connect(signer);
+
+      const version = await getVersion(SupportedNetworks.ETH_LOCALHOST);
+
+      const [tokenAbi, wethAddress] = await Promise.all([
+        findAbi("Token", version),
+        findAddress("WETH", SupportedNetworks.ETH_LOCALHOST),
+      ]);
+      const weth = new ethers.Contract(wethAddress, tokenAbi, signer);
+      const wethDecimals = await weth.decimals();
+
+      await divider
+        .setGuard(adapter, typeof cap === "string" ? ethers.utils.parseUnits(cap, wethDecimals) : cap)
+        .then((tx) => tx.wait());
+
+      await stopImpersonation(SENSE_ADMIN);
+      // Cypress expects the return value for tasks to be null rather than undefined if there's nothing to return
+      return null;
+    },
   });
 
   on("task", {
