@@ -19,7 +19,7 @@ const Content = forwardRef<HTMLDivElement, ContentProps>(
             inset: 0,
             bg: "dialogBackground",
             backdropFilter: "blur(0.4rem)",
-            overflowY: "scroll",
+            overflowY: "auto",
             zIndex: 3,
           }}
         >
