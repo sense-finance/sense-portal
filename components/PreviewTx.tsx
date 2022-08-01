@@ -106,7 +106,7 @@ function PreviewData({
       <span sx={{ display: "flex", px: 2 }}>
         <Icon name="arrowRight" sx={{ mx: "auto" }} />
       </span>
-      <div sx={{ justifySelf: "start" }}>
+      <div sx={{ textAlign: "right" }}>
         {obfuscate ? (
           <Obfuscate reason={obfuscateReason}>N/A</Obfuscate>
         ) : (
