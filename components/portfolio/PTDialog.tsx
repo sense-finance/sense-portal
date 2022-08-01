@@ -66,10 +66,6 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
   const { balance: ptBalance, mutate: mutatePTBalance } = useBalance(address, userAddress);
   const { balance: targetBalance, mutate: mutateTargetBalance } = useBalance(series.target, userAddress);
-  const { balance: underlyingBalance, mutate: mutateUnderlyingBalance } = useBalance(
-    series.underlying,
-    userAddress
-  );
   const {
     allowance,
     approve: handleApprove,
@@ -162,7 +158,6 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
       {
         mined: () => {
           mutatePTBalance();
-          mutateUnderlyingBalance();
           mutate(`${userAddress}/positions/`);
           mutate(`${userAddress}/positions/${target}`);
         },
@@ -274,11 +269,12 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
               unit: ytTokenName,
             },
             {
-              key: `${underlying} Balance`,
-              title: `${underlying} Balance`,
-              oldValue: underlyingBalance,
-              newValue: underlyingBalance?.plus(ptAmount),
-              unit: underlying,
+              key: `${target} Balance`,
+              title: `${target} Balance`,
+              oldValue: targetBalance,
+              newValue:
+                currentScale && !currentScale.isZero() && targetBalance?.plus(ptAmount.div(currentScale)),
+              unit: target,
             },
           ]
         : [
