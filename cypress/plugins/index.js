@@ -22,9 +22,9 @@ import { SupportedNetworks } from "@/lib/constants";
 import { getVersion } from "@/lib/network";
 import { dayjs } from "@/lib/dayjs";
 
-import { getTestnetProvider, startImpersonation, stopImpersonation } from "../common/provider";
+import { getTestnetProvider, startImpersonation, stopImpersonation, getSigner } from "../common/provider";
 import { mintTokens } from "../common/token";
-import { ACTIVE_SERIES, SENSE_ADMIN } from "../common/constants";
+import { ACTIVE_SERIES, SENSE_ADMIN, ACCOUNTS } from "../common/constants";
 
 dotenv.config();
 
@@ -55,6 +55,12 @@ module.exports = (on, config) => {
     },
   });
 
+  on("task", {
+    async findAbi({ name, version }) {
+      return findAbi(name, version || (await getVersion(SupportedNetworks.ETH_LOCALHOST)));
+    },
+  });
+
   // Backend admin
   on("task", {
     async setGuarded({ guarded }) {
@@ -71,8 +77,6 @@ module.exports = (on, config) => {
       await startImpersonation(SENSE_ADMIN);
       const signer = getTestnetProvider().getSigner(SENSE_ADMIN);
       const divider = (await getContract("Divider")).connect(signer);
-
-      const version = await getVersion(SupportedNetworks.ETH_LOCALHOST);
 
       const [tokenAbi, wethAddress] = await Promise.all([
         findAbi("Token", version),
@@ -145,6 +149,60 @@ module.exports = (on, config) => {
       await stopImpersonation(SENSE_ADMIN);
 
       return null;
+    },
+  });
+
+  on("task", {
+    async deployAutoRoller({ target, underlying }) {
+      await startImpersonation(SENSE_ADMIN);
+      const signer = getTestnetProvider().getSigner(SENSE_ADMIN);
+
+      const {
+        abi: ownedAdapterAbi,
+        bytecode: { object: ownedAdapterBytes },
+      } = await import("../fixtures/OwnedAdapter.json").then((module) => module.default);
+
+      const {
+        abi: autoRollerAbi,
+        bytecode: { object: autoRollerBytes },
+      } = await import("../fixtures/AutoRoller.json").then((module) => module.default);
+
+      const divider = (await getContract("Divider")).connect(signer);
+      const periphery = (await getContract("Periphery")).connect(signer);
+      const spaceFactory = await getContract("SpaceFactory");
+      const vault = await getContract("Vault");
+
+      const ownedAdapterFactory = new ethers.ContractFactory(ownedAdapterAbi, ownedAdapterBytes, signer);
+      const autoRollerFactory = new ethers.ContractFactory(autoRollerAbi, autoRollerBytes, signer);
+
+      const ownedAdapter = await ownedAdapterFactory.deploy(divider.address, target, underlying, {
+        oracle: ethers.constants.AddressZero,
+        stake: underlying, // While stake is the underlying, b/c we set stakeSize to 0, no underlying is actually needed to sponsor
+        stakeSize: 0,
+        minm: 0,
+        maxm: 999999999,
+        mode: 0,
+        tilt: 0,
+        level: 31,
+      });
+
+      await ownedAdapter.deployTransaction.wait();
+
+      const autoRoller = await autoRollerFactory.deploy(
+        target,
+        divider.address,
+        periphery.address,
+        spaceFactory.address,
+        vault.address,
+        ownedAdapter.address
+      );
+
+      await ownedAdapter.setIsTrusted(autoRoller.address, true).then((tx) => tx.wait());
+
+      await periphery.onboardAdapter(ownedAdapter.address, true).then((tx) => tx.wait());
+      await divider.setGuard(ownedAdapter.address, ethers.constants.MaxUint256).then((tx) => tx.wait());
+
+      return autoRoller.address;
     },
   });
 
