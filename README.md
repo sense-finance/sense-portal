@@ -39,7 +39,7 @@ yarn e2e:headless # run the tests direclty without any GUI
 
 **Unreleased Contracts**
 
-If you need to run tests or develop features with contracts that haven't yet been deployed on mainnet or goerli, you can deploy the contracts yourself by copying the build output into `cypress/fixtures`, and creating setup scripts in `cypress/plugins` (see deployAutoRoller as an example).
+If you need to run tests or develop features with contracts that haven't yet been deployed on mainnet, you can deploy the contracts yourself by copying the build output into `cypress/fixtures`, and creating setup scripts in `cypress/plugins` (see deployAutoRoller for an example).
 
 ### Environment
 

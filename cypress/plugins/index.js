@@ -22,9 +22,9 @@ import { SupportedNetworks } from "@/lib/constants";
 import { getVersion } from "@/lib/network";
 import { dayjs } from "@/lib/dayjs";
 
-import { getTestnetProvider, startImpersonation, stopImpersonation, getSigner } from "../common/provider";
+import { getTestnetProvider, startImpersonation, stopImpersonation } from "../common/provider";
 import { mintTokens } from "../common/token";
-import { ACTIVE_SERIES, SENSE_ADMIN, ACCOUNTS } from "../common/constants";
+import { ACTIVE_SERIES, SENSE_ADMIN } from "../common/constants";
 
 dotenv.config();
 
@@ -52,12 +52,6 @@ module.exports = (on, config) => {
   on("task", {
     findAddress({ name }) {
       return findAddress(name, SupportedNetworks.ETH_LOCALHOST);
-    },
-  });
-
-  on("task", {
-    async findAbi({ name, version }) {
-      return findAbi(name, version || (await getVersion(SupportedNetworks.ETH_LOCALHOST)));
     },
   });
 
