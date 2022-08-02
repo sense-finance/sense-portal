@@ -1,13 +1,17 @@
-import { INIT_BLOCK, ACCOUNTS, MATURED_PT_HOLDER } from "@/cypress/common/constants";
-import { visitPage } from "@/cypress/common";
+// eslint-disable-next-line @typescript-eslint/triple-slash-reference
+/// <reference path="../support/index.d.ts" />
+/// <reference types="cypress" />
+
+import { INIT_BLOCK, ACCOUNTS, MATURED_PT_HOLDER } from "../common/constants";
+import { visitPage } from "../common";
 import {
   forkNetwork,
   getSigner,
   getTestnetProvider,
   impersonateSigner,
   stopImpersonation,
-} from "@/cypress/common/provider";
-import { modalAddressEquals } from "@/cypress/common/account";
+} from "../common/provider";
+import { modalAddressEquals } from "../common/account";
 
 describe("Index Page", () => {
   beforeEach(() => forkNetwork(INIT_BLOCK));

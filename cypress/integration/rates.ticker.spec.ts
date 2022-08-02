@@ -1,11 +1,13 @@
-/// <reference types="Cypress" />
+/// <reference types="cypress" />
+// eslint-disable-next-line @typescript-eslint/triple-slash-reference
 /// <reference path="../support/index.d.ts" />
+
 import { ethers } from "ethers";
 import BigNumber from "bignumber.js";
 
-import { INIT_BLOCK, ACCOUNTS, ACTIVE_SERIES } from "@/cypress/common/constants";
-import { visitPage } from "@/cypress/common";
-import { forkNetwork, getSigner, getTestnetProvider } from "@/cypress/common/provider";
+import { INIT_BLOCK, ACCOUNTS, ACTIVE_SERIES } from "../common/constants";
+import { visitPage } from "../common";
+import { forkNetwork, getSigner, getTestnetProvider } from "../common/provider";
 import { ethersToBn } from "@/lib/bignumber";
 
 describe("Rates Ticker Page", () => {
@@ -42,7 +44,9 @@ describe("Rates Ticker Page", () => {
 
     visitPage(`/rates/${ACTIVE_SERIES.TARGET_NAME}`, this.alice).then((win) => {
       // Spy on transactions
-      const txSpy = cy.spy(win.ethereum, "send").withArgs("eth_sendTransaction");
+      const txSpy = cy
+        .spy(win.ethereum as NonNullable<typeof win.ethereum>, "send")
+        .withArgs("eth_sendTransaction");
 
       cy.findByRole("radio", { name: /long/i }).click();
 
@@ -67,11 +71,12 @@ describe("Rates Ticker Page", () => {
           const ytBalPre = await yt.balanceOf(this.aliceAddress);
 
           // Click the buy button and wait until the next transaction is mined
-          buyButton.click();
+          cy.wrap(buyButton).click();
           cy.waitUntil(
             () => txSpy.returnValues[1] && getTestnetProvider().getTransactionReceipt(txSpy.returnValues[1])
           ).then(async function (txReceipt) {
             // "function" used here so that we can access Cypress (this) context
+            // @ts-ignore
             cy.log(`${txReceipt.gasUsed.toString()} gas used to buy YTs`);
             const ytBalPost = await yt.balanceOf(this.aliceAddress);
             const diff = ethersToBn(ytBalPost.sub(ytBalPre), 18);

@@ -1,9 +1,11 @@
-/// <reference types="Cypress" />
+// eslint-disable-next-line @typescript-eslint/triple-slash-reference
+/// <reference path="../support/index.d.ts" />
+/// <reference types="cypress" />
+import { ethers } from "ethers";
 
 import { INIT_BLOCK, ACCOUNTS, ACTIVE_SERIES } from "../common/constants";
 import { visitPage } from "../common";
 import { forkNetwork, getSigner } from "../common/provider";
-import { ethers } from "ethers";
 
 describe("Pool Page", () => {
   type DialogName = "Add" | "Remove" | "Migrate";
@@ -102,7 +104,7 @@ describe("Pool Page", () => {
     });
   });
 
-  it.only("should not show guarded launch info when divider is not guarded and cap is MaxUint256", function () {
+  it("should not show guarded launch info when divider is not guarded and cap is MaxUint256", function () {
     visitPage("/pool", this.jeff).then(() => {
       openDialog("Add");
 
@@ -115,7 +117,7 @@ describe("Pool Page", () => {
     });
   });
 
-  it.only("should show guarded launch info when divider is guarded and cap is set", function () {
+  it("should show guarded launch info when divider is guarded and cap is set", function () {
     cy.mintTokens({
       tokenName: "WETH",
       recipient: ACTIVE_SERIES.ADAPTER_ADDRESS,
