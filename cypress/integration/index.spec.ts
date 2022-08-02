@@ -41,7 +41,9 @@ describe("Index Page", () => {
       .then(function () {
         visitPage(`/`, this.maturedPTHolder).then((win) => {
           // Spy on transactions
-          const txSpy = cy.spy(win.ethereum, "send").withArgs("eth_sendTransaction");
+          const txSpy = cy
+            .spy(win.ethereum as NonNullable<typeof win.ethereum>, "send")
+            .withArgs("eth_sendTransaction");
 
           // Redeem the user's entire PT balance
           cy.findByRole("button", { name: /manage/i }).click();
@@ -54,12 +56,13 @@ describe("Index Page", () => {
               cy.findByRole("button", { name: /redeem/i })
                 .should("not.be.disabled")
                 .then(async (redeemButton) => {
-                  redeemButton.click();
+                  cy.wrap(redeemButton).click();
                   const provider = getTestnetProvider();
                   cy.waitUntil(
                     () => txSpy.returnValues[1] && provider.getTransactionReceipt(txSpy.returnValues[1])
                   ).then(async (txReceipt) => {
                     // Confirm that the transaction was executed w/o reversion
+                    // @ts-ignore
                     expect(txReceipt.status).to.eq(1);
 
                     // Cleanup so that other tests don't accidently use hardhat's impersonated address
