@@ -72,6 +72,8 @@ module.exports = (on, config) => {
       const signer = getTestnetProvider().getSigner(SENSE_ADMIN);
       const divider = (await getContract("Divider")).connect(signer);
 
+      const version = await getVersion(SupportedNetworks.ETH_LOCALHOST);
+
       const [tokenAbi, wethAddress] = await Promise.all([
         findAbi("Token", version),
         findAddress("WETH", SupportedNetworks.ETH_LOCALHOST),
