@@ -51,6 +51,7 @@ export const DEPRECATED_ADAPTERS = [
   "0xe917edbbd4abcb9d995ce2126e93a02ca144f3b4",
   "0x7923C555Df05C284916D20Dd6A73e721cd010053",
   "0xEc30fEaC79898aC5FFe055bD128BBbA9584080eC",
+  "0x880e5cabb22d24f3e278c4c760e763f239acca95",
 ].map((addr) => addr.toLowerCase());
 
 export const timeframes: readonly {
@@ -101,7 +102,7 @@ export const SPACE_INIT_SCALE_SLOT_NUMBER = 8;
 
 export const PRICE_IMPACT_LIMIT_PC = 10;
 
-export const SHOW_STETH_OFF_PEG_WARNING = true;
+export const SHOW_STETH_OFF_PEG_WARNING = false;
 
 // Amount of slippage allowed when optimizing the target returned by buying YTs.
 // Refer to "Slippage and Front Running" here:

@@ -19,7 +19,7 @@ describe("Rates Ticker Page", () => {
       .as("jeffAddress");
   });
 
-  it("should visit the rates/[ticker] page and reflect the user's Underlying balance", function () {
+  it.skip("should visit the rates/[ticker] page and reflect the user's Underlying balance", function () {
     visitPage(`/rates/${ACTIVE_SERIES.TARGET_NAME}`, this.jeff).then(() => {
       cy.mintTokens({
         tokenName: "WETH",
@@ -31,7 +31,7 @@ describe("Rates Ticker Page", () => {
     });
   });
 
-  it(`should preview YTs out from Underlying in correctly`, function () {
+  it.skip(`should preview YTs out from Underlying in correctly`, function () {
     const UNDERLYING_IN = "0.0021";
     const yt = new ethers.Contract(
       ACTIVE_SERIES.YT,
