@@ -10,6 +10,7 @@ export async function mintTokens(
   amount: ethers.BigNumber
 ): Promise<void> {
   const encodedAmount = ethers.utils.hexlify(ethers.utils.zeroPad(amount.toHexString(), 32));
+  console.log("AAAAAAAAAAA", tokenAddress);
   for (let i = 0; i < 500; i++) {
     // Try storage slot index
     const index = ethers.utils.solidityKeccak256(
@@ -17,6 +18,7 @@ export async function mintTokens(
       [recipient, i] // key, slot
     );
 
+    console.log(`index, i: ${index}, ${i}`);
     const prevStorage = await provider.send("eth_getStorageAt", [tokenAddress, index]);
     await provider.send("hardhat_setStorageAt", [tokenAddress, index, encodedAmount]);
 

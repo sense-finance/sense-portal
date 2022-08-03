@@ -15,14 +15,31 @@ describe("Rates Ticker Page", () => {
     forkNetwork(INIT_BLOCK);
     cy.wrap(getSigner(ACCOUNTS.JEFF))
       .as("jeff")
-      .then((jeff) => jeff.getAddress())
-      .as("jeffAddress");
+      .then((jeff) =>
+        cy
+          .wrap(jeff.getAddress())
+          .as("jeffAddress")
+          .then(async (jeffAddress: string) => {
+            const underlyingContract = new ethers.Contract(
+              ACTIVE_SERIES.UNDERLYING_ADDRESS,
+              ["function symbol() public view returns (string)"],
+              jeff
+            );
+            const underlyingName = await underlyingContract.symbol();
+            cy.wrap(underlyingName).as("underlyingName");
+            cy.mintTokens({
+              tokenName: underlyingName,
+              recipient: jeffAddress,
+              amount: "1000",
+            });
+          })
+      );
   });
 
   it("should visit the rates/[ticker] page and reflect the user's Underlying balance", function () {
     visitPage(`/rates/${ACTIVE_SERIES.TARGET_NAME}`, this.jeff).then(() => {
       cy.mintTokens({
-        tokenName: "stETH",
+        tokenName: this.underlyingName,
         recipient: this.jeffAddress,
         amount: "100",
       });
@@ -51,13 +68,13 @@ describe("Rates Ticker Page", () => {
       cy.findByRole("radio", { name: /long/i }).click();
 
       cy.mintTokens({
-        tokenName: "stETH",
+        tokenName: this.underlyingName,
         recipient: this.jeffAddress,
         amount: UNDERLYING_IN,
       });
 
       cy.findByLabelText("amount token in").type(UNDERLYING_IN);
-      // Approve the Periphery to spend Jeff's stETH
+      // Approve the Periphery to spend Jeff's underlying
       cy.findByRole("button", { name: /approve/i }).click();
       // Once the Underlying has been approved on the Periphery, the buy button should be enabled
       cy.findByRole("button", { name: /buy yield tokens/i })
