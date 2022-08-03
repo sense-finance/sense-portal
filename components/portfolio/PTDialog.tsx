@@ -42,7 +42,10 @@ function useMatchingYTPos(pt: PT): Pick<YT, "kind" | "balance"> {
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
   const { positions } = usePositions(userAddress);
   const matchingYT = positions?.filter(
-    (p): p is YT => p.kind === "yt" && p.series.maturity.isSame(pt.series.maturity)
+    (p): p is YT =>
+      p.kind === "yt" &&
+      p.series.adapter === pt.series.adapter &&
+      p.series.maturity.isSame(pt.series.maturity)
   );
   return matchingYT?.[0] ?? { kind: "yt", balance: new BigNumber(0) };
 }
