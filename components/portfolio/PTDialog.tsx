@@ -451,7 +451,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
         <Alert title="Yield Token Balance Exceeded" variant="error" sx={{ mt: 2 }}>
           You can combine up to the total{" "}
           <Image alt="" src="/images/tokens/yt.svg" width={12} height={12} sx={{ alignSelf: "center" }} /> YTs
-          you have, which is {yt.balance.toFormat(2)}.
+          you have, which is {yt.balance.toFormat(6)}.
         </Alert>
       )}
 
