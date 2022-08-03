@@ -9,5 +9,6 @@ interface Window {
     on?: (...args: any[]) => void;
     removeListener?: (...args: any[]) => void;
     autoRefreshOnNetworkChange?: boolean;
+    send?: (...args: unknown[]) => void;
   };
 }

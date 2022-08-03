@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useMemo, useState, useReducer, useEffect } from "react";
+import { useMemo, useState, useReducer } from "react";
 import {
   Box,
   Text,

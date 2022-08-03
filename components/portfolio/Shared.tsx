@@ -24,10 +24,6 @@ import { DEPRECATED_ADAPTERS } from "@/lib/constants";
 
 const menuItemStyles = { variant: "popover.item.primary" };
 
-const cardSectionStyle: ThemeUIStyleObject = {
-  flex: "1 1 auto",
-};
-
 interface HighlightDataProps {
   title?: ReactNode;
   body: ReactNode;
@@ -108,7 +104,7 @@ interface PTPositionActionProps {
 }
 
 export function PTPositionAction({ pt, hideBuy, ...props }: PTPositionActionProps): JSX.Element {
-  const [dialogAction, setDialogAction] = useState<"sell" | "redeem" | undefined>(undefined);
+  const [dialogAction, setDialogAction] = useState<"exit" | "redeem" | undefined>(undefined);
 
   const now = dayjs();
   const isMatured = now.unix() >= pt.series.maturity.unix();
@@ -123,8 +119,7 @@ export function PTPositionAction({ pt, hideBuy, ...props }: PTPositionActionProp
   return (
     <Flex
       sx={{
-        ...cardSectionStyle,
-        flex: 1,
+        flex: "1 1 auto",
         alignItems: "flex-end",
         justifyContent: "center",
       }}
@@ -141,7 +136,7 @@ export function PTPositionAction({ pt, hideBuy, ...props }: PTPositionActionProp
             <ManageDropdownItem onSelect={doNothing}>Buy</ManageDropdownItem>
           </Link>
         )}
-        <ManageDropdownItem onSelect={() => setDialogAction("sell")}>Sell on Space</ManageDropdownItem>
+        <ManageDropdownItem onSelect={() => setDialogAction("exit")}>Exit Now</ManageDropdownItem>
 
         {!isRedeemable ? (
           <Tooltip
@@ -194,7 +189,7 @@ export function YTPositionAction({ yt, hideBuy, ...props }: YTPositionActionProp
   return (
     <Flex
       sx={{
-        ...cardSectionStyle,
+        flex: "1 1 auto",
         justifyContent: "center",
       }}
       {...props}
@@ -255,7 +250,7 @@ function getDialogByName(action: Action): FC<DialogProps & Dialog.ContentProps> 
   }
 }
 
-export function PoolDropdown({ pool, series }: Omit<DialogProps, "onDismiss">): JSX.Element {
+export function PoolDropdown({ pool, series, ...props }: Omit<DialogProps, "onDismiss">): JSX.Element {
   const [openDialog, setOpenDialog] = useState<Action | null>(null);
 
   const isMatured = series.maturity.isBefore(dayjs());
@@ -268,7 +263,13 @@ export function PoolDropdown({ pool, series }: Omit<DialogProps, "onDismiss">): 
   const DialogContent = openDialog && getDialogByName(openDialog);
 
   return (
-    <div sx={{ width: "14rem", m: "0 auto" }}>
+    <Flex
+      sx={{
+        flex: "1 1 auto",
+        justifyContent: "center",
+      }}
+      {...props}
+    >
       <ManageDropdown>
         {canAddLiquidity && (
           <ManageDropdownItem onSelect={() => handleSelect("add")}>Add Liquidity</ManageDropdownItem>
@@ -282,7 +283,7 @@ export function PoolDropdown({ pool, series }: Omit<DialogProps, "onDismiss">): 
       <Dialog.Root open={openDialog !== null} onOpenChange={handleOpenChange}>
         {DialogContent && <DialogContent pool={pool} series={series} />}
       </Dialog.Root>
-    </div>
+    </Flex>
   );
 }
 
