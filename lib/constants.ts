@@ -114,3 +114,6 @@ export const MATURITY_FORMAT = "MMM Do, YYYY";
 
 // NOTE: This is an assumption and does not accurately account for pools with 0 fees
 export const POOL_FEE_PCT = 0.05;
+
+export const GRAPH_API_MAINNET = "https://api.thegraph.com/subgraphs/name/sense-finance/sense-v1";
+export const GRAPH_API_GOERLI = "https://api.thegraph.com/subgraphs/name/sense-finance/sense-staging";

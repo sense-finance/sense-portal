@@ -32,7 +32,6 @@ import {
   useImpliedRateChange,
   usePositions,
 } from "@/lib/hooks";
-import { capitalizeFirst } from "@/lib/utils";
 import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
 import SlippageOptions from "@/components/SlippageOptions";
 import globalLog from "@/lib/logger";
@@ -60,7 +59,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
 
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
-  const [isCombine, setIsCombine] = useState(true);
+  const [isCombine, setIsCombine] = useState(false);
 
   const [ptAmount, ptAmountStr, onPTAmountChange, setPTAmount] = useBigNumberInput(new BigNumber(0.0));
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
@@ -174,12 +173,17 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   const ytTokenName = `sY-${target}`;
 
   const isWalletConnected = !!userAddress;
-  const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
+  const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected && !isCombine;
   const enoughBalance = ptBalance && !ptAmount.isZero() && ptBalance.isGreaterThanOrEqualTo(ptAmount);
   const canDoAction = isWalletConnected && !showApprovalButton && enoughBalance && !isPending && targetAmount;
   const exceedsYTBalance = action === "exit" && isCombine && ptAmount.gt(yt.balance);
 
-  const defaultButtonText = `${capitalizeFirst(action)} PTs for ${target}`;
+  const defaultButtonText =
+    action === "exit"
+      ? isCombine
+        ? "Combine PTs and YTs"
+        : `Sell PTs for ${target}`
+      : `Redeem PTs for ${target}`;
   const balanceAwareButtonText = !enoughBalance ? `Not enough ${ptTokenName} balance` : defaultButtonText;
   const ptAmountButtonText = ptAmount.isZero() ? `Select a ${ptTokenName} amount` : balanceAwareButtonText;
   const enoughLiquidityButtonText = !enoughLiquidity ? `Not enough liquidity` : ptAmountButtonText;
@@ -195,7 +199,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
         !enoughLiquidity && exceedsYTBalance,
       ];
 
-  const title = action === "exit" ? `Exit Now` : `Redeem PTs`;
+  const title = action === "exit" ? "Exit Now" : "Redeem PTs";
   const description =
     action === "exit" ? (
       isCombine ? (
@@ -349,7 +353,9 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
             </>
           }
         />
-        <Text sx={{ fontSize: 3 }}>{title}</Text>
+        <Text role="heading" sx={{ fontSize: 3 }}>
+          {title}
+        </Text>
         <Dialog.Close asChild>
           <Close aria-label="close" sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }} />
         </Dialog.Close>
