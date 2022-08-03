@@ -10,8 +10,8 @@ export const INIT_BLOCK = 15093352;
 export const ACTIVE_SERIES = {
   TARGET_NAME: "wstETH",
   ADAPTER_ADDRESS: "0x880e5cabb22d24f3e278c4c760e763f239acca95",
-  MATURITY: 1659312000000, // Fri, 01 Aug 2022
-  YT: "0xb039a250d0ea07f1dec9f2159140f61eec5b7de4",
-  PT: "0x6bef7922eba9fdd6beca781cd21e3a25f872aa97",
+  MATURITY: 1669852800, // Fri, 01 Aug 2022
+  YT: "0x15d75eb5e7e6bd5565a213ec8ef65a1992d932df",
+  PT: "0x55ed0f07678b7ce1dda43ef3f719fd0819a2ac2a",
 };
 export const MATURED_PT_HOLDER = "0x70b20209c83ec8d01e3c7f2ec77bde7c40cdf2f6";

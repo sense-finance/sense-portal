@@ -3,10 +3,7 @@ import BigNumber from "bignumber.js";
 
 import { POSITIONS_QUERY, SERIES_QUERY, SERIES_TARGET_QUERY, POOL_QUERY } from "./queries";
 import { Positions, Series, Pool } from "./types";
-import { SupportedNetworks } from "@/lib/constants";
-
-const GRAPH_API_MAINNET = "https://api.thegraph.com/subgraphs/name/sense-finance/sense-v1";
-const GRAPH_API_GOERLI = "https://api.thegraph.com/subgraphs/name/sense-finance/sense-staging";
+import { GRAPH_API_GOERLI, GRAPH_API_MAINNET, SupportedNetworks } from "@/lib/constants";
 
 function getApiEndpoint(network: SupportedNetworks) {
   switch (network) {

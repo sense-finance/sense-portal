@@ -1,5 +1,5 @@
 // eslint-disable-next-line @typescript-eslint/triple-slash-reference
-/// <reference path="../support/index.d.ts" />
+/// <reference path="./index.d.ts" />
 
 import { ethers } from "ethers";
 
@@ -7,7 +7,6 @@ import "@testing-library/cypress/add-commands";
 import "cypress-wait-until";
 
 import { SENSE_FIXED_PRECISION } from "@/lib/constants";
-
 import CustomizedEIP1193Bridge from "../common/support/eip1193";
 
 // Sets injected provider up to be a mock ethereum provider with the given signer

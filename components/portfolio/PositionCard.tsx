@@ -313,7 +313,9 @@ export function PTCard({ pt, hideBuy, ...props }: PropsWithChildren<PTCardProps>
         />
       </Box>
 
-      <PTPositionAction pt={pt} hideBuy={hideBuy} />
+      <Box pt={4}>
+        <PTPositionAction pt={pt} hideBuy={hideBuy} />
+      </Box>
     </PositionCardLayout>
   );
 }
@@ -449,7 +451,9 @@ export function YTCard({ yt, hideBuy, ...props }: PropsWithChildren<YTCardProps>
         />
       </Box>
 
-      <YTPositionAction yt={yt} hideBuy={hideBuy} />
+      <Box pt={4}>
+        <YTPositionAction yt={yt} hideBuy={hideBuy} />
+      </Box>
     </PositionCardLayout>
   );
 }
@@ -549,7 +553,10 @@ export function PoolPositionCard({
           }
         />
       </Box>
-      <PoolDropdown pool={{ ...position.series.pool, tvl: position.poolTvl }} series={position.series} />
+
+      <Box pt={4}>
+        <PoolDropdown pool={{ ...position.series.pool, tvl: position.poolTvl }} series={position.series} />
+      </Box>
     </PositionCardLayout>
   );
 }

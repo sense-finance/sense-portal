@@ -20,7 +20,7 @@ declare namespace Cypress {
     }): Chainable<Subject>;
   }
 
-  interface Chainer<Subject> {
+  interface Chainer<Subject = any> {
     /**
      * Custom Chai assertion that checks if given subject is approximately equal to 
      * an expected value.
@@ -42,5 +42,12 @@ declare namespace Cypress {
      ```
      **/
     (chainer: "not.be.approxEq"): Chainable<Subject>;
+  }
+}
+
+declare namespace Chai {
+  type BigNumber = import("bignumber.js").BigNumber;
+  interface Assertion {
+    approxEq(bn: BigNumber): void;
   }
 }

@@ -107,7 +107,7 @@ export default function PositionsSection({ positions, showName }: PositionsSecti
           <div />
         )}
       </Flex>
-      <div sx={{ mt: 4, overflowX: showOverflow ? "scroll" : "unset" }}>
+      <div sx={{ mt: 4, overflowX: showOverflow ? "auto" : "unset" }}>
         {isTableView ? (
           <PositionTables positions={positions} kind={kind} showName={showName} />
         ) : (
