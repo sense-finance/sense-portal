@@ -79,6 +79,8 @@ describe("Rates Ticker Page", () => {
             // @ts-ignore
             cy.log(`${txReceipt.gasUsed.toString()} gas used to buy YTs`);
             const ytBalPost = await yt.balanceOf(this.jeffAddress);
+            expect(ytBalPost.toString()).not.to.be.equal(new BigNumber(0).toString());
+
             const diff = ethersToBn(ytBalPost.sub(ytBalPre), 18);
             // Check that we projected Jeff's YTs out correctly
             expect(diff).to.be.approxEq(new BigNumber(this.expectedYTsOut));

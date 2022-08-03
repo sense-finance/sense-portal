@@ -563,7 +563,6 @@ export async function getAllPositions(
   const _pts = Promise.all(
     ptpositions.map(async (position) => {
       const balance = await tokenBuilder(position.series.pt).balanceOf(address);
-      console.log(balance?.toString());
       return {
         ...position,
         balance: ethersToBn(balance, position.series.decimals),
@@ -580,8 +579,6 @@ export async function getAllPositions(
     _seriesData,
   ]);
 
-  console.log("positions", [...yts, ...pts, ...lpShares]);
-  console.log(pts[0].balance.toString());
   return [...yts, ...pts, ...lpShares]
     .filter((p) => p.balance.gt(0))
     .map((p) => ({
@@ -591,7 +588,6 @@ export async function getAllPositions(
       underlyingPriceUSD: latestPrices[p.series.underlyingName],
     }))
     .map((p) => {
-      if (p.kind === "pt") console.log("PT", p);
       switch (p.kind) {
         case "yt":
           return toYT(p, seriesData[p.series.id]);
