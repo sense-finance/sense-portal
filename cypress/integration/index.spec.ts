@@ -16,7 +16,7 @@ import { modalAddressEquals } from "../common/account";
 describe("Index Page", () => {
   beforeEach(() => forkNetwork(INIT_BLOCK));
 
-  it("should visit the landing page with the set connected account", () => {
+  it.skip("should visit the landing page with the set connected account", () => {
     const jeff = getSigner(ACCOUNTS.JEFF);
     const alice = getSigner(ACCOUNTS.ALICE);
 
@@ -33,7 +33,7 @@ describe("Index Page", () => {
     });
   });
 
-  it("should enable PT redemptions post-maturity", function () {
+  it.skip("should enable PT redemptions post-maturity", function () {
     cy.wrap(impersonateSigner(MATURED_PT_HOLDER))
       .as("maturedPTHolder")
       .then(() => {

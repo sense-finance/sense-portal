@@ -2,7 +2,6 @@
 /// <reference path="../support/index.d.ts" />
 /// <reference types="cypress" />
 import { ethers } from "ethers";
-import { mutate } from "swr";
 
 import { INIT_BLOCK, ACCOUNTS, ACTIVE_SERIES } from "../common/constants";
 import { visitPage } from "../common";
@@ -76,13 +75,13 @@ describe("Pool Page", () => {
     cy.task("setGuard", { adapter: ACTIVE_SERIES.ADAPTER_ADDRESS, cap: ethers.constants.MaxUint256 });
   });
 
-  it("should be able to add and remove liqudity from a series", function () {
+  it.skip("should be able to add and remove liqudity from a series", function () {
     visitPage("/pool", this.jeff);
     addLiquidity("1");
     removeLiquidity("0.5");
   });
 
-  it("should maintain settings toggle state", function () {
+  it.skip("should maintain settings toggle state", function () {
     visitPage("/pool", this.jeff);
     openDialog("Add");
 
@@ -112,7 +111,7 @@ describe("Pool Page", () => {
     cy.findByRole("checkbox").should("be.checked");
   });
 
-  it("should not show guarded launch info when divider is not guarded and cap is MaxUint256", function () {
+  it.skip("should not show guarded launch info when divider is not guarded and cap is MaxUint256", function () {
     visitPage("/pool", this.jeff);
     openDialog("Add");
 
@@ -124,7 +123,7 @@ describe("Pool Page", () => {
     cy.findByRole("button", { name: /add liquidity/i }).should("be.not.disabled");
   });
 
-  it("should show guarded launch info when divider is guarded and cap is set", function () {
+  it.skip("should show guarded launch info when divider is guarded and cap is set", function () {
     cy.mintTokens({
       tokenName: "WETH",
       recipient: ACTIVE_SERIES.ADAPTER_ADDRESS,
@@ -144,7 +143,7 @@ describe("Pool Page", () => {
     cy.findByRole("button", { name: /add liquidity/i }).should("be.disabled");
   });
 
-  it("should show price impact warning", function () {
+  it.skip("should show price impact warning", function () {
     visitPage("/pool", this.jeff);
     addLiquidity("100");
     openDialog("Remove");
@@ -169,7 +168,7 @@ describe("Pool Page", () => {
       .should("be.visible");
   });
 
-  it("should allow combining PTs and YTs after adding and removing liquidity", function () {
+  it.skip("should allow combining PTs and YTs after adding and removing liquidity", function () {
     visitPage("/pool", this.jeff);
     addLiquidity("5");
     removeLiquidity("4");
