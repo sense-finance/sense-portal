@@ -77,7 +77,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   const { scale: currentScale } = useScale(series);
   const { scaleAtMaturity } = useIsSeriesSettled(series);
 
-  const impliedRate = pt.futurePosition.dividedBy(pt.costBasis);
+  const impliedRate = pt.futurePosition.dividedBy(pt.costBasis.isZero() ? new BigNumber(1) : pt.costBasis);
   const { tokenOut } = useSwapFromPTorYTPreview(series?.pool, series, ptAmount, false);
   const enoughLiquidity = action !== "exit" || tokenOut !== null;
 
@@ -93,7 +93,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   } = useImpliedRateChange(series, series.pool, tokenOut?.negated(), ptAmount, new BigNumber(0));
   const priceImpact =
     impliedRateBefore && impliedRateAfter && percentageDiff(impliedRateBefore, impliedRateAfter);
-  const showImpactWarning = priceImpact?.gt(PRICE_IMPACT_LIMIT_PC) && action === "exit";
+  const showImpactWarning = priceImpact?.gt(PRICE_IMPACT_LIMIT_PC) && action === "exit" && !isCombine;
 
   const track = useTransactionsStore((state) => state.track);
 
