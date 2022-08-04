@@ -2,6 +2,7 @@
 import { useReducer } from "react";
 import { Box, Flex, Grid, Heading, Text, Close } from "theme-ui";
 import { useBreakpointIndex } from "@theme-ui/match-media";
+import Image from "next/image";
 import { useSWRConfig } from "swr";
 
 import { dayjs } from "@/lib/dayjs";
@@ -11,7 +12,7 @@ import { getContractByAddressAndAbi } from "@/lib/contracts";
 import { YT } from "@/types/models";
 import Button from "@/components/Button";
 import ExternalLink from "@/components/ExternalLink";
-import { SpaceName, Addresses } from "@/components/pool/Shared";
+import { Addresses } from "@/components/pool/Shared";
 import * as Accordion from "@/components/Accordion";
 import * as Dialog from "@/components/Dialog";
 import { MATURITY_FORMAT } from "@/lib/constants";
@@ -61,15 +62,8 @@ export default function CollectYTDialog({ yt, ...props }: CollectYTDialogProps):
 
   const description = (
     <>
-      Collect past yield from{" "}
-      <SpaceName
-        targetName={target}
-        size={1.5}
-        mr={1}
-        fontSize={0}
-        sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
-      />{" "}
-      YTs.{additionalDescription}{" "}
+      Collect past yield from <Image alt="" src="/images/tokens/yt.svg" width={12} height={12} /> YTs.
+      {additionalDescription}{" "}
       <ExternalLink
         href="https://docs.sense.finance/docs/use-cases/#trading-future-yields"
         sx={{ color: "primary" }}
