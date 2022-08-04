@@ -142,7 +142,10 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
     const minAmountsOut: ethers.BigNumber[] = [];
     minAmountsOut[ptIndex] = bnToEthers(ptExpectedFromRemove.times(1 - slippage / 100), series.decimals);
     minAmountsOut[1 - ptIndex] = bnToEthers(tExpectedFromRemove.times(1 - slippage / 100), series.decimals);
-    const tExpectedFromSwap = tExpected.minus(tExpectedFromRemove).times(1 - slippage / 100);
+    // When toggle is off, there is no swap, since we send the PTs back to the user
+    const tExpectedFromSwap = sellPTs
+      ? tExpected.minus(tExpectedFromRemove).times(1 - slippage / 100)
+      : new BigNumber(0);
     const minAccepted = bnToEthers(tExpectedFromSwap, series.decimals);
     const lpAmount = bnToEthers(lpShareAmount, pool.decimals);
 
