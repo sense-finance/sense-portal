@@ -158,7 +158,6 @@ const columns = [
 export default function Pool(): JSX.Element {
   const bpi = useBreakpointIndex();
   const { pools } = usePools();
-  console.log(pools);
   const [showSteps, setShowSteps] = useStickyState(true, SHOW_POOL_STEPS_KEY);
 
   function handleStepsToggle() {

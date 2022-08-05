@@ -28,14 +28,14 @@ describe("Pool Page", () => {
 
     cy.log("Approve spending of underlying");
     cy.findByRole("button", { name: /approve/i }).click();
-    cy.findAllByTestId(/toast/i)
-      .first()
-      .contains(/authorize/i);
+    cy.findByText("TX Pending").should("be.visible");
+    cy.findByText("Localhost").should("be.visible");
 
     cy.log("Add liquidity");
     cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type(amount);
     cy.findByRole("button", { name: /add liquidity/i }).click();
-    cy.findAllByTestId(/toast/i).first().contains(/mined/i);
+    cy.findByText("TX Pending").should("be.visible");
+    cy.findByText("Localhost").should("be.visible");
     cy.findByRole("dialog").should("be.visible").findByTitle(/close/i).click();
   }
 
@@ -44,14 +44,14 @@ describe("Pool Page", () => {
 
     cy.log("Approve spending LP Shares");
     cy.findByRole("button", { name: /approve/i }).click();
-    cy.findAllByTestId(/toast/i)
-      .first()
-      .contains(/authorize/i);
+    cy.findByText("TX Pending").should("be.visible");
+    cy.findByText("Localhost").should("be.visible");
 
     cy.log("Remove Liquidity");
     cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type(amount);
     cy.findByRole("button", { name: /remove liquidity/i }).click();
-    cy.findAllByTestId(/toast/i).first().contains(/mined/i);
+    cy.findByText("TX Pending").should("be.visible");
+    cy.findByText("Localhost").should("be.visible");
 
     cy.log("Assert PT Balance increases");
     cy.findByRole("dialog").should("be.visible").contains(`sP-${ACTIVE_SERIES.TARGET_NAME}`);
@@ -127,7 +127,8 @@ describe("Pool Page", () => {
 
     cy.log("Approve spending of underlying");
     cy.findByRole("button", { name: /approve/i }).click();
-    cy.findByTestId(/toast/i).contains(/authorize/i);
+    cy.findByText("TX Pending").should("be.visible");
+    cy.findByText("Localhost").should("be.visible");
 
     cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.01");
     cy.findByRole("button", { name: /add liquidity/i }).should("be.not.disabled");
@@ -146,7 +147,8 @@ describe("Pool Page", () => {
 
     cy.log("Approve spending of underlying");
     cy.findByRole("button", { name: /approve/i }).click();
-    cy.findByTestId(/toast/i).contains(/authorize/i);
+    cy.findByText("TX Pending").should("be.visible");
+    cy.findByText("Localhost").should("be.visible");
 
     cy.findByRole("heading", { name: /guarded launch cap/i }).should("be.visible");
     cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.01");
@@ -160,9 +162,8 @@ describe("Pool Page", () => {
 
     cy.log("Approve spending LP Shares");
     cy.findByRole("button", { name: /approve/i }).click();
-    cy.findAllByTestId(/toast/i)
-      .first()
-      .contains(/authorize/i);
+    cy.findByText("TX Pending").should("be.visible");
+    cy.findByText("Localhost").should("be.visible");
 
     cy.log("Set PT selling toggle in the settings menu");
     cy.findByTestId("settings-menu-icon").should("be.visible").click();
@@ -174,11 +175,10 @@ describe("Pool Page", () => {
     cy.findByRole("heading", { name: /price impact/i }).should("be.visible");
   });
 
-  it.only("should allow combining PTs and YTs after adding and removing liquidity", function () {
+  it.skip("should allow combining PTs and YTs after adding and removing liquidity", function () {
     visitPage("/pool", this.jeff);
-    addLiquidity("5");
-    removeLiquidity("4");
-    cy.findByRole("button", { name: /not enough balance/i }).should("be.disabled");
+    addLiquidity("10");
+    removeLiquidity("2");
 
     cy.log("Navigate to the portfolio and check positions");
     cy.intercept("POST", `${GRAPH_API_MAINNET}*`, { fixture: "graph/positions.json" }).as("positions");
@@ -207,7 +207,8 @@ describe("Pool Page", () => {
     cy.log("Combine PTs and YTs");
     cy.findByRole("dialog").should("be.visible").findByRole("button", { name: /max/i }).click();
     cy.findByRole("button", { name: /combine/i }).click();
-    cy.findAllByTestId(/toast/i).first().contains(/mined/i);
+    cy.findByText("TX Pending").should("be.visible");
+    cy.findByText("Localhost").should("be.visible");
 
     cy.log("Assert PT Balance is zero");
     cy.findByRole("dialog")

@@ -56,9 +56,8 @@ describe("Index Page", () => {
             .should("be.visible")
             .findByRole("button", { name: /approve/i })
             .click();
-          cy.findAllByTestId(/toast/i)
-            .first()
-            .contains(/authorize/i);
+          cy.findByText("TX Pending").should("be.visible");
+          cy.findByText("Localhost").should("be.visible");
 
           cy.findByRole("button", { name: /max/i }).click();
           cy.findByRole("button", { name: /redeem/i })
