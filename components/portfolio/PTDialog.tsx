@@ -77,7 +77,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   const { scale: currentScale } = useScale(series);
   const { scaleAtMaturity } = useIsSeriesSettled(series);
 
-  const impliedRate = pt.futurePosition.dividedBy(pt.costBasis.isZero() ? new BigNumber(1) : pt.costBasis);
+  const impliedRate = pt.futurePosition.dividedBy(pt.costBasis);
   const { tokenOut } = useSwapFromPTorYTPreview(series?.pool, series, ptAmount, false);
   const enoughLiquidity = action !== "exit" || tokenOut !== null;
 
@@ -219,9 +219,13 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
         </>
       ) : (
         <>
-          Sell your <Image alt="" src="/images/tokens/pt.svg" width={12} height={12} /> PTs on Sense Space. If
-          you hold your PTs until {series.maturity.format(MATURITY_FORMAT)}, you will earn a fixed rate of{" "}
-          {impliedRate?.toFormat(2) ?? <Skeleton width={30} />}% in {underlying} terms.{" "}
+          Sell your <Image alt="" src="/images/tokens/pt.svg" width={12} height={12} /> PTs on Sense Space.{" "}
+          {!pt.costBasis.isZero() && (
+            <>
+              If you hold your PTs until {series.maturity.format(MATURITY_FORMAT)}, you will earn a fixed rate
+              of {impliedRate?.toFormat(2) ?? <Skeleton width={30} />}% in {underlying} terms.{" "}
+            </>
+          )}
           <ExternalLink
             href="https://docs.sense.finance/docs/use-cases/#earning-at-a-fixed-rate"
             sx={{ color: "primary" }}
