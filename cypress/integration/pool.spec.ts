@@ -175,7 +175,7 @@ describe("Pool Page", () => {
     cy.findByRole("heading", { name: /price impact/i }).should("be.visible");
   });
 
-  it.skip("should allow combining PTs and YTs after adding and removing liquidity", function () {
+  it("should allow combining PTs and YTs after adding and removing liquidity", function () {
     visitPage("/pool", this.jeff);
     addLiquidity("10");
     removeLiquidity("2");

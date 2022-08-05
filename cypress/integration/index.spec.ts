@@ -52,14 +52,7 @@ describe("Index Page", () => {
             .findByRole("menuitem", { name: /redeem$/i })
             .click();
 
-          cy.findByRole("dialog")
-            .should("be.visible")
-            .findByRole("button", { name: /approve/i })
-            .click();
-          cy.findByText("TX Pending").should("be.visible");
-          cy.findByText("Localhost").should("be.visible");
-
-          cy.findByRole("button", { name: /max/i }).click();
+          cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.2");
           cy.findByRole("button", { name: /redeem/i })
             .should("not.be.disabled")
             .then(async ($redeemButton) => {
