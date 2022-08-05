@@ -75,13 +75,13 @@ describe("Pool Page", () => {
     cy.task("setGuard", { adapter: ACTIVE_SERIES.ADAPTER_ADDRESS, cap: ethers.constants.MaxUint256 });
   });
 
-  it.skip("should be able to add and remove liqudity from a series", function () {
+  it("should be able to add and remove liqudity from a series", function () {
     visitPage("/pool", this.jeff);
     addLiquidity("1");
     removeLiquidity("0.5");
   });
 
-  it.skip("should maintain settings toggle state", function () {
+  it("should maintain settings toggle state", function () {
     visitPage("/pool", this.jeff);
     openDialog("Add");
 
@@ -108,10 +108,10 @@ describe("Pool Page", () => {
     cy.get("body").type("{esc}");
     cy.findByRole("checkbox").should("not.exist");
     cy.findByTestId("settings-menu-icon").should("be.visible").click();
-    cy.findByRole("checkbox").should("be.checked");
+    cy.findAllByRole("checkbox").first().should("be.checked");
   });
 
-  it.skip("should not show guarded launch info when divider is not guarded and cap is MaxUint256", function () {
+  it("should not show guarded launch info when divider is not guarded and cap is MaxUint256", function () {
     visitPage("/pool", this.jeff);
     openDialog("Add");
 
@@ -123,7 +123,7 @@ describe("Pool Page", () => {
     cy.findByRole("button", { name: /add liquidity/i }).should("be.not.disabled");
   });
 
-  it.only("should show guarded launch info when divider is guarded and cap is set", function () {
+  it("should show guarded launch info when divider is guarded and cap is set", function () {
     cy.mintTokens({
       tokenName: "stETH",
       recipient: ACTIVE_SERIES.ADAPTER_ADDRESS,
@@ -143,7 +143,7 @@ describe("Pool Page", () => {
     cy.findByRole("button", { name: /add liquidity/i }).should("be.disabled");
   });
 
-  it.skip("should show price impact warning", function () {
+  it("should show price impact warning", function () {
     visitPage("/pool", this.jeff);
     addLiquidity("100");
     openDialog("Remove");
@@ -160,15 +160,11 @@ describe("Pool Page", () => {
     cy.get("body").type("{esc}");
 
     cy.log("Assert that a high price impact warning is shown");
-    cy.findByRole("dialog").should("be.visible").findByRole("button", { name: /max/i }).click();
-    cy.findAllByRole("alert")
-      .should("have.lengthOf", 2)
-      .first()
-      .findByRole("heading", { name: /price impact/i })
-      .should("be.visible");
+    cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("40");
+    cy.findByRole("heading", { name: /price impact/i }).should("be.visible");
   });
 
-  it.skip("should allow combining PTs and YTs after adding and removing liquidity", function () {
+  it.only("should allow combining PTs and YTs after adding and removing liquidity", function () {
     visitPage("/pool", this.jeff);
     addLiquidity("5");
     removeLiquidity("4");

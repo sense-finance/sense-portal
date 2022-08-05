@@ -9,7 +9,7 @@ export const INIT_BLOCK = 15281000;
 // don't change that without re-checking and expect good things.
 export const ACTIVE_SERIES = {
   TARGET_NAME: "wstETH",
-  ADAPTER_ADDRESS: "0x880e5cabb22d24f3e278c4c760e763f239acca95",
+  ADAPTER_ADDRESS: "0x6fc4843aac4786b4420e954a2271be16f225a482",
   MATURITY: 1669852800, // Fri, 01 Aug 2022
   YT: "0x15d75eb5e7e6bd5565a213ec8ef65a1992d932df",
   PT: "0x55ed0f07678b7ce1dda43ef3f719fd0819a2ac2a",
