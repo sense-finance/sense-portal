@@ -26,7 +26,7 @@ describe("Pool Page", () => {
   function addLiquidity(amount: string): void {
     openDialog("Add");
 
-    cy.log("Approve spending of WETH");
+    cy.log("Approve spending of underlying");
     cy.findByRole("button", { name: /approve/i }).click();
     cy.findAllByTestId(/toast/i)
       .first()
@@ -65,7 +65,7 @@ describe("Pool Page", () => {
       .as("jeffAddress")
       .then((jeffAddress) => {
         cy.mintTokens({
-          tokenName: "WETH",
+          tokenName: "stETH",
           recipient: jeffAddress,
           amount: "1000",
         });
@@ -115,7 +115,7 @@ describe("Pool Page", () => {
     visitPage("/pool", this.jeff);
     openDialog("Add");
 
-    cy.log("Approve spending of WETH");
+    cy.log("Approve spending of underlying");
     cy.findByRole("button", { name: /approve/i }).click();
     cy.findByTestId(/toast/i).contains(/authorize/i);
 
@@ -123,9 +123,9 @@ describe("Pool Page", () => {
     cy.findByRole("button", { name: /add liquidity/i }).should("be.not.disabled");
   });
 
-  it.skip("should show guarded launch info when divider is guarded and cap is set", function () {
+  it.only("should show guarded launch info when divider is guarded and cap is set", function () {
     cy.mintTokens({
-      tokenName: "WETH",
+      tokenName: "stETH",
       recipient: ACTIVE_SERIES.ADAPTER_ADDRESS,
       amount: "100",
     });
@@ -134,7 +134,7 @@ describe("Pool Page", () => {
     visitPage("/pool", this.jeff);
     openDialog("Add");
 
-    cy.log("Approve spending of WETH");
+    cy.log("Approve spending of underlying");
     cy.findByRole("button", { name: /approve/i }).click();
     cy.findByTestId(/toast/i).contains(/authorize/i);
 

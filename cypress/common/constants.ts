@@ -15,3 +15,7 @@ export const ACTIVE_SERIES = {
   PT: "0x55ed0f07678b7ce1dda43ef3f719fd0819a2ac2a",
 };
 export const MATURED_PT_HOLDER = "0x70b20209c83ec8d01e3c7f2ec77bde7c40cdf2f6";
+
+export const WHALE_BY_TOKEN = {
+  stETH: "0x3c79d7e8a5d6b49336f0fd2f3adde745954bc9f7",
+};
