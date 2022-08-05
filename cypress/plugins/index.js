@@ -158,6 +158,7 @@ module.exports = (on, config) => {
           findAddress(tokenName, SupportedNetworks.ETH_LOCALHOST),
         ]);
         const tokenContract = new ethers.Contract(tokenAddress, tokenAbi, signer);
+
         await tokenContract.transfer(recipient, ethers.BigNumber.from(amount)).then((tx) => tx.wait());
 
         await stopImpersonation(whaleAddress);
