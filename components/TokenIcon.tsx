@@ -1,7 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { Box, Flex, ThemeUIStyleObject } from "theme-ui";
 import Image from "next/image";
-import { DEFAULT_ICON_SCALE } from "@/lib/constants";
 
 interface TokenIconProps {
   token: string;
@@ -25,7 +24,7 @@ export default function TokenIcon({
   token,
   assetType,
   protocol,
-  scale = DEFAULT_ICON_SCALE,
+  scale = 6.7,
   ...props
 }: TokenIconProps): JSX.Element {
   const isValidAssetType = assetType === "pt" || assetType === "yt";

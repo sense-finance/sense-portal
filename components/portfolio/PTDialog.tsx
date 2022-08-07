@@ -41,13 +41,13 @@ const log = globalLog.getLogger("PTDialog.tsx");
 function useMatchingYTPos(pt: PT): Pick<YT, "kind" | "balance"> {
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
   const { positions } = usePositions(userAddress);
-  const matchingYT = positions?.filter(
+  const matchingYT = positions?.find(
     (p): p is YT =>
       p.kind === "yt" &&
       p.series.adapter === pt.series.adapter &&
       p.series.maturity.isSame(pt.series.maturity)
   );
-  return matchingYT?.[0] ?? { kind: "yt", balance: new BigNumber(0) };
+  return matchingYT ?? { kind: "yt", balance: new BigNumber(0) };
 }
 
 interface SellPTDialogProps {
@@ -160,6 +160,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
       {
         mined: () => {
           mutatePTBalance();
+          mutateTargetBalance();
           mutate(`${userAddress}/positions/`);
           mutate(`${userAddress}/positions/${target}`);
         },

@@ -8,6 +8,6 @@
       "@/*": ["*"]
     }
   },
-  "include": ["../node_modules/cypress", "./**/*.ts", "../global.d.ts"],
+  "include": ["../node_modules/cypress", "../global.d.ts", "./**/*.ts"],
   "exclude": ["node_modules", "public", "test", "scripts"]
 }

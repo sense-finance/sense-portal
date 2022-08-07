@@ -1,12 +1,9 @@
-// eslint-disable-next-line @typescript-eslint/triple-slash-reference
-/// <reference path="../support/index.d.ts" />
-/// <reference types="cypress" />
 import { ethers } from "ethers";
 
 import { INIT_BLOCK, ACCOUNTS, ACTIVE_SERIES } from "../common/constants";
 import { visitPage } from "../common";
 import { forkNetwork, getSigner } from "../common/provider";
-import { GRAPH_API_MAINNET } from "@/lib/constants";
+import { GRAPH_API_MAINNET } from "@/lib/api/graph";
 
 describe("Pool Page", () => {
   type DialogName = "Add" | "Remove" | "Migrate";
