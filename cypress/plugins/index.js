@@ -149,6 +149,60 @@ module.exports = (on, config) => {
   });
 
   on("task", {
+    async deployAutoRoller({ target, underlying }) {
+      await startImpersonation(SENSE_ADMIN);
+      const signer = getTestnetProvider().getSigner(SENSE_ADMIN);
+
+      const {
+        abi: ownedAdapterAbi,
+        bytecode: { object: ownedAdapterBytes },
+      } = await import("../fixtures/OwnedAdapter.json").then((module) => module.default);
+
+      const {
+        abi: autoRollerAbi,
+        bytecode: { object: autoRollerBytes },
+      } = await import("../fixtures/AutoRoller.json").then((module) => module.default);
+
+      const divider = (await getContract("Divider")).connect(signer);
+      const periphery = (await getContract("Periphery")).connect(signer);
+      const spaceFactory = await getContract("SpaceFactory");
+      const vault = await getContract("Vault");
+
+      const ownedAdapterFactory = new ethers.ContractFactory(ownedAdapterAbi, ownedAdapterBytes, signer);
+      const autoRollerFactory = new ethers.ContractFactory(autoRollerAbi, autoRollerBytes, signer);
+
+      const ownedAdapter = await ownedAdapterFactory.deploy(divider.address, target, underlying, {
+        oracle: ethers.constants.AddressZero,
+        stake: underlying, // While stake is the underlying, b/c we set stakeSize to 0, no underlying is actually needed to sponsor
+        stakeSize: 0,
+        minm: 0,
+        maxm: 999999999,
+        mode: 0,
+        tilt: 0,
+        level: 31,
+      });
+
+      await ownedAdapter.deployTransaction.wait();
+
+      const autoRoller = await autoRollerFactory.deploy(
+        target,
+        divider.address,
+        periphery.address,
+        spaceFactory.address,
+        vault.address,
+        ownedAdapter.address
+      );
+
+      await ownedAdapter.setIsTrusted(autoRoller.address, true).then((tx) => tx.wait());
+
+      await periphery.onboardAdapter(ownedAdapter.address, true).then((tx) => tx.wait());
+      await divider.setGuard(ownedAdapter.address, ethers.constants.MaxUint256).then((tx) => tx.wait());
+
+      return autoRoller.address;
+    },
+  });
+
+  on("task", {
     async mintTokens({ tokenName, recipient, amount }) {
       const tokenAddress = await findAddress(tokenName, SupportedNetworks.ETH_LOCALHOST);
       await mintTokens(getTestnetProvider(), tokenAddress, recipient, ethers.BigNumber.from(amount));
