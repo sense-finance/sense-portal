@@ -32,14 +32,11 @@ describe("Pool Page", () => {
 
     cy.log("Approve spending of underlying");
     cy.findByRole("button", { name: /approve/i }).click();
-    cy.findByText("TX Pending").should("be.visible");
-    cy.findByText("Localhost").should("be.visible");
-
+    cy.waitForTxSuccess();
     cy.log("Add liquidity");
     cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type(amount);
     cy.findByRole("button", { name: /add liquidity/i }).click();
-    cy.findByText("TX Pending").should("be.visible");
-    cy.findByText("Localhost").should("be.visible");
+    cy.waitForTxSuccess();
     cy.findByRole("dialog").should("be.visible").findByTitle(/close/i).click();
   }
 
@@ -48,15 +45,11 @@ describe("Pool Page", () => {
 
     cy.log("Approve spending LP Shares");
     cy.findByRole("button", { name: /approve/i }).click();
-    cy.findByText("TX Pending").should("be.visible");
-    cy.findByText("Localhost").should("be.visible");
-
+    cy.waitForTxSuccess();
     cy.log("Remove Liquidity");
     cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type(amount);
     cy.findByRole("button", { name: /remove liquidity/i }).click();
-    cy.findByText("TX Pending").should("be.visible");
-    cy.findByText("Localhost").should("be.visible");
-
+    cy.waitForTxSuccess();
     cy.log("Assert PT Balance increases");
     cy.findByRole("dialog").should("be.visible").contains(`sP-${ACTIVE_SERIES.TARGET_NAME}`);
   }
@@ -129,8 +122,7 @@ describe("Pool Page", () => {
 
     cy.log("Approve spending of underlying");
     cy.findByRole("button", { name: /approve/i }).click();
-    cy.findByText("TX Pending").should("be.visible");
-    cy.findByText("Localhost").should("be.visible");
+    cy.waitForTxSuccess();
 
     cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.01");
     cy.findByRole("button", { name: /add liquidity/i }).should("be.not.disabled");
@@ -149,9 +141,7 @@ describe("Pool Page", () => {
 
     cy.log("Approve spending of underlying");
     cy.findByRole("button", { name: /approve/i }).click();
-    cy.findByText("TX Pending").should("be.visible");
-    cy.findByText("Localhost").should("be.visible");
-
+    cy.waitForTxSuccess();
     cy.findByRole("heading", { name: /guarded launch cap/i }).should("be.visible");
     cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.01");
     cy.findByRole("button", { name: /add liquidity/i }).should("be.disabled");
@@ -164,9 +154,7 @@ describe("Pool Page", () => {
 
     cy.log("Approve spending LP Shares");
     cy.findByRole("button", { name: /approve/i }).click();
-    cy.findByText("TX Pending").should("be.visible");
-    cy.findByText("Localhost").should("be.visible");
-
+    cy.waitForTxSuccess();
     cy.log("Set PT selling toggle in the settings menu");
     cy.findByTestId("settings-menu-icon").should("be.visible").click();
     cy.findByRole("checkbox").check({ force: true }).should("be.checked");
@@ -211,9 +199,7 @@ describe("Pool Page", () => {
     cy.log("Combine PTs and YTs");
     cy.findByRole("dialog").should("be.visible").findByRole("button", { name: /max/i }).click();
     cy.findByRole("button", { name: /combine/i }).click();
-    cy.findByText("TX Pending").should("be.visible");
-    cy.findByText("Localhost").should("be.visible");
-
+    cy.waitForTxSuccess();
     cy.log("Assert PT Balance is zero");
     cy.findByRole("dialog")
       .should("be.visible")
