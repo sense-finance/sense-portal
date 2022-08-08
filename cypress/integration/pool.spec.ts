@@ -107,6 +107,7 @@ describe("Pool Page", () => {
     cy.findByRole("checkbox").should("be.checked");
 
     cy.get("body").type("{esc}");
+    cy.findByRole("checkbox").should("not.exist");
     cy.findByTitle(/close/i).click();
 
     openDialog("Remove");
@@ -170,6 +171,7 @@ describe("Pool Page", () => {
     cy.findByTestId("settings-menu-icon").should("be.visible").click();
     cy.findByRole("checkbox").check({ force: true }).should("be.checked");
     cy.get("body").type("{esc}");
+    cy.findByRole("checkbox").should("not.exist");
 
     cy.log("Assert that a high price impact warning is shown");
     cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("40");
@@ -204,6 +206,7 @@ describe("Pool Page", () => {
     cy.findByTestId("settings-menu-icon").should("be.visible").click();
     cy.findByRole("checkbox").check({ force: true }).should("be.checked");
     cy.get("body").type("{esc}");
+    cy.findByRole("checkbox").should("not.exist");
 
     cy.log("Combine PTs and YTs");
     cy.findByRole("dialog").should("be.visible").findByRole("button", { name: /max/i }).click();
