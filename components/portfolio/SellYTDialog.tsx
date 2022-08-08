@@ -4,6 +4,7 @@ import Skeleton from "react-loading-skeleton";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import { Box, Flex, Grid, Heading, Text, Close } from "theme-ui";
 import BigNumber from "bignumber.js";
+import Image from "next/image";
 import { useSWRConfig } from "swr";
 
 import Input from "@/components/Input";
@@ -13,7 +14,7 @@ import * as Accordion from "@/components/Accordion";
 import * as Dialog from "@/components/Dialog";
 import { getContract } from "@/lib/contracts";
 import { SwapKind, YT } from "@/types/models";
-import { SpaceName, Addresses } from "@/components/pool/Shared";
+import { Addresses } from "@/components/pool/Shared";
 import {
   useBigNumberInput,
   useImpliedRateChange,
@@ -135,15 +136,7 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
   const title = `Sell YTs`;
   const description = (
     <>
-      Sell{" "}
-      <SpaceName
-        targetName={series.targetName}
-        size={1.5}
-        mr={1}
-        fontSize={0}
-        sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
-      />{" "}
-      YTs on Sense Space.{" "}
+      Sell <Image alt="" src="/images/tokens/yt.svg" width={12} height={12} /> YTs on Sense Space.{" "}
       <ExternalLink
         href="https://docs.sense.finance/docs/use-cases/#trading-future-yields"
         sx={{ color: "primary" }}

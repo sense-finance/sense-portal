@@ -1,6 +1,4 @@
-import userEvent from "@testing-library/user-event";
-
-import { render, screen, within, mockBN, fireEvent } from "@/test/test-utils";
+import { render, screen, within, mockBN } from "@/test/test-utils";
 import Pool from "@/pages/[network]/pool";
 import { mockPools } from "@/test/__fixtures__/pools";
 import { mockBalances } from "@/test/__fixtures__/balances";

@@ -257,7 +257,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
     ? "Not enough balance"
     : buttonTextBeforeMaturity;
 
-  const previewIsPending = !liquidityPreviewError && liquidityPreviewData === undefined;
+  const previewIsPending = isWalletConnected && !liquidityPreviewError && liquidityPreviewData === undefined;
   const previewFailed = !!liquidityPreviewError && !notEnoughBalance;
 
   const buttonDisabled =
