@@ -334,9 +334,9 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
                   <Label htmlFor="combine" sx={{ fontSize: 1, padding: 0 }}>
                     <WithTooltip
                       side="right"
-                      content="If you want to Early Redeem your PTs with zero slippage AND have YTs of the same series, you can combine PTs and YTs to unlock the underlying asset."
+                      content="PTs can be combined with YTs of the same series to Early Redeem the underlying asset with zero slippage. This is useful if you are exiting your position as a large liquidity provider and you hold both PTs & YTs."
                     >
-                      <Text sx={{ lineHeight: "default" }}>Combine YTs to Early Redeem your PTs?</Text>
+                      <Text sx={{ lineHeight: "default" }}>Combine PTs with YTs, instead of selling PTs</Text>
                     </WithTooltip>
                   </Label>
                   <div>
