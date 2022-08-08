@@ -30,7 +30,7 @@ Cypress.Commands.add("waitForTxSuccess", () => {
 });
 
 export interface MintTokensParams {
-  tokenName: string;
+  tokenAddress: string;
   recipient: string;
   amount: string;
   decimals?: number;
@@ -38,9 +38,9 @@ export interface MintTokensParams {
 
 Cypress.Commands.add(
   "mintTokens",
-  ({ tokenName, recipient, amount, decimals = SENSE_FIXED_PRECISION }: MintTokensParams) => {
+  ({ tokenAddress, recipient, amount, decimals = SENSE_FIXED_PRECISION }: MintTokensParams) => {
     return cy.task("mintTokens", {
-      tokenName,
+      tokenAddress,
       recipient,
       amount: ethers.utils.parseUnits(amount, decimals),
     });

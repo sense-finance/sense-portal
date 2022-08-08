@@ -145,26 +145,29 @@ module.exports = (on, config) => {
       return null;
     },
 
-    async mintTokens({ tokenName, recipient, amount }) {
+    async mintTokens({ tokenAddress, recipient, amount }) {
+      const provider = getTestnetProvider();
+
+      const tokenContract = new ethers.Contract(
+        tokenAddress,
+        ["function symbol() public view returns (string)"],
+        provider
+      );
+      const tokenName = await tokenContract.symbol();
+
       const whaleAddress = WHALE_BY_TOKEN[tokenName];
       if (whaleAddress) {
         await startImpersonation(whaleAddress);
 
-        const provider = getTestnetProvider();
         const signer = provider.getSigner(whaleAddress);
         const version = await getVersion(SupportedNetworks.ETH_LOCALHOST);
-        const [tokenAbi, tokenAddress] = await Promise.all([
-          findAbi("Token", version),
-          findAddress(tokenName, SupportedNetworks.ETH_LOCALHOST),
-        ]);
+        const tokenAbi = await findAbi("Token", version);
         const tokenContract = new ethers.Contract(tokenAddress, tokenAbi, signer);
-
         await tokenContract.transfer(recipient, ethers.BigNumber.from(amount)).then((tx) => tx.wait());
 
         await stopImpersonation(whaleAddress);
       } else {
-        const tokenAddress = await findAddress(tokenName, SupportedNetworks.ETH_LOCALHOST);
-        await mintTokens(getTestnetProvider(), tokenAddress, recipient, ethers.BigNumber.from(amount));
+        await mintTokens(provider, tokenAddress, recipient, ethers.BigNumber.from(amount));
       }
       return null;
     },

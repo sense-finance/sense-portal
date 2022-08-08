@@ -60,16 +60,9 @@ describe("Pool Page", () => {
       .as("jeff")
       .then((jeff) => jeff.getAddress())
       .as("jeffAddress")
-      .then(async (jeffAddress: string) => {
-        const underlyingContract = new ethers.Contract(
-          ACTIVE_SERIES.UNDERLYING_ADDRESS,
-          ["function symbol() public view returns (string)"],
-          this.jeff
-        );
-        const underlyingName = await underlyingContract.symbol();
-        cy.wrap(underlyingName).as("underlyingName");
+      .then((jeffAddress) => {
         cy.mintTokens({
-          tokenName: underlyingName,
+          tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
           recipient: jeffAddress,
           amount: "1000",
         });
@@ -130,7 +123,7 @@ describe("Pool Page", () => {
 
   it("should show guarded launch info when divider is guarded and cap is set", function () {
     cy.mintTokens({
-      tokenName: this.underlyingName,
+      tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
       recipient: ACTIVE_SERIES.ADAPTER_ADDRESS,
       amount: "100",
     });
