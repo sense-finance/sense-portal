@@ -33,6 +33,7 @@ describe("Rates Ticker Page", () => {
 
   it(`should preview YTs out from Underlying in correctly`, function () {
     const UNDERLYING_IN = "0.0021";
+    const underlyingInBN = new BigNumber(UNDERLYING_IN);
     const yt = new ethers.Contract(
       ACTIVE_SERIES.YT,
       ["function balanceOf(address) external view returns (uint256)"],
@@ -53,7 +54,8 @@ describe("Rates Ticker Page", () => {
       cy.mintTokens({
         tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
         recipient: this.jeffAddress,
-        amount: UNDERLYING_IN,
+        // We avoid numerical errors by increasing the balance of the user by 1%
+        amount: underlyingInBN.plus(underlyingInBN.times(0.01)).toString(),
       });
 
       cy.findByLabelText("amount token in").type(UNDERLYING_IN);
