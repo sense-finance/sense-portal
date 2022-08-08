@@ -27,11 +27,6 @@ describe("Rates Ticker Page", () => {
             );
             const underlyingName = await underlyingContract.symbol();
             cy.wrap(underlyingName).as("underlyingName");
-            cy.mintTokens({
-              tokenName: underlyingName,
-              recipient: jeffAddress,
-              amount: "1000",
-            });
           })
       );
   });

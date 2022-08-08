@@ -59,7 +59,7 @@ describe("Index Page", () => {
               cy.wrap($redeemButton).click();
               const provider = getTestnetProvider();
               cy.waitUntil(
-                () => txSpy.returnValues[1] && provider.getTransactionReceipt(txSpy.returnValues[1])
+                () => txSpy.returnValues[0] && provider.getTransactionReceipt(txSpy.returnValues[0])
               ).then(async (txReceipt) => {
                 // Confirm that the transaction was executed w/o reversion
                 // @ts-ignore
