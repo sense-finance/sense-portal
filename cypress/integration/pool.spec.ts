@@ -2,20 +2,24 @@
 /// <reference path="../support/index.d.ts" />
 /// <reference types="cypress" />
 import { ethers } from "ethers";
+import { dayjs } from "@/lib/dayjs";
 
 import { INIT_BLOCK, ACCOUNTS, ACTIVE_SERIES } from "../common/constants";
 import { visitPage } from "../common";
 import { forkNetwork, getSigner } from "../common/provider";
-import { GRAPH_API_MAINNET } from "@/lib/constants";
+import { GRAPH_API_MAINNET, MATURITY_FORMAT } from "@/lib/constants";
 
 describe("Pool Page", () => {
   type DialogName = "Add" | "Remove" | "Migrate";
 
   function openDialog(name: DialogName): void {
     cy.log(`Open the ${name} Liquidity popup`);
-    cy.findAllByRole("button", { name: /manage/i })
-      .should("have.lengthOf.at.least", 1)
-      .first()
+    cy.contains(ACTIVE_SERIES.TARGET_NAME);
+    const maturity = dayjs.unix(ACTIVE_SERIES.MATURITY_SECONDS).utc().format(MATURITY_FORMAT);
+    cy.findAllByRole("row")
+      .contains(maturity)
+      .closest("tr")
+      .findByRole("button", { name: /manage/i })
       .click();
     cy.findByRole("menu")
       .should("be.visible")
@@ -57,29 +61,26 @@ describe("Pool Page", () => {
     cy.findByRole("dialog").should("be.visible").contains(`sP-${ACTIVE_SERIES.TARGET_NAME}`);
   }
 
-  beforeEach(() => {
+  beforeEach(function () {
     forkNetwork(INIT_BLOCK);
     cy.wrap(getSigner(ACCOUNTS.JEFF))
       .as("jeff")
-      .then((jeff) =>
-        cy
-          .wrap(jeff.getAddress())
-          .as("jeffAddress")
-          .then(async (jeffAddress: string) => {
-            const underlyingContract = new ethers.Contract(
-              ACTIVE_SERIES.UNDERLYING_ADDRESS,
-              ["function symbol() public view returns (string)"],
-              jeff
-            );
-            const underlyingName = await underlyingContract.symbol();
-            cy.wrap(underlyingName).as("underlyingName");
-            cy.mintTokens({
-              tokenName: underlyingName,
-              recipient: jeffAddress,
-              amount: "1000",
-            });
-          })
-      );
+      .then((jeff) => jeff.getAddress())
+      .as("jeffAddress")
+      .then(async (jeffAddress: string) => {
+        const underlyingContract = new ethers.Contract(
+          ACTIVE_SERIES.UNDERLYING_ADDRESS,
+          ["function symbol() public view returns (string)"],
+          this.jeff
+        );
+        const underlyingName = await underlyingContract.symbol();
+        cy.wrap(underlyingName).as("underlyingName");
+        cy.mintTokens({
+          tokenName: underlyingName,
+          recipient: jeffAddress,
+          amount: "1000",
+        });
+      });
 
     cy.task("setGuarded", { guarded: false });
     cy.task("setGuard", { adapter: ACTIVE_SERIES.ADAPTER_ADDRESS, cap: ethers.constants.MaxUint256 });
@@ -178,7 +179,7 @@ describe("Pool Page", () => {
   it("should allow combining PTs and YTs after adding and removing liquidity", function () {
     visitPage("/pool", this.jeff);
     addLiquidity("10");
-    removeLiquidity("2");
+    removeLiquidity("8");
 
     cy.log("Navigate to the portfolio and check positions");
     cy.intercept("POST", `${GRAPH_API_MAINNET}*`, { fixture: "graph/positions.json" }).as("positions");

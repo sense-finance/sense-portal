@@ -11,24 +11,21 @@ import { forkNetwork, getSigner, getTestnetProvider } from "../common/provider";
 import { ethersToBn } from "@/lib/bignumber";
 
 describe("Rates Ticker Page", () => {
-  beforeEach(() => {
+  beforeEach(function () {
     forkNetwork(INIT_BLOCK);
     cy.wrap(getSigner(ACCOUNTS.JEFF))
       .as("jeff")
-      .then((jeff) =>
-        cy
-          .wrap(jeff.getAddress())
-          .as("jeffAddress")
-          .then(async (jeffAddress: string) => {
-            const underlyingContract = new ethers.Contract(
-              ACTIVE_SERIES.UNDERLYING_ADDRESS,
-              ["function symbol() public view returns (string)"],
-              jeff
-            );
-            const underlyingName = await underlyingContract.symbol();
-            cy.wrap(underlyingName).as("underlyingName");
-          })
-      );
+      .then((jeff) => jeff.getAddress())
+      .as("jeffAddress")
+      .then(async () => {
+        const underlyingContract = new ethers.Contract(
+          ACTIVE_SERIES.UNDERLYING_ADDRESS,
+          ["function symbol() public view returns (string)"],
+          this.jeff
+        );
+        const underlyingName = await underlyingContract.symbol();
+        cy.wrap(underlyingName).as("underlyingName");
+      });
   });
 
   it("should visit the rates/[ticker] page and reflect the user's Underlying balance", function () {

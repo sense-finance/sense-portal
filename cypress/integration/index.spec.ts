@@ -14,7 +14,9 @@ import {
 import { modalAddressEquals } from "../common/account";
 
 describe("Index Page", () => {
-  beforeEach(() => forkNetwork(INIT_BLOCK));
+  beforeEach(function () {
+    forkNetwork(INIT_BLOCK);
+  });
 
   it("should visit the landing page with the set connected account", () => {
     const jeff = getSigner(ACCOUNTS.JEFF);
