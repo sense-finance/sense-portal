@@ -147,15 +147,7 @@ module.exports = (on, config) => {
 
     async mintTokens({ tokenAddress, recipient, amount }) {
       const provider = getTestnetProvider();
-
-      const tokenContract = new ethers.Contract(
-        tokenAddress,
-        ["function symbol() public view returns (string)"],
-        provider
-      );
-      const tokenName = await tokenContract.symbol();
-
-      const whaleAddress = WHALE_BY_TOKEN[tokenName];
+      const whaleAddress = WHALE_BY_TOKEN[tokenAddress];
       if (whaleAddress) {
         await startImpersonation(whaleAddress);
 
