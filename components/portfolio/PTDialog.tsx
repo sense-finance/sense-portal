@@ -41,13 +41,13 @@ const log = globalLog.getLogger("PTDialog.tsx");
 function useMatchingYTPos(pt: PT): Pick<YT, "kind" | "balance"> {
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
   const { positions } = usePositions(userAddress);
-  const matchingYT = positions?.filter(
+  const matchingYT = positions?.find(
     (p): p is YT =>
       p.kind === "yt" &&
       p.series.adapter === pt.series.adapter &&
       p.series.maturity.isSame(pt.series.maturity)
   );
-  return matchingYT?.[0] ?? { kind: "yt", balance: new BigNumber(0) };
+  return matchingYT ?? { kind: "yt", balance: new BigNumber(0) };
 }
 
 interface SellPTDialogProps {
@@ -160,6 +160,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
       {
         mined: () => {
           mutatePTBalance();
+          mutateTargetBalance();
           mutate(`${userAddress}/positions/`);
           mutate(`${userAddress}/positions/${target}`);
         },
@@ -333,9 +334,9 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
                   <Label htmlFor="combine" sx={{ fontSize: 1, padding: 0 }}>
                     <WithTooltip
                       side="right"
-                      content="If you want to Early Redeem your PTs with zero slippage AND have YTs of the same series, you can combine PTs and YTs to unlock the underlying asset."
+                      content="PTs can be combined with YTs of the same series to Early Redeem the underlying asset with zero slippage. This is useful if you are exiting your position as a large liquidity provider and you hold both PTs & YTs."
                     >
-                      <Text sx={{ lineHeight: "default" }}>Combine YTs to Early Redeem your PTs?</Text>
+                      <Text sx={{ lineHeight: "default" }}>Combine PTs with YTs, instead of selling PTs</Text>
                     </WithTooltip>
                   </Label>
                   <div>
