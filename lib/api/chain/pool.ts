@@ -5,7 +5,7 @@ import memoize from "lodash/memoize";
 import { dayjs } from "@/lib/dayjs";
 import { getContract, getContractBuilder, getContractByAddressAndAbi } from "@/lib/contracts";
 import { Pool, SeriesInitialized, SeriesWithPool } from "@/types/models";
-import { bnToEthers, ethersToBn } from "@/lib/bignumber";
+import { ethersToBn } from "@/lib/bignumber";
 import { graphApi, backendApi, chainApi } from "@/lib/api";
 import {
   SENSE_FIXED_PRECISION,
@@ -18,13 +18,11 @@ import {
   ONE_YEAR_DAYS,
   POOL_FEE_PCT,
 } from "@/lib/constants";
-import { getImpreciseImpliedRate } from "./position";
 import { getNetwork, getProvider } from "@/lib/network";
 import { targetToTicker } from "@/lib/utils";
 import { SpaceFluxer } from "@/lib/space-fluxer";
 import { getScale, getTotalSupply } from ".";
 import Decimal from "decimal.js";
-import { isRight, unwrap } from "@/lib/either";
 
 interface GetPoolResult extends Pool {
   series: SeriesInitialized;
@@ -68,6 +66,7 @@ export function _calculateImpliedRate(
 }
 
 export function calculatePoolApy(
+  impliedRate: BigNumber,
   targetPerPT: BigNumber,
   targetApy: number,
   scale: BigNumber,
@@ -79,11 +78,10 @@ export function calculatePoolApy(
   if (maturity.diff() < 0) {
     return new BigNumber(targetApy);
   } else {
-    const ptImpliedRate = getImpreciseImpliedRate(targetPerPT.times(scale), new BigNumber(1), maturity);
     const targetInUnderlying = balance.target.times(scale);
     const ptInUnderlying = balance.pt.times(targetPerPT).times(scale);
     const total = ptInUnderlying.plus(targetInUnderlying);
-    const weightedPTApy = ptImpliedRate.times(ptInUnderlying.div(total));
+    const weightedPTApy = impliedRate.times(ptInUnderlying.div(total));
     const weightedTargetApy = new BigNumber(targetApy).times(targetInUnderlying.div(total));
 
     const timeSinceInit = Math.abs(issuance.diff());
@@ -92,15 +90,20 @@ export function calculatePoolApy(
     // Space fees are taken as a percent of yield, so use the current PT implied rate as the base yield from which to take.
     // Then, determine the percent of the current pool our estimated yearly volume is (even if the pool won't be around for a year,
     // since we're calculating apy) and use that to weight the avg additional underlying we collect per underlying traded.
-    const estYieldFromFees = ptImpliedRate.div(100).times(POOL_FEE_PCT).times(estVolumePerYear.div(total));
+    const estYieldFromFees = impliedRate.div(100).times(POOL_FEE_PCT).times(estVolumePerYear.div(total));
 
     // Take the apy as the weighted sum of the Target and PT APYs, plus the estimated yield from fees.
     return weightedPTApy.plus(weightedTargetApy).plus(estYieldFromFees);
   }
 }
 
-interface PoolWithData extends Omit<graphApi.Pool, "series" | "underlyingVolume"> {
-  targetPerPT: BigNumber | null;
+interface PoolWithData
+  extends Omit<
+    graphApi.Pool,
+    "series" | "underlyingVolume" | "targetBalance" | "ptBalance" | "ts" | "impliedRate"
+  > {
+  impliedRate: BigNumber;
+  targetPerPT: BigNumber;
   targetBalance: BigNumber;
   ptBalance: BigNumber;
   scale: BigNumber;
@@ -115,47 +118,32 @@ interface PoolWithData extends Omit<graphApi.Pool, "series" | "underlyingVolume"
   };
 }
 
-export function getPoolAPY(
-  pool: PoolWithData,
-  underlying: { price: number; earn: number }
-): BigNumber | null {
-  return pool.targetPerPT
-    ? calculatePoolApy(
-        pool.targetPerPT,
-        underlying?.earn ?? 0,
-        pool.scale,
-        pool.series.maturity,
-        pool.series.issuance,
-        pool.underlyingVolume,
-        {
-          pt: pool.ptBalance,
-          target: pool.targetBalance,
-        }
-      )
-    : null;
+function getPoolAPY(pool: PoolWithData, underlying: { price: number; earn: number }): BigNumber {
+  return calculatePoolApy(
+    pool.impliedRate,
+    pool.targetPerPT,
+    underlying?.earn ?? 0,
+    pool.scale,
+    pool.series.maturity,
+    pool.series.issuance,
+    pool.underlyingVolume,
+    {
+      pt: pool.ptBalance,
+      target: pool.targetBalance,
+    }
+  );
 }
 
-export function getPoolTVL(pool: PoolWithData, price: number): BigNumber | null {
+function getPoolTVL(pool: PoolWithData, price: number): BigNumber | null {
   return pool.targetPerPT
     ? pool.ptBalance.times(pool.targetPerPT).plus(pool.targetBalance).times(pool.scale).times(price)
     : null;
 }
 
-export function getTokenBalances(
-  tokenBalances: ethers.BigNumber[],
-  ptIndex: 0 | 1
-): { targetBalance: ethers.BigNumber; ptBalance: ethers.BigNumber } {
-  return {
-    targetBalance: tokenBalances[1 - ptIndex],
-    ptBalance: tokenBalances[ptIndex],
-  };
-}
-
 export async function getPools(): Promise<GetPoolResult[]> {
   const now = dayjs().unix();
-  const [pools, vault, spaceBuilder, adapterBuilder, tokenBuilder] = await Promise.all([
+  const [pools, spaceBuilder, adapterBuilder, tokenBuilder] = await Promise.all([
     graphApi.getPools(getNetwork()),
-    getContract("Vault"),
     getContractBuilder("Space"),
     getContractBuilder("BaseAdapter"),
     getContractBuilder("Token"),
@@ -185,13 +173,12 @@ export async function getPools(): Promise<GetPoolResult[]> {
       const ts = new BigNumber(pool.ts);
       const targetBalance = new BigNumber(pool.targetBalance);
       const ptBalance = new BigNumber(pool.pTBalance);
-      // const impliedRate = new BigNumber(pool.impliedRate)
       const initScale = new BigNumber(pool.initScale);
       const scale = ethersToBn(_scale, SENSE_FIXED_PRECISION);
 
       const normedImpliedRate = ptBalance.plus(totalSupply).div(targetBalance.times(initScale));
       const now = dayjs().unix();
-      const _targetPerPT =
+      const targetPerPT =
         pool.series.maturity < now
           ? new BigNumber(1)
           : new BigNumber(1)
@@ -201,19 +188,14 @@ export async function getPools(): Promise<GetPoolResult[]> {
               )
               .div(scale);
 
-      const targetPerPT = await chainApi._getTargetPerPT(space, pool.series, {
-        poolId: pool.poolId,
-        targetBalance: bnToEthers(targetBalance, pool.series.decimals),
-        ptBalance: bnToEthers(ptBalance, pool.series.decimals),
-      });
-
       return {
         ...pool,
-        targetPerPT: isRight(targetPerPT) ? unwrap(targetPerPT) : null,
+        targetPerPT,
         targetBalance,
         ptBalance,
         scale,
         ts,
+        impliedRate: new BigNumber(pool.impliedRate),
         underlyingVolume: new BigNumber(pool.underlyingVolume),
         series: {
           ...pool.series,

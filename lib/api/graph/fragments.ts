@@ -26,5 +26,6 @@ export const POOL_FRAGMENT = `fragment PoolData on Pool {
   pTBalance
   targetBalance
   initScale
+  underlyingVolume
   ts
 }`;
