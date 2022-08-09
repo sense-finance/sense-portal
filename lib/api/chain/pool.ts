@@ -190,16 +190,14 @@ export async function getPools(): Promise<GetPoolResult[]> {
       const scale = ethersToBn(_scale, SENSE_FIXED_PRECISION);
 
       const normedImpliedRate = ptBalance.plus(totalSupply).div(targetBalance.times(initScale));
-
       const now = dayjs().unix();
-      const price =
+      const _targetPerPT =
         pool.series.maturity < now
           ? new BigNumber(1)
           : new BigNumber(1)
               .div(
-                normedImpliedRate
-                  // .pow(pool.series.maturity - now) - long run times
-                  .div(new BigNumber(1).div(ts))
+                (normedImpliedRate.toNumber() + 1) **
+                  new BigNumber(pool.series.maturity - now).times(ts).toNumber()
               )
               .div(scale);
 
