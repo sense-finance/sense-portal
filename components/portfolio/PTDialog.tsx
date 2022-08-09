@@ -18,7 +18,7 @@ import * as PreviewTx from "@/components/PreviewTx";
 import * as Accordion from "@/components/Accordion";
 import * as Dialog from "@/components/Dialog";
 import { getContract } from "@/lib/contracts";
-import { SpaceName, Addresses } from "@/components/pool/Shared";
+import { Addresses } from "@/components/pool/Shared";
 import useBigNumberInput from "@/lib/hooks/useBigNumberInput";
 import useTransactionsStore from "@/stores/transactions";
 import useAccountsStore from "@/stores/accounts";
@@ -41,13 +41,13 @@ const log = globalLog.getLogger("PTDialog.tsx");
 function useMatchingYTPos(pt: PT): Pick<YT, "kind" | "balance"> {
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
   const { positions } = usePositions(userAddress);
-  const matchingYT = positions?.filter(
+  const matchingYT = positions?.find(
     (p): p is YT =>
       p.kind === "yt" &&
       p.series.adapter === pt.series.adapter &&
       p.series.maturity.isSame(pt.series.maturity)
   );
-  return matchingYT?.[0] ?? { kind: "yt", balance: new BigNumber(0) };
+  return matchingYT ?? { kind: "yt", balance: new BigNumber(0) };
 }
 
 interface SellPTDialogProps {
@@ -93,7 +93,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   } = useImpliedRateChange(series, series.pool, tokenOut?.negated(), ptAmount, new BigNumber(0));
   const priceImpact =
     impliedRateBefore && impliedRateAfter && percentageDiff(impliedRateBefore, impliedRateAfter);
-  const showImpactWarning = priceImpact?.gt(PRICE_IMPACT_LIMIT_PC) && action === "exit";
+  const showImpactWarning = priceImpact?.gt(PRICE_IMPACT_LIMIT_PC) && action === "exit" && !isCombine;
 
   const track = useTransactionsStore((state) => state.track);
 
@@ -160,6 +160,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
       {
         mined: () => {
           mutatePTBalance();
+          mutateTargetBalance();
           mutate(`${userAddress}/positions/`);
           mutate(`${userAddress}/positions/${target}`);
         },
@@ -208,8 +209,8 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
       isCombine ? (
         <>
           Combine your <Image alt="" src="/images/tokens/pt.svg" width={12} height={12} /> PTs and{" "}
-          <Image alt="" src="/images/tokens/yt.svg" width={12} height={12} sx={{ alignSelf: "center" }} /> YTs
-          through Sense to unlock the yield-bearing asset before maturity.{" "}
+          <Image alt="" src="/images/tokens/yt.svg" width={12} height={12} /> YTs through Sense to unlock the
+          yield-bearing asset before maturity.{" "}
           <ExternalLink
             href="https://docs.sense.finance/docs/smart-contracts/#core"
             sx={{ color: "primary" }}
@@ -219,16 +220,13 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
         </>
       ) : (
         <>
-          Sell your{" "}
-          <SpaceName
-            targetName={target}
-            size={1.5}
-            mr={1}
-            fontSize={0}
-            sx={{ display: "inline-flex", alignItems: "baseline" }}
-          />{" "}
-          PTs on Sense Space. If you hold your PTs until {series.maturity.format(MATURITY_FORMAT)}, you will
-          earn a fixed rate of {impliedRate?.toFormat(2) ?? <Skeleton width={30} />}% in {underlying} terms.{" "}
+          Sell your <Image alt="" src="/images/tokens/pt.svg" width={12} height={12} /> PTs on Sense Space.{" "}
+          {!pt.costBasis.isZero() && (
+            <>
+              If you hold your PTs until {series.maturity.format(MATURITY_FORMAT)}, you will earn a fixed rate
+              of {impliedRate?.toFormat(2) ?? <Skeleton width={30} />}% in {underlying} terms.{" "}
+            </>
+          )}
           <ExternalLink
             href="https://docs.sense.finance/docs/use-cases/#earning-at-a-fixed-rate"
             sx={{ color: "primary" }}
@@ -239,15 +237,8 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
       )
     ) : (
       <>
-        Redeem your{" "}
-        <SpaceName
-          targetName={target}
-          size={1.5}
-          mr={1}
-          fontSize={0}
-          sx={{ display: "inline-flex", alignItems: "baseline" }}
-        />{" "}
-        PTs for {underlying}. Your PTs will be burned and you will receive {target}.{" "}
+        Redeem your <Image alt="" src="/images/tokens/pt.svg" width={12} height={12} /> PTs for {underlying}.
+        Your PTs will be burned and you will receive {target}.{" "}
         <ExternalLink
           href="https://docs.sense.finance/docs/use-cases/#earning-at-a-fixed-rate"
           sx={{ color: "primary" }}
@@ -343,9 +334,9 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
                   <Label htmlFor="combine" sx={{ fontSize: 1, padding: 0 }}>
                     <WithTooltip
                       side="right"
-                      content="If you want to Early Redeem your PTs with zero slippage AND have YTs of the same series, you can combine PTs and YTs to unlock the underlying asset."
+                      content="PTs can be combined with YTs of the same series to Early Redeem the underlying asset with zero slippage. This is useful if you are exiting your position as a large liquidity provider and you hold both PTs & YTs."
                     >
-                      <Text sx={{ lineHeight: "default" }}>Combine YTs to Early Redeem your PTs?</Text>
+                      <Text sx={{ lineHeight: "default" }}>Combine PTs with YTs, instead of selling PTs</Text>
                     </WithTooltip>
                   </Label>
                   <div>

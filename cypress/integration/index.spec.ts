@@ -1,7 +1,3 @@
-// eslint-disable-next-line @typescript-eslint/triple-slash-reference
-/// <reference path="../support/index.d.ts" />
-/// <reference types="cypress" />
-
 import { INIT_BLOCK, ACCOUNTS, MATURED_PT_HOLDER } from "../common/constants";
 import { visitPage } from "../common";
 import {

@@ -97,6 +97,7 @@ export function SpaceName({
 export interface DialogProps {
   pool: Pool & { tvl?: BigNumber };
   series: SeriesInitialized;
+  sx?: ThemeUIStyleObject;
 }
 
 interface AddressInfo {
