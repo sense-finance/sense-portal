@@ -50,8 +50,8 @@ describe("Rates Ticker Page", () => {
       cy.mintTokens({
         tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
         recipient: this.jeffAddress,
-        // We avoid numerical errors by increasing the balance of the user by 1%
-        amount: underlyingInBN.plus(underlyingInBN.times(0.01)).toString(),
+        // We avoid numerical errors by increasing the balance of the user by a small number
+        amount: underlyingInBN.plus(underlyingInBN.times(0.000000001)).toString(),
       });
 
       cy.findByLabelText("amount token in").type(UNDERLYING_IN);
