@@ -24,6 +24,11 @@ export interface Pool {
   address: string;
   decimals: number;
   underlyingVolume: string;
+  impliedRate: string;
+  pTBalance: string;
+  targetBalance: string;
+  initScale: string;
+  ts: string;
   series: Series;
 }
 

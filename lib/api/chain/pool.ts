@@ -5,7 +5,7 @@ import memoize from "lodash/memoize";
 import { dayjs } from "@/lib/dayjs";
 import { getContract, getContractBuilder, getContractByAddressAndAbi } from "@/lib/contracts";
 import { Pool, SeriesInitialized, SeriesWithPool } from "@/types/models";
-import { ethersToBn } from "@/lib/bignumber";
+import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { graphApi, backendApi, chainApi } from "@/lib/api";
 import {
   SENSE_FIXED_PRECISION,
@@ -176,28 +176,38 @@ export async function getPools(): Promise<GetPoolResult[]> {
   const _pools = Promise.all(
     validPools.map(async (pool) => {
       const space = spaceBuilder(pool.address);
-      const _latestProm = Promise.all([
-        vault.getPoolTokens(pool.poolId),
-        space.pti(),
+      const [_scale, _balance, cap, totalSupply] = await Promise.all([
         adapterBuilder(pool.series.adapter).callStatic.scale(),
         tokenBuilder(pool.series.target).balanceOf(pool.series.adapter),
-        space.ts(),
-      ]);
-      const [tokenBalances, ptIndex, _scale, _balance, ts] = await _latestProm;
-
-      const scale = ethersToBn(_scale, SENSE_FIXED_PRECISION);
-      const { targetBalance: tBal, ptBalance: ptBal } = getTokenBalances(tokenBalances.balances, ptIndex);
-      const targetBalance = ethersToBn(tBal, pool.series.decimals);
-      const ptBalance = ethersToBn(ptBal, pool.series.decimals);
-
-      const [targetPerPT, cap] = await Promise.all([
-        chainApi._getTargetPerPT(space, pool.series, {
-          poolId: pool.poolId,
-          targetBalance: tokenBalances.balances[1 - ptIndex],
-          ptBalance: tokenBalances.balances[ptIndex],
-        }),
         chainApi.getAdapterCap(pool.series),
+        chainApi.getTotalSupply(pool.address),
       ]);
+      const ts = new BigNumber(pool.ts);
+      const targetBalance = new BigNumber(pool.targetBalance);
+      const ptBalance = new BigNumber(pool.pTBalance);
+      // const impliedRate = new BigNumber(pool.impliedRate)
+      const initScale = new BigNumber(pool.initScale);
+      const scale = ethersToBn(_scale, SENSE_FIXED_PRECISION);
+
+      const normedImpliedRate = ptBalance.plus(totalSupply).div(targetBalance.times(initScale));
+
+      const now = dayjs().unix();
+      const price =
+        pool.series.maturity < now
+          ? new BigNumber(1)
+          : new BigNumber(1)
+              .div(
+                normedImpliedRate
+                  // .pow(pool.series.maturity - now) - long run times
+                  .div(new BigNumber(1).div(ts))
+              )
+              .div(scale);
+
+      const targetPerPT = await chainApi._getTargetPerPT(space, pool.series, {
+        poolId: pool.poolId,
+        targetBalance: bnToEthers(targetBalance, pool.series.decimals),
+        ptBalance: bnToEthers(ptBalance, pool.series.decimals),
+      });
 
       return {
         ...pool,
@@ -205,7 +215,7 @@ export async function getPools(): Promise<GetPoolResult[]> {
         targetBalance,
         ptBalance,
         scale,
-        ts: ethersToBn(ts, SENSE_FIXED_PRECISION),
+        ts,
         underlyingVolume: new BigNumber(pool.underlyingVolume),
         series: {
           ...pool.series,
