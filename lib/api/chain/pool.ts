@@ -118,22 +118,6 @@ interface PoolWithData
   };
 }
 
-function getPoolAPY(pool: PoolWithData, underlying: { price: number; earn: number }): BigNumber {
-  return calculatePoolApy(
-    pool.impliedRate,
-    pool.targetPerPT,
-    underlying?.earn ?? 0,
-    pool.scale,
-    pool.series.maturity,
-    pool.series.issuance,
-    pool.underlyingVolume,
-    {
-      pt: pool.ptBalance,
-      target: pool.targetBalance,
-    }
-  );
-}
-
 function getPoolTVL(pool: PoolWithData, price: number): BigNumber | null {
   return pool.targetPerPT
     ? pool.ptBalance.times(pool.targetPerPT).plus(pool.targetBalance).times(pool.scale).times(price)
@@ -163,7 +147,6 @@ export async function getPools(): Promise<GetPoolResult[]> {
   const _prices = backendApi.getLatestRates(pools.map((p) => p.series.targetName));
   const _pools = Promise.all(
     validPools.map(async (pool) => {
-      const space = spaceBuilder(pool.address);
       const [_scale, _balance, cap, totalSupply] = await Promise.all([
         adapterBuilder(pool.series.adapter).callStatic.scale(),
         tokenBuilder(pool.series.target).balanceOf(pool.series.adapter),
@@ -213,7 +196,19 @@ export async function getPools(): Promise<GetPoolResult[]> {
   return poolsWithData.map((p: PoolWithData) => {
     const underlyingData = prices[targetToTicker(p.series.targetName)];
 
-    const apy = getPoolAPY(p, underlyingData);
+    const apy = calculatePoolApy(
+      p.impliedRate,
+      p.targetPerPT,
+      underlyingData?.earn ?? 0,
+      p.scale,
+      p.series.maturity,
+      p.series.issuance,
+      p.underlyingVolume,
+      {
+        pt: p.ptBalance,
+        target: p.targetBalance,
+      }
+    );
     const tvl = getPoolTVL(p, underlyingData?.price ?? 0);
     return {
       ...p,
