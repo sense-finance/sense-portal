@@ -7,7 +7,7 @@ import { forkNetwork, getSigner, getTestnetProvider } from "../common/provider";
 import { ethersToBn } from "@/lib/bignumber";
 
 describe("Rates Ticker Page", () => {
-  beforeEach(() => {
+  beforeEach(function () {
     forkNetwork(INIT_BLOCK);
     cy.wrap(getSigner(ACCOUNTS.JEFF))
       .as("jeff")
@@ -15,10 +15,10 @@ describe("Rates Ticker Page", () => {
       .as("jeffAddress");
   });
 
-  it.skip("should visit the rates/[ticker] page and reflect the user's Underlying balance", function () {
+  it("should visit the rates/[ticker] page and reflect the user's Underlying balance", function () {
     visitPage(`/rates/${ACTIVE_SERIES.TARGET_NAME}`, this.jeff).then(() => {
       cy.mintTokens({
-        tokenName: "WETH",
+        tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
         recipient: this.jeffAddress,
         amount: "100",
       });
@@ -27,8 +27,9 @@ describe("Rates Ticker Page", () => {
     });
   });
 
-  it.skip(`should preview YTs out from Underlying in correctly`, function () {
+  it(`should preview YTs out from Underlying in correctly`, function () {
     const UNDERLYING_IN = "0.0021";
+    const underlyingInBN = new BigNumber(UNDERLYING_IN);
     const yt = new ethers.Contract(
       ACTIVE_SERIES.YT,
       ["function balanceOf(address) external view returns (uint256)"],
@@ -47,13 +48,14 @@ describe("Rates Ticker Page", () => {
       cy.findByRole("radio", { name: /long/i }).click();
 
       cy.mintTokens({
-        tokenName: "WETH",
+        tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
         recipient: this.jeffAddress,
-        amount: UNDERLYING_IN,
+        // We avoid numerical errors by increasing the balance of the user by a small number
+        amount: underlyingInBN.plus(underlyingInBN.times(0.000000001)).toString(),
       });
 
       cy.findByLabelText("amount token in").type(UNDERLYING_IN);
-      // Approve the Periphery to spend jeff's WETH
+      // Approve the Periphery to spend Jeff's underlying
       cy.findByRole("button", { name: /approve/i }).click();
       // Once the Underlying has been approved on the Periphery, the buy button should be enabled
       cy.findByRole("button", { name: /buy yield tokens/i })

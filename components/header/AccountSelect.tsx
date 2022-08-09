@@ -57,7 +57,7 @@ function NetworkInfo({ openModal, address, pending, ...props }): JSX.Element {
     >
       {address ? (
         pending ? (
-          <Flex sx={{ display: "inline-flex" }}>
+          <Flex data-testid="tx-pending-indicator" sx={{ display: "inline-flex" }}>
             <Spinner
               size={16}
               sx={{

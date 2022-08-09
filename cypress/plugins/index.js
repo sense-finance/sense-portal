@@ -24,7 +24,7 @@ import { dayjs } from "@/lib/dayjs";
 
 import { getTestnetProvider, startImpersonation, stopImpersonation } from "../common/provider";
 import { mintTokens } from "../common/token";
-import { ACTIVE_SERIES, SENSE_ADMIN } from "../common/constants";
+import { ACTIVE_SERIES, SENSE_ADMIN, WHALE_BY_TOKEN } from "../common/constants";
 
 dotenv.config();
 
@@ -89,9 +89,7 @@ module.exports = (on, config) => {
       // Cypress expects the return value for tasks to be null rather than undefined if there's nothing to return
       return null;
     },
-  });
 
-  on("task", {
     async deployPool() {
       await startImpersonation(SENSE_ADMIN);
 
@@ -121,7 +119,7 @@ module.exports = (on, config) => {
       const stake = new ethers.Contract(stakeAddress, tokenAbi, signer);
       await stake.approve(periphery.address, ethers.constants.MaxUint256).then((tx) => tx.wait());
 
-      const maturity = dayjs.unix(ACTIVE_SERIES.MATURITY).utc().add(4, "month").unix();
+      const maturity = dayjs.unix(ACTIVE_SERIES.MATURITY_SECONDS).utc().add(4, "month").unix();
       await periphery.sponsorSeries(adapterAddress, maturity, true).then((tx) => tx.wait());
 
       const [poolAddress, spaceAbi] = await Promise.all([
@@ -146,9 +144,7 @@ module.exports = (on, config) => {
 
       return null;
     },
-  });
 
-  on("task", {
     async deployAutoRoller({ target, underlying }) {
       await startImpersonation(SENSE_ADMIN);
       const signer = getTestnetProvider().getSigner(SENSE_ADMIN);
@@ -200,12 +196,23 @@ module.exports = (on, config) => {
 
       return autoRoller.address;
     },
-  });
 
-  on("task", {
-    async mintTokens({ tokenName, recipient, amount }) {
-      const tokenAddress = await findAddress(tokenName, SupportedNetworks.ETH_LOCALHOST);
-      await mintTokens(getTestnetProvider(), tokenAddress, recipient, ethers.BigNumber.from(amount));
+    async mintTokens({ tokenAddress, recipient, amount }) {
+      const provider = getTestnetProvider();
+      const whaleAddress = WHALE_BY_TOKEN[tokenAddress];
+      if (whaleAddress) {
+        await startImpersonation(whaleAddress);
+
+        const signer = provider.getSigner(whaleAddress);
+        const version = await getVersion(SupportedNetworks.ETH_LOCALHOST);
+        const tokenAbi = await findAbi("Token", version);
+        const tokenContract = new ethers.Contract(tokenAddress, tokenAbi, signer);
+        await tokenContract.transfer(recipient, ethers.BigNumber.from(amount)).then((tx) => tx.wait());
+
+        await stopImpersonation(whaleAddress);
+      } else {
+        await mintTokens(provider, tokenAddress, recipient, ethers.BigNumber.from(amount));
+      }
       return null;
     },
   });

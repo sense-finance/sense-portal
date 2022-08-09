@@ -10,9 +10,11 @@ import {
 import { modalAddressEquals } from "../common/account";
 
 describe("Index Page", () => {
-  beforeEach(() => forkNetwork(INIT_BLOCK));
+  beforeEach(function () {
+    forkNetwork(INIT_BLOCK);
+  });
 
-  it.skip("should visit the landing page with the set connected account", () => {
+  it("should visit the landing page with the set connected account", () => {
     const jeff = getSigner(ACCOUNTS.JEFF);
     const alice = getSigner(ACCOUNTS.ALICE);
 
@@ -29,7 +31,7 @@ describe("Index Page", () => {
     });
   });
 
-  it.skip("should enable PT redemptions post-maturity", function () {
+  it("should enable PT redemptions post-maturity", function () {
     cy.wrap(impersonateSigner(MATURED_PT_HOLDER))
       .as("maturedPTHolder")
       .then(() => {
@@ -48,22 +50,14 @@ describe("Index Page", () => {
             .findByRole("menuitem", { name: /redeem$/i })
             .click();
 
-          cy.findByRole("dialog")
-            .should("be.visible")
-            .findByRole("button", { name: /approve/i })
-            .click();
-          cy.findAllByTestId(/toast/i)
-            .first()
-            .contains(/authorize/i);
-
-          cy.findByRole("button", { name: /max/i }).click();
+          cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.2");
           cy.findByRole("button", { name: /redeem/i })
             .should("not.be.disabled")
             .then(async ($redeemButton) => {
               cy.wrap($redeemButton).click();
               const provider = getTestnetProvider();
               cy.waitUntil(
-                () => txSpy.returnValues[1] && provider.getTransactionReceipt(txSpy.returnValues[1])
+                () => txSpy.returnValues[0] && provider.getTransactionReceipt(txSpy.returnValues[0])
               ).then(async (txReceipt) => {
                 // Confirm that the transaction was executed w/o reversion
                 // @ts-ignore

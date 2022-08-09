@@ -1,6 +1,6 @@
-/// <reference types="cypress" />
-
 declare namespace Cypress {
+  type MintTokensParams = import("./commands").MintTokensParams;
+
   interface Chainable<Subject = any> {
     /**
      * Custom command to mint tokens for a given address.
@@ -12,12 +12,12 @@ declare namespace Cypress {
      *   amount: "100",
      * });
      */
-    mintTokens(args: {
-      tokenName: string;
-      recipient: string;
-      amount: string;
-      decimals?: number;
-    }): Chainable<Subject>;
+    mintTokens(args: MintTokensParams): Chainable<Subject>;
+
+    /**
+     * Custom command to wait for a transaction to be mined.
+     */
+    waitForTxSuccess(): void;
   }
 
   interface Chainer<Subject = any> {

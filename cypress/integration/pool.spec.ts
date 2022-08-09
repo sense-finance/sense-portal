@@ -1,8 +1,10 @@
 import { ethers } from "ethers";
+import { dayjs } from "@/lib/dayjs";
 
 import { INIT_BLOCK, ACCOUNTS, ACTIVE_SERIES } from "../common/constants";
 import { visitPage } from "../common";
 import { forkNetwork, getSigner } from "../common/provider";
+import { MATURITY_FORMAT } from "@/lib/constants";
 import { GRAPH_API_MAINNET } from "@/lib/api/graph";
 
 describe("Pool Page", () => {
@@ -10,9 +12,12 @@ describe("Pool Page", () => {
 
   function openDialog(name: DialogName): void {
     cy.log(`Open the ${name} Liquidity popup`);
-    cy.findAllByRole("button", { name: /manage/i })
-      .should("have.lengthOf.at.least", 1)
-      .first()
+    cy.contains(ACTIVE_SERIES.TARGET_NAME);
+    const maturity = dayjs.unix(ACTIVE_SERIES.MATURITY_SECONDS).utc().format(MATURITY_FORMAT);
+    cy.findAllByRole("row")
+      .contains(maturity)
+      .closest("tr")
+      .findByRole("button", { name: /manage/i })
       .click();
     cy.findByRole("menu")
       .should("be.visible")
@@ -23,16 +28,13 @@ describe("Pool Page", () => {
   function addLiquidity(amount: string): void {
     openDialog("Add");
 
-    cy.log("Approve spending of WETH");
+    cy.log("Approve spending of underlying");
     cy.findByRole("button", { name: /approve/i }).click();
-    cy.findAllByTestId(/toast/i)
-      .first()
-      .contains(/authorize/i);
-
+    cy.waitForTxSuccess();
     cy.log("Add liquidity");
     cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type(amount);
     cy.findByRole("button", { name: /add liquidity/i }).click();
-    cy.findAllByTestId(/toast/i).first().contains(/mined/i);
+    cy.waitForTxSuccess();
     cy.findByRole("dialog").should("be.visible").findByTitle(/close/i).click();
   }
 
@@ -41,20 +43,16 @@ describe("Pool Page", () => {
 
     cy.log("Approve spending LP Shares");
     cy.findByRole("button", { name: /approve/i }).click();
-    cy.findAllByTestId(/toast/i)
-      .first()
-      .contains(/authorize/i);
-
+    cy.waitForTxSuccess();
     cy.log("Remove Liquidity");
     cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type(amount);
     cy.findByRole("button", { name: /remove liquidity/i }).click();
-    cy.findAllByTestId(/toast/i).first().contains(/mined/i);
-
+    cy.waitForTxSuccess();
     cy.log("Assert PT Balance increases");
     cy.findByRole("dialog").should("be.visible").contains(`sP-${ACTIVE_SERIES.TARGET_NAME}`);
   }
 
-  beforeEach(() => {
+  beforeEach(function () {
     forkNetwork(INIT_BLOCK);
     cy.wrap(getSigner(ACCOUNTS.JEFF))
       .as("jeff")
@@ -62,7 +60,7 @@ describe("Pool Page", () => {
       .as("jeffAddress")
       .then((jeffAddress) => {
         cy.mintTokens({
-          tokenName: "WETH",
+          tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
           recipient: jeffAddress,
           amount: "1000",
         });
@@ -72,13 +70,13 @@ describe("Pool Page", () => {
     cy.task("setGuard", { adapter: ACTIVE_SERIES.ADAPTER_ADDRESS, cap: ethers.constants.MaxUint256 });
   });
 
-  it.skip("should be able to add and remove liqudity from a series", function () {
+  it("should be able to add and remove liqudity from a series", function () {
     visitPage("/pool", this.jeff);
     addLiquidity("1");
     removeLiquidity("0.5");
   });
 
-  it.skip("should maintain settings toggle state", function () {
+  it("should maintain settings toggle state", function () {
     visitPage("/pool", this.jeff);
     openDialog("Add");
 
@@ -93,6 +91,7 @@ describe("Pool Page", () => {
     cy.findByRole("checkbox").should("be.checked");
 
     cy.get("body").type("{esc}");
+    cy.findByRole("checkbox").should("not.exist");
     cy.findByTitle(/close/i).click();
 
     openDialog("Remove");
@@ -105,24 +104,24 @@ describe("Pool Page", () => {
     cy.get("body").type("{esc}");
     cy.findByRole("checkbox").should("not.exist");
     cy.findByTestId("settings-menu-icon").should("be.visible").click();
-    cy.findByRole("checkbox").should("be.checked");
+    cy.findAllByRole("checkbox").first().should("be.checked");
   });
 
-  it.skip("should not show guarded launch info when divider is not guarded and cap is MaxUint256", function () {
+  it("should not show guarded launch info when divider is not guarded and cap is MaxUint256", function () {
     visitPage("/pool", this.jeff);
     openDialog("Add");
 
-    cy.log("Approve spending of WETH");
+    cy.log("Approve spending of underlying");
     cy.findByRole("button", { name: /approve/i }).click();
-    cy.findByTestId(/toast/i).contains(/authorize/i);
+    cy.waitForTxSuccess();
 
     cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.01");
     cy.findByRole("button", { name: /add liquidity/i }).should("be.not.disabled");
   });
 
-  it.skip("should show guarded launch info when divider is guarded and cap is set", function () {
+  it("should show guarded launch info when divider is guarded and cap is set", function () {
     cy.mintTokens({
-      tokenName: "WETH",
+      tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
       recipient: ACTIVE_SERIES.ADAPTER_ADDRESS,
       amount: "100",
     });
@@ -131,45 +130,37 @@ describe("Pool Page", () => {
     visitPage("/pool", this.jeff);
     openDialog("Add");
 
-    cy.log("Approve spending of WETH");
+    cy.log("Approve spending of underlying");
     cy.findByRole("button", { name: /approve/i }).click();
-    cy.findByTestId(/toast/i).contains(/authorize/i);
-
+    cy.waitForTxSuccess();
     cy.findByRole("heading", { name: /guarded launch cap/i }).should("be.visible");
     cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.01");
     cy.findByRole("button", { name: /add liquidity/i }).should("be.disabled");
   });
 
-  it.skip("should show price impact warning", function () {
+  it("should show price impact warning", function () {
     visitPage("/pool", this.jeff);
     addLiquidity("100");
     openDialog("Remove");
 
     cy.log("Approve spending LP Shares");
     cy.findByRole("button", { name: /approve/i }).click();
-    cy.findAllByTestId(/toast/i)
-      .first()
-      .contains(/authorize/i);
-
+    cy.waitForTxSuccess();
     cy.log("Set PT selling toggle in the settings menu");
     cy.findByTestId("settings-menu-icon").should("be.visible").click();
     cy.findByRole("checkbox").check({ force: true }).should("be.checked");
     cy.get("body").type("{esc}");
+    cy.findByRole("checkbox").should("not.exist");
 
     cy.log("Assert that a high price impact warning is shown");
-    cy.findByRole("dialog").should("be.visible").findByRole("button", { name: /max/i }).click();
-    cy.findAllByRole("alert")
-      .should("have.lengthOf", 2)
-      .first()
-      .findByRole("heading", { name: /price impact/i })
-      .should("be.visible");
+    cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("40");
+    cy.findByRole("heading", { name: /price impact/i }).should("be.visible");
   });
 
-  it.skip("should allow combining PTs and YTs after adding and removing liquidity", function () {
+  it("should allow combining PTs and YTs after adding and removing liquidity", function () {
     visitPage("/pool", this.jeff);
-    addLiquidity("5");
-    removeLiquidity("4");
-    cy.findByRole("button", { name: /not enough balance/i }).should("be.disabled");
+    addLiquidity("10");
+    removeLiquidity("8");
 
     cy.log("Navigate to the portfolio and check positions");
     cy.intercept("POST", `${GRAPH_API_MAINNET}*`, { fixture: "graph/positions.json" }).as("positions");
@@ -194,12 +185,12 @@ describe("Pool Page", () => {
     cy.findByTestId("settings-menu-icon").should("be.visible").click();
     cy.findByRole("checkbox").check({ force: true }).should("be.checked");
     cy.get("body").type("{esc}");
+    cy.findByRole("checkbox").should("not.exist");
 
     cy.log("Combine PTs and YTs");
     cy.findByRole("dialog").should("be.visible").findByRole("button", { name: /max/i }).click();
     cy.findByRole("button", { name: /combine/i }).click();
-    cy.findAllByTestId(/toast/i).first().contains(/mined/i);
-
+    cy.waitForTxSuccess();
     cy.log("Assert PT Balance is zero");
     cy.findByRole("dialog")
       .should("be.visible")

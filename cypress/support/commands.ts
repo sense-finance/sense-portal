@@ -1,6 +1,3 @@
-// eslint-disable-next-line @typescript-eslint/triple-slash-reference
-/// <reference path="./index.d.ts" />
-
 import { ethers } from "ethers";
 
 import "@testing-library/cypress/add-commands";
@@ -27,8 +24,13 @@ Cypress.Commands.overwrite("visit", (original, url, { signer, ...options }) => {
   });
 });
 
-interface MintTokensParams {
-  tokenName: string;
+Cypress.Commands.add("waitForTxSuccess", () => {
+  cy.findByTestId("tx-pending-indicator").should("be.visible");
+  cy.findByTestId("active-network-name").should("be.visible");
+});
+
+export interface MintTokensParams {
+  tokenAddress: string;
   recipient: string;
   amount: string;
   decimals?: number;
@@ -36,9 +38,9 @@ interface MintTokensParams {
 
 Cypress.Commands.add(
   "mintTokens",
-  ({ tokenName, recipient, amount, decimals = SENSE_FIXED_PRECISION }: MintTokensParams) => {
+  ({ tokenAddress, recipient, amount, decimals = SENSE_FIXED_PRECISION }: MintTokensParams) => {
     return cy.task("mintTokens", {
-      tokenName,
+      tokenAddress,
       recipient,
       amount: ethers.utils.parseUnits(amount, decimals),
     });
