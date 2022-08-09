@@ -1,8 +1,8 @@
 export const ACCOUNTS = { JEFF: 0, ALICE: 1, BOB: 2, LP_KYLE: 3 };
 export const SENSE_ADMIN = "0xDd76360C26Eaf63AFCF3a8d2c0121F13AE864D57";
 
-// Mainnet block to fork from
-// NOTE: this should be updated periodically as we deploy new contracts
+// Mainnet block to fork from.
+// NOTE: this should be updated periodically as we deploy new contracts.
 export const INIT_BLOCK = 15300011; // Aug-08-2022 06:37:51 AM +UTC
 
 // The following constants are relevant given the current INIT_BLOCK,
@@ -16,6 +16,8 @@ export const ACTIVE_SERIES = {
   YT: "0x766e2877946a807362e70e95527f7302ee6d73c0",
   PT: "0x7e6c956e8cdb4c71a93d12fa6641a31b27ab3588",
 };
+
+// Should have PTs approved for spending by the periphery.
 export const MATURED_PT_HOLDER = "0x70b20209c83ec8d01e3c7f2ec77bde7c40cdf2f6";
 
 export const WHALE_BY_TOKEN = {
