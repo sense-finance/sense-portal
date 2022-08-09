@@ -4,7 +4,8 @@ import { dayjs } from "@/lib/dayjs";
 import { INIT_BLOCK, ACCOUNTS, ACTIVE_SERIES } from "../common/constants";
 import { visitPage } from "../common";
 import { forkNetwork, getSigner } from "../common/provider";
-import { GRAPH_API_MAINNET, MATURITY_FORMAT } from "@/lib/constants";
+import { MATURITY_FORMAT } from "@/lib/constants";
+import { GRAPH_API_MAINNET } from "@/lib/api/graph";
 
 describe("Pool Page", () => {
   type DialogName = "Add" | "Remove" | "Migrate";
