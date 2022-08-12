@@ -13,7 +13,7 @@ describe("Pool Page", () => {
   function openDialog(name: DialogName): void {
     cy.log(`Open the ${name} Liquidity popup`);
     cy.contains(ACTIVE_SERIES.TARGET_NAME);
-    const maturity = dayjs.unix(ACTIVE_SERIES.MATURITY_SECONDS).utc().format(MATURITY_FORMAT);
+    const maturity = dayjs.unix(ACTIVE_SERIES.MATURITY_SECONDS).format(MATURITY_FORMAT);
     cy.findAllByRole("row")
       .contains(maturity)
       .closest("tr")
