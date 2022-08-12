@@ -3,7 +3,7 @@ import { dayjs } from "@/lib/dayjs";
 
 import { INIT_BLOCK, ACCOUNTS, ACTIVE_SERIES } from "../common/constants";
 import { visitPage } from "../common";
-import { forkNetwork, getSigner } from "../common/provider";
+import { forkNetwork, getSigner, impersonateSigner } from "../common/provider";
 import { MATURITY_FORMAT } from "@/lib/constants";
 import { GRAPH_API_MAINNET } from "@/lib/api/graph";
 
@@ -74,6 +74,15 @@ describe("Pool Page", () => {
     visitPage("/pool", this.jeff);
     addLiquidity("1");
     removeLiquidity("0.5");
+  });
+
+  it.only("should do stuff", function () {
+    cy.wrap(impersonateSigner("0xC8aFB3E389C2693E588bb716d37Cf1B53179506F"))
+      .as("LP")
+      .then(() => {
+        visitPage("/", this.LP);
+        cy.contains(ACTIVE_SERIES.TARGET_NAME);
+      });
   });
 
   it("should maintain settings toggle state", function () {
