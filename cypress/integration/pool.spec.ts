@@ -168,8 +168,8 @@ describe("Pool Page", () => {
     cy.wait("@positions").its("request.body").should("contain", "ytpositions");
 
     cy.log("Assert that the portfolio balance is visible");
-    cy.findByRole("heading", { name: /portfolio/i }).should("be.visible");
-    cy.findByText(/not available/i).should("not.be.visible");
+    cy.findAllByTestId("portfolio-summary-text").should("not.contain", "$0");
+    cy.findAllByTestId("portfolio-summary-text").should("not.contain", "Not available");
 
     cy.findByRole("radio", { name: /principal tokens/i }).click();
     cy.findAllByRole("button", { name: /manage/i })
