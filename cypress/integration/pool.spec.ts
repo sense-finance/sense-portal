@@ -167,6 +167,10 @@ describe("Pool Page", () => {
     visitPage("/", this.jeff);
     cy.wait("@positions").its("request.body").should("contain", "ytpositions");
 
+    cy.log("Assert that the portfolio balance is visible");
+    cy.findByRole("heading", { name: /portfolio/i }).should("be.visible");
+    cy.findByText(/not available/i).should("not.be.visible");
+
     cy.findByRole("radio", { name: /principal tokens/i }).click();
     cy.findAllByRole("button", { name: /manage/i })
       .should("have.lengthOf.at.least", 1)
