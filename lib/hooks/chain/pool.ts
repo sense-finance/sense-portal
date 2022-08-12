@@ -11,6 +11,7 @@ import { useScale } from "./series";
 import globalLog from "@/lib/logger";
 import { useTotalSupply } from "./wallet";
 import { isRight, left, Either } from "@/lib/either";
+import useAccountsStore from "@/stores/accounts";
 
 const log = globalLog.getLogger("hooks/chain/pool.ts");
 
@@ -237,11 +238,11 @@ export function useAddLiquidityPreview(
         issuedYTsAmount: new BigNumber(0),
         totalLpShareAmount: undefined,
       };
-    const periphery = await getContract("Periphery", true);
+    const peripheryContract = await getContract("Periphery", true);
     const addLiquidity =
       inputToken.address.toLowerCase() === series.target.toLowerCase()
-        ? periphery.callStatic.addLiquidityFromTarget
-        : periphery.callStatic.addLiquidityFromUnderlying;
+        ? peripheryContract.callStatic.addLiquidityFromTarget
+        : peripheryContract.callStatic.addLiquidityFromUnderlying;
     const amountIn = bnToEthers(amount, inputToken.decimals);
 
     log.debug(
@@ -354,13 +355,15 @@ export function useRemoveLiquidityPreview(
       outputToken.address
     }/${sellPTs ? 1 : 0}`,
     async () => {
-      if (_amount.isZero())
+      const { currentAccount } = useAccountsStore.getState();
+
+      if (_amount.isZero() || !currentAccount)
         return {
           targetAmount: new BigNumber(0),
           underlyingAmount: new BigNumber(0),
           ptAmount: new BigNumber(0),
         };
-      const peripheryContract = await getContract("Periphery", true);
+      const peripheryContract = await getContract("Periphery", false);
       const liquidityToTarget = outputToken.address === series.target;
       const removeLiquidity = liquidityToTarget
         ? peripheryContract.callStatic.removeLiquidity
@@ -378,6 +381,7 @@ export function useRemoveLiquidityPreview(
           intoTarget: sellPTs,
         })
       );
+
       // TODO: handle `removeLiquidity` when it return a `zBal` (PT balance) as well,
       // which occurs when the Series is past maturity and the Periphery is unable to redeem the Principal Tokens it removes from the pool.
       // This is an edge case and will only happen when principal redemption is "restricted".
@@ -394,7 +398,8 @@ export function useRemoveLiquidityPreview(
         // removing liquidity into Target. There's a rare edgecase where this will fail –
         // when there's not enough liq in the pool to make the swap from PTs to Target –
         // but we're not checking for that condition and guarding against it just yet (TODO).
-        sellPTs
+        sellPTs,
+        { from: currentAccount.address, gasLimit: 2000000 }
       );
 
       const res = {
