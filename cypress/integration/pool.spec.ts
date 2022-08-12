@@ -120,12 +120,12 @@ describe("Pool Page", () => {
   });
 
   it("should show guarded launch info when divider is guarded and cap is set", function () {
-    cy.task("setGuarded", { guarded: true });
     cy.mintTokens({
       tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
       recipient: ACTIVE_SERIES.ADAPTER_ADDRESS,
       amount: "100",
     });
+    cy.task("setGuarded", { guarded: true });
     cy.task("setGuard", { adapter: ACTIVE_SERIES.ADAPTER_ADDRESS, cap: "10" });
     visitPage("/pool", this.jeff);
     openDialog("Add");
@@ -166,6 +166,10 @@ describe("Pool Page", () => {
     cy.intercept("POST", `${GRAPH_API_MAINNET}*`, { fixture: "graph/positions.json" }).as("positions");
     visitPage("/", this.jeff);
     cy.wait("@positions").its("request.body").should("contain", "ytpositions");
+
+    cy.log("Assert that the portfolio balance is visible");
+    cy.findAllByTestId("portfolio-summary-text").should("not.contain", "$0");
+    cy.findAllByTestId("portfolio-summary-text").should("not.contain", "Not available");
 
     cy.findByRole("radio", { name: /principal tokens/i }).click();
     cy.findAllByRole("button", { name: /manage/i })

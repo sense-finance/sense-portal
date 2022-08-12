@@ -74,7 +74,7 @@ function SummaryCard({ name, subtitle, title, href, ...props }: SummaryCardProps
               </ThemeUILink>
             </Link>
           ) : (
-            <Text>{title}</Text>
+            <Text data-testid="portfolio-summary-text">{title}</Text>
           )
         ) : (
           <Skeleton width={100} />
