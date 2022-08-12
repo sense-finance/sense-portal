@@ -36,7 +36,10 @@ export async function mintTokens(
 }
 
 export async function sendETH(signer: ethers.Signer, to: string, amount: number): Promise<void> {
-  const accountNonce = ethers.utils.hexlify(await signer.getTransactionCount(INIT_BLOCK));
+  const latestBlock = await signer.provider?.getBlock("latest");
+  const accountNonce = ethers.utils.hexlify(
+    await signer.getTransactionCount(latestBlock?.number ?? INIT_BLOCK)
+  );
   await signer.sendTransaction({
     to,
     value: ethers.utils.parseEther(amount.toString()),
