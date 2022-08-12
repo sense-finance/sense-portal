@@ -126,9 +126,8 @@ function getPoolTVL(pool: PoolWithData, price: number): BigNumber | null {
 
 export async function getPools(): Promise<GetPoolResult[]> {
   const now = dayjs().unix();
-  const [pools, spaceBuilder, adapterBuilder, tokenBuilder] = await Promise.all([
+  const [pools, adapterBuilder, tokenBuilder] = await Promise.all([
     graphApi.getPools(getNetwork()),
-    getContractBuilder("Space"),
     getContractBuilder("BaseAdapter"),
     getContractBuilder("Token"),
   ]);
