@@ -6,6 +6,7 @@ import { visitPage } from "../common";
 import { forkNetwork, getSigner } from "../common/provider";
 import { MATURITY_FORMAT } from "@/lib/constants";
 import { GRAPH_API_MAINNET } from "@/lib/api/graph";
+import { POOL_QUERY } from "@/lib/api/graph/queries";
 
 describe("Pool Page", () => {
   type DialogName = "Add" | "Remove" | "Migrate";
@@ -195,5 +196,22 @@ describe("Pool Page", () => {
     cy.findByRole("dialog")
       .should("be.visible")
       .contains(/balance: 0.0/i);
+  });
+
+  it.only("should show auto-roller pools", function () {
+    // cy.intercept("POST", `${GRAPH_API_MAINNET}*`, (req) => {
+    //   console.log(req.body);
+    //   if (req.body.includes(POOL_QUERY)) {
+    //     req.reply({ fixture: "graph/pools.json" });
+    //   }
+    // }).as("pools");
+
+    cy.intercept("POST", `${GRAPH_API_MAINNET}*`, { fixture: "graph/pools.json" }).as("pools");
+
+    visitPage("/pool", this.jeff);
+    cy.wait("@pools").its("request.body").should("contain", "poolId");
+
+    cy.findByRole("button", { name: /manage/i });
+    cy.findByTestId("auto-roller-icon").should("be.visible");
   });
 });

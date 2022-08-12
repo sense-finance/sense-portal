@@ -68,9 +68,14 @@ const columns = [
     ),
     id: "space",
     accessor: "series",
-    Cell: ({ value }) =>
+    Cell: ({ value, row }) =>
       value ? (
-        <SpaceName targetName={value.targetName} />
+        <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
+          <SpaceName targetName={value.targetName} />
+          {row.original.isAutoRoller && (
+            <Icon data-testid="auto-roller-icon" name="auto-roller" size="1.2rem" sx={{ color: "text" }} />
+          )}
+        </Flex>
       ) : (
         <Flex sx={{ alignItems: "center" }}>
           <Skeleton width={33} height={33} circle />
@@ -146,7 +151,11 @@ const columns = [
     disableSortBy: true,
     Cell: ({ row }) =>
       row.original.poolId !== undefined ? (
-        <PoolDropdown pool={row.original} series={row.original.series} />
+        <PoolDropdown
+          pool={row.original}
+          series={row.original.series}
+          sx={{ width: "fit-content", mx: "auto" }}
+        />
       ) : (
         <div sx={{ width: "14rem", m: "0 auto" }}>
           <Skeleton width={160} height={34} />
