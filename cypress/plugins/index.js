@@ -23,8 +23,8 @@ import { getVersion } from "@/lib/network";
 import { dayjs } from "@/lib/dayjs";
 
 import { getTestnetProvider, startImpersonation, stopImpersonation } from "../common/provider";
-import { mintTokens } from "../common/token";
-import { ACTIVE_SERIES, SENSE_ADMIN, WHALE_BY_TOKEN } from "../common/constants";
+import { mintTokens, sendETH } from "../common/token";
+import { ACTIVE_SERIES, ETH_WHALE, SENSE_ADMIN, WHALE_BY_TOKEN } from "../common/constants";
 
 dotenv.config();
 
@@ -58,6 +58,11 @@ module.exports = (on, config) => {
   // Backend admin
   on("task", {
     async setGuarded({ guarded }) {
+      await startImpersonation(ETH_WHALE);
+      const whale = getTestnetProvider().getSigner(ETH_WHALE);
+      await sendETH(whale, SENSE_ADMIN, "10");
+      await stopImpersonation(ETH_WHALE);
+
       await startImpersonation(SENSE_ADMIN);
       const signer = getTestnetProvider().getSigner(SENSE_ADMIN);
       const divider = (await getContract("Divider")).connect(signer);

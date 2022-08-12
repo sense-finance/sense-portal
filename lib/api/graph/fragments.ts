@@ -22,5 +22,10 @@ export const POOL_FRAGMENT = `fragment PoolData on Pool {
   poolId
   address
   decimals
+  impliedRate
+  pTBalance
+  targetBalance
+  initScale
   underlyingVolume
+  ts
 }`;

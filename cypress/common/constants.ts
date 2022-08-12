@@ -3,7 +3,7 @@ export const SENSE_ADMIN = "0xDd76360C26Eaf63AFCF3a8d2c0121F13AE864D57";
 
 // Mainnet block to fork from.
 // NOTE: this should be updated periodically as we deploy new contracts.
-export const INIT_BLOCK = 15300011; // Aug-08-2022 06:37:51 AM +UTC
+export const INIT_BLOCK = 15326281; // Aug-12-2022 09:38:59 AM +UTC
 
 // The following constants are relevant given the current INIT_BLOCK,
 // don't change that without re-checking and expect good things.
@@ -24,3 +24,5 @@ export const WHALE_BY_TOKEN = {
   // stETH
   "0xae7ab96520de3a18e5e111b5eaab095312d7fe84": "0x41318419CFa25396b47A94896FfA2C77c6434040",
 };
+
+export const ETH_WHALE = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045";

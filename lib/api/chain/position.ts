@@ -710,6 +710,7 @@ function toLPShare(
       .times(balance)
       .times(series.scale);
   const poolApy = calculatePoolApy(
+    new BigNumber(series.pool.impliedApy),
     series.pool.targetPerPT ?? new BigNumber(0),
     lpShare.apy ?? 0,
     series.scale,
