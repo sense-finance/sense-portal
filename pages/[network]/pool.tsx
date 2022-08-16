@@ -78,7 +78,7 @@ const columns = [
               data-testid="auto-roller-icon"
               name="auto-roller"
               size="2.8rem"
-              sx={{ ml: 2, color: "text" }}
+              sx={{ ml: 3, color: "text" }}
             />
           )}
         </Flex>
