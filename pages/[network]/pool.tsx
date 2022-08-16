@@ -70,10 +70,15 @@ const columns = [
     accessor: "series",
     Cell: ({ value, row }) =>
       value ? (
-        <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
+        <Flex sx={{ alignItems: "center" }}>
           <SpaceName targetName={value.targetName} />
           {row.original.isAutoRoller && (
-            <Icon data-testid="auto-roller-icon" name="auto-roller" size="1.2rem" sx={{ color: "text" }} />
+            <Icon
+              data-testid="auto-roller-icon"
+              name="auto-roller"
+              size="2.8rem"
+              sx={{ ml: 2, color: "text" }}
+            />
           )}
         </Flex>
       ) : (
