@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useMemo, PropsWithChildren } from "react";
+import { useMemo, PropsWithChildren, useReducer } from "react";
 import {
   Box,
   Text,
@@ -40,6 +40,7 @@ import { MATURITY_FORMAT, SHOW_POOL_STEPS_KEY, UNSET_MATURITY_IN_SECONDS } from 
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "apy", desc: true }];
 const PAGE_SIZE = 12;
+const PENDING_ROWS = [...Array(PAGE_SIZE).keys()];
 
 function Step(props: PropsWithChildren<StepProps>): JSX.Element {
   return <CustomStep maxWidth="28rem" {...props} />;
@@ -180,14 +181,17 @@ export default function Pool(): JSX.Element {
   const bpi = useBreakpointIndex();
   const { pools } = usePools();
   const [showSteps, setShowSteps] = useStickyState(true, SHOW_POOL_STEPS_KEY);
+  const [onlyAutoRollers, toggleOnlyAutoRollers] = useReducer((prev) => !prev, false);
 
   function handleStepsToggle() {
     setShowSteps(!showSteps);
   }
 
   const rows = useMemo(() => {
-    return pools ?? [...Array(PAGE_SIZE).keys()];
-  }, [pools]);
+    if (pools === undefined) return PENDING_ROWS;
+
+    return onlyAutoRollers ? pools.filter((p) => p.isAutoRoller) : pools;
+  }, [onlyAutoRollers, pools]);
 
   const table = useTable(
     {
@@ -333,6 +337,29 @@ export default function Pool(): JSX.Element {
                 </motion.div>
               )}
             </AnimatePresence>
+            <Flex
+              sx={{
+                flexDirection: ["column", "row"],
+                alignItems: "center",
+                width: "auto",
+                mt: [3, 5],
+                mx: [4, 0],
+              }}
+            >
+              <Flex sx={{ alignItems: "center", justifyContent: "center" }}>
+                <Label htmlFor="only-auto-rollers" sx={{ fontSize: 2, flex: 1, mr: 2 }}>
+                  Auto-roller
+                </Label>
+                <div>
+                  <Switch
+                    id="only-auto-rollers"
+                    disabled={pools === undefined}
+                    checked={onlyAutoRollers}
+                    onChange={toggleOnlyAutoRollers}
+                  />
+                </div>
+              </Flex>
+            </Flex>
             <ErrorBoundary>
               <table
                 {...table.getTableProps()}

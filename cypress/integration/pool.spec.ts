@@ -212,7 +212,13 @@ describe("Pool Page", () => {
         visitPage("/pool", this.jeff);
         cy.wait("@pools").its("request.body").should("contain", "poolId");
 
-        cy.findAllByTestId("auto-roller-icon").should("be.visible");
+        cy.findByTestId("auto-roller-icon").should("be.visible");
+        cy.findAllByRole("row").should("have.lengthOf", 3); // 1 for the header, 2 for the pools
+        cy.findByRole("checkbox", { name: /roller/i })
+          .check({ force: true })
+          .should("be.checked");
+        cy.findAllByRole("row").should("have.lengthOf", 2); // 1 for the header, 1 for the AR
+
         const maturity = dayjs
           .unix(this.cooldownAR.lastSettle + this.cooldownAR.cooldown)
           .utc()

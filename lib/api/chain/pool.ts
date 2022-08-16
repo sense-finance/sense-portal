@@ -26,6 +26,9 @@ import Decimal from "decimal.js";
 
 interface GetPoolResult extends Pool {
   series: SeriesInitialized;
+  isAutoRoller: boolean;
+  cooldown: dayjs.Dayjs;
+  lastSettle: dayjs.Dayjs;
   tvl: BigNumber | null;
   apy: BigNumber | null;
   targetPerPT: BigNumber | null;
