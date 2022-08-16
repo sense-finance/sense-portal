@@ -124,12 +124,18 @@ const columns = [
         Maturity
       </WithTooltip>
     ),
-    accessor: "series.maturity",
+    accessor: "series",
     sortType: sortMaturity,
-    Cell: ({ value }) =>
-      value ? (
+    Cell: ({ value: series }) => {
+      if (!series) return <Skeleton width={120} height={23} />;
+      // If `maturity` is not set that means this is an auto-roller and we
+      // are in its cooldown phase.
+      const isCooldown = !series.maturity;
+      const date = isCooldown ? series.cooldown : series.maturity;
+
+      return (
         <HighlightData
-          body={<Text sx={{ fontWeight: "normal" }}>{value.format(MATURITY_FORMAT)}</Text>}
+          body={<Text sx={{ fontWeight: "normal" }}>{date.format(MATURITY_FORMAT)}</Text>}
           info={
             <div>
               <Text
@@ -139,16 +145,17 @@ const columns = [
                   mb: 1,
                   color: "neutral",
                   fontSize: 1,
+                  fontWeight: "body",
                 }}
               >
-                {value.fromNow()}
+                {isCooldown && "Cooldown: "}
+                {date.fromNow()}
               </Text>
             </div>
           }
         />
-      ) : (
-        <Skeleton width={120} height={23} />
-      ),
+      );
+    },
   },
   {
     Header: () => <div sx={{ textAlign: "center", cursor: "default" }}>Actions</div>,
