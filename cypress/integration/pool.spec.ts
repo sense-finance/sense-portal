@@ -6,7 +6,6 @@ import { visitPage } from "../common";
 import { forkNetwork, getSigner } from "../common/provider";
 import { MATURITY_FORMAT } from "@/lib/constants";
 import { GRAPH_API_MAINNET } from "@/lib/api/graph";
-import { POOL_QUERY } from "@/lib/api/graph/queries";
 
 describe("Pool Page", () => {
   type DialogName = "Add" | "Remove" | "Migrate";
@@ -202,20 +201,33 @@ describe("Pool Page", () => {
       .contains(/balance: 0.0/i);
   });
 
-  it.only("should show auto-roller pools", function () {
-    // cy.intercept("POST", `${GRAPH_API_MAINNET}*`, (req) => {
-    //   console.log(req.body);
-    //   if (req.body.includes(POOL_QUERY)) {
-    //     req.reply({ fixture: "graph/pools.json" });
-    //   }
-    // }).as("pools");
+  it.only("should allow the user to use auto-roller pools", function () {
+    cy.fixture("graph/auto-rollers.js")
+      .then((autoRollerData) => {
+        cy.intercept("POST", `${GRAPH_API_MAINNET}*`, autoRollerData).as("pools");
+        cy.wrap(autoRollerData.data.pools[0]).as("activeAR");
+        cy.wrap(autoRollerData.data.pools[1]).as("cooldownAR");
+      })
+      .then(() => {
+        visitPage("/pool", this.jeff);
+        cy.wait("@pools").its("request.body").should("contain", "poolId");
 
-    cy.intercept("POST", `${GRAPH_API_MAINNET}*`, { fixture: "graph/pools.json" }).as("pools");
-
-    visitPage("/pool", this.jeff);
-    cy.wait("@pools").its("request.body").should("contain", "poolId");
-
-    cy.findByRole("button", { name: /manage/i });
-    cy.findByTestId("auto-roller-icon").should("be.visible");
+        cy.findAllByTestId("auto-roller-icon").should("be.visible");
+        const maturity = dayjs
+          .unix(this.cooldownAR.lastSettle + this.cooldownAR.cooldown)
+          .utc()
+          .format(MATURITY_FORMAT);
+        cy.log(dayjs.unix(this.cooldownAR.lastSettle).format(MATURITY_FORMAT));
+        cy.log(dayjs.unix(this.cooldownAR.cooldown).format(MATURITY_FORMAT));
+        cy.findAllByRole("row")
+          .contains(maturity)
+          .closest("tr")
+          .findByRole("button", { name: /manage/i })
+          .click();
+        cy.findByRole("menu")
+          .should("be.visible")
+          .findByRole("menuitem", { name: /add liquidity/i })
+          .click();
+      });
   });
 });

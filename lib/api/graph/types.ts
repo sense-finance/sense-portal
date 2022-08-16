@@ -24,6 +24,9 @@ export interface Pool {
   address: string;
   decimals: number;
   underlyingVolume: string;
+  isAutoRoller: boolean;
+  cooldown: number;
+  lastSettle: number;
   impliedRate: string;
   pTBalance: string;
   targetBalance: string;

@@ -1,5 +1,6 @@
 import { ManipulateType } from "dayjs";
 import { daysIntoYear } from "./utils";
+import { dayjs } from "./dayjs";
 
 export const MAINNET_VERSION = "v1.3.0";
 export const GOERLI_VERSION = "v1.3.1";
@@ -111,6 +112,7 @@ export const BUY_YT_SLIPAGGE_CUSHION = 10;
 export const SENSE_DISCORD_SUPPORT_CHANNEL =
   "https://discord.com/channels/790088877381517322/889928720989691905";
 export const MATURITY_FORMAT = "MMM Do, YYYY";
+export const UNSET_MATURITY_IN_SECONDS = dayjs.unix(2 ** 32 - 1).utc();
 
 // NOTE: This is an assumption and does not accurately account for pools with 0 fees
 export const POOL_FEE_PCT = 0.05;

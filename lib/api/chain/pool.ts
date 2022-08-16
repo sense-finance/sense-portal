@@ -97,11 +97,19 @@ export function calculatePoolApy(
   }
 }
 
-interface PoolWithData
-  extends Omit<
-    graphApi.Pool,
-    "series" | "underlyingVolume" | "targetBalance" | "ptBalance" | "ts" | "impliedRate"
-  > {
+type UnusedPoolProps =
+  | "series"
+  | "underlyingVolume"
+  | "targetBalance"
+  | "ptBalance"
+  | "ts"
+  | "impliedRate"
+  | "cooldown"
+  | "lastSettle";
+
+type UnusedSeriesProps = "targetBalance" | "issuanceFee" | "cap" | "maturity" | "issuance";
+
+interface PoolWithData extends Omit<graphApi.Pool, UnusedPoolProps> {
   impliedRate: BigNumber;
   targetPerPT: BigNumber;
   targetBalance: BigNumber;
@@ -109,7 +117,9 @@ interface PoolWithData
   scale: BigNumber;
   ts: BigNumber;
   underlyingVolume: BigNumber;
-  series: Omit<graphApi.Pool["series"], "targetBalance" | "issuanceFee" | "cap" | "maturity" | "issuance"> & {
+  cooldown: dayjs.Dayjs;
+  lastSettle: dayjs.Dayjs;
+  series: Omit<graphApi.Pool["series"], UnusedSeriesProps> & {
     targetBalance: BigNumber;
     maturity: dayjs.Dayjs;
     issuance: dayjs.Dayjs;
@@ -179,6 +189,8 @@ export async function getPools(): Promise<GetPoolResult[]> {
         ts,
         impliedRate: new BigNumber(pool.impliedRate),
         underlyingVolume: new BigNumber(pool.underlyingVolume),
+        cooldown: dayjs.unix(pool.cooldown),
+        lastSettle: dayjs.unix(pool.lastSettle),
         series: {
           ...pool.series,
           targetBalance: ethersToBn(_balance, pool.series.decimals),

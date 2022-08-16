@@ -36,7 +36,7 @@ import { SpaceName } from "@/components/pool/Shared";
 import { getNetwork } from "@/lib/network";
 import useStickyState from "@/lib/hooks/useStickyState";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { MATURITY_FORMAT, SHOW_POOL_STEPS_KEY } from "@/lib/constants";
+import { MATURITY_FORMAT, SHOW_POOL_STEPS_KEY, UNSET_MATURITY_IN_SECONDS } from "@/lib/constants";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "apy", desc: true }];
 const PAGE_SIZE = 12;
@@ -126,12 +126,12 @@ const columns = [
     ),
     accessor: "series",
     sortType: sortMaturity,
-    Cell: ({ value: series }) => {
+    Cell: ({ value: series, row }) => {
       if (!series) return <Skeleton width={120} height={23} />;
-      // If `maturity` is not set that means this is an auto-roller and we
+      // If `maturity` is type(uint32).max that means this is an auto-roller and we
       // are in its cooldown phase.
-      const isCooldown = !series.maturity;
-      const date = isCooldown ? series.cooldown : series.maturity;
+      const isCooldown = series.maturity.isSame(UNSET_MATURITY_IN_SECONDS);
+      const date = isCooldown ? row.original.lastSettle.add(row.original.cooldown) : series.maturity;
 
       return (
         <HighlightData
