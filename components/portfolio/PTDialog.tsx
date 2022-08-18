@@ -79,7 +79,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
 
   const impliedRate = pt.futurePosition.dividedBy(pt.costBasis);
   const { tokenOut } = useSwapFromPTorYTPreview(series?.pool, series, ptAmount, false);
-  const enoughLiquidity = action !== "exit" || tokenOut !== null;
+  const enoughLiquidity = action !== "exit" || isCombine;
 
   const targetAmount = action === "exit" ? tokenOut : scaleAtMaturity && ptAmount.dividedBy(scaleAtMaturity);
   const underlyingAmount = action === "exit" ? currentScale && targetAmount?.times(currentScale) : ptAmount;
@@ -199,7 +199,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
     : [
         !isWalletConnected ? `Connect your wallet to ${action} PTs` : enoughLiquidityButtonText,
         action === "exit" ? (isCombine ? handleCombine : handleSell) : handleRedeem,
-        !canDoAction || exceedsYTBalance,
+        action === "exit" && isCombine ? isWalletConnected && exceedsYTBalance : !canDoAction,
         !enoughLiquidity && exceedsYTBalance,
       ];
 
