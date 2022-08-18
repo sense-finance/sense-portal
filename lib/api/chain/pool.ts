@@ -26,14 +26,16 @@ import Decimal from "decimal.js";
 
 interface GetPoolResult extends Pool {
   series: SeriesInitialized;
-  isAutoRoller: boolean;
-  cooldown: dayjs.Dayjs;
-  lastSettle: dayjs.Dayjs;
   tvl: BigNumber | null;
   apy: BigNumber | null;
   targetPerPT: BigNumber | null;
   targetBalance: BigNumber;
   ptBalance: BigNumber;
+  autoRoller?: {
+    address: string;
+    cooldown: dayjs.Dayjs;
+    lastSettle: dayjs.Dayjs;
+  };
 }
 
 interface PoolBalance {
@@ -107,8 +109,7 @@ type UnusedPoolProps =
   | "ptBalance"
   | "ts"
   | "impliedRate"
-  | "cooldown"
-  | "lastSettle";
+  | "autoRoller";
 
 type UnusedSeriesProps = "targetBalance" | "issuanceFee" | "cap" | "maturity" | "issuance";
 
@@ -120,14 +121,17 @@ interface PoolWithData extends Omit<graphApi.Pool, UnusedPoolProps> {
   scale: BigNumber;
   ts: BigNumber;
   underlyingVolume: BigNumber;
-  cooldown: dayjs.Dayjs;
-  lastSettle: dayjs.Dayjs;
   series: Omit<graphApi.Pool["series"], UnusedSeriesProps> & {
     targetBalance: BigNumber;
     maturity: dayjs.Dayjs;
     issuance: dayjs.Dayjs;
     issuanceFee: BigNumber;
     cap: BigNumber;
+  };
+  autoRoller?: {
+    address: string;
+    cooldown: dayjs.Dayjs;
+    lastSettle: dayjs.Dayjs;
   };
 }
 
@@ -192,8 +196,11 @@ export async function getPools(): Promise<GetPoolResult[]> {
         ts,
         impliedRate: new BigNumber(pool.impliedRate),
         underlyingVolume: new BigNumber(pool.underlyingVolume),
-        cooldown: dayjs.unix(pool.cooldown),
-        lastSettle: dayjs.unix(pool.lastSettle),
+        autoRoller: {
+          ...pool.autoRoller,
+          cooldown: dayjs.unix(pool.autoRoller?.cooldown ?? 0),
+          lastSettle: dayjs.unix(pool.autoRoller?.lastSettle ?? 0),
+        },
         series: {
           ...pool.series,
           targetBalance: ethersToBn(_balance, pool.series.decimals),

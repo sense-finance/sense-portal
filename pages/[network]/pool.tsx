@@ -73,7 +73,7 @@ const columns = [
       value ? (
         <Flex sx={{ alignItems: "center" }}>
           <SpaceName targetName={value.targetName} />
-          {row.original.isAutoRoller && (
+          {row.original.autoRoller && (
             <Icon
               data-testid="auto-roller-icon"
               name="auto-roller"
@@ -190,7 +190,7 @@ export default function Pool(): JSX.Element {
   const rows = useMemo(() => {
     if (pools === undefined) return PENDING_ROWS;
 
-    return onlyAutoRollers ? pools.filter((p) => p.isAutoRoller) : pools;
+    return onlyAutoRollers ? pools.filter((p) => p.autoRoller) : pools;
   }, [onlyAutoRollers, pools]);
 
   const table = useTable(

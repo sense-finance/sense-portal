@@ -24,15 +24,19 @@ export interface Pool {
   address: string;
   decimals: number;
   underlyingVolume: string;
-  isAutoRoller: boolean;
-  cooldown: number;
-  lastSettle: number;
   impliedRate: string;
   pTBalance: string;
   targetBalance: string;
   initScale: string;
   ts: string;
   series: Series;
+  autoRoller?: AutoRoller;
+}
+
+export interface AutoRoller {
+  address: string;
+  cooldown: number;
+  lastSettle: number;
 }
 
 export interface Position {
