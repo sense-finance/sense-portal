@@ -219,14 +219,14 @@ describe("Pool Page", () => {
           .should("be.checked");
         cy.findAllByRole("row").should("have.lengthOf", 2); // 1 for the header, 1 for the AR
 
-        const maturity = dayjs
+        const cooldownEndTime = dayjs
           .unix(this.cooldownAR.lastSettle + this.cooldownAR.cooldown)
           .utc()
           .format(MATURITY_FORMAT);
         cy.log(dayjs.unix(this.cooldownAR.lastSettle).format(MATURITY_FORMAT));
         cy.log(dayjs.unix(this.cooldownAR.cooldown).format(MATURITY_FORMAT));
         cy.findAllByRole("row")
-          .contains(maturity)
+          .contains(cooldownEndTime)
           .closest("tr")
           .findByRole("button", { name: /manage/i })
           .click();
@@ -234,6 +234,15 @@ describe("Pool Page", () => {
           .should("be.visible")
           .findByRole("menuitem", { name: /add liquidity/i })
           .click();
+
+        cy.log("Approve spending of underlying");
+        cy.findByRole("button", { name: /approve/i }).click();
+        cy.waitForTxSuccess();
+        cy.log("Deposit underlying into auto-roller");
+        cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.1");
+        cy.findByRole("button", { name: /add liquidity/i }).click();
+        cy.waitForTxSuccess();
+        cy.findByRole("dialog").should("be.visible").findByTitle(/close/i).click();
       });
   });
 });

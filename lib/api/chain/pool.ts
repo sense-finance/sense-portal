@@ -4,7 +4,7 @@ import memoize from "lodash/memoize";
 
 import { dayjs } from "@/lib/dayjs";
 import { getContract, getContractBuilder, getContractByAddressAndAbi } from "@/lib/contracts";
-import { Pool, SeriesInitialized, SeriesWithPool } from "@/types/models";
+import { AutoRoller, Pool, SeriesInitialized, SeriesWithPool } from "@/types/models";
 import { ethersToBn } from "@/lib/bignumber";
 import { graphApi, backendApi, chainApi } from "@/lib/api";
 import {
@@ -31,11 +31,7 @@ interface GetPoolResult extends Pool {
   targetPerPT: BigNumber | null;
   targetBalance: BigNumber;
   ptBalance: BigNumber;
-  autoRoller?: {
-    address: string;
-    cooldown: dayjs.Dayjs;
-    lastSettle: dayjs.Dayjs;
-  };
+  autoRoller?: AutoRoller;
 }
 
 interface PoolBalance {
