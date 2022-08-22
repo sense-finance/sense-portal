@@ -128,8 +128,7 @@ interface PoolWithData extends Omit<graphApi.Pool, UnusedPoolProps> {
     issuanceFee: BigNumber;
     cap: BigNumber;
   };
-  autoRoller?: {
-    address: string;
+  autoRoller?: Omit<graphApi.Pool["autoRoller"], "cooldown" | "lastSettle"> & {
     cooldown: dayjs.Dayjs;
     lastSettle: dayjs.Dayjs;
   };

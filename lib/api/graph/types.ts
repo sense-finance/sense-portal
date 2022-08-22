@@ -34,7 +34,7 @@ export interface Pool {
 }
 
 export interface AutoRoller {
-  address: string;
+  id: string;
   cooldown: number;
   lastSettle: number;
 }
