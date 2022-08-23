@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
-import { useState, useReducer } from "react";
+import { useReducer } from "react";
 import { useBreakpointIndex } from "@theme-ui/match-media";
-import { Box, Flex, Heading, Grid, Label, Switch, Text, Close } from "theme-ui";
+import { Box, Flex, Heading, Grid, Text, Close } from "theme-ui";
 import { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
@@ -16,32 +16,28 @@ import ExternalLink from "@/components/ExternalLink";
 import * as Accordion from "@/components/Accordion";
 import * as Dialog from "@/components/Dialog";
 import * as PreviewTx from "@/components/PreviewTx";
-import { SettingsMenu } from "@/components/SettingsMenu";
 import { PoolStat, DialogProps, SpaceName, Addresses } from "@/components/pool/Shared";
 import { dayjs } from "@/lib/dayjs";
 import {
   useAllowance,
   useBalance,
   useBigNumberInput,
-  useTotalSupply,
-  useAddLiquidityPreview,
   useSwapFee,
-  useValidTokenTender,
-  useImpliedRateChange,
   useScale,
   usePoolLiquidity,
-  useSwapToPTorYTPreview,
+  useDepositLiquidityPreview,
+  useTotalSupply,
+  useImpliedRateChange,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
-import { AutoRoller, SwapKind } from "@/types/models";
-import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
+import { AutoRoller } from "@/types/models";
+import { getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
-import { bnToEthers, percentageDiff } from "@/lib/bignumber";
+import { bnToEthers } from "@/lib/bignumber";
 import { bigNumberKFormat, isNotNullable } from "@/lib/utils";
 import globalLog from "@/lib/logger";
-import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
+import { MATURITY_FORMAT, UNSET_MATURITY_IN_SECONDS } from "@/lib/constants";
 import { Alert } from "@/components/Alert";
-import SlippageOptions from "@/components/SlippageOptions";
 import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
 
 const log = globalLog.getLogger("DepositDialog.tsx");
@@ -59,26 +55,23 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
     decimals: targetDecimals,
     mutate: mutateTargetBalance,
   } = useBalance(series.target, userAddress);
-  const {
-    targetBalance: poolTargetBalance,
-    ptBalance: poolPTBalance,
-    mutate: mutatePoolLiquidity,
-  } = usePoolLiquidity(series, pool);
-  const { scale } = useScale(series);
 
   const {
     allowance,
     approve: handleApprove,
     isPending: isApprovalPending,
-  } = useAllowance({ address: series.target, name: series.targetName }, userAddress);
+  } = useAllowance({ address: series.target, name: series.targetName }, userAddress, undefined, () =>
+    getContractByAddressAndAbi(pool.autoRoller.id, "AutoRoller", true)
+  );
   const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const isPending = _isPending || isApprovalPending;
 
-  const {
-    balance: arShareBalance,
-    decimals: arShareDecimals,
-    mutate: mutateARShareBalance,
-  } = useBalance(pool.autoRoller.id, userAddress);
+  const { totalSupply: arShareTotalSupply, mutate: mutateTotalSupply } = useTotalSupply(pool.address);
+  const { shares } = useDepositLiquidityPreview(pool, series, targetAmount);
+  const { balance: arShareBalance, mutate: mutateARShareBalance } = useBalance(
+    pool.autoRoller.id,
+    userAddress
+  );
   const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
 
   const handleMaxClick = () => setTargetAmount(targetBalance);
@@ -111,6 +104,8 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
           mutate(`${userAddress}/history/swaps`);
           mutatePoolLiquidity();
           mutateTargetBalance();
+          mutateARShareBalance();
+          mutateTotalSupply();
         },
         error: (error) => log.error(`Error on add liquidity tx: ${JSON.stringify(error)}`),
         finally: toggleIsPending,
@@ -120,7 +115,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
 
   const isWalletConnected = !!userAddress;
   const needsApproval = allowance?.isEqualTo(0) && isWalletConnected;
-  const [buttonTextBeforeMaturity, buttonHandler, buttonDisabledBeforeMaturity] = needsApproval
+  const [defaultButtonText, buttonHandler, defaultButtonDisabled] = needsApproval
     ? [`Approve spending your ${series.targetName}`, handleApprove, false]
     : [
         "Add Liquidity",
@@ -133,6 +128,12 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
   const isMatured = now.unix() >= series.maturity.unix();
   const notEnoughBalance = !!targetBalance?.lt(targetAmount);
 
+  const {
+    targetBalance: poolTargetBalance,
+    ptBalance: poolPTBalance,
+    mutate: mutatePoolLiquidity,
+  } = usePoolLiquidity(series, pool);
+  const { scale } = useScale(series);
   const targetForIssuance =
     scale &&
     poolPTBalance &&
@@ -154,21 +155,35 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
     ? "Exceeds Issuance Cap"
     : notEnoughBalance
     ? "Not enough balance"
-    : buttonTextBeforeMaturity;
+    : defaultButtonText;
 
-  const previewIsPending = isWalletConnected;
-  const previewFailed = !notEnoughBalance;
+  const buttonDisabled = defaultButtonDisabled || isPending || notEnoughBalance || exceedsIssuanceCap;
 
-  const buttonDisabled =
-    isMatured ||
-    buttonDisabledBeforeMaturity ||
-    isPending ||
-    previewIsPending ||
-    previewFailed ||
-    notEnoughBalance ||
-    exceedsIssuanceCap;
+  const newARShareBalance = shares && arShareBalance?.plus(shares);
+  const currentRelativeShare =
+    arShareBalance && arShareTotalSupply && !arShareTotalSupply.isZero()
+      ? arShareBalance.div(arShareTotalSupply).times(100)
+      : new BigNumber(0);
+  const previewTotalSupply = shares && arShareTotalSupply?.plus(shares);
+  const newRelativeShare =
+    newARShareBalance && previewTotalSupply
+      ? newARShareBalance.div(previewTotalSupply).times(100)
+      : currentRelativeShare;
 
   const previews = [
+    {
+      key: "LP Share Balance",
+      title: "LP Share Balance",
+      oldValue: arShareBalance,
+      newValue: newARShareBalance,
+    },
+    {
+      key: "Relative Share",
+      title: "Relative Share",
+      unit: "%",
+      oldValue: currentRelativeShare,
+      newValue: newRelativeShare,
+    },
     {
       key: "Target Balance",
       title: `${series.targetName} Balance`,
@@ -190,6 +205,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
       {...props}
     >
       <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
+        <div />
         <Text sx={{ fontSize: 3 }}>Add Liquidity</Text>
         <Dialog.Close asChild>
           <Close aria-label="close" sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }} />
@@ -205,8 +221,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
           fontSize={0}
           sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
         />{" "}
-        Space Pool, maturing on {series.maturity.format(MATURITY_FORMAT)}, and earn a principally protected
-        variable yield in {series.underlyingName} terms.{" "}
+        Auto-roller Pool and earn a principally protected variable yield in {series.underlyingName} terms.{" "}
         <ExternalLink
           href="https://docs.sense.finance/docs/use-cases/#providing-liquidity"
           sx={{ color: "primary" }}
@@ -304,8 +319,8 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
           variant="primaryLarge"
           onClick={buttonHandler}
           disabled={buttonDisabled}
-          loading={isPending || previewIsPending}
-          error={exceedsIssuanceCap || previewFailed}
+          loading={isPending}
+          error={exceedsIssuanceCap}
         >
           {buttonText}
         </Button>
@@ -327,14 +342,16 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
                   )
                 }
               />
-              <PoolStat
-                title={
-                  <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Principal Tokens mature, after which Space LPs can exit their liquidity position with principal protection.">
-                    Maturity
-                  </WithTooltip>
-                }
-                value={series.maturity.format(MATURITY_FORMAT)}
-              />
+              {!series.maturity.isSame(UNSET_MATURITY_IN_SECONDS) && (
+                <PoolStat
+                  title={
+                    <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Principal Tokens mature, after which Space LPs can exit their liquidity position with principal protection.">
+                      Maturity
+                    </WithTooltip>
+                  }
+                  value={series.maturity.format(MATURITY_FORMAT)}
+                />
+              )}
               <PoolStat
                 title={
                   <WithTooltip
@@ -385,6 +402,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
             <Grid sx={{ pt: 2, rowGap: 3 }}>
               <Addresses
                 addresses={[
+                  { address: pool.autoRoller.id, title: "Auto Roller" },
                   { address: pool.address, title: "Space Pool" },
                   { address: series.target, title: "Target Token" },
                   { address: series.pt, title: "Principal Token" },

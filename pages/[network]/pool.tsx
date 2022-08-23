@@ -27,7 +27,7 @@ import { bigNumberKFormat, formatExtremeNumber, sortMaturity } from "@/lib/utils
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
 import Hero from "@/components/Hero";
-import { HighlightData, PoolDropdown } from "@/components/portfolio/Shared";
+import { AutoRollerDropdown, HighlightData, PoolDropdown } from "@/components/portfolio/Shared";
 import { default as CustomStep, StepProps } from "@/components/Step";
 import KeyboardKey from "@/components/KeyboardKey";
 import Tooltip from "@/components/Tooltip";
@@ -165,11 +165,19 @@ const columns = [
     disableSortBy: true,
     Cell: ({ row }) =>
       row.original.poolId !== undefined ? (
-        <PoolDropdown
-          pool={row.original}
-          series={row.original.series}
-          sx={{ width: "fit-content", mx: "auto" }}
-        />
+        row.original.autoRoller ? (
+          <AutoRollerDropdown
+            pool={row.original}
+            series={row.original.series}
+            sx={{ width: "fit-content", mx: "auto" }}
+          />
+        ) : (
+          <PoolDropdown
+            pool={row.original}
+            series={row.original.series}
+            sx={{ width: "fit-content", mx: "auto" }}
+          />
+        )
       ) : (
         <div sx={{ width: "14rem", m: "0 auto" }}>
           <Skeleton width={160} height={34} />

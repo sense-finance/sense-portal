@@ -68,7 +68,8 @@ export function useTotalSupply(tokenAddress?: string) {
 export function useAllowance(
   token?: { address?: string; name?: string },
   accountAddress?: string,
-  onApproveCallback?: () => void
+  onApproveCallback?: () => void,
+  contractGetter: () => Promise<ethers.Contract> = () => getContract("Periphery", true)
 ) {
   const track = useTransactionsStore((state) => state.track);
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
@@ -76,7 +77,7 @@ export function useAllowance(
     accountAddress && token && token.address ? `${token.address}/allowance/${accountAddress}` : null,
     async () => {
       if (!accountAddress || !token || !token.address) return [new BigNumber(0), new BigNumber(0)];
-      return chainApi.getAllowance(token.address, accountAddress);
+      return chainApi.getAllowance(token.address, accountAddress, contractGetter);
     },
     { refreshInterval: (data) => (data?.[0].isZero() ? FIVE_SECONDS_MS : 0) }
   );
@@ -85,7 +86,7 @@ export function useAllowance(
     if (!token || !token.address || !accountAddress) return;
     toggleIsPending();
     const tokenContract = await getContractByAddressAndAbi(token.address, "Token", true);
-    const peripheryContract = await getContract("Periphery", true);
+    const peripheryContract = await contractGetter();
 
     track(
       () => tokenContract.approve(peripheryContract.address, ethers.constants.MaxUint256),

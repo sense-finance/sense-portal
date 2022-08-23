@@ -21,6 +21,7 @@ import { PT, YT } from "@/types/models";
 import { doNothing } from "@/lib/utils";
 import { getRatesDetailPath } from "@/lib/router";
 import { DEPRECATED_ADAPTERS } from "@/lib/constants";
+import DepositDialog from "../pool/DepositDialog";
 
 const menuItemStyles = { variant: "popover.item.primary" };
 
@@ -237,9 +238,8 @@ export function YTPositionAction({ yt, hideBuy, ...props }: YTPositionActionProp
   );
 }
 
-type Action = "add" | "remove" | "migrate";
-
-function getDialogByName(action: Action): FC<DialogProps & Dialog.ContentProps> | null {
+type PoolAction = "add" | "remove" | "migrate";
+function getDialogByPoolAction(action: PoolAction): FC<DialogProps & Dialog.ContentProps> {
   switch (action) {
     case "add":
       return AddDialog;
@@ -251,16 +251,16 @@ function getDialogByName(action: Action): FC<DialogProps & Dialog.ContentProps> 
 }
 
 export function PoolDropdown({ pool, series, ...props }: Omit<DialogProps, "onDismiss">): JSX.Element {
-  const [openDialog, setOpenDialog] = useState<Action | null>(null);
+  const [openDialog, setOpenDialog] = useState<PoolAction | null>(null);
 
   const isMatured = series.maturity.isBefore(dayjs());
   const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(series.adapter.toLowerCase());
   const canAddLiquidity = !isMatured && !isDeprecatedAdapter;
 
   const handleOpenChange = () => setOpenDialog(null);
-  const handleSelect = (action: Action | null) => setOpenDialog(action);
+  const handleSelect = (action: PoolAction | null) => setOpenDialog(action);
 
-  const DialogContent = openDialog && getDialogByName(openDialog);
+  const DialogContent = openDialog && getDialogByPoolAction(openDialog);
 
   return (
     <Flex
@@ -278,6 +278,49 @@ export function PoolDropdown({ pool, series, ...props }: Omit<DialogProps, "onDi
         <ManageDropdownItem onSelect={() => handleSelect("remove")}>Remove Liquidity</ManageDropdownItem>
 
         <ManageDropdownItem onSelect={() => handleSelect("migrate")}>Migrate Liquidity</ManageDropdownItem>
+      </ManageDropdown>
+
+      <Dialog.Root open={openDialog !== null} onOpenChange={handleOpenChange}>
+        {DialogContent && <DialogContent pool={pool} series={series} />}
+      </Dialog.Root>
+    </Flex>
+  );
+}
+
+type AutoRollerAction = "deposit" | "redeem";
+function getDialogByARAction(action: AutoRollerAction): FC<DialogProps & Dialog.ContentProps> {
+  switch (action) {
+    case "deposit":
+      return DepositDialog;
+    case "redeem":
+      return RemoveDialog;
+  }
+}
+
+export function AutoRollerDropdown({ pool, series, ...props }: Omit<DialogProps, "onDismiss">): JSX.Element {
+  const [openDialog, setOpenDialog] = useState<AutoRollerAction | null>(null);
+
+  const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(series.adapter.toLowerCase());
+
+  const handleOpenChange = () => setOpenDialog(null);
+  const handleSelect = (action: AutoRollerAction | null) => setOpenDialog(action);
+
+  const DialogContent = openDialog && getDialogByARAction(openDialog);
+
+  return (
+    <Flex
+      sx={{
+        flex: "1 1 auto",
+        justifyContent: "center",
+      }}
+      {...props}
+    >
+      <ManageDropdown>
+        {!isDeprecatedAdapter && (
+          <ManageDropdownItem onSelect={() => handleSelect("deposit")}>Add Liquidity</ManageDropdownItem>
+        )}
+
+        <ManageDropdownItem onSelect={() => handleSelect("redeem")}>Remove Liquidity</ManageDropdownItem>
       </ManageDropdown>
 
       <Dialog.Root open={openDialog !== null} onOpenChange={handleOpenChange}>

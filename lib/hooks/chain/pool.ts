@@ -2,7 +2,7 @@ import useSWR, { SWRResponse } from "swr";
 import BigNumber from "bignumber.js";
 
 import { chainApi } from "@/lib/api";
-import { SeriesWithPool, SeriesInitialized, Pool, SwapKind } from "@/types/models";
+import { SeriesWithPool, SeriesInitialized, Pool, SwapKind, AutoRoller } from "@/types/models";
 import { TEN_SECONDS_MS, ONE_DAY_MS, SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
@@ -560,5 +560,47 @@ export function useImpliedRateChange(
       mutatePoolLiquidity();
       mutateTotalSupply();
     },
+  };
+}
+
+export function useDepositLiquidityPreview(
+  pool: Pool & { autoRoller: AutoRoller },
+  series: SeriesInitialized,
+  amount: BigNumber
+) {
+  const key = `${pool.autoRoller.id}/deposit-liquidity/${amount.toFixed()}`;
+  const response = useSWR(key, async () => {
+    if (amount.isZero())
+      return {
+        shares: new BigNumber(0),
+      };
+    log.debug(
+      "Calling `autoRoller.deposit` with:",
+      JSON.stringify({
+        autoRoller: pool.autoRoller.id,
+        amount: bnToEthers(amount, series.decimals).toString(),
+      })
+    );
+
+    const autoRollerContract = await getContractByAddressAndAbi(pool.autoRoller.id, "AutoRoller", true);
+    const shares = await autoRollerContract.previewDeposit(bnToEthers(amount, series.decimals));
+
+    log.debug(
+      "`autoRoller.deposit` returned:",
+      JSON.stringify({
+        shares,
+      })
+    );
+
+    return {
+      shares: ethersToBn(shares, series.decimals),
+    };
+  });
+
+  if (response.error) log.error(response.error);
+
+  return {
+    shares: response.data?.shares,
+    ...response,
   };
 }

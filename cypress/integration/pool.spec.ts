@@ -202,51 +202,56 @@ describe("Pool Page", () => {
   });
 
   it.only("should allow the user to use auto-roller pools", function () {
+    cy.mintTokens({
+      tokenAddress: ACTIVE_SERIES.TARGET_ADDRESS,
+      recipient: this.jeffAddress,
+      amount: "1000",
+    });
     cy.task("deployAutoRoller", {
       target: ACTIVE_SERIES.TARGET_ADDRESS,
       underlying: ACTIVE_SERIES.UNDERLYING_ADDRESS,
+    }).then((arAddress) => {
+      cy.fixture("graph/auto-rollers.js")
+        .then((autoRollerData) => {
+          // Set the address of the auto-roller we just deployed
+          autoRollerData.data.pools[1].autoRoller.id = arAddress;
+          cy.intercept("POST", `${GRAPH_API_MAINNET}*`, autoRollerData).as("pools");
+          cy.wrap(autoRollerData.data.pools[0]).as("activeAR");
+          cy.wrap(autoRollerData.data.pools[1]).as("cooldownAR");
+        })
+        .then(() => {
+          visitPage("/pool", this.jeff);
+          cy.wait("@pools").its("request.body").should("contain", "poolId");
+
+          cy.findByTestId("auto-roller-icon").should("be.visible");
+          cy.findAllByRole("row").should("have.lengthOf", 3); // 1 for the header, 2 for the pools
+          cy.findByRole("checkbox", { name: /roller/i })
+            .check({ force: true })
+            .should("be.checked");
+          cy.findAllByRole("row").should("have.lengthOf", 2); // 1 for the header, 1 for the AR
+
+          const cooldownEndTime = dayjs
+            .unix(this.cooldownAR.autoRoller.lastSettle + this.cooldownAR.autoRoller.cooldown)
+            .utc()
+            .format(MATURITY_FORMAT);
+          cy.findAllByRole("row")
+            .contains(cooldownEndTime)
+            .closest("tr")
+            .findByRole("button", { name: /manage/i })
+            .click();
+          cy.findByRole("menu")
+            .should("be.visible")
+            .findByRole("menuitem", { name: /add liquidity/i })
+            .click();
+
+          cy.log("Approve spending of underlying");
+          cy.findByRole("button", { name: /approve/i }).click();
+          cy.waitForTxSuccess();
+          cy.log("Deposit underlying into auto-roller");
+          cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.1");
+          cy.findByRole("button", { name: /add liquidity/i }).click();
+          cy.waitForTxSuccess();
+        });
     });
-    cy.fixture("graph/auto-rollers.js")
-      .then((autoRollerData) => {
-        cy.intercept("POST", `${GRAPH_API_MAINNET}*`, autoRollerData).as("pools");
-        cy.wrap(autoRollerData.data.pools[0]).as("activeAR");
-        cy.wrap(autoRollerData.data.pools[1]).as("cooldownAR");
-      })
-      .then(() => {
-        visitPage("/pool", this.jeff);
-        cy.wait("@pools").its("request.body").should("contain", "poolId");
-
-        cy.findByTestId("auto-roller-icon").should("be.visible");
-        cy.findAllByRole("row").should("have.lengthOf", 3); // 1 for the header, 2 for the pools
-        cy.findByRole("checkbox", { name: /roller/i })
-          .check({ force: true })
-          .should("be.checked");
-        cy.findAllByRole("row").should("have.lengthOf", 2); // 1 for the header, 1 for the AR
-
-        const cooldownEndTime = dayjs
-          .unix(this.cooldownAR.autoRoller.lastSettle + this.cooldownAR.autoRoller.cooldown)
-          .utc()
-          .format(MATURITY_FORMAT);
-        cy.log(dayjs.unix(this.cooldownAR.autoRoller.lastSettle).format(MATURITY_FORMAT));
-        cy.log(dayjs.unix(this.cooldownAR.autoRoller.cooldown).format(MATURITY_FORMAT));
-        cy.findAllByRole("row")
-          .contains(cooldownEndTime)
-          .closest("tr")
-          .findByRole("button", { name: /manage/i })
-          .click();
-        cy.findByRole("menu")
-          .should("be.visible")
-          .findByRole("menuitem", { name: /add liquidity/i })
-          .click();
-
-        cy.log("Approve spending of underlying");
-        cy.findByRole("button", { name: /approve/i }).click();
-        cy.waitForTxSuccess();
-        cy.log("Deposit underlying into auto-roller");
-        cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.1");
-        cy.findByRole("button", { name: /add liquidity/i }).click();
-        cy.waitForTxSuccess();
-        cy.findByRole("dialog").should("be.visible").findByTitle(/close/i).click();
-      });
   });
 });
