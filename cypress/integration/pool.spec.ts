@@ -202,6 +202,10 @@ describe("Pool Page", () => {
   });
 
   it.only("should allow the user to use auto-roller pools", function () {
+    cy.task("deployAutoRoller", {
+      target: ACTIVE_SERIES.TARGET_ADDRESS,
+      underlying: ACTIVE_SERIES.UNDERLYING_ADDRESS,
+    });
     cy.fixture("graph/auto-rollers.js")
       .then((autoRollerData) => {
         cy.intercept("POST", `${GRAPH_API_MAINNET}*`, autoRollerData).as("pools");
@@ -220,11 +224,11 @@ describe("Pool Page", () => {
         cy.findAllByRole("row").should("have.lengthOf", 2); // 1 for the header, 1 for the AR
 
         const cooldownEndTime = dayjs
-          .unix(this.cooldownAR.lastSettle + this.cooldownAR.cooldown)
+          .unix(this.cooldownAR.autoRoller.lastSettle + this.cooldownAR.autoRoller.cooldown)
           .utc()
           .format(MATURITY_FORMAT);
-        cy.log(dayjs.unix(this.cooldownAR.lastSettle).format(MATURITY_FORMAT));
-        cy.log(dayjs.unix(this.cooldownAR.cooldown).format(MATURITY_FORMAT));
+        cy.log(dayjs.unix(this.cooldownAR.autoRoller.lastSettle).format(MATURITY_FORMAT));
+        cy.log(dayjs.unix(this.cooldownAR.autoRoller.cooldown).format(MATURITY_FORMAT));
         cy.findAllByRole("row")
           .contains(cooldownEndTime)
           .closest("tr")

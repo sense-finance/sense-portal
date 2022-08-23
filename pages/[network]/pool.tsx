@@ -132,7 +132,8 @@ const columns = [
       // If `maturity` is type(uint32).max that means this is an auto-roller and we
       // are in its cooldown phase.
       const isCooldown = series.maturity.isSame(UNSET_MATURITY_IN_SECONDS);
-      const date = isCooldown ? row.original.lastSettle.add(row.original.cooldown) : series.maturity;
+      const { autoRoller } = row.original;
+      const date = isCooldown ? autoRoller.lastSettle.add(autoRoller.cooldown) : series.maturity;
 
       return (
         <HighlightData

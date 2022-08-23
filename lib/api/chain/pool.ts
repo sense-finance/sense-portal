@@ -124,7 +124,7 @@ interface PoolWithData extends Omit<graphApi.Pool, UnusedPoolProps> {
     issuanceFee: BigNumber;
     cap: BigNumber;
   };
-  autoRoller?: Omit<graphApi.Pool["autoRoller"], "cooldown" | "lastSettle"> & {
+  autoRoller?: Omit<NonNullable<graphApi.Pool["autoRoller"]>, "cooldown" | "lastSettle"> & {
     cooldown: dayjs.Dayjs;
     lastSettle: dayjs.Dayjs;
   };
@@ -191,11 +191,13 @@ export async function getPools(): Promise<GetPoolResult[]> {
         ts,
         impliedRate: new BigNumber(pool.impliedRate),
         underlyingVolume: new BigNumber(pool.underlyingVolume),
-        autoRoller: {
-          ...pool.autoRoller,
-          cooldown: dayjs.unix(pool.autoRoller?.cooldown ?? 0),
-          lastSettle: dayjs.unix(pool.autoRoller?.lastSettle ?? 0),
-        },
+        autoRoller: pool.autoRoller
+          ? {
+              ...pool.autoRoller,
+              cooldown: dayjs.unix(pool.autoRoller?.cooldown ?? 0),
+              lastSettle: dayjs.unix(pool.autoRoller?.lastSettle ?? 0),
+            }
+          : undefined,
         series: {
           ...pool.series,
           targetBalance: ethersToBn(_balance, pool.series.decimals),
