@@ -7,6 +7,7 @@ import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
 
 import TokenIcon from "@/components/TokenIcon";
+import Icon from "@/components/Icon";
 import Input from "@/components/Input";
 import Tooltip from "@/components/Tooltip";
 import Button from "@/components/Button";
@@ -27,7 +28,6 @@ import {
   usePoolLiquidity,
   useDepositLiquidityPreview,
   useTotalSupply,
-  useImpliedRateChange,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { AutoRoller } from "@/types/models";
@@ -205,7 +205,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
       {...props}
     >
       <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-        <div />
+        <Icon data-testid="auto-roller-icon" name="auto-roller" size="2.8rem" sx={{ color: "text" }} />
         <Text sx={{ fontSize: 3 }}>Add Liquidity</Text>
         <Dialog.Close asChild>
           <Close aria-label="close" sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }} />
