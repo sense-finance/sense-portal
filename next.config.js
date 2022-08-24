@@ -1,3 +1,10 @@
+// IMPORTANT NOTE: we are using a version of Next.js that contains a vulnerability:
+// https://security.snyk.io/vuln/SNYK-JS-NEXT-2405694
+// The aforementioned does not represent a risk to our application but be mindful
+// if you are modiying this file.
+// Note: as of now, we can't upgrade to the latest version of Next.js (which would resolve
+// this issue) because it breaks some dependencies. 
+
 require("dotenv").config({ path: "./.env" });
 
 const ContentSecurityPolicy = `

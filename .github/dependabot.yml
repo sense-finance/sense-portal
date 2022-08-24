@@ -10,4 +10,5 @@ updates:
     schedule:
       interval: "weekly"
     target-branch: "GEN-1381-dependabot"
+    open-pull-requests-limit: 10
     
