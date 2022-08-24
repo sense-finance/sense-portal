@@ -7,6 +7,7 @@ import { useRouter } from "next/router";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import Skeleton from "react-loading-skeleton";
 
 import protocolMeta from "@/lib/meta/protocol";
 import PrimaryLayout from "@/components/Layouts/Primary";
@@ -139,23 +140,26 @@ export default function Asset(): JSX.Element | null {
   const target = tickerToTarget(ticker);
   const { positions } = usePositions(userAccount?.address, target);
 
-  const { rate: latestRate } = useRate(ticker);
+  const latestRateData = useRate(ticker);
   const { supportedTargets } = useSenseSupported();
   const isSupported = supportedTargets?.has(target);
-  const metadata = latestRate && protocolMeta[latestRate.protocol];
   const [showScrollIndicator, setShowScrollIndicator] = useState(false);
 
   const { data: lastMonthDaily } = useTimeseries(ticker, monthAgo, endOfToday, SupportedResolutions.DAILY);
 
   useEffect(() => {
     if (
-      lastMonthDaily &&
-      Object.prototype.hasOwnProperty.call(lastMonthDaily, "error") &&
-      typeof window !== "undefined"
+      (lastMonthDaily &&
+        Object.prototype.hasOwnProperty.call(lastMonthDaily, "error") &&
+        typeof window !== "undefined") ||
+      latestRateData?.error !== undefined
     ) {
       router.replace(`/404`);
     }
-  }, [lastMonthDaily, router]);
+  }, [latestRateData, lastMonthDaily, router]);
+
+  const latestRate = latestRateData.rate;
+  const metadata = latestRate && protocolMeta[latestRate.protocol];
 
   // Share a chart subscription object between this wrapper and the internals.
   // The wrapper will push data from subscriptions while the chart internals subscribe to it.
@@ -239,7 +243,7 @@ export default function Asset(): JSX.Element | null {
         }}
       >
         <Head>
-          <title>Rates · {ticker}</title>
+          <title>Rates · {latestRate !== undefined ? ticker : ""}</title>
         </Head>
 
         <Box sx={{ animation: `${fadeIn} 350ms ease` }}>
@@ -255,7 +259,7 @@ export default function Asset(): JSX.Element | null {
                   <InternalLink sx={{ textDecoration: "none", color: "mutedNeutral" }}>Rates</InternalLink>
                 </Link>
                 <Box sx={{ mx: 2 }}>/</Box>
-                {heading}
+                {latestRate !== undefined ? heading : <Skeleton width={60} />}
               </Flex>
               <Flex sx={{ mb: 3 }}>
                 <Flex
@@ -270,14 +274,18 @@ export default function Asset(): JSX.Element | null {
                         : {},
                   }}
                 >
-                  <TokenIcon
-                    protocol={tickerMetadata?.icon}
-                    token={getTargetUnderlying(ticker) ?? ""}
-                    scale={3.2}
-                    sx={{ mr: 3, mt: -2 }}
-                  />
+                  {latestRate !== undefined ? (
+                    <TokenIcon
+                      protocol={tickerMetadata?.icon}
+                      token={getTargetUnderlying(ticker) ?? ""}
+                      scale={3.2}
+                      sx={{ mr: 3, mt: -2 }}
+                    />
+                  ) : (
+                    <Skeleton width={100} />
+                  )}
                   <Heading as="h4" sx={{ fontWeight: "body", fontSize: [3, 4, 5], cursor: "default" }}>
-                    {tickerHasMetadata ? `[${ticker}] ${heading}` : heading}
+                    {latestRate !== undefined ? (tickerHasMetadata ? `[${ticker}] ${heading}` : heading) : ""}
                   </Heading>
                   <Text
                     className="add-token"
