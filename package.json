@@ -60,7 +60,7 @@
     "gray-matter": "^4.0.2",
     "ioredis": "^4.28.0",
     "knex": "^0.21.20",
-    "lightweight-charts": "^3.5.0",
+    "lightweight-charts": "^3.8.0",
     "lodash": "^4.17.21",
     "loglevel": "^1.8.0",
     "loglevel-plugin-prefix": "^0.8.4",
