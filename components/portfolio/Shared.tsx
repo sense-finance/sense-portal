@@ -12,6 +12,8 @@ import MigrateDialog from "@/components/pool/MigrateDialog";
 import PTDialog from "@/components/portfolio/PTDialog";
 import SellYTDialog from "@/components/portfolio/SellYTDialog";
 import CollectYTDialog from "@/components/portfolio/CollectYTDialog";
+import DepositDialog from "@/components/pool/DepositDialog";
+import RedeemDialog from "@/components/pool/RedeemDialog";
 import Icon from "@/components/Icon";
 import * as Dialog from "@/components/Dialog";
 import { DialogProps } from "@/components/pool/Shared";
@@ -21,7 +23,6 @@ import { PT, YT } from "@/types/models";
 import { doNothing } from "@/lib/utils";
 import { getRatesDetailPath } from "@/lib/router";
 import { DEPRECATED_ADAPTERS } from "@/lib/constants";
-import DepositDialog from "../pool/DepositDialog";
 
 const menuItemStyles = { variant: "popover.item.primary" };
 
@@ -293,7 +294,7 @@ function getDialogByARAction(action: AutoRollerAction): FC<DialogProps & Dialog.
     case "deposit":
       return DepositDialog;
     case "redeem":
-      return RemoveDialog;
+      return RedeemDialog;
   }
 }
 

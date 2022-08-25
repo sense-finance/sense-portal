@@ -66,7 +66,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
   const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const isPending = _isPending || isApprovalPending;
 
-  const { totalSupply: arShareTotalSupply, mutate: mutateTotalSupply } = useTotalSupply(pool.address);
+  const { totalSupply: arShareTotalSupply, mutate: mutateTotalSupply } = useTotalSupply(pool.autoRoller.id);
   const { shares } = useDepositLiquidityPreview(pool, series, targetAmount);
   const { balance: arShareBalance, mutate: mutateARShareBalance } = useBalance(
     pool.autoRoller.id,
@@ -76,9 +76,8 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
 
   const handleMaxClick = () => setTargetAmount(targetBalance);
 
-  const track = useTransactionsStore((state) => state.track);
-
   const { mutate } = useSWRConfig();
+  const track = useTransactionsStore((state) => state.track);
   const handleAddingLiquidity = async () => {
     toggleIsPending();
 
@@ -86,7 +85,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
       "Calling `autoRoller.deposit` with:",
       JSON.stringify({
         autoRoller: pool.autoRoller.id,
-        amount: bnToEthers(targetAmount, targetDecimals).toString(),
+        assets: bnToEthers(targetAmount, targetDecimals).toString(),
         receiver: userAddress,
       })
     );

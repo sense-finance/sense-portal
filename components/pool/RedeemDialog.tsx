@@ -1,0 +1,443 @@
+/** @jsxImportSource theme-ui */
+import { useState, useReducer } from "react";
+import { useBreakpointIndex } from "@theme-ui/match-media";
+import { Box, Flex, Heading, Grid, Label, Switch, Text, Close } from "theme-ui";
+import { useSWRConfig } from "swr";
+import BigNumber from "bignumber.js";
+import Skeleton from "react-loading-skeleton";
+import { ethers } from "ethers";
+
+import Input from "@/components/Input";
+import Tooltip from "@/components/Tooltip";
+import Button from "@/components/Button";
+import WithTooltip from "@/components/WithTooltip";
+import ExternalLink from "@/components/ExternalLink";
+import * as Accordion from "@/components/Accordion";
+import * as Dialog from "@/components/Dialog";
+import * as PreviewTx from "@/components/PreviewTx";
+import { SettingsMenu } from "@/components/SettingsMenu";
+import { PoolStat, DialogProps, SpaceName, Addresses } from "@/components/pool/Shared";
+import { dayjs } from "@/lib/dayjs";
+import {
+  useAllowance,
+  useBalance,
+  useBigNumberInput,
+  useRemoveLiquidityPreview,
+  useSwapFee,
+  useScale,
+  useTotalSupply,
+  useImpliedRateChange,
+  useIsSeriesSettled,
+  useRedeemLiquidityPreview,
+  useEjectLiquidityPreview,
+} from "@/lib/hooks";
+import useAccountsStore from "@/stores/accounts";
+import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
+import useTransactionsStore from "@/stores/transactions";
+import { ethersToBn, bnToEthers, percentageDiff } from "@/lib/bignumber";
+import { bigNumberKFormat, isNotNullable } from "@/lib/utils";
+import globalLog from "@/lib/logger";
+import {
+  DEFAULT_SLIPPAGE,
+  MATURITY_FORMAT,
+  PRICE_IMPACT_LIMIT_PC,
+  SHOW_STETH_OFF_PEG_WARNING,
+  UNSET_MATURITY_IN_SECONDS,
+} from "@/lib/constants";
+import { Alert } from "@/components/Alert";
+import { AutoRoller } from "@/types/models";
+import SlippageOptions from "@/components/SlippageOptions";
+import Icon from "@/components/Icon";
+
+const log = globalLog.getLogger("RedeemDialog.tsx");
+
+interface RedeemDialogProps extends Omit<DialogProps, "pool"> {
+  pool: DialogProps["pool"] & { autoRoller: AutoRoller };
+}
+
+export default function RedeemDialog({ pool, series, ...props }: RedeemDialogProps): JSX.Element {
+  const userAddress = useAccountsStore((state) => state.currentAccount?.address);
+  const [arShareAmount, arShareAmountStr, handleARShareAmountShare, setARShareAmount] = useBigNumberInput(
+    new BigNumber(0)
+  );
+
+  const [isRemovingLiquidity, toggleIsRemovingLiquidity] = useReducer((prevPending) => !prevPending, false);
+
+  const {
+    allowance,
+    approve: handleApprove,
+    isPending: isApprovalPending,
+  } = useAllowance(
+    { address: pool.autoRoller.id, name: `${series.targetName}-sAR` },
+    userAddress,
+    undefined,
+    () => getContractByAddressAndAbi(pool.autoRoller.id, "AutoRoller", true)
+  );
+  const {
+    balance: targetBalance,
+    decimals: targetDecimals,
+    mutate: mutateTargetBalance,
+  } = useBalance(series.target, userAddress);
+
+  const { balance: ptBalance, mutate: mutatePTBalance } = useBalance(series.pt, userAddress);
+  const { balance: ytBalance, mutate: mutateYTBalance } = useBalance(series.yt, userAddress);
+  const {
+    balance: arShareBalance,
+    decimals: arShareDecimals,
+    mutate: mutateARShareBalance,
+  } = useBalance(pool.autoRoller.id, userAddress);
+  const { totalSupply: arShareTotalSupply, mutate: mutateTotalSupply } = useTotalSupply(pool.autoRoller.id);
+
+  const redeemPreview = useRedeemLiquidityPreview(pool, series, arShareAmount);
+  const ejectPreview = useEjectLiquidityPreview(pool, series, arShareAmount);
+  const isCooldown = series.maturity.isSame(UNSET_MATURITY_IN_SECONDS);
+  // If the redeem preview errors and:
+  // * We are in the cooldown phase -> we can't recover.
+  // * We are in the active phase and:
+  //   - The eject preview errors -> we can't recover.
+  //   - The eject preview doesn't error -> we use `eject`.
+  // Else, we use `redeem`.
+  const [previewError, preview, previewName] = redeemPreview.error
+    ? isCooldown
+      ? [redeemPreview.error, undefined, "none"]
+      : ejectPreview.error
+      ? [ejectPreview.error, undefined, "none"]
+      : [undefined, ejectPreview, "eject"]
+    : [undefined, redeemPreview, "redeem"];
+  const previewPending = redeemPreview === undefined || (!isCooldown && ejectPreview === undefined);
+  const isPending = isRemovingLiquidity || isApprovalPending;
+  const buttonError = previewError;
+
+  const track = useTransactionsStore((state) => state.track);
+  const { mutate } = useSWRConfig();
+  const handleRemovingLiquidity = async () => {
+    if (redeemPreview.error && ejectPreview.error)
+      return log.error("couldn't remove liquidity: previewRedeem and previewEject errored");
+    if (isCooldown && redeemPreview.error) log.error("couldn't remove liquidity: previewRedeem errored");
+
+    toggleIsRemovingLiquidity();
+
+    log.debug(
+      "Calling `autoRoller.deposit` with:",
+      JSON.stringify({
+        autoRoller: pool.autoRoller.id,
+        shares: bnToEthers(arShareAmount, arShareDecimals).toString(),
+        receiver: userAddress,
+      })
+    );
+
+    const autoRollerContract = await getContractByAddressAndAbi(pool.autoRoller.id, "AutoRoller", true);
+    const shares = bnToEthers(arShareAmount, arShareDecimals);
+    const fnName = redeemPreview.error ? "eject" : "redeem";
+
+    track(
+      () => autoRollerContract[fnName](shares, userAddress, userAddress),
+      `Remove liquidity from the autoRoller ${series.targetName}-sAR.`,
+      `Sense was unable to remove liquidity from the autoRoller ${series.targetName}-sAR.`,
+      {
+        mined: () => {
+          mutate(`${userAddress}/positions/`);
+          mutate(`${userAddress}/positions/${series.targetName}`);
+          mutate(`${userAddress}/history/swaps`);
+          mutateARShareBalance();
+          mutateTargetBalance(newTargetBalance && targetDecimals && [newTargetBalance, targetDecimals]);
+          mutateTotalSupply();
+          if (redeemPreview.error) {
+            mutatePTBalance();
+            mutateYTBalance();
+          }
+        },
+        error: (error) => log.error(`Error on remove liquidity tx: ${JSON.stringify(error)}`),
+        finally: toggleIsRemovingLiquidity,
+      }
+    );
+  };
+
+  // TODO: Properly check these.
+  const newARShareBalance = preview?.assets && arShareBalance?.plus(preview.assets);
+  const currentRelativeShare =
+    arShareBalance && arShareTotalSupply && !arShareTotalSupply.isZero()
+      ? arShareBalance.div(arShareTotalSupply).times(100)
+      : new BigNumber(0);
+  const previewTotalSupply = preview?.assets && arShareTotalSupply?.plus(preview.assets);
+  const newRelativeShare =
+    newARShareBalance && previewTotalSupply
+      ? newARShareBalance.div(previewTotalSupply).times(100)
+      : currentRelativeShare;
+
+  const newLPShareBalance = arShareBalance?.minus(arShareAmount ?? new BigNumber(0));
+  const newTargetBalance = targetBalance?.plus(ejectPreview?.assets ?? new BigNumber(0));
+
+  const issuanceFeeRate = series.issuanceFee.times(100).toFixed(2);
+
+  const { isSettled } = useIsSeriesSettled(series);
+  const seriesMatured = series.maturity.isBefore(dayjs());
+  const seriesMatureButUnsettled = seriesMatured && !isSettled;
+
+  const isWalletConnected = !!userAddress;
+  const enoughBalance = arShareBalance && arShareAmount.lte(arShareBalance);
+  const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
+
+  const [buttonText, buttonHandler, buttonDisabled] = showApprovalButton
+    ? ["Approve", handleApprove, isPending]
+    : [
+        enoughBalance ? "Remove Liquidity" : "Not enough balance",
+        handleRemovingLiquidity,
+        seriesMatureButUnsettled ||
+          previewError ||
+          previewPending ||
+          arShareAmount.isZero() ||
+          arShareBalance?.isZero() ||
+          !enoughBalance ||
+          isPending,
+      ];
+
+  const senseTokenPreview = ejectPreview.isExcessPTs
+    ? {
+        key: "PT Balance",
+        title: "PT Balance",
+        unit: `sP-${series.targetName}`,
+        oldValue: ptBalance,
+        newValue: ptBalance?.plus(ejectPreview.excessPTsOrYTs ?? new BigNumber(0)),
+      }
+    : {
+        key: "YT Balance",
+        title: "YT Balance",
+        unit: `sY-${series.targetName}`,
+        oldValue: ytBalance,
+        newValue: ytBalance?.plus(ejectPreview.excessPTsOrYTs ?? new BigNumber(0)),
+      };
+
+  const previews = [
+    {
+      key: "AR Share Balance",
+      title: "AR Share Balance",
+      unit: `${series.targetName}-sAR`,
+      oldValue: arShareBalance,
+      newValue: newLPShareBalance,
+    },
+    {
+      key: "Relative Share",
+      title: "Relative Share",
+      unit: "%",
+      oldValue: currentRelativeShare,
+      newValue: newRelativeShare,
+    },
+    {
+      key: "Target Balance",
+      title: `${series.targetName} Balance`,
+      unit: series.targetName,
+      oldValue: targetBalance,
+      newValue: targetBalance,
+    },
+    previewName === "eject" ? senseTokenPreview : undefined,
+  ].filter(isNotNullable);
+
+  const bpi = useBreakpointIndex();
+  const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
+  const handleMaxClick = () => setARShareAmount(arShareBalance);
+
+  return (
+    <Dialog.Content
+      aria-label="Remove Liquidity"
+      sx={{
+        ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", width: "41.4rem" }),
+      }}
+      {...props}
+    >
+      <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
+        <Icon data-testid="auto-roller-icon" name="auto-roller" size="2.8rem" sx={{ color: "text" }} />
+        <Text sx={{ fontSize: 3 }}>Remove Liquidity</Text>
+        <Dialog.Close asChild>
+          <Close aria-label="close" sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }} />
+        </Dialog.Close>
+      </Flex>
+
+      <Text sx={{ display: "block", fontSize: 0, textAlign: "center" }}>
+        Remove liquidity from the{" "}
+        <SpaceName
+          targetName={series.targetName}
+          size={1.5}
+          mr={1}
+          fontSize={0}
+          sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
+        />{" "}
+        Space Pool, maturing on {series.maturity.format(MATURITY_FORMAT)}.{" "}
+        <ExternalLink
+          href="https://docs.sense.finance/docs/core-concepts/#sense-space-🌌"
+          sx={{ color: "primary" }}
+        >
+          Read how
+        </ExternalLink>
+      </Text>
+
+      <Heading
+        as="h3"
+        variant="styles.h3"
+        sx={{
+          mt: 3,
+          color: "mutedNeutral",
+        }}
+      >
+        Enter Amount
+      </Heading>
+      <Box mt={2}>
+        <Input
+          sx={{ pr: "9rem", pb: 5 }}
+          variant="large"
+          placeholder="0.0"
+          labelRight="LP Shares"
+          disabled={isPending && showApprovalButton}
+          after={
+            isWalletConnected ? (
+              <div>
+                Balance: {arShareBalance?.toFormat(6) ?? <Skeleton width={65} />}{" "}
+                <Button variant="link" disabled={!arShareBalance} onClick={handleMaxClick}>
+                  MAX
+                </Button>
+              </div>
+            ) : (
+              "Connect your wallet."
+            )
+          }
+          value={arShareAmountStr}
+          onChange={handleARShareAmountShare}
+        />
+      </Box>
+
+      <Heading
+        as="h3"
+        variant="styles.h3"
+        sx={{
+          mt: 3,
+          color: "mutedNeutral",
+        }}
+      >
+        Transaction Review
+      </Heading>
+      {isWalletConnected && !showApprovalButton ? (
+        <Flex sx={{ mt: 2, gap: 2, flexWrap: "wrap" }}>
+          <PreviewTx.Root sx={{ mt: 3, gridTemplateColumns: "1fr 20rem auto auto" }}>
+            {previews.map((row) => (
+              <PreviewTx.Row
+                key={row.key}
+                oldValue={row.oldValue}
+                newValue={row.newValue}
+                title={row.title}
+                unit={row.unit}
+              />
+            ))}
+          </PreviewTx.Root>
+        </Flex>
+      ) : (
+        <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100%" }}>
+          <Text sx={{ mt: 1, fontSize: 2, color: "neutral" }}>
+            {showApprovalButton ? "Authorize Sense to use your LP Shares" : "Connect your wallet"}
+          </Text>
+        </Flex>
+      )}
+
+      <Box mt={4}>
+        <Tooltip
+          fullWidth
+          open={seriesMatureButUnsettled ? undefined : false}
+          content="Once the series is settled, you'll be able to remove your liquidity. Please check again in a few hours."
+        >
+          <Button
+            variant="primaryLarge"
+            onClick={buttonHandler}
+            disabled={buttonDisabled}
+            loading={isPending}
+            error={buttonError}
+          >
+            {buttonText}
+          </Button>
+        </Tooltip>
+      </Box>
+
+      <Box mt={4}>
+        <Accordion.Root>
+          <Accordion.Item title="Stats" value="stats">
+            <Grid sx={{ pt: 2, rowGap: 3 }}>
+              <PoolStat
+                title="TVL"
+                value={
+                  pool.tvl === null ? (
+                    `N/A`
+                  ) : pool.tvl ? (
+                    `$${bigNumberKFormat(pool.tvl)}`
+                  ) : (
+                    <Skeleton width={50} />
+                  )
+                }
+              />
+              <PoolStat
+                title={
+                  <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Principal Tokens mature, after which Space LPs can exit their liquidity position with principal protection.">
+                    Maturity
+                  </WithTooltip>
+                }
+                value={series.maturity.format(MATURITY_FORMAT)}
+              />
+              <PoolStat
+                title={
+                  <WithTooltip
+                    content={
+                      <>
+                        The swap fee of Space.
+                        <br />
+                        <br />
+                        This fee is deduced from the amount of future yield implied by a Principal Token,{" "}
+                        <strong>NOT</strong> the volume of a trade.
+                        <br />
+                        <br />
+                        For example, let&apos;s assume a fee of ~5%. Before a trade, the Principal Token price
+                        implies a 10% fixed APY, then when a trade occurs, the effective price of the
+                        Principal Token will imply 9.47% APY, or approximately 95% of 10% (0.95 * 10 = 9.5).
+                        <br />
+                        <br />
+                        (example used from pg 11 in yieldspace white paper)
+                      </>
+                    }
+                  >
+                    Swap Fee on Yield
+                  </WithTooltip>
+                }
+                value={
+                  <>
+                    <Tooltip content={`Fee levied on yield when ${series.targetName} is sold`}>
+                      {targetInSwapFee?.times(100).toFormat(2)}%
+                    </Tooltip>{" "}
+                    /{" "}
+                    <Tooltip content="Fee levied on yield when Principal Tokens are sold">
+                      {ptInSwapFee?.times(100).toFormat(2)}%
+                    </Tooltip>
+                  </>
+                }
+              />
+              <PoolStat
+                title={
+                  <WithTooltip content="The issuance fee is the fee charged when users issue new PTs and YTs for a series, and they are awarded to whomever settles that series. The purpose of the issuance fee is to incentivize proactive series sponsorship.">
+                    Issuance Fee
+                  </WithTooltip>
+                }
+                value={`${issuanceFeeRate}%`}
+              />
+            </Grid>
+          </Accordion.Item>
+          <Accordion.Item title="Addresses" value="addresses" sx={{ pt: 3 }}>
+            <Grid sx={{ pt: 2, rowGap: 3 }}>
+              <Addresses
+                addresses={[
+                  { address: pool.address, title: "Space Pool" },
+                  { address: series.target, title: "Target Token" },
+                  { address: series.pt, title: "Principal Token" },
+                ]}
+              />
+            </Grid>
+          </Accordion.Item>
+        </Accordion.Root>
+      </Box>
+    </Dialog.Content>
+  );
+}
