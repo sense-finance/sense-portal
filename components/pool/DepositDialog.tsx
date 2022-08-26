@@ -354,6 +354,14 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
               )}
               <PoolStat
                 title={
+                  <WithTooltip content="Cooldown is the period of time after which a settled auto-roller can be rolled. During cooldown, liquidity providers can redeem their liquidity into target without slippage.">
+                    Cooldown
+                  </WithTooltip>
+                }
+                value={dayjs.duration(pool.autoRoller.cooldown.valueOf()).humanize()}
+              />
+              <PoolStat
+                title={
                   <WithTooltip
                     content={
                       <>

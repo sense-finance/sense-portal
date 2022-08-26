@@ -355,13 +355,23 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
                   )
                 }
               />
+              {!series.maturity.isSame(UNSET_MATURITY_IN_SECONDS) && (
+                <PoolStat
+                  title={
+                    <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Principal Tokens mature, after which Space LPs can exit their liquidity position with principal protection.">
+                      Maturity
+                    </WithTooltip>
+                  }
+                  value={series.maturity.format(MATURITY_FORMAT)}
+                />
+              )}
               <PoolStat
                 title={
-                  <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Principal Tokens mature, after which Space LPs can exit their liquidity position with principal protection.">
-                    Maturity
+                  <WithTooltip content="Cooldown is the period of time after which a settled auto-roller can be rolled. During cooldown, liquidity providers can redeem their liquidity into target without slippage.">
+                    Cooldown
                   </WithTooltip>
                 }
-                value={series.maturity.format(MATURITY_FORMAT)}
+                value={dayjs.duration(pool.autoRoller.cooldown.valueOf()).humanize()}
               />
               <PoolStat
                 title={
