@@ -1,11 +1,10 @@
 /** @jsxImportSource theme-ui */
-import { useState, useReducer } from "react";
+import { useReducer } from "react";
 import { useBreakpointIndex } from "@theme-ui/match-media";
-import { Box, Flex, Heading, Grid, Label, Switch, Text, Close } from "theme-ui";
+import { Box, Flex, Heading, Grid, Text, Close } from "theme-ui";
 import { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
-import { ethers } from "ethers";
 
 import Input from "@/components/Input";
 import Tooltip from "@/components/Tooltip";
@@ -15,38 +14,26 @@ import ExternalLink from "@/components/ExternalLink";
 import * as Accordion from "@/components/Accordion";
 import * as Dialog from "@/components/Dialog";
 import * as PreviewTx from "@/components/PreviewTx";
-import { SettingsMenu } from "@/components/SettingsMenu";
 import { PoolStat, DialogProps, SpaceName, Addresses } from "@/components/pool/Shared";
 import { dayjs } from "@/lib/dayjs";
 import {
   useAllowance,
   useBalance,
   useBigNumberInput,
-  useRemoveLiquidityPreview,
   useSwapFee,
-  useScale,
   useTotalSupply,
-  useImpliedRateChange,
   useIsSeriesSettled,
   useRedeemLiquidityPreview,
   useEjectLiquidityPreview,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
-import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
+import { getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
-import { ethersToBn, bnToEthers, percentageDiff } from "@/lib/bignumber";
+import { bnToEthers } from "@/lib/bignumber";
 import { bigNumberKFormat, isNotNullable } from "@/lib/utils";
 import globalLog from "@/lib/logger";
-import {
-  DEFAULT_SLIPPAGE,
-  MATURITY_FORMAT,
-  PRICE_IMPACT_LIMIT_PC,
-  SHOW_STETH_OFF_PEG_WARNING,
-  UNSET_MATURITY_IN_SECONDS,
-} from "@/lib/constants";
-import { Alert } from "@/components/Alert";
+import { MATURITY_FORMAT, UNSET_MATURITY_IN_SECONDS } from "@/lib/constants";
 import { AutoRoller } from "@/types/models";
-import SlippageOptions from "@/components/SlippageOptions";
 import Icon from "@/components/Icon";
 
 const log = globalLog.getLogger("RedeemDialog.tsx");
@@ -153,23 +140,20 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
     );
   };
 
-  // TODO: Properly check these.
-  const newARShareBalance = preview?.assets && arShareBalance?.plus(preview.assets);
   const currentRelativeShare =
     arShareBalance && arShareTotalSupply && !arShareTotalSupply.isZero()
       ? arShareBalance.div(arShareTotalSupply).times(100)
       : new BigNumber(0);
   const previewTotalSupply = preview?.assets && arShareTotalSupply?.plus(preview.assets);
+  const newARShareBalance = arShareBalance?.minus(arShareAmount ?? new BigNumber(0));
   const newRelativeShare =
     newARShareBalance && previewTotalSupply
       ? newARShareBalance.div(previewTotalSupply).times(100)
       : currentRelativeShare;
 
-  const newLPShareBalance = arShareBalance?.minus(arShareAmount ?? new BigNumber(0));
-  const newTargetBalance = targetBalance?.plus(ejectPreview?.assets ?? new BigNumber(0));
+  const newTargetBalance = targetBalance?.plus(preview?.assets ?? new BigNumber(0));
 
   const issuanceFeeRate = series.issuanceFee.times(100).toFixed(2);
-
   const { isSettled } = useIsSeriesSettled(series);
   const seriesMatured = series.maturity.isBefore(dayjs());
   const seriesMatureButUnsettled = seriesMatured && !isSettled;
@@ -214,7 +198,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
       title: "AR Share Balance",
       unit: `${series.targetName}-sAR`,
       oldValue: arShareBalance,
-      newValue: newLPShareBalance,
+      newValue: newARShareBalance,
     },
     {
       key: "Relative Share",
@@ -228,7 +212,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
       title: `${series.targetName} Balance`,
       unit: series.targetName,
       oldValue: targetBalance,
-      newValue: targetBalance,
+      newValue: newTargetBalance,
     },
     previewName === "eject" ? senseTokenPreview : undefined,
   ].filter(isNotNullable);
@@ -286,7 +270,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
           sx={{ pr: "9rem", pb: 5 }}
           variant="large"
           placeholder="0.0"
-          labelRight="LP Shares"
+          labelRight="AR Shares"
           disabled={isPending && showApprovalButton}
           after={
             isWalletConnected ? (
@@ -332,7 +316,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
       ) : (
         <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100%" }}>
           <Text sx={{ mt: 1, fontSize: 2, color: "neutral" }}>
-            {showApprovalButton ? "Authorize Sense to use your LP Shares" : "Connect your wallet"}
+            {showApprovalButton ? "Authorize Sense to use your AR Shares" : "Connect your wallet"}
           </Text>
         </Flex>
       )}
@@ -429,9 +413,11 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
             <Grid sx={{ pt: 2, rowGap: 3 }}>
               <Addresses
                 addresses={[
+                  { address: pool.autoRoller.id, title: "Auto Roller" },
                   { address: pool.address, title: "Space Pool" },
                   { address: series.target, title: "Target Token" },
                   { address: series.pt, title: "Principal Token" },
+                  { address: series.yt, title: "Yield Token" },
                 ]}
               />
             </Grid>

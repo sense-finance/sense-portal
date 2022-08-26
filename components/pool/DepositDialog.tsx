@@ -67,7 +67,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
   const isPending = _isPending || isApprovalPending;
 
   const { totalSupply: arShareTotalSupply, mutate: mutateTotalSupply } = useTotalSupply(pool.autoRoller.id);
-  const { shares } = useDepositLiquidityPreview(pool, series, targetAmount);
+  const preview = useDepositLiquidityPreview(pool, series, targetAmount);
   const { balance: arShareBalance, mutate: mutateARShareBalance } = useBalance(
     pool.autoRoller.id,
     userAddress
@@ -158,12 +158,12 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
 
   const buttonDisabled = defaultButtonDisabled || isPending || notEnoughBalance || exceedsIssuanceCap;
 
-  const newARShareBalance = shares && arShareBalance?.plus(shares);
+  const newARShareBalance = preview.shares && arShareBalance?.plus(preview.shares);
   const currentRelativeShare =
     arShareBalance && arShareTotalSupply && !arShareTotalSupply.isZero()
       ? arShareBalance.div(arShareTotalSupply).times(100)
       : new BigNumber(0);
-  const previewTotalSupply = shares && arShareTotalSupply?.plus(shares);
+  const previewTotalSupply = preview.shares && arShareTotalSupply?.plus(preview.shares);
   const newRelativeShare =
     newARShareBalance && previewTotalSupply
       ? newARShareBalance.div(previewTotalSupply).times(100)
@@ -171,8 +171,9 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
 
   const previews = [
     {
-      key: "LP Share Balance",
-      title: "LP Share Balance",
+      key: "AR Share Balance",
+      title: "AR Share Balance",
+      unit: `${series.targetName}-sAR`,
       oldValue: arShareBalance,
       newValue: newARShareBalance,
     },
