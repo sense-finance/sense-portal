@@ -682,7 +682,7 @@ export function useEjectLiquidityPreview(
     const res = {
       assets: ethersToBn(assets, series.decimals),
       excessPTsOrYTs: ethersToBn(excessBal, series.decimals),
-      isExcessPTs,
+      isExcessPTs: !!isExcessPTs, // Converts to `boolean`.
     };
 
     log.debug(
