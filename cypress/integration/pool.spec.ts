@@ -200,8 +200,21 @@ describe("Pool Page", () => {
       .should("be.visible")
       .contains(/balance: 0.0/i);
   });
+  it.only("tsetsdl", function () {
+    cy.mintTokens({
+      tokenAddress: ACTIVE_SERIES.TARGET_ADDRESS,
+      recipient: this.jeffAddress,
+      amount: "1000",
+    });
+    cy.task("deployAutoRoller", {
+      target: ACTIVE_SERIES.TARGET_ADDRESS,
+      underlying: ACTIVE_SERIES.UNDERLYING_ADDRESS,
+    }).then((arAddress) => {
+      cy.log("Deployed AutoRoller", arAddress);
+    });
+  });
 
-  it.only("should allow the user to deposit and redeem in auto-roller pools", function () {
+  it("should allow the user to deposit and redeem in auto-roller pools", function () {
     cy.mintTokens({
       tokenAddress: ACTIVE_SERIES.TARGET_ADDRESS,
       recipient: this.jeffAddress,

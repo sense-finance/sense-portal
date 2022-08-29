@@ -152,27 +152,34 @@ module.exports = (on, config) => {
 
     async deployAutoRoller({ target, underlying }) {
       await startImpersonation(SENSE_ADMIN);
-      const signer = getTestnetProvider().getSigner(SENSE_ADMIN);
+      const provider = getTestnetProvider();
+      const signer = provider.getSigner(SENSE_ADMIN);
 
       const {
-        abi: ownedAdapterAbi,
-        bytecode: { object: ownedAdapterBytes },
-      } = await import("../fixtures/OwnedAdapter.json").then((module) => module.default);
+        abi: mockAdapterAbi,
+        bytecode: { object: mockAdapterBytes },
+      } = await import("../fixtures/MockAdapter.json").then((module) => module.default);
 
       const {
         abi: autoRollerAbi,
         bytecode: { object: autoRollerBytes },
       } = await import("../fixtures/AutoRoller.json").then((module) => module.default);
 
+      const {
+        abi: utilsAbi,
+        bytecode: { object: utilsBytes },
+      } = await import("../fixtures/RollerUtils.json").then((module) => module.default);
+
       const divider = (await getContract("Divider")).connect(signer);
       const periphery = (await getContract("Periphery")).connect(signer);
       const spaceFactory = await getContract("SpaceFactory");
       const vault = await getContract("Vault");
 
-      const ownedAdapterFactory = new ethers.ContractFactory(ownedAdapterAbi, ownedAdapterBytes, signer);
+      const mockAdapterFactory = new ethers.ContractFactory(mockAdapterAbi, mockAdapterBytes, signer);
+      const utilsFactory = new ethers.ContractFactory(utilsAbi, utilsBytes, signer);
       const autoRollerFactory = new ethers.ContractFactory(autoRollerAbi, autoRollerBytes, signer);
 
-      const ownedAdapter = await ownedAdapterFactory.deploy(divider.address, target, underlying, {
+      const mockAdapter = await mockAdapterFactory.deploy(divider.address, target, underlying, {
         oracle: ethers.constants.AddressZero,
         stake: underlying, // While stake is the underlying, b/c we set stakeSize to 0, no underlying is actually needed to sponsor
         stakeSize: 0,
@@ -183,21 +190,48 @@ module.exports = (on, config) => {
         level: 31,
       });
 
-      await ownedAdapter.deployTransaction.wait();
+      console.log("deploying mock adapter");
+      await mockAdapter.deployTransaction.wait();
+      const utils = await utilsFactory.deploy();
+      console.log("deploying utils");
+      await utils.deployTransaction.wait();
 
+      console.log("deploying auto roller");
       const autoRoller = await autoRollerFactory.deploy(
         target,
         divider.address,
         periphery.address,
         spaceFactory.address,
         vault.address,
-        ownedAdapter.address
+        mockAdapter.address,
+        utils.address,
+        mockAdapter.address
       );
 
-      await ownedAdapter.setIsTrusted(autoRoller.address, true).then((tx) => tx.wait());
+      await mockAdapter.setIsTrusted(autoRoller.address, true).then((tx) => tx.wait());
 
-      await periphery.onboardAdapter(ownedAdapter.address, true).then((tx) => tx.wait());
-      await divider.setGuard(ownedAdapter.address, ethers.constants.MaxUint256).then((tx) => tx.wait());
+      await periphery.onboardAdapter(mockAdapter.address, true).then((tx) => tx.wait());
+      await divider.setGuard(mockAdapter.address, ethers.constants.MaxUint256).then((tx) => tx.wait());
+      console.log("Guard set");
+
+      await startImpersonation(ETH_WHALE);
+      const whale = provider.getSigner(ETH_WHALE);
+      await sendETH(whale, SENSE_ADMIN, "100");
+      await stopImpersonation(ETH_WHALE);
+
+      const balance = await provider.getBalance(SENSE_ADMIN);
+      console.log("sense admin eth balance", balance.toString());
+      await mintTokens(provider, target, SENSE_ADMIN, ethers.BigNumber.from("1000000000000000000"));
+      const version = await getVersion(SupportedNetworks.ETH_MAINNET);
+      const tokenAbi = await findAbi("Token", version);
+      const wstETHContract = new ethers.Contract(target, tokenAbi, signer);
+      await wstETHContract.approve(autoRoller.address, ethers.constants.MaxUint256).then((tx) => tx.wait());
+
+      await autoRoller.roll();
+      console.log("autoRoller", autoRoller);
+      await autoRoller.startCooldown();
+
+      await stopImpersonation(SENSE_ADMIN);
 
       return autoRoller.address;
     },
