@@ -43,8 +43,11 @@ describe("Index Page", () => {
 
           // Redeem the user's entire PT balance
           cy.findByRole("radio", { name: /principal tokens/i }).click();
-          cy.findByRole("button", { name: /manage/i }).click();
 
+          // Assert that Future Position is N/A
+          cy.findByTestId("pt-future-position-cell").should("contain", "N/A");
+
+          cy.findByRole("button", { name: /manage/i }).click();
           cy.findByRole("menu")
             .should("be.visible")
             .findByRole("menuitem", { name: /redeem$/i })
