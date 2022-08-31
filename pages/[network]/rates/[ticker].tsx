@@ -140,7 +140,7 @@ export default function Asset(): JSX.Element | null {
   const target = tickerToTarget(ticker);
   const { positions } = usePositions(userAccount?.address, target);
 
-  const latestRateData = useRate(ticker);
+  const { rate: latestRate, error: rateError } = useRate(ticker);
   const { supportedTargets } = useSenseSupported();
   const isSupported = supportedTargets?.has(target);
   const [showScrollIndicator, setShowScrollIndicator] = useState(false);
@@ -152,13 +152,12 @@ export default function Asset(): JSX.Element | null {
       (lastMonthDaily &&
         Object.prototype.hasOwnProperty.call(lastMonthDaily, "error") &&
         typeof window !== "undefined") ||
-      latestRateData?.error !== undefined
+      rateError !== undefined
     ) {
       router.replace(`/404`);
     }
-  }, [latestRateData, lastMonthDaily, router]);
+  }, [rateError, lastMonthDaily, router]);
 
-  const latestRate = latestRateData.rate;
   const metadata = latestRate && protocolMeta[latestRate.protocol];
 
   // Share a chart subscription object between this wrapper and the internals.
@@ -259,7 +258,7 @@ export default function Asset(): JSX.Element | null {
                   <InternalLink sx={{ textDecoration: "none", color: "mutedNeutral" }}>Rates</InternalLink>
                 </Link>
                 <Box sx={{ mx: 2 }}>/</Box>
-                {latestRate !== undefined ? heading : <Skeleton width={60} />}
+                {latestRate ? heading : <Skeleton width={60} />}
               </Flex>
               <Flex sx={{ mb: 3 }}>
                 <Flex
@@ -274,18 +273,14 @@ export default function Asset(): JSX.Element | null {
                         : {},
                   }}
                 >
-                  {latestRate !== undefined ? (
-                    <TokenIcon
-                      protocol={tickerMetadata?.icon}
-                      token={getTargetUnderlying(ticker) ?? ""}
-                      scale={3.2}
-                      sx={{ mr: 3, mt: -2 }}
-                    />
-                  ) : (
-                    <Skeleton width={100} />
-                  )}
+                  <TokenIcon
+                    protocol={tickerMetadata?.icon}
+                    token={getTargetUnderlying(ticker) ?? ""}
+                    scale={3.2}
+                    sx={{ mr: 3, mt: -2 }}
+                  />
                   <Heading as="h4" sx={{ fontWeight: "body", fontSize: [3, 4, 5], cursor: "default" }}>
-                    {latestRate !== undefined ? (tickerHasMetadata ? `[${ticker}] ${heading}` : heading) : ""}
+                    {latestRate ? (tickerHasMetadata ? `[${ticker}] ${heading}` : heading) : ""}
                   </Heading>
                   <Text
                     className="add-token"
