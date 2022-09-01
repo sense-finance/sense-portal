@@ -3,10 +3,26 @@ import { ethers } from "ethers";
 
 import { dayjs } from "@/lib/dayjs";
 import { getContract, getContractByAddressAndAbi, getContractBuilder } from "@/lib/contracts";
-import { SeriesWithPool, SeriesInitialized, Position, YT, PT, LPShare, SwapKind, Pool } from "@/types/models";
+import {
+  SeriesWithPool,
+  SeriesInitialized,
+  Position,
+  YT,
+  PT,
+  LPShare,
+  SwapKind,
+  Pool,
+  ARShare,
+} from "@/types/models";
 import { ONE_YEAR_SECONDS, SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
-import { Position as GraphPosition, PTPosition, YTPosition, LpSharePosition } from "@/lib/api/graph";
+import {
+  Position as GraphPosition,
+  PTPosition,
+  YTPosition,
+  LpSharePosition,
+  AutoRollerPosition,
+} from "@/lib/api/graph";
 import { graphApi, backendApi, chainApi } from "@/lib/api";
 import { getBalance } from "@/lib/api/chain/token";
 import { getNetwork } from "@/lib/network";
@@ -443,7 +459,7 @@ export async function getAllPositions(
       graphApi.getPositions(getNetwork(), address, targetName, maturity?.unix()),
     ]);
 
-  const { lpsharePositions, ptpositions, ytpositions } = cachedPositions;
+  const { lpsharePositions, ptpositions, ytpositions, autoRollerPositions } = cachedPositions;
 
   const series = [...lpsharePositions, ...ptpositions, ...ytpositions].reduce<{
     [id: string]: GraphPosition["series"];
@@ -570,16 +586,27 @@ export async function getAllPositions(
     })
   );
 
-  const [lpShares, yts, pts, latestRates, latestPrices, seriesData] = await Promise.all([
+  const _autoRollers = Promise.all(
+    autoRollerPositions.map(async (position) => {
+      const balance = await tokenBuilder(position.autoRoller.id).balanceOf(address);
+      return {
+        ...position,
+        balance: ethersToBn(balance, position.series.decimals),
+      };
+    })
+  );
+
+  const [lpShares, yts, pts, autoRollers, latestRates, latestPrices, seriesData] = await Promise.all([
     _lpShares,
     _yts,
     _pts,
+    _autoRollers,
     _latestRates,
     _latestPricesUSD,
     _seriesData,
   ]);
 
-  return [...yts, ...pts, ...lpShares]
+  return [...yts, ...pts, ...lpShares, ...autoRollers]
     .filter((p) => p.balance.gt(0))
     .map((p) => ({
       ...p,
@@ -595,6 +622,8 @@ export async function getAllPositions(
           return toPT(p, seriesData[p.series.id]);
         case "lpshare":
           return toLPShare(p, seriesData[p.series.id]);
+        case "autoroller":
+          return toARShare(p, seriesData[p.series.id]);
       }
     });
 }
@@ -732,6 +761,55 @@ function toLPShare(
     address: _series.pool.address,
     costBasis,
     hasTransfers: lpShare.hasTransfers,
+    profitAndLoss,
+    position,
+    balance,
+    poolApy,
+    poolTvl,
+    underlyingPriceUSD,
+  };
+}
+
+function toARShare(
+  arShare: AutoRollerPosition & {
+    balance: BigNumber;
+    apy: number;
+    targetPrice: number;
+    underlyingPriceUSD?: number;
+  },
+  series: SeriesWithData
+): ARShare {
+  const { balance, underlyingPriceUSD, series: _series } = arShare;
+  const lpTotalSupply = series.pool.totalSupply;
+
+  const position = new BigNumber(arShare.sellPriceInUnderlying);
+  const costBasis = new BigNumber(arShare.purchasePriceInUnderlying).minus(position);
+  const poolTargetBalance = series.pool.targetBalance;
+  const poolPTBalance = series.pool.ptBalance;
+  const share = balance.div(lpTotalSupply).times(100);
+  const poolApy = calculatePoolApy(
+    new BigNumber(series.pool.impliedApy),
+    series.pool.targetPerPT ?? new BigNumber(0),
+    arShare.apy ?? 0,
+    series.scale,
+    series.maturity,
+    series.issuance,
+    series.pool.underlyingVolume,
+    { pt: series.pool.ptBalance, target: series.pool.targetBalance }
+  );
+  const poolTvl = poolPTBalance
+    .times(series.pool.targetPerPT ?? new BigNumber(0))
+    .plus(poolTargetBalance)
+    .times(arShare.targetPrice);
+
+  const profitAndLoss = position.div(costBasis).minus(1).times(100);
+  return {
+    kind: "autoroller",
+    share,
+    series,
+    address: _series.pool.address,
+    costBasis,
+    hasTransfers: arShare.hasTransfers,
     profitAndLoss,
     position,
     balance,

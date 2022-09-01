@@ -29,3 +29,9 @@ export const POOL_FRAGMENT = `fragment PoolData on Pool {
   underlyingVolume
   ts
 }`;
+
+export const AUTOROLLER_FRAGMENT = `fragment AutoRollerData on AutoRoller {
+  id
+  cooldown
+  lastSettle
+}`;

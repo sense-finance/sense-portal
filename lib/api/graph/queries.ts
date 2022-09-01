@@ -1,4 +1,4 @@
-import { SERIES_FRAGMENT, POOL_FRAGMENT } from "./fragments";
+import { SERIES_FRAGMENT, POOL_FRAGMENT, AUTOROLLER_FRAGMENT } from "./fragments";
 
 export const SERIES_QUERY = `query($maturity: Int) {
   series(where: { maturity_gt: $maturity }) {
@@ -84,6 +84,21 @@ lpsharePositions(where: {owner: $owner}) {
   hasTransfers
   sellPriceInUnderlying
   purchasePriceInUnderlying
+}
+autoRollerPositions(where: {owner: $owner}) {
+  series {
+    ...SeriesData
+    pool {
+      ...PoolData
+    }
+  }
+  kind
+  hasTransfers
+  sellPriceInUnderlying
+  purchasePriceInUnderlying
+  autoRoller {
+    ...AutoRollerData
+  }
 }
 }
 ${SERIES_FRAGMENT}

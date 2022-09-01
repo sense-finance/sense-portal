@@ -89,6 +89,20 @@ export async function getPoolsById(network: SupportedNetworks, ids: string[]): P
     });
 }
 
+interface Position {
+  series: {
+    targetName: string;
+    maturity: number;
+  };
+}
+
+function positionFilter(position: Position, targetName?: string, maturity?: number): boolean {
+  return (
+    (!targetName || position.series.targetName == targetName) &&
+    (!maturity || position.series.maturity == maturity)
+  );
+}
+
 export async function getPositions(
   network: SupportedNetworks,
   accountAddr: string,
@@ -107,21 +121,10 @@ export async function getPositions(
         // TODO: filter on the backend instead
         if (!targetName && !maturity) return res.data;
         return {
-          ytpositions: res.data.ytpositions.filter(
-            (p) =>
-              (!targetName || p.series.targetName == targetName) &&
-              (!maturity || p.series.maturity == maturity)
-          ),
-          ptpositions: res.data.ptpositions.filter(
-            (p) =>
-              (!targetName || p.series.targetName == targetName) &&
-              (!maturity || p.series.maturity == maturity)
-          ),
-          lpsharePositions: res.data.lpsharePositions.filter(
-            (p) =>
-              (!targetName || p.series.targetName == targetName) &&
-              (!maturity || p.series.maturity == maturity)
-          ),
+          ytpositions: res.data.ytpositions.filter(positionFilter),
+          ptpositions: res.data.ptpositions.filter(positionFilter),
+          lpsharePositions: res.data.lpsharePositions.filter(positionFilter),
+          autoRollerPositions: res.data.autoRollerPositions.filter(positionFilter),
         };
       }
     });
