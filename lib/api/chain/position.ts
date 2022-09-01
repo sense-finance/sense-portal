@@ -448,16 +448,25 @@ export async function getAllPositions(
   targetName?: string,
   maturity?: dayjs.Dayjs
 ): Promise<Position[]> {
-  const [vault, periphery, adapterBuilder, spaceBuilder, tokenBuilder, ytBuilder, cachedPositions] =
-    await Promise.all([
-      getContract("Vault"),
-      getContract("Periphery"),
-      getContractBuilder("BaseAdapter"),
-      getContractBuilder("Space"),
-      getContractBuilder("Token"),
-      getContractBuilder("YT"),
-      graphApi.getPositions(getNetwork(), address, targetName, maturity?.unix()),
-    ]);
+  const [
+    vault,
+    periphery,
+    adapterBuilder,
+    spaceBuilder,
+    tokenBuilder,
+    ytBuilder,
+    autoRollerBuilder,
+    cachedPositions,
+  ] = await Promise.all([
+    getContract("Vault"),
+    getContract("Periphery"),
+    getContractBuilder("BaseAdapter"),
+    getContractBuilder("Space"),
+    getContractBuilder("Token"),
+    getContractBuilder("YT"),
+    getContractBuilder("AutoRoller"),
+    graphApi.getPositions(getNetwork(), address, targetName, maturity?.unix()),
+  ]);
 
   const { lpsharePositions, ptpositions, ytpositions, autoRollerPositions } = cachedPositions;
 
@@ -588,10 +597,22 @@ export async function getAllPositions(
 
   const _autoRollers = Promise.all(
     autoRollerPositions.map(async (position) => {
-      const balance = await tokenBuilder(position.autoRoller.id).balanceOf(address);
+      const [balance, autoRollerContract] = await Promise.all([
+        tokenBuilder(position.autoRoller.id).balanceOf(address),
+        autoRollerBuilder(position.autoRoller.id, true),
+      ]);
+
+      const [redeemSellPrice, ejectResponse] = await Promise.all([
+        autoRollerContract.previewRedeem(balance),
+        autoRollerContract.callStatic.eject(balance),
+      ]);
+
+      const sellPrice = redeemSellPrice || ejectResponse.assets || new BigNumber(0);
+
       return {
         ...position,
         balance: ethersToBn(balance, position.series.decimals),
+        sellPrice: ethersToBn(sellPrice, position.series.decimals),
       };
     })
   );
@@ -772,6 +793,7 @@ function toLPShare(
 
 function toARShare(
   arShare: AutoRollerPosition & {
+    sellPrice: BigNumber;
     balance: BigNumber;
     apy: number;
     targetPrice: number;
@@ -782,8 +804,10 @@ function toARShare(
   const { balance, underlyingPriceUSD, series: _series } = arShare;
   const lpTotalSupply = series.pool.totalSupply;
 
-  const position = new BigNumber(arShare.sellPriceInUnderlying);
-  const costBasis = new BigNumber(arShare.purchasePriceInUnderlying).minus(position);
+  const position = arShare.sellPrice;
+  const costBasis = new BigNumber(arShare.purchasePriceInUnderlying).minus(
+    new BigNumber(arShare.sellPriceInUnderlying)
+  );
   const poolTargetBalance = series.pool.targetBalance;
   const poolPTBalance = series.pool.ptBalance;
   const share = balance.div(lpTotalSupply).times(100);
