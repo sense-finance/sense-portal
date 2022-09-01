@@ -575,7 +575,7 @@ function getActionElement(position: Position): JSX.Element {
       return (
         <PoolDropdown pool={{ ...position.series.pool, tvl: position.poolTvl }} series={position.series} />
       );
-    case "ar":
+    case "autoroller":
       return (
         <PoolDropdown pool={{ ...position.series.pool, tvl: position.poolTvl }} series={position.series} />
       );

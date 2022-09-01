@@ -56,7 +56,7 @@ function getEmptyCopy(kind: Kind): EmptyCopy {
           },
         ],
       };
-    case "ar":
+    case "autoroller":
       return {
         title: "You don't have any Auto Roller Shares",
         body: "AR shares represent a share of an auto-roller pool where Principal Tokens and Yield Tokens of a particular series trade, and liquidity automatically rolls into the next series. AutoRoller LPs are principally protected and earn a variable yield.",
@@ -78,7 +78,7 @@ function getColumns(kind: Kind): any[] {
       return ptColumns;
     case "lpshare":
       return lpShareColumns;
-    case "ar":
+    case "autoroller":
       return lpShareColumns;
   }
 }
