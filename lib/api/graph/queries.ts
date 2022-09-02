@@ -30,10 +30,15 @@ export const POOL_QUERY = `query {
     series {
       ...SeriesData
     }
+    autoRoller {
+      ...AutoRollerData
+    }
   }
 }
 ${SERIES_FRAGMENT}
-${POOL_FRAGMENT}`;
+${POOL_FRAGMENT}
+${AUTOROLLER_FRAGMENT}
+`;
 
 export const POOL_BY_IDS_QUERY = `query($poolIds: String[]) {
   pools(where: { poolId_in: $poolIds }) {
