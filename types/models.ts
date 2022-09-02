@@ -54,6 +54,12 @@ export interface Pool {
   decimals: number;
 }
 
+export interface AutoRoller {
+  id: string;
+  cooldown: dayjs.Dayjs;
+  lastSettle: dayjs.Dayjs;
+}
+
 export interface WithImpliedRate {
   impliedRate: BigNumber;
 }

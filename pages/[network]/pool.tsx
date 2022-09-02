@@ -27,7 +27,7 @@ import { bigNumberKFormat, formatExtremeNumber, sortMaturity } from "@/lib/utils
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
 import Hero from "@/components/Hero";
-import { HighlightData, PoolDropdown } from "@/components/portfolio/Shared";
+import { AutoRollerDropdown, HighlightData, PoolDropdown } from "@/components/portfolio/Shared";
 import { default as CustomStep, StepProps } from "@/components/Step";
 import KeyboardKey from "@/components/KeyboardKey";
 import Tooltip from "@/components/Tooltip";
@@ -73,7 +73,7 @@ const columns = [
       value ? (
         <Flex sx={{ alignItems: "center" }}>
           <SpaceName targetName={value.targetName} />
-          {row.original.isAutoRoller && (
+          {row.original.autoRoller && (
             <Icon
               data-testid="auto-roller-icon"
               name="auto-roller"
@@ -132,7 +132,8 @@ const columns = [
       // If `maturity` is type(uint32).max that means this is an auto-roller and we
       // are in its cooldown phase.
       const isCooldown = series.maturity.isSame(UNSET_MATURITY_IN_SECONDS);
-      const date = isCooldown ? row.original.lastSettle.add(row.original.cooldown) : series.maturity;
+      const { autoRoller } = row.original;
+      const date = isCooldown ? autoRoller.lastSettle.add(autoRoller.cooldown) : series.maturity;
 
       return (
         <HighlightData
@@ -164,11 +165,19 @@ const columns = [
     disableSortBy: true,
     Cell: ({ row }) =>
       row.original.poolId !== undefined ? (
-        <PoolDropdown
-          pool={row.original}
-          series={row.original.series}
-          sx={{ width: "fit-content", mx: "auto" }}
-        />
+        row.original.autoRoller ? (
+          <AutoRollerDropdown
+            pool={row.original}
+            series={row.original.series}
+            sx={{ width: "fit-content", mx: "auto" }}
+          />
+        ) : (
+          <PoolDropdown
+            pool={row.original}
+            series={row.original.series}
+            sx={{ width: "fit-content", mx: "auto" }}
+          />
+        )
       ) : (
         <div sx={{ width: "14rem", m: "0 auto" }}>
           <Skeleton width={160} height={34} />
@@ -190,7 +199,7 @@ export default function Pool(): JSX.Element {
   const rows = useMemo(() => {
     if (pools === undefined) return PENDING_ROWS;
 
-    return onlyAutoRollers ? pools.filter((p) => p.isAutoRoller) : pools;
+    return onlyAutoRollers ? pools.filter((p) => p.autoRoller) : pools;
   }, [onlyAutoRollers, pools]);
 
   const table = useTable(

@@ -36,9 +36,11 @@
         "initScale": "1.080774405154759513",
         "underlyingVolume": "0.02715507206438556507934469769264963",
         "ts": "0.000000002640612622",
-        "isAutoRoller": true,
-        "cooldown": 10 * 24 * 60 * 60, // 10 days
-        "lastSettle": 1660307200, 
+        "autoRoller": {
+          "id": "0x0000000000000000000000000000000000000000",
+          "cooldown": 10 * 24 * 60 * 60, // 10 days
+          "lastSettle": 1661171200, 
+        },
         "series": {
           "id": "0x6fc4843aac4786b4420e954a2271be16f225a482-1811808000",
           "target": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",

@@ -201,39 +201,82 @@ describe("Pool Page", () => {
       .contains(/balance: 0.0/i);
   });
 
-  it.only("should allow the user to use auto-roller pools", function () {
-    cy.fixture("graph/auto-rollers.js")
-      .then((autoRollerData) => {
-        cy.intercept("POST", `${GRAPH_API_MAINNET}*`, autoRollerData).as("pools");
-        cy.wrap(autoRollerData.data.pools[0]).as("activeAR");
-        cy.wrap(autoRollerData.data.pools[1]).as("cooldownAR");
-      })
-      .then(() => {
-        visitPage("/pool", this.jeff);
-        cy.wait("@pools").its("request.body").should("contain", "poolId");
+  it.only("should allow the user to deposit and redeem in auto-roller pools", function () {
+    cy.mintTokens({
+      tokenAddress: ACTIVE_SERIES.TARGET_ADDRESS,
+      recipient: this.jeffAddress,
+      amount: "1000",
+    });
+    cy.task("deployAutoRoller", {
+      target: ACTIVE_SERIES.TARGET_ADDRESS,
+      underlying: ACTIVE_SERIES.UNDERLYING_ADDRESS,
+    }).then((arAddress) => {
+      cy.fixture("graph/auto-rollers.js")
+        .then((autoRollerData) => {
+          // Set the address of the auto-roller we just deployed
+          autoRollerData.data.pools[1].autoRoller.id = arAddress;
+          cy.intercept("POST", `${GRAPH_API_MAINNET}*`, autoRollerData).as("pools");
+          cy.wrap(autoRollerData.data.pools[0]).as("activeAR");
+          cy.wrap(autoRollerData.data.pools[1]).as("cooldownAR");
+        })
+        .then(() => {
+          visitPage("/pool", this.jeff);
+          cy.wait("@pools").its("request.body").should("contain", "poolId");
 
-        cy.findByTestId("auto-roller-icon").should("be.visible");
-        cy.findAllByRole("row").should("have.lengthOf", 3); // 1 for the header, 2 for the pools
-        cy.findByRole("checkbox", { name: /roller/i })
-          .check({ force: true })
-          .should("be.checked");
-        cy.findAllByRole("row").should("have.lengthOf", 2); // 1 for the header, 1 for the AR
+          cy.findByTestId("auto-roller-icon").should("be.visible");
+          cy.findAllByRole("row").should("have.lengthOf", 3); // 1 for the header, 2 for the pools
+          cy.findByRole("checkbox", { name: /roller/i })
+            .check({ force: true })
+            .should("be.checked");
+          cy.findAllByRole("row").should("have.lengthOf", 2); // 1 for the header, 1 for the AR
 
-        const maturity = dayjs
-          .unix(this.cooldownAR.lastSettle + this.cooldownAR.cooldown)
-          .utc()
-          .format(MATURITY_FORMAT);
-        cy.log(dayjs.unix(this.cooldownAR.lastSettle).format(MATURITY_FORMAT));
-        cy.log(dayjs.unix(this.cooldownAR.cooldown).format(MATURITY_FORMAT));
-        cy.findAllByRole("row")
-          .contains(maturity)
-          .closest("tr")
-          .findByRole("button", { name: /manage/i })
-          .click();
-        cy.findByRole("menu")
-          .should("be.visible")
-          .findByRole("menuitem", { name: /add liquidity/i })
-          .click();
-      });
+          const cooldownEndTime = dayjs
+            .unix(this.cooldownAR.autoRoller.lastSettle + this.cooldownAR.autoRoller.cooldown)
+            .utc()
+            .format(MATURITY_FORMAT);
+
+          cy.log("Open Deposit liquidity dialog");
+          cy.findAllByRole("row")
+            .contains(cooldownEndTime)
+            .closest("tr")
+            .findByRole("button", { name: /manage/i })
+            .click();
+          cy.findByRole("menu")
+            .should("be.visible")
+            .findByRole("menuitem", { name: /add liquidity/i })
+            .click();
+
+          cy.log("Approve spending of target");
+          cy.findByRole("button", { name: /approve/i }).click();
+          cy.waitForTxSuccess();
+
+          cy.log("Deposit target into auto-roller");
+          cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.1");
+          cy.findByRole("button", { name: /add liquidity/i }).click();
+          cy.waitForTxSuccess();
+          cy.get("body").type("{esc}");
+
+          cy.log("Open Redeem liquidity dialog");
+          cy.findAllByRole("row")
+            .contains(cooldownEndTime)
+            .closest("tr")
+            .findByRole("button", { name: /manage/i })
+            .click();
+          cy.findByRole("menu")
+            .should("be.visible")
+            .findByRole("menuitem", { name: /remove liquidity/i })
+            .click();
+
+          cy.log("Approve spending LP Shares");
+          cy.findByRole("button", { name: /approve/i }).click();
+          cy.waitForTxSuccess();
+          cy.log("Remove Liquidity");
+          cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.05");
+          cy.findByRole("button", { name: /remove liquidity/i }).click();
+          cy.waitForTxSuccess();
+          cy.log("Assert PT Balance increases");
+          cy.findByRole("dialog").should("be.visible").contains(`sP-${ACTIVE_SERIES.TARGET_NAME}`);
+        });
+    });
   });
 });
