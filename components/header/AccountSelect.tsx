@@ -1,12 +1,10 @@
 /** @jsxImportSource theme-ui */
 import { useEffect, useState } from "react";
 import { useBreakpointIndex } from "@theme-ui/match-media";
-import { Signer } from "ethers";
 import { Stack } from "raam";
 import { Heading, Box, Flex, Text, Spinner, Button, Close, ThemeUIStyleObject } from "theme-ui";
 import { useWeb3React, UnsupportedChainIdError } from "@web3-react/core";
 import { AbstractConnector } from "@web3-react/abstract-connector";
-import { toast } from "react-hot-toast";
 
 import { ConnectorName, connectors, getConnectorsByNetworkName } from "@/lib/connectors";
 import { useEagerConnect, useInactiveListener } from "@/lib/hooks";
@@ -20,22 +18,9 @@ import Icon from "@/components/Icon";
 import NetworkAlertModal, { NetworkError } from "@/components/NetworkAlertModal";
 import useAccountsStore from "@/stores/accounts";
 import { TxStatus } from "@/types/transaction";
-import { backendApi } from "@/lib/api";
-import { SupportedNetworks } from "@/lib/constants";
 import globalLog from "@/lib/logger";
 
 const log = globalLog.getLogger("AccountSelect.tsx");
-
-const TOS_MESSAGE = `Please sign this message to log in.
-This won't cost you any ETH!
-
-By signing, you accept Sense Finance's Terms of 
-Service, which you can find here: 
-https://sense.finance/tos
-
-If you're connecting a hardware wallet, you'll need
-to sign the message on your device too.
-`;
 
 function BackButton({ onClick }): JSX.Element {
   return (
@@ -85,16 +70,7 @@ function NetworkInfo({ openModal, address, pending, ...props }): JSX.Element {
 
 export default function AccountSelect(props: { sx?: ThemeUIStyleObject }): JSX.Element {
   const bpi = useBreakpointIndex();
-  const {
-    library,
-    account: address,
-    activate,
-    deactivate,
-    connector,
-    error,
-    setError,
-    chainId,
-  } = useWeb3React();
+  const { library, account: address, activate, connector, error, setError, chainId } = useWeb3React();
 
   const [networkError, setNetworkError] = useState<NetworkError>(null);
   const { currentAccount: account, connectAccount, disconnectAccount } = useAccountsStore((state) => state);
@@ -126,40 +102,11 @@ export default function AccountSelect(props: { sx?: ThemeUIStyleObject }): JSX.E
   ]);
 
   useEffect(() => {
-    async function signToS(address: string, signer: Signer): Promise<boolean> {
-      if (getNetwork() !== SupportedNetworks.ETH_MAINNET) return true;
-      let hasSigned = false;
-      try {
-        hasSigned = await backendApi.hasSignedToS(address);
-      } catch (e) {
-        toast.error("Failed to connect to Sense Portal.");
-        return false;
-      }
-      if (!hasSigned) {
-        try {
-          const sig = await signer.signMessage(TOS_MESSAGE);
-          await backendApi.submitToSSignature(address, sig);
-          return true;
-        } catch (e) {
-          toast.error(`Please sign the Terms of Service to continue using the Sense Portal.`);
-          return false;
-        }
-      } else {
-        return true;
-      }
-    }
-
     if (address && library) {
       const name = connectors.find((info) => info.connector === connector)?.name;
       if (name) {
         const signer = library.getSigner();
-        signToS(address, signer).then((hasSigned) => {
-          if (hasSigned) {
-            connectAccount({ address, name, type: "browser" }, signer);
-          } else {
-            deactivate();
-          }
-        });
+        connectAccount({ address, name, type: "browser" }, signer);
       }
     } else {
       disconnectAccount();
