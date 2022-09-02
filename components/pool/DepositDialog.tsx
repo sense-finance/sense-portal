@@ -66,8 +66,8 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
   const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const isPending = _isPending || isApprovalPending;
 
-  const { totalSupply: arShareTotalSupply, mutate: mutateTotalSupply } = useTotalSupply(pool.address);
-  const { shares } = useDepositLiquidityPreview(pool, series, targetAmount);
+  const { totalSupply: arShareTotalSupply, mutate: mutateTotalSupply } = useTotalSupply(pool.autoRoller.id);
+  const preview = useDepositLiquidityPreview(pool, series, targetAmount);
   const { balance: arShareBalance, mutate: mutateARShareBalance } = useBalance(
     pool.autoRoller.id,
     userAddress
@@ -76,9 +76,8 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
 
   const handleMaxClick = () => setTargetAmount(targetBalance);
 
-  const track = useTransactionsStore((state) => state.track);
-
   const { mutate } = useSWRConfig();
+  const track = useTransactionsStore((state) => state.track);
   const handleAddingLiquidity = async () => {
     toggleIsPending();
 
@@ -86,7 +85,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
       "Calling `autoRoller.deposit` with:",
       JSON.stringify({
         autoRoller: pool.autoRoller.id,
-        amount: bnToEthers(targetAmount, targetDecimals).toString(),
+        assets: bnToEthers(targetAmount, targetDecimals).toString(),
         receiver: userAddress,
       })
     );
@@ -159,12 +158,12 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
 
   const buttonDisabled = defaultButtonDisabled || isPending || notEnoughBalance || exceedsIssuanceCap;
 
-  const newARShareBalance = shares && arShareBalance?.plus(shares);
+  const newARShareBalance = preview.shares && arShareBalance?.plus(preview.shares);
   const currentRelativeShare =
     arShareBalance && arShareTotalSupply && !arShareTotalSupply.isZero()
       ? arShareBalance.div(arShareTotalSupply).times(100)
       : new BigNumber(0);
-  const previewTotalSupply = shares && arShareTotalSupply?.plus(shares);
+  const previewTotalSupply = preview.shares && arShareTotalSupply?.plus(preview.shares);
   const newRelativeShare =
     newARShareBalance && previewTotalSupply
       ? newARShareBalance.div(previewTotalSupply).times(100)
@@ -172,8 +171,9 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
 
   const previews = [
     {
-      key: "LP Share Balance",
-      title: "LP Share Balance",
+      key: "AR Share Balance",
+      title: "AR Share Balance",
+      unit: `${series.targetName}-sAR`,
       oldValue: arShareBalance,
       newValue: newARShareBalance,
     },
@@ -352,6 +352,14 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
                   value={series.maturity.format(MATURITY_FORMAT)}
                 />
               )}
+              <PoolStat
+                title={
+                  <WithTooltip content="Cooldown is the period of time after which a settled auto-roller can be rolled. During cooldown, liquidity providers can redeem their liquidity into target without slippage.">
+                    Cooldown
+                  </WithTooltip>
+                }
+                value={dayjs.duration(pool.autoRoller.cooldown.valueOf()).humanize()}
+              />
               <PoolStat
                 title={
                   <WithTooltip

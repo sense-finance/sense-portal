@@ -86,10 +86,10 @@ export function useAllowance(
     if (!token || !token.address || !accountAddress) return;
     toggleIsPending();
     const tokenContract = await getContractByAddressAndAbi(token.address, "Token", true);
-    const peripheryContract = await contractGetter();
+    const contract = await contractGetter();
 
     track(
-      () => tokenContract.approve(peripheryContract.address, ethers.constants.MaxUint256),
+      () => tokenContract.approve(contract.address, ethers.constants.MaxUint256),
       `Authorize Sense to spend ${token.name}.`,
       `Unable to authorize Sense to spend ${token.name}.`,
       {
