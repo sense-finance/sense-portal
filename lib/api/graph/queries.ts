@@ -103,4 +103,5 @@ autoRollerPositions(where: {owner: $owner}) {
 }
 ${SERIES_FRAGMENT}
 ${POOL_FRAGMENT}
+${AUTOROLLER_FRAGMENT}
 `;
