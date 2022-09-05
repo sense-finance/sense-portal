@@ -469,14 +469,19 @@ export async function getAllPositions(
   ]);
 
   const { lpsharePositions, ptpositions, ytpositions, autoRollerPositions } = cachedPositions;
+  const positions = [...lpsharePositions, ...ptpositions, ...ytpositions, ...autoRollerPositions];
 
-  const series = [...lpsharePositions, ...ptpositions, ...ytpositions].reduce<{
-    [id: string]: GraphPosition["series"];
-  }>((series, position) => ({ ...series, [position.series.id]: position.series }), {});
-  const _latestRates = backendApi.getLatestRates(Object.values(series).map((s) => s.targetName));
-  const _latestPricesUSD = backendApi.getLatestPrices(Object.values(series).map((s) => s.underlyingName));
+  const seriesMap = new Map<string, GraphPosition["series"]>();
+  for (const position of positions) {
+    if (seriesMap.has(position.series.id)) continue;
+    seriesMap.set(position.series.id, position.series);
+  }
+
+  const seriesList = Array.from(seriesMap.values());
+  const _latestRates = backendApi.getLatestRates(seriesList.map((s) => s.targetName));
+  const _latestPricesUSD = backendApi.getLatestPrices(seriesList.map((s) => s.underlyingName));
   const _seriesData = Promise.all(
-    Object.values(series).map(async (series) => {
+    seriesList.map(async (series) => {
       const scale = adapterBuilder(series.adapter)
         .callStatic.scale()
         .then((s) => ethersToBn(s, SENSE_FIXED_PRECISION));
@@ -604,7 +609,7 @@ export async function getAllPositions(
 
       const [redeemSellPrice, ejectResponse] = await Promise.all([
         autoRollerContract.previewRedeem(balance),
-        autoRollerContract.callStatic.eject(balance),
+        autoRollerContract.callStatic.eject(balance, address, address),
       ]);
 
       const sellPrice = redeemSellPrice || ejectResponse.assets || new BigNumber(0);
