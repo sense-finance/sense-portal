@@ -166,6 +166,7 @@ function createContractWithToSSigning(
         return Reflect.getOwnPropertyDescriptor(contract, prop);
       },
       get(_target, prop, receiver) {
+        if (prop === "constructor") return ethers.Contract;
         if (prop in contract.functions) {
           return checkToSSignatureBeforeCall(contract, Reflect.get(contract, prop, receiver));
         }
