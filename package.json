@@ -113,7 +113,7 @@
     "cypress": "^9.6.0",
     "cypress-wait-until": "^1.7.2",
     "dotenv": "^8.2.0",
-    "dotenv-webpack": "^8.0.0",
+    "dotenv-webpack": "^8.0.1",
     "eslint": "^7.19.0",
     "eslint-config-next": "^12.2.3",
     "eslint-plugin-cypress": "^2.12.1",
