@@ -834,6 +834,11 @@ function toARShare(
   const profitAndLoss = position.div(costBasis).minus(1).times(100);
   return {
     kind: "autoroller",
+    autoRoller: {
+      id: arShare.autoRoller.id,
+      cooldown: dayjs(arShare.autoRoller.cooldown),
+      lastSettle: dayjs(arShare.autoRoller.lastSettle),
+    },
     share,
     series,
     address: _series.pool.address,
