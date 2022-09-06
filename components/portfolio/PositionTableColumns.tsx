@@ -85,6 +85,7 @@ const maturityColumn = (description: string) => ({
     return (
       <HighlightData
         sx={{
+          flexDirection: "column",
           "&:hover a": { visibility: "visible", opacity: 1 },
         }}
         body={
