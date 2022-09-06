@@ -1,3 +1,4 @@
+/** @jsxImportSource theme-ui */
 import Skeleton from "react-loading-skeleton";
 import Link from "next/link";
 import { Text, Flex, ThemeUIStyleObject, Link as ThemeUILink } from "theme-ui";
@@ -85,7 +86,6 @@ const maturityColumn = (description: string) => ({
     return (
       <HighlightData
         sx={{
-          flexDirection: "column",
           "&:hover a": { visibility: "visible", opacity: 1 },
         }}
         body={
