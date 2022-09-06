@@ -120,6 +120,7 @@ export interface LPShare extends FixedTermToken {
 
 export interface ARShare extends FixedTermToken {
   kind: "autoroller";
+  autoRoller: AutoRoller;
   share: BigNumber;
   poolApy: BigNumber;
   poolTvl: BigNumber;

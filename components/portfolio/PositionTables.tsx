@@ -133,8 +133,8 @@ export default function PositionTables({
               <th
                 {...column.getHeaderProps(column.getSortByToggleProps())}
                 sx={{
-                  pl: ci === 0 ? 0 : [1, 2, 4],
-                  pr: ci === headerGroup.headers.length - 1 ? [1, 2, 4] : 0,
+                  pl: ci === 0 ? 0 : [1, 2, 3],
+                  pr: ci === headerGroup.headers.length - 1 ? [1, 2, 3] : 0,
                   pb: 4,
                   textAlign: ci === headerGroup.headers.length - 1 ? "center" : "left",
                   cursor: "default",

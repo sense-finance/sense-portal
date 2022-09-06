@@ -12,6 +12,7 @@ import {
   PTPositionAction,
   FullValueTooltip,
   PoolDropdown,
+  AutoRollerDropdown,
 } from "@/components/portfolio/Shared";
 import {
   smallValueFormat,
@@ -53,6 +54,14 @@ export const nameColumn = {
               scale={2.8}
             />
             <Text sx={{ fontSize: 2, ml: 2, fontWeight: "bold" }}>{series.targetName}</Text>
+            {kind === "autoroller" && (
+              <Icon
+                data-testid="auto-roller-icon"
+                name="auto-roller"
+                size="2.8rem"
+                sx={{ ml: 2, color: "text" }}
+              />
+            )}
           </Flex>
           {isDeprecatedAdapter && (
             <Text
@@ -81,7 +90,7 @@ const maturityColumn = (description: string) => ({
   accessor: "series.maturity",
   sortType: sortMaturity,
   Cell: ({ value, row }) => {
-    const isMatured = dayjs().unix() >= value?.unix();
+    const isMatured = value.isAfter(dayjs());
 
     return (
       <HighlightData
@@ -578,7 +587,10 @@ function getActionElement(position: Position): JSX.Element {
       );
     case "autoroller":
       return (
-        <PoolDropdown pool={{ ...position.series.pool, tvl: position.poolTvl }} series={position.series} />
+        <AutoRollerDropdown
+          pool={{ ...position.series.pool, autoRoller: position.autoRoller, tvl: position.poolTvl }}
+          series={position.series}
+        />
       );
   }
 }
