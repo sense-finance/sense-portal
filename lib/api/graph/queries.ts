@@ -91,12 +91,6 @@ lpsharePositions(where: {owner: $owner}) {
   purchasePriceInUnderlying
 }
 autoRollerPositions(where: {owner: $owner}) {
-  series {
-    ...SeriesData
-    pool {
-      ...PoolData
-    }
-  }
   kind
   hasTransfers
   sellPriceInUnderlying
@@ -106,7 +100,5 @@ autoRollerPositions(where: {owner: $owner}) {
   }
 }
 }
-${SERIES_FRAGMENT}
-${POOL_FRAGMENT}
 ${AUTOROLLER_FRAGMENT}
 `;
