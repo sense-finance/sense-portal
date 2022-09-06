@@ -96,6 +96,16 @@ interface Position {
   };
 }
 
+function autoRollerPositionToPosition(position: any): Position {
+  return {
+    ...position,
+    series: {
+      ...position.autoRoller.pool.series,
+      pool: position.autoRoller.pool,
+    },
+  };
+}
+
 function positionFilter(position: Position, targetName?: string, maturity?: number): boolean {
   return (
     (!targetName || position.series.targetName == targetName) &&
@@ -118,13 +128,18 @@ export async function getPositions(
       if (res.errors) {
         throw new Error(`Failed to fetch positions: ${JSON.stringify(res.errors)}`);
       } else {
+        const data = {
+          ...res.data,
+          autoRollerPositions: res.data.autoRollerPositions.map(autoRollerPositionToPosition),
+        };
+
         // TODO: filter on the backend instead
-        if (!targetName && !maturity) return res.data;
+        if (!targetName && !maturity) return data;
         return {
-          ytpositions: res.data.ytpositions.filter(positionFilter),
-          ptpositions: res.data.ptpositions.filter(positionFilter),
-          lpsharePositions: res.data.lpsharePositions.filter(positionFilter),
-          autoRollerPositions: res.data.autoRollerPositions.filter(positionFilter),
+          ytpositions: data.ytpositions.filter(positionFilter),
+          ptpositions: data.ptpositions.filter(positionFilter),
+          lpsharePositions: data.lpsharePositions.filter(positionFilter),
+          autoRollerPositions: data.autoRollerPositions.filter(positionFilter),
         };
       }
     });
