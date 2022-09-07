@@ -13,6 +13,7 @@ import {
   FullValueTooltip,
   PoolDropdown,
   AutoRollerDropdown,
+  AutoRollerMaturityInfo,
 } from "@/components/portfolio/Shared";
 import {
   smallValueFormat,
@@ -22,6 +23,7 @@ import {
   formatExtremeNumber,
   createCalendarLink,
   sortMaturity,
+  isOnCooldown,
 } from "@/lib/utils";
 import { dayjs } from "@/lib/dayjs";
 import { getRatesDetailPath } from "@/lib/router";
@@ -81,62 +83,73 @@ export const nameColumn = {
   },
 };
 
-const maturityColumn = (description: string) => ({
-  Header: () => (
-    <WithTooltip side="top" content={description}>
-      Maturity
-    </WithTooltip>
-  ),
-  accessor: "series.maturity",
-  sortType: sortMaturity,
-  Cell: ({ value, row }) => {
-    const isMatured = value.isAfter(dayjs());
-
-    return (
-      <HighlightData
+function CalendarLink({ row }) {
+  return (
+    <Tooltip side="top" content="Add to calendar">
+      <ThemeUILink
+        href={createCalendarLink(row.original)}
+        target="_blank"
+        rel="noreferrer"
         sx={{
-          "&:hover a": { visibility: "visible", opacity: 1 },
+          variant: "links.nostyle",
+          color: "primary",
+          display: "inline-block",
+          visibility: "hidden",
+          opacity: 0,
+          transition: "opacity 0.2s ease-in-out",
         }}
-        body={
-          <Flex sx={{ alignItems: "center" }}>
-            <Text sx={cellText}>{value.format(MATURITY_FORMAT)}</Text>
-            {!isMatured && (
-              <Tooltip side="top" content="Add to calendar">
-                <ThemeUILink
-                  href={createCalendarLink(row.original)}
-                  target="_blank"
-                  rel="noreferrer"
-                  sx={{
-                    variant: "links.nostyle",
-                    color: "primary",
-                    display: "inline-block",
-                    visibility: "hidden",
-                    opacity: 0,
-                    transition: "opacity 0.2s ease-in-out",
-                  }}
-                >
-                  <Icon name="googleCalendar" sx={{ ml: 2 }} />
-                </ThemeUILink>
-              </Tooltip>
-            )}
-          </Flex>
-        }
-        info={
-          <div>
-            <Text sx={{ color: isMatured ? "success" : "primary", display: "block" }}>
-              {isMatured ? "Matured" : value.fromNow()}
-            </Text>
-          </div>
-        }
-      />
-    );
-  },
-});
+      >
+        <Icon name="googleCalendar" sx={{ ml: 2 }} />
+      </ThemeUILink>
+    </Tooltip>
+  );
+}
+
+function MaturityInfo({ maturity }) {
+  const isMatured = maturity.isAfter(dayjs());
+
+  return (
+    <div>
+      <Text sx={{ color: isMatured ? "success" : "primary", display: "block" }}>
+        {isMatured ? "Matured" : maturity.fromNow()}
+      </Text>
+    </div>
+  );
+}
+
+function MaturityCell({ value: maturity, row, info }): JSX.Element {
+  const isMatured = maturity.isAfter(dayjs());
+
+  return (
+    <HighlightData
+      sx={{
+        "&:hover a": { visibility: "visible", opacity: 1 },
+      }}
+      body={
+        <Flex sx={{ alignItems: "center" }}>
+          <Text sx={cellText}>{maturity.format(MATURITY_FORMAT)}</Text>
+          {!isMatured && <CalendarLink row={row} />}
+        </Flex>
+      }
+      info={info ?? <MaturityInfo maturity={maturity} />}
+    />
+  );
+}
 
 export const ptColumns = [
-  maturityColumn(
-    "Maturity is the date (00:00 UTC) that the Principal Token matures. After this point, you'll be able to burn Principal Tokens and redeem the target from Sense."
-  ),
+  {
+    Header: () => (
+      <WithTooltip
+        side="top"
+        content="Maturity is the date (00:00 UTC) that the Principal Token matures. After this point, you'll be able to burn Principal Tokens and redeem the target from Sense."
+      >
+        Maturity
+      </WithTooltip>
+    ),
+    accessor: "series.maturity",
+    sortType: sortMaturity,
+    Cell: MaturityCell,
+  },
   {
     Header: () => (
       <WithTooltip
@@ -279,9 +292,19 @@ export const ptColumns = [
 ];
 
 export const ytColumns = [
-  maturityColumn(
-    "Maturity is the date (00:00 UTC) that the Yield Token matures, after which no more potential yield will accrue to the Yield Tokens. After this point, you'll be able to Collect any remaining accrued yield."
-  ),
+  {
+    Header: () => (
+      <WithTooltip
+        side="top"
+        content="Maturity is the date (00:00 UTC) that the Yield Token matures, after which no more potential yield will accrue to the Yield Tokens. After this point, you'll be able to Collect any remaining accrued yield."
+      >
+        Maturity
+      </WithTooltip>
+    ),
+    accessor: "series.maturity",
+    sortType: sortMaturity,
+    Cell: MaturityCell,
+  },
   {
     Header: () => (
       <WithTooltip
@@ -467,24 +490,55 @@ export const ytColumns = [
   },
 ];
 
+function AutoRollerMaturityCell({ value: maturity, row }) {
+  const pool = row.original;
+
+  const isCooldown = isOnCooldown(pool.series);
+  const date = isCooldown ? pool.autoRoller.lastSettle.add(pool.autoRoller.cooldown) : pool.series.maturity;
+
+  return (
+    <MaturityCell
+      value={maturity}
+      row={row}
+      info={<AutoRollerMaturityInfo isCooldown={isCooldown} date={date} />}
+    />
+  );
+}
+
 export const lpShareColumns = [
-  maturityColumn(
-    "Maturity is the date (00:00 UTC) that Spaces' Principal Tokens mature, after which Space LPs can exit their liquidity position with principal protection in underlying terms."
-  ),
   {
     Header: () => (
       <WithTooltip
-        content={`The APY is calculated using the weighted average of the Target APY, Principal Token implied rate, and estimated Space swap fees.`}
+        side="top"
+        content="Maturity is the date (00:00 UTC) that Spaces' Principal Tokens mature, after which Space LPs can exit their liquidity position with principal protection in underlying terms."
       >
+        Maturity
+      </WithTooltip>
+    ),
+    accessor: "series.maturity",
+    sortType: sortMaturity,
+    Cell: (props) =>
+      props.row.original.autoRoller ? <AutoRollerMaturityCell {...props} /> : <MaturityCell {...props} />,
+  },
+  {
+    Header: () => (
+      <WithTooltip content="The APY is calculated using the weighted average of the Target APY, Principal Token implied rate, and estimated Space swap fees.\n For auto-roller that are in the cooldown phase, this field will be empty, since there is no actively managed pool.">
         Pool APY
       </WithTooltip>
     ),
     accessor: "poolApy",
-    Cell: ({ value }) => (
-      <FullValueTooltip value={value}>
-        <Text sx={cellText}>{value.toFormat(2)}%</Text>
-      </FullValueTooltip>
-    ),
+    Cell: ({ value: poolApy, row }) => {
+      const pool = row.original;
+      const isCooldown = isOnCooldown(pool.series);
+
+      return isCooldown ? (
+        <>N/A</>
+      ) : (
+        <FullValueTooltip value={poolApy}>
+          <Text sx={cellText}>{poolApy.toFormat(2)}%</Text>
+        </FullValueTooltip>
+      );
+    },
   },
   {
     Header: "Balance",
