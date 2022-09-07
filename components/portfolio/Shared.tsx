@@ -354,3 +354,28 @@ export function FullValueTooltip({
     </Tooltip>
   );
 }
+
+interface AutoRollerMaturityInfoProps {
+  isCooldown: boolean;
+  date: dayjs.Dayjs;
+}
+
+export function AutoRollerMaturityInfo({ isCooldown, date }: AutoRollerMaturityInfoProps): JSX.Element {
+  return (
+    <div>
+      <Text
+        sx={{
+          display: "inline-block",
+          mt: -1,
+          mb: 1,
+          color: "neutral",
+          fontSize: 1,
+          fontWeight: "body",
+        }}
+      >
+        {isCooldown && "Cooldown: "}
+        {date.fromNow()}
+      </Text>
+    </div>
+  );
+}

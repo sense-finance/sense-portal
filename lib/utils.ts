@@ -7,10 +7,11 @@ import {
   DISPLAY_NUMBER_THRESHOLD,
   ETHERSCAN_PREFIXES,
   ONE_HOUR_MS,
+  UNSET_MATURITY_IN_SECONDS,
 } from "@/lib/constants";
 import tickerMeta, { TickerMetadata } from "@/lib/meta/ticker";
 import { dayjs } from "@/lib/dayjs";
-import { Kind, Position } from "@/types/models";
+import { Kind, Position, SeriesInitialized } from "@/types/models";
 
 export function formatAddress(address: string): string {
   return address.slice(0, 7) + "..." + address.slice(-4);
@@ -340,4 +341,10 @@ export function sortMaturity(
   columnId: string | number
 ): number {
   return rowA.values[columnId].unix() - rowB.values[columnId].unix();
+}
+
+// If `maturity` is type(uint32).max that means this is an auto-roller and we
+// are in its cooldown phase.
+export function isOnCooldown(autoRollerSeries: SeriesInitialized): boolean {
+  return autoRollerSeries.maturity.isSame(UNSET_MATURITY_IN_SECONDS);
 }

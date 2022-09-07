@@ -23,7 +23,7 @@ import Skeleton from "react-loading-skeleton";
 import { motion, AnimatePresence } from "framer-motion";
 
 import { usePools } from "@/lib/hooks";
-import { bigNumberKFormat, formatExtremeNumber, sortMaturity } from "@/lib/utils";
+import { bigNumberKFormat, formatExtremeNumber, isOnCooldown, sortMaturity } from "@/lib/utils";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
 import Hero from "@/components/Hero";
@@ -36,7 +36,7 @@ import { SpaceName } from "@/components/pool/Shared";
 import { getNetwork } from "@/lib/network";
 import useStickyState from "@/lib/hooks/useStickyState";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { MATURITY_FORMAT, SHOW_POOL_STEPS_KEY, UNSET_MATURITY_IN_SECONDS } from "@/lib/constants";
+import { MATURITY_FORMAT, SHOW_POOL_STEPS_KEY } from "@/lib/constants";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "apy", desc: true }];
 const PAGE_SIZE = 12;
@@ -129,12 +129,10 @@ const columns = [
     sortType: sortMaturity,
     Cell: ({ value: series, row }) => {
       if (!series) return <Skeleton width={120} height={23} />;
-      // If `maturity` is type(uint32).max that means this is an auto-roller and we
-      // are in its cooldown phase.
-      const isCooldown = series.maturity.isSame(UNSET_MATURITY_IN_SECONDS);
-      const { autoRoller } = row.original;
-      const date = isCooldown ? autoRoller.lastSettle.add(autoRoller.cooldown) : series.maturity;
 
+      const { autoRoller } = row.original;
+      const isCooldown = isOnCooldown(series);
+      const date = isCooldown ? autoRoller.lastSettle.add(autoRoller.cooldown) : series.maturity;
       return (
         <HighlightData
           body={<Text sx={{ fontWeight: "normal" }}>{date.format(MATURITY_FORMAT)}</Text>}
