@@ -299,9 +299,8 @@ function getDialogByARAction(action: AutoRollerAction): FC<DialogProps & Dialog.
 }
 
 interface AutoRollerDropdownProps {
-  pool: Pool & { tvl?: BigNumber };
+  pool: Pool & { tvl?: BigNumber; autoRoller: AutoRoller };
   series: SeriesInitialized;
-  autoRoller: AutoRoller;
   sx?: ThemeUIStyleObject;
 }
 
