@@ -59,7 +59,7 @@ function getEmptyCopy(kind: Kind): EmptyCopy {
     case "autoroller":
       return {
         title: "You don't have any Auto Roller Shares",
-        body: "AR shares represent a share of an auto-roller pool where Principal Tokens and Yield Tokens of a particular series trade, and liquidity automatically rolls into the next series. AutoRoller LPs are principally protected and earn a variable yield.",
+        body: "AR shares represent a share of an auto-roller pool where Principal Tokens and Yield Tokens of a particular series trade. When the currently owned series matures, liquidity automatically rolls into the next series without AR holders having to take an action. Auto Roller LPs are principally protected and earn a variable yield.",
         buttons: [
           {
             text: "Add liquidity to an Auto Roller Pool",
