@@ -201,13 +201,10 @@ module.exports = (on, config) => {
         level: 31,
       });
 
-      console.log("deploying mock adapter");
       await mockAdapter.deployTransaction.wait();
       const utils = await utilsFactory.deploy();
-      console.log("deploying utils");
       await utils.deployTransaction.wait();
 
-      console.log("deploying auto roller");
       const autoRoller = await autoRollerFactory.deploy(
         target,
         divider.address,
@@ -218,20 +215,12 @@ module.exports = (on, config) => {
         utils.address,
         mockAdapter.address
       );
+      await autoRoller.deployTransaction.wait();
 
       await mockAdapter.setIsTrusted(autoRoller.address, true).then((tx) => tx.wait());
-
       await periphery.onboardAdapter(mockAdapter.address, true).then((tx) => tx.wait());
       await divider.setGuard(mockAdapter.address, ethers.constants.MaxUint256).then((tx) => tx.wait());
-      console.log("Guard set");
 
-      await startImpersonation(ETH_WHALE);
-      const whale = provider.getSigner(ETH_WHALE);
-      await sendETH(whale, SENSE_ADMIN, "100");
-      await stopImpersonation(ETH_WHALE);
-
-      const balance = await provider.getBalance(SENSE_ADMIN);
-      console.log("sense admin eth balance", balance.toString());
       await mintTokens(provider, target, SENSE_ADMIN, ethers.BigNumber.from("1000000000000000000"));
       const version = await getVersion(SupportedNetworks.ETH_MAINNET);
       const tokenAbi = await findAbi("Token", version);
