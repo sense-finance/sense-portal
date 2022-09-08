@@ -161,6 +161,12 @@ module.exports = (on, config) => {
       const provider = getTestnetProvider();
       const signer = provider.getSigner(SENSE_ADMIN);
 
+      // Fund the sense adming with enough tokens to be able to pay gas fees.
+      await startImpersonation(ETH_WHALE);
+      const whale = provider.getSigner(ETH_WHALE);
+      await sendETH(whale, SENSE_ADMIN, "100");
+      await stopImpersonation(ETH_WHALE);
+
       const {
         abi: mockAdapterAbi,
         bytecode: { object: mockAdapterBytes },
@@ -221,7 +227,7 @@ module.exports = (on, config) => {
       await periphery.onboardAdapter(mockAdapter.address, true).then((tx) => tx.wait());
       await divider.setGuard(mockAdapter.address, ethers.constants.MaxUint256).then((tx) => tx.wait());
 
-      await mintTokens(provider, target, SENSE_ADMIN, ethers.BigNumber.from("1000000000000000000"));
+      await mintTokens(provider, target, SENSE_ADMIN, ethers.utils.parseEther("1000000"));
       const version = await getVersion(SupportedNetworks.ETH_MAINNET);
       const tokenAbi = await findAbi("Token", version);
       const wstETHContract = new ethers.Contract(target, tokenAbi, signer);
@@ -229,9 +235,62 @@ module.exports = (on, config) => {
 
       await autoRoller.roll();
 
+      const [cooldown, lastSettle, maturity, spaceFactoryAbi, spaceAbi] = await Promise.all([
+        autoRoller.cooldown(),
+        autoRoller.lastSettle(),
+        autoRoller.maturity(),
+        findAbi("SpaceFactory", version),
+        findAbi("Space", version),
+      ]);
+
+      const spaceFactory = new ethers.Contract(newSpaceFactoryAddress, spaceFactoryAbi, signer);
+      const [spaceAddress, series] = await Promise.all([
+        spaceFactory.pools(mockAdapter.address, maturity),
+        divider.series(mockAdapter.address, maturity),
+      ]);
+      const spaceContract = new ethers.Contract(spaceAddress, spaceAbi, signer);
+      const poolId = await spaceContract.getPoolId();
+
       await stopImpersonation(SENSE_ADMIN);
 
-      return autoRoller.address;
+      return {
+        autoRoller: {
+          id: autoRoller.address,
+          cooldown: cooldown.toString(),
+          lastSettle: lastSettle.toString(),
+          pool: {
+            poolId: poolId.toString(),
+            address: spaceAddress,
+            series: {
+              id: `${mockAdapter.address}-${maturity}`,
+              yt: series.yt,
+              pt: series.pt,
+              adapter: mockAdapter.address,
+              target,
+              underlying,
+            },
+          },
+        },
+      };
+    },
+
+    async mintARShares({ autoRollerAddress, recipient, amount }) {
+      await startImpersonation(SENSE_ADMIN);
+      const provider = getTestnetProvider();
+      const signer = provider.getSigner(SENSE_ADMIN);
+
+      const { abi: autoRollerAbi } = await import("../fixtures/AutoRoller.json").then(
+        (module) => module.default
+      );
+
+      const autoRollerContract = new ethers.Contract(autoRollerAddress, autoRollerAbi, signer);
+      await autoRollerContract
+        .mint(ethers.utils.parseEther(amount.toString()), recipient)
+        .then((tx) => tx.wait());
+
+      await stopImpersonation(SENSE_ADMIN);
+
+      return null;
     },
 
     async mintTokens({ tokenAddress, recipient, amount }) {
@@ -241,7 +300,7 @@ module.exports = (on, config) => {
         await startImpersonation(whaleAddress);
 
         const signer = provider.getSigner(whaleAddress);
-        const version = await getVersion(SupportedNetworks.ETH_LOCALHOST);
+        const version = await getVersion(SupportedNetworks.ETH_MAINNET);
         const tokenAbi = await findAbi("Token", version);
         const tokenContract = new ethers.Contract(tokenAddress, tokenAbi, signer);
         await tokenContract.transfer(recipient, ethers.BigNumber.from(amount)).then((tx) => tx.wait());
