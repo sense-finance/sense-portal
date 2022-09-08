@@ -17,14 +17,20 @@ import { ethers } from "ethers";
 import Dotenv from "dotenv-webpack";
 import webpackPreprocessor from "@cypress/webpack-batteries-included-preprocessor";
 
-import { findAddress, findAbi, getContract } from "@/lib/contracts";
+import { findAddress, findAbi, getContract, setAddressOverride } from "@/lib/contracts";
 import { SupportedNetworks } from "@/lib/constants";
 import { getVersion } from "@/lib/network";
 import { dayjs } from "@/lib/dayjs";
 
 import { getTestnetProvider, startImpersonation, stopImpersonation } from "../common/provider";
 import { mintTokens, sendETH } from "../common/token";
-import { ACTIVE_SERIES, ETH_WHALE, SENSE_ADMIN, WHALE_BY_TOKEN } from "../common/constants";
+import {
+  ACTIVE_SERIES,
+  ETH_WHALE,
+  SENSE_ADMIN,
+  WHALE_BY_TOKEN,
+  SPACE_FACTORY_1_5_0,
+} from "../common/constants";
 
 dotenv.config();
 
@@ -172,8 +178,13 @@ module.exports = (on, config) => {
 
       const divider = (await getContract("Divider")).connect(signer);
       const periphery = (await getContract("Periphery")).connect(signer);
-      const spaceFactory = await getContract("SpaceFactory");
       const vault = await getContract("Vault");
+
+      // Space factory that'll deploy space pools compliant with the Auto Roller
+      // (as of writing this it hasn't yet been added to the Periphery via admin action)
+      const newSpaceFactoryAddress = SPACE_FACTORY_1_5_0;
+      await periphery.setSpaceFactory(newSpaceFactoryAddress).then((tx) => tx.wait());
+      setAddressOverride("SpaceFactory", newSpaceFactoryAddress);
 
       const mockAdapterFactory = new ethers.ContractFactory(mockAdapterAbi, mockAdapterBytes, signer);
       const utilsFactory = new ethers.ContractFactory(utilsAbi, utilsBytes, signer);
@@ -201,7 +212,7 @@ module.exports = (on, config) => {
         target,
         divider.address,
         periphery.address,
-        spaceFactory.address,
+        newSpaceFactoryAddress,
         vault.address,
         mockAdapter.address,
         utils.address,
@@ -228,8 +239,6 @@ module.exports = (on, config) => {
       await wstETHContract.approve(autoRoller.address, ethers.constants.MaxUint256).then((tx) => tx.wait());
 
       await autoRoller.roll();
-      console.log("autoRoller", autoRoller);
-      await autoRoller.startCooldown();
 
       await stopImpersonation(SENSE_ADMIN);
 

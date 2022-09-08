@@ -51,7 +51,13 @@ interface AddressesCache {
 }
 const addressesCache: AddressesCache = {};
 
+const addressOverrides: { [name: string]: string } = {};
+export function setAddressOverride(name: string, address: string) {
+  addressOverrides[name] = address;
+}
+
 export async function findAddress(name: string, network: SupportedNetworks): Promise<string> {
+  if (addressOverrides[name]) return addressOverrides[name];
   if (!addressesCache[network]) addressesCache[network] = {};
   const addressesByVersion = addressesCache[network];
 
