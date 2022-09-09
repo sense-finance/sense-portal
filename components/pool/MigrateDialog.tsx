@@ -41,9 +41,10 @@ import { bigNumberKFormat, getTickerMetadata, targetToTicker } from "@/lib/utils
 import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE, MATURITY_FORMAT } from "@/lib/constants";
 import SlippageOptions from "@/components/SlippageOptions";
-import TokenIcon from "../TokenIcon";
-import * as SeriesSelector from "../SeriesSelector";
+import TokenIcon from "@/components/TokenIcon";
+import * as SeriesSelector from "@/components/SeriesSelector";
 import { calculatePoolApy } from "@/lib/api/chain";
+import IssuanceCap from "@/components/IssuanceCap";
 
 const log = globalLog.getLogger("MigrateDialog.tsx");
 
@@ -499,11 +500,15 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
           <PreviewTx.Root sx={{ mt: 3 }}>
             {!sellPTs && series.maturity.diff() > 0 && (
               <PreviewTx.Row
-                title={`PT Balance (${series.maturity.format(MATURITY_FORMAT)})`}
+                title={`PT Balance (${dstSeries?.maturity.format(MATURITY_FORMAT)})`}
                 oldValue={ptBalance}
                 newValue={liquidityPreviewError ? null : ptExpected && ptBalance?.plus(ptExpected)}
               />
             )}
+            <PreviewTx.Title sx={{ gridColumn: "span 4", textAlign: "center" }}>
+              {dstSeries?.targetName} {dstSeries?.maturity.format(MATURITY_FORMAT)}
+            </PreviewTx.Title>
+            <IssuanceCap series={dstSeries} />
 
             {(sellPTs && series.maturity.diff() > 0) ||
               (sellYTs && (
@@ -516,17 +521,14 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
 
             {!sellYTs && (
               <PreviewTx.Row
-                title={`YT Balance (${series.maturity.format(MATURITY_FORMAT)})`}
+                title="YT Balance"
                 oldValue={ytBalance}
                 newValue={liquidityPreviewError ? null : ytExpected && ytBalance?.plus(ytExpected)}
+                unit={`sY-${series.targetName}`}
               />
             )}
 
-            <PreviewTx.InfoRow
-              title={`LP APY (${series.maturity.format(MATURITY_FORMAT)})`}
-              value={dstPoolApy?.toFormat(3)}
-              unit="%"
-            />
+            <PreviewTx.InfoRow title="LP APY" value={dstPoolApy?.toFormat(3)} unit="%" />
           </PreviewTx.Root>
         </div>
       ) : (

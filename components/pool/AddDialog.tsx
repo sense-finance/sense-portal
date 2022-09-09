@@ -353,8 +353,6 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
         </ExternalLink>
       </Text>
 
-      <IssuanceCap series={series} token={selectedToken} sx={{ mt: 4 }} />
-
       <Heading
         as="h3"
         variant="styles.h3"
@@ -410,6 +408,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
       {isWalletConnected && !needsApproval ? (
         <Flex sx={{ pt: 2, gap: 2, flexWrap: "wrap" }}>
           <PreviewTx.Root sx={{ width: "100%" }}>
+            <IssuanceCap series={series} />
             <PreviewTx.InfoRow title="Maturity" value={series.maturity.format(MATURITY_FORMAT)} />
             <PreviewTx.Row
               title={`${selectedToken.name} Balance`}

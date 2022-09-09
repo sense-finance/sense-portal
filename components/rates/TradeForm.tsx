@@ -246,6 +246,7 @@ function ReviewTransactionSection({
         Review Transaction
       </Text>
       <PreviewTx.Root sx={{ mt: 3 }}>
+        <IssuanceCap series={series} />
         <PreviewTx.InfoRow title="Maturity" value={series.maturity.format(MATURITY_FORMAT)} />
         {!isSwappingTarget && (
           <PreviewTx.Row
@@ -884,7 +885,6 @@ export default function TradeForm({
           </>
         }
       />
-      {wantsYTs && <IssuanceCap series={selectedSeries} token={selectedToken} sx={{ mt: 4 }} />}
 
       {userAddress && selectedSeries && enoughLiquidity && (
         <div>
