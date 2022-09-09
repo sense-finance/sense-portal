@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
 import { ReactNode, PropsWithChildren } from "react";
 import BigNumber from "bignumber.js";
-import { Text, Grid, ThemeUIStyleObject } from "theme-ui";
+import { Text, Grid, ThemeUIStyleObject, Flex } from "theme-ui";
 import Skeleton from "react-loading-skeleton";
 
 import { bigNumberKFormat } from "@/lib/utils";
@@ -104,7 +104,11 @@ function PreviewData({
         )}
       </div>
       <span sx={{ display: "flex", px: 2 }}>
-        <Icon name="arrowRight" sx={{ mx: "auto" }} />
+        <FullValueTooltip value={(newValue && oldValue && newValue.minus(oldValue)) ?? undefined}>
+          <Flex>
+            <Icon name="arrowRight" sx={{ mx: "auto" }} />
+          </Flex>
+        </FullValueTooltip>
       </span>
       <div sx={{ textAlign: "right" }}>
         {obfuscate ? (
@@ -181,14 +185,13 @@ function PreviewDoubleRow({
 interface PreviewInfoRowProps {
   title: ReactNode;
   value: ReactNode;
+  unit?: string;
 }
 
-function PreviewInfoRow({ title, value }: PropsWithChildren<PreviewInfoRowProps>): JSX.Element {
+function PreviewInfoRow({ title, value, unit }: PropsWithChildren<PreviewInfoRowProps>): JSX.Element {
   return (
     <>
-      <Text variant="caps" sx={{ color: "highlightNeutral", whiteSpace: "nowrap" }}>
-        {title}
-      </Text>
+      <PreviewTitle>{title}</PreviewTitle>
       <Text
         sx={{
           fontFamily: "heading",
@@ -200,7 +203,8 @@ function PreviewInfoRow({ title, value }: PropsWithChildren<PreviewInfoRowProps>
           textAlign: "end",
         }}
       >
-        {value ?? <Skeleton />}
+        {value ?? <Skeleton width={40} />}
+        {unit ? ` ${unit}` : ``}
       </Text>
     </>
   );
