@@ -190,7 +190,7 @@ interface PreviewInfoRowProps {
 
 function PreviewInfoRow({ title, value, unit }: PropsWithChildren<PreviewInfoRowProps>): JSX.Element {
   return (
-    <>
+    <Flex sx={{ gridColumn: "span 4", alignItems: "center", justifyContent: "space-between" }}>
       <PreviewTitle>{title}</PreviewTitle>
       <Text
         sx={{
@@ -206,7 +206,7 @@ function PreviewInfoRow({ title, value, unit }: PropsWithChildren<PreviewInfoRow
         {value ?? <Skeleton width={40} />}
         {unit ? ` ${unit}` : ``}
       </Text>
-    </>
+    </Flex>
   );
 }
 

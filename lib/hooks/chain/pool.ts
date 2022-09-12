@@ -315,6 +315,7 @@ export function useMigrateLiquidityPreview(
         return {
           targetAmount: new BigNumber(0),
           ytAmount: new BigNumber(0),
+          ptAmount: new BigNumber(0),
           totalLpShareAmount: undefined,
         };
       const peripheryContract = await getContract("Periphery", true);

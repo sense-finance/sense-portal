@@ -97,6 +97,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
   });
   const { totalSupply: lpShareTotalSupply, mutate: mutateTotalSupply } = useTotalSupply(pool.address);
   const { targetBalance, ptBalance, mutate: mutatePoolLiquidity } = usePoolLiquidity(series, pool);
+  const { balance: adapterTargetBalance } = useBalance(series.target, series.adapter);
   const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
 
   const {
@@ -265,8 +266,9 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
   const exceedsIssuanceCap =
     series.guarded &&
     series.cap &&
-    targetAmountIn &&
-    targetAmountIn.plus(pool.targetBalance ?? new BigNumber(0)).gt(series.cap);
+    targetForIssuance &&
+    adapterTargetBalance &&
+    targetForIssuance.plus(adapterTargetBalance).gt(series.cap);
 
   const buttonText = isMatured
     ? "Series Past Maturity"

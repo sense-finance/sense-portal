@@ -121,6 +121,7 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
     decimals: dstLpShareDecimals,
     mutate: mutateDstLpShareBalance,
   } = useBalance(dstSeries?.pool.address, userAddress);
+  const { balance: dstAdapterTargetBalance } = useBalance(series.target, dstSeries?.adapter);
 
   const { totalSupply: srcLpShareTotalSupply } = useTotalSupply(pool.address);
   const { totalSupply: dstLpShareTotalSupply } = useTotalSupply(dstSeries?.pool.address);
@@ -165,6 +166,15 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
     ptExpectedFromRemove?.negated() ?? new BigNumber(0),
     srcLpShareDelta
   );
+
+  const expectedTargetAddedToDstPool =
+    dstPoolTBalance &&
+    dstPoolPtBalance &&
+    tExpectedFromRemove?.times(dstPoolTBalance?.div(dstPoolTBalance.plus(dstPoolPtBalance)));
+  const expectedPTAddedToDstPool =
+    dstPoolTBalance &&
+    dstPoolPtBalance &&
+    tExpectedFromRemove?.times(dstPoolPtBalance?.div(dstPoolTBalance.plus(dstPoolPtBalance)));
   const {
     impliedRateBefore: oldDstImpliedRate,
     impliedRateAfter: newDstImpliedRate,
@@ -172,14 +182,8 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
   } = useImpliedRateChange(
     dstSeries,
     dstSeries?.pool,
-    (dstPoolTBalance &&
-      dstPoolPtBalance &&
-      tExpectedFromRemove?.times(dstPoolTBalance?.div(dstPoolTBalance.plus(dstPoolPtBalance)))) ??
-      new BigNumber(0),
-    (dstPoolTBalance &&
-      dstPoolPtBalance &&
-      tExpectedFromRemove?.times(dstPoolTBalance?.div(dstPoolPtBalance.plus(dstPoolPtBalance)))) ??
-      new BigNumber(0),
+    expectedTargetAddedToDstPool ?? new BigNumber(0),
+    expectedPTAddedToDstPool ?? new BigNumber(0),
     dstLpShareDelta
   );
 
@@ -228,6 +232,11 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
 
   const isWalletConnected = !!userAddress;
   const enoughBalance = srcLpShareBalance && lpShareAmount.lte(srcLpShareBalance);
+  const exceedsIssuanceCap =
+    dstSeries?.cap &&
+    expectedPTAddedToDstPool &&
+    dstSeriesScale &&
+    dstAdapterTargetBalance?.plus(expectedPTAddedToDstPool.div(dstSeriesScale)).gt(dstSeries.cap);
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
 
   const track = useTransactionsStore((state) => state.track);
@@ -296,6 +305,8 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
 
   const buttonText = showApprovalButton
     ? "Approve"
+    : exceedsIssuanceCap
+    ? "Will exceed issuance cap"
     : enoughBalance
     ? "Migrate Liquidity"
     : "Not enough balance";
@@ -306,6 +317,7 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
       liquidityPreviewError ||
       lpShareAmount.isZero() ||
       srcLpShareBalance?.isZero() ||
+      exceedsIssuanceCap ||
       !dstSeries ||
       !enoughBalance ||
       isPending;

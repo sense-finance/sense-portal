@@ -277,7 +277,7 @@ function ReviewTransactionSection({
 
         <PreviewTx.InfoRow
           title={
-            <WithTooltip content="This is effective fixed rate of the trade. Trades that acquire YTs are subject to issuance fees, so the effective fixed rate could be higher than the fixed rate, post trade.">
+            <WithTooltip content="This is the effective fixed rate of the trade. Trades that acquire YTs are subject to issuance fees, so the effective fixed rate could be higher than the fixed rate, post trade.">
               Fixed APY{wantsYTs ? " Paid" : ""}
             </WithTooltip>
           }
@@ -391,30 +391,36 @@ function ReviewTransactionSection({
               newValue={newPTYieldAtMaturity}
               unit={series.underlyingName}
               obfuscate={relevantPosition.hasTransfers}
-              obfuscateReason="We do not currently support yield calculations for positions where PTs have been sourced externally or transferred out"
+              obfuscateReason="We do not currently support yield calculations for positions where PTs have been sourced externally or transferred out."
             />
 
             <PreviewTx.Row
               title={
                 <WithTooltip
-                  content={`The average profit from holding all your Principal Tokens until maturity. The profit is denominated in % and is in terms of the Principal Token's underyling. E.g. for cDAI Principal Tokens, the underlying is DAI.`}
+                  content={`The average profit from holding all your Principal Tokens until maturity. The profit is denominated in % and is in terms of the Principal Token's underlying. E.g. for cDAI Principal Tokens, the underlying is DAI.`}
                 >
                   Total PnL at Maturity
                 </WithTooltip>
               }
               unit="%"
-              oldValue={relevantPosition.balance.div(relevantPosition.costBasis).minus(1).times(100)}
+              oldValue={
+                relevantPosition.costBasis.eq(0)
+                  ? new BigNumber(0)
+                  : relevantPosition.balance.div(relevantPosition.costBasis).minus(1).times(100)
+              }
               newValue={
                 underlyingSpent &&
-                gainedAmount &&
-                relevantPosition.balance
-                  .plus(gainedAmount)
-                  .div(relevantPosition.costBasis.plus(underlyingSpent))
-                  .minus(1)
-                  .times(100)
+                (relevantPosition.costBasis.plus(underlyingSpent).eq(0)
+                  ? new BigNumber(0)
+                  : gainedAmount &&
+                    relevantPosition.balance
+                      .plus(gainedAmount)
+                      .div(relevantPosition.costBasis.plus(underlyingSpent))
+                      .minus(1)
+                      .times(100))
               }
               obfuscate={relevantPosition.hasTransfers}
-              obfuscateReason="We do not currently support profit calculations for positions where PTs have been sourced externally or transferred out"
+              obfuscateReason="We do not currently support profit calculations for positions where PTs have been sourced externally or transferred out."
             />
           </>
         )}
@@ -456,6 +462,7 @@ export default function TradeForm({
 
   const [isPurchasePending, toggleIsPurchasePending] = useReducer((prevPending) => !prevPending, false);
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
+  const { balance: adapterTargetBalance } = useBalance(selectedSeries?.target, selectedSeries?.adapter);
 
   const { tokens, mutate: mutateTokenBalances } = useValidTokenTender(selectedSeries, userAddress);
   const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
@@ -703,13 +710,13 @@ export default function TradeForm({
 
   if (wantsYTs && canBuy) {
     // Ensure the issuance cap won't be exceeded
-    // Target balance of the divider + the target needed to issue the gained YTs <= cap
-    const withinCap = selectedSeries?.targetBalance
+    // Target balance of the adapter + the target needed to issue the gained YTs <= cap
+    const withinCap = adapterTargetBalance
       ?.plus(gainedAmount?.div(scale as BigNumber) ?? 0)
       .lte(selectedSeries?.cap ?? Infinity); // If cap is undefined, then there is no cap
 
     // Ensure there is enough Target liquidity in the adapter to cover the flashlaon
-    const enoughTargetToBorrow = selectedSeries?.targetBalance?.gte(
+    const enoughTargetToBorrow = adapterTargetBalance?.gte(
       gainedAmount?.div(scale as BigNumber)?.minus(amount) ?? 0
     );
 

@@ -68,7 +68,7 @@ export function calculatePoolApy(
   targetApy: number,
   scale: BigNumber
 ): BigNumber {
-  if (seriesMaturity.diff() < 0) {
+  if (seriesMaturity.isAfter(dayjs())) {
     return new BigNumber(targetApy);
   } else {
     const targetInUnderlying = pool.targetBalance.times(scale);

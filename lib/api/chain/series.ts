@@ -19,7 +19,7 @@ export async function getActiveSeries(target?: string): Promise<SeriesWithPool[]
   return Promise.all(
     series
       // Filter out series that are not initialized.
-      .filter((_s) => new BigNumber(_s.pool.pTBalance).gt(0) && new BigNumber(_s.pool.targetBalance).gt(0))
+      .filter((s) => new BigNumber(s.pool.pTBalance).gt(0) && new BigNumber(s.pool.targetBalance).gt(0))
       // Filter out series from test adapters.
       .filter((s) => !TEST_ADAPTER_ADDRESSES.includes(ethers.utils.getAddress(s.adapter)))
       // Filter out series from deprecated adapters.
