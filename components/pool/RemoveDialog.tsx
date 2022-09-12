@@ -380,6 +380,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
               oldValue={oldRelativeShare}
               newValue={!liquidityPreviewError ? newRelativeShare : null}
               unit="%"
+              ignoreValueColor
             />
             <PreviewTx.Row
               title={`${liquidityToTarget ? series.targetName : series.underlyingName} Balance`}
@@ -395,6 +396,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
                 oldValue={impliedRateBefore}
                 newValue={!liquidityPreviewError ? impliedRateAfter : null}
                 unit="%"
+                ignoreValueColor
               />
             ) : undefined}
 

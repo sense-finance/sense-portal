@@ -389,6 +389,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
                 newValue={impliedRateAfter}
                 unit="%"
                 hideFullValue
+                ignoreValueColor
               />
             )}
 

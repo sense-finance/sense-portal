@@ -499,6 +499,7 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
               newValue1={newSrcRelativeShare}
               oldValue2={oldDstRelativeShare}
               newValue2={liquidityPreviewError ? null : newDstRelativeShare}
+              ignoreValueColor
             />
             <PreviewTx.DoubleRow
               title="Market APY"
@@ -507,6 +508,7 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
               newValue1={liquidityPreviewError ? null : newSrcImpliedRate}
               oldValue2={oldDstImpliedRate}
               newValue2={liquidityPreviewError ? null : newDstImpliedRate}
+              ignoreValueColor
             />
           </PreviewTx.Root>
           <PreviewTx.Root sx={{ mt: 3 }}>

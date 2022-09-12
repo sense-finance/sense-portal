@@ -119,7 +119,7 @@ describe("Pool Page", () => {
     cy.findByRole("button", { name: /add liquidity/i }).should("be.not.disabled");
   });
 
-  it("should show guarded launch info when divider is guarded and cap is set", function () {
+  it.only("should show guarded launch info when divider is guarded and cap is set", function () {
     cy.mintTokens({
       tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
       recipient: ACTIVE_SERIES.ADAPTER_ADDRESS,
