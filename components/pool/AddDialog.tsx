@@ -428,6 +428,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
               oldValue={oldRelativeShare}
               newValue={newRelativeShare}
               unit="%"
+              ignoreValueColor
             />
             {sellYTs ? (
               <>
@@ -455,6 +456,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
                   newValue={!liquidityPreviewError ? impliedRateAfter : null}
                   unit="%"
                   hideFullValue
+                  ignoreValueColor
                 />
               </>
             ) : (

@@ -376,7 +376,8 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
                 unit={"%"}
                 oldValue={impliedRateBefore?.dp(3)}
                 newValue={impliedRateAfter?.dp(3)}
-                hideFullValue={true}
+                hideFullValue
+                ignoreValueColor
               />
               <PreviewTx.Row
                 title={
