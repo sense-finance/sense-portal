@@ -133,7 +133,9 @@ describe("Pool Page", () => {
     cy.log("Approve spending of underlying");
     cy.findByRole("button", { name: /approve/i }).click();
     cy.waitForTxSuccess();
-    cy.findByRole("heading", { name: /guarded launch cap/i }).should("be.visible");
+    cy.findByRole("dialog")
+      .should("be.visible")
+      .contains(/issuance cap/i);
     cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.01");
     cy.findByRole("button", { name: /add liquidity/i }).should("be.disabled");
   });
