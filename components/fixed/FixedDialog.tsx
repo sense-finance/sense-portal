@@ -343,41 +343,41 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
             </Heading>
 
             <PreviewTx.Root sx={{ mt: 3 }}>
+              <PreviewTx.InfoRow title="Maturity" value={series.maturity.format(MATURITY_FORMAT)} />
               <PreviewTx.Row
-                title="Principal Token Balance"
+                title={`${selectedToken.name} Balance`}
+                oldValue={selectedToken.balance}
+                newValue={selectedToken.balance?.minus(amount)}
+                unit={selectedToken.name}
+              />
+              <PreviewTx.Row
+                title="PT Balance"
                 unit={`sP-${targetName}`}
                 oldValue={ptBalance}
                 newValue={newPTBalance}
               />
-              <PreviewTx.Row
+              <PreviewTx.InfoRow
                 title={
-                  <WithTooltip
-                    content={`The average profit from holding all your Principal Tokens until maturity. The profit is denominated in % and is in terms of the Principal Token's underyling. E.g. for cDAI Principal Tokens, the underlying is DAI.`}
-                  >
-                    Avg Profit
+                  <WithTooltip content="This is the effective fixed rate of the trade. Trades that acquire YTs are subject to issuance fees, so the effective fixed rate could be higher than the fixed rate, post trade.">
+                    Fixed APY
                   </WithTooltip>
+                }
+                value={
+                  effectiveImpreciseRate === null
+                    ? "---"
+                    : effectiveImpreciseRate
+                    ? formatExtremeNumber(effectiveImpreciseRate)
+                    : undefined
                 }
                 unit="%"
-                oldValue={oldProfit}
-                newValue={newProfit}
-                obfuscate={ptPosition?.hasTransfers}
-                obfuscateReason="We do not currently support profit calculations for positions where PTs have been sourced externally or transferred out"
               />
               <PreviewTx.Row
-                title={
-                  <WithTooltip
-                    content={`The amount of yield to earn if your Principal Tokens are held until maturity. (${series.maturity.format(
-                      MATURITY_FORMAT
-                    )})`}
-                  >
-                    Yield
-                  </WithTooltip>
-                }
-                unit={underlyingName}
-                oldValue={oldYield}
-                newValue={newYield}
-                obfuscate={ptPosition?.hasTransfers}
-                obfuscateReason="We do not currently support yield calculations for positions where PTs have been sourced externally or transferred out"
+                title={"Market APY"}
+                unit={"%"}
+                oldValue={impliedRateBefore?.dp(3)}
+                newValue={impliedRateAfter?.dp(3)}
+                hideFullValue
+                ignoreValueColor
               />
               <PreviewTx.Row
                 title={
@@ -394,11 +394,34 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
                 newValue={newPTBalance}
               />
               <PreviewTx.Row
-                title={"Implied Rate"}
-                unit={"%"}
-                oldValue={impliedRateBefore?.dp(3)}
-                newValue={impliedRateAfter?.dp(3)}
-                hideFullValue={true}
+                title={
+                  <WithTooltip
+                    content={`The amount of yield to earn if your Principal Tokens are held until maturity. (${series.maturity.format(
+                      MATURITY_FORMAT
+                    )})`}
+                  >
+                    Yield at Maturity
+                  </WithTooltip>
+                }
+                unit={underlyingName}
+                oldValue={oldYield}
+                newValue={newYield}
+                obfuscate={ptPosition?.hasTransfers}
+                obfuscateReason="We do not currently support yield calculations for positions where PTs have been sourced externally or transferred out."
+              />
+              <PreviewTx.Row
+                title={
+                  <WithTooltip
+                    content={`The average profit from holding all your Principal Tokens until maturity. The profit is denominated in % and is in terms of the Principal Token's underlying. E.g. for cDAI Principal Tokens, the underlying is DAI.`}
+                  >
+                    Total PnL at Maturity
+                  </WithTooltip>
+                }
+                unit="%"
+                oldValue={oldProfit}
+                newValue={newProfit}
+                obfuscate={ptPosition?.hasTransfers}
+                obfuscateReason="We do not currently support profit calculations for positions where PTs have been sourced externally or transferred out."
               />
             </PreviewTx.Root>
           </div>

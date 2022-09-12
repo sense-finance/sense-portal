@@ -36,7 +36,7 @@ interface SellYTDialogProps {
 
 export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.Element {
   const { address, series } = yt;
-  const { targetName: target, underlyingName: underlying, maturity } = series;
+  const { targetName: target, maturity } = series;
 
   const [isSwapPending, toggleIsSwapPending] = React.useReducer((prevPending) => !prevPending, false);
   const [ytAmount, ytAmountStr, onYTAmountChange, setYTAmount] = useBigNumberInput(new BigNumber(0));
@@ -56,14 +56,6 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
     true
   );
   const underlyingAmount = scale && targetAmount?.times(scale);
-  const formattedTargetAmount = targetAmount && !targetAmount.isZero() ? targetAmount.toFixed(5) : "0.0";
-  const formattedUnderlyingAmount =
-    underlyingAmount && !underlyingAmount.isZero() ? underlyingAmount.toFixed(5) : "0.0";
-  const purchasedRowText =
-    targetAmount === null
-      ? "N/A"
-      : `~${formattedTargetAmount} ${target} = ~${formattedUnderlyingAmount} ${underlying}`;
-
   const handleMaxClick = () => setYTAmount(ytBalance);
 
   const { tokenOut: targetNeededToBuyPTs, mutate: mutateTargetPreview } = useSwapToPTorYTPreview(
@@ -214,6 +206,7 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
       {enoughLiquidity && (
         <>
           <PreviewTx.Root sx={{ mt: 3 }}>
+            <PreviewTx.InfoRow title="Maturity" value={series.maturity.format(MATURITY_FORMAT)} />
             <PreviewTx.Row
               title="YT Balance"
               oldValue={ytBalance}
@@ -233,11 +226,28 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
               unit="%"
               hideFullValue
             />
-            <PreviewTx.InfoRow title="Maturity" value={series.maturity.format(MATURITY_FORMAT)} />
-            <PreviewTx.InfoRow
-              title="Purchased"
-              value={targetAmount === undefined ? targetAmount : purchasedRowText}
-            />
+            {!yt.hasTransfers && (
+              <PreviewTx.Row
+                title="Avg Realized PnL"
+                oldValue={
+                  yt.sellPriceInUnderlying.eq(0)
+                    ? new BigNumber(0)
+                    : yt.sellPriceInUnderlying.div(yt.purchasePriceInUnderlying).minus(1).times(100)
+                }
+                newValue={
+                  yt.sellPriceInUnderlying.eq(0) && underlyingAmount?.eq(0)
+                    ? new BigNumber(0)
+                    : underlyingAmount &&
+                      yt.sellPriceInUnderlying
+                        .plus(underlyingAmount)
+                        .div(yt.purchasePriceInUnderlying)
+                        .minus(1)
+                        .times(100)
+                }
+                unit="%"
+                hideFullValue
+              />
+            )}
           </PreviewTx.Root>
         </>
       )}

@@ -292,12 +292,12 @@ export function FullValueTooltip({
   hide,
   children,
   ...props
-}: PropsWithChildren<{ value: BigNumber; hide?: boolean; alignRight?: boolean }>): JSX.Element {
+}: PropsWithChildren<{ value?: BigNumber; hide?: boolean; alignRight?: boolean }>): JSX.Element {
   return (
     <Tooltip
       sx={{ variant: "tooltips.small" }}
-      content={value.toFormat(16)}
-      open={hide !== undefined && hide ? false : undefined}
+      content={value?.toFormat(16)}
+      open={hide === true || value === undefined ? false : undefined}
       {...props}
     >
       {children}

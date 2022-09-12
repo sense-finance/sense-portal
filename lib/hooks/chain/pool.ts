@@ -1,4 +1,4 @@
-import useSWR, { SWRResponse } from "swr";
+import useSWR from "swr";
 import BigNumber from "bignumber.js";
 
 import { chainApi } from "@/lib/api";
@@ -9,7 +9,7 @@ import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { PoolLiquidity } from "@/lib/api/chain/pool";
 import { useScale } from "./series";
 import globalLog from "@/lib/logger";
-import { useTotalSupply } from "./wallet";
+import { useBalance, useTotalSupply } from "./wallet";
 import { isRight, left, Either } from "@/lib/either";
 
 const log = globalLog.getLogger("hooks/chain/pool.ts");
@@ -225,8 +225,10 @@ export function useAddLiquidityPreview(
   series: SeriesInitialized,
   amount: BigNumber,
   inputToken: { address: string; decimals?: number },
-  opts: { sellYTs: boolean }
+  opts: { sellYTs: boolean },
+  userAddr?: string
 ) {
+  const { balance: lpShareBalance } = useBalance(pool.address, userAddr);
   const key = inputToken.decimals
     ? `${series.adapter}/${series.maturity.unix()}/add-liquidity/${amount.toFixed()}/${inputToken.address}`
     : null;
@@ -286,7 +288,10 @@ export function useAddLiquidityPreview(
   return {
     targetAmount: response.data?.targetAmount,
     issuedYTsAmount: response.data?.issuedYTsAmount,
-    totalLpShareAmount: response.data?.totalLpShareAmount,
+    lpSharesDelta:
+      lpShareBalance && response.data
+        ? response.data.totalLpShareAmount?.minus(lpShareBalance) ?? new BigNumber(0)
+        : undefined,
     ...response,
   };
 }
@@ -295,8 +300,10 @@ export function useMigrateLiquidityPreview(
   oldSeries: SeriesWithPool,
   newSeries: SeriesWithPool | undefined,
   amount: BigNumber,
-  opts: { sellYTs: boolean; intoTarget: boolean }
+  opts: { sellYTs: boolean; intoTarget: boolean },
+  userAddr?: string
 ) {
+  const { balance: dstLpShareBalance } = useBalance(newSeries?.pool.address, userAddr);
   const response = useSWR(
     newSeries
       ? `/migrate-liquidity/from/${oldSeries.adapter}-${oldSeries.maturity.unix()}/to/${
@@ -308,6 +315,7 @@ export function useMigrateLiquidityPreview(
         return {
           targetAmount: new BigNumber(0),
           ytAmount: new BigNumber(0),
+          ptAmount: new BigNumber(0),
           totalLpShareAmount: undefined,
         };
       const peripheryContract = await getContract("Periphery", true);
@@ -338,7 +346,10 @@ export function useMigrateLiquidityPreview(
     targetAmount: response.data?.targetAmount,
     ptAmount: response.data?.ptAmount,
     ytAmount: response.data?.ytAmount,
-    totalLpShareAmount: response.data?.totalLpShareAmount,
+    lpSharesDelta:
+      dstLpShareBalance && response.data
+        ? response.data.totalLpShareAmount?.minus(dstLpShareBalance) ?? new BigNumber(0)
+        : undefined,
     ...response,
   };
 }
@@ -529,8 +540,9 @@ export function useImpliedRateChange(
         !scale ||
         !totalSupply ||
         !lpShareDelta
-      )
+      ) {
         return null;
+      }
       return chainApi.calculateImpliedRate(
         pool,
         ptBalance.plus(ptDelta),
@@ -543,14 +555,9 @@ export function useImpliedRateChange(
   return {
     impliedRateBefore: targetBalance && ptBalance && totalSupply && scale && impliedRateBeforeResp,
     impliedRateAfter:
-      targetBalance &&
-      ptBalance &&
-      totalSupply &&
-      scale &&
-      ptDelta &&
-      lpShareDelta &&
-      targetDelta &&
-      impliedRateAfterResp,
+      targetBalance && ptBalance && totalSupply && scale && ptDelta && lpShareDelta && targetDelta
+        ? impliedRateAfterResp
+        : undefined,
     isValidating:
       poolLiquidityIsValidating ||
       totalSupplyIsValidating ||

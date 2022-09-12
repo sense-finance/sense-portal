@@ -33,7 +33,7 @@ import useAccountsStore from "@/stores/accounts";
 import { getContract } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { ethersToBn, bnToEthers, percentageDiff } from "@/lib/bignumber";
-import { bigNumberKFormat, isNotNullable } from "@/lib/utils";
+import { bigNumberKFormat } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import {
   DEFAULT_SLIPPAGE,
@@ -204,12 +204,12 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
       : new BigNumber(0);
 
   const newRelativeShare =
-    lpShareAmount && lpShareBalance && lpShareTotalSupply && lpShareAmount.lt(lpShareBalance)
+    lpShareAmount && lpShareBalance && lpShareTotalSupply
       ? lpShareBalance.minus(lpShareAmount).div(lpShareTotalSupply.minus(lpShareAmount)).times(100)
-      : new BigNumber(0);
+      : undefined;
 
-  const newLPShareBalance = lpShareBalance?.minus(lpShareAmount ?? new BigNumber(0));
-  const newTargetBalance = targetBalance?.plus(targetAmount ?? new BigNumber(0));
+  const newLPShareBalance = lpShareAmount && lpShareBalance?.minus(lpShareAmount);
+  const newTargetBalance = targetAmount && targetBalance?.plus(targetAmount);
   const newUnderlyingBalance = underlyingBalance?.plus(underlyingAmount ?? new BigNumber(0));
 
   const issuanceFeeRate = series.issuanceFee.times(100).toFixed(2);
@@ -243,46 +243,6 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
           isPending,
       ];
 
-  const previews = [
-    {
-      key: "LP Share Balance",
-      title: "LP Share Balance",
-      oldValue: lpShareBalance,
-      newValue: newLPShareBalance,
-    },
-    {
-      key: "Relative Share",
-      title: "Relative Share",
-      unit: "%",
-      oldValue: oldRelativeShare,
-      newValue: newRelativeShare,
-    },
-    {
-      key: "Token Balance",
-      title: `${liquidityToTarget ? series.targetName : series.underlyingName} Balance`,
-      oldValue: liquidityToTarget ? targetBalance : underlyingBalance,
-      newValue: liquidityToTarget ? newTargetBalance : newUnderlyingBalance,
-    },
-    !seriesMatured
-      ? {
-          key: "Implied Rate",
-          title: "Implied Rate",
-          unit: "%",
-          oldValue: impliedRateBefore,
-          newValue: !liquidityPreviewError ? impliedRateAfter : null,
-          hideFullValue: true,
-        }
-      : undefined,
-    ptAmount && ptAmount.gt(0) && !sellPTs
-      ? {
-          key: "PT Balance",
-          title: `sP-${series.targetName} Balance`,
-          oldValue: ptBalance,
-          newValue: ptBalance?.plus(ptAmount),
-        }
-      : undefined,
-  ].filter(isNotNullable);
-
   const bpi = useBreakpointIndex();
 
   return (
@@ -303,21 +263,23 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
                   onSlippageChange={setSlippage}
                   sx={{ justifyContent: "space-between" }}
                 />
-                <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
-                  <Label htmlFor="sell-pts" sx={{ fontSize: 1, padding: 0 }}>
-                    <WithTooltip
-                      side="right"
-                      content="If you’re a relatively large LP, consider removing PTs and selling them in chunks or holding them until maturity."
-                    >
-                      <Text sx={{ lineHeight: "default" }}>
-                        Sell Principal Tokens in the same transaction?
-                      </Text>
-                    </WithTooltip>
-                  </Label>
-                  <div>
-                    <Switch id="sell-pts" onChange={handleCheckSellPTs} defaultChecked={sellPTs} />
-                  </div>
-                </Flex>
+                {series.maturity.diff() > 0 ? (
+                  <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
+                    <Label htmlFor="sell-pts" sx={{ fontSize: 1, padding: 0 }}>
+                      <WithTooltip
+                        side="right"
+                        content="If you’re a relatively large LP, consider removing PTs and selling them in chunks or holding them until maturity."
+                      >
+                        <Text sx={{ lineHeight: "default" }}>
+                          Sell Principal Tokens in the same transaction?
+                        </Text>
+                      </WithTooltip>
+                    </Label>
+                    <div>
+                      <Switch id="sell-pts" onChange={handleCheckSellPTs} defaultChecked={sellPTs} />
+                    </div>
+                  </Flex>
+                ) : undefined}
                 {!showWhileDepeg && sellPTs && (
                   <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
                     <Label htmlFor="get-liquidity-in-target" sx={{ fontSize: 1, padding: 0 }}>
@@ -411,16 +373,41 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
       {isWalletConnected && !showApprovalButton ? (
         <Flex sx={{ mt: 2, gap: 2, flexWrap: "wrap" }}>
           <PreviewTx.Root sx={{ mt: 3, gridTemplateColumns: "1fr 20rem auto auto" }}>
-            {previews.map((row) => (
+            <PreviewTx.InfoRow title="Maturity" value={series.maturity.format(MATURITY_FORMAT)} />
+            <PreviewTx.Row title="LP Share Balance" oldValue={lpShareBalance} newValue={newLPShareBalance} />
+            <PreviewTx.Row
+              title="Relative Share"
+              oldValue={oldRelativeShare}
+              newValue={!liquidityPreviewError ? newRelativeShare : null}
+              unit="%"
+              ignoreValueColor
+            />
+            <PreviewTx.Row
+              title={`${liquidityToTarget ? series.targetName : series.underlyingName} Balance`}
+              oldValue={liquidityToTarget ? targetBalance : underlyingBalance}
+              newValue={
+                !liquidityPreviewError ? (liquidityToTarget ? newTargetBalance : newUnderlyingBalance) : null
+              }
+              unit={liquidityToTarget ? series.targetName : series.underlyingName}
+            />
+            {sellPTs && series.maturity.diff() > 0 ? (
               <PreviewTx.Row
-                key={row.key}
-                oldValue={row.oldValue}
-                newValue={row.newValue}
-                title={row.title}
-                unit={row.unit}
-                hideFullValue={row.hideFullValue}
+                title="Market APY"
+                oldValue={impliedRateBefore}
+                newValue={!liquidityPreviewError ? impliedRateAfter : null}
+                unit="%"
+                ignoreValueColor
               />
-            ))}
+            ) : undefined}
+
+            {!sellPTs && series.maturity.diff() > 0 ? (
+              <PreviewTx.Row
+                title={`sP-${series.targetName} Balance`}
+                oldValue={ptBalance}
+                newValue={!liquidityPreviewError ? ptAmount && ptBalance?.plus(ptAmount) : null}
+                unit={`sP-${series.targetName}`}
+              />
+            ) : undefined}
           </PreviewTx.Root>
         </Flex>
       ) : (

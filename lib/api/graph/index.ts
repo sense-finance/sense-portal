@@ -51,6 +51,7 @@ export async function getActiveSeries(
       } else {
         return res.data.series.map((s: Series) => ({
           ...s,
+          issuance: dayjs.unix(s.issuance),
           maturity: dayjs.unix(s.maturity),
           issuanceFee: new BigNumber(s.issuanceFee),
           scaleAtMaturity: new BigNumber(s.mscale),

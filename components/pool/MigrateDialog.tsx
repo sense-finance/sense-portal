@@ -28,6 +28,10 @@ import {
   useActiveSeries,
   useMigrateLiquidityPreview,
   usePoolLiquidity,
+  useScale,
+  usePTPrice,
+  useRate,
+  SwapDirection,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { getContract } from "@/lib/contracts";
@@ -37,8 +41,10 @@ import { bigNumberKFormat, getTickerMetadata, targetToTicker } from "@/lib/utils
 import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE, MATURITY_FORMAT } from "@/lib/constants";
 import SlippageOptions from "@/components/SlippageOptions";
-import TokenIcon from "../TokenIcon";
-import * as SeriesSelector from "../SeriesSelector";
+import TokenIcon from "@/components/TokenIcon";
+import * as SeriesSelector from "@/components/SeriesSelector";
+import { calculatePoolApy } from "@/lib/api/chain";
+import IssuanceCap from "@/components/IssuanceCap";
 
 const log = globalLog.getLogger("MigrateDialog.tsx");
 
@@ -84,6 +90,10 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
     () => otherSeries?.find((s) => selectedSeries && s.maturity.unix() === Number.parseInt(selectedSeries)),
     [otherSeries, selectedSeries]
   );
+  const { scale: dstSeriesScale } = useScale(dstSeries);
+  const { rate: latestRate } = useRate(targetToTicker(series.targetName));
+  const { price: dstTargetPerPT } = usePTPrice({ series: dstSeries, direction: SwapDirection.ToTarget });
+
   const {
     allowance,
     approve: handleApprove,
@@ -111,36 +121,45 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
     decimals: dstLpShareDecimals,
     mutate: mutateDstLpShareBalance,
   } = useBalance(dstSeries?.pool.address, userAddress);
+  const { balance: dstAdapterTargetBalance } = useBalance(series.target, dstSeries?.adapter);
 
   const { totalSupply: srcLpShareTotalSupply } = useTotalSupply(pool.address);
   const { totalSupply: dstLpShareTotalSupply } = useTotalSupply(dstSeries?.pool.address);
 
   const { targetBalance: srcPoolTBalance, ptBalance: srcPoolPtBalance } = usePoolLiquidity(series, pool);
+  const { targetBalance: dstPoolTBalance, ptBalance: dstPoolPtBalance } = usePoolLiquidity(
+    dstSeries,
+    dstSeries?.pool
+  );
 
   const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
   const {
     targetAmount: tExpected,
     ytAmount: ytExpected,
     ptAmount: ptExpected,
-    totalLpShareAmount: dstTotalLpShareAmount,
+    lpSharesDelta: dstLpShareDelta,
     mutate: mutateLiquidityPreview,
     error: liquidityPreviewError,
   } = useMigrateLiquidityPreview(
     { ...series, pool },
     dstSeries,
     allowance?.gt(0) ? lpShareAmount : new BigNumber(0),
-    { sellYTs, intoTarget: sellPTs }
+    { sellYTs, intoTarget: sellPTs },
+    userAddress
   );
 
   const srcLpShareDelta =
     lpShareAmount && srcLpShareBalance && BigNumber.min(lpShareAmount, srcLpShareBalance).negated();
-  const dstLpShareDelta = dstLpShareBalance && dstTotalLpShareAmount?.minus(dstLpShareBalance);
 
   const shareRemoved = srcLpShareTotalSupply ? lpShareAmount.div(srcLpShareTotalSupply) : new BigNumber(0);
   const tExpectedFromRemove = srcPoolTBalance && shareRemoved.times(srcPoolTBalance);
   const ptExpectedFromRemove = srcPoolPtBalance && shareRemoved.times(srcPoolPtBalance);
   // TODO: incorporate PT -> target swap into src pool balance change so impliedRateAfter is correct
-  const { impliedRateBefore: oldSrcImpliedRate, mutate: mutateSrcImpliedRate } = useImpliedRateChange(
+  const {
+    impliedRateBefore: oldSrcImpliedRate,
+    impliedRateAfter: newSrcImpliedRate,
+    mutate: mutateSrcImpliedRate,
+  } = useImpliedRateChange(
     series,
     pool,
     tExpectedFromRemove?.negated() ?? new BigNumber(0),
@@ -148,31 +167,62 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
     srcLpShareDelta
   );
 
+  const expectedTargetAddedToDstPool =
+    dstPoolTBalance &&
+    dstPoolPtBalance &&
+    tExpectedFromRemove?.times(dstPoolTBalance?.div(dstPoolTBalance.plus(dstPoolPtBalance)));
+  const expectedPTAddedToDstPool =
+    dstPoolTBalance &&
+    dstPoolPtBalance &&
+    tExpectedFromRemove?.times(dstPoolPtBalance?.div(dstPoolTBalance.plus(dstPoolPtBalance)));
+  const {
+    impliedRateBefore: oldDstImpliedRate,
+    impliedRateAfter: newDstImpliedRate,
+    mutate: mutateDstImpliedRate,
+  } = useImpliedRateChange(
+    dstSeries,
+    dstSeries?.pool,
+    expectedTargetAddedToDstPool ?? new BigNumber(0),
+    expectedPTAddedToDstPool ?? new BigNumber(0),
+    dstLpShareDelta
+  );
+
   const handleMaxClick = () => setLPShareAmount(srcLpShareBalance);
   const oldSrcRelativeShare =
-    srcLpShareBalance && srcLpShareTotalSupply
-      ? srcLpShareBalance.div(srcLpShareTotalSupply).times(100)
-      : new BigNumber(0);
+    srcLpShareBalance && srcLpShareTotalSupply && srcLpShareBalance.div(srcLpShareTotalSupply).times(100);
 
   const newSrcRelativeShare =
-    lpShareAmount && srcLpShareBalance && srcLpShareTotalSupply && lpShareAmount.lt(srcLpShareBalance)
-      ? srcLpShareBalance.minus(lpShareAmount).div(srcLpShareTotalSupply.minus(lpShareAmount)).times(100)
-      : new BigNumber(0);
+    lpShareAmount &&
+    srcLpShareBalance &&
+    srcLpShareTotalSupply &&
+    srcLpShareBalance.minus(lpShareAmount).div(srcLpShareTotalSupply.minus(lpShareAmount)).times(100);
 
   const oldDstRelativeShare =
-    dstLpShareBalance && dstLpShareTotalSupply
-      ? dstLpShareBalance.div(dstLpShareTotalSupply).times(100)
-      : new BigNumber(0);
+    dstLpShareBalance && dstLpShareTotalSupply && dstLpShareBalance.div(dstLpShareTotalSupply).times(100);
 
   const newDstRelativeShare =
-    dstLpShareDelta && dstLpShareBalance && dstLpShareTotalSupply
-      ? dstLpShareBalance.plus(dstLpShareDelta).div(dstLpShareTotalSupply.plus(dstLpShareDelta)).times(100)
-      : new BigNumber(0);
+    dstLpShareDelta &&
+    dstLpShareBalance &&
+    dstLpShareTotalSupply &&
+    dstLpShareBalance.plus(dstLpShareDelta).div(dstLpShareTotalSupply.plus(dstLpShareDelta)).times(100);
 
-  const newSrcLpShareBalance = srcLpShareBalance?.minus(lpShareAmount ?? new BigNumber(0));
-  const newDstLpShareBalance = dstLpShareBalance?.plus(dstLpShareDelta ?? new BigNumber(0));
+  const newSrcLpShareBalance = lpShareAmount && srcLpShareBalance?.minus(lpShareAmount);
+  const newDstLpShareBalance = dstLpShareDelta && dstLpShareBalance?.plus(dstLpShareDelta);
 
-  const newTargetBalance = targetBalance?.plus(tExpected ?? new BigNumber(0));
+  const newTargetBalance = tExpected && targetBalance?.plus(tExpected);
+  const dstPoolApy =
+    dstSeries &&
+    latestRate &&
+    dstTargetPerPT &&
+    dstSeriesScale &&
+    calculatePoolApy(
+      dstSeries.pool,
+      dstSeries.issuance,
+      dstSeries.maturity,
+      dstTargetPerPT,
+      latestRate.earn ?? 0,
+      dstSeriesScale
+    );
 
   const issuanceFeeRate = series.issuanceFee.times(100).toFixed(2);
 
@@ -182,6 +232,11 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
 
   const isWalletConnected = !!userAddress;
   const enoughBalance = srcLpShareBalance && lpShareAmount.lte(srcLpShareBalance);
+  const exceedsIssuanceCap =
+    dstSeries?.cap &&
+    expectedPTAddedToDstPool &&
+    dstSeriesScale &&
+    dstAdapterTargetBalance?.plus(expectedPTAddedToDstPool.div(dstSeriesScale)).gt(dstSeries.cap);
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
 
   const track = useTransactionsStore((state) => state.track);
@@ -239,6 +294,7 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
           );
           mutateLiquidityPreview();
           mutateSrcImpliedRate();
+          mutateDstImpliedRate();
           mutate(`${userAddress}/history/swaps`);
         },
         error: (error) => log.error(`Error on remove liquidity tx: ${JSON.stringify(error)}`),
@@ -249,6 +305,8 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
 
   const buttonText = showApprovalButton
     ? "Approve"
+    : exceedsIssuanceCap
+    ? "Will exceed issuance cap"
     : enoughBalance
     ? "Migrate Liquidity"
     : "Not enough balance";
@@ -259,6 +317,8 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
       liquidityPreviewError ||
       lpShareAmount.isZero() ||
       srcLpShareBalance?.isZero() ||
+      exceedsIssuanceCap ||
+      !dstSeries ||
       !enoughBalance ||
       isPending;
   return (
@@ -292,21 +352,23 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
                     <Switch id="sell-yts" onChange={toggleSellYTs} defaultChecked={sellYTs} />
                   </div>
                 </Flex>
-                <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
-                  <Label htmlFor="sell-pts" sx={{ fontSize: 1, padding: 0 }}>
-                    <WithTooltip
-                      side="right"
-                      content="If you’re a relatively large LP, consider removing PTs and selling them in chunks or holding them until maturity."
-                    >
-                      <Text sx={{ lineHeight: "default" }}>
-                        Sell Principal Tokens in the same transaction?
-                      </Text>
-                    </WithTooltip>
-                  </Label>
-                  <div>
-                    <Switch id="sell-pts" onChange={toggleSellPTs} defaultChecked={sellPTs} />
-                  </div>
-                </Flex>
+                {series.maturity.diff() > 0 && (
+                  <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
+                    <Label htmlFor="sell-pts" sx={{ fontSize: 1, padding: 0 }}>
+                      <WithTooltip
+                        side="right"
+                        content="If you’re a relatively large LP, consider removing PTs and selling them in chunks or holding them until maturity."
+                      >
+                        <Text sx={{ lineHeight: "default" }}>
+                          Sell Principal Tokens in the same transaction?
+                        </Text>
+                      </WithTooltip>
+                    </Label>
+                    <div>
+                      <Switch id="sell-pts" onChange={toggleSellPTs} defaultChecked={sellPTs} />
+                    </div>
+                  </Flex>
+                )}
               </>
             }
           />
@@ -418,17 +480,17 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
           <PreviewTx.Root sx={{ mt: 3 }} double>
             <div></div>
             <PreviewTx.Title sx={{ justifySelf: "center" }}>
-              SP-{series.targetName}-{series.maturity.format("DD-MM")}
+              {series.maturity.format(MATURITY_FORMAT)}
             </PreviewTx.Title>
             <PreviewTx.Title sx={{ justifySelf: "center" }}>
-              SP-{dstSeries?.targetName}-{dstSeries?.maturity.format("DD-MM")}
+              {dstSeries?.maturity.format(MATURITY_FORMAT)}
             </PreviewTx.Title>
             <PreviewTx.DoubleRow
               title="LP Share"
               oldValue1={srcLpShareBalance}
               newValue1={newSrcLpShareBalance}
               oldValue2={dstLpShareBalance}
-              newValue2={newDstLpShareBalance}
+              newValue2={liquidityPreviewError ? null : newDstLpShareBalance}
             />
             <PreviewTx.DoubleRow
               title="Relative Share"
@@ -436,38 +498,51 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
               oldValue1={oldSrcRelativeShare}
               newValue1={newSrcRelativeShare}
               oldValue2={oldDstRelativeShare}
-              newValue2={newDstRelativeShare}
+              newValue2={liquidityPreviewError ? null : newDstRelativeShare}
+              ignoreValueColor
+            />
+            <PreviewTx.DoubleRow
+              title="Market APY"
+              unit="%"
+              oldValue1={oldSrcImpliedRate}
+              newValue1={liquidityPreviewError ? null : newSrcImpliedRate}
+              oldValue2={oldDstImpliedRate}
+              newValue2={liquidityPreviewError ? null : newDstImpliedRate}
+              ignoreValueColor
             />
           </PreviewTx.Root>
           <PreviewTx.Root sx={{ mt: 3 }}>
-            <PreviewTx.Title>{series.targetName} Balance</PreviewTx.Title>
-            <PreviewTx.Data
-              oldValue={targetBalance}
-              newValue={(tExpected && targetBalance?.plus(tExpected)) ?? targetBalance}
-            />
-            {!sellPTs && (
-              <>
-                <PreviewTx.Title>
-                  PT Balance (sP-{series.targetName}-{series.maturity.format("DD-MM")})
-                </PreviewTx.Title>
-                <PreviewTx.Data
-                  oldValue={ptBalance}
-                  newValue={(ptExpected && ptBalance?.plus(ptExpected)) ?? ptBalance}
-                />
-              </>
+            {!sellPTs && series.maturity.diff() > 0 && (
+              <PreviewTx.Row
+                title={`PT Balance (${dstSeries?.maturity.format(MATURITY_FORMAT)})`}
+                oldValue={ptBalance}
+                newValue={liquidityPreviewError ? null : ptExpected && ptBalance?.plus(ptExpected)}
+              />
             )}
+            <PreviewTx.Title sx={{ gridColumn: "span 4", textAlign: "center" }}>
+              {dstSeries?.targetName} {dstSeries?.maturity.format(MATURITY_FORMAT)}
+            </PreviewTx.Title>
+            <IssuanceCap series={dstSeries} />
+
+            {(sellPTs && series.maturity.diff() > 0) ||
+              (sellYTs && (
+                <PreviewTx.Row
+                  title={`${series.targetName} Balance`}
+                  oldValue={targetBalance}
+                  newValue={liquidityPreviewError ? null : newTargetBalance}
+                />
+              ))}
 
             {!sellYTs && (
-              <>
-                <PreviewTx.Title sx={{ whiteSpace: "normal" }}>
-                  YT Balance (sY-{dstSeries?.targetName}-{dstSeries?.maturity.format("DD-MM")})
-                </PreviewTx.Title>
-                <PreviewTx.Data
-                  oldValue={ytBalance}
-                  newValue={(ytExpected && ytBalance?.plus(ytExpected)) ?? ytBalance}
-                />
-              </>
+              <PreviewTx.Row
+                title="YT Balance"
+                oldValue={ytBalance}
+                newValue={liquidityPreviewError ? null : ytExpected && ytBalance?.plus(ytExpected)}
+                unit={`sY-${series.targetName}`}
+              />
             )}
+
+            <PreviewTx.InfoRow title="LP APY" value={dstPoolApy?.toFormat(3)} unit="%" />
           </PreviewTx.Root>
         </div>
       ) : (

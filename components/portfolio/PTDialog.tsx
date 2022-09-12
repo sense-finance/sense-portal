@@ -81,11 +81,13 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   const { tokenOut } = useSwapFromPTorYTPreview(series?.pool, series, ptAmount, false);
   const enoughLiquidity = action !== "exit" || isCombine || tokenOut !== null;
 
-  const targetAmount = action === "exit" ? tokenOut : scaleAtMaturity && ptAmount.dividedBy(scaleAtMaturity);
+  const targetAmount =
+    action === "exit"
+      ? isCombine
+        ? currentScale && ptAmount.dividedBy(currentScale)
+        : tokenOut
+      : scaleAtMaturity && ptAmount.dividedBy(scaleAtMaturity);
   const underlyingAmount = action === "exit" ? currentScale && targetAmount?.times(currentScale) : ptAmount;
-  const formattedTargetAmount = targetAmount && !targetAmount.isZero() ? targetAmount.toFixed(5) : "0.0";
-  const formattedUnderlyingAmount =
-    underlyingAmount && !underlyingAmount.isZero() ? underlyingAmount.toFixed(5) : "0.0";
   const {
     impliedRateAfter,
     impliedRateBefore,
@@ -171,6 +173,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   };
 
   const handleMaxClick = () => setPTAmount(ptBalance);
+  const handleMaxYTClick = () => setPTAmount(yt.balance);
   const handleCheckCombine = (e: React.ChangeEvent<HTMLInputElement>) => setIsCombine(e.target.checked);
 
   const ptTokenName = `sP-${target}`;
@@ -249,67 +252,6 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
         </ExternalLink>
       </>
     );
-
-  const previews =
-    action === "exit"
-      ? isCombine
-        ? [
-            {
-              key: "PT Balance",
-              title: "PT Balance",
-              oldValue: ptBalance,
-              newValue: ptBalance?.minus(ptAmount),
-              unit: ptTokenName,
-            },
-            {
-              key: "YT Balance",
-              title: "YT Balance",
-              oldValue: yt.balance,
-              newValue: yt.balance.minus(ptAmount),
-              unit: ytTokenName,
-            },
-            {
-              key: `${target} Balance`,
-              title: `${target} Balance`,
-              oldValue: targetBalance,
-              newValue:
-                currentScale && !currentScale.isZero() && targetBalance?.plus(ptAmount.div(currentScale)),
-              unit: target,
-            },
-          ]
-        : [
-            {
-              key: "PT Balance",
-              title: "PT Balance",
-              oldValue: ptBalance,
-              newValue: ptBalance?.minus(ptAmount),
-              unit: ptTokenName,
-            },
-            {
-              key: `${target} Balance`,
-              title: `${target} Balance`,
-              oldValue: targetBalance,
-              newValue: targetAmount && targetBalance?.plus(targetAmount),
-              unit: target,
-            },
-            {
-              key: "Implied Rate",
-              title: "Implied Rate",
-              oldValue: impliedRateBefore?.dp(3),
-              newValue: impliedRateAfter?.dp(3),
-              unit: "%",
-              hideFullValue: true,
-            },
-          ]
-      : [
-          {
-            key: `${target} Balance`,
-            title: `${target} Balance`,
-            oldValue: targetBalance,
-            newValue: targetAmount && targetBalance?.plus(targetAmount),
-            unit: target,
-          },
-        ];
 
   const bpi = useBreakpointIndex();
 
@@ -406,24 +348,71 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
       {isWalletConnected && !showApprovalButton ? (
         <>
           <PreviewTx.Root sx={{ mt: 3 }}>
-            {previews.map((row) => (
-              <PreviewTx.Row
-                key={row.key}
-                oldValue={row.oldValue}
-                newValue={row.newValue}
-                title={row.title}
-                unit={row.unit}
-                hideFullValue={row.hideFullValue}
-              />
-            ))}
-            {action === "exit" && isCombine && (
-              <PreviewTx.InfoRow title="Unlocked Amount" value={underlyingUnlocked.toFormat(4)} />
-            )}
             <PreviewTx.InfoRow title="Maturity" value={series.maturity.format(MATURITY_FORMAT)} />
-            {!isCombine && targetAmount && (
-              <PreviewTx.InfoRow
-                title={action === "exit" ? "Purchased" : "Redeem"}
-                value={`~${formattedTargetAmount} ${target} = ~${formattedUnderlyingAmount} ${underlying}`}
+            <PreviewTx.Row
+              title="PT Balance"
+              oldValue={ptBalance}
+              newValue={ptBalance?.minus(ptAmount)}
+              unit={ptTokenName}
+            />
+            {action === "exit" && isCombine && (
+              <PreviewTx.Row
+                title={
+                  <div>
+                    YT Balance{" "}
+                    <Button
+                      variant="link"
+                      sx={{ lineHeight: 1.2 }}
+                      disabled={!yt.balance}
+                      onClick={handleMaxYTClick}
+                    >
+                      MAX
+                    </Button>
+                  </div>
+                }
+                oldValue={yt.balance}
+                newValue={yt.balance.minus(ptAmount)}
+                unit={ytTokenName}
+              />
+            )}
+            <PreviewTx.Row
+              title={`${target} Balance`}
+              oldValue={targetBalance}
+              newValue={targetAmount && targetBalance?.plus(targetAmount)}
+              unit={target}
+            />
+
+            {action === "exit" && !isCombine && (
+              <PreviewTx.Row
+                title="Market APY"
+                oldValue={impliedRateBefore}
+                newValue={impliedRateAfter}
+                unit="%"
+                hideFullValue
+                ignoreValueColor
+              />
+            )}
+
+            {!isCombine && !pt.hasTransfers && (
+              <PreviewTx.Row
+                title="Avg Realized PnL"
+                oldValue={
+                  pt.sellPriceInUnderlying.eq(0)
+                    ? new BigNumber(0)
+                    : pt.sellPriceInUnderlying.div(pt.purchasePriceInUnderlying).minus(1).times(100)
+                }
+                newValue={
+                  pt.sellPriceInUnderlying.eq(0) && underlyingAmount?.eq(0)
+                    ? new BigNumber(0)
+                    : underlyingAmount &&
+                      pt.sellPriceInUnderlying
+                        .plus(underlyingAmount)
+                        .div(pt.purchasePriceInUnderlying)
+                        .minus(1)
+                        .times(100)
+                }
+                unit="%"
+                hideFullValue
               />
             )}
           </PreviewTx.Root>

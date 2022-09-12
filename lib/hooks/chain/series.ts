@@ -29,14 +29,11 @@ export function useActiveSeries(
       if (opts.withApy) {
         series = await Promise.all(
           series.map(async (series) => {
-            const [{ targetBalance, ptBalance }, totalSupply] = await Promise.all([
-              chainApi.getPoolLiquidity(series, series.pool),
-              chainApi.getTotalSupply(series.pool.address),
-            ]);
+            const totalSupply = await chainApi.getTotalSupply(series.pool.address);
             const impliedRate = await chainApi.calculateImpliedRate(
               series.pool,
-              ptBalance,
-              targetBalance,
+              series.pool.ptBalance,
+              series.pool.targetBalance,
               totalSupply
             );
             return { ...series, impliedRate };
@@ -126,7 +123,7 @@ export function useValidTokenTender(series?: SeriesInitialized, accountAddress?:
           },
         ]
       : [];
-  }, [series, JSON.stringify(balances)]);
+  }, [series, balances]);
 
   return {
     tokens,

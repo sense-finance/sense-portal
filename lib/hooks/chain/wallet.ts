@@ -1,5 +1,5 @@
 import { ethers } from "ethers";
-import useSWR from "swr";
+import useSWR, { mutate } from "swr";
 import BigNumber from "bignumber.js";
 
 import { chainApi } from "@/lib/api";
@@ -21,11 +21,20 @@ export function useWalletBalances(tokens: string[], address?: string) {
     { refreshInterval: TEN_SECONDS_MS }
   );
 
+  function mutateBalances(...args: Parameters<typeof response.mutate>) {
+    response.mutate(...args);
+    for (const tokenAddr of tokens) {
+      // UNIMPLEMENTED: eager update
+      mutate(`${address}/balance/${tokenAddr}`);
+    }
+  }
+
   if (response.error) log.error(response.error);
 
   return {
     balances: response.data,
     ...response,
+    mutate: mutateBalances,
   };
 }
 

@@ -8,8 +8,6 @@ import { DEPRECATED_ADAPTERS, SENSE_FIXED_PRECISION, TEST_ADAPTER_ADDRESSES } fr
 import { ethersToBn } from "@/lib/bignumber";
 import { graphApi } from "@/lib/api";
 import { getNetwork } from "@/lib/network";
-import { getTargetPerPT } from ".";
-import { getBalance } from "./token";
 
 // Function to get all active series
 // @param target - the name of the target token, or leave empty for all series
@@ -17,28 +15,28 @@ import { getBalance } from "./token";
 // @returns Promise<SeriesWithPool[]> - the initialized series
 export async function getActiveSeries(target?: string): Promise<SeriesWithPool[]> {
   const series = await graphApi.getActiveSeries(getNetwork(), target);
-  const prices = await Promise.all(series.map((s) => getTargetPerPT(s)));
 
   return Promise.all(
     series
       // Filter out series that are not initialized.
-      .filter((_s, i) => prices[i] !== null)
+      .filter((s) => new BigNumber(s.pool.pTBalance).gt(0) && new BigNumber(s.pool.targetBalance).gt(0))
       // Filter out series from test adapters.
       .filter((s) => !TEST_ADAPTER_ADDRESSES.includes(ethers.utils.getAddress(s.adapter)))
       // Filter out series from deprecated adapters.
       .filter((s) => !DEPRECATED_ADAPTERS.includes(s.adapter.toLowerCase()))
       .map(async (s) => {
-        const [[balance], cap, guarded] = await Promise.all([
-          getBalance(s.target, s.adapter),
-          getAdapterCap(s),
-          getGuarded(),
-        ]);
+        const [cap, guarded] = await Promise.all([getAdapterCap(s), getGuarded()]);
         return {
           ...s,
-          targetBalance: balance,
           cap,
           guarded,
-          pool: { ...s.pool },
+          pool: {
+            ...s.pool,
+            underlyingVolume: new BigNumber(s.pool.underlyingVolume),
+            impliedRate: new BigNumber(s.pool.impliedRate),
+            targetBalance: new BigNumber(s.pool.targetBalance),
+            ptBalance: new BigNumber(s.pool.pTBalance),
+          },
         };
       })
   );
