@@ -201,21 +201,7 @@ describe("Pool Page", () => {
       .contains(/balance: 0.0/i);
   });
 
-  it.only("tsetsdl", function () {
-    cy.mintTokens({
-      tokenAddress: ACTIVE_SERIES.TARGET_ADDRESS,
-      recipient: this.jeffAddress,
-      amount: "100",
-    });
-    cy.task("deployAutoRoller", {
-      target: ACTIVE_SERIES.TARGET_ADDRESS,
-      underlying: ACTIVE_SERIES.UNDERLYING_ADDRESS,
-    }).then((arAddress) => {
-      cy.log("Deployed AutoRoller", arAddress);
-    });
-  });
-
-  it("should allow the user to deposit and redeem in auto-roller pools", function () {
+  it.only("should allow the user to deposit and redeem in auto-roller pools", function () {
     cy.mintTokens({
       tokenAddress: ACTIVE_SERIES.TARGET_ADDRESS,
       recipient: this.jeffAddress,
@@ -224,13 +210,13 @@ describe("Pool Page", () => {
     cy.task("deployAutoRoller", {
       target: ACTIVE_SERIES.TARGET_ADDRESS,
       underlying: ACTIVE_SERIES.UNDERLYING_ADDRESS,
-    }).then((arAddress) => {
+    }).then((deploymentData: any) => {
       cy.fixture("graph/auto-rollers.js")
         .then((autoRollerData) => {
           // Set the address of the auto-roller we just deployed
-          autoRollerData.data.pools[1].autoRoller.id = arAddress;
+          autoRollerData.data.pools[1].autoRoller.id = deploymentData.autoRoller.id;
           cy.intercept("POST", `${GRAPH_API_MAINNET}*`, autoRollerData).as("pools");
-          cy.wrap(autoRollerData.data.pools[0]).as("activeAR");
+          cy.wrap(autoRollerData.data.pools[0]).as("notAR");
           cy.wrap(autoRollerData.data.pools[1]).as("cooldownAR");
         })
         .then(() => {

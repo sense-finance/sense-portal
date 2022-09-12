@@ -32,7 +32,7 @@ describe("Index Page", () => {
     });
   });
 
-  it.only("should enable PT redemptions post-maturity", function () {
+  it("should enable PT redemptions post-maturity", function () {
     cy.wrap(impersonateSigner(MATURED_PT_HOLDER))
       .as("maturedPTHolder")
       .then(() => {
@@ -75,7 +75,7 @@ describe("Index Page", () => {
       });
   });
 
-  it("should show auto-roller positions", function () {
+  it.only("should show auto-roller positions", function () {
     cy.wrap(getSigner(ACCOUNTS.JEFF))
       .as("jeff")
       .then((jeff) => jeff.getAddress())
