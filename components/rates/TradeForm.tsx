@@ -549,14 +549,10 @@ export default function TradeForm({
       ? amount.minus(amountRefunded ?? new BigNumber(0)).div(gainedAmount)
       : amount.div(gainedAmount));
 
-  const effectiveTokenPerPT = wantsYTs ? ptPriceWhenBuyingYTs : ptPriceWhenBuyingPTs;
+  const effectiveTargetPerPT = wantsYTs ? ptPriceWhenBuyingYTs : ptPriceWhenBuyingPTs;
   const effectiveImpreciseRate =
-    scale && effectiveTokenPerPT && selectedSeries
-      ? getImpreciseImpliedRate(
-          isSwappingTarget ? effectiveTokenPerPT.times(scale) : effectiveTokenPerPT,
-          new BigNumber(1),
-          selectedSeries.maturity
-        )
+    scale && effectiveTargetPerPT && selectedSeries
+      ? getImpreciseImpliedRate(effectiveTargetPerPT, new BigNumber(1), selectedSeries.maturity)
       : undefined;
   const priceImpact =
     impliedRateBefore && impliedRateAfter && percentageDiff(impliedRateBefore, impliedRateAfter);
