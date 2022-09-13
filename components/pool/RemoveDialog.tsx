@@ -376,7 +376,11 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
             <PreviewTx.InfoRow title="Maturity" value={series.maturity.format(MATURITY_FORMAT)} />
             <PreviewTx.Row title="LP Share Balance" oldValue={lpShareBalance} newValue={newLPShareBalance} />
             <PreviewTx.Row
-              title="Relative Share"
+              title={
+                <WithTooltip content="Your share of Space pool liquidity, after this operation.">
+                  Relative Share
+                </WithTooltip>
+              }
               oldValue={oldRelativeShare}
               newValue={!liquidityPreviewError ? newRelativeShare : null}
               unit="%"
@@ -392,7 +396,11 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
             />
             {sellPTs && series.maturity.diff() > 0 ? (
               <PreviewTx.Row
-                title="Market APY"
+                title={
+                  <WithTooltip content="The impact your trade has on the market APY of this Space pool">
+                    Market APY
+                  </WithTooltip>
+                }
                 oldValue={impliedRateBefore}
                 newValue={!liquidityPreviewError ? impliedRateAfter : null}
                 unit="%"
@@ -402,7 +410,11 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
 
             {!sellPTs && series.maturity.diff() > 0 ? (
               <PreviewTx.Row
-                title={`sP-${series.targetName} Balance`}
+                title={
+                  <WithTooltip content="You'll received PTs after removing liquidity.">
+                    sP-{series.targetName} Balance
+                  </WithTooltip>
+                }
                 oldValue={ptBalance}
                 newValue={!liquidityPreviewError ? ptAmount && ptBalance?.plus(ptAmount) : null}
                 unit={`sP-${series.targetName}`}

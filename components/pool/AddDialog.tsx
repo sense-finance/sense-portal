@@ -424,7 +424,11 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
             />
             <PreviewTx.Row title="LP Share Balance" oldValue={lpShareBalance} newValue={newLPShareBalance} />
             <PreviewTx.Row
-              title="Relative Share"
+              title={
+                <WithTooltip content="Your share of Space pool liquidity, after this operation.">
+                  Relative Share
+                </WithTooltip>
+              }
               oldValue={oldRelativeShare}
               newValue={newRelativeShare}
               unit="%"
@@ -442,7 +446,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
                 ) : (
                   <PreviewTx.InfoRow
                     title={
-                      <WithTooltip content={`${target.name} gained from selling YTs.`}>
+                      <WithTooltip content={`You receive ${target.name} after selling YTs through the pool.`}>
                         {target.name} Gained
                       </WithTooltip>
                     }
@@ -451,7 +455,11 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
                   />
                 )}
                 <PreviewTx.Row
-                  title="Market APY"
+                  title={
+                    <WithTooltip content="The impact your trade has on the market APY of this Space pool">
+                      Market APY
+                    </WithTooltip>
+                  }
                   oldValue={impliedRateBefore}
                   newValue={!liquidityPreviewError ? impliedRateAfter : null}
                   unit="%"
@@ -461,7 +469,11 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
               </>
             ) : (
               <PreviewTx.Row
-                title="YT Balance"
+                title={
+                  <WithTooltip content="You've decided to keep the YTs that you minted before providing liquidity.">
+                    YT Balance
+                  </WithTooltip>
+                }
                 oldValue={ytBalance}
                 newValue={newYTBalance}
                 unit={`sY-${series.targetName}`}

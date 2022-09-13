@@ -278,7 +278,13 @@ function ReviewTransactionSection({
 
         <PreviewTx.InfoRow
           title={
-            <WithTooltip content="This is the effective fixed rate of the trade. Trades that acquire YTs are subject to issuance fees, so the effective fixed rate could be higher than the fixed rate, post trade.">
+            <WithTooltip
+              content={
+                wantsYTs
+                  ? "The cost of your YTs in interest rate terms. Earning a higher variable APY will lead to a profitable YT position."
+                  : `Earned on your principal investment in ${series.underlyingName} if your PTs are held until maturity`
+              }
+            >
               Fixed APY{wantsYTs ? " Paid" : ""}
             </WithTooltip>
           }
@@ -293,7 +299,11 @@ function ReviewTransactionSection({
         />
 
         <PreviewTx.Row
-          title="Market APY"
+          title={
+            <WithTooltip content="The impact your trade has on the market APY of this Space pool">
+              Market APY
+            </WithTooltip>
+          }
           unit="%"
           oldValue={impliedRateBefore}
           newValue={impliedRateAfter}
@@ -309,7 +319,13 @@ function ReviewTransactionSection({
         {wantsYTs ? (
           <>
             <PreviewTx.Row
-              title="Est. Yield at Maturity"
+              title={
+                <WithTooltip
+                  content={`Your estimated yield if your YTs are held until maturity. Assumes the ${series.targetName} APY and any token emissions and price are held constant.`}
+                >
+                  Est. Yield at Maturity
+                </WithTooltip>
+              }
               unit={series.underlyingName}
               oldValue={oldYTYieldAtMaturity}
               newValue={newYTYieldAtMaturity}
@@ -317,7 +333,7 @@ function ReviewTransactionSection({
             <PreviewTx.InfoRow
               title={
                 <WithTooltip
-                  content={`This is the expected profit and loss of this position, if ${series.targetName} yield remains the same until maturity.`}
+                  content={`Your estimated PnL if your YTs are held until maturity. Assumes the ${series.targetName} APY and any token emissions and price are held constant.`}
                 >
                   Est. PnL at Maturity
                 </WithTooltip>
@@ -341,7 +357,7 @@ function ReviewTransactionSection({
             <PreviewTx.InfoRow
               title={
                 <WithTooltip
-                  content={`This is the expected profit and loss of this position, if ${series.targetName} yield remains the same until maturity.`}
+                  content={`Your estimated PnL if all of your YTs are held until maturity. Assumes the ${series.targetName} APY and any token emissions + price are held constant.`}
                 >
                   Est. Total PnL at Maturity
                 </WithTooltip>
@@ -366,9 +382,9 @@ function ReviewTransactionSection({
             <PreviewTx.Row
               title={
                 <WithTooltip
-                  content={`The amount of value returned from redeeming ${
+                  content={`The amount of ${series.underlyingName} returned from redeeming ${
                     series.targetName
-                  } Principal Tokens on or after its maturity. (${series.maturity.format(MATURITY_FORMAT)})`}
+                  } your PTs on or after its maturity. (${series.maturity.format(MATURITY_FORMAT)})`}
                 >
                   Position at Maturity
                 </WithTooltip>
@@ -381,9 +397,9 @@ function ReviewTransactionSection({
             <PreviewTx.Row
               title={
                 <WithTooltip
-                  content={`The amount of yield to earn if ${
-                    series.targetName
-                  } Principal Tokens are held until maturity. (${series.maturity.format(MATURITY_FORMAT)})`}
+                  content={`The amount of yield to earn if all your PTs are held until maturity. (${series.maturity.format(
+                    MATURITY_FORMAT
+                  )})`}
                 >
                   Yield at Maturity
                 </WithTooltip>
@@ -398,7 +414,9 @@ function ReviewTransactionSection({
             <PreviewTx.Row
               title={
                 <WithTooltip
-                  content={`The average profit from holding all your Principal Tokens until maturity. The profit is denominated in % and is in terms of the Principal Token's underlying. E.g. for cDAI Principal Tokens, the underlying is DAI.`}
+                  content={`Your total PnL if all your PTs are held until maturity. (${series.maturity.format(
+                    MATURITY_FORMAT
+                  )})`}
                 >
                   Total PnL at Maturity
                 </WithTooltip>
