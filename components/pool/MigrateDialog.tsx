@@ -493,7 +493,11 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
               newValue2={liquidityPreviewError ? null : newDstLpShareBalance}
             />
             <PreviewTx.DoubleRow
-              title="Relative Share"
+              title={
+                <WithTooltip content="Your share of Space pool liquidity, after this operation.">
+                  Relative Share
+                </WithTooltip>
+              }
               unit="%"
               oldValue1={oldSrcRelativeShare}
               newValue1={newSrcRelativeShare}
@@ -502,7 +506,11 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
               ignoreValueColor
             />
             <PreviewTx.DoubleRow
-              title="Market APY"
+              title={
+                <WithTooltip content="The impact your trade has on the market APY of this Space pool">
+                  Market APY
+                </WithTooltip>
+              }
               unit="%"
               oldValue1={oldSrcImpliedRate}
               newValue1={liquidityPreviewError ? null : newSrcImpliedRate}
@@ -514,7 +522,11 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
           <PreviewTx.Root sx={{ mt: 3 }}>
             {!sellPTs && series.maturity.diff() > 0 && (
               <PreviewTx.Row
-                title={`PT Balance (${dstSeries?.maturity.format(MATURITY_FORMAT)})`}
+                title={
+                  <WithTooltip content="You'll received PTs after removing liquidity.">
+                    PT Balance ({dstSeries?.maturity.format(MATURITY_FORMAT)})
+                  </WithTooltip>
+                }
                 oldValue={ptBalance}
                 newValue={liquidityPreviewError ? null : ptExpected && ptBalance?.plus(ptExpected)}
               />
@@ -535,7 +547,11 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
 
             {!sellYTs && (
               <PreviewTx.Row
-                title="YT Balance"
+                title={
+                  <WithTooltip content="You'll received YTs after providing liquidity.">
+                    YT Balance
+                  </WithTooltip>
+                }
                 oldValue={ytBalance}
                 newValue={liquidityPreviewError ? null : ytExpected && ytBalance?.plus(ytExpected)}
                 unit={`sY-${series.targetName}`}
