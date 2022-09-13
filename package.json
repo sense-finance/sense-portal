@@ -38,7 +38,7 @@
     "@theme-ui/presets": "^0.14.7",
     "@types/theme-ui": "^0.6.0",
     "@visx/curve": "^1.7.0",
-    "@visx/event": "^1.7.0",
+    "@visx/event": "^2.6.0",
     "@visx/gradient": "^1.7.0",
     "@visx/grid": "^1.17.1",
     "@visx/mock-data": "^1.7.0",
