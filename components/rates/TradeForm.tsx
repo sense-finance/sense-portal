@@ -263,7 +263,8 @@ function ReviewTransactionSection({
             oldValue={targetBalance}
             newValue={
               targetBalance &&
-              targetRefunded?.minus(isSwappingTarget ? amount : new BigNumber(0)).plus(targetRefunded)
+              targetRefunded &&
+              targetBalance.plus(targetRefunded).minus(isSwappingTarget ? amount : new BigNumber(0))
             }
             unit={series.targetName}
           />
@@ -528,31 +529,23 @@ export default function TradeForm({
     new BigNumber(0)
   );
 
-  const tokenPerPT =
-    scale && targetPerPT ? (isSwappingTarget ? targetPerPT : targetPerPT.times(scale)) : undefined;
-  const ptPriceWhenBuyingYTs =
-    !gainedAmount || !targetRefunded
-      ? undefined
-      : scale && targetRefunded && gainedAmount && !gainedAmount.isZero()
-      ? new BigNumber(1).minus(
-          (isSwappingTarget ? amount : amount.times(scale)).minus(targetRefunded).div(gainedAmount)
-        )
-      : tokenPerPT;
-
-  const amountRefunded =
-    targetRefunded && scale && (isSwappingTarget ? targetRefunded : targetRefunded.times(scale));
+  const underlyingAmount = scale && isSwappingTarget ? amount.times(scale) : amount;
+  const underlyingRefunded = scale && targetRefunded?.times(scale);
+  const spotUnderlyingPerPT = scale && targetPerPT.times(scale);
   const ptPriceWhenBuyingPTs =
-    gainedAmount &&
-    (gainedAmount.isZero() || amount.isZero()
-      ? tokenPerPT
-      : wantsYTs
-      ? amount.minus(amountRefunded ?? new BigNumber(0)).div(gainedAmount)
-      : amount.div(gainedAmount));
+    gainedAmount && gainedAmount.gt(0) ? underlyingAmount.div(gainedAmount) : spotUnderlyingPerPT;
+  const ptPriceWhenBuyingYTs =
+    gainedAmount && gainedAmount.gt(0)
+      ? new BigNumber(1).minus(
+          underlyingAmount.minus(underlyingRefunded ?? new BigNumber(0)).div(gainedAmount)
+        )
+      : spotUnderlyingPerPT;
 
-  const effectiveTargetPerPT = wantsYTs ? ptPriceWhenBuyingYTs : ptPriceWhenBuyingPTs;
+  const underlyingPerPT = wantsYTs ? ptPriceWhenBuyingYTs : ptPriceWhenBuyingPTs;
+
   const effectiveImpreciseRate =
-    scale && effectiveTargetPerPT && selectedSeries
-      ? getImpreciseImpliedRate(effectiveTargetPerPT, new BigNumber(1), selectedSeries.maturity)
+    scale && underlyingPerPT && selectedSeries
+      ? getImpreciseImpliedRate(underlyingPerPT, new BigNumber(1), selectedSeries.maturity)
       : undefined;
   const priceImpact =
     impliedRateBefore && impliedRateAfter && percentageDiff(impliedRateBefore, impliedRateAfter);
