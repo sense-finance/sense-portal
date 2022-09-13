@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useReducer } from "react";
-import { Box, Flex, Grid, Heading, Text, Close } from "theme-ui";
+import { Box, Flex, Grid, Heading, Text } from "theme-ui";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import Image from "next/image";
 import useSWR, { useSWRConfig } from "swr";
@@ -104,16 +104,7 @@ export default function CollectYTDialog({ yt, ...props }: CollectYTDialogProps):
       }}
       {...props}
     >
-      <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-        <div />
-        <Text sx={{ fontSize: 3 }}>{title}</Text>
-        <Dialog.Close asChild>
-          <Close aria-label="close" sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }} />
-        </Dialog.Close>
-      </Flex>
-
-      <Text sx={{ display: "block", fontSize: 0, textAlign: "center" }}>{description}</Text>
-
+      <Dialog.Header title={title} description={description} />
       <Heading as="h3" variant="styles.h3" sx={{ color: "mutedNeutral", mt: 4 }}>
         Selected Term
       </Heading>

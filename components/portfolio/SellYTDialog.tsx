@@ -149,15 +149,7 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
       }}
       {...props}
     >
-      <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-        <div />
-        <Text sx={{ fontSize: 3 }}>{title}</Text>
-        <Dialog.Close asChild>
-          <Close aria-label="close" sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }} />
-        </Dialog.Close>
-      </Flex>
-
-      <Text sx={{ display: "block", fontSize: 0, textAlign: "center" }}>{description}</Text>
+      <Dialog.Header title={title} description={description} />
 
       <Heading
         as="h3"

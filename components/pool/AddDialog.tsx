@@ -301,59 +301,56 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
       }}
       {...props}
     >
-      <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-        {userAddress ? (
-          <SettingsMenu
-            content={
-              <>
-                <SlippageOptions
-                  slippage={slippage}
-                  onSlippageChange={setSlippage}
-                  sx={{ justifyContent: "space-between" }}
-                />
-                <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
-                  <Label htmlFor="sell-yts" sx={{ fontSize: 1, padding: 0 }}>
-                    <WithTooltip
-                      side="right"
-                      content="If you’re a relatively large LP, consider not selling Yield Tokens in the same transaction, and rather sell Yield Tokens in chunks through numerous transactions."
-                    >
-                      <Text sx={{ lineHeight: "default" }}>Sell Yield Tokens in the same transaction?</Text>
-                    </WithTooltip>
-                  </Label>
-                  <div>
-                    <Switch id="sell-yts" onChange={handleCheckboxChange} defaultChecked={sellYTs} />
-                  </div>
-                </Flex>
-              </>
-            }
-          />
-        ) : (
-          <div />
-        )}
-        <Text sx={{ fontSize: 3 }}>Add Liquidity</Text>
-        <Dialog.Close asChild>
-          <Close aria-label="close" sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }} />
-        </Dialog.Close>
-      </Flex>
-
-      <Text sx={{ display: "block", fontSize: 0, textAlign: "center" }}>
-        Add liquidity to the{" "}
-        <SpaceName
-          targetName={series.targetName}
-          size={1.5}
-          mr={1}
-          fontSize={0}
-          sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
-        />{" "}
-        Space Pool, maturing on {series.maturity.format(MATURITY_FORMAT)}, and earn a principally protected
-        variable yield in {series.underlyingName} terms.{" "}
-        <ExternalLink
-          href="https://docs.sense.finance/docs/use-cases/#providing-liquidity"
-          sx={{ color: "primary" }}
-        >
-          Read how
-        </ExternalLink>
-      </Text>
+      <Dialog.Header
+        title="Add liquidity"
+        description={
+          <>
+            <p>
+              Supply liquidity to the{" "}
+              <SpaceName
+                targetName={series.targetName}
+                size={1.5}
+                mr={1}
+                fontSize={0}
+                sx={{ display: "inline-flex", alignItems: "baseline" }}
+              />{" "}
+              Space Pool and earn variable APY in {series.underlyingName}.
+            </p>
+            <p>Hold until maturity to minimize impermanent loss.</p>
+            <p>You can remove liquidity at any time.</p>
+          </>
+        }
+        topLeftSlot={
+          userAddress ? (
+            <SettingsMenu
+              content={
+                <>
+                  <SlippageOptions
+                    slippage={slippage}
+                    onSlippageChange={setSlippage}
+                    sx={{ justifyContent: "space-between" }}
+                  />
+                  <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
+                    <Label htmlFor="sell-yts" sx={{ fontSize: 1, padding: 0 }}>
+                      <WithTooltip
+                        side="right"
+                        content="If you’re a relatively large LP, consider not selling Yield Tokens in the same transaction, and rather sell Yield Tokens in chunks through numerous transactions."
+                      >
+                        <Text sx={{ lineHeight: "default" }}>Sell Yield Tokens in the same transaction?</Text>
+                      </WithTooltip>
+                    </Label>
+                    <div>
+                      <Switch id="sell-yts" onChange={handleCheckboxChange} defaultChecked={sellYTs} />
+                    </div>
+                  </Flex>
+                </>
+              }
+            />
+          ) : (
+            <div />
+          )
+        }
+      />
 
       <Heading
         as="h3"

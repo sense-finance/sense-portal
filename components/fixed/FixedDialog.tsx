@@ -1,7 +1,8 @@
 /** @jsxImportSource theme-ui */
 import { useReducer, useState } from "react";
+import Image from "next/image";
 import { useSWRConfig } from "swr";
-import { Box, Flex, Text, Heading, Close } from "theme-ui";
+import { Box, Flex, Text, Heading } from "theme-ui";
 import BigNumber from "bignumber.js";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import Skeleton from "react-loading-skeleton";
@@ -10,7 +11,7 @@ import Button from "@/components/Button";
 import Input from "@/components/Input";
 import TokenSelector from "@/components/TokenSelector";
 import WithTooltip from "@/components/WithTooltip";
-import { Close as DialogClose, Content as DialogContent } from "@/components/Dialog";
+import * as Dialog from "@/components/Dialog";
 import useAccountsStore from "@/stores/accounts";
 import useTransactionsStore from "@/stores/transactions";
 import {
@@ -201,20 +202,37 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
     ptsToPurchase;
 
   return (
-    <DialogContent
+    <Dialog.Content
       aria-label="open fixed rate"
       sx={{
         ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", maxWidth: "46rem" }),
         p: 2,
-        overflow: "hidden",
         borderRadius: "medium",
       }}
     >
-      <Flex sx={{ justifyContent: "flex-end", flex: 1 }}>
-        <DialogClose asChild>
-          <Close aria-label="close" sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }} />
-        </DialogClose>
-      </Flex>
+      <Dialog.Header
+        title="Buy PTs"
+        description={
+          <>
+            <p>
+              Buy <Image alt="" src="/images/tokens/pt.svg" width={12} height={12} /> PTs and hold them until
+              maturity to earn a fixed APY in {series.underlyingName}.
+            </p>
+            <p>
+              At or after maturity, redeem <Image alt="" src="/images/tokens/pt.svg" width={12} height={12} />{" "}
+              PTs to realize the fixed APY.
+            </p>
+            <p>
+              Optional: You can sell <Image alt="" src="/images/tokens/pt.svg" width={12} height={12} /> PTs
+              before maturity, but your real APY could be higher/lower than your original fixed APY.
+            </p>
+          </>
+        }
+        topLeftSlot={
+          <SettingsMenu content={<SlippageOptions slippage={slippage} onSlippageChange={setSlippage} />} />
+        }
+      />
+
       <Flex sx={{ flexDirection: "column", px: 3, pb: 3 }}>
         <Heading as="h3" variant="styles.h3" sx={{ color: "mutedNeutral" }}>
           Selected Term
@@ -427,13 +445,6 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
           </div>
         )}
 
-        {enoughLiquidity && (
-          <Flex sx={{ mt: 4, alignItems: "center", justifyContent: "space-between" }}>
-            <Text sx={{ fontSize: 1, fontWeight: "bold" }}>Transaction Settings</Text>
-            <SettingsMenu content={<SlippageOptions slippage={slippage} onSlippageChange={setSlippage} />} />
-          </Flex>
-        )}
-
         {showImpactWarning && (
           <Alert title="High price impact" variant="warning" sx={{ mt: 2 }}>
             Your transaction will impact the implied rate by {priceImpact?.toFormat(2)}%. Consider trading
@@ -464,6 +475,6 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
           </Button>
         ) : null}
       </Flex>
-    </DialogContent>
+    </Dialog.Content>
   );
 }
