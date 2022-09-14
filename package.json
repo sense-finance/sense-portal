@@ -88,7 +88,7 @@
     "theme-ui": "^0.10.0",
     "tiny-invariant": "^1.1.0",
     "use-sound": "^4.0.1",
-    "uuid": "^8.3.2",
+    "uuid": "^9.0.0",
     "zustand": "^3.6.0"
   },
   "devDependencies": {
