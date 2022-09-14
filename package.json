@@ -89,7 +89,7 @@
     "tiny-invariant": "^1.1.0",
     "use-sound": "^4.0.1",
     "uuid": "^8.3.2",
-    "zustand": "^3.6.0"
+    "zustand": "^4.1.1"
   },
   "devDependencies": {
     "@babel/preset-react": "^7.14.5",
