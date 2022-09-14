@@ -37,7 +37,7 @@ import SlippageOptions from "@/components/SlippageOptions";
 import globalLog from "@/lib/logger";
 import { dayjs } from "@/lib/dayjs";
 import { Trans } from "@/i18n";
-import { PTsFaq } from "../faqs";
+import { PTsFaq } from "@/components/Faqs";
 
 const log = globalLog.getLogger("PTDialog.tsx");
 
