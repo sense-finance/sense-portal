@@ -156,7 +156,7 @@ function createContractWithToSSigning(
   abi: ethers.ContractInterface,
   signerOrProvider?: ethers.Signer | ethers.providers.Provider
 ): ethers.Contract {
-  let contract = new ethers.Contract(address, abi, signerOrProvider);
+  const contract = new ethers.Contract(address, abi, signerOrProvider);
 
   // We're proxying off a new object because ethers.Contract is non-writable and non-configurable.
   const proxy = new Proxy(
@@ -166,11 +166,7 @@ function createContractWithToSSigning(
         return Reflect.getOwnPropertyDescriptor(contract, prop);
       },
       get(_target, prop, receiver) {
-        if (prop === "constructor")
-          return (...args: ConstructorParameters<typeof ethers.Contract>) => {
-            contract = new ethers.Contract(...args);
-            return proxy;
-          };
+        if (prop === "constructor") return ethers.Contract;
         if (prop in contract.functions) {
           return checkToSSignatureBeforeCall(contract, Reflect.get(contract, prop, receiver));
         }
