@@ -343,7 +343,7 @@ export async function getAllPositions(
             ...series.pool,
             totalSupply,
             targetBalance: new BigNumber(series.pool.targetBalance),
-            ptBalance: new BigNumber(series.pool.targetBalance),
+            ptBalance: new BigNumber(series.pool.pTBalance),
             targetPerPT,
             ptPerTarget,
             impliedRate: new BigNumber(series.pool.impliedRate),
