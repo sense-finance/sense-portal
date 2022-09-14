@@ -370,7 +370,6 @@ export async function getAllPositions(
         )
         .then((sellPrice) => ethersToBn(sellPrice.uBal, position.series.pool.decimals))
         .catch(() => undefined); // occurs when we don't have approval
-
       return {
         ...position,
         balance: ethersToBn(balance, position.series.pool.decimals),
@@ -548,7 +547,6 @@ function toLPShare(
       .div(lpTotalSupply)
       .times(balance)
       .times(series.scale);
-
   const poolApy = calculatePoolApy(
     series.pool,
     series.issuance,
