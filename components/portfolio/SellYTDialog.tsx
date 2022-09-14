@@ -28,6 +28,7 @@ import { useAllowance, useBalance, useScale } from "@/lib/hooks";
 import { MATURITY_FORMAT } from "@/lib/constants";
 import globalLog from "@/lib/logger";
 import * as PreviewTx from "@/components/PreviewTx";
+import WithTooltip from "@/components/WithTooltip";
 const log = globalLog.getLogger("SellYTDialog.tsx");
 
 interface SellYTDialogProps {
@@ -212,7 +213,11 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
               unit={series.targetName}
             />
             <PreviewTx.Row
-              title="Implied Rate"
+              title={
+                <WithTooltip content="The impact your trade has on the market APY of this Space pool">
+                  Market APY
+                </WithTooltip>
+              }
               oldValue={impliedRateBefore?.dp(3)}
               newValue={impliedRateAfter?.dp(3)}
               unit="%"

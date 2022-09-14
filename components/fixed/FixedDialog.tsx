@@ -376,7 +376,9 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
               />
               <PreviewTx.InfoRow
                 title={
-                  <WithTooltip content="This is the effective fixed rate of the trade. Trades that acquire YTs are subject to issuance fees, so the effective fixed rate could be higher than the fixed rate, post trade.">
+                  <WithTooltip
+                    content={`Earned on your principal investment in ${series.underlyingName} if your PTs are held until maturity`}
+                  >
                     Fixed APY
                   </WithTooltip>
                 }
@@ -390,7 +392,11 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
                 unit="%"
               />
               <PreviewTx.Row
-                title={"Market APY"}
+                title={
+                  <WithTooltip content="The impact your trade has on the market APY of this Space pool">
+                    Market APY
+                  </WithTooltip>
+                }
                 unit={"%"}
                 oldValue={impliedRateBefore?.dp(3)}
                 newValue={impliedRateAfter?.dp(3)}
@@ -400,9 +406,9 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
               <PreviewTx.Row
                 title={
                   <WithTooltip
-                    content={`The amount of value returned from redeeming ${targetName} Principal Tokens on or after its maturity. (${series.maturity.format(
-                      MATURITY_FORMAT
-                    )})`}
+                    content={`The amount of ${series.underlyingName} returned from redeeming ${
+                      series.targetName
+                    } your PTs on or after its maturity. (${series.maturity.format(MATURITY_FORMAT)})`}
                   >
                     Position At Maturity
                   </WithTooltip>
@@ -414,7 +420,7 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
               <PreviewTx.Row
                 title={
                   <WithTooltip
-                    content={`The amount of yield to earn if your Principal Tokens are held until maturity. (${series.maturity.format(
+                    content={`The amount of yield to earn if all your PTs are held until maturity. (${series.maturity.format(
                       MATURITY_FORMAT
                     )})`}
                   >
@@ -430,7 +436,9 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
               <PreviewTx.Row
                 title={
                   <WithTooltip
-                    content={`The average profit from holding all your Principal Tokens until maturity. The profit is denominated in % and is in terms of the Principal Token's underlying. E.g. for cDAI Principal Tokens, the underlying is DAI.`}
+                    content={`Your total PnL if all your PTs are held until maturity. (${series.maturity.format(
+                      MATURITY_FORMAT
+                    )})`}
                   >
                     Total PnL at Maturity
                   </WithTooltip>

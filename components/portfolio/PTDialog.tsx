@@ -342,7 +342,9 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
               <PreviewTx.Row
                 title={
                   <div>
-                    YT Balance{" "}
+                    <WithTooltip content="You're burning YTs to Early Redeem your PTs">
+                      YT Balance
+                    </WithTooltip>{" "}
                     <Button
                       variant="link"
                       sx={{ lineHeight: 1.2 }}
@@ -367,7 +369,11 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
 
             {action === "exit" && !isCombine && (
               <PreviewTx.Row
-                title="Market APY"
+                title={
+                  <WithTooltip content="The impact your trade has on the market APY of this Space pool">
+                    Market APY
+                  </WithTooltip>
+                }
                 oldValue={impliedRateBefore}
                 newValue={impliedRateAfter}
                 unit="%"
