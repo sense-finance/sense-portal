@@ -36,6 +36,8 @@ import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, PRICE_IMPACT_LIMIT_PC } from "@/lib/
 import SlippageOptions from "@/components/SlippageOptions";
 import globalLog from "@/lib/logger";
 import { dayjs } from "@/lib/dayjs";
+import { Trans } from "@/i18n";
+import { PTsFaq } from "../faqs";
 
 const log = globalLog.getLogger("PTDialog.tsx");
 
@@ -443,6 +445,9 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
 
       <Box mt={4}>
         <Accordion.Root>
+          <Accordion.Item title="Yield source, risks, and FAQs" value="faqs">
+            <PTsFaq />
+          </Accordion.Item>
           <Accordion.Item title="Addresses" value="addresses">
             <Grid sx={{ pt: 2, rowGap: 3 }}>
               <Addresses

@@ -45,6 +45,7 @@ import TokenIcon from "@/components/TokenIcon";
 import * as SeriesSelector from "@/components/SeriesSelector";
 import { calculatePoolApy } from "@/lib/api/chain";
 import IssuanceCap from "@/components/IssuanceCap";
+import { LPsFaq } from "@/components/Faqs";
 
 const log = globalLog.getLogger("MigrateDialog.tsx");
 
@@ -571,6 +572,9 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
 
       <Box mt={4}>
         <Accordion.Root>
+          <Accordion.Item title="Yield source, risks, and FAQs" value="faqs">
+            <LPsFaq />
+          </Accordion.Item>
           <Accordion.Item title="Stats" value="stats">
             <Grid sx={{ pt: 2, rowGap: 3 }}>
               <PoolStat
@@ -639,7 +643,7 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
               />
             </Grid>
           </Accordion.Item>
-          <Accordion.Item title="Addresses" value="addresses" sx={{ pt: 3 }}>
+          <Accordion.Item title="Addresses" value="addresses">
             <Grid sx={{ pt: 2, rowGap: 3 }}>
               <Addresses
                 addresses={[

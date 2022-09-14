@@ -21,6 +21,7 @@ import { MATURITY_FORMAT } from "@/lib/constants";
 import globalLog from "@/lib/logger";
 import { useBalance } from "@/lib/hooks";
 import { ethersToBn } from "@/lib/bignumber";
+import { YTsFaq } from "@/components/Faqs";
 const log = globalLog.getLogger("CollectYTDialog.tsx");
 
 interface CollectYTDialogProps {
@@ -154,6 +155,9 @@ export default function CollectYTDialog({ yt, ...props }: CollectYTDialogProps):
 
       <Box mt={4}>
         <Accordion.Root>
+          <Accordion.Item title="Yield source, risks, and FAQs" value="faqs">
+            <YTsFaq />
+          </Accordion.Item>
           <Accordion.Item title="Addresses" value="addresses">
             <Grid sx={{ pt: 2, rowGap: 3 }}>
               <Addresses

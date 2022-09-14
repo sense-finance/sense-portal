@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
 import { useState, useReducer } from "react";
 import { useBreakpointIndex } from "@theme-ui/match-media";
-import { Box, Flex, Heading, Grid, Label, Switch, Text, Close } from "theme-ui";
+import { Box, Flex, Heading, Grid, Label, Switch, Text } from "theme-ui";
 import { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
@@ -12,7 +12,6 @@ import Tooltip from "@/components/Tooltip";
 import Button from "@/components/Button";
 import WithTooltip from "@/components/WithTooltip";
 import IssuanceCap from "@/components/IssuanceCap";
-import ExternalLink from "@/components/ExternalLink";
 import * as Accordion from "@/components/Accordion";
 import * as Dialog from "@/components/Dialog";
 import * as PreviewTx from "@/components/PreviewTx";
@@ -46,6 +45,7 @@ import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, PRICE_IMPACT_LIMIT_PC } from "@/lib/
 import { Alert } from "@/components/Alert";
 import SlippageOptions from "@/components/SlippageOptions";
 import { calculatePoolApy } from "@/lib/api/chain";
+import { LPsFaq } from "@/components/Faqs";
 
 const log = globalLog.getLogger("AddDialog.tsx");
 
@@ -523,6 +523,9 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
 
       <Box mt={4}>
         <Accordion.Root>
+          <Accordion.Item title="Yield source, risks, and FAQs" value="faqs">
+            <LPsFaq />
+          </Accordion.Item>
           <Accordion.Item title="Stats" value="stats">
             <Grid sx={{ pt: 2, rowGap: 3 }}>
               <PoolStat
@@ -591,7 +594,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
               />
             </Grid>
           </Accordion.Item>
-          <Accordion.Item title="Addresses" value="addresses" sx={{ pt: 3 }}>
+          <Accordion.Item title="Addresses" value="addresses">
             <Grid sx={{ pt: 2, rowGap: 3 }}>
               <Addresses
                 addresses={[

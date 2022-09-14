@@ -2,7 +2,7 @@
 import * as React from "react";
 import Skeleton from "react-loading-skeleton";
 import { useBreakpointIndex } from "@theme-ui/match-media";
-import { Box, Flex, Grid, Heading, Text, Close } from "theme-ui";
+import { Box, Grid, Heading } from "theme-ui";
 import BigNumber from "bignumber.js";
 import Image from "next/image";
 import { useSWRConfig } from "swr";
@@ -29,6 +29,7 @@ import { MATURITY_FORMAT } from "@/lib/constants";
 import globalLog from "@/lib/logger";
 import * as PreviewTx from "@/components/PreviewTx";
 import WithTooltip from "@/components/WithTooltip";
+import { YTsFaq } from "@/components/Faqs";
 const log = globalLog.getLogger("SellYTDialog.tsx");
 
 interface SellYTDialogProps {
@@ -263,6 +264,9 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
 
       <Box mt={4}>
         <Accordion.Root>
+          <Accordion.Item title="Yield source, risks, and FAQs" value="faqs">
+            <YTsFaq />
+          </Accordion.Item>
           <Accordion.Item title="Addresses" value="addresses">
             <Grid sx={{ pt: 2, rowGap: 3 }}>
               <Addresses

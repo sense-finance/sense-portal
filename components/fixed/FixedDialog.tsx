@@ -37,7 +37,9 @@ import { DEFAULT_SLIPPAGE, PRICE_IMPACT_LIMIT_PC, MATURITY_FORMAT } from "@/lib/
 import { formatExtremeNumber } from "@/lib/utils";
 import { Alert } from "@/components/Alert";
 import SlippageOptions from "@/components/SlippageOptions";
+import * as Accordion from "@/components/Accordion";
 import { SeriesWithPool, WithImpliedRate } from "@/types/models";
+import { PTsFaq } from "@/components/Faqs";
 
 const log = globalLog.getLogger("FixedDialog.tsx");
 
@@ -211,6 +213,7 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
       }}
     >
       <Dialog.Header
+        sx={{ p: 3 }}
         title="Buy PTs"
         description={
           <>
@@ -482,6 +485,14 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
             Approve spending your {selectedToken.name}
           </Button>
         ) : null}
+
+        <Box mt={4}>
+          <Accordion.Root>
+            <Accordion.Item title="Yield source, risks, and FAQs" value="faqs">
+              <PTsFaq />
+            </Accordion.Item>
+          </Accordion.Root>
+        </Box>
       </Flex>
     </Dialog.Content>
   );

@@ -66,8 +66,8 @@ interface HeaderProps extends PropsWithChildren<RadixDialog.DialogProps> {
 }
 function Header({ description, title, topLeftSlot, ...props }: HeaderProps): JSX.Element {
   return (
-    <>
-      <Flex sx={{ alignItems: "center", justifyContent: "space-between" }} {...props}>
+    <div {...props}>
+      <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
         {topLeftSlot ? topLeftSlot : <div />}
         <Text sx={{ fontSize: 3 }}>{title}</Text>
         <RadixDialog.Close asChild>
@@ -81,7 +81,7 @@ function Header({ description, title, topLeftSlot, ...props }: HeaderProps): JSX
       {description && (
         <Text sx={{ display: "block", fontSize: 0, textAlign: "center", mt: 3 }}>{description}</Text>
       )}
-    </>
+    </div>
   );
 }
 
