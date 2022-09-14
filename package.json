@@ -67,7 +67,7 @@
     "lottie-web": "^5.7.6",
     "match-sorter": "^6.3.0",
     "moment": "^2.29.1",
-    "next": "^11.0.1",
+    "next": "^12.3.0",
     "optimization-js": "^1.5.0",
     "pg": "^8.7.1",
     "query-string": "^7.0.1",
