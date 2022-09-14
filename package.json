@@ -51,7 +51,7 @@
     "@web3-react/walletlink-connector": "6.2.13",
     "bignumber.js": "^9.0.1",
     "d3": "^6.6.2",
-    "date-fns": "^2.11.1",
+    "date-fns": "^2.29.3",
     "dayjs": "^1.11.5",
     "decimal.js": "^10.3.1",
     "defi18n": "^0.0.13",
