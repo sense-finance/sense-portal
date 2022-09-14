@@ -40,7 +40,7 @@
     "@visx/curve": "^1.7.0",
     "@visx/event": "^2.6.0",
     "@visx/gradient": "^1.7.0",
-    "@visx/grid": "^1.17.1",
+    "@visx/grid": "^2.12.2",
     "@visx/mock-data": "^1.7.0",
     "@visx/responsive": "^2.10.0",
     "@visx/shape": "^2.12.2",
