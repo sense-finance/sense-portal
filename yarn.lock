@@ -4490,10 +4490,10 @@
     "@emotion/react" "^11.4.1"
     csstype "^3.0.9"
 
-"@theme-ui/match-media@^0.10.1":
-  version "0.10.1"
-  resolved "https://registry.yarnpkg.com/@theme-ui/match-media/-/match-media-0.10.1.tgz#2121f5a68abfdac6d93dfebcafe7210bc0efbb9b"
-  integrity sha512-yN2+h5FQ6KyeCYvV9ZWMzK8jWy8xVghdglpoXC7/GQtKEfjYG4aMdfpcvrD5K4hDrhlDQ2adF5wOJn+QhqznYw==
+"@theme-ui/match-media@^0.14.7":
+  version "0.14.7"
+  resolved "https://registry.yarnpkg.com/@theme-ui/match-media/-/match-media-0.14.7.tgz#ea0ed22c9b743c4ad006cad21f8ae7cdb3e8ac79"
+  integrity sha512-Kt4q/Ebl5cBZUnoN0uQfzOFnivfumEiDAQWYcQedP5IJanDPnskAIscz1BM6zQ7GeYWX3ZYIJmTgQTid5so2eA==
 
 "@theme-ui/mdx@0.10.0":
   version "0.10.0"
