@@ -185,7 +185,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
     scale &&
     targetPerPT &&
     latestRate &&
-    calculatePoolApy(pool, series.issuance, series.maturity, targetPerPT, latestRate.earn ?? 0, scale);
+    calculatePoolApy(pool, series.issuance, series.maturity, latestRate.earn ?? 0, scale);
 
   const handleMaxClick = () => setSelectedTokenAmount(selectedToken.balance);
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => setSellYTs(e.target.checked);
@@ -432,7 +432,6 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
               oldValue={oldRelativeShare}
               newValue={newRelativeShare}
               unit="%"
-              ignoreValueColor
             />
             {sellYTs ? (
               <>

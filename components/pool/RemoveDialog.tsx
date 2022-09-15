@@ -384,7 +384,6 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
               oldValue={oldRelativeShare}
               newValue={!liquidityPreviewError ? newRelativeShare : null}
               unit="%"
-              ignoreValueColor
             />
             <PreviewTx.Row
               title={`${liquidityToTarget ? series.targetName : series.underlyingName} Balance`}
@@ -412,7 +411,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
               <PreviewTx.Row
                 title={
                   <WithTooltip content="You'll received PTs after removing liquidity.">
-                    sP-{series.targetName} Balance
+                    PT Balance
                   </WithTooltip>
                 }
                 oldValue={ptBalance}

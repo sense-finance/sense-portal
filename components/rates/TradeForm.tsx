@@ -246,7 +246,7 @@ function ReviewTransactionSection({
         Review Transaction
       </Text>
       <PreviewTx.Root sx={{ mt: 3 }}>
-        <IssuanceCap series={series} />
+        {wantsYTs ? <IssuanceCap series={series} /> : undefined}
         <PreviewTx.InfoRow title="Maturity" value={series.maturity.format(MATURITY_FORMAT)} />
         {!isSwappingTarget && (
           <PreviewTx.Row
@@ -258,7 +258,17 @@ function ReviewTransactionSection({
         )}
         {(isSwappingTarget || wantsYTs) && (
           <PreviewTx.Row
-            title={`${series.targetName} Balance`}
+            title={
+              <WithTooltip
+                content={
+                  wantsYTs
+                    ? `You may recieve some leftover ${series.targetName} from flashloaning you into a larger YT position`
+                    : undefined
+                }
+              >
+                {series.targetName} Balance
+              </WithTooltip>
+            }
             prefix={wantsYTs ? "at least " : ""}
             oldValue={targetBalance}
             newValue={
@@ -330,7 +340,7 @@ function ReviewTransactionSection({
               oldValue={oldYTYieldAtMaturity}
               newValue={newYTYieldAtMaturity}
             />
-            <PreviewTx.InfoRow
+            <PreviewTx.NumberRow
               title={
                 <WithTooltip
                   content={`Your estimated PnL if your YTs are held until maturity. Assumes the ${series.targetName} APY and any token emissions and price are held constant.`}
@@ -340,21 +350,15 @@ function ReviewTransactionSection({
               }
               value={
                 underlyingSpent?.eq(0)
-                  ? "0.000"
+                  ? new BigNumber(0)
                   : oldYTYieldAtMaturity && newYTYieldAtMaturity && underlyingSpent?.gt(0)
-                  ? formatExtremeNumber(
-                      newYTYieldAtMaturity
-                        .minus(oldYTYieldAtMaturity)
-                        .div(underlyingSpent)
-                        .minus(1)
-                        .times(100)
-                    )
+                  ? newYTYieldAtMaturity.minus(oldYTYieldAtMaturity).div(underlyingSpent).minus(1).times(100)
                   : undefined
               }
               unit="%"
             />
 
-            <PreviewTx.InfoRow
+            <PreviewTx.NumberRow
               title={
                 <WithTooltip
                   content={`Your estimated PnL if all of your YTs are held until maturity. Assumes the ${series.targetName} APY and any token emissions + price are held constant.`}
@@ -364,14 +368,12 @@ function ReviewTransactionSection({
               }
               value={
                 underlyingSpent?.eq(0) && relevantPosition.costBasis.eq(0)
-                  ? "0.000"
+                  ? new BigNumber(0)
                   : underlyingSpent && newYTYieldAtMaturity
-                  ? formatExtremeNumber(
-                      newYTYieldAtMaturity
-                        .div(underlyingSpent.plus(relevantPosition.costBasis))
-                        .minus(1)
-                        .times(100)
-                    )
+                  ? newYTYieldAtMaturity
+                      .div(underlyingSpent.plus(relevantPosition.costBasis))
+                      .minus(1)
+                      .times(100)
                   : undefined
               }
               unit="%"
@@ -382,9 +384,9 @@ function ReviewTransactionSection({
             <PreviewTx.Row
               title={
                 <WithTooltip
-                  content={`The amount of ${series.underlyingName} returned from redeeming ${
+                  content={`The amount of ${series.underlyingName} returned from redeeming your ${
                     series.targetName
-                  } your PTs on or after its maturity. (${series.maturity.format(MATURITY_FORMAT)})`}
+                  } PTs on or after its maturity. (${series.maturity.format(MATURITY_FORMAT)})`}
                 >
                   Position at Maturity
                 </WithTooltip>

@@ -230,6 +230,7 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
               newValue={impliedRateAfter?.dp(3)}
               unit="%"
               hideFullValue
+              ignoreValueColor
             />
             {!yt.hasTransfers && (
               <PreviewTx.Row

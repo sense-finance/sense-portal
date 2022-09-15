@@ -8,6 +8,7 @@ import { DEPRECATED_ADAPTERS, SENSE_FIXED_PRECISION, TEST_ADAPTER_ADDRESSES } fr
 import { ethersToBn } from "@/lib/bignumber";
 import { graphApi } from "@/lib/api";
 import { getNetwork } from "@/lib/network";
+import { getTotalSupply } from "./token";
 
 // Function to get all active series
 // @param target - the name of the target token, or leave empty for all series
@@ -25,17 +26,24 @@ export async function getActiveSeries(target?: string): Promise<SeriesWithPool[]
       // Filter out series from deprecated adapters.
       .filter((s) => !DEPRECATED_ADAPTERS.includes(s.adapter.toLowerCase()))
       .map(async (s) => {
-        const [cap, guarded] = await Promise.all([getAdapterCap(s), getGuarded()]);
+        const [cap, guarded, totalSupply] = await Promise.all([
+          getAdapterCap(s),
+          getGuarded(),
+          getTotalSupply(s.pool.address),
+        ]);
         return {
           ...s,
           cap,
           guarded,
           pool: {
             ...s.pool,
+            ts: new BigNumber(s.pool.ts),
+            totalSupply,
             underlyingVolume: new BigNumber(s.pool.underlyingVolume),
             impliedRate: new BigNumber(s.pool.impliedRate),
             targetBalance: new BigNumber(s.pool.targetBalance),
             ptBalance: new BigNumber(s.pool.pTBalance),
+            initScale: new BigNumber(s.pool.initScale),
           },
         };
       })

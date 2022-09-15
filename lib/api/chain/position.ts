@@ -10,7 +10,6 @@ import { Position as GraphPosition, PTPosition, YTPosition, LpSharePosition } fr
 import { graphApi, backendApi } from "@/lib/api";
 import { getNetwork } from "@/lib/network";
 import { targetToTicker } from "@/lib/utils";
-
 import { calculatePoolApy } from "./pool";
 
 import globalLog from "@/lib/logger";
@@ -551,7 +550,6 @@ function toLPShare(
     series.pool,
     series.issuance,
     series.maturity,
-    series.pool.targetPerPT ?? new BigNumber(0),
     lpShare.apy ?? 0,
     series.scale
   );

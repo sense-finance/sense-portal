@@ -5,7 +5,7 @@ import Tooltip, { TooltipProps } from "@/components/Tooltip";
 import Icon from "@/components/Icon";
 
 interface WithTooltipProps extends TooltipProps {
-  content: ReactNode;
+  content: ReactNode | undefined;
   sx?: ThemeUIStyleObject;
 }
 
@@ -21,13 +21,15 @@ export default function WithTooltip({
     <Flex sx={{ display: "inline-block", alignItems: "center" }}>
       <span>{children}</span>
       &nbsp; {/* This space is to prevent a word-break */}
-      <Tooltip side="top" content={content} onOpenChange={handleOnOpenChange} {...props}>
-        {/* TODO: this only works well for small font sizes. Figure out a more general solution. */}
-        <Icon
-          name={isOpen ? "filledInfo" : "info"}
-          sx={{ fill: "currentColor", display: "inline-flex", verticalAlign: "sub" }}
-        />
-      </Tooltip>
+      {content && (
+        <Tooltip side="top" content={content} onOpenChange={handleOnOpenChange} {...props}>
+          {/* TODO: this only works well for small font sizes. Figure out a more general solution. */}
+          <Icon
+            name={isOpen ? "filledInfo" : "info"}
+            sx={{ fill: "currentColor", display: "inline-flex", verticalAlign: "sub" }}
+          />
+        </Tooltip>
+      )}
     </Flex>
   );
 }

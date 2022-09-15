@@ -345,7 +345,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
         Transaction Review
       </Heading>
 
-      {isWalletConnected && !showApprovalButton ? (
+      {isWalletConnected ? (
         <>
           <PreviewTx.Root sx={{ mt: 3 }}>
             <PreviewTx.InfoRow title="Maturity" value={series.maturity.format(MATURITY_FORMAT)} />

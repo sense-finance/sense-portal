@@ -60,18 +60,44 @@ export function _calculateImpliedRate(
   ).times(100);
 }
 
+function calculateTargetPerPT(
+  ptBalance: BigNumber,
+  targetBalance: BigNumber,
+  totalSupply: BigNumber,
+  initScale: BigNumber,
+  currScale: BigNumber,
+  ts: BigNumber,
+  maturity: number
+): BigNumber {
+  const normedImpliedRate = ptBalance.plus(totalSupply).div(targetBalance.times(initScale));
+  const now = dayjs().unix();
+  return maturity < now
+    ? currScale // technically mScale, but good enough for now.
+    : new BigNumber(1)
+        .div((normedImpliedRate.toNumber() + 1) ** new BigNumber(maturity - now).times(ts).toNumber())
+        .div(currScale);
+}
+
 export function calculatePoolApy(
   pool: Pool,
   seriesIssuance: dayjs.Dayjs,
   seriesMaturity: dayjs.Dayjs,
-  targetPerPT: BigNumber,
   targetApy: number,
   scale: BigNumber
 ): BigNumber {
-  if (seriesMaturity.isAfter(dayjs())) {
+  if (seriesMaturity.isBefore(dayjs())) {
     return new BigNumber(targetApy);
   } else {
     const targetInUnderlying = pool.targetBalance.times(scale);
+    const targetPerPT = calculateTargetPerPT(
+      pool.ptBalance,
+      pool.targetBalance,
+      pool.totalSupply,
+      pool.initScale,
+      scale,
+      pool.ts,
+      seriesMaturity.unix()
+    );
     const ptInUnderlying = pool.ptBalance.times(targetPerPT).times(scale);
     const total = ptInUnderlying.plus(targetInUnderlying);
     const weightedPTApy = pool.impliedRate.times(ptInUnderlying.div(total));
@@ -93,7 +119,7 @@ export function calculatePoolApy(
 interface PoolWithData
   extends Omit<
     graphApi.Pool,
-    "series" | "underlyingVolume" | "targetBalance" | "ptBalance" | "ts" | "impliedRate"
+    "series" | "underlyingVolume" | "targetBalance" | "ptBalance" | "ts" | "impliedRate" | "initScale"
   > {
   impliedRate: BigNumber;
   targetPerPT: BigNumber;
@@ -102,6 +128,8 @@ interface PoolWithData
   scale: BigNumber;
   ts: BigNumber;
   underlyingVolume: BigNumber;
+  initScale: BigNumber;
+  totalSupply: BigNumber;
   series: Omit<graphApi.Pool["series"], "targetBalance" | "issuanceFee" | "cap" | "maturity" | "issuance"> & {
     targetBalance: BigNumber;
     maturity: dayjs.Dayjs;
@@ -150,18 +178,15 @@ export async function getPools(): Promise<GetPoolResult[]> {
       const ptBalance = new BigNumber(pool.pTBalance);
       const initScale = new BigNumber(pool.initScale);
       const scale = ethersToBn(_scale, SENSE_FIXED_PRECISION);
-
-      const normedImpliedRate = ptBalance.plus(totalSupply).div(targetBalance.times(initScale));
-      const now = dayjs().unix();
-      const targetPerPT =
-        pool.series.maturity < now
-          ? new BigNumber(1)
-          : new BigNumber(1)
-              .div(
-                (normedImpliedRate.toNumber() + 1) **
-                  new BigNumber(pool.series.maturity - now).times(ts).toNumber()
-              )
-              .div(scale);
+      const targetPerPT = calculateTargetPerPT(
+        ptBalance,
+        targetBalance,
+        totalSupply,
+        initScale,
+        scale,
+        ts,
+        pool.series.maturity
+      );
 
       return {
         ...pool,
@@ -171,6 +196,8 @@ export async function getPools(): Promise<GetPoolResult[]> {
         scale,
         ts,
         impliedRate: new BigNumber(pool.impliedRate),
+        initScale,
+        totalSupply,
         underlyingVolume: new BigNumber(pool.underlyingVolume),
         series: {
           ...pool.series,
@@ -188,14 +215,7 @@ export async function getPools(): Promise<GetPoolResult[]> {
   return poolsWithData.map((p: PoolWithData) => {
     const underlyingData = prices[targetToTicker(p.series.targetName)];
 
-    const apy = calculatePoolApy(
-      p,
-      p.series.issuance,
-      p.series.maturity,
-      p.targetPerPT,
-      underlyingData?.earn ?? 0,
-      p.scale
-    );
+    const apy = calculatePoolApy(p, p.series.issuance, p.series.maturity, underlyingData?.earn ?? 0, p.scale);
     const tvl = getPoolTVL(p, underlyingData?.price ?? 0);
     return {
       ...p,
