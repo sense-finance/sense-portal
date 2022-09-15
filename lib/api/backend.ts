@@ -1,8 +1,10 @@
 import { stringifyUrl } from "query-string";
 import { dayjs } from "@/lib/dayjs";
 import { Rate, Timeseries } from "@/types/models";
-import { SupportedResolutions } from "@/lib/constants";
+import { SupportedNetworks, SupportedResolutions } from "@/lib/constants";
 import { targetToTicker } from "@/lib/utils";
+import { Signer } from "ethers";
+import { getNetwork } from "../network";
 
 async function fetchJson(url: RequestInfo, init?: RequestInit): Promise<any> {
   const response = await fetch(url, init);
