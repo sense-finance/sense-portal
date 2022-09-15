@@ -66,7 +66,6 @@
     "loglevel-plugin-prefix": "^0.8.4",
     "lottie-web": "^5.7.6",
     "match-sorter": "^6.3.0",
-    "moment": "^2.29.4",
     "next": "^11.0.1",
     "optimization-js": "^1.5.0",
     "pg": "^8.7.1",
