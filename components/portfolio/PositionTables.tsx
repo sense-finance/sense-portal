@@ -32,6 +32,7 @@ import Button from "@/components/Button";
 import { getRatesDetailPath } from "@/lib/router";
 import { DEPRECATED_ADAPTERS, MATURITY_FORMAT } from "@/lib/constants";
 import Obfuscate from "@/components/Obfuscate";
+import { TokenList } from "../TokenList";
 
 interface EmptyCopy {
   title: string;
@@ -356,11 +357,25 @@ const ytColumns = [
   {
     Header: "Balance",
     accessor: "balance",
-    Cell: ({ value }) => (
-      <FullValueTooltip value={value}>
-        <Text sx={cellText}>{value.toFormat(4)}</Text>
-      </FullValueTooltip>
-    ),
+    Cell: ({ value }) => {
+      const hasRewards = true;
+      const rewardTokens = ["comp", "morpho"];
+
+      return (
+        <div>
+          <FullValueTooltip value={value}>
+            <Text sx={cellText}>{value.toFormat(4)}</Text>
+          </FullValueTooltip>
+          {hasRewards && (
+            <Flex sx={{ height: 3 }}>
+              <Tooltip side="bottom" content="Reward tokens for this YT position.">
+                <TokenList tokens={rewardTokens} scale={1.6} />
+              </Tooltip>
+            </Flex>
+          )}
+        </div>
+      );
+    },
   },
   {
     Header: () => (
@@ -375,19 +390,19 @@ const ytColumns = [
     Cell: ({ value }) => {
       // TODO: Also make these changes in the YTCard.
       const hasRewards = true;
-      const rewardTokenName = "COMP";
+      const rewardTokenName = "comp";
 
       return hasRewards ? (
-        <Tooltip side="bottom" content="TODO">
-          <Flex sx={{ alignItems: "center" }}>
+        <Flex sx={{ alignItems: "center" }}>
+          <Tooltip side="bottom" content="TODO">
             <TokenIcon
               token={getTargetUnderlying(rewardTokenName) || rewardTokenName}
               protocol={getTickerMetadata(rewardTokenName)?.icon}
               scale={2}
             />
-            <Text sx={{ ...cellText, ml: 2 }}>{value.toFixed(2)}%</Text>
-          </Flex>
-        </Tooltip>
+          </Tooltip>
+          <Text sx={{ ...cellText, ml: 2 }}>{value.toFixed(2)}%</Text>
+        </Flex>
       ) : (
         <Text sx={cellText}>{value.toFixed(2)}%</Text>
       );
