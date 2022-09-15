@@ -337,7 +337,6 @@ export async function getAllPositions(
           issuance: dayjs.unix(series.issuance),
           issuanceFee: new BigNumber(series.issuanceFee),
           scale,
-          ts,
           pool: {
             ...series.pool,
             totalSupply,
@@ -347,6 +346,8 @@ export async function getAllPositions(
             ptPerTarget,
             impliedRate: new BigNumber(series.pool.impliedRate),
             underlyingVolume: new BigNumber(series.pool.underlyingVolume),
+            initScale: new BigNumber(series.pool.initScale),
+            ts,
           },
         })
       );
