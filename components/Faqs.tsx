@@ -30,6 +30,16 @@ export function PTsFaq(): JSX.Element {
           <Trans id="faqs.pts.trade" />
         </p>
       </dd>
+
+      <dt>
+        <Trans>Why is buying PTs equivalent to shorting the market fixed rate?</Trans>
+      </dt>
+      <dd>
+        <p>
+          <Trans id="faqs.pts.shorting" />
+        </p>
+      </dd>
+
       <dt>
         <Trans>How is yield accrued if I sell PTs before maturity?</Trans>
       </dt>

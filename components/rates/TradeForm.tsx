@@ -97,21 +97,13 @@ const getFormCopy = (
         <InfoBox sx={{ mt: 3 }}>
           <p>
             <Text sx={{ fontWeight: "bold" }}>
-              Buy Yield Tokens at a fixed APY up front, and earn a variable APY until maturity.
+              Buy YTs at a fixed APY up front, and earn a variable APY until maturity.
             </Text>
           </p>
           <p>
             When YTs are <Text sx={{ fontWeight: "bold" }}>held until maturity</Text>, you will{" "}
             <Text sx={{ fontWeight: "bold" }}>profit</Text> if the avg. variable APY is greater than the fixed
-            APY, {impliedRateElement}.{" "}
-            <Link
-              href="https://docs.sense.finance/docs/use-cases/#trading-future-yields"
-              target="_blank"
-              rel="noreferrer"
-              sx={{ fontSize: 1, pl: 1, variant: "links.nostyle", color: "primary", display: "inline-block" }}
-            >
-              Concrete Example of YT risk/return
-            </Link>
+            APY, {impliedRateElement}.
           </p>
           <p>
             Subject to liquidity, you can <Text sx={{ fontWeight: "bold" }}>sell YTs before maturity</Text>.
@@ -127,8 +119,8 @@ const getFormCopy = (
         <>
           <InfoBox sx={{ mt: 3 }}>
             <p>
-              <Text sx={{ fontWeight: "bold" }}>Buy Principal Tokens to short the future fixed rate.</Text>{" "}
-              Exit after the market falls to earn a profit.
+              <Text sx={{ fontWeight: "bold" }}>Buy PTs to short the future fixed rate.</Text> Exit after the
+              market falls to earn a profit.
             </p>
 
             <p>
@@ -609,8 +601,8 @@ export default function TradeForm({
 
     track(
       () => swapPTs(selectedSeries.adapter, selectedSeries.maturity.unix(), _amount, minAccepted),
-      `Swap ${amount} ${selectedToken.name} for Principal Tokens.`,
-      `Sense was unable to swap ${amount} ${selectedToken.name} for Principal Tokens.`,
+      `Swap ${amount} ${selectedToken.name} for PTs.`,
+      `Sense was unable to swap ${amount} ${selectedToken.name} for PTs.`,
       {
         mined: () => {
           mutateTokenBalances();
@@ -664,8 +656,8 @@ export default function TradeForm({
 
     track(
       () => swapYTs(selectedSeries.adapter, selectedSeries.maturity.unix(), amountIn, targetToBorrow, minOut),
-      `Swap ${amount} ${selectedToken.name} for Yield Tokens.`,
-      `Sense was unable to swap ${amount} ${selectedToken.name} for Yield Tokens.`,
+      `Swap ${amount} ${selectedToken.name} for YTs.`,
+      `Sense was unable to swap ${amount} ${selectedToken.name} for YTs.`,
       {
         mined: () => {
           mutateTokenBalances();
@@ -691,9 +683,7 @@ export default function TradeForm({
     ? "Pending..."
     : `Approve Sense to spend your ${selectedToken.name}`;
 
-  const defaultBuyButtonText = `Buy ${wantsYTs ? "Yield Tokens" : "Principal Tokens"} with ${
-    selectedToken.name
-  }`;
+  const defaultBuyButtonText = `Buy ${wantsYTs ? "YTs" : "PTs"} with ${selectedToken.name}`;
 
   const balanceAwareBuyButtonText = !enoughBalance
     ? `Not enough ${selectedToken.name} balance`
@@ -718,7 +708,7 @@ export default function TradeForm({
     !!scale;
 
   let buyButtonText = !isWalletConnected
-    ? `Connect your wallet to buy ${wantsYTs ? "Yield Tokens" : "Principal Tokens"}`
+    ? `Connect your wallet to buy ${wantsYTs ? "YTs" : "PTs"}`
     : enoughLiquidityButtonText;
 
   if (wantsYTs && canBuy) {

@@ -317,9 +317,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
                           side="right"
                           content="If you’re a relatively large LP, consider removing PTs and selling them in chunks or holding them until maturity."
                         >
-                          <Text sx={{ lineHeight: "default" }}>
-                            Sell Principal Tokens in the same transaction?
-                          </Text>
+                          <Text sx={{ lineHeight: "default" }}>Sell PTs in the same transaction?</Text>
                         </WithTooltip>
                       </Label>
                       <div>
@@ -504,7 +502,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
               />
               <PoolStat
                 title={
-                  <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Principal Tokens mature, after which Space LPs can exit their liquidity position with principal protection.">
+                  <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' PTs mature, after which Space LPs can exit their liquidity position with principal protection.">
                     Maturity
                   </WithTooltip>
                 }
@@ -518,13 +516,13 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
                         The swap fee of Space.
                         <br />
                         <br />
-                        This fee is deduced from the amount of future yield implied by a Principal Token,{" "}
+                        This fee is deduced from the amount of future yield implied by a PT,{" "}
                         <strong>NOT</strong> the volume of a trade.
                         <br />
                         <br />
-                        For example, let&apos;s assume a fee of ~5%. Before a trade, the Principal Token price
-                        implies a 10% fixed APY, then when a trade occurs, the effective price of the
-                        Principal Token will imply 9.47% APY, or approximately 95% of 10% (0.95 * 10 = 9.5).
+                        For example, let&apos;s assume a fee of ~5%. Before a trade, the PT price implies a
+                        10% fixed APY, then when a trade occurs, the effective price of the PT will imply
+                        9.47% APY, or approximately 95% of 10% (0.95 * 10 = 9.5).
                         <br />
                         <br />
                         (example used from pg 11 in yieldspace white paper)
@@ -540,7 +538,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
                       {targetInSwapFee?.times(100).toFormat(2)}%
                     </Tooltip>{" "}
                     /{" "}
-                    <Tooltip content="Fee levied on yield when Principal Tokens are sold">
+                    <Tooltip content="Fee levied on yield when PTs are sold">
                       {ptInSwapFee?.times(100).toFormat(2)}%
                     </Tooltip>
                   </>

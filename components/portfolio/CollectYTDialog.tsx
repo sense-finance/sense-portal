@@ -130,6 +130,16 @@ export default function CollectYTDialog({ yt, ...props }: CollectYTDialogProps):
         <Text sx={{ fontSize: 4 }}>{yt.impliedApy.toFormat(2)}% APY</Text>
       </Flex>
 
+      <Heading
+        as="h3"
+        variant="styles.h3"
+        sx={{
+          mt: 3,
+          color: "mutedNeutral",
+        }}
+      >
+        Transaction Review
+      </Heading>
       <PreviewTx.Root sx={{ mt: 3 }}>
         <PreviewTx.InfoRow title="Maturity" value={yt.series.maturity.format(MATURITY_FORMAT)} />
 

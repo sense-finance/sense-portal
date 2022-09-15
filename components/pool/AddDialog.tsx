@@ -334,9 +334,9 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
                     <Label htmlFor="sell-yts" sx={{ fontSize: 1, padding: 0 }}>
                       <WithTooltip
                         side="right"
-                        content="If you’re a relatively large LP, consider not selling Yield Tokens in the same transaction, and rather sell Yield Tokens in chunks through numerous transactions."
+                        content="If you’re a relatively large LP, consider not selling YTs in the same transaction, and rather sell YTs in chunks through numerous transactions."
                       >
-                        <Text sx={{ lineHeight: "default" }}>Sell Yield Tokens in the same transaction?</Text>
+                        <Text sx={{ lineHeight: "default" }}>Sell YTs in the same transaction?</Text>
                       </WithTooltip>
                     </Label>
                     <div>
@@ -506,7 +506,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
           fullWidth
           open={previewFailed && sellYTs ? undefined : false}
           content={
-            'This transaction will fail. If you\'re a large LP, consider deactivating the "Sell Yield Tokens in the same transaction" option, as there may be insufficient liquidity in the pool.'
+            'This transaction will fail. If you\'re a large LP, consider deactivating the "Sell YTs in the same transaction" option, as there may be insufficient liquidity in the pool.'
           }
         >
           <Button
@@ -542,7 +542,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
               />
               <PoolStat
                 title={
-                  <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Principal Tokens mature, after which Space LPs can exit their liquidity position with principal protection.">
+                  <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' PTs mature, after which Space LPs can exit their liquidity position with principal protection.">
                     Maturity
                   </WithTooltip>
                 }
@@ -556,13 +556,13 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
                         The swap fee of Space.
                         <br />
                         <br />
-                        This fee is deduced from the amount of future yield implied by a Principal Token,{" "}
+                        This fee is deduced from the amount of future yield implied by a PT,{" "}
                         <strong>NOT</strong> the volume of a trade.
                         <br />
                         <br />
-                        For example, let&apos;s assume a fee of ~5%. Before a trade, the Principal Token price
-                        implies a 10% fixed APY, then when a trade occurs, the effective price of the
-                        Principal Token will imply 9.47% APY, or approximately 95% of 10% (0.95 * 10 = 9.5).
+                        For example, let&apos;s assume a fee of ~5%. Before a trade, the PT price implies a
+                        10% fixed APY, then when a trade occurs, the effective price of the PT will imply
+                        9.47% APY, or approximately 95% of 10% (0.95 * 10 = 9.5).
                         <br />
                         <br />
                         (example used from pg 11 in yieldspace white paper)
@@ -578,7 +578,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
                       {targetInSwapFee?.times(100).toFormat(2)}%
                     </Tooltip>{" "}
                     /{" "}
-                    <Tooltip content="Fee levied on yield when Principal Tokens are sold">
+                    <Tooltip content="Fee levied on yield when PTs are sold">
                       {ptInSwapFee?.times(100).toFormat(2)}%
                     </Tooltip>
                   </>

@@ -49,7 +49,7 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
     allowance,
     approve: handleApprove,
     isPending: isApprovalPending,
-  } = useAllowance({ address, name: "Yield Tokens from this series" }, userAddress);
+  } = useAllowance({ address, name: "YTs from this series" }, userAddress);
   const { scale } = useScale(series);
   const { tokenOut: targetAmount, mutate: mutateSwapPreview } = useSwapFromPTorYTPreview(
     series?.pool,
@@ -88,8 +88,8 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
     track(
       () =>
         periphery.swapYTsForTarget(yt.series.adapter, maturity.unix(), bnToEthers(ytAmount, series.decimals)),
-      `Swap Yield Tokens for ${ytAmount} ${target}.`,
-      `Sense was unable to swap Yield Tokens for ${ytAmount} ${target}.`,
+      `Swap YTs for ${ytAmount} ${target}.`,
+      `Sense was unable to swap YTs for ${ytAmount} ${target}.`,
       {
         mined: () => {
           mutateYTBalance();
@@ -100,7 +100,7 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
           mutate(`${userAddress}/positions/`);
           mutate(`${userAddress}/positions/${target}`);
         },
-        error: (error) => log.error(`Error when selling Yield Tokens: ${JSON.stringify(error)}`),
+        error: (error) => log.error(`Error when selling YTs: ${JSON.stringify(error)}`),
         finally: toggleIsSwapPending,
       }
     );

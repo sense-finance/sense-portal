@@ -175,8 +175,8 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
           bnToEthers(amount, selectedToken.decimals),
           MIN_ACCEPTED
         ),
-      `Swap ${amount.toFormat(6)} ${selectedToken.name} for Principal Tokens.`,
-      `Sense was unable to swap ${amount.toFormat(6)} ${selectedToken.name} for Principal Tokens.`,
+      `Swap ${amount.toFormat(6)} ${selectedToken.name} for PTs.`,
+      `Sense was unable to swap ${amount.toFormat(6)} ${selectedToken.name} for PTs.`,
       {
         mined: () => {
           mutateBalances();
