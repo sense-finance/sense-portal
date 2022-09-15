@@ -372,7 +372,26 @@ const ytColumns = [
       </WithTooltip>
     ),
     accessor: "apy",
-    Cell: ({ value }) => <Text sx={cellText}>{value.toFixed(2)}%</Text>,
+    Cell: ({ value }) => {
+      // TODO: Also make these changes in the YTCard.
+      const hasRewards = true;
+      const rewardTokenName = "COMP";
+
+      return hasRewards ? (
+        <Tooltip side="bottom" content="TODO">
+          <Flex sx={{ alignItems: "center" }}>
+            <TokenIcon
+              token={getTargetUnderlying(rewardTokenName) || rewardTokenName}
+              protocol={getTickerMetadata(rewardTokenName)?.icon}
+              scale={2}
+            />
+            <Text sx={{ ...cellText, ml: 2 }}>{value.toFixed(2)}%</Text>
+          </Flex>
+        </Tooltip>
+      ) : (
+        <Text sx={cellText}>{value.toFixed(2)}%</Text>
+      );
+    },
   },
   {
     Header: () => (
