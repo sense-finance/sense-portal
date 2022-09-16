@@ -212,7 +212,7 @@ const ptColumns = [
         side="top"
         content="This is the APY implied by the current market price of the Principal Token."
       >
-        Future Implied APY
+        Market APY
       </WithTooltip>
     ),
     accessor: "impliedApy",
@@ -267,7 +267,7 @@ const ptColumns = [
             )}
             {row.original.profitAndLoss && !row.original.hasTransfers ? (
               <Flex sx={{ alignItems: "center" }}>
-                Avg Profit:{" "}
+                Avg PnL:{" "}
                 <Text sx={{ color: "text", pl: 1 }}>
                   <WithTooltip
                     side="bottom"
@@ -305,7 +305,7 @@ const ptColumns = [
           ) : (
             <WithTooltip
               side="bottom"
-              content="This position has matured and will grow at the rate of the Target Current APY."
+              content="This position has matured and will grow at the rate of the Target APY."
             >
               <span data-testid="pt-future-position-cell">N/A</span>
             </WithTooltip>
@@ -315,7 +315,7 @@ const ptColumns = [
           !row.original.hasTransfers &&
           dayjs().isBefore(row.original.series.maturity) && (
             <>
-              Avg Profit:{" "}
+              Avg PnL:{" "}
               <Text sx={{ color: "text", pl: 1 }}>
                 <WithTooltip
                   side="bottom"
@@ -383,7 +383,7 @@ const ytColumns = [
         side="top"
         content="Current APY of the underlying yield-bearing asset. For example, the yield-bearing asset in cUSDC Yield Tokens is cUSDC."
       >
-        Target Current APY
+        Target APY
       </WithTooltip>
     ),
     accessor: "apy",
@@ -414,7 +414,7 @@ const ytColumns = [
         side="top"
         content="This is the APY implied by the current market price of the Principal Token."
       >
-        Future Implied APY
+        Market APY
       </WithTooltip>
     ),
     accessor: "impliedApy",
@@ -477,7 +477,7 @@ const ytColumns = [
               )}
               {row.original.profitAndLoss ? (
                 <Flex sx={{ alignItems: "center" }}>
-                  Avg Profit:{" "}
+                  Avg PnL:{" "}
                   <Text sx={{ color: "text", pl: 1 }}>
                     <WithTooltip
                       side="bottom"
@@ -546,7 +546,7 @@ const ytColumns = [
               )}
               {row.original.profitAndLoss ? (
                 <Flex sx={{ alignItems: "center" }}>
-                  Avg Profit:{" "}
+                  Avg PnL:{" "}
                   <Text sx={{ color: "text", pl: 1 }}>
                     <WithTooltip
                       side="bottom"
@@ -655,7 +655,7 @@ const lpShareColumns = [
             )}
             {row.original.profitAndLoss ? (
               <Flex sx={{ alignItems: "center" }}>
-                Avg Profit:{" "}
+                Avg PnL:{" "}
                 <Text sx={{ color: "text", pl: 1 }}>
                   <WithTooltip
                     content={`Performance of your ${row.original.series.targetName} Space LP liquidity share since you were last flat.`}

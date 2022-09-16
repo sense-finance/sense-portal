@@ -238,7 +238,7 @@ export function PTCard({ pt, hideBuy, ...props }: PropsWithChildren<PTCardProps>
         <CardData
           title={
             <WithTooltip content="This is the APY implied by the current market price of the Principal Token.">
-              {targetName} Future Implied APY
+              {targetName} Market APY
             </WithTooltip>
           }
           value={`${isMatured ? 0 : formatExtremeNumber(pt.impliedApy)}%`}
@@ -264,7 +264,7 @@ export function PTCard({ pt, hideBuy, ...props }: PropsWithChildren<PTCardProps>
           info={
             !pt.hasTransfers && (
               <>
-                Avg Profit:{" "}
+                Avg PnL:{" "}
                 <Text sx={{ color: "text", pl: 1 }}>
                   <WithTooltip
                     content={`Performance of your ${targetName} PT balance since you were last flat.`}
@@ -298,7 +298,7 @@ export function PTCard({ pt, hideBuy, ...props }: PropsWithChildren<PTCardProps>
           info={
             !pt.hasTransfers && (
               <>
-                Avg Profit:{" "}
+                Avg PnL:{" "}
                 <Text sx={{ color: "text", pl: 1 }}>
                   <WithTooltip
                     side="bottom"
@@ -347,7 +347,7 @@ export function YTCard({ yt, hideBuy, ...props }: PropsWithChildren<YTCardProps>
         <CardData
           title={
             <WithTooltip content="This is the APY implied by the current market price of the Principal Token.">
-              {targetName} Future Implied APY
+              {targetName} Market APY
             </WithTooltip>
           }
           value={`${isMatured ? 0 : formatExtremeNumber(yt.impliedApy)}%`}
@@ -398,7 +398,7 @@ export function YTCard({ yt, hideBuy, ...props }: PropsWithChildren<YTCardProps>
           }
           info={
             <>
-              Avg Profit:{" "}
+              Avg PnL:{" "}
               <Text sx={{ color: "text", pl: 1 }}>
                 <WithTooltip content="Performance of your YT balance since you were last flat. Includes all collected and uncollected past yield.">
                   {smallValueFormat(yt.profitAndLoss, 3)}%
@@ -438,7 +438,7 @@ export function YTCard({ yt, hideBuy, ...props }: PropsWithChildren<YTCardProps>
           }
           info={
             <>
-              Avg Profit:{" "}
+              Avg PnL:{" "}
               <Text sx={{ color: "text", pl: 1 }}>
                 <WithTooltip content="Estimated performance of your YT balance at maturity. Includes collected and uncollected past yield and estimated future yield.">
                   {smallValueFormat(yt.futureProfitAndLoss, 3)}%
@@ -536,7 +536,7 @@ export function PoolPositionCard({
           info={
             position.profitAndLoss ? (
               <>
-                Avg Profit:{" "}
+                Avg PnL:{" "}
                 <Text sx={{ color: "text", pl: 1 }}>
                   <WithTooltip
                     content={`Performance of your ${targetName} Space LP liquidity share since you were last flat.`}
