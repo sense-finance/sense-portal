@@ -178,14 +178,26 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
   const senseTokenPreview = ejectPreview.isExcessPTs
     ? {
         key: "PT Balance",
-        title: "PT Balance",
+        title: (
+          <WithTooltip
+            content={`There wasn't enough liquidity to sell all your PTs in one transaction, so the auto-roller is returning them to you.`}
+          >
+            PT Balance
+          </WithTooltip>
+        ),
         unit: `sP-${series.targetName}`,
         oldValue: ptBalance,
         newValue: ptBalance?.plus(ejectPreview.excessPTsOrYTs ?? new BigNumber(0)),
       }
     : {
         key: "YT Balance",
-        title: "YT Balance",
+        title: (
+          <WithTooltip
+            content={`There wasn't enough liquidity to sell all your YTs in one transaction, so the auto-roller is returning them to you.`}
+          >
+            YT Balance
+          </WithTooltip>
+        ),
         unit: `sY-${series.targetName}`,
         oldValue: ytBalance,
         newValue: ytBalance?.plus(ejectPreview.excessPTsOrYTs ?? new BigNumber(0)),
@@ -300,7 +312,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
       </Heading>
       {isWalletConnected && !showApprovalButton ? (
         <Flex sx={{ mt: 2, gap: 2, flexWrap: "wrap" }}>
-          <PreviewTx.Root sx={{ mt: 3, gridTemplateColumns: "1fr 20rem auto auto" }}>
+          <PreviewTx.Root sx={{ mt: 3, gridTemplateColumns: "1fr 10rem auto auto" }}>
             {previews.map((row) => (
               <PreviewTx.Row
                 key={row.key}
