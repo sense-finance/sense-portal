@@ -3,32 +3,26 @@ import { Flex, ThemeUIStyleObject } from "theme-ui";
 
 import TokenIcon from "@/components/TokenIcon";
 import { getTickerMetadata, getTargetUnderlying } from "@/lib/utils";
+import Tooltip from "./Tooltip";
 
 interface TokenListProps {
   tokens: string[];
   scale?: number;
+  offset?: number;
   sx?: ThemeUIStyleObject;
 }
 
-const OFFSET = 1;
-
 export function TokenList({ tokens, scale = 6.7, ...props }: TokenListProps): JSX.Element {
   return (
-    <Flex sx={{ position: "relative" }} {...props}>
-      {tokens.map((token, idx) => (
-        <TokenIcon
-          key={token}
-          token={getTargetUnderlying(token) || token}
-          protocol={getTickerMetadata(token)?.icon}
-          scale={scale}
-          sx={{
-            position: "absolute",
-            top: 0,
-            bottom: 0,
-            left: `${idx * OFFSET}rem`,
-            zIndex: tokens.length - idx,
-          }}
-        />
+    <Flex {...props}>
+      {tokens.map((token) => (
+        <Tooltip key={token} side="bottom" content={token.toUpperCase()} sx={{ p: 2 }}>
+          <TokenIcon
+            token={getTargetUnderlying(token) || token}
+            protocol={getTickerMetadata(token)?.icon}
+            scale={scale}
+          />
+        </Tooltip>
       ))}
     </Flex>
   );
