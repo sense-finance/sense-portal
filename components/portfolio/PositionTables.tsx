@@ -358,6 +358,7 @@ const ytColumns = [
     Header: "Balance",
     accessor: "balance",
     Cell: ({ value }) => {
+      // TODO: Also make these changes in the YTCard.
       const hasRewards = true;
       const rewardTokens = ["comp", "morpho"];
 
@@ -390,21 +391,19 @@ const ytColumns = [
     Cell: ({ value }) => {
       // TODO: Also make these changes in the YTCard.
       const hasRewards = true;
-      const rewardTokenName = "comp";
+      const rewardTokens = ["comp", "morpho"];
 
-      return hasRewards ? (
-        <Flex sx={{ alignItems: "center" }}>
-          <Tooltip side="bottom" content="TODO">
-            <TokenIcon
-              token={getTargetUnderlying(rewardTokenName) || rewardTokenName}
-              protocol={getTickerMetadata(rewardTokenName)?.icon}
-              scale={2}
-            />
-          </Tooltip>
-          <Text sx={{ ...cellText, ml: 2 }}>{value.toFixed(2)}%</Text>
-        </Flex>
-      ) : (
-        <Text sx={cellText}>{value.toFixed(2)}%</Text>
+      return (
+        <div>
+          <Text sx={cellText}>{value.toFixed(2)}%</Text>
+          {hasRewards && (
+            <Flex sx={{ height: 3 }}>
+              <Tooltip side="bottom" content="Reward tokens for this YT position.">
+                <TokenList tokens={rewardTokens} scale={1.6} />
+              </Tooltip>
+            </Flex>
+          )}
+        </div>
       );
     },
   },
