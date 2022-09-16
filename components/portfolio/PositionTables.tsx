@@ -358,7 +358,7 @@ const ytColumns = [
     Header: "Balance",
     accessor: "balance",
     Cell: ({ value }) => {
-      // TODO: Also make these changes in the YTCard.
+      // TODO: Hook up with backend and replicate these these changes in the YTCard.
       const hasRewards = true;
       const rewardTokens = ["comp", "morpho"];
 
@@ -387,7 +387,7 @@ const ytColumns = [
     ),
     accessor: "apy",
     Cell: ({ value }) => {
-      // TODO: Also make these changes in the YTCard.
+      // TODO: Hook up with backend and replicate these these changes in the YTCard.
       const hasRewards = true;
       const rewardTokens = ["comp", "morpho"];
 
