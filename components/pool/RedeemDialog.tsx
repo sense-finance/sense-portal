@@ -98,24 +98,23 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
   const track = useTransactionsStore((state) => state.track);
   const { mutate } = useSWRConfig();
   const handleRemovingLiquidity = async () => {
-    if (redeemPreview.error && ejectPreview.error)
-      return log.error("couldn't remove liquidity: previewRedeem and previewEject errored");
+    if (previewError) return log.error("couldn't remove liquidity: previewRedeem and previewEject errored");
     if (isCooldown && redeemPreview.error) log.error("couldn't remove liquidity: previewRedeem errored");
 
     toggleIsRemovingLiquidity();
 
+    const autoRollerContract = await getContractByAddressAndAbi(pool.autoRoller.id, "AutoRoller", true);
+    const shares = bnToEthers(arShareAmount, arShareDecimals);
+    const fnName = redeemPreview.error ? "eject" : "redeem";
+
     log.debug(
-      "Calling `autoRoller.deposit` with:",
+      `Calling autoRoller. with: ${fnName}`,
       JSON.stringify({
         autoRoller: pool.autoRoller.id,
         shares: bnToEthers(arShareAmount, arShareDecimals).toString(),
         receiver: userAddress,
       })
     );
-
-    const autoRollerContract = await getContractByAddressAndAbi(pool.autoRoller.id, "AutoRoller", true);
-    const shares = bnToEthers(arShareAmount, arShareDecimals);
-    const fnName = redeemPreview.error ? "eject" : "redeem";
 
     track(
       () => autoRollerContract[fnName](shares, userAddress, userAddress),
