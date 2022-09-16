@@ -201,7 +201,7 @@ describe("Pool Page", () => {
       .contains(/balance: 0.0/i);
   });
 
-  it.only("should allow the user to deposit and redeem in auto-roller pools", function () {
+  it("should allow the user to deposit and redeem in auto-roller pools", function () {
     cy.mintTokens({
       tokenAddress: ACTIVE_SERIES.TARGET_ADDRESS,
       recipient: this.jeffAddress,

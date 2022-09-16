@@ -189,7 +189,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
       title: `${series.targetName} Balance`,
       unit: series.targetName,
       oldValue: targetBalance,
-      newValue: targetBalance,
+      newValue: targetBalance?.minus(targetAmount) ?? new BigNumber(0),
     },
   ].filter(isNotNullable);
 

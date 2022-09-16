@@ -89,12 +89,14 @@ interface PortfolioSummary {
   pt: BigNumber;
   yt: BigNumber;
   lpshare: BigNumber;
+  autoroller: BigNumber;
 }
 
 const defaultSummary: PortfolioSummary = {
   pt: new BigNumber(0),
   yt: new BigNumber(0),
   lpshare: new BigNumber(0),
+  autoroller: new BigNumber(0),
 };
 
 function getPortfolioSummary(positions: Position[] = []): PortfolioSummary {
@@ -111,6 +113,9 @@ function getPortfolioSummary(positions: Position[] = []): PortfolioSummary {
     },
     { ...defaultSummary }
   );
+
+  // AutoRoller positions are considered lpshare positions
+  summary.lpshare = summary.lpshare.plus(summary.autoroller);
   return summary;
 }
 

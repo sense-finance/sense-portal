@@ -613,6 +613,8 @@ export function useRedeemLiquidityPreview(
   series: SeriesInitialized,
   shares: BigNumber
 ): ApiResponse<BigNumber, "assets"> {
+  const userAddress = useAccountsStore((state) => state.currentAccount?.address);
+
   const key = `${pool.autoRoller.id}/redeem-liquidity/${shares.toFixed()}`;
   const response = useSWR(key, async () => {
     if (shares.isZero()) return new BigNumber(0);
@@ -626,7 +628,11 @@ export function useRedeemLiquidityPreview(
     );
 
     const autoRollerContract = await getContractByAddressAndAbi(pool.autoRoller.id, "AutoRoller", true);
-    const assets = await autoRollerContract.previewRedeem(bnToEthers(shares, series.decimals));
+    const assets = await autoRollerContract.callStatic.redeem(
+      bnToEthers(shares, series.decimals),
+      userAddress,
+      userAddress
+    );
 
     log.debug(
       "`autoRoller.previewRedeem` returned:",
@@ -677,7 +683,9 @@ export function useEjectLiquidityPreview(
 
     const autoRollerContract = await getContractByAddressAndAbi(pool.autoRoller.id, "AutoRoller", true);
     const { assets, excessBal, isExcessPTs } = await autoRollerContract.callStatic.eject(
-      bnToEthers(shares, series.decimals)
+      bnToEthers(shares, series.decimals),
+      userAddress,
+      userAddress
     );
     const res = {
       assets: ethersToBn(assets, series.decimals),

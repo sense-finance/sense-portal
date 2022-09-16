@@ -118,7 +118,16 @@ export interface LPShare extends FixedTermToken {
   profitAndLoss: BigNumber | undefined;
 }
 
-export type Position = PT | YT | LPShare;
+export interface ARShare extends FixedTermToken {
+  kind: "autoroller";
+  autoRoller: AutoRoller;
+  share: BigNumber;
+  poolApy: BigNumber;
+  poolTvl: BigNumber;
+  profitAndLoss: BigNumber | undefined;
+}
+
+export type Position = PT | YT | LPShare | ARShare;
 export type Kind = Position["kind"];
 
 export enum SwapKind {

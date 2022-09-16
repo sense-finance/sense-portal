@@ -3,14 +3,14 @@ import withApiHandler from "@/lib/api/withApiHandler";
 import { ethers } from "ethers";
 import Redis from "ioredis";
 
-import { findAddress, findAbi, getContractBuilder } from "@/lib/contracts";
+import { findAddress, findAbi } from "@/lib/contracts";
 import { getProvider, getVersion } from "@/lib/network";
 import { SupportedNetworks, ONE_DAY_SECONDS } from "@/lib/constants";
 import { dayjs } from "@/lib/dayjs";
 
 const MINT_AMOUNT = ethers.BigNumber.from(5);
 const redis = new Redis(process.env.REDIS_URL, { maxRetriesPerRequest: 5 });
-const TOKENS = ["cDAI", "DAI", "USDC", "cUSDC"];
+const TOKENS = ["cDAI", "DAI", "USDC", "cUSDC", "cUSDT", "USDT"];
 
 function getSupportedTokens(network: SupportedNetworks) {
   switch (network) {

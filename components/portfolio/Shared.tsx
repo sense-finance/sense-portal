@@ -19,12 +19,10 @@ import * as Dialog from "@/components/Dialog";
 import { DialogProps } from "@/components/pool/Shared";
 import { useIsSeriesSettled } from "@/lib/hooks";
 import { dayjs } from "@/lib/dayjs";
-import { PT, YT } from "@/types/models";
+import { AutoRoller, Pool, PT, SeriesInitialized, YT } from "@/types/models";
 import { doNothing } from "@/lib/utils";
 import { getRatesDetailPath } from "@/lib/router";
 import { DEPRECATED_ADAPTERS } from "@/lib/constants";
-
-const menuItemStyles = { variant: "popover.item.primary" };
 
 interface HighlightDataProps {
   title?: ReactNode;
@@ -98,6 +96,8 @@ export function ManageDropdownItem({ children, ...props }: ManageDropdownItemPro
     </Menu.Item>
   );
 }
+
+const menuItemStyles = { variant: "popover.item.primary" };
 
 interface PTPositionActionProps {
   pt: PT;
@@ -298,7 +298,13 @@ function getDialogByARAction(action: AutoRollerAction): FC<DialogProps & Dialog.
   }
 }
 
-export function AutoRollerDropdown({ pool, series, ...props }: Omit<DialogProps, "onDismiss">): JSX.Element {
+interface AutoRollerDropdownProps {
+  pool: Pool & { tvl?: BigNumber; autoRoller: AutoRoller };
+  series: SeriesInitialized;
+  sx?: ThemeUIStyleObject;
+}
+
+export function AutoRollerDropdown({ pool, series, ...props }: AutoRollerDropdownProps): JSX.Element {
   const [openDialog, setOpenDialog] = useState<AutoRollerAction | null>(null);
 
   const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(series.adapter.toLowerCase());
@@ -346,5 +352,30 @@ export function FullValueTooltip({
     >
       {children}
     </Tooltip>
+  );
+}
+
+interface AutoRollerMaturityInfoProps {
+  isCooldown: boolean;
+  date: dayjs.Dayjs;
+}
+
+export function AutoRollerMaturityInfo({ isCooldown, date }: AutoRollerMaturityInfoProps): JSX.Element {
+  return (
+    <div>
+      <Text
+        sx={{
+          display: "inline-block",
+          mt: -1,
+          mb: 1,
+          color: "neutral",
+          fontSize: 1,
+          fontWeight: "body",
+        }}
+      >
+        {isCooldown && "Cooldown: "}
+        {date.fromNow()}
+      </Text>
+    </div>
   );
 }

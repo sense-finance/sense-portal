@@ -40,7 +40,7 @@ export interface AutoRoller {
 }
 
 export interface Position {
-  kind: "yt" | "pt" | "lpshare";
+  kind: "yt" | "pt" | "lpshare" | "autoroller";
   sellPriceInUnderlying: string;
   purchasePriceInUnderlying: string;
   series: Series & { pool: Pool };
@@ -61,8 +61,14 @@ export interface LpSharePosition extends Position {
   kind: "lpshare";
 }
 
+export interface AutoRollerPosition extends Position {
+  kind: "autoroller";
+  autoRoller: AutoRoller;
+}
+
 export interface Positions {
   ytpositions: YTPosition[];
   ptpositions: PTPosition[];
   lpsharePositions: LpSharePosition[];
+  autoRollerPositions: AutoRollerPosition[];
 }

@@ -89,6 +89,30 @@ export async function getPoolsById(network: SupportedNetworks, ids: string[]): P
     });
 }
 
+interface Position {
+  series: {
+    targetName: string;
+    maturity: number;
+  };
+}
+
+function autoRollerPositionToPosition(position: any): Position {
+  return {
+    ...position,
+    series: {
+      ...position.autoRoller.pool.series,
+      pool: position.autoRoller.pool,
+    },
+  };
+}
+
+function positionFilter(position: Position, targetName?: string, maturity?: number): boolean {
+  return (
+    (!targetName || position.series.targetName == targetName) &&
+    (!maturity || position.series.maturity == maturity)
+  );
+}
+
 export async function getPositions(
   network: SupportedNetworks,
   accountAddr: string,
@@ -104,24 +128,18 @@ export async function getPositions(
       if (res.errors) {
         throw new Error(`Failed to fetch positions: ${JSON.stringify(res.errors)}`);
       } else {
+        const data = {
+          ...res.data,
+          autoRollerPositions: res.data.autoRollerPositions.map(autoRollerPositionToPosition),
+        };
+
         // TODO: filter on the backend instead
-        if (!targetName && !maturity) return res.data;
+        if (!targetName && !maturity) return data;
         return {
-          ytpositions: res.data.ytpositions.filter(
-            (p) =>
-              (!targetName || p.series.targetName == targetName) &&
-              (!maturity || p.series.maturity == maturity)
-          ),
-          ptpositions: res.data.ptpositions.filter(
-            (p) =>
-              (!targetName || p.series.targetName == targetName) &&
-              (!maturity || p.series.maturity == maturity)
-          ),
-          lpsharePositions: res.data.lpsharePositions.filter(
-            (p) =>
-              (!targetName || p.series.targetName == targetName) &&
-              (!maturity || p.series.maturity == maturity)
-          ),
+          ytpositions: data.ytpositions.filter(positionFilter),
+          ptpositions: data.ptpositions.filter(positionFilter),
+          lpsharePositions: data.lpsharePositions.filter(positionFilter),
+          autoRollerPositions: data.autoRollerPositions.filter(positionFilter),
         };
       }
     });
