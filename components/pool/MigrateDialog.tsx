@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
 import { useState, useReducer, PropsWithChildren, useMemo, useEffect } from "react";
 import { useBreakpointIndex } from "@theme-ui/match-media";
-import { Box, Flex, Heading, Grid, Label, Switch, Text, Close, ThemeUIStyleObject } from "theme-ui";
+import { Box, Flex, Heading, Grid, Label, Switch, Text, ThemeUIStyleObject } from "theme-ui";
 import { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
@@ -15,7 +15,7 @@ import * as Accordion from "@/components/Accordion";
 import * as Dialog from "@/components/Dialog";
 import * as PreviewTx from "@/components/PreviewTx";
 import { SettingsMenu } from "@/components/SettingsMenu";
-import { PoolStat, DialogProps, SpaceName, Addresses } from "@/components/pool/Shared";
+import { PoolStat, DialogProps, Addresses } from "@/components/pool/Shared";
 import { dayjs } from "@/lib/dayjs";
 import {
   useAllowance,
@@ -45,6 +45,7 @@ import TokenIcon from "@/components/TokenIcon";
 import * as SeriesSelector from "@/components/SeriesSelector";
 import { calculatePoolApy } from "@/lib/api/chain";
 import IssuanceCap from "@/components/IssuanceCap";
+import { LPsFaq } from "@/components/Faqs";
 
 const log = globalLog.getLogger("MigrateDialog.tsx");
 
@@ -329,77 +330,54 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
       }}
       {...props}
     >
-      <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-        {userAddress ? (
-          <SettingsMenu
-            content={
-              <>
-                <SlippageOptions
-                  slippage={slippage}
-                  onSlippageChange={setSlippage}
-                  sx={{ justifyContent: "space-between" }}
-                />
-                <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
-                  <Label htmlFor="sell-yts" sx={{ fontSize: 1, padding: 0 }}>
-                    <WithTooltip
-                      side="right"
-                      content="If you’re a relatively large LP, consider not selling Yield Tokens in the same transaction, and rather sell Yield Tokens in chunks through numerous transactions."
-                    >
-                      <Text sx={{ lineHeight: "default" }}>Sell Yield Tokens in the same transaction?</Text>
-                    </WithTooltip>
-                  </Label>
-                  <div>
-                    <Switch id="sell-yts" onChange={toggleSellYTs} defaultChecked={sellYTs} />
-                  </div>
-                </Flex>
-                {series.maturity.diff() > 0 && (
+      <Dialog.Header
+        title="Migrate Liquidity"
+        topLeftSlot={
+          userAddress ? (
+            <SettingsMenu
+              content={
+                <>
+                  <SlippageOptions
+                    slippage={slippage}
+                    onSlippageChange={setSlippage}
+                    sx={{ justifyContent: "space-between" }}
+                  />
                   <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
-                    <Label htmlFor="sell-pts" sx={{ fontSize: 1, padding: 0 }}>
+                    <Label htmlFor="sell-yts" sx={{ fontSize: 1, padding: 0 }}>
                       <WithTooltip
                         side="right"
-                        content="If you’re a relatively large LP, consider removing PTs and selling them in chunks or holding them until maturity."
+                        content="If you’re a relatively large LP, consider not selling YTs in the same transaction, and rather sell YTs in chunks through numerous transactions."
                       >
-                        <Text sx={{ lineHeight: "default" }}>
-                          Sell Principal Tokens in the same transaction?
-                        </Text>
+                        <Text sx={{ lineHeight: "default" }}>Sell YTs in the same transaction?</Text>
                       </WithTooltip>
                     </Label>
                     <div>
-                      <Switch id="sell-pts" onChange={toggleSellPTs} defaultChecked={sellPTs} />
+                      <Switch id="sell-yts" onChange={toggleSellYTs} defaultChecked={sellYTs} />
                     </div>
                   </Flex>
-                )}
-              </>
-            }
-          />
-        ) : (
-          <div />
-        )}
-        <Text sx={{ fontSize: 3 }}>Migrate Liquidity</Text>
-        <Dialog.Close asChild>
-          <Close aria-label="close" sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }} />
-        </Dialog.Close>
-      </Flex>
-
-      <Text sx={{ display: "block", fontSize: 0, textAlign: "center" }}>
-        Migrate liquidity from the{" "}
-        <SpaceName
-          targetName={series.targetName}
-          size={1.5}
-          mr={1}
-          fontSize={0}
-          sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
-        />{" "}
-        Space Pool, maturing on {series.maturity.format("MMM Do, YYYY")}, to another{" "}
-        <SpaceName
-          targetName={series.targetName}
-          size={1.5}
-          mr={1}
-          fontSize={0}
-          sx={{ display: "inline-flex", alignItems: "baseline" }}
-        />{" "}
-        Space Pool.{" "}
-      </Text>
+                  {series.maturity.diff() > 0 && (
+                    <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
+                      <Label htmlFor="sell-pts" sx={{ fontSize: 1, padding: 0 }}>
+                        <WithTooltip
+                          side="right"
+                          content="If you’re a relatively large LP, consider removing PTs and selling them in chunks or holding them until maturity."
+                        >
+                          <Text sx={{ lineHeight: "default" }}>Sell PTs in the same transaction?</Text>
+                        </WithTooltip>
+                      </Label>
+                      <div>
+                        <Switch id="sell-pts" onChange={toggleSellPTs} defaultChecked={sellPTs} />
+                      </div>
+                    </Flex>
+                  )}
+                </>
+              }
+            />
+          ) : (
+            <div />
+          )
+        }
+      />
 
       <SectionLabel sx={{ mt: 3 }}>Migrate from</SectionLabel>
       <Grid
@@ -592,6 +570,9 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
 
       <Box mt={4}>
         <Accordion.Root>
+          <Accordion.Item title="Yield source, risks, and FAQs" value="faqs">
+            <LPsFaq />
+          </Accordion.Item>
           <Accordion.Item title="Stats" value="stats">
             <Grid sx={{ pt: 2, rowGap: 3 }}>
               <PoolStat
@@ -608,7 +589,7 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
               />
               <PoolStat
                 title={
-                  <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Principal Tokens mature, after which Space LPs can exit their liquidity position with principal protection.">
+                  <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' PTs mature, after which Space LPs can exit their liquidity position with principal protection.">
                     Maturity
                   </WithTooltip>
                 }
@@ -622,13 +603,13 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
                         The swap fee of Space.
                         <br />
                         <br />
-                        This fee is deduced from the amount of future yield implied by a Principal Token,{" "}
+                        This fee is deduced from the amount of future yield implied by a PT,{" "}
                         <strong>NOT</strong> the volume of a trade.
                         <br />
                         <br />
-                        For example, let&apos;s assume a fee of ~5%. Before a trade, the Principal Token price
-                        implies a 10% fixed APY, then when a trade occurs, the effective price of the
-                        Principal Token will imply 9.47% APY, or approximately 95% of 10% (0.95 * 10 = 9.5).
+                        For example, let&apos;s assume a fee of ~5%. Before a trade, the PT price implies a
+                        10% fixed APY, then when a trade occurs, the effective price of the PT will imply
+                        9.47% APY, or approximately 95% of 10% (0.95 * 10 = 9.5).
                         <br />
                         <br />
                         (example used from pg 11 in yieldspace white paper)
@@ -644,7 +625,7 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
                       {targetInSwapFee?.times(100).toFormat(2)}%
                     </Tooltip>{" "}
                     /{" "}
-                    <Tooltip content="Fee levied on yield when Principal Tokens are sold">
+                    <Tooltip content="Fee levied on yield when PTs are sold">
                       {ptInSwapFee?.times(100).toFormat(2)}%
                     </Tooltip>
                   </>
@@ -660,7 +641,7 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
               />
             </Grid>
           </Accordion.Item>
-          <Accordion.Item title="Addresses" value="addresses" sx={{ pt: 3 }}>
+          <Accordion.Item title="Addresses" value="addresses">
             <Grid sx={{ pt: 2, rowGap: 3 }}>
               <Addresses
                 addresses={[
