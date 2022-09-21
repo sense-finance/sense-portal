@@ -78,9 +78,7 @@ function Header({ description, title, topLeftSlot, ...props }: HeaderProps): JSX
         </RadixDialog.Close>
       </Flex>
 
-      {description && (
-        <Text sx={{ display: "block", fontSize: 0, textAlign: "center", mt: 3 }}>{description}</Text>
-      )}
+      {description && <Text sx={{ display: "block", fontSize: 0, mt: 3 }}>{description}</Text>}
     </div>
   );
 }
