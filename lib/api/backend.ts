@@ -1,18 +1,9 @@
 import { stringifyUrl } from "query-string";
 import { dayjs } from "@/lib/dayjs";
 import { Rate, Timeseries } from "@/types/models";
-import { SupportedNetworks, SupportedResolutions } from "@/lib/constants";
+import { SupportedResolutions } from "@/lib/constants";
 import { targetToTicker } from "@/lib/utils";
-import { Signer } from "ethers";
-import { getNetwork } from "../network";
-
-async function fetchJson(url: RequestInfo, init?: RequestInit): Promise<any> {
-  const response = await fetch(url, init);
-  const json = await response.json();
-  if (!response.ok || json.error)
-    throw new Error(`${response.statusText}: ${json.error?.message || JSON.stringify(json)}`);
-  return json;
-}
+import { fetchJson } from ".";
 
 export async function hasSignedToS(account: string): Promise<boolean> {
   return fetchJson(`/api/v0.1/auth/sign?account=${account}`).then((body) => body.signed);

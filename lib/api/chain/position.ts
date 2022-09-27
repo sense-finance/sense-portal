@@ -2,19 +2,31 @@ import BigNumber from "bignumber.js";
 import { ethers } from "ethers";
 
 import { dayjs } from "@/lib/dayjs";
-import { getContract, getContractByAddressAndAbi, getContractBuilder } from "@/lib/contracts";
-import { SeriesWithPool, SeriesInitialized, Position, YT, PT, LPShare, SwapKind, Pool } from "@/types/models";
+import { getContract, getContractByAddressAndAbi, getContractBuilder, findAddress } from "@/lib/contracts";
+import {
+  SeriesWithPool,
+  SeriesInitialized,
+  Position,
+  YT,
+  PT,
+  LPShare,
+  SwapKind,
+  Pool,
+  DefiLlamaData,
+} from "@/types/models";
 import { ONE_YEAR_SECONDS, SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { Position as GraphPosition, PTPosition, YTPosition, LpSharePosition } from "@/lib/api/graph";
 import { graphApi, backendApi } from "@/lib/api";
 import { getNetwork } from "@/lib/network";
-import { targetToTicker } from "@/lib/utils";
+import { isMorphoToken, targetToTicker } from "@/lib/utils";
 
 import { calculatePoolApy } from "./pool";
+import { getMorphoRewards } from "../partners";
 
 import globalLog from "@/lib/logger";
 import { Either, isRight, left, right } from "@/lib/either";
+import { getYieldData } from "../llama";
 
 const log = globalLog.getLogger("api/chain/position.ts");
 
@@ -305,6 +317,9 @@ export async function getAllPositions(
   }>((series, position) => ({ ...series, [position.series.id]: position.series }), {});
   const _latestRates = backendApi.getLatestRates(Object.values(series).map((s) => s.targetName));
   const _latestPricesUSD = backendApi.getLatestPrices(Object.values(series).map((s) => s.underlyingName));
+
+  // todo get reward apy
+
   const _seriesData = Promise.all(
     Object.values(series).map(async (series) => {
       const scale = adapterBuilder(series.adapter)
@@ -386,10 +401,12 @@ export async function getAllPositions(
           .callStatic.collect()
           .catch(() => undefined),
       ]);
+
       return {
         ...position,
         balance: ethersToBn(balance, position.series.decimals),
         accruedYield: accruedYield ? ethersToBn(accruedYield, position.series.decimals) : new BigNumber(0),
+        defiLlamaData: await getYieldData(position.series.targetName),
       };
     })
   );
@@ -439,10 +456,17 @@ function toYT(
     balance: BigNumber;
     apy: number;
     underlyingPriceUSD?: number;
+    defiLlamaData: DefiLlamaData | null;
   },
   series: SeriesWithData
 ): YT {
-  const { balance, apy, underlyingPriceUSD, collected } = yt;
+  const { balance, underlyingPriceUSD, collected, apy: _apy, defiLlamaData } = yt;
+  let apyDetails;
+  if (defiLlamaData === null) {
+    apyDetails = { apy: _apy };
+  } else {
+    apyDetails = { apy: defiLlamaData.apy, rewardTokenSymbols: defiLlamaData.rewardTokenSymbols };
+  }
   const accruedYield = yt.accruedYield ?? new BigNumber(0);
   const targetPerYT = new BigNumber(1)
     .div(series.scale)
@@ -454,7 +478,7 @@ function toYT(
   const isMatured = series.maturity.isBefore(dayjs());
   const positionInTarget = isMatured ? accruedYield : targetPerYT.times(balance).plus(accruedYield);
   const position = positionInTarget.times(series.scale);
-  const futurePosition = position.times(calculateYieldUntilMaturity(apy, series.maturity));
+  const futurePosition = position.times(calculateYieldUntilMaturity(apyDetails.apy, series.maturity));
 
   const profitAndLoss = position.div(costBasis).minus(1).times(100);
   const futureProfitAndLoss = futurePosition.div(costBasis).minus(1).times(100);
@@ -470,7 +494,6 @@ function toYT(
     accruedPastYield: yt.accruedYield,
     series,
     impliedApy: series.pool.impliedRate,
-    apy,
     accruedYieldInTarget: accruedYield,
     accruedYieldInUnderlying: accruedYield && accruedYield.times(series.scale),
     balance,
@@ -478,6 +501,7 @@ function toYT(
     underlyingPriceUSD,
     purchasePriceInUnderlying: new BigNumber(yt.purchasePriceInUnderlying),
     sellPriceInUnderlying: new BigNumber(yt.sellPriceInUnderlying),
+    ...apyDetails,
   };
 }
 

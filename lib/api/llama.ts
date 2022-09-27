@@ -1,0 +1,28 @@
+import { DefiLlamaData } from "@/types/models";
+import { fetchJson } from ".";
+import { DEFI_LLAMA_APY_OVERVIEW_ENDPOINT } from "../constants";
+import { getContractBuilder } from "../contracts";
+import { targetToTicker } from "../utils";
+
+let apyOverviewCache;
+export async function getYieldData(symbol: string): Promise<DefiLlamaData | null> {
+  if (!apyOverviewCache) {
+    const { data } = await fetchJson(DEFI_LLAMA_APY_OVERVIEW_ENDPOINT);
+    apyOverviewCache = data;
+  }
+
+  const yieldData = apyOverviewCache
+    .filter((y) => y.symbol === targetToTicker(symbol))
+    // If there are multiple matches, take the one with the largest TVL since that'll be the base-level protocol
+    // (for example, EULER might use `stETH` as a symbol for a pool, but that's going to have less `stETH` TVL than LiDO)
+    .reduce((acc, cur) => (acc === null ? cur : cur.tvlUsed > acc.tvlUsed ? cur : acc), null);
+
+  if (!yieldData) return null;
+
+  const tokenBuilder = await getContractBuilder("Token");
+  yieldData.rewardTokenSymbols = await Promise.all(
+    (yieldData.rewardTokens || []).map((tokenAddress) => tokenBuilder(tokenAddress).symbol())
+  );
+
+  return yieldData;
+}

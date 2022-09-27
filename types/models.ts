@@ -105,6 +105,7 @@ export interface YT extends FixedTermToken {
   // This may be used again in the future.
   // breakEvenApy: BigNumber;
   accruedPastYield: BigNumber;
+  rewardTokens?: string[];
   accruedYieldInTarget?: BigNumber;
   accruedYieldInUnderlying?: BigNumber;
   purchasePriceInUnderlying: BigNumber;
@@ -126,4 +127,15 @@ export type Kind = Position["kind"];
 export enum SwapKind {
   GIVEN_IN = 0,
   GIVEN_OUT = 1,
+}
+
+export interface DefiLlamaData {
+  chain: string;
+  project: string;
+  symbol: number;
+  tvlUsd: number;
+  apy: number;
+  apyBase: number;
+  apyReward: number;
+  rewardTokenSymbols: string[];
 }

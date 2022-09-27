@@ -357,10 +357,8 @@ const ytColumns = [
   {
     Header: "Balance",
     accessor: "balance",
-    Cell: ({ value }) => {
-      // TODO: Hook up with backend and replicate these these changes in the YTCard.
-      const hasRewards = true;
-      const rewardTokens = ["comp", "morpho"];
+    Cell: ({ value, row: { original } }) => {
+      const hasRewards = !!original.rewardTokenSymbols;
 
       return (
         <div>
@@ -369,7 +367,7 @@ const ytColumns = [
           </FullValueTooltip>
           {hasRewards && (
             <Flex sx={{ height: 3 }}>
-              <TokenList tokens={rewardTokens} scale={1.6} />
+              <TokenList tokens={original.rewardTokenSymbols} scale={1.6} />
             </Flex>
           )}
         </div>
@@ -386,17 +384,15 @@ const ytColumns = [
       </WithTooltip>
     ),
     accessor: "apy",
-    Cell: ({ value }) => {
-      // TODO: Hook up with backend and replicate these these changes in the YTCard.
-      const hasRewards = true;
-      const rewardTokens = ["comp", "morpho"];
+    Cell: ({ value, row: { original } }) => {
+      const hasRewards = !!original.rewardTokenSymbols;
 
       return (
         <div>
           <Text sx={cellText}>{value.toFixed(2)}%</Text>
           {hasRewards && (
             <Flex sx={{ height: 3 }}>
-              <TokenList tokens={rewardTokens} scale={1.6} />
+              <TokenList tokens={original.rewardTokenSymbols} scale={1.6} />
             </Flex>
           )}
         </div>

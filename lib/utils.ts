@@ -308,6 +308,14 @@ export function targetToTicker(target: string): string {
   }
 }
 
+/**
+ * Returns true if the token name represents a morpho token
+ * @param tokenName - the `name` property on the token to check
+ **/
+export function isMorphoToken(tokenName: string): bool {
+  return /^morpho/.test(tokenName);
+}
+
 function getMessageByKind(kind: Kind): (name: string, date: string) => string {
   return (name: string, date: string) => {
     switch (kind) {
