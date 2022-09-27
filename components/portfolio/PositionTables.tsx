@@ -358,7 +358,7 @@ const ytColumns = [
     Header: "Balance",
     accessor: "balance",
     Cell: ({ value, row: { original } }) => {
-      const hasRewards = !!original.rewardTokenSymbols;
+      const hasRewards = original.rewardTokenSymbols.length > 0;
 
       return (
         <div>
@@ -385,7 +385,7 @@ const ytColumns = [
     ),
     accessor: "apy",
     Cell: ({ value, row: { original } }) => {
-      const hasRewards = !!original.rewardTokenSymbols;
+      const hasRewards = original.rewardTokenSymbols.length > 0;
 
       return (
         <div>

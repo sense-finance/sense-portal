@@ -2,7 +2,7 @@ import { DefiLlamaData } from "@/types/models";
 import { fetchJson } from ".";
 import { DEFI_LLAMA_APY_OVERVIEW_ENDPOINT } from "../constants";
 import { getContractBuilder } from "../contracts";
-import { targetToTicker } from "../utils";
+import { isNotNullable, targetToTicker } from "../utils";
 
 let apyOverviewCache;
 export async function getYieldData(symbol: string): Promise<DefiLlamaData | null> {
@@ -20,9 +20,16 @@ export async function getYieldData(symbol: string): Promise<DefiLlamaData | null
   if (!yieldData) return null;
 
   const tokenBuilder = await getContractBuilder("Token");
-  yieldData.rewardTokenSymbols = await Promise.all(
-    (yieldData.rewardTokens ?? []).map((tokenAddress: string) => tokenBuilder(tokenAddress).symbol())
+  const rewardTokenSymbols = await Promise.all(
+    (yieldData.rewardTokens ?? []).map((tokenAddress: string) =>
+      tokenBuilder(tokenAddress)
+        .symbol()
+        .catch(() => undefined)
+    )
   );
 
-  return yieldData;
+  return {
+    ...yieldData,
+    rewardTokenSymbols: rewardTokenSymbols.filter(isNotNullable),
+  };
 }
