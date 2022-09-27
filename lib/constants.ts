@@ -127,7 +127,8 @@ to sign the message on your device too.
 `;
 
 export const DEFI_LLAMA_APY_OVERVIEW_ENDPOINT = `https://yields.llama.fi/pools`;
-export const DEFI_LLAMA_HISTORICAL_APY_ENDPOINT = (poolKey) => `https://yields.llama.fi/chart/${poolKey}`;
+export const DEFI_LLAMA_HISTORICAL_APY_ENDPOINT = (poolKey: string): string =>
+  `https://yields.llama.fi/chart/${poolKey}`;
 
 export const DEFI_LLAMA_MORPHO_POOL_KEY = `1e6a12f5-687c-4ce6-8416-af38f17954ea`;
 export const DEFI_LLAMA_MORPHO_APY_ENDPOINT = DEFI_LLAMA_HISTORICAL_APY_ENDPOINT(DEFI_LLAMA_MORPHO_POOL_KEY);

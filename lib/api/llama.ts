@@ -21,7 +21,7 @@ export async function getYieldData(symbol: string): Promise<DefiLlamaData | null
 
   const tokenBuilder = await getContractBuilder("Token");
   yieldData.rewardTokenSymbols = await Promise.all(
-    (yieldData.rewardTokens || []).map((tokenAddress) => tokenBuilder(tokenAddress).symbol())
+    (yieldData.rewardTokens ?? []).map((tokenAddress: string) => tokenBuilder(tokenAddress).symbol())
   );
 
   return yieldData;
