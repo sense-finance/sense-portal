@@ -465,7 +465,12 @@ function toYT(
   if (defiLlamaData === null) {
     apyDetails = { apy: _apy };
   } else {
-    apyDetails = { apy: defiLlamaData.apy, rewardTokenSymbols: defiLlamaData.rewardTokenSymbols };
+    apyDetails = {
+      apy: defiLlamaData.apy,
+      apyBase: defiLlamaData.apyBase,
+      apyReward: defiLlamaData.apyReward,
+      rewardTokenSymbols: defiLlamaData.rewardTokenSymbols,
+    };
   }
   const accruedYield = yt.accruedYield ?? new BigNumber(0);
   const targetPerYT = new BigNumber(1)

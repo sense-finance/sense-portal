@@ -3,7 +3,7 @@ import { Fragment, useMemo } from "react";
 import Skeleton from "react-loading-skeleton";
 import Link from "next/link";
 import { useTable, useSortBy } from "react-table";
-import { Spinner, Text, Flex, ThemeUIStyleObject, Link as ThemeUILink } from "theme-ui";
+import { Spinner, Text, Flex, ThemeUIStyleObject, Link as ThemeUILink, Heading } from "theme-ui";
 
 import WithTooltip from "@/components/WithTooltip";
 import Tooltip from "@/components/Tooltip";
@@ -389,7 +389,60 @@ const ytColumns = [
 
       return (
         <div>
-          <Text sx={cellText}>{value.toFixed(2)}%</Text>
+          {hasRewards ? (
+            <WithTooltip
+              side="top"
+              open={true}
+              content={
+                <Flex sx={{ flexDirection: "column" }}>
+                  <Heading as="h3" variant="styles.h3" sx={{ m: 0, color: "mutedNeutral" }}>
+                    APY Breakdown
+                  </Heading>
+                  <Flex sx={{ pt: 2, justifyContent: "space-between", alignItems: "center" }}>
+                    <Text variant="caps" sx={{ color: "highlightNeutral", whiteSpace: "nowrap" }}>
+                      Supply APY:
+                    </Text>
+                    <Text
+                      sx={{
+                        fontFamily: "heading",
+                        lineHeight: "1",
+                        textOverflow: "ellipsis",
+                        overflow: "hidden",
+                        maxWidth: "7.3rem",
+                        display: "inline-block",
+                        verticalAlign: "middle",
+                      }}
+                    >
+                      {original.apyBase}%
+                    </Text>
+                  </Flex>
+                  <Flex sx={{ pt: 2, justifyContent: "space-between", alignItems: "center" }}>
+                    <Text variant="caps" sx={{ color: "highlightNeutral", whiteSpace: "nowrap" }}>
+                      Rewards APY:
+                    </Text>
+                    <Text
+                      sx={{
+                        fontFamily: "heading",
+                        lineHeight: "1",
+                        textOverflow: "ellipsis",
+                        overflow: "hidden",
+                        maxWidth: "7.3rem",
+                        display: "inline-block",
+                        verticalAlign: "middle",
+                      }}
+                    >
+                      {original.apyReward}%
+                    </Text>
+                  </Flex>
+                  <TokenList tokens={original.rewardTokenSymbols} scale={1.6} sx={{ pt: 1 }} />
+                </Flex>
+              }
+            >
+              <Text sx={cellText}>{value.toFixed(2)}%</Text>
+            </WithTooltip>
+          ) : (
+            <Text sx={cellText}>{value.toFixed(2)}%</Text>
+          )}
           {hasRewards && (
             <Flex sx={{ height: 3 }}>
               <TokenList tokens={original.rewardTokenSymbols} scale={1.6} />
