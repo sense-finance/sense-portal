@@ -13,6 +13,7 @@ import {
   SwapKind,
   Pool,
   DefiLlamaData,
+  ApyDetails,
 } from "@/types/models";
 import { ONE_YEAR_SECONDS, SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
@@ -450,9 +451,10 @@ export async function getAllPositions(
     });
 }
 
-type ApyDetails = Partial<Pick<DefiLlamaData, "apyBase" | "apyReward" | "rewardTokenSymbols">>;
-
-function getApyDetails(src: DefiLlamaData | null, fallbackApy: number): { apy: number } & ApyDetails {
+function getApyDetails(
+  src: DefiLlamaData | null,
+  fallbackApy: number
+): { apy: number } & Partial<ApyDetails> {
   return src === null
     ? { apy: fallbackApy }
     : {

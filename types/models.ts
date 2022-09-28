@@ -96,7 +96,13 @@ export interface PT extends FixedTermToken {
   // breakEvenApy: BigNumber;
 }
 
-export interface YT extends FixedTermToken {
+export interface ApyDetails {
+  apyBase: number;
+  apyReward: number;
+  rewardTokenSymbols: string[];
+}
+
+export interface YT extends FixedTermToken, Partial<ApyDetails> {
   kind: "yt";
   impliedApy: BigNumber;
   profitAndLoss: BigNumber;
@@ -129,13 +135,10 @@ export enum SwapKind {
   GIVEN_OUT = 1,
 }
 
-export interface DefiLlamaData {
+export interface DefiLlamaData extends ApyDetails {
   chain: string;
   project: string;
   symbol: number;
   tvlUsd: number;
   apy: number;
-  apyBase: number;
-  apyReward: number;
-  rewardTokenSymbols: string[];
 }
