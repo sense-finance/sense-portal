@@ -450,6 +450,19 @@ export async function getAllPositions(
     });
 }
 
+type ApyDetails = Partial<Pick<DefiLlamaData, "apyBase" | "apyReward" | "rewardTokenSymbols">>;
+
+function getApyDetails(src: DefiLlamaData | null, fallbackApy: number): { apy: number } & ApyDetails {
+  return src === null
+    ? { apy: fallbackApy }
+    : {
+        apy: src.apy,
+        apyBase: src.apyBase,
+        apyReward: src.apyReward,
+        rewardTokenSymbols: src.rewardTokenSymbols,
+      };
+}
+
 function toYT(
   yt: YTPosition & {
     accruedYield: BigNumber;
@@ -460,18 +473,8 @@ function toYT(
   },
   series: SeriesWithData
 ): YT {
-  const { balance, underlyingPriceUSD, collected, apy: _apy, defiLlamaData } = yt;
-  let apyDetails;
-  if (defiLlamaData === null) {
-    apyDetails = { apy: _apy };
-  } else {
-    apyDetails = {
-      apy: defiLlamaData.apy,
-      apyBase: defiLlamaData.apyBase,
-      apyReward: defiLlamaData.apyReward,
-      rewardTokenSymbols: defiLlamaData.rewardTokenSymbols,
-    };
-  }
+  const { balance, underlyingPriceUSD, collected, apy, defiLlamaData } = yt;
+  const apyDetails = getApyDetails(defiLlamaData, apy);
   const accruedYield = yt.accruedYield ?? new BigNumber(0);
   const targetPerYT = new BigNumber(1)
     .div(series.scale)
