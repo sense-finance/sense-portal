@@ -102,6 +102,7 @@ export interface ApyDetails {
   rewardTokens: Array<{
     address: string;
     symbol: string;
+    accrued: BigNumber;
   }>;
 }
 

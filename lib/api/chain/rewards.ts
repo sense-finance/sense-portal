@@ -1,33 +1,58 @@
+import { ethers } from "ethers";
 import BigNumber from "bignumber.js";
+
 import { DefiLlamaData } from "@/types/models";
 import globalLog from "@/lib/logger";
-import { getContractByAddressAndAbi } from "@/lib/contracts";
+import { getContractBuilder, getContractByAddressAndAbi } from "@/lib/contracts";
 import { ethersToBn } from "@/lib/bignumber";
+import { dayjs } from "@/lib/dayjs";
 import { Series } from "../graph";
+import { getNetwork, getProvider } from "@/lib/network";
+import { getMorphoRewards } from "../partners";
+import { ONE_YEAR_SECONDS } from "../../constants";
 
 const log = globalLog.getLogger("wallet.ts");
 
 type Address = string;
 
-async function getAccruedComp(user: Address, series: Series): Promise<BigNumber> {
-  const adapter = await getContractByAddressAndAbi(series.adapter, "CAdapter");
+const CROP_ABI = [
+  "function rewarded(address) external view returns (uint256)",
+  "function reward() external view returns (address)",
+];
+
+async function getAccruedFromCrop(user: Address, series: Series): Promise<BigNumber> {
+  const adapter = new ethers.Contract(series.adapter, CROP_ABI, getProvider(getNetwork()));
   const rewardTokenAddress = await adapter.reward();
   const rewardTokenContract = await getContractByAddressAndAbi(rewardTokenAddress, "Token");
 
   const [rewardTokenDecimals, compAccrued] = await Promise.all([
     rewardTokenContract.decimals(),
-    adapter.compAccrued(user),
+    adapter.rewarded(user),
   ]);
 
   return ethersToBn(compAccrued, rewardTokenDecimals);
 }
 
 async function getAccruedMorpho(user: Address, series: Series): Promise<BigNumber> {
-  return new BigNumber(0);
+  const [tokenBuilder, morphoData] = await Promise.all([
+    getContractBuilder("Token"),
+    getMorphoRewards(series.adapter),
+  ]);
+  const adapterTargetBalance = tokenBuilder(series.target).balanceOf(series.adapter);
+
+  const timeDelta = dayjs
+    .unix(morphoData.currentEpoch.epoch.finalTimestamp)
+    .diff(dayjs.unix(morphoData.currentEpoch.epoch.initialTimestamp), "seconds");
+  const rewardsPerEpoch = new BigNumber(morphoData.currentEpochProjectedRewards);
+  const rewardsPerYear = rewardsPerEpoch.div(timeDelta).times(ONE_YEAR_SECONDS);
+
+  const rewardsPerTarget = rewardsPerYear.div(ethersToBn(adapterTargetBalance, series.decimals));
+
+  return rewardsPerTarget;
 }
 
 const rewardsFetcherByToken = {
-  COMP: getAccruedComp,
+  COMP: getAccruedFromCrop,
   MORPHO: getAccruedMorpho,
 };
 

@@ -1,4 +1,5 @@
 import { DefiLlamaData } from "@/types/models";
+import BigNumber from "bignumber.js";
 import { fetchJson } from ".";
 import { DEFI_LLAMA_APY_OVERVIEW_ENDPOINT } from "../constants";
 import { getContractBuilder } from "../contracts";
@@ -24,7 +25,7 @@ export async function getYieldData(symbol: string): Promise<DefiLlamaData | null
     (yieldData.rewardTokens ?? []).map((tokenAddress: string) =>
       tokenBuilder(tokenAddress)
         .symbol()
-        .then((symbol: string) => ({ symbol, address: tokenAddress }))
+        .then((symbol: string) => ({ symbol, address: tokenAddress, accrued: new BigNumber(0) }))
         .catch(() => undefined)
     )
   );
