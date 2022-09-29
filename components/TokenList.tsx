@@ -6,7 +6,7 @@ import { getTickerMetadata, getTargetUnderlying } from "@/lib/utils";
 import Tooltip from "./Tooltip";
 
 interface TokenListProps {
-  tokens: string[];
+  tokens: { symbol: string; content?: string }[];
   scale?: number;
   offset?: number;
   sx?: ThemeUIStyleObject;
@@ -14,12 +14,17 @@ interface TokenListProps {
 
 export function TokenList({ tokens, scale = 6.7, ...props }: TokenListProps): JSX.Element {
   return (
-    <Flex {...props}>
+    <Flex sx={{ display: "inline-flex" }} {...props}>
       {tokens.map((token) => (
-        <Tooltip key={token} side="bottom" content={token.toUpperCase()} sx={{ p: 2 }}>
+        <Tooltip
+          key={token.symbol}
+          side="bottom"
+          content={token.content ?? token.symbol.toUpperCase()}
+          sx={{ p: 2 }}
+        >
           <TokenIcon
-            token={getTargetUnderlying(token) || token}
-            protocol={getTickerMetadata(token)?.icon}
+            token={getTargetUnderlying(token.symbol) || token.symbol}
+            protocol={getTickerMetadata(token.symbol)?.icon}
             scale={scale}
           />
         </Tooltip>

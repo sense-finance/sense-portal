@@ -33,6 +33,7 @@ import { getRatesDetailPath } from "@/lib/router";
 import { DEPRECATED_ADAPTERS, MATURITY_FORMAT } from "@/lib/constants";
 import Obfuscate from "@/components/Obfuscate";
 import { TokenList } from "../TokenList";
+import BigNumber from "bignumber.js";
 
 interface EmptyCopy {
   title: string;
@@ -366,10 +367,15 @@ const ytColumns = [
             <Text sx={cellText}>{value.toFormat(4)}</Text>
           </FullValueTooltip>
           {hasRewards && (
-            <Flex sx={{ height: 3 }}>
+            <Flex sx={{ pt: 1, height: 3 }}>
+              <span sx={{ fontSize: 1 }}>&</span>
               <TokenList
-                tokens={original.rewardTokens.map((t: { symbol: string }) => t.symbol)}
+                tokens={original.rewardTokens?.map((t: { accrued: BigNumber; symbol: string }) => ({
+                  ...t,
+                  content: t ? `${t.accrued.toFormat(4)} ${t.symbol.toUpperCase()}` : undefined,
+                }))}
                 scale={1.6}
+                sx={{ pl: 1 }}
               />
             </Flex>
           )}
@@ -395,7 +401,6 @@ const ytColumns = [
           {hasRewards ? (
             <WithTooltip
               side="top"
-              open={true}
               content={
                 <Flex sx={{ flexDirection: "column" }}>
                   <Heading as="h3" variant="styles.h3" sx={{ m: 0, color: "mutedNeutral" }}>
@@ -409,11 +414,7 @@ const ytColumns = [
                       sx={{
                         fontFamily: "heading",
                         lineHeight: "1",
-                        textOverflow: "ellipsis",
-                        overflow: "hidden",
-                        maxWidth: "7.3rem",
                         display: "inline-block",
-                        verticalAlign: "middle",
                       }}
                     >
                       {original.apyBase}%
@@ -427,21 +428,15 @@ const ytColumns = [
                       sx={{
                         fontFamily: "heading",
                         lineHeight: "1",
-                        textOverflow: "ellipsis",
-                        overflow: "hidden",
-                        maxWidth: "7.3rem",
-                        display: "inline-block",
-                        verticalAlign: "middle",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        pl: 3,
                       }}
                     >
                       {original.apyReward}%
+                      <TokenList tokens={original.rewardTokens} scale={1.4} sx={{ pl: 1, mb: "0.2rem" }} />
                     </Text>
                   </Flex>
-                  <TokenList
-                    tokens={original.rewardTokens.map((t: { symbol: string }) => t.symbol)}
-                    scale={1.6}
-                    sx={{ pt: 1 }}
-                  />
                 </Flex>
               }
             >
@@ -452,10 +447,7 @@ const ytColumns = [
           )}
           {hasRewards && (
             <Flex sx={{ height: 3 }}>
-              <TokenList
-                tokens={original.rewardTokens.map((t: { symbol: string }) => t.symbol)}
-                scale={1.6}
-              />
+              <TokenList tokens={original.rewardTokens} scale={1.6} sx={{ pt: 1 }} />
             </Flex>
           )}
         </div>

@@ -2,7 +2,7 @@ import BigNumber from "bignumber.js";
 import { ethers } from "ethers";
 
 import { dayjs } from "@/lib/dayjs";
-import { getContract, getContractByAddressAndAbi, getContractBuilder, findAddress } from "@/lib/contracts";
+import { getContract, getContractByAddressAndAbi, getContractBuilder } from "@/lib/contracts";
 import {
   SeriesWithPool,
   SeriesInitialized,
@@ -20,11 +20,8 @@ import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { Position as GraphPosition, PTPosition, YTPosition, LpSharePosition } from "@/lib/api/graph";
 import { graphApi, backendApi } from "@/lib/api";
 import { getNetwork } from "@/lib/network";
-import { isMorphoToken, targetToTicker } from "@/lib/utils";
-
+import { targetToTicker } from "@/lib/utils";
 import { calculatePoolApy } from "./pool";
-import { getMorphoRewards } from "../partners";
-
 import globalLog from "@/lib/logger";
 import { Either, isRight, left, right } from "@/lib/either";
 import { getYieldData } from "../llama";
@@ -403,14 +400,18 @@ export async function getAllPositions(
         getYieldData(position.series.targetName),
       ]);
 
-      const accruedRewards = defiLlamaData ? await getAccruedRewards(defiLlamaData) : null;
+      const rewardTokensWithAccruedAmount = defiLlamaData
+        ? await getAccruedRewards(defiLlamaData, address, position.series)
+        : null;
 
       return {
         ...position,
         balance: ethersToBn(balance, position.series.decimals),
         accruedYield: accruedYield ? ethersToBn(accruedYield, position.series.decimals) : new BigNumber(0),
-        defiLlamaData,
-        accruedRewards,
+        defiLlamaData: {
+          ...defiLlamaData,
+          rewardTokens: rewardTokensWithAccruedAmount,
+        },
       };
     })
   );
