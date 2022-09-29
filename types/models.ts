@@ -99,7 +99,10 @@ export interface PT extends FixedTermToken {
 export interface ApyDetails {
   apyBase: number;
   apyReward: number;
-  rewardTokenSymbols: string[];
+  rewardTokens: Array<{
+    address: string;
+    symbol: string;
+  }>;
 }
 
 export interface YT extends FixedTermToken, Partial<ApyDetails> {
@@ -111,7 +114,6 @@ export interface YT extends FixedTermToken, Partial<ApyDetails> {
   // This may be used again in the future.
   // breakEvenApy: BigNumber;
   accruedPastYield: BigNumber;
-  rewardTokens?: string[];
   accruedYieldInTarget?: BigNumber;
   accruedYieldInUnderlying?: BigNumber;
   purchasePriceInUnderlying: BigNumber;

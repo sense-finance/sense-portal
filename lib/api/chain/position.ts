@@ -28,6 +28,7 @@ import { getMorphoRewards } from "../partners";
 import globalLog from "@/lib/logger";
 import { Either, isRight, left, right } from "@/lib/either";
 import { getYieldData } from "../llama";
+import { getAccruedRewards } from "./rewards";
 
 const log = globalLog.getLogger("api/chain/position.ts");
 
@@ -319,8 +320,6 @@ export async function getAllPositions(
   const _latestRates = backendApi.getLatestRates(Object.values(series).map((s) => s.targetName));
   const _latestPricesUSD = backendApi.getLatestPrices(Object.values(series).map((s) => s.underlyingName));
 
-  // todo get reward apy
-
   const _seriesData = Promise.all(
     Object.values(series).map(async (series) => {
       const scale = adapterBuilder(series.adapter)
@@ -396,18 +395,22 @@ export async function getAllPositions(
 
   const _yts = Promise.all(
     ytpositions.map(async (position) => {
-      const [balance, accruedYield] = await Promise.all([
+      const [balance, accruedYield, defiLlamaData] = await Promise.all([
         tokenBuilder(position.series.yt).balanceOf(address),
         ytBuilder(position.series.yt, true)
           .callStatic.collect()
           .catch(() => undefined),
+        getYieldData(position.series.targetName),
       ]);
+
+      const accruedRewards = defiLlamaData ? await getAccruedRewards(defiLlamaData) : null;
 
       return {
         ...position,
         balance: ethersToBn(balance, position.series.decimals),
         accruedYield: accruedYield ? ethersToBn(accruedYield, position.series.decimals) : new BigNumber(0),
-        defiLlamaData: await getYieldData(position.series.targetName),
+        defiLlamaData,
+        accruedRewards,
       };
     })
   );
@@ -461,7 +464,7 @@ function getApyDetails(
         apy: src.apy,
         apyBase: src.apyBase,
         apyReward: src.apyReward,
-        rewardTokenSymbols: src.rewardTokenSymbols,
+        rewardTokens: src.rewardTokens,
       };
 }
 

@@ -358,7 +358,7 @@ const ytColumns = [
     Header: "Balance",
     accessor: "balance",
     Cell: ({ value, row: { original } }) => {
-      const hasRewards = original.rewardTokenSymbols?.length > 0;
+      const hasRewards = original.rewardTokens?.length > 0;
 
       return (
         <div>
@@ -367,7 +367,10 @@ const ytColumns = [
           </FullValueTooltip>
           {hasRewards && (
             <Flex sx={{ height: 3 }}>
-              <TokenList tokens={original.rewardTokenSymbols} scale={1.6} />
+              <TokenList
+                tokens={original.rewardTokens.map((t: { symbol: string }) => t.symbol)}
+                scale={1.6}
+              />
             </Flex>
           )}
         </div>
@@ -385,7 +388,7 @@ const ytColumns = [
     ),
     accessor: "apy",
     Cell: ({ value, row: { original } }) => {
-      const hasRewards = original.rewardTokenSymbols?.length > 0;
+      const hasRewards = original.rewardTokens?.length > 0;
 
       return (
         <div>
@@ -434,7 +437,11 @@ const ytColumns = [
                       {original.apyReward}%
                     </Text>
                   </Flex>
-                  <TokenList tokens={original.rewardTokenSymbols} scale={1.6} sx={{ pt: 1 }} />
+                  <TokenList
+                    tokens={original.rewardTokens.map((t: { symbol: string }) => t.symbol)}
+                    scale={1.6}
+                    sx={{ pt: 1 }}
+                  />
                 </Flex>
               }
             >
@@ -445,7 +452,10 @@ const ytColumns = [
           )}
           {hasRewards && (
             <Flex sx={{ height: 3 }}>
-              <TokenList tokens={original.rewardTokenSymbols} scale={1.6} />
+              <TokenList
+                tokens={original.rewardTokens.map((t: { symbol: string }) => t.symbol)}
+                scale={1.6}
+              />
             </Flex>
           )}
         </div>

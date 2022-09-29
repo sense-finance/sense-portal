@@ -20,16 +20,17 @@ export async function getYieldData(symbol: string): Promise<DefiLlamaData | null
   if (!yieldData) return null;
 
   const tokenBuilder = await getContractBuilder("Token");
-  const rewardTokenSymbols = await Promise.all(
+  const rewardTokens = await Promise.all(
     (yieldData.rewardTokens ?? []).map((tokenAddress: string) =>
       tokenBuilder(tokenAddress)
         .symbol()
+        .then((symbol: string) => ({ symbol, address: tokenAddress }))
         .catch(() => undefined)
     )
   );
 
   return {
     ...yieldData,
-    rewardTokenSymbols: rewardTokenSymbols.filter(isNotNullable),
+    rewardTokens: rewardTokens.filter(isNotNullable),
   };
 }
