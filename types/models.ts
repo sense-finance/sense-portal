@@ -119,6 +119,7 @@ export interface YT extends FixedTermToken, Partial<ApyDetails> {
   accruedYieldInUnderlying?: BigNumber;
   purchasePriceInUnderlying: BigNumber;
   sellPriceInUnderlying: BigNumber;
+  projectedMorphoRewards: BigNumber | null;
 }
 
 export interface LPShare extends FixedTermToken {

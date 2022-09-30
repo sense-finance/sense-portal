@@ -33,7 +33,6 @@ import { getRatesDetailPath } from "@/lib/router";
 import { DEPRECATED_ADAPTERS, MATURITY_FORMAT } from "@/lib/constants";
 import Obfuscate from "@/components/Obfuscate";
 import { TokenList } from "../TokenList";
-import BigNumber from "bignumber.js";
 
 interface EmptyCopy {
   title: string;
@@ -515,27 +514,31 @@ const ytColumns = [
       value ? (
         <HighlightData
           body={
-            <FullValueTooltip value={value}>
-              <span>
-                {value.toFormat(4)} {row.original.series.underlyingName}
-              </span>
-            </FullValueTooltip>
+            row.original.underlyingPriceUSD ? (
+              <Text sx={cellText}>
+                <WithTooltip
+                  content={
+                    <Text sx={cellText}>
+                      ${bigNumberKFormat(value.times(row.original.underlyingPriceUSD))} USD
+                    </Text>
+                  }
+                  sx={{ p: 2 }}
+                >
+                  <FullValueTooltip value={value}>
+                    {value.toFormat(4)} {row.original.series.underlyingName}
+                  </FullValueTooltip>
+                </WithTooltip>
+              </Text>
+            ) : (
+              <FullValueTooltip value={value}>
+                <span>
+                  {value.toFormat(4)} {row.original.series.underlyingName}
+                </span>
+              </FullValueTooltip>
+            )
           }
           info={
             <div>
-              {row.original.underlyingPriceUSD && (
-                <Text
-                  sx={{
-                    display: "inline-block",
-                    mt: -1,
-                    mb: 1,
-                    color: "neutral",
-                    fontSize: 1,
-                  }}
-                >
-                  ${bigNumberKFormat(value.times(row.original.underlyingPriceUSD))} USD
-                </Text>
-              )}
               {row.original.profitAndLoss ? (
                 <Flex sx={{ alignItems: "center" }}>
                   Avg PnL:{" "}
@@ -577,9 +580,28 @@ const ytColumns = [
       <HighlightData
         body={
           dayjs().isBefore(row.original.series.maturity) ? (
-            <FullValueTooltip value={value}>
-              <Text sx={cellText}>{`${value.toFormat(4)} ${row.original.series.underlyingName}`}</Text>
-            </FullValueTooltip>
+            row.original.underlyingPriceUSD ? (
+              <Text sx={cellText}>
+                <WithTooltip
+                  content={
+                    <Text sx={cellText}>
+                      ${bigNumberKFormat(value.times(row.original.underlyingPriceUSD))} USD
+                    </Text>
+                  }
+                  sx={{ p: 2 }}
+                >
+                  <FullValueTooltip value={value}>
+                    {value.toFormat(4)} {row.original.series.underlyingName}
+                  </FullValueTooltip>
+                </WithTooltip>
+              </Text>
+            ) : (
+              <FullValueTooltip value={value}>
+                <span>
+                  {value.toFormat(4)} {row.original.series.underlyingName}
+                </span>
+              </FullValueTooltip>
+            )
           ) : (
             <WithTooltip
               side="bottom"
@@ -592,19 +614,6 @@ const ytColumns = [
         info={
           dayjs().isBefore(row.original.series.maturity) && (
             <div>
-              {row.original.underlyingPriceUSD && (
-                <Text
-                  sx={{
-                    display: "inline-block",
-                    mt: -1,
-                    mb: 1,
-                    color: "neutral",
-                    fontSize: 1,
-                  }}
-                >
-                  ${bigNumberKFormat(value.times(row.original.underlyingPriceUSD))} USD
-                </Text>
-              )}
               {row.original.profitAndLoss ? (
                 <Flex sx={{ alignItems: "center" }}>
                   Avg PnL:{" "}
@@ -618,6 +627,20 @@ const ytColumns = [
                   </Text>
                 </Flex>
               ) : null}
+              {row.original.projectedMorphoRewards && (
+                <Flex sx={{ pt: 1, alignItems: "center" }}>
+                  <Tooltip
+                    side="bottom"
+                    content="The annualized projected MORPHO rewards for this position."
+                    sx={{ p: "0.6rem" }}
+                  >
+                    <TokenIcon token="morpho" scale={1.2} sx={{ mr: 1 }} />
+                  </Tooltip>
+                  <FullValueTooltip value={row.original.projectedMorphoRewards}>
+                    {row.original.projectedMorphoRewards.toFormat(3)} MORPHO
+                  </FullValueTooltip>
+                </Flex>
+              )}
             </div>
           )
         }

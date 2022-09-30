@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { ReactNode, PropsWithChildren, useState } from "react";
-import { Flex, ThemeUIStyleObject } from "theme-ui";
+import { ThemeUIStyleObject } from "theme-ui";
 import Tooltip, { TooltipProps } from "@/components/Tooltip";
 import Icon from "@/components/Icon";
 
@@ -18,7 +18,7 @@ export default function WithTooltip({
   const handleOnOpenChange = (newIsOpen: boolean) => setIsOpen(newIsOpen);
 
   return (
-    <Flex sx={{ display: "inline-block", alignItems: "center" }}>
+    <div sx={{ display: "inline-block" }}>
       <span>{children}</span>
       &nbsp; {/* This space is to prevent a word-break */}
       <Tooltip side="top" content={content} onOpenChange={handleOnOpenChange} {...props}>
@@ -28,6 +28,6 @@ export default function WithTooltip({
           sx={{ fill: "currentColor", display: "inline-flex", verticalAlign: "sub" }}
         />
       </Tooltip>
-    </Flex>
+    </div>
   );
 }

@@ -20,7 +20,7 @@ export function TokenList({ tokens, scale = 6.7, ...props }: TokenListProps): JS
           key={token.symbol}
           side="bottom"
           content={token.content ?? token.symbol.toUpperCase()}
-          sx={{ p: 2 }}
+          sx={{ p: "0.6rem" }}
         >
           <TokenIcon
             token={getTargetUnderlying(token.symbol) || token.symbol}

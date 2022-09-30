@@ -20,12 +20,12 @@ import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { Position as GraphPosition, PTPosition, YTPosition, LpSharePosition } from "@/lib/api/graph";
 import { graphApi, backendApi } from "@/lib/api";
 import { getNetwork } from "@/lib/network";
-import { targetToTicker } from "@/lib/utils";
+import { targetToTicker, isMorphoToken } from "@/lib/utils";
 import { calculatePoolApy } from "./pool";
 import globalLog from "@/lib/logger";
 import { Either, isRight, left, right } from "@/lib/either";
 import { getYieldData } from "../llama";
-import { getAccruedRewards } from "./rewards";
+import { getAccruedRewards, getProjectedMorphoRewards } from "./rewards";
 
 const log = globalLog.getLogger("api/chain/position.ts");
 
@@ -411,11 +411,16 @@ export async function getAllPositions(
           }
         : null;
 
+      const projectedMorphoRewards = isMorphoToken(position.series.targetName)
+        ? await getProjectedMorphoRewards(address, position.series)
+        : null;
+
       return {
         ...position,
         balance: ethersToBn(balance, position.series.decimals),
         accruedYield: accruedYield ? ethersToBn(accruedYield, position.series.decimals) : new BigNumber(0),
         defiLlamaData,
+        projectedMorphoRewards,
       };
     })
   );
@@ -480,10 +485,11 @@ function toYT(
     apy: number;
     underlyingPriceUSD?: number;
     defiLlamaData: DefiLlamaData | null;
+    projectedMorphoRewards: BigNumber | null;
   },
   series: SeriesWithData
 ): YT {
-  const { balance, underlyingPriceUSD, collected, apy, defiLlamaData } = yt;
+  const { balance, underlyingPriceUSD, collected, apy, defiLlamaData, projectedMorphoRewards } = yt;
   const apyDetails = getApyDetails(defiLlamaData, apy);
   const accruedYield = yt.accruedYield ?? new BigNumber(0);
   const targetPerYT = new BigNumber(1)
@@ -519,6 +525,7 @@ function toYT(
     underlyingPriceUSD,
     purchasePriceInUnderlying: new BigNumber(yt.purchasePriceInUnderlying),
     sellPriceInUnderlying: new BigNumber(yt.sellPriceInUnderlying),
+    projectedMorphoRewards,
     ...apyDetails,
   };
 }
