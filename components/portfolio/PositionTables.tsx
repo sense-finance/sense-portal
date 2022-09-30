@@ -358,30 +358,11 @@ const ytColumns = [
   {
     Header: "Balance",
     accessor: "balance",
-    Cell: ({ value, row: { original } }) => {
-      const hasRewards = original.rewardTokens?.length > 0;
-
-      return (
-        <div>
-          <FullValueTooltip value={value}>
-            <Text sx={cellText}>{value.toFormat(4)}</Text>
-          </FullValueTooltip>
-          {hasRewards && (
-            <Flex sx={{ pt: 1, height: 3 }}>
-              <span sx={{ fontSize: 1 }}>&</span>
-              <TokenList
-                tokens={original.rewardTokens?.map((t: { accrued: BigNumber; symbol: string }) => ({
-                  ...t,
-                  content: t ? `${t.accrued.toFormat(4)} ${t.symbol.toUpperCase()}` : undefined,
-                }))}
-                scale={1.6}
-                sx={{ pl: 1 }}
-              />
-            </Flex>
-          )}
-        </div>
-      );
-    },
+    Cell: ({ value }) => (
+      <FullValueTooltip value={value}>
+        <Text sx={cellText}>{value.toFormat(4)}</Text>
+      </FullValueTooltip>
+    ),
   },
   {
     Header: () => (
@@ -399,49 +380,51 @@ const ytColumns = [
       return (
         <div>
           {hasRewards ? (
-            <WithTooltip
-              side="top"
-              content={
-                <Flex sx={{ flexDirection: "column" }}>
-                  <Heading as="h3" variant="styles.h3" sx={{ m: 0, color: "mutedNeutral" }}>
-                    APY Breakdown
-                  </Heading>
-                  <Flex sx={{ pt: 2, justifyContent: "space-between", alignItems: "center" }}>
-                    <Text variant="caps" sx={{ color: "highlightNeutral", whiteSpace: "nowrap" }}>
-                      Supply APY:
-                    </Text>
-                    <Text
-                      sx={{
-                        fontFamily: "heading",
-                        lineHeight: "1",
-                        display: "inline-block",
-                      }}
-                    >
-                      {original.apyBase}%
-                    </Text>
+            <Text sx={cellText}>
+              <WithTooltip
+                side="top"
+                content={
+                  <Flex sx={{ flexDirection: "column" }}>
+                    <Heading as="h3" variant="styles.h3" sx={{ m: 0, color: "mutedNeutral" }}>
+                      APY Breakdown
+                    </Heading>
+                    <Flex sx={{ pt: 2, justifyContent: "space-between", alignItems: "center" }}>
+                      <Text variant="caps" sx={{ color: "highlightNeutral", whiteSpace: "nowrap" }}>
+                        Supply APY:
+                      </Text>
+                      <Text
+                        sx={{
+                          fontFamily: "heading",
+                          lineHeight: "1",
+                          display: "inline-block",
+                        }}
+                      >
+                        {original.apyBase}%
+                      </Text>
+                    </Flex>
+                    <Flex sx={{ pt: 2, justifyContent: "space-between", alignItems: "center" }}>
+                      <Text variant="caps" sx={{ color: "highlightNeutral", whiteSpace: "nowrap" }}>
+                        Rewards APY:
+                      </Text>
+                      <Text
+                        sx={{
+                          fontFamily: "heading",
+                          lineHeight: "1",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          pl: 3,
+                        }}
+                      >
+                        {original.apyReward}%
+                        <TokenList tokens={original.rewardTokens} scale={1.4} sx={{ pl: 1, mb: "0.2rem" }} />
+                      </Text>
+                    </Flex>
                   </Flex>
-                  <Flex sx={{ pt: 2, justifyContent: "space-between", alignItems: "center" }}>
-                    <Text variant="caps" sx={{ color: "highlightNeutral", whiteSpace: "nowrap" }}>
-                      Rewards APY:
-                    </Text>
-                    <Text
-                      sx={{
-                        fontFamily: "heading",
-                        lineHeight: "1",
-                        display: "inline-flex",
-                        alignItems: "center",
-                        pl: 3,
-                      }}
-                    >
-                      {original.apyReward}%
-                      <TokenList tokens={original.rewardTokens} scale={1.4} sx={{ pl: 1, mb: "0.2rem" }} />
-                    </Text>
-                  </Flex>
-                </Flex>
-              }
-            >
-              <Text sx={cellText}>{value.toFixed(2)}%</Text>
-            </WithTooltip>
+                }
+              >
+                {value.toFixed(2)}%
+              </WithTooltip>
+            </Text>
           ) : (
             <Text sx={cellText}>{value.toFixed(2)}%</Text>
           )}
@@ -480,11 +463,43 @@ const ytColumns = [
       </WithTooltip>
     ),
     accessor: "accruedPastYield",
-    Cell: ({ value }) => (
-      <FullValueTooltip value={value}>
-        <Text sx={cellText}>{value.toFormat(3)}</Text>
-      </FullValueTooltip>
-    ),
+    Cell: ({ value, row: { original } }) => {
+      const hasRewards = original.rewardTokens?.length > 0;
+
+      const underlying = original.series.underlyingName;
+
+      return (
+        <Flex sx={{ flexDirection: "column" }}>
+          <Flex sx={{ alignItems: "center" }}>
+            <TokenIcon
+              token={getTargetUnderlying(underlying) || underlying}
+              protocol={getTickerMetadata(underlying)?.icon}
+              scale={1.4}
+              sx={{ mr: 1 }}
+            />
+            <FullValueTooltip value={value}>
+              <Text sx={cellText}>{`${value.toFormat(3)} ${original.series.underlyingName}`}</Text>
+            </FullValueTooltip>
+          </Flex>
+          {hasRewards &&
+            original.rewardTokens.map((token) => (
+              <>
+                <Flex sx={{ alignItems: "center" }}>
+                  <TokenIcon
+                    token={getTargetUnderlying(token.symbol) || token.symbol}
+                    protocol={getTickerMetadata(token.symbol)?.icon}
+                    scale={1.4}
+                    sx={{ mr: 1 }}
+                  />
+                  <FullValueTooltip value={token.accrued}>
+                    <Text sx={cellText}>{`${token.accrued.toFormat(3)} ${token.symbol}`}</Text>
+                  </FullValueTooltip>
+                </Flex>
+              </>
+            ))}
+        </Flex>
+      );
+    },
   },
   {
     Header: () => (

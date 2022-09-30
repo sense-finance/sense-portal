@@ -392,7 +392,7 @@ export async function getAllPositions(
 
   const _yts = Promise.all(
     ytpositions.map(async (position) => {
-      const [balance, accruedYield, defiLlamaData] = await Promise.all([
+      const [balance, accruedYield, _defiLlamaData] = await Promise.all([
         tokenBuilder(position.series.yt).balanceOf(address),
         ytBuilder(position.series.yt, true)
           .callStatic.collect()
@@ -400,20 +400,22 @@ export async function getAllPositions(
         getYieldData(position.series.targetName),
       ]);
 
-      const rewardTokensWithAccruedAmount = defiLlamaData
-        ? await getAccruedRewards(defiLlamaData, address, position.series)
+      const rewardTokensWithAccruedAmount = _defiLlamaData
+        ? await getAccruedRewards(_defiLlamaData, address, position.series)
+        : null;
+
+      const defiLlamaData = _defiLlamaData
+        ? {
+            ..._defiLlamaData,
+            rewardTokens: rewardTokensWithAccruedAmount ?? _defiLlamaData?.rewardTokens,
+          }
         : null;
 
       return {
         ...position,
         balance: ethersToBn(balance, position.series.decimals),
         accruedYield: accruedYield ? ethersToBn(accruedYield, position.series.decimals) : new BigNumber(0),
-        defiLlamaData: defiLlamaData
-          ? {
-              ...defiLlamaData,
-              rewardTokens: rewardTokensWithAccruedAmount ?? defiLlamaData?.rewardTokens,
-            }
-          : null,
+        defiLlamaData,
       };
     })
   );
