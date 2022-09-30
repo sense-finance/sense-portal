@@ -241,7 +241,7 @@ async function _getBuyYTTargetToBorrow(
 
   const ifee = series.issuanceFee;
   const [scale, space, supply, initScale] = await Promise.all([
-    getScale(series),
+    getScale(series.adapter),
     getContractByAddressAndAbi(series.pool.address, "Space"),
     getTotalSupply(series.pool.address),
     getPoolInitScale(series.pool),

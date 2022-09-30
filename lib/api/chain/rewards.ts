@@ -6,14 +6,47 @@ import globalLog from "@/lib/logger";
 import { getContractBuilder, getContractByAddressAndAbi } from "@/lib/contracts";
 import { ethersToBn } from "@/lib/bignumber";
 import { dayjs } from "@/lib/dayjs";
-import { Series } from "../graph";
 import { getNetwork, getProvider } from "@/lib/network";
+import { ONE_YEAR_SECONDS } from "@/lib/constants";
+
+import { chainApi } from "..";
+import { Series } from "../graph";
 import { getMorphoRewards } from "../partners";
-import { ONE_YEAR_SECONDS } from "../../constants";
 
 const log = globalLog.getLogger("wallet.ts");
 
 type Address = string;
+
+// Returns the projected MORPHO rewards for a given balance of
+// YTs held over a year. This computation is based on the data from
+// the morpho rewards API.
+export async function getProjectedMorphoRewards(user: Address, series: Series): Promise<BigNumber> {
+  const [tokenBuilder, morphoData, scale] = await Promise.all([
+    getContractBuilder("Token"),
+    getMorphoRewards(series.adapter),
+    chainApi.getScale(series.adapter),
+  ]);
+  const [adapterTargetBalance, userYTBalance] = await Promise.all([
+    tokenBuilder(series.target).balanceOf(series.adapter),
+    tokenBuilder(series.yt).balanceOf(user),
+  ]);
+
+  const timeDelta = dayjs
+    .unix(Number(morphoData.currentEpoch.epoch.finalTimestamp))
+    .diff(dayjs.unix(Number(morphoData.currentEpoch.epoch.initialTimestamp)), "seconds");
+  const rewardsPerEpoch = new BigNumber(morphoData.currentEpochProjectedRewards);
+  const rewardsPerYear = rewardsPerEpoch.div(timeDelta).times(ONE_YEAR_SECONDS);
+
+  const rewardsPerUnderlying = rewardsPerYear
+    .div(ethersToBn(adapterTargetBalance, series.decimals))
+    .times(scale);
+
+  return rewardsPerUnderlying.times(ethersToBn(userYTBalance, series.decimals));
+}
+
+async function getAccruedMorpho(user: Address, series: Series): Promise<BigNumber> {
+  return new BigNumber(0);
+}
 
 const CROP_ABI = [
   "function rewarded(address) external view returns (uint256)",
@@ -31,24 +64,6 @@ async function getAccruedFromCrop(user: Address, series: Series): Promise<BigNum
   ]);
 
   return ethersToBn(compAccrued, rewardTokenDecimals);
-}
-
-async function getAccruedMorpho(user: Address, series: Series): Promise<BigNumber> {
-  const [tokenBuilder, morphoData] = await Promise.all([
-    getContractBuilder("Token"),
-    getMorphoRewards(series.adapter),
-  ]);
-  const adapterTargetBalance = tokenBuilder(series.target).balanceOf(series.adapter);
-
-  const timeDelta = dayjs
-    .unix(morphoData.currentEpoch.epoch.finalTimestamp)
-    .diff(dayjs.unix(morphoData.currentEpoch.epoch.initialTimestamp), "seconds");
-  const rewardsPerEpoch = new BigNumber(morphoData.currentEpochProjectedRewards);
-  const rewardsPerYear = rewardsPerEpoch.div(timeDelta).times(ONE_YEAR_SECONDS);
-
-  const rewardsPerTarget = rewardsPerYear.div(ethersToBn(adapterTargetBalance, series.decimals));
-
-  return rewardsPerTarget;
 }
 
 const rewardsFetcherByToken = {

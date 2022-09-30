@@ -42,9 +42,9 @@ export async function getActiveSeries(target?: string): Promise<SeriesWithPool[]
   );
 }
 
-export async function getScale(series: SeriesInitialized): Promise<BigNumber> {
-  const adapter = await getContractByAddressAndAbi(series.adapter, "BaseAdapter");
-  const scale = await adapter.callStatic.scale();
+export async function getScale(adapter: string): Promise<BigNumber> {
+  const adapterContract = await getContractByAddressAndAbi(adapter, "BaseAdapter");
+  const scale = await adapterContract.callStatic.scale();
   return ethersToBn(scale, SENSE_FIXED_PRECISION);
 }
 

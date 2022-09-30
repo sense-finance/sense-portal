@@ -408,10 +408,12 @@ export async function getAllPositions(
         ...position,
         balance: ethersToBn(balance, position.series.decimals),
         accruedYield: accruedYield ? ethersToBn(accruedYield, position.series.decimals) : new BigNumber(0),
-        defiLlamaData: {
-          ...defiLlamaData,
-          rewardTokens: rewardTokensWithAccruedAmount,
-        },
+        defiLlamaData: defiLlamaData
+          ? {
+              ...defiLlamaData,
+              rewardTokens: rewardTokensWithAccruedAmount ?? defiLlamaData?.rewardTokens,
+            }
+          : null,
       };
     })
   );
