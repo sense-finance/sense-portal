@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { PropsWithChildren, ReactNode, forwardRef } from "react";
-import { ThemeUIStyleObject } from "theme-ui";
+import { Flex, Text, Close as ThemeClose, ThemeUIStyleObject } from "theme-ui";
 import * as RadixDialog from "@radix-ui/react-dialog";
 
 export interface ContentProps extends PropsWithChildren<RadixDialog.DialogContentProps> {
@@ -58,5 +58,29 @@ function Root({ trigger, children, ...props }: RootProps): JSX.Element {
 }
 
 const Close = RadixDialog.Close;
+interface HeaderProps extends PropsWithChildren<RadixDialog.DialogProps> {
+  description?: ReactNode;
+  title?: ReactNode;
+  topLeftSlot?: ReactNode;
+  sx?: ThemeUIStyleObject;
+}
+function Header({ description, title, topLeftSlot, ...props }: HeaderProps): JSX.Element {
+  return (
+    <div {...props}>
+      <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
+        {topLeftSlot ? topLeftSlot : <div />}
+        <Text sx={{ fontSize: 3 }}>{title}</Text>
+        <RadixDialog.Close asChild>
+          <ThemeClose
+            aria-label="close"
+            sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }}
+          />
+        </RadixDialog.Close>
+      </Flex>
 
-export { Root, Content, Close };
+      {description && <Text sx={{ display: "block", fontSize: 0, mt: 3 }}>{description}</Text>}
+    </div>
+  );
+}
+
+export { Root, Content, Header, Close };

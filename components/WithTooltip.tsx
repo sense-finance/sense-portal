@@ -18,8 +18,8 @@ export default function WithTooltip({
   const handleOnOpenChange = (newIsOpen: boolean) => setIsOpen(newIsOpen);
 
   return (
-    <Flex sx={{ display: "inline-block", alignItems: "center", whiteSpace: "nowrap" }}>
-      <span sx={{ whiteSpace: "normal" }}>{children}</span>
+    <Flex sx={{ display: "inline-block", alignItems: "center" }}>
+      <span>{children}</span>
       &nbsp; {/* This space is to prevent a word-break */}
       <Tooltip side="top" content={content} onOpenChange={handleOnOpenChange} {...props}>
         {/* TODO: this only works well for small font sizes. Figure out a more general solution. */}

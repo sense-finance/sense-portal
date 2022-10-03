@@ -23,8 +23,7 @@ import {
   LpSharePosition,
   AutoRollerPosition,
 } from "@/lib/api/graph";
-import { graphApi, backendApi, chainApi } from "@/lib/api";
-import { getBalance } from "@/lib/api/chain/token";
+import { graphApi, backendApi } from "@/lib/api";
 import { getNetwork } from "@/lib/network";
 import { targetToTicker } from "@/lib/utils";
 
@@ -294,153 +293,10 @@ export function getImpreciseImpliedRate(pv: BigNumber, fv: BigNumber, maturity: 
 interface SeriesWithData extends SeriesWithPool {
   scale: BigNumber;
   pool: {
-    ts: BigNumber;
-    underlyingVolume: BigNumber;
-    targetBalance: BigNumber;
-    ptBalance: BigNumber;
-    targetPerPT: BigNumber;
-    ptPerTarget: BigNumber;
+    targetPerPT: BigNumber | null;
+    ptPerTarget: BigNumber | null;
     totalSupply: BigNumber;
-    impliedApy: BigNumber;
   } & SeriesWithPool["pool"];
-}
-
-export async function calculatePurchasePricePTs(
-  series: SeriesInitialized,
-  address: string,
-  decimals: number
-): Promise<BigNumber> {
-  const [periphery, spaceFactory, adapter] = await Promise.all([
-    getContract("Periphery"),
-    getContract("SpaceFactory"),
-    getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
-  ]);
-  const spaceAddr = await spaceFactory.pools(series.adapter, series.maturity.unix());
-  const space = await getContractByAddressAndAbi(spaceAddr, "Space");
-  const poolId = await space.getPoolId();
-  // ethers seems to encode Swapped.sig incorrectly by right-aligning
-  // the topic instead of left-aligning, which means that it fails to find any
-  // events. Encoding it manually works, so this is a stop-gap solution
-  // until a fix is implemented in ethers.
-  const [buys, buysUnderlying, sells, sellsUnderlying] = await Promise.all([
-    periphery.queryFilter(
-      periphery.filters.Swapped(
-        address,
-        poolId,
-        null,
-        null,
-        null,
-        null,
-        ethers.utils.defaultAbiCoder.encode(["bytes4"], [periphery.interface.getSighash("swapTargetForPTs")])
-      )
-    ),
-    periphery.queryFilter(
-      periphery.filters.Swapped(
-        address,
-        poolId,
-        null,
-        null,
-        null,
-        null,
-        ethers.utils.defaultAbiCoder.encode(
-          ["bytes4"],
-          [periphery.interface.getSighash("swapUnderlyingForPTs")]
-        )
-      )
-    ),
-    periphery.queryFilter(
-      periphery.filters.Swapped(
-        address,
-        poolId,
-        null,
-        null,
-        null,
-        null,
-        ethers.utils.defaultAbiCoder.encode(["bytes4"], [periphery.interface.getSighash("swapPTsForTarget")])
-      )
-    ),
-    periphery.queryFilter(
-      periphery.filters.Swapped(
-        address,
-        poolId,
-        null,
-        null,
-        null,
-        null,
-        ethers.utils.defaultAbiCoder.encode(
-          ["bytes4"],
-          [periphery.interface.getSighash("swapPTsForUnderlying")]
-        )
-      )
-    ),
-  ]);
-
-  const amountsTargetIn = buys
-    .map((s) => s.args && ethersToBn(s.args.amountIn, decimals))
-    .filter((s) => !!s) as BigNumber[];
-  const amountsTargetOut = sells
-    .map((s) => s.args && ethersToBn(s.args.amountOut, decimals).negated())
-    .filter((s) => !!s) as BigNumber[];
-  const amountsUnderlyingIn = buysUnderlying
-    .map((s) => s.args && ethersToBn(s.args.amountIn, decimals))
-    .filter((s) => !!s) as BigNumber[];
-  const amountsUnderlyingOut = sellsUnderlying
-    .map((s) => s.args && ethersToBn(s.args.amountOut, decimals).negated())
-    .filter((s) => !!s) as BigNumber[];
-
-  const scales = await Promise.all(
-    buys
-      .concat(sells)
-      .concat(buysUnderlying)
-      .concat(sellsUnderlying)
-      .map((s) =>
-        adapter.callStatic
-          .scale({ blockTag: s.blockNumber })
-          .then((s) => ethersToBn(s, SENSE_FIXED_PRECISION))
-      )
-  );
-
-  const totalTargetAsUnderlying = amountsTargetIn
-    .concat(amountsTargetOut)
-    .concat(amountsUnderlyingIn)
-    .concat(amountsUnderlyingOut)
-    .reduce((acc, amt, i) => acc.plus(amt.times(scales[i])), new BigNumber(0));
-
-  return totalTargetAsUnderlying;
-}
-
-export async function getPTCostBasis(
-  series: SeriesInitialized,
-  address: string
-): Promise<[BigNumber, BigNumber, BigNumber]> {
-  const [balance, decimals] = await getBalance(series.pt, address);
-  if (balance.lte(0)) return [balance, decimals, new BigNumber(0)];
-  const [divider, adapter] = await Promise.all([
-    getContract("Divider"),
-    getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
-  ]);
-  const [_redeemEvents] = await Promise.all([
-    divider.queryFilter(divider.filters.PTRedeemed(series.adapter, series.maturity.unix(), null)),
-  ]);
-  const [totalPricePurchasedInUnderlying, _amountRedeemedUnderlying] = await Promise.all([
-    calculatePurchasePricePTs(series, address, decimals.toNumber()),
-    Promise.all(
-      _redeemEvents.map(async (evt) => {
-        if (!evt.args) return new BigNumber(0);
-        const scale = await adapter.callStatic.scale({ blockTag: evt.blockNumber });
-        return ethersToBn(evt.args.redeemed, decimals.toNumber()).times(
-          ethersToBn(scale, SENSE_FIXED_PRECISION)
-        );
-      })
-    ),
-  ]);
-  const amountRedeemedUnderlying = _amountRedeemedUnderlying.reduce(
-    (acc, curr) => acc.plus(curr),
-    new BigNumber(0)
-  );
-  const costBasis = totalPricePurchasedInUnderlying.minus(amountRedeemedUnderlying);
-
-  return [balance, decimals, costBasis];
 }
 
 export async function getAllPositions(
@@ -449,7 +305,6 @@ export async function getAllPositions(
   maturity?: dayjs.Dayjs
 ): Promise<Position[]> {
   const [
-    vault,
     periphery,
     adapterBuilder,
     spaceBuilder,
@@ -458,7 +313,6 @@ export async function getAllPositions(
     autoRollerBuilder,
     cachedPositions,
   ] = await Promise.all([
-    getContract("Vault"),
     getContract("Periphery"),
     getContractBuilder("BaseAdapter"),
     getContractBuilder("Space"),
@@ -485,46 +339,29 @@ export async function getAllPositions(
       const scale = adapterBuilder(series.adapter)
         .callStatic.scale()
         .then((s) => ethersToBn(s, SENSE_FIXED_PRECISION));
-      const ts = spaceBuilder(series.pool.address)
-        .ts()
-        .then((ts) => ethersToBn(ts, SENSE_FIXED_PRECISION));
-      const initScale = chainApi.getPoolInitScale(series.pool);
-      const poolData = vault
-        .getPoolTokens(series.pool.poolId)
-        .then(async ([tokens, balances]) => {
-          const tIdx = tokens.findIndex((t: string) => t.toLowerCase() === series.target.toLowerCase());
-          return {
-            targetBalance: balances[tIdx],
-            ptBalance: balances[1 - tIdx],
-          };
-        })
-        .then(async (balances: { targetBalance: ethers.BigNumber; ptBalance: ethers.BigNumber }) => {
-          const space = spaceBuilder(series.pool.address);
-          const [targetPerPT, ptPerTarget] = await Promise.all([
-            _getTargetPerPT(space, series, {
-              poolId: series.pool.poolId,
-              targetBalance: balances.targetBalance,
-              ptBalance: balances.ptBalance,
-            }),
-            _getPTPerTarget(space, series, {
-              poolId: series.pool.poolId,
-              targetBalance: balances.targetBalance,
-              ptBalance: balances.ptBalance,
-            }),
-          ]);
-          return {
-            targetBalance: ethersToBn(balances.targetBalance, series.decimals),
-            ptBalance: ethersToBn(balances.ptBalance, series.decimals),
-            targetPerPT: isRight(targetPerPT) ? targetPerPT.right : null,
-            ptPerTarget,
-          };
-        });
+      const targetBalance = new BigNumber(series.pool.targetBalance);
+      const ptBalance = new BigNumber(series.pool.pTBalance);
+      const ts = new BigNumber(series.pool.ts);
+
+      const space = spaceBuilder(series.pool.address);
+      const swapAmounts = Promise.all([
+        _getTargetPerPT(space, series, {
+          poolId: series.pool.poolId,
+          targetBalance: bnToEthers(targetBalance, series.decimals),
+          ptBalance: bnToEthers(ptBalance, series.decimals),
+        }).then((r) => (isRight(r) ? r.right : null)),
+        _getPTPerTarget(space, series, {
+          poolId: series.pool.poolId,
+          targetBalance: bnToEthers(targetBalance, series.decimals),
+          ptBalance: bnToEthers(ptBalance, series.decimals),
+        }),
+      ]);
 
       const totalSupply = tokenBuilder(series.pool.address)
         .totalSupply()
         .then((s: ethers.BigNumber) => ethersToBn(s, series.pool.decimals));
-      return Promise.all([scale, poolData, totalSupply, ts, initScale]).then(
-        ([scale, poolData, totalSupply, ts, initScale]) => ({
+      return Promise.all([scale, swapAmounts, totalSupply]).then(
+        ([scale, [targetPerPT, ptPerTarget], totalSupply]) => ({
           ...series,
           maturity: dayjs.unix(series.maturity),
           issuance: dayjs.unix(series.issuance),
@@ -533,17 +370,13 @@ export async function getAllPositions(
           ts,
           pool: {
             ...series.pool,
-            ...poolData,
             totalSupply,
-            ts,
+            targetBalance: new BigNumber(series.pool.targetBalance),
+            ptBalance: new BigNumber(series.pool.pTBalance),
+            targetPerPT,
+            ptPerTarget,
+            impliedRate: new BigNumber(series.pool.impliedRate),
             underlyingVolume: new BigNumber(series.pool.underlyingVolume),
-            impliedApy: chainApi._calculateImpliedRate(
-              poolData.ptBalance,
-              poolData.targetBalance,
-              totalSupply,
-              new BigNumber(1).div(ts),
-              initScale
-            ),
           },
         })
       );
@@ -690,13 +523,15 @@ function toYT(
     hasTransfers: yt.hasTransfers,
     accruedPastYield: yt.accruedYield,
     series,
-    impliedApy: series.pool.impliedApy,
+    impliedApy: series.pool.impliedRate,
     apy,
     accruedYieldInTarget: accruedYield,
     accruedYieldInUnderlying: accruedYield && accruedYield.times(series.scale),
     balance,
     address: series.yt,
     underlyingPriceUSD,
+    purchasePriceInUnderlying: new BigNumber(yt.purchasePriceInUnderlying),
+    sellPriceInUnderlying: new BigNumber(yt.sellPriceInUnderlying),
   };
 }
 
@@ -723,7 +558,7 @@ function toPT(
     kind: "pt",
     position: totalSellPriceInUnderlying,
     futurePosition: balance,
-    impliedApy: series.pool.impliedApy,
+    impliedApy: series.pool.impliedRate,
     costBasis,
     profitAndLoss,
     hasTransfers: pt.hasTransfers,
@@ -733,6 +568,8 @@ function toPT(
     address: series.pt,
     avgProfit,
     underlyingPriceUSD,
+    purchasePriceInUnderlying: new BigNumber(pt.purchasePriceInUnderlying),
+    sellPriceInUnderlying: new BigNumber(pt.sellPriceInUnderlying),
   };
 }
 
@@ -765,14 +602,12 @@ function toLPShare(
       .times(balance)
       .times(series.scale);
   const poolApy = calculatePoolApy(
-    new BigNumber(series.pool.impliedApy),
+    series.pool,
+    series.issuance,
+    series.maturity,
     series.pool.targetPerPT ?? new BigNumber(0),
     lpShare.apy ?? 0,
-    series.scale,
-    series.maturity,
-    series.issuance,
-    series.pool.underlyingVolume,
-    { pt: series.pool.ptBalance, target: series.pool.targetBalance }
+    series.scale
   );
   const poolTvl = poolPTBalance
     .times(series.pool.targetPerPT ?? new BigNumber(0))
@@ -817,14 +652,12 @@ function toARShare(
   const poolPTBalance = series.pool.ptBalance;
   const share = balance.div(lpTotalSupply).times(100);
   const poolApy = calculatePoolApy(
-    new BigNumber(series.pool.impliedApy),
+    series.pool,
+    series.issuance,
+    series.maturity,
     series.pool.targetPerPT ?? new BigNumber(0),
     arShare.apy ?? 0,
-    series.scale,
-    series.maturity,
-    series.issuance,
-    series.pool.underlyingVolume,
-    { pt: series.pool.ptBalance, target: series.pool.targetBalance }
+    series.scale
   );
   const poolTvl = poolPTBalance
     .times(series.pool.targetPerPT ?? new BigNumber(0))

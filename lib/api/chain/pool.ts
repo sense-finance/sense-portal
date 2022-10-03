@@ -34,11 +34,6 @@ interface GetPoolResult extends Pool {
   autoRoller?: AutoRoller;
 }
 
-interface PoolBalance {
-  target: BigNumber;
-  pt: BigNumber;
-}
-
 export async function calculateImpliedRate(
   pool: Pool,
   ptBalance: BigNumber,
@@ -67,31 +62,29 @@ export function _calculateImpliedRate(
 }
 
 export function calculatePoolApy(
-  impliedRate: BigNumber,
+  pool: Pool,
+  seriesIssuance: dayjs.Dayjs,
+  seriesMaturity: dayjs.Dayjs,
   targetPerPT: BigNumber,
   targetApy: number,
-  scale: BigNumber,
-  maturity: dayjs.Dayjs,
-  issuance: dayjs.Dayjs,
-  underlyingVolume: BigNumber,
-  balance: PoolBalance
+  scale: BigNumber
 ): BigNumber {
-  if (maturity.diff() < 0) {
+  if (seriesMaturity.isBefore(dayjs())) {
     return new BigNumber(targetApy);
   } else {
-    const targetInUnderlying = balance.target.times(scale);
-    const ptInUnderlying = balance.pt.times(targetPerPT).times(scale);
+    const targetInUnderlying = pool.targetBalance.times(scale);
+    const ptInUnderlying = pool.ptBalance.times(targetPerPT).times(scale);
     const total = ptInUnderlying.plus(targetInUnderlying);
-    const weightedPTApy = impliedRate.times(ptInUnderlying.div(total));
+    const weightedPTApy = pool.impliedRate.times(ptInUnderlying.div(total));
     const weightedTargetApy = new BigNumber(targetApy).times(targetInUnderlying.div(total));
 
-    const timeSinceInit = Math.abs(issuance.diff());
+    const timeSinceInit = Math.abs(seriesIssuance.diff());
     // Extrapolate the volume we've seen since issuance out into a yearly value (note that this is a very rough estimate).
-    const estVolumePerYear = underlyingVolume.div(timeSinceInit / ONE_DAY_MS).times(ONE_YEAR_DAYS);
+    const estVolumePerYear = pool.underlyingVolume.div(timeSinceInit / ONE_DAY_MS).times(ONE_YEAR_DAYS);
     // Space fees are taken as a percent of yield, so use the current PT implied rate as the base yield from which to take.
     // Then, determine the percent of the current pool our estimated yearly volume is (even if the pool won't be around for a year,
     // since we're calculating apy) and use that to weight the avg additional underlying we collect per underlying traded.
-    const estYieldFromFees = impliedRate.div(100).times(POOL_FEE_PCT).times(estVolumePerYear.div(total));
+    const estYieldFromFees = pool.impliedRate.div(100).times(POOL_FEE_PCT).times(estVolumePerYear.div(total));
 
     // Take the apy as the weighted sum of the Target and PT APYs, plus the estimated yield from fees.
     return weightedPTApy.plus(weightedTargetApy).plus(estYieldFromFees);
@@ -215,17 +208,12 @@ export async function getPools(): Promise<GetPoolResult[]> {
     const underlyingData = prices[targetToTicker(p.series.targetName)];
 
     const apy = calculatePoolApy(
-      p.impliedRate,
+      p,
+      p.series.issuance,
+      p.series.maturity,
       p.targetPerPT,
       underlyingData?.earn ?? 0,
-      p.scale,
-      p.series.maturity,
-      p.series.issuance,
-      p.underlyingVolume,
-      {
-        pt: p.ptBalance,
-        target: p.targetBalance,
-      }
+      p.scale
     );
     const tvl = getPoolTVL(p, underlyingData?.price ?? 0);
     return {

@@ -2,7 +2,7 @@
 import * as React from "react";
 import Skeleton from "react-loading-skeleton";
 import { useBreakpointIndex } from "@theme-ui/match-media";
-import { Box, Flex, Grid, Heading, Text, Close } from "theme-ui";
+import { Box, Grid, Heading } from "theme-ui";
 import BigNumber from "bignumber.js";
 import Image from "next/image";
 import { useSWRConfig } from "swr";
@@ -28,6 +28,8 @@ import { useAllowance, useBalance, useScale } from "@/lib/hooks";
 import { MATURITY_FORMAT } from "@/lib/constants";
 import globalLog from "@/lib/logger";
 import * as PreviewTx from "@/components/PreviewTx";
+import WithTooltip from "@/components/WithTooltip";
+import { YTsFaq } from "@/components/Faqs";
 const log = globalLog.getLogger("SellYTDialog.tsx");
 
 interface SellYTDialogProps {
@@ -36,7 +38,7 @@ interface SellYTDialogProps {
 
 export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.Element {
   const { address, series } = yt;
-  const { targetName: target, underlyingName: underlying, maturity } = series;
+  const { targetName: target, maturity } = series;
 
   const [isSwapPending, toggleIsSwapPending] = React.useReducer((prevPending) => !prevPending, false);
   const [ytAmount, ytAmountStr, onYTAmountChange, setYTAmount] = useBigNumberInput(new BigNumber(0));
@@ -47,7 +49,7 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
     allowance,
     approve: handleApprove,
     isPending: isApprovalPending,
-  } = useAllowance({ address, name: "Yield Tokens from this series" }, userAddress);
+  } = useAllowance({ address, name: "YTs from this series" }, userAddress);
   const { scale } = useScale(series);
   const { tokenOut: targetAmount, mutate: mutateSwapPreview } = useSwapFromPTorYTPreview(
     series?.pool,
@@ -56,14 +58,6 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
     true
   );
   const underlyingAmount = scale && targetAmount?.times(scale);
-  const formattedTargetAmount = targetAmount && !targetAmount.isZero() ? targetAmount.toFixed(5) : "0.0";
-  const formattedUnderlyingAmount =
-    underlyingAmount && !underlyingAmount.isZero() ? underlyingAmount.toFixed(5) : "0.0";
-  const purchasedRowText =
-    targetAmount === null
-      ? "N/A"
-      : `~${formattedTargetAmount} ${target} = ~${formattedUnderlyingAmount} ${underlying}`;
-
   const handleMaxClick = () => setYTAmount(ytBalance);
 
   const { tokenOut: targetNeededToBuyPTs, mutate: mutateTargetPreview } = useSwapToPTorYTPreview(
@@ -94,8 +88,8 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
     track(
       () =>
         periphery.swapYTsForTarget(yt.series.adapter, maturity.unix(), bnToEthers(ytAmount, series.decimals)),
-      `Swap Yield Tokens for ${ytAmount} ${target}.`,
-      `Sense was unable to swap Yield Tokens for ${ytAmount} ${target}.`,
+      `Swap YTs for ${ytAmount} ${target}.`,
+      `Sense was unable to swap YTs for ${ytAmount} ${target}.`,
       {
         mined: () => {
           mutateYTBalance();
@@ -106,7 +100,7 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
           mutate(`${userAddress}/positions/`);
           mutate(`${userAddress}/positions/${target}`);
         },
-        error: (error) => log.error(`Error when selling Yield Tokens: ${JSON.stringify(error)}`),
+        error: (error) => log.error(`Error when selling YTs: ${JSON.stringify(error)}`),
         finally: toggleIsSwapPending,
       }
     );
@@ -157,15 +151,7 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
       }}
       {...props}
     >
-      <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-        <div />
-        <Text sx={{ fontSize: 3 }}>{title}</Text>
-        <Dialog.Close asChild>
-          <Close aria-label="close" sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }} />
-        </Dialog.Close>
-      </Flex>
-
-      <Text sx={{ display: "block", fontSize: 0, textAlign: "center" }}>{description}</Text>
+      <Dialog.Header title={title} description={description} />
 
       <Heading
         as="h3"
@@ -214,6 +200,7 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
       {enoughLiquidity && (
         <>
           <PreviewTx.Root sx={{ mt: 3 }}>
+            <PreviewTx.InfoRow title="Maturity" value={series.maturity.format(MATURITY_FORMAT)} />
             <PreviewTx.Row
               title="YT Balance"
               oldValue={ytBalance}
@@ -227,17 +214,38 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
               unit={series.targetName}
             />
             <PreviewTx.Row
-              title="Implied Rate"
+              title={
+                <WithTooltip content="The impact your trade has on the market APY of this Space pool">
+                  Market APY
+                </WithTooltip>
+              }
               oldValue={impliedRateBefore?.dp(3)}
               newValue={impliedRateAfter?.dp(3)}
               unit="%"
               hideFullValue
             />
-            <PreviewTx.InfoRow title="Maturity" value={series.maturity.format(MATURITY_FORMAT)} />
-            <PreviewTx.InfoRow
-              title="Purchased"
-              value={targetAmount === undefined ? targetAmount : purchasedRowText}
-            />
+            {!yt.hasTransfers && (
+              <PreviewTx.Row
+                title="Avg Realized PnL"
+                oldValue={
+                  yt.sellPriceInUnderlying.eq(0)
+                    ? new BigNumber(0)
+                    : yt.sellPriceInUnderlying.div(yt.purchasePriceInUnderlying).minus(1).times(100)
+                }
+                newValue={
+                  yt.sellPriceInUnderlying.eq(0) && underlyingAmount?.eq(0)
+                    ? new BigNumber(0)
+                    : underlyingAmount &&
+                      yt.sellPriceInUnderlying
+                        .plus(underlyingAmount)
+                        .div(yt.purchasePriceInUnderlying)
+                        .minus(1)
+                        .times(100)
+                }
+                unit="%"
+                hideFullValue
+              />
+            )}
           </PreviewTx.Root>
         </>
       )}
@@ -256,6 +264,9 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
 
       <Box mt={4}>
         <Accordion.Root>
+          <Accordion.Item title="Yield source, risks, and FAQs" value="faqs">
+            <YTsFaq />
+          </Accordion.Item>
           <Accordion.Item title="Addresses" value="addresses">
             <Grid sx={{ pt: 2, rowGap: 3 }}>
               <Addresses

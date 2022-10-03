@@ -52,6 +52,10 @@ export interface Pool {
   poolId: string;
   address: string;
   decimals: number;
+  impliedRate: BigNumber;
+  targetBalance: BigNumber;
+  ptBalance: BigNumber;
+  underlyingVolume: BigNumber;
 }
 
 export interface AutoRoller {
@@ -92,6 +96,8 @@ export interface PT extends FixedTermToken {
   profitAndLoss: BigNumber;
   futurePosition: BigNumber;
   avgProfit: BigNumber;
+  purchasePriceInUnderlying: BigNumber;
+  sellPriceInUnderlying: BigNumber;
   // This may be used again in the future.
   // breakEvenApy: BigNumber;
 }
@@ -107,6 +113,8 @@ export interface YT extends FixedTermToken {
   accruedPastYield: BigNumber;
   accruedYieldInTarget?: BigNumber;
   accruedYieldInUnderlying?: BigNumber;
+  purchasePriceInUnderlying: BigNumber;
+  sellPriceInUnderlying: BigNumber;
 }
 
 export interface LPShare extends FixedTermToken {

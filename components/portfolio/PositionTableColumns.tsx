@@ -265,14 +265,24 @@ export const ptColumns = [
     Cell: ({ value, row }) => (
       <HighlightData
         body={
-          <FullValueTooltip value={value}>
-            <span>
-              {value.toFormat(4)} {row.original.series.underlyingName}
-            </span>
-          </FullValueTooltip>
+          dayjs().isBefore(row.original.series.maturity) ? (
+            <FullValueTooltip value={value}>
+              <span>
+                {value.toFormat(4)} {row.original.series.underlyingName}
+              </span>
+            </FullValueTooltip>
+          ) : (
+            <WithTooltip
+              side="bottom"
+              content="This position has matured and will grow at the rate of the Target Current APY."
+            >
+              <span data-testid="pt-future-position-cell">N/A</span>
+            </WithTooltip>
+          )
         }
         info={
-          !row.original.hasTransfers && (
+          !row.original.hasTransfers &&
+          dayjs().isBefore(row.original.series.maturity) && (
             <>
               Avg Profit:{" "}
               <Text sx={{ color: "text", pl: 1 }}>
@@ -451,39 +461,50 @@ export const ytColumns = [
     Cell: ({ value, row }) => (
       <HighlightData
         body={
-          <FullValueTooltip value={value}>
-            <Text sx={cellText}>{`${value.toFormat(4)} ${row.original.series.underlyingName}`}</Text>
-          </FullValueTooltip>
+          dayjs().isBefore(row.original.series.maturity) ? (
+            <FullValueTooltip value={value}>
+              <Text sx={cellText}>{`${value.toFormat(4)} ${row.original.series.underlyingName}`}</Text>
+            </FullValueTooltip>
+          ) : (
+            <WithTooltip
+              side="bottom"
+              content="This position has matured, so it doesn't accrue future value."
+            >
+              N/A
+            </WithTooltip>
+          )
         }
         info={
-          <div>
-            {row.original.underlyingPriceUSD && (
-              <Text
-                sx={{
-                  display: "inline-block",
-                  mt: -1,
-                  mb: 1,
-                  color: "neutral",
-                  fontSize: 1,
-                }}
-              >
-                ${bigNumberKFormat(value.times(row.original.underlyingPriceUSD))} USD
-              </Text>
-            )}
-            {row.original.profitAndLoss ? (
-              <Flex sx={{ alignItems: "center" }}>
-                Avg Profit:{" "}
-                <Text sx={{ color: "text", pl: 1 }}>
-                  <WithTooltip
-                    side="bottom"
-                    content={`Estimated performance of your YT balance at maturity. Includes collected and uncollected past yield and estimated future yield.`}
-                  >
-                    {smallValueFormat(row.original.futureProfitAndLoss, 3)}%
-                  </WithTooltip>
+          dayjs().isBefore(row.original.series.maturity) && (
+            <div>
+              {row.original.underlyingPriceUSD && (
+                <Text
+                  sx={{
+                    display: "inline-block",
+                    mt: -1,
+                    mb: 1,
+                    color: "neutral",
+                    fontSize: 1,
+                  }}
+                >
+                  ${bigNumberKFormat(value.times(row.original.underlyingPriceUSD))} USD
                 </Text>
-              </Flex>
-            ) : null}
-          </div>
+              )}
+              {row.original.profitAndLoss ? (
+                <Flex sx={{ alignItems: "center" }}>
+                  Avg Profit:{" "}
+                  <Text sx={{ color: "text", pl: 1 }}>
+                    <WithTooltip
+                      side="bottom"
+                      content={`Estimated performance of your YT balance at maturity. Includes collected and uncollected past yield and estimated future yield.`}
+                    >
+                      {smallValueFormat(row.original.futureProfitAndLoss, 3)}%
+                    </WithTooltip>
+                  </Text>
+                </Flex>
+              ) : null}
+            </div>
+          )
         }
       />
     ),
@@ -522,7 +543,7 @@ export const lpShareColumns = [
   },
   {
     Header: () => (
-      <WithTooltip content="The APY is calculated using the weighted average of the Target APY, Principal Token implied rate, and estimated Space swap fees.\n For auto-roller that are in the cooldown phase, this field will be empty, since there is no actively managed pool.">
+      <WithTooltip content="The APY is calculated using the weighted average of the Target APY, Principal Token implied rate, and estimated Space swap fees. For auto-roller that are in the cooldown phase, this field will be empty, since there is no actively managed pool.">
         Pool APY
       </WithTooltip>
     ),

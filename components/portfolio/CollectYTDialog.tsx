@@ -1,9 +1,9 @@
 /** @jsxImportSource theme-ui */
 import { useReducer } from "react";
-import { Box, Flex, Grid, Heading, Text, Close } from "theme-ui";
+import { Box, Flex, Grid, Heading, Text } from "theme-ui";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import Image from "next/image";
-import { useSWRConfig } from "swr";
+import useSWR, { useSWRConfig } from "swr";
 
 import { dayjs } from "@/lib/dayjs";
 import useTransactionsStore from "@/stores/transactions";
@@ -15,9 +15,13 @@ import ExternalLink from "@/components/ExternalLink";
 import { Addresses } from "@/components/pool/Shared";
 import * as Accordion from "@/components/Accordion";
 import * as Dialog from "@/components/Dialog";
+import * as PreviewTx from "@/components/PreviewTx";
 import { MATURITY_FORMAT } from "@/lib/constants";
 
 import globalLog from "@/lib/logger";
+import { useBalance } from "@/lib/hooks";
+import { ethersToBn } from "@/lib/bignumber";
+import { YTsFaq } from "@/components/Faqs";
 const log = globalLog.getLogger("CollectYTDialog.tsx");
 
 interface CollectYTDialogProps {
@@ -26,12 +30,23 @@ interface CollectYTDialogProps {
 
 export default function CollectYTDialog({ yt, ...props }: CollectYTDialogProps): JSX.Element {
   const { address } = yt;
-  const { targetName: target, maturity } = yt.series;
+  const { targetName: target, maturity, decimals } = yt.series;
+  const userAddress = useAccountsStore((state) => state.currentAccount?.address);
   const [isCollectPending, toggleIsCollectPending] = useReducer((prevPending) => !prevPending, false);
+  const { balance: targetBalance, mutate: mutateTargetBalance } = useBalance(yt.series.target, userAddress);
 
   const { mutate } = useSWRConfig();
   const userAccount = useAccountsStore((state) => state.currentAccount);
   const track = useTransactionsStore((state) => state.track);
+
+  const { data: targetAmount, error: collectPreviewError } = useSWR(
+    `collect/${yt.series.target}/${yt.series.maturity}/${userAddress}`,
+    async () => {
+      const yt = await getContractByAddressAndAbi(address, "YT", true);
+      return yt.callStatic.collect().then((v) => ethersToBn(v, decimals));
+    }
+  );
+
   const handleCollect = async () => {
     toggleIsCollectPending();
 
@@ -46,6 +61,7 @@ export default function CollectYTDialog({ yt, ...props }: CollectYTDialogProps):
         mined: () => {
           mutate(`${userAccount?.address}/positions/`);
           mutate(`${userAccount?.address}/positions/${target}`);
+          mutateTargetBalance();
         },
         error: (error) => log.error(`Error when trying to collect yield from yts: ${JSON.stringify(error)}`),
         finally: toggleIsCollectPending,
@@ -89,16 +105,7 @@ export default function CollectYTDialog({ yt, ...props }: CollectYTDialogProps):
       }}
       {...props}
     >
-      <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-        <div />
-        <Text sx={{ fontSize: 3 }}>{title}</Text>
-        <Dialog.Close asChild>
-          <Close aria-label="close" sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }} />
-        </Dialog.Close>
-      </Flex>
-
-      <Text sx={{ display: "block", fontSize: 0, textAlign: "center" }}>{description}</Text>
-
+      <Dialog.Header title={title} description={description} />
       <Heading as="h3" variant="styles.h3" sx={{ color: "mutedNeutral", mt: 4 }}>
         Selected Term
       </Heading>
@@ -123,6 +130,27 @@ export default function CollectYTDialog({ yt, ...props }: CollectYTDialogProps):
         <Text sx={{ fontSize: 4 }}>{yt.impliedApy.toFormat(2)}% APY</Text>
       </Flex>
 
+      <Heading
+        as="h3"
+        variant="styles.h3"
+        sx={{
+          mt: 3,
+          color: "mutedNeutral",
+        }}
+      >
+        Transaction Review
+      </Heading>
+      <PreviewTx.Root sx={{ mt: 3 }}>
+        <PreviewTx.InfoRow title="Maturity" value={yt.series.maturity.format(MATURITY_FORMAT)} />
+
+        <PreviewTx.Row
+          title={`${target} Balance`}
+          oldValue={targetBalance}
+          newValue={collectPreviewError ? null : targetAmount && targetBalance?.plus(targetAmount)}
+          unit={target}
+        />
+      </PreviewTx.Root>
+
       <Box sx={{ mt: 3 }}>
         <Button
           variant="primaryLarge"
@@ -137,6 +165,9 @@ export default function CollectYTDialog({ yt, ...props }: CollectYTDialogProps):
 
       <Box mt={4}>
         <Accordion.Root>
+          <Accordion.Item title="Yield source, risks, and FAQs" value="faqs">
+            <YTsFaq />
+          </Accordion.Item>
           <Accordion.Item title="Addresses" value="addresses">
             <Grid sx={{ pt: 2, rowGap: 3 }}>
               <Addresses

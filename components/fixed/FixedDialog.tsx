@@ -1,7 +1,8 @@
 /** @jsxImportSource theme-ui */
 import { useReducer, useState } from "react";
+import Image from "next/image";
 import { useSWRConfig } from "swr";
-import { Box, Flex, Text, Heading, Close } from "theme-ui";
+import { Box, Flex, Text, Heading } from "theme-ui";
 import BigNumber from "bignumber.js";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import Skeleton from "react-loading-skeleton";
@@ -10,7 +11,7 @@ import Button from "@/components/Button";
 import Input from "@/components/Input";
 import TokenSelector from "@/components/TokenSelector";
 import WithTooltip from "@/components/WithTooltip";
-import { Close as DialogClose, Content as DialogContent } from "@/components/Dialog";
+import * as Dialog from "@/components/Dialog";
 import useAccountsStore from "@/stores/accounts";
 import useTransactionsStore from "@/stores/transactions";
 import {
@@ -36,7 +37,9 @@ import { DEFAULT_SLIPPAGE, PRICE_IMPACT_LIMIT_PC, MATURITY_FORMAT } from "@/lib/
 import { formatExtremeNumber } from "@/lib/utils";
 import { Alert } from "@/components/Alert";
 import SlippageOptions from "@/components/SlippageOptions";
+import * as Accordion from "@/components/Accordion";
 import { SeriesWithPool, WithImpliedRate } from "@/types/models";
+import { PTsFaq } from "@/components/Faqs";
 
 const log = globalLog.getLogger("FixedDialog.tsx");
 
@@ -172,8 +175,8 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
           bnToEthers(amount, selectedToken.decimals),
           MIN_ACCEPTED
         ),
-      `Swap ${amount.toFormat(6)} ${selectedToken.name} for Principal Tokens.`,
-      `Sense was unable to swap ${amount.toFormat(6)} ${selectedToken.name} for Principal Tokens.`,
+      `Swap ${amount.toFormat(6)} ${selectedToken.name} for PTs.`,
+      `Sense was unable to swap ${amount.toFormat(6)} ${selectedToken.name} for PTs.`,
       {
         mined: () => {
           mutateBalances();
@@ -201,20 +204,38 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
     ptsToPurchase;
 
   return (
-    <DialogContent
+    <Dialog.Content
       aria-label="open fixed rate"
       sx={{
         ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", maxWidth: "46rem" }),
         p: 2,
-        overflow: "hidden",
         borderRadius: "medium",
       }}
     >
-      <Flex sx={{ justifyContent: "flex-end", flex: 1 }}>
-        <DialogClose asChild>
-          <Close aria-label="close" sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }} />
-        </DialogClose>
-      </Flex>
+      <Dialog.Header
+        sx={{ p: 3 }}
+        title="Buy PTs"
+        description={
+          <>
+            <p>
+              Buy <Image alt="" src="/images/tokens/pt.svg" width={12} height={12} /> PTs and hold them until
+              maturity to earn a fixed APY in {series.underlyingName}.
+            </p>
+            <p>
+              At or after maturity, redeem <Image alt="" src="/images/tokens/pt.svg" width={12} height={12} />{" "}
+              PTs to realize the fixed APY.
+            </p>
+            <p>
+              Optional: You can sell <Image alt="" src="/images/tokens/pt.svg" width={12} height={12} /> PTs
+              before maturity, but your real APY could be higher/lower than your original fixed APY.
+            </p>
+          </>
+        }
+        topLeftSlot={
+          <SettingsMenu content={<SlippageOptions slippage={slippage} onSlippageChange={setSlippage} />} />
+        }
+      />
+
       <Flex sx={{ flexDirection: "column", px: 3, pb: 3 }}>
         <Heading as="h3" variant="styles.h3" sx={{ color: "mutedNeutral" }}>
           Selected Term
@@ -343,48 +364,54 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
             </Heading>
 
             <PreviewTx.Root sx={{ mt: 3 }}>
+              <PreviewTx.InfoRow title="Maturity" value={series.maturity.format(MATURITY_FORMAT)} />
               <PreviewTx.Row
-                title="Principal Token Balance"
+                title={`${selectedToken.name} Balance`}
+                oldValue={selectedToken.balance}
+                newValue={selectedToken.balance?.minus(amount)}
+                unit={selectedToken.name}
+              />
+              <PreviewTx.Row
+                title="PT Balance"
                 unit={`sP-${targetName}`}
                 oldValue={ptBalance}
                 newValue={newPTBalance}
               />
-              <PreviewTx.Row
+              <PreviewTx.InfoRow
                 title={
                   <WithTooltip
-                    content={`The average profit from holding all your Principal Tokens until maturity. The profit is denominated in % and is in terms of the Principal Token's underyling. E.g. for cDAI Principal Tokens, the underlying is DAI.`}
+                    content={`Earned on your principal investment in ${series.underlyingName} if your PTs are held until maturity`}
                   >
-                    Avg Profit
+                    Fixed APY
                   </WithTooltip>
+                }
+                value={
+                  effectiveImpreciseRate === null
+                    ? "---"
+                    : effectiveImpreciseRate
+                    ? formatExtremeNumber(effectiveImpreciseRate)
+                    : undefined
                 }
                 unit="%"
-                oldValue={oldProfit}
-                newValue={newProfit}
-                obfuscate={ptPosition?.hasTransfers}
-                obfuscateReason="We do not currently support profit calculations for positions where PTs have been sourced externally or transferred out"
               />
               <PreviewTx.Row
                 title={
-                  <WithTooltip
-                    content={`The amount of yield to earn if your Principal Tokens are held until maturity. (${series.maturity.format(
-                      MATURITY_FORMAT
-                    )})`}
-                  >
-                    Yield
+                  <WithTooltip content="The impact your trade has on the market APY of this Space pool">
+                    Market APY
                   </WithTooltip>
                 }
-                unit={underlyingName}
-                oldValue={oldYield}
-                newValue={newYield}
-                obfuscate={ptPosition?.hasTransfers}
-                obfuscateReason="We do not currently support yield calculations for positions where PTs have been sourced externally or transferred out"
+                unit={"%"}
+                oldValue={impliedRateBefore?.dp(3)}
+                newValue={impliedRateAfter?.dp(3)}
+                hideFullValue
+                ignoreValueColor
               />
               <PreviewTx.Row
                 title={
                   <WithTooltip
-                    content={`The amount of value returned from redeeming ${targetName} Principal Tokens on or after its maturity. (${series.maturity.format(
-                      MATURITY_FORMAT
-                    )})`}
+                    content={`The amount of ${series.underlyingName} returned from redeeming ${
+                      series.targetName
+                    } your PTs on or after its maturity. (${series.maturity.format(MATURITY_FORMAT)})`}
                   >
                     Position At Maturity
                   </WithTooltip>
@@ -394,21 +421,39 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
                 newValue={newPTBalance}
               />
               <PreviewTx.Row
-                title={"Implied Rate"}
-                unit={"%"}
-                oldValue={impliedRateBefore?.dp(3)}
-                newValue={impliedRateAfter?.dp(3)}
-                hideFullValue={true}
+                title={
+                  <WithTooltip
+                    content={`The amount of yield to earn if all your PTs are held until maturity. (${series.maturity.format(
+                      MATURITY_FORMAT
+                    )})`}
+                  >
+                    Yield at Maturity
+                  </WithTooltip>
+                }
+                unit={underlyingName}
+                oldValue={oldYield}
+                newValue={newYield}
+                obfuscate={ptPosition?.hasTransfers}
+                obfuscateReason="We do not currently support yield calculations for positions where PTs have been sourced externally or transferred out."
+              />
+              <PreviewTx.Row
+                title={
+                  <WithTooltip
+                    content={`Your total PnL if all your PTs are held until maturity. (${series.maturity.format(
+                      MATURITY_FORMAT
+                    )})`}
+                  >
+                    Total PnL at Maturity
+                  </WithTooltip>
+                }
+                unit="%"
+                oldValue={oldProfit}
+                newValue={newProfit}
+                obfuscate={ptPosition?.hasTransfers}
+                obfuscateReason="We do not currently support profit calculations for positions where PTs have been sourced externally or transferred out."
               />
             </PreviewTx.Root>
           </div>
-        )}
-
-        {enoughLiquidity && (
-          <Flex sx={{ mt: 4, alignItems: "center", justifyContent: "space-between" }}>
-            <Text sx={{ fontSize: 1, fontWeight: "bold" }}>Transaction Settings</Text>
-            <SettingsMenu content={<SlippageOptions slippage={slippage} onSlippageChange={setSlippage} />} />
-          </Flex>
         )}
 
         {showImpactWarning && (
@@ -440,7 +485,15 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
             Approve spending your {selectedToken.name}
           </Button>
         ) : null}
+
+        <Box mt={4}>
+          <Accordion.Root>
+            <Accordion.Item title="Yield source, risks, and FAQs" value="faqs">
+              <PTsFaq />
+            </Accordion.Item>
+          </Accordion.Root>
+        </Box>
       </Flex>
-    </DialogContent>
+    </Dialog.Content>
   );
 }

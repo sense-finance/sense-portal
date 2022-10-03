@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
 import { useState, useReducer } from "react";
 import { useBreakpointIndex } from "@theme-ui/match-media";
-import { Box, Flex, Heading, Grid, Label, Switch, Text, Close } from "theme-ui";
+import { Box, Flex, Heading, Grid, Label, Switch, Text } from "theme-ui";
 import { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
@@ -12,7 +12,6 @@ import Tooltip from "@/components/Tooltip";
 import Button from "@/components/Button";
 import WithTooltip from "@/components/WithTooltip";
 import IssuanceCap from "@/components/IssuanceCap";
-import ExternalLink from "@/components/ExternalLink";
 import * as Accordion from "@/components/Accordion";
 import * as Dialog from "@/components/Dialog";
 import * as PreviewTx from "@/components/PreviewTx";
@@ -31,17 +30,22 @@ import {
   useScale,
   usePoolLiquidity,
   useSwapToPTorYTPreview,
+  usePTPrice,
+  SwapDirection,
+  useRate,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { SwapKind } from "@/types/models";
 import { getContract } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers, percentageDiff } from "@/lib/bignumber";
-import { bigNumberKFormat, isNotNullable } from "@/lib/utils";
+import { bigNumberKFormat, targetToTicker } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
 import { Alert } from "@/components/Alert";
 import SlippageOptions from "@/components/SlippageOptions";
+import { calculatePoolApy } from "@/lib/api/chain";
+import { LPsFaq } from "@/components/Faqs";
 
 const log = globalLog.getLogger("AddDialog.tsx");
 
@@ -86,14 +90,20 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
     decimals: lpShareDecimals,
     mutate: mutateLPShareBalance,
   } = useBalance(pool.address, userAddress);
+  const { rate: latestRate } = useRate(targetToTicker(series.targetName));
+  const { price: targetPerPT } = usePTPrice({
+    series: { ...series, pool },
+    direction: SwapDirection.ToTarget,
+  });
   const { totalSupply: lpShareTotalSupply, mutate: mutateTotalSupply } = useTotalSupply(pool.address);
   const { targetBalance, ptBalance, mutate: mutatePoolLiquidity } = usePoolLiquidity(series, pool);
+  const { balance: adapterTargetBalance } = useBalance(series.target, series.adapter);
   const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
 
   const {
     targetAmount,
     issuedYTsAmount,
-    totalLpShareAmount,
+    lpSharesDelta,
     data: liquidityPreviewData,
     mutate: mutateLiquidityPreview,
     error: liquidityPreviewError,
@@ -102,9 +112,9 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
     series,
     allowance?.isZero() ? new BigNumber(0) : selectedTokenAmount,
     selectedToken,
-    { sellYTs }
+    { sellYTs },
+    userAddress
   );
-
   const { tokenOut: targetNeededToBuyPTs } = useSwapToPTorYTPreview(
     pool,
     series,
@@ -134,7 +144,6 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
       targetAmountIn?.minus(targetForIssuance).plus(targetNeededToBuyPTs)
     : targetForIssuance && targetAmountIn?.minus(targetForIssuance);
   const ptDelta = sellYTs ? new BigNumber(0) : issuedYTsAmount;
-  const lpShareDelta = lpShareBalance && (totalLpShareAmount ?? lpShareBalance).minus(lpShareBalance);
   const {
     impliedRateBefore,
     impliedRateAfter,
@@ -144,27 +153,39 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
     pool,
     targetDelta !== null ? targetDelta : undefined,
     ptDelta,
-    lpShareDelta
+    lpSharesDelta
   );
   const priceImpact =
     impliedRateBefore && impliedRateAfter && percentageDiff(impliedRateBefore, impliedRateAfter);
   const showImpactWarning = priceImpact?.gt(PRICE_IMPACT_LIMIT_PC) && sellYTs;
 
-  const newLPTotalSupply = lpShareDelta && lpShareTotalSupply?.plus(lpShareDelta);
+  const newLPTotalSupply = lpSharesDelta && lpShareTotalSupply?.plus(lpSharesDelta);
+  const newLPShareBalance = liquidityPreviewError
+    ? null
+    : lpSharesDelta
+    ? lpShareBalance?.plus(lpSharesDelta)
+    : undefined;
   const oldRelativeShare =
     lpShareBalance && lpShareTotalSupply && !lpShareTotalSupply.isZero()
       ? lpShareBalance.div(lpShareTotalSupply).times(100)
       : new BigNumber(0);
-  const newRelativeShare =
-    totalLpShareAmount && newLPTotalSupply
-      ? totalLpShareAmount.div(newLPTotalSupply).times(100)
-      : oldRelativeShare;
-  const newLPShareBalance = totalLpShareAmount ?? lpShareBalance;
-  const newYTBalance = ytBalance?.plus(issuedYTsAmount ?? new BigNumber(0));
-  const newTargetAmount = target.balance
-    ?.minus(selectedToken.address === series.target ? selectedTokenAmount : new BigNumber(0))
-    .plus(targetAmount ?? new BigNumber(0));
+
+  const newRelativeShare = liquidityPreviewError
+    ? null
+    : newLPShareBalance && newLPTotalSupply && newLPShareBalance.div(newLPTotalSupply).times(100);
+  const newYTBalance = liquidityPreviewError ? null : issuedYTsAmount && ytBalance?.plus(issuedYTsAmount);
+  const newTargetAmount = liquidityPreviewError
+    ? null
+    : target.balance
+        ?.minus(selectedToken.address === series.target ? selectedTokenAmount : new BigNumber(0))
+        .plus(targetAmount ?? new BigNumber(0));
   const issuanceFeeRate = series.issuanceFee.times(100).toFixed(2);
+  const targetGained = liquidityPreviewError ? null : targetAmount;
+  const poolApy =
+    scale &&
+    targetPerPT &&
+    latestRate &&
+    calculatePoolApy(pool, series.issuance, series.maturity, targetPerPT, latestRate.earn ?? 0, scale);
 
   const handleMaxClick = () => setSelectedTokenAmount(selectedToken.balance);
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => setSellYTs(e.target.checked);
@@ -173,12 +194,11 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
 
   const { mutate } = useSWRConfig();
   const handleAddingLiquidity = async () => {
-    if (!totalLpShareAmount) return log.error("couldn't add liquidity: unknown amount of lp shares out");
-    if (!lpShareDelta) return log.error("couldn't add liquidity: unknown amount of existing lp shares");
+    if (!lpSharesDelta) return log.error("couldn't add liquidity: unknown amount of lp shares out");
 
     toggleIsPending();
 
-    const minBptOut = bnToEthers(lpShareDelta.times(1 - slippage / 100), pool.decimals);
+    const minBptOut = bnToEthers(lpSharesDelta.times(1 - slippage / 100), pool.decimals);
     log.debug(
       "Calling `Periphery.addLiquidity*` with:",
       JSON.stringify({
@@ -214,8 +234,8 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
           mutate(`${userAddress}/positions/`);
           mutate(`${userAddress}/positions/${series.targetName}`);
           mutateBalances();
-          mutateYTsBalance(newYTBalance && ytDecimals && [newYTBalance, ytDecimals]);
-          mutateLPShareBalance(newLPShareBalance && lpShareDecimals && [newLPShareBalance, lpShareDecimals]);
+          newYTBalance && ytDecimals && mutateYTsBalance([newYTBalance, ytDecimals]);
+          newLPShareBalance && lpShareDecimals && mutateLPShareBalance([newLPShareBalance, lpShareDecimals]);
           mutateLiquidityPreview();
           mutate(`${userAddress}/history/swaps`);
           mutatePoolLiquidity();
@@ -246,8 +266,9 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
   const exceedsIssuanceCap =
     series.guarded &&
     series.cap &&
-    targetAmountIn &&
-    targetAmountIn.plus(series.targetBalance ?? new BigNumber(0)).gt(series.cap);
+    targetForIssuance &&
+    adapterTargetBalance &&
+    targetForIssuance.plus(adapterTargetBalance).gt(series.cap);
 
   const buttonText = isMatured
     ? "Series Past Maturity"
@@ -269,47 +290,6 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
     notEnoughBalance ||
     exceedsIssuanceCap;
 
-  const previews = [
-    {
-      key: "LP Share Balance",
-      title: "LP Share Balance",
-      oldValue: lpShareBalance,
-      newValue: newLPShareBalance,
-    },
-    {
-      key: "Relative Share",
-      title: "Relative Share",
-      unit: "%",
-      oldValue: oldRelativeShare,
-      newValue: newRelativeShare,
-    },
-    sellYTs
-      ? {
-          key: "Token Balance",
-          title: `${target.name} Balance`,
-          unit: target.name,
-          oldValue: target.balance,
-          newValue: newTargetAmount,
-        }
-      : {
-          key: "Token Balance",
-          title: "YT Balance",
-          unit: `sY-${series.targetName}`,
-          oldValue: ytBalance,
-          newValue: newYTBalance,
-        },
-    sellYTs
-      ? {
-          key: "Implied Rate",
-          title: "Implied Rate",
-          unit: "%",
-          oldValue: impliedRateBefore?.dp(3),
-          newValue: !liquidityPreviewError ? impliedRateAfter?.dp(3) : null,
-          hideFullValue: true,
-        }
-      : undefined,
-  ].filter(isNotNullable);
-
   const bpi = useBreakpointIndex();
 
   return (
@@ -321,61 +301,56 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
       }}
       {...props}
     >
-      <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-        {userAddress ? (
-          <SettingsMenu
-            content={
-              <>
-                <SlippageOptions
-                  slippage={slippage}
-                  onSlippageChange={setSlippage}
-                  sx={{ justifyContent: "space-between" }}
-                />
-                <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
-                  <Label htmlFor="sell-yts" sx={{ fontSize: 1, padding: 0 }}>
-                    <WithTooltip
-                      side="right"
-                      content="If you’re a relatively large LP, consider not selling Yield Tokens in the same transaction, and rather sell Yield Tokens in chunks through numerous transactions."
-                    >
-                      <Text sx={{ lineHeight: "default" }}>Sell Yield Tokens in the same transaction?</Text>
-                    </WithTooltip>
-                  </Label>
-                  <div>
-                    <Switch id="sell-yts" onChange={handleCheckboxChange} defaultChecked={sellYTs} />
-                  </div>
-                </Flex>
-              </>
-            }
-          />
-        ) : (
-          <div />
-        )}
-        <Text sx={{ fontSize: 3 }}>Add Liquidity</Text>
-        <Dialog.Close asChild>
-          <Close aria-label="close" sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }} />
-        </Dialog.Close>
-      </Flex>
-
-      <Text sx={{ display: "block", fontSize: 0, textAlign: "center" }}>
-        Add liquidity to the{" "}
-        <SpaceName
-          targetName={series.targetName}
-          size={1.5}
-          mr={1}
-          fontSize={0}
-          sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
-        />{" "}
-        Space Pool, maturing on {series.maturity.format(MATURITY_FORMAT)}, and earn a principally protected
-        variable yield in {series.underlyingName} terms.{" "}
-        <ExternalLink
-          href="https://docs.sense.finance/docs/use-cases/#providing-liquidity"
-          sx={{ color: "primary" }}
-        >
-          Read how
-        </ExternalLink>
-      </Text>
-
-      <IssuanceCap series={series} token={selectedToken} sx={{ mt: 4 }} />
+      <Dialog.Header
+        title="Add liquidity"
+        description={
+          <>
+            <p>
+              Supply liquidity to the{" "}
+              <SpaceName
+                targetName={series.targetName}
+                size={1.5}
+                mr={1}
+                fontSize={0}
+                sx={{ display: "inline-flex", alignItems: "baseline" }}
+              />{" "}
+              Space Pool and earn variable APY in {series.underlyingName}.
+            </p>
+            <p>Hold until maturity to minimize impermanent loss.</p>
+            <p>You can remove liquidity at any time.</p>
+          </>
+        }
+        topLeftSlot={
+          userAddress ? (
+            <SettingsMenu
+              content={
+                <>
+                  <SlippageOptions
+                    slippage={slippage}
+                    onSlippageChange={setSlippage}
+                    sx={{ justifyContent: "space-between" }}
+                  />
+                  <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
+                    <Label htmlFor="sell-yts" sx={{ fontSize: 1, padding: 0 }}>
+                      <WithTooltip
+                        side="right"
+                        content="If you’re a relatively large LP, consider not selling YTs in the same transaction, and rather sell YTs in chunks through numerous transactions."
+                      >
+                        <Text sx={{ lineHeight: "default" }}>Sell YTs in the same transaction?</Text>
+                      </WithTooltip>
+                    </Label>
+                    <div>
+                      <Switch id="sell-yts" onChange={handleCheckboxChange} defaultChecked={sellYTs} />
+                    </div>
+                  </Flex>
+                </>
+              }
+            />
+          ) : (
+            <div />
+          )
+        }
+      />
 
       <Heading
         as="h3"
@@ -431,17 +406,77 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
       </Heading>
       {isWalletConnected && !needsApproval ? (
         <Flex sx={{ pt: 2, gap: 2, flexWrap: "wrap" }}>
-          <PreviewTx.Root sx={{ gridTemplateColumns: "1fr 20rem auto auto" }}>
-            {previews.map((row) => (
+          <PreviewTx.Root sx={{ width: "100%" }}>
+            <IssuanceCap series={series} />
+            <PreviewTx.InfoRow title="Maturity" value={series.maturity.format(MATURITY_FORMAT)} />
+            <PreviewTx.Row
+              title={`${selectedToken.name} Balance`}
+              oldValue={selectedToken.balance}
+              newValue={selectedToken.balance
+                ?.minus(selectedTokenAmount)
+                .plus(
+                  (selectedToken.name === series.targetName ? targetAmount : undefined) ?? new BigNumber(0)
+                )}
+              unit={selectedToken.name}
+            />
+            <PreviewTx.Row title="LP Share Balance" oldValue={lpShareBalance} newValue={newLPShareBalance} />
+            <PreviewTx.Row
+              title={
+                <WithTooltip content="Your share of Space pool liquidity, after this operation.">
+                  Relative Share
+                </WithTooltip>
+              }
+              oldValue={oldRelativeShare}
+              newValue={newRelativeShare}
+              unit="%"
+              ignoreValueColor
+            />
+            {sellYTs ? (
+              <>
+                {selectedToken.name !== series.targetName ? (
+                  <PreviewTx.Row
+                    title={`${target.name} Balance`}
+                    oldValue={target.balance}
+                    newValue={newTargetAmount}
+                    unit={target.name}
+                  />
+                ) : (
+                  <PreviewTx.InfoRow
+                    title={
+                      <WithTooltip content={`You receive ${target.name} after selling YTs through the pool.`}>
+                        {target.name} Gained
+                      </WithTooltip>
+                    }
+                    value={targetGained === null ? "N/A" : targetGained?.toFormat(3)}
+                    unit={target.name}
+                  />
+                )}
+                <PreviewTx.Row
+                  title={
+                    <WithTooltip content="The impact your trade has on the market APY of this Space pool">
+                      Market APY
+                    </WithTooltip>
+                  }
+                  oldValue={impliedRateBefore}
+                  newValue={!liquidityPreviewError ? impliedRateAfter : null}
+                  unit="%"
+                  hideFullValue
+                  ignoreValueColor
+                />
+              </>
+            ) : (
               <PreviewTx.Row
-                key={row.key}
-                oldValue={row.oldValue}
-                newValue={row.newValue}
-                title={row.title}
-                unit={row.unit}
-                hideFullValue={row.hideFullValue}
+                title={
+                  <WithTooltip content="You've decided to keep the YTs that you minted before providing liquidity.">
+                    YT Balance
+                  </WithTooltip>
+                }
+                oldValue={ytBalance}
+                newValue={newYTBalance}
+                unit={`sY-${series.targetName}`}
               />
-            ))}
+            )}
+            <PreviewTx.InfoRow title="LP APY" value={poolApy?.toFormat(3)} unit="%" />
           </PreviewTx.Root>
         </Flex>
       ) : (
@@ -471,7 +506,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
           fullWidth
           open={previewFailed && sellYTs ? undefined : false}
           content={
-            'This transaction will fail. If you\'re a large LP, consider deactivating the "Sell Yield Tokens in the same transaction" option, as there may be insufficient liquidity in the pool.'
+            'This transaction will fail. If you\'re a large LP, consider deactivating the "Sell YTs in the same transaction" option, as there may be insufficient liquidity in the pool.'
           }
         >
           <Button
@@ -488,6 +523,9 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
 
       <Box mt={4}>
         <Accordion.Root>
+          <Accordion.Item title="Yield source, risks, and FAQs" value="faqs">
+            <LPsFaq />
+          </Accordion.Item>
           <Accordion.Item title="Stats" value="stats">
             <Grid sx={{ pt: 2, rowGap: 3 }}>
               <PoolStat
@@ -504,7 +542,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
               />
               <PoolStat
                 title={
-                  <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Principal Tokens mature, after which Space LPs can exit their liquidity position with principal protection.">
+                  <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' PTs mature, after which Space LPs can exit their liquidity position with principal protection.">
                     Maturity
                   </WithTooltip>
                 }
@@ -518,13 +556,13 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
                         The swap fee of Space.
                         <br />
                         <br />
-                        This fee is deduced from the amount of future yield implied by a Principal Token,{" "}
+                        This fee is deduced from the amount of future yield implied by a PT,{" "}
                         <strong>NOT</strong> the volume of a trade.
                         <br />
                         <br />
-                        For example, let&apos;s assume a fee of ~5%. Before a trade, the Principal Token price
-                        implies a 10% fixed APY, then when a trade occurs, the effective price of the
-                        Principal Token will imply 9.47% APY, or approximately 95% of 10% (0.95 * 10 = 9.5).
+                        For example, let&apos;s assume a fee of ~5%. Before a trade, the PT price implies a
+                        10% fixed APY, then when a trade occurs, the effective price of the PT will imply
+                        9.47% APY, or approximately 95% of 10% (0.95 * 10 = 9.5).
                         <br />
                         <br />
                         (example used from pg 11 in yieldspace white paper)
@@ -540,7 +578,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
                       {targetInSwapFee?.times(100).toFormat(2)}%
                     </Tooltip>{" "}
                     /{" "}
-                    <Tooltip content="Fee levied on yield when Principal Tokens are sold">
+                    <Tooltip content="Fee levied on yield when PTs are sold">
                       {ptInSwapFee?.times(100).toFormat(2)}%
                     </Tooltip>
                   </>
@@ -556,7 +594,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
               />
             </Grid>
           </Accordion.Item>
-          <Accordion.Item title="Addresses" value="addresses" sx={{ pt: 3 }}>
+          <Accordion.Item title="Addresses" value="addresses">
             <Grid sx={{ pt: 2, rowGap: 3 }}>
               <Addresses
                 addresses={[
