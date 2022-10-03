@@ -357,10 +357,13 @@ export function FullValueTooltip({
 
 interface AutoRollerMaturityInfoProps {
   isCooldown: boolean;
-  date: dayjs.Dayjs;
+  phaseEndDate: dayjs.Dayjs;
 }
 
-export function AutoRollerMaturityInfo({ isCooldown, date }: AutoRollerMaturityInfoProps): JSX.Element {
+export function AutoRollerMaturityInfo({
+  isCooldown,
+  phaseEndDate,
+}: AutoRollerMaturityInfoProps): JSX.Element {
   return (
     <div>
       <Text
@@ -374,7 +377,7 @@ export function AutoRollerMaturityInfo({ isCooldown, date }: AutoRollerMaturityI
         }}
       >
         {isCooldown && "Cooldown: "}
-        {date.fromNow()}
+        {phaseEndDate.fromNow()}
       </Text>
     </div>
   );

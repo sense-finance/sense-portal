@@ -515,13 +515,15 @@ function AutoRollerMaturityCell({ value: maturity, row }) {
   const pool = row.original;
 
   const isCooldown = isOnCooldown(pool.series);
-  const date = isCooldown ? pool.autoRoller.lastSettle.add(pool.autoRoller.cooldown) : pool.series.maturity;
+  const phaseEndDate = isCooldown
+    ? pool.autoRoller.lastSettle.add(pool.autoRoller.cooldown)
+    : pool.series.maturity;
 
   return (
     <MaturityCell
       value={maturity}
       row={row}
-      info={<AutoRollerMaturityInfo isCooldown={isCooldown} date={date} />}
+      info={<AutoRollerMaturityInfo isCooldown={isCooldown} phaseEndDate={phaseEndDate} />}
     />
   );
 }
