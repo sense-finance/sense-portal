@@ -107,11 +107,10 @@ function autoRollerPositionToPosition(position: any): Position {
   };
 }
 
-function positionFilter(position: Position, targetName?: string, maturity?: number): boolean {
-  return (
+function positionFilter(targetName?: string, maturity?: number): (position: Position) => boolean {
+  return (position: Position) =>
     (!targetName || position.series.targetName == targetName) &&
-    (!maturity || position.series.maturity == maturity)
-  );
+    (!maturity || position.series.maturity == maturity);
 }
 
 export async function getPositions(
@@ -136,11 +135,12 @@ export async function getPositions(
 
         // TODO: filter on the backend instead
         if (!targetName && !maturity) return data;
+        const filterFn = positionFilter(targetName, maturity);
         return {
-          ytpositions: data.ytpositions.filter(positionFilter),
-          ptpositions: data.ptpositions.filter(positionFilter),
-          lpsharePositions: data.lpsharePositions.filter(positionFilter),
-          autoRollerPositions: data.autoRollerPositions.filter(positionFilter),
+          ytpositions: data.ytpositions.filter(filterFn),
+          ptpositions: data.ptpositions.filter(filterFn),
+          lpsharePositions: data.lpsharePositions.filter(filterFn),
+          autoRollerPositions: data.autoRollerPositions.filter(filterFn),
         };
       }
     });
