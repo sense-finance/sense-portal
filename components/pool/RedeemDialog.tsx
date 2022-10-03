@@ -30,7 +30,7 @@ import useAccountsStore from "@/stores/accounts";
 import { getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers } from "@/lib/bignumber";
-import { bigNumberKFormat, isNotNullable } from "@/lib/utils";
+import { bigNumberKFormat, isNotNullable, isOnCooldown } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import { MATURITY_FORMAT, UNSET_MATURITY_IN_SECONDS } from "@/lib/constants";
 import { AutoRoller } from "@/types/models";
@@ -77,7 +77,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
 
   const redeemPreview = useRedeemLiquidityPreview(pool, series, arShareAmount);
   const ejectPreview = useEjectLiquidityPreview(pool, series, arShareAmount);
-  const isCooldown = series.maturity.isSame(UNSET_MATURITY_IN_SECONDS);
+  const isCooldown = isOnCooldown(series);
   // If the redeem preview errors and:
   // * We are in the cooldown phase -> we can't recover.
   // * We are in the active phase and:

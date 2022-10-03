@@ -18,6 +18,7 @@ import { useBalance, useTotalSupply } from "./wallet";
 import { isRight, left, Either } from "@/lib/either";
 import { ApiResponse } from "./types";
 import useAccountsStore from "@/stores/accounts";
+import { isOnCooldown } from "../../utils";
 
 const log = globalLog.getLogger("hooks/chain/pool.ts");
 
@@ -665,11 +666,10 @@ export function useEjectLiquidityPreview(
   shares: BigNumber
 ) {
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
-  const isCooldown = series.maturity.isSame(UNSET_MATURITY_IN_SECONDS);
 
   // Don't attempt to callStatic if AR is on cooldown since eject will revert when not
   // in the active phase.
-  const key = isCooldown ? null : `${pool.autoRoller.id}/eject-liquidity/${shares.toFixed()}`;
+  const key = isOnCooldown(series) ? null : `${pool.autoRoller.id}/eject-liquidity/${shares.toFixed()}`;
   const response = useSWR(key, async () => {
     if (shares.isZero())
       return {
