@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
 import { useReducer, useState } from "react";
 import Skeleton from "react-loading-skeleton";
-import { Box, Flex, Grid, Heading, Text, Close, Label, Switch } from "theme-ui";
+import { Box, Flex, Grid, Heading, Text, Label, Switch } from "theme-ui";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import BigNumber from "bignumber.js";
 import Image from "next/image";
@@ -206,7 +206,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
         !isWalletConnected ? `Connect your wallet to ${action} PTs` : enoughLiquidityButtonText,
         action === "exit" ? (isCombine ? handleCombine : handleSell) : handleRedeem,
         action === "exit" && isCombine
-          ? isWalletConnected && exceedsYTBalance && !isPending && enoughBalance
+          ? isWalletConnected && exceedsYTBalance && !isPending && !enoughBalance
           : !canDoAction,
         !enoughLiquidity && exceedsYTBalance,
       ];
