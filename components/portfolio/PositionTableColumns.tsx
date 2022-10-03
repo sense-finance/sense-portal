@@ -106,7 +106,7 @@ function CalendarLink({ row }) {
 }
 
 function MaturityInfo({ maturity }) {
-  const isMatured = maturity.isAfter(dayjs());
+  const isMatured = maturity.isBefore(dayjs());
 
   return (
     <div>
@@ -118,7 +118,7 @@ function MaturityInfo({ maturity }) {
 }
 
 function MaturityCell({ value: maturity, row, info }): JSX.Element {
-  const isMatured = maturity.isAfter(dayjs());
+  const isMatured = maturity.isBefore(dayjs());
 
   return (
     <HighlightData
