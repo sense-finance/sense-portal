@@ -112,7 +112,8 @@ export const BUY_YT_SLIPAGGE_CUSHION = 10;
 export const SENSE_DISCORD_SUPPORT_CHANNEL =
   "https://discord.com/channels/790088877381517322/889928720989691905";
 export const MATURITY_FORMAT = "MMM Do, YYYY";
-export const UNSET_MATURITY_IN_SECONDS = dayjs.unix(2 ** 32 - 1).utc();
+export const UINT32_MAX = 2 ** 32 - 1;
+export const UNSET_MATURITY_IN_SECONDS = dayjs.unix(UINT32_MAX).utc();
 
 // NOTE: This is an assumption and does not accurately account for pools with 0 fees
 export const POOL_FEE_PCT = 0.05;
