@@ -97,7 +97,14 @@ export default function PositionTables({
   showName,
 }: PositionTablesProps): JSX.Element | null {
   const rows = useMemo(
-    (): Position[] => positions?.filter((p) => p.kind === kind) ?? DEFAULT_ROWS,
+    (): Position[] =>
+      positions?.filter((p) => {
+        if (kind === "lpshare") {
+          return ["lpshare", "autoroller"].includes(p.kind);
+        }
+
+        return p.kind === kind;
+      }) ?? DEFAULT_ROWS,
     [positions, kind]
   );
   const emptyCopy = getEmptyCopy(kind);
