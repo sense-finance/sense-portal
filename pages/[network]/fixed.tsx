@@ -68,14 +68,14 @@ const columns = [
               >
                 <Icon
                   name={verified ? "circleCheck" : "warning"}
-                  sx={{ mr: 2, color: verified ? "success" : "warning" }}
+                  sx={{ color: verified ? "success" : "warning" }}
                 />
               </Tooltip>
               <TokenIcon
                 token={getTargetUnderlying(value) ?? value}
                 protocol={getTickerMetadata(value)?.icon}
                 scale={3}
-                sx={{ mb: 1 }}
+                sx={{ ml: 2, mb: 1 }}
               />{" "}
               <Box sx={{ pl: 2 }}>
                 <Link href={getRatesDetailPath(value)} passHref>

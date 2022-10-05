@@ -77,14 +77,17 @@ const columns = [
             flex
             content={verified ? "Verified adapter." : "Unverified Adapter."}
             side="top"
+            open={true}
             sx={{ py: 2, px: 3 }}
           >
             <Icon
               name={verified ? "circleCheck" : "warning"}
-              sx={{ mr: 2, color: verified ? "success" : "warning" }}
+              sx={{ color: verified ? "success" : "warning" }}
             />
           </Tooltip>
-          <SpaceName targetName={value.targetName} />
+          <Box ml={2}>
+            <SpaceName targetName={value.targetName} />
+          </Box>
         </Flex>
       ) : (
         <Flex sx={{ alignItems: "center" }}>
