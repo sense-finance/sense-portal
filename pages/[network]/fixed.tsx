@@ -54,46 +54,61 @@ const columns = [
     Header: "Principal Tokens",
     id: "target",
     accessor: "targetName",
-    Cell: ({ value }) => (
-      <Flex sx={{ alignItems: "center" }}>
-        {value ? (
-          <>
-            <TokenIcon
-              token={getTargetUnderlying(value) ?? value}
-              protocol={getTickerMetadata(value)?.icon}
-              scale={3}
-              sx={{ mb: 1 }}
-            />{" "}
-            <Box sx={{ pl: 2 }}>
-              <Link href={getRatesDetailPath(value)} passHref>
-                <ThemeUILink
-                  variant="links.nostyle"
-                  sx={{
-                    color: "primary",
-                    display: "block",
-                    cursor: "pointer",
-                    lineHeight: 1,
-                    "&:hover": {
-                      color: "mutedPrimary",
-                    },
-                  }}
-                >
-                  {value}
-                </ThemeUILink>
-              </Link>
-              <Text sx={{ fontSize: 1, color: "neutral", lineHeight: 1 }}>
-                {getTickerMetadata(value)?.protocol ?? null}
-              </Text>
-            </Box>
-          </>
-        ) : (
-          <>
-            <Skeleton width={33} height={33} circle />
-            <Skeleton width={45} sx={{ ml: 3 }} />
-          </>
-        )}
-      </Flex>
-    ),
+    Cell: ({ value, row: { original } }) => {
+      const verified = original.adapterMeta?.verified;
+
+      return (
+        <Flex sx={{ alignItems: "center" }}>
+          {value ? (
+            <>
+              <Tooltip
+                content={verified ? "Verified adapter." : "Unverified Adapter."}
+                side="top"
+                sx={{ py: 2, px: 3 }}
+              >
+                <Icon
+                  name={verified ? "circleCheck" : "warning"}
+                  sx={{ mr: 2, color: verified ? "success" : "warning" }}
+                />
+              </Tooltip>
+              <TokenIcon
+                token={getTargetUnderlying(value) ?? value}
+                protocol={getTickerMetadata(value)?.icon}
+                scale={3}
+                sx={{ mb: 1 }}
+              />{" "}
+              <Box sx={{ pl: 2 }}>
+                <Link href={getRatesDetailPath(value)} passHref>
+                  <ThemeUILink
+                    variant="links.nostyle"
+                    sx={{
+                      color: "primary",
+                      display: "block",
+                      cursor: "pointer",
+                      lineHeight: 1,
+                      "&:hover": {
+                        color: "mutedPrimary",
+                      },
+                    }}
+                  >
+                    {value}
+                  </ThemeUILink>
+                </Link>
+                <Text sx={{ fontSize: 1, color: "neutral", lineHeight: 1 }}>
+                  {getTickerMetadata(value)?.protocol ?? null}
+                </Text>
+              </Box>
+            </>
+          ) : (
+            <>
+              <Skeleton width={16} height={16} circle />
+              <Skeleton width={33} height={33} circle sx={{ ml: 2 }} />
+              <Skeleton width={45} sx={{ ml: 3 }} />
+            </>
+          )}
+        </Flex>
+      );
+    },
   },
   {
     Header: "Yield Source",
