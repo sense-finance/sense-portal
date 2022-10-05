@@ -68,15 +68,31 @@ const columns = [
     ),
     id: "space",
     accessor: "series",
-    Cell: ({ value }) =>
-      value ? (
-        <SpaceName targetName={value.targetName} />
+    Cell: ({ value, row: { original } }) => {
+      const verified = original.series?.adapterMeta?.verified;
+
+      return value ? (
+        <Flex sx={{ alignItems: "center" }}>
+          <Tooltip
+            flex
+            content={verified ? "Verified adapter." : "Unverified Adapter."}
+            side="top"
+            sx={{ py: 2, px: 3 }}
+          >
+            <Icon
+              name={verified ? "circleCheck" : "warning"}
+              sx={{ mr: 2, color: verified ? "success" : "warning" }}
+            />
+          </Tooltip>
+          <SpaceName targetName={value.targetName} />
+        </Flex>
       ) : (
         <Flex sx={{ alignItems: "center" }}>
           <Skeleton width={33} height={33} circle />
           <Skeleton width={90} sx={{ ml: 3 }} />
         </Flex>
-      ),
+      );
+    },
   },
   {
     Header: "TVL",
