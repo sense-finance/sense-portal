@@ -47,7 +47,7 @@ export async function getActiveSeries(
     .then((res) => res.json())
     .then((res) => {
       if (res.errors) {
-        throw new Error("Failed to fetch series");
+        throw new Error(`Failed to fetch series with error: ${res.errors[0].message}`);
       } else {
         return res.data.series.map((s: Series) => ({
           ...s,
