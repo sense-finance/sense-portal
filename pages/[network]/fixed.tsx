@@ -56,7 +56,7 @@ const columns = [
     accessor: "targetName",
     Cell: ({ value, row: { original } }) => {
       const verified = original.adapterMeta?.verified;
-      const permissionless = original.series?.permissionless;
+      const permissionless = original.permissionless;
 
       return (
         <Flex sx={{ alignItems: "center" }}>

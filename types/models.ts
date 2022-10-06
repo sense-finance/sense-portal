@@ -46,6 +46,7 @@ export type SeriesInitialized = {
   adapterMeta: {
     deployer: string;
     number: number;
+    verified: boolean;
   };
 };
 

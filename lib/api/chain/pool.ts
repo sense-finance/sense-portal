@@ -139,11 +139,12 @@ export async function getPools(): Promise<GetPoolResult[]> {
   const _prices = backendApi.getLatestRates(pools.map((p) => p.series.targetName));
   const _pools = Promise.all(
     validPools.map(async (pool) => {
-      const [_scale, _balance, cap, totalSupply] = await Promise.all([
+      const [_scale, _balance, cap, totalSupply, permissionless] = await Promise.all([
         adapterBuilder(pool.series.adapter).callStatic.scale(),
         tokenBuilder(pool.series.target).balanceOf(pool.series.adapter),
         chainApi.getAdapterCap(pool.series),
         chainApi.getTotalSupply(pool.address),
+        chainApi.getPermissionlessMode(),
       ]);
       const ts = new BigNumber(pool.ts);
       const targetBalance = new BigNumber(pool.targetBalance);
@@ -179,6 +180,7 @@ export async function getPools(): Promise<GetPoolResult[]> {
           issuance: dayjs.unix(pool.series.issuance),
           issuanceFee: new BigNumber(pool.series.issuanceFee),
           cap,
+          permissionless,
         },
       };
     })
