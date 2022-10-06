@@ -46,6 +46,7 @@ export async function getProjectedMorphoRewards(user: Address, series: Series): 
 }
 
 async function getAccruedMorpho(user: Address, series: Series): Promise<BigNumber> {
+  // Probably will call `getProof`?
   return new BigNumber(0);
 }
 
