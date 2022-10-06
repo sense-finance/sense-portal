@@ -8,6 +8,7 @@ import { ethersToBn } from "@/lib/bignumber";
 import { dayjs } from "@/lib/dayjs";
 import { getNetwork, getProvider } from "@/lib/network";
 import { ONE_YEAR_SECONDS } from "@/lib/constants";
+import { backendApi } from "@/lib/api";
 
 import { chainApi } from "..";
 import { Series } from "../graph";
@@ -75,7 +76,8 @@ export async function getAccruedRewards(
   data: DefiLlamaData,
   user: Address,
   series: Series
-): Promise<Array<DefiLlamaData["rewardTokens"][number] & { accrued: BigNumber }>> {
+): Promise<Array<DefiLlamaData["rewardTokens"][number]>> {
+  const rewardTokenPrices = await backendApi.getLatestPrices(data.rewardTokens.map((t) => t.symbol));
   const rewardTokensWithAccruedAmount = await Promise.all(
     data.rewardTokens.map(async (token) => {
       const fetcher = rewardsFetcherByToken[token.symbol.toUpperCase()];
@@ -86,6 +88,7 @@ export async function getAccruedRewards(
       return {
         ...token,
         accrued,
+        priceUsd: new BigNumber(rewardTokenPrices[token.symbol]) ?? new BigNumber(0),
       };
     })
   );

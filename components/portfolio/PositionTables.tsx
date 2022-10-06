@@ -9,7 +9,7 @@ import WithTooltip from "@/components/WithTooltip";
 import Tooltip from "@/components/Tooltip";
 import TokenIcon from "@/components/TokenIcon";
 import Icon from "@/components/Icon";
-import { Kind, Position } from "@/types/models";
+import { Kind, Position, YT } from "@/types/models";
 import {
   YTPositionAction,
   HighlightData,
@@ -510,44 +510,46 @@ const ytColumns = [
       </WithTooltip>
     ),
     accessor: "position",
-    Cell: ({ value, row }) =>
-      value ? (
+    Cell: ({ value: position, row }) => {
+      const ytPosition: YT = row.original;
+
+      return position ? (
         <HighlightData
           body={
-            row.original.underlyingPriceUSD ? (
+            ytPosition.underlyingPriceUSD ? (
               <Text sx={cellText}>
                 <WithTooltip
                   content={
                     <Text sx={cellText}>
-                      ${bigNumberKFormat(value.times(row.original.underlyingPriceUSD))} USD
+                      ${bigNumberKFormat(position.times(ytPosition.underlyingPriceUSD))} USD
                     </Text>
                   }
                   sx={{ p: 2 }}
                 >
-                  <FullValueTooltip value={value}>
-                    {value.toFormat(4)} {row.original.series.underlyingName}
+                  <FullValueTooltip value={position}>
+                    {position.toFormat(4)} {ytPosition.series.underlyingName}
                   </FullValueTooltip>
                 </WithTooltip>
               </Text>
             ) : (
-              <FullValueTooltip value={value}>
+              <FullValueTooltip value={position}>
                 <span>
-                  {value.toFormat(4)} {row.original.series.underlyingName}
+                  {position.toFormat(4)} {ytPosition.series.underlyingName}
                 </span>
               </FullValueTooltip>
             )
           }
           info={
             <div>
-              {row.original.profitAndLoss ? (
+              {ytPosition.profitAndLoss ? (
                 <Flex sx={{ alignItems: "center" }}>
                   Avg PnL:{" "}
                   <Text sx={{ color: "text", pl: 1 }}>
                     <WithTooltip
                       side="bottom"
-                      content="Performance of your YT balance since you were last flat. Includes all collected and uncollected past yield and token rewards. Token data sourced from the DeFI Llama API (24 hr)."
+                      content={`Performance of your YT balance in ${ytPosition.series.underlyingName} since you were last flat. Includes all collected and uncollected past yield and token rewards. Token data sourced from the DeFI Llama API (24 hr).`}
                     >
-                      {smallValueFormat(row.original.profitAndLoss, 3)}%
+                      {smallValueFormat(ytPosition.profitAndLoss, 3)}%
                     </WithTooltip>
                   </Text>
                 </Flex>
@@ -557,7 +559,8 @@ const ytColumns = [
         />
       ) : (
         <Skeleton />
-      ),
+      );
+    },
   },
   {
     Header: () => (
@@ -576,76 +579,80 @@ const ytColumns = [
       </WithTooltip>
     ),
     accessor: "futurePosition",
-    Cell: ({ value, row }) => (
-      <HighlightData
-        body={
-          dayjs().isBefore(row.original.series.maturity) ? (
-            row.original.underlyingPriceUSD ? (
-              <Text sx={cellText}>
-                <WithTooltip
-                  content={
-                    <Text sx={cellText}>
-                      ${bigNumberKFormat(value.times(row.original.underlyingPriceUSD))} USD
-                    </Text>
-                  }
-                  sx={{ p: 2 }}
-                >
-                  <FullValueTooltip value={value}>
-                    {value.toFormat(4)} {row.original.series.underlyingName}
-                  </FullValueTooltip>
-                </WithTooltip>
-              </Text>
-            ) : (
-              <FullValueTooltip value={value}>
-                <span>
-                  {value.toFormat(4)} {row.original.series.underlyingName}
-                </span>
-              </FullValueTooltip>
-            )
-          ) : (
-            <WithTooltip
-              side="bottom"
-              content="This position has matured, so it doesn't accrue future value."
-            >
-              N/A
-            </WithTooltip>
-          )
-        }
-        info={
-          dayjs().isBefore(row.original.series.maturity) && (
-            <div>
-              {row.original.profitAndLoss ? (
-                <Flex sx={{ alignItems: "center" }}>
-                  Avg PnL:{" "}
-                  <Text sx={{ color: "text", pl: 1 }}>
-                    <WithTooltip
-                      side="bottom"
-                      content="Estimated performance of your YT balance at maturity. Includes all collected and uncollected past yield and token rewards, as well as future yield, assuming constant yield, emissions, and price of token reward(s). Token data sourced from the DeFI Llama API (24 hr)."
-                    >
-                      {smallValueFormat(row.original.futureProfitAndLoss, 3)}%
-                    </WithTooltip>
-                  </Text>
-                </Flex>
-              ) : null}
-              {row.original.projectedMorphoRewards && (
-                <Flex sx={{ pt: 1, alignItems: "center" }}>
-                  <Tooltip
-                    side="bottom"
-                    content="The annualized projected MORPHO rewards for this position."
-                    sx={{ p: "0.6rem" }}
+    Cell: ({ value: futurePosition, row }) => {
+      const ytPosition: YT = row.original;
+
+      return (
+        <HighlightData
+          body={
+            dayjs().isBefore(ytPosition.series.maturity) ? (
+              ytPosition.underlyingPriceUSD ? (
+                <Text sx={cellText}>
+                  <WithTooltip
+                    content={
+                      <Text sx={cellText}>
+                        ${bigNumberKFormat(futurePosition.times(ytPosition.underlyingPriceUSD))} USD
+                      </Text>
+                    }
+                    sx={{ p: 2 }}
                   >
-                    <TokenIcon token="morpho" scale={1.2} sx={{ mr: 1 }} />
-                  </Tooltip>
-                  <FullValueTooltip value={row.original.projectedMorphoRewards}>
-                    {row.original.projectedMorphoRewards.toFormat(3)} MORPHO
-                  </FullValueTooltip>
-                </Flex>
-              )}
-            </div>
-          )
-        }
-      />
-    ),
+                    <FullValueTooltip value={futurePosition}>
+                      {futurePosition.toFormat(4)} {ytPosition.series.underlyingName}
+                    </FullValueTooltip>
+                  </WithTooltip>
+                </Text>
+              ) : (
+                <FullValueTooltip value={futurePosition}>
+                  <span>
+                    {futurePosition.toFormat(4)} {ytPosition.series.underlyingName}
+                  </span>
+                </FullValueTooltip>
+              )
+            ) : (
+              <WithTooltip
+                side="bottom"
+                content="This position has matured, so it doesn't accrue future value."
+              >
+                N/A
+              </WithTooltip>
+            )
+          }
+          info={
+            dayjs().isBefore(ytPosition.series.maturity) && (
+              <div>
+                {ytPosition.profitAndLoss ? (
+                  <Flex sx={{ alignItems: "center" }}>
+                    Avg PnL:{" "}
+                    <Text sx={{ color: "text", pl: 1 }}>
+                      <WithTooltip
+                        side="bottom"
+                        content={`Estimated performance of your YT balance in ${ytPosition.series.underlyingName} at maturity. Includes all collected and uncollected past yield and token rewards, as well as future yield, assuming constant yield, emissions, and price of token reward(s). Token data sourced from the DeFI Llama API (24 hr).`}
+                      >
+                        {smallValueFormat(ytPosition.futureProfitAndLoss, 3)}%
+                      </WithTooltip>
+                    </Text>
+                  </Flex>
+                ) : null}
+                {ytPosition.projectedMorphoRewards && (
+                  <Flex sx={{ pt: 1, alignItems: "center" }}>
+                    <Tooltip
+                      side="bottom"
+                      content="The annualized projected MORPHO rewards for this position."
+                      sx={{ p: "0.6rem" }}
+                    >
+                      <TokenIcon token="morpho" scale={1.2} sx={{ mr: 1 }} />
+                    </Tooltip>
+                    <FullValueTooltip value={ytPosition.projectedMorphoRewards}>
+                      {ytPosition.projectedMorphoRewards.toFormat(3)} MORPHO
+                    </FullValueTooltip>
+                  </Flex>
+                )}
+              </div>
+            )
+          }
+        />
+      );
+    },
   },
 ];
 

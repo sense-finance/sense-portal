@@ -404,15 +404,15 @@ export async function getAllPositions(
         ? await getAccruedRewards(_defiLlamaData, address, position.series)
         : null;
 
+      const projectedMorphoRewards = isMorphoToken(position.series.targetName)
+        ? await getProjectedMorphoRewards(address, position.series)
+        : null;
+
       const defiLlamaData = _defiLlamaData
         ? {
             ..._defiLlamaData,
             rewardTokens: rewardTokensWithAccruedAmount ?? _defiLlamaData?.rewardTokens,
           }
-        : null;
-
-      const projectedMorphoRewards = isMorphoToken(position.series.targetName)
-        ? await getProjectedMorphoRewards(address, position.series)
         : null;
 
       return {
@@ -501,7 +501,15 @@ function toYT(
   const costBasis = totalPricePurchasedInUnderlying.minus(new BigNumber(collected));
   const isMatured = series.maturity.isBefore(dayjs());
   const positionInTarget = isMatured ? accruedYield : targetPerYT.times(balance).plus(accruedYield);
-  const position = positionInTarget.times(series.scale);
+  const positionInUnderlying = positionInTarget.times(series.scale);
+
+  const position =
+    underlyingPriceUSD && defiLlamaData
+      ? defiLlamaData.rewardTokens.reduce((acc, token) => {
+          const rewardInUnderlying = token.accrued.times(token.priceUsd).div(underlyingPriceUSD);
+          return acc.plus(rewardInUnderlying);
+        }, positionInUnderlying)
+      : positionInUnderlying;
   const futurePosition = position.times(calculateYieldUntilMaturity(apyDetails.apy, series.maturity));
 
   const profitAndLoss = position.div(costBasis).minus(1).times(100);

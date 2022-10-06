@@ -160,7 +160,8 @@ function UseCase({
 
 export default function Home(): JSX.Element {
   const bpi = useBreakpointIndex();
-  const userAddress = useAccountsStore((state) => state.currentAccount?.address);
+  // const userAddress = useAccountsStore((state) => state.currentAccount?.address);
+  const userAddress = "0x9d9775a6815e5fbb53da06178ef5fb44ce4eff76";
   const { positions } = usePositions(userAddress);
   const summary = useMemo(() => getPortfolioSummary(positions), [positions]);
   const [showUseCases, setShowUseCases] = useStickyState(true, SHOW_USECASES_KEY);

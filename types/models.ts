@@ -103,6 +103,7 @@ export interface ApyDetails {
     address: string;
     symbol: string;
     accrued: BigNumber;
+    priceUsd: BigNumber;
   }>;
 }
 
