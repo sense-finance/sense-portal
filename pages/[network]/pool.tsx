@@ -70,21 +70,23 @@ const columns = [
     accessor: "series",
     Cell: ({ value, row: { original } }) => {
       const verified = original.series?.adapterMeta?.verified;
+      const permissionless = original.series?.permissionless;
 
       return value ? (
         <Flex sx={{ alignItems: "center" }}>
-          <Tooltip
-            flex
-            content={verified ? "Verified adapter." : "Unverified Adapter."}
-            side="top"
-            open={true}
-            sx={{ py: 2, px: 3 }}
-          >
-            <Icon
-              name={verified ? "circleCheck" : "warning"}
-              sx={{ color: verified ? "success" : "warning" }}
-            />
-          </Tooltip>
+          {permissionless && (
+            <Tooltip
+              flex
+              content={verified ? "Verified adapter." : "Unverified Adapter."}
+              side="top"
+              sx={{ py: 2, px: 3 }}
+            >
+              <Icon
+                name={verified ? "circleCheck" : "warning"}
+                sx={{ color: verified ? "success" : "warning" }}
+              />
+            </Tooltip>
+          )}
           <Box ml={2}>
             <SpaceName targetName={value.targetName} />
           </Box>

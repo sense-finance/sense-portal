@@ -56,21 +56,24 @@ const columns = [
     accessor: "targetName",
     Cell: ({ value, row: { original } }) => {
       const verified = original.adapterMeta?.verified;
+      const permissionless = original.series?.permissionless;
 
       return (
         <Flex sx={{ alignItems: "center" }}>
           {value ? (
             <>
-              <Tooltip
-                content={verified ? "Verified adapter." : "Unverified Adapter."}
-                side="top"
-                sx={{ py: 2, px: 3 }}
-              >
-                <Icon
-                  name={verified ? "circleCheck" : "warning"}
-                  sx={{ color: verified ? "success" : "warning" }}
-                />
-              </Tooltip>
+              {permissionless && (
+                <Tooltip
+                  content={verified ? "Verified adapter." : "Unverified Adapter."}
+                  side="top"
+                  sx={{ py: 2, px: 3 }}
+                >
+                  <Icon
+                    name={verified ? "circleCheck" : "warning"}
+                    sx={{ color: verified ? "success" : "warning" }}
+                  />
+                </Tooltip>
+              )}
               <TokenIcon
                 token={getTargetUnderlying(value) ?? value}
                 protocol={getTickerMetadata(value)?.icon}
