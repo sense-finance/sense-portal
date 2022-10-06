@@ -65,7 +65,7 @@ function useClaimMorphoPreview(
 
     const claimed = await rewardsDistributor.claimed(userAddress);
 
-    return claimed.isZero();
+    return claimable.gt(ethersToBn(claimed, SENSE_FIXED_PRECISION));
   });
 
   return !!response.data && !response.error;
