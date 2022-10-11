@@ -230,7 +230,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
         </ExternalLink>
       </Text>
 
-      <IssuanceCap series={series} token={{ name: series.targetName }} sx={{ mt: 4 }} />
+      <IssuanceCap series={series} sx={{ mt: 4 }} />
 
       <Heading
         as="h3"
