@@ -417,8 +417,10 @@ export async function getAllPositions(
     .filter((p) => p.balance.gt(0))
     .map((p) => ({
       ...p,
-      apy: latestRates[targetToTicker(p.series.targetName)].earn,
-      targetPrice: latestRates[targetToTicker(p.series.targetName)].price,
+      apy: latestRates[targetToTicker(p.series.targetName)]?.earn ?? null,
+      targetPrice: new BigNumber(latestPrices[p.series.underlyingName])
+        .times(seriesData[p.series.id].scale)
+        .toNumber(),
       underlyingPriceUSD: latestPrices[p.series.underlyingName],
     }))
     .map((p) => {
