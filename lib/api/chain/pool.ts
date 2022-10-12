@@ -111,9 +111,9 @@ interface PoolWithData
   };
 }
 
-function getPoolTVL(pool: PoolWithData, price: number): BigNumber | null {
+function getPoolTVL(pool: PoolWithData, underlyingPrice: number): BigNumber | null {
   return pool.targetPerPT
-    ? pool.ptBalance.times(pool.targetPerPT).plus(pool.targetBalance).times(pool.scale).times(price)
+    ? pool.ptBalance.times(pool.targetPerPT).plus(pool.targetBalance).times(pool.scale).times(underlyingPrice)
     : null;
 }
 
@@ -136,7 +136,11 @@ export async function getPools(): Promise<GetPoolResult[]> {
     (p) => !DEPRECATED_ADAPTERS.includes(p.series.adapter.toLowerCase())
   );
 
-  const _prices = backendApi.getLatestRates(pools.map((p) => p.series.targetName));
+  const _rates = backendApi.getLatestRates(pools.map((p) => p.series.targetName));
+  const _prices = backendApi.getLatestPrices(
+    pools.map((p) => p.series.targetName).concat(pools.map((p) => p.series.underlyingName))
+  );
+
   const _pools = Promise.all(
     validPools.map(async (pool) => {
       const [_scale, _balance, cap, totalSupply] = await Promise.all([
@@ -184,19 +188,20 @@ export async function getPools(): Promise<GetPoolResult[]> {
     })
   );
 
-  const [poolsWithData, prices] = await Promise.all([_pools, _prices]);
+  const [poolsWithData, rates, prices] = await Promise.all([_pools, _rates, _prices]);
   return poolsWithData.map((p: PoolWithData) => {
-    const underlyingData = prices[targetToTicker(p.series.targetName)];
+    const underlyingPrice = prices[p.series.underlyingName];
+    const targetData = rates[targetToTicker(p.series.targetName)];
 
     const apy = calculatePoolApy(
       p,
       p.series.issuance,
       p.series.maturity,
       p.targetPerPT,
-      underlyingData?.earn ?? 0,
+      targetData?.earn ?? 0,
       p.scale
     );
-    const tvl = getPoolTVL(p, underlyingData?.price ?? 0);
+    const tvl = getPoolTVL(p, underlyingPrice ?? 0);
     return {
       ...p,
       apy,
