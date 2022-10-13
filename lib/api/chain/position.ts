@@ -304,7 +304,7 @@ export async function getAllPositions(
     [id: string]: GraphPosition["series"];
   }>((series, position) => ({ ...series, [position.series.id]: position.series }), {});
   const _latestRates = backendApi.getLatestRates(Object.values(series).map((s) => s.targetName));
-  const _latestPricesUSD = backendApi.getLatestPrices(Object.values(series).map((s) => s.underlyingName));
+  const _latestPricesUSD = backendApi.getLatestPrices(Object.values(series).map((s) => s.underlying));
   const _seriesData = Promise.all(
     Object.values(series).map(async (series) => {
       const scale = adapterBuilder(series.adapter)

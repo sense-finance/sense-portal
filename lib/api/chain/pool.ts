@@ -138,7 +138,7 @@ export async function getPools(): Promise<GetPoolResult[]> {
 
   const _rates = backendApi.getLatestRates(pools.map((p) => p.series.targetName));
   const _prices = backendApi.getLatestPrices(
-    pools.map((p) => p.series.targetName).concat(pools.map((p) => p.series.underlyingName))
+    pools.map((p) => p.series.target).concat(pools.map((p) => p.series.underlying))
   );
 
   const _pools = Promise.all(

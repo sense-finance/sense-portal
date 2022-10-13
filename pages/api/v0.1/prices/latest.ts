@@ -1,28 +1,26 @@
 import { NextApiRequest, NextApiResponse } from "next";
-import { dayjs } from "@/lib/dayjs";
 
-import { getRatesDb } from "@/lib/db";
 import withApiHandler from "@/lib/api/withApiHandler";
+import { fetchJson } from "ethers/lib/utils";
+import { DEFI_LLAMA_LATEST_PRCE_ENDPOINT } from "@/lib/constants";
 
 export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) => {
-  if (!req.query.tickers) return res.status(400).json({ error: "Missing query parameter tickers" });
-  if (req.query.tickers === "") return res.status(200).json([]);
-  const tickers = typeof req.query.tickers === "string" ? [req.query.tickers] : req.query.tickers;
-  const from = dayjs().subtract(1, "day").toISOString();
-  const db = getRatesDb();
+  if (!req.query.tokenAddresses)
+    return res.status(400).json({ error: "Missing query parameter tokenAddresses" });
+  if (req.query.tokenAddresses === "") return res.status(200).json([]);
+  const tokenAddresses =
+    typeof req.query.tokenAddresses === "string" ? [req.query.tokenAddresses] : req.query.tokenAddresses;
 
-  const rows = await db("prices")
-    .select("ticker", db.raw("(max(price) + min(price)) / 2 as price"))
-    .max("timestamp")
-    .where("timestamp", ">", from)
-    .groupBy("ticker")
-    .where((builder) => tickers.reduce((builder, ticker) => builder.orWhere("ticker", ticker), builder));
+  const { coins } = await fetchJson(
+    `${DEFI_LLAMA_LATEST_PRCE_ENDPOINT}${tokenAddresses.map((t) => `ethereum:${t},`)}`
+  );
 
-  if (!rows) {
-    res.status(404).json({ error: `Unable to get prices for tickers ${tickers}` });
+  if (!coins) {
+    res.status(404).json({ error: `Unable to get prices for tickers ${tokenAddresses}` });
   } else {
-    const prices = rows.reduce((acc, r) => {
-      acc[r.ticker] = r.price;
+    const coinsObjs: { symbol: string; price: number }[] = Object.values(coins);
+    const prices = coinsObjs.reduce((acc, c) => {
+      acc[c.symbol] = c.price;
       return acc;
     }, {});
     res.setHeader("Cache-Control", "max-age: 5");
