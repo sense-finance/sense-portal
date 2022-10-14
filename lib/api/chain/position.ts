@@ -7,7 +7,7 @@ import { SeriesWithPool, SeriesInitialized, Position, YT, PT, LPShare, SwapKind,
 import { ONE_YEAR_SECONDS, SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { Position as GraphPosition, PTPosition, YTPosition, LpSharePosition } from "@/lib/api/graph";
-import { graphApi, backendApi } from "@/lib/api";
+import { graphApi, backendApi, llamaApi } from "@/lib/api";
 import { getNetwork } from "@/lib/network";
 import { targetToTicker } from "@/lib/utils";
 
@@ -304,7 +304,7 @@ export async function getAllPositions(
     [id: string]: GraphPosition["series"];
   }>((series, position) => ({ ...series, [position.series.id]: position.series }), {});
   const _latestRates = backendApi.getLatestRates(Object.values(series).map((s) => s.targetName));
-  const _latestPricesUSD = backendApi.getLatestPrices(Object.values(series).map((s) => s.underlying));
+  const _latestPricesUSD = llamaApi.getLatestPrices(Object.values(series).map((s) => s.underlying));
   const _seriesData = Promise.all(
     Object.values(series).map(async (series) => {
       const scale = adapterBuilder(series.adapter)

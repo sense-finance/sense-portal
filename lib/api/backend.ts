@@ -34,12 +34,6 @@ export async function getLatestRates(
   return fetchJson(`/api/v0.1/rates/latest?${uniqueT.map((t) => `tickers=${t}`).join("&")}`);
 }
 
-export async function getLatestPrices(tokenAddresses: string[]): Promise<{ [ticker: string]: number }> {
-  if (tokenAddresses.length === 0) return {};
-  const uniqueT = [...new Set(tokenAddresses)];
-  return fetchJson(`/api/v0.1/prices/latest?${uniqueT.map((t) => `tokenAddresses=${t}`).join("&")}`);
-}
-
 export async function getTimeseries(
   ticker: string,
   from: dayjs.Dayjs,
