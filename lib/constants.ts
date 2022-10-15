@@ -125,5 +125,3 @@ https://sense.finance/tos
 If you're connecting a hardware wallet, you'll need
 to sign the message on your device too.
 `;
-
-export const DEFI_LLAMA_LATEST_PRCE_ENDPOINT = "https://coins.llama.fi/prices/current/";

@@ -1,5 +1,6 @@
 import { fetchJson } from "ethers/lib/utils";
-import { DEFI_LLAMA_LATEST_PRCE_ENDPOINT } from "../constants";
+
+const DEFI_LLAMA_LATEST_PRCE_ENDPOINT = "https://coins.llama.fi/prices/current/";
 
 export async function getLatestPrices(tokenAddresses: string[]): Promise<{ [ticker: string]: number }> {
   if (tokenAddresses.length === 0) return {};
