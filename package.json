@@ -32,7 +32,7 @@
     "@radix-ui/react-radio-group": "^0.1.5",
     "@radix-ui/react-select": "^0.1.1",
     "@radix-ui/react-toggle-group": "^1.0.0",
-    "@radix-ui/react-tooltip": "^0.1.0",
+    "@radix-ui/react-tooltip": "^1.0.2",
     "@theme-ui/color": "^0.10.0",
     "@theme-ui/match-media": "^0.10.1",
     "@theme-ui/presets": "^0.10.0",
