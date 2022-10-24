@@ -2,7 +2,7 @@
 import * as React from "react";
 import Skeleton from "react-loading-skeleton";
 import { useBreakpointIndex } from "@theme-ui/match-media";
-import { Box, Flex, Grid, Heading, Text, Close } from "theme-ui";
+import { Box, Grid, Heading } from "theme-ui";
 import BigNumber from "bignumber.js";
 import Image from "next/image";
 import { useSWRConfig } from "swr";
@@ -29,6 +29,7 @@ import { MATURITY_FORMAT } from "@/lib/constants";
 import globalLog from "@/lib/logger";
 import * as PreviewTx from "@/components/PreviewTx";
 import WithTooltip from "@/components/WithTooltip";
+import { YTsFaq } from "@/components/Faqs";
 const log = globalLog.getLogger("SellYTDialog.tsx");
 
 interface SellYTDialogProps {
@@ -48,7 +49,7 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
     allowance,
     approve: handleApprove,
     isPending: isApprovalPending,
-  } = useAllowance({ address, name: "Yield Tokens from this series" }, userAddress);
+  } = useAllowance({ address, name: "YTs from this series" }, userAddress);
   const { scale } = useScale(series);
   const { tokenOut: targetAmount, mutate: mutateSwapPreview } = useSwapFromPTorYTPreview(
     series?.pool,
@@ -87,8 +88,8 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
     track(
       () =>
         periphery.swapYTsForTarget(yt.series.adapter, maturity.unix(), bnToEthers(ytAmount, series.decimals)),
-      `Swap Yield Tokens for ${ytAmount} ${target}.`,
-      `Sense was unable to swap Yield Tokens for ${ytAmount} ${target}.`,
+      `Swap YTs for ${ytAmount} ${target}.`,
+      `Sense was unable to swap YTs for ${ytAmount} ${target}.`,
       {
         mined: () => {
           mutateYTBalance();
@@ -99,7 +100,7 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
           mutate(`${userAddress}/positions/`);
           mutate(`${userAddress}/positions/${target}`);
         },
-        error: (error) => log.error(`Error when selling Yield Tokens: ${JSON.stringify(error)}`),
+        error: (error) => log.error(`Error when selling YTs: ${JSON.stringify(error)}`),
         finally: toggleIsSwapPending,
       }
     );
@@ -150,15 +151,7 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
       }}
       {...props}
     >
-      <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-        <div />
-        <Text sx={{ fontSize: 3 }}>{title}</Text>
-        <Dialog.Close asChild>
-          <Close aria-label="close" sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }} />
-        </Dialog.Close>
-      </Flex>
-
-      <Text sx={{ display: "block", fontSize: 0, textAlign: "center" }}>{description}</Text>
+      <Dialog.Header title={title} description={description} />
 
       <Heading
         as="h3"
@@ -272,6 +265,9 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
 
       <Box mt={4}>
         <Accordion.Root>
+          <Accordion.Item title="Yield source, risks, and FAQs" value="faqs">
+            <YTsFaq />
+          </Accordion.Item>
           <Accordion.Item title="Addresses" value="addresses">
             <Grid sx={{ pt: 2, rowGap: 3 }}>
               <Addresses

@@ -7,7 +7,7 @@ import { SeriesWithPool, SeriesInitialized, Position, YT, PT, LPShare, SwapKind,
 import { ONE_YEAR_SECONDS, SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { Position as GraphPosition, PTPosition, YTPosition, LpSharePosition } from "@/lib/api/graph";
-import { graphApi, backendApi } from "@/lib/api";
+import { graphApi, backendApi, llamaApi } from "@/lib/api";
 import { getNetwork } from "@/lib/network";
 import { targetToTicker } from "@/lib/utils";
 import { calculatePoolApy } from "./pool";
@@ -303,7 +303,7 @@ export async function getAllPositions(
     [id: string]: GraphPosition["series"];
   }>((series, position) => ({ ...series, [position.series.id]: position.series }), {});
   const _latestRates = backendApi.getLatestRates(Object.values(series).map((s) => s.targetName));
-  const _latestPricesUSD = backendApi.getLatestPrices(Object.values(series).map((s) => s.underlyingName));
+  const _latestPricesUSD = llamaApi.getLatestPrices(Object.values(series).map((s) => s.underlying));
   const _seriesData = Promise.all(
     Object.values(series).map(async (series) => {
       const scale = adapterBuilder(series.adapter)
@@ -417,8 +417,10 @@ export async function getAllPositions(
     .filter((p) => p.balance.gt(0))
     .map((p) => ({
       ...p,
-      apy: latestRates[targetToTicker(p.series.targetName)].earn,
-      targetPrice: latestRates[targetToTicker(p.series.targetName)].price,
+      apy: latestRates[targetToTicker(p.series.targetName)]?.earn ?? null,
+      targetPrice: new BigNumber(latestPrices[p.series.underlyingName])
+        .times(seriesData[p.series.id].scale)
+        .toNumber(),
       underlyingPriceUSD: latestPrices[p.series.underlyingName],
     }))
     .map((p) => {

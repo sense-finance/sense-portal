@@ -8,6 +8,20 @@ export interface TickerMetadata {
 }
 
 const metadata: TickerMetadata[] = [
+  {
+    title: "Morpho-Aave",
+    exp: /^ma([A-Z|1-9|s]+)/,
+    icon: "morpho",
+    protocol: "Morpho",
+    yieldSource: "Lending",
+  },
+  {
+    title: "Morpho-Compound",
+    exp: /^mc([A-Z|1-9|s]+)/,
+    icon: "morpho",
+    protocol: "Morpho",
+    yieldSource: "Lending",
+  },
   { title: "Compound", exp: /^c([A-Z|1-9]+)/, icon: "comp", protocol: "Compound", yieldSource: "Lending" },
   {
     title: "Tetranode's Locker",

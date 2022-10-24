@@ -58,7 +58,7 @@ describe("Rates Ticker Page", () => {
       // Approve the Periphery to spend Jeff's underlying
       cy.findByRole("button", { name: /approve/i }).click();
       // Once the Underlying has been approved on the Periphery, the buy button should be enabled
-      cy.findByRole("button", { name: /buy yield tokens/i })
+      cy.findByRole("button", { name: /buy YTs/i })
         .should("not.be.disabled")
         .then(async (buyButton) => {
           // Check that once the buy button is enabled, a single approve tx has been sent

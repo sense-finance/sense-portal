@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
 import { useState, useReducer } from "react";
 import { useBreakpointIndex } from "@theme-ui/match-media";
-import { Box, Flex, Heading, Grid, Label, Switch, Text, Close } from "theme-ui";
+import { Box, Flex, Heading, Grid, Label, Switch, Text } from "theme-ui";
 import { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
@@ -12,7 +12,6 @@ import Tooltip from "@/components/Tooltip";
 import Button from "@/components/Button";
 import WithTooltip from "@/components/WithTooltip";
 import IssuanceCap from "@/components/IssuanceCap";
-import ExternalLink from "@/components/ExternalLink";
 import * as Accordion from "@/components/Accordion";
 import * as Dialog from "@/components/Dialog";
 import * as PreviewTx from "@/components/PreviewTx";
@@ -46,6 +45,7 @@ import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, PRICE_IMPACT_LIMIT_PC } from "@/lib/
 import { Alert } from "@/components/Alert";
 import SlippageOptions from "@/components/SlippageOptions";
 import { calculatePoolApy } from "@/lib/api/chain";
+import { LPsFaq } from "@/components/Faqs";
 
 const log = globalLog.getLogger("AddDialog.tsx");
 
@@ -301,59 +301,56 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
       }}
       {...props}
     >
-      <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-        {userAddress ? (
-          <SettingsMenu
-            content={
-              <>
-                <SlippageOptions
-                  slippage={slippage}
-                  onSlippageChange={setSlippage}
-                  sx={{ justifyContent: "space-between" }}
-                />
-                <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
-                  <Label htmlFor="sell-yts" sx={{ fontSize: 1, padding: 0 }}>
-                    <WithTooltip
-                      side="right"
-                      content="If you’re a relatively large LP, consider not selling Yield Tokens in the same transaction, and rather sell Yield Tokens in chunks through numerous transactions."
-                    >
-                      <Text sx={{ lineHeight: "default" }}>Sell Yield Tokens in the same transaction?</Text>
-                    </WithTooltip>
-                  </Label>
-                  <div>
-                    <Switch id="sell-yts" onChange={handleCheckboxChange} defaultChecked={sellYTs} />
-                  </div>
-                </Flex>
-              </>
-            }
-          />
-        ) : (
-          <div />
-        )}
-        <Text sx={{ fontSize: 3 }}>Add Liquidity</Text>
-        <Dialog.Close asChild>
-          <Close aria-label="close" sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }} />
-        </Dialog.Close>
-      </Flex>
-
-      <Text sx={{ display: "block", fontSize: 0, textAlign: "center" }}>
-        Add liquidity to the{" "}
-        <SpaceName
-          targetName={series.targetName}
-          size={1.5}
-          mr={1}
-          fontSize={0}
-          sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
-        />{" "}
-        Space Pool, maturing on {series.maturity.format(MATURITY_FORMAT)}, and earn a principally protected
-        variable yield in {series.underlyingName} terms.{" "}
-        <ExternalLink
-          href="https://docs.sense.finance/docs/use-cases/#providing-liquidity"
-          sx={{ color: "primary" }}
-        >
-          Read how
-        </ExternalLink>
-      </Text>
+      <Dialog.Header
+        title="Add liquidity"
+        description={
+          <>
+            <p>
+              Supply liquidity to the{" "}
+              <SpaceName
+                targetName={series.targetName}
+                size={1.5}
+                mr={1}
+                fontSize={0}
+                sx={{ display: "inline-flex", alignItems: "baseline" }}
+              />{" "}
+              Space Pool and earn variable APY in {series.underlyingName}.
+            </p>
+            <p>Hold until maturity to minimize impermanent loss.</p>
+            <p>You can remove liquidity at any time.</p>
+          </>
+        }
+        topLeftSlot={
+          userAddress ? (
+            <SettingsMenu
+              content={
+                <>
+                  <SlippageOptions
+                    slippage={slippage}
+                    onSlippageChange={setSlippage}
+                    sx={{ justifyContent: "space-between" }}
+                  />
+                  <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
+                    <Label htmlFor="sell-yts" sx={{ fontSize: 1, padding: 0 }}>
+                      <WithTooltip
+                        side="right"
+                        content="If you’re a relatively large LP, consider not selling YTs in the same transaction, and rather sell YTs in chunks through numerous transactions."
+                      >
+                        <Text sx={{ lineHeight: "default" }}>Sell YTs in the same transaction?</Text>
+                      </WithTooltip>
+                    </Label>
+                    <div>
+                      <Switch id="sell-yts" onChange={handleCheckboxChange} defaultChecked={sellYTs} />
+                    </div>
+                  </Flex>
+                </>
+              }
+            />
+          ) : (
+            <div />
+          )
+        }
+      />
 
       <Heading
         as="h3"
@@ -508,7 +505,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
           fullWidth
           open={previewFailed && sellYTs ? undefined : false}
           content={
-            'This transaction will fail. If you\'re a large LP, consider deactivating the "Sell Yield Tokens in the same transaction" option, as there may be insufficient liquidity in the pool.'
+            'This transaction will fail. If you\'re a large LP, consider deactivating the "Sell YTs in the same transaction" option, as there may be insufficient liquidity in the pool.'
           }
         >
           <Button
@@ -525,6 +522,9 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
 
       <Box mt={4}>
         <Accordion.Root>
+          <Accordion.Item title="Yield source, risks, and FAQs" value="faqs">
+            <LPsFaq />
+          </Accordion.Item>
           <Accordion.Item title="Stats" value="stats">
             <Grid sx={{ pt: 2, rowGap: 3 }}>
               <PoolStat
@@ -541,7 +541,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
               />
               <PoolStat
                 title={
-                  <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Principal Tokens mature, after which Space LPs can exit their liquidity position with principal protection.">
+                  <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' PTs mature, after which Space LPs can exit their liquidity position with principal protection.">
                     Maturity
                   </WithTooltip>
                 }
@@ -555,13 +555,13 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
                         The swap fee of Space.
                         <br />
                         <br />
-                        This fee is deduced from the amount of future yield implied by a Principal Token,{" "}
+                        This fee is deduced from the amount of future yield implied by a PT,{" "}
                         <strong>NOT</strong> the volume of a trade.
                         <br />
                         <br />
-                        For example, let&apos;s assume a fee of ~5%. Before a trade, the Principal Token price
-                        implies a 10% fixed APY, then when a trade occurs, the effective price of the
-                        Principal Token will imply 9.47% APY, or approximately 95% of 10% (0.95 * 10 = 9.5).
+                        For example, let&apos;s assume a fee of ~5%. Before a trade, the PT price implies a
+                        10% fixed APY, then when a trade occurs, the effective price of the PT will imply
+                        9.47% APY, or approximately 95% of 10% (0.95 * 10 = 9.5).
                         <br />
                         <br />
                         (example used from pg 11 in yieldspace white paper)
@@ -577,7 +577,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
                       {targetInSwapFee?.times(100).toFormat(2)}%
                     </Tooltip>{" "}
                     /{" "}
-                    <Tooltip content="Fee levied on yield when Principal Tokens are sold">
+                    <Tooltip content="Fee levied on yield when PTs are sold">
                       {ptInSwapFee?.times(100).toFormat(2)}%
                     </Tooltip>
                   </>
@@ -593,7 +593,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
               />
             </Grid>
           </Accordion.Item>
-          <Accordion.Item title="Addresses" value="addresses" sx={{ pt: 3 }}>
+          <Accordion.Item title="Addresses" value="addresses">
             <Grid sx={{ pt: 2, rowGap: 3 }}>
               <Addresses
                 addresses={[

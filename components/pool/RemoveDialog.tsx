@@ -1,5 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useState, useReducer } from "react";
+import Image from "next/image";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import { Box, Flex, Heading, Grid, Label, Switch, Text, Close } from "theme-ui";
 import { useSWRConfig } from "swr";
@@ -11,7 +12,6 @@ import Input from "@/components/Input";
 import Tooltip from "@/components/Tooltip";
 import Button from "@/components/Button";
 import WithTooltip from "@/components/WithTooltip";
-import ExternalLink from "@/components/ExternalLink";
 import * as Accordion from "@/components/Accordion";
 import * as Dialog from "@/components/Dialog";
 import * as PreviewTx from "@/components/PreviewTx";
@@ -44,6 +44,7 @@ import {
 import { Alert } from "@/components/Alert";
 import SlippageOptions from "@/components/SlippageOptions";
 import Icon from "@/components/Icon";
+import { LPsFaq } from "@/components/Faqs";
 
 const log = globalLog.getLogger("RemoveDialog.tsx");
 
@@ -245,6 +246,33 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
 
   const bpi = useBreakpointIndex();
 
+  const description = sellPTs ? (
+    <>
+      Remove liquidity from{" "}
+      <SpaceName
+        targetName={series.targetName}
+        size={1.5}
+        mr={1}
+        fontSize={0}
+        sx={{ display: "inline-flex", alignItems: "baseline" }}
+      />{" "}
+      Space Pool and return the PTs and {liquidityToTarget ? series.targetName : series.underlyingName}.
+    </>
+  ) : (
+    <>
+      Remove liquidity from the{" "}
+      <SpaceName
+        targetName={series.targetName}
+        size={1.5}
+        mr={1}
+        fontSize={0}
+        sx={{ display: "inline-flex", alignItems: "baseline" }}
+      />{" "}
+      Space Pool, sell <Image alt="" src="/images/tokens/pt.svg" width={12} height={12} /> PTs back into the
+      pool, and return {liquidityToTarget ? series.targetName : series.underlyingName}.
+    </>
+  );
+
   return (
     <Dialog.Content
       aria-label="Remove Liquidity"
@@ -253,78 +281,58 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
       }}
       {...props}
     >
-      <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-        {userAddress ? (
-          <SettingsMenu
-            content={
-              <>
-                <SlippageOptions
-                  slippage={slippage}
-                  onSlippageChange={setSlippage}
-                  sx={{ justifyContent: "space-between" }}
-                />
-                {series.maturity.diff() > 0 ? (
-                  <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
-                    <Label htmlFor="sell-pts" sx={{ fontSize: 1, padding: 0 }}>
-                      <WithTooltip
-                        side="right"
-                        content="If you’re a relatively large LP, consider removing PTs and selling them in chunks or holding them until maturity."
-                      >
+      <Dialog.Header
+        title="Remove Liquidity"
+        description={description}
+        topLeftSlot={
+          userAddress ? (
+            <SettingsMenu
+              content={
+                <>
+                  <SlippageOptions
+                    slippage={slippage}
+                    onSlippageChange={setSlippage}
+                    sx={{ justifyContent: "space-between" }}
+                  />
+                  {!showWhileDepeg && (
+                    <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
+                      <Label htmlFor="get-liquidity-in-target" sx={{ fontSize: 1, padding: 0 }}>
                         <Text sx={{ lineHeight: "default" }}>
-                          Sell Principal Tokens in the same transaction?
+                          Get removed liquidity in {series.targetName}?
                         </Text>
-                      </WithTooltip>
-                    </Label>
-                    <div>
-                      <Switch id="sell-pts" onChange={handleCheckSellPTs} defaultChecked={sellPTs} />
-                    </div>
-                  </Flex>
-                ) : undefined}
-                {!showWhileDepeg && sellPTs && (
-                  <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
-                    <Label htmlFor="get-liquidity-in-target" sx={{ fontSize: 1, padding: 0 }}>
-                      <Text sx={{ lineHeight: "default" }}>
-                        Get removed liquidity in {series.targetName}?
-                      </Text>
-                    </Label>
-                    <div>
-                      <Switch
-                        id="get-liquidity-in-target"
-                        onChange={handleCheckLiquidityToTarget}
-                        defaultChecked={liquidityToTarget}
-                      />
-                    </div>
-                  </Flex>
-                )}
-              </>
-            }
-          />
-        ) : (
-          <div />
-        )}
-        <Text sx={{ fontSize: 3 }}>Remove Liquidity</Text>
-        <Dialog.Close asChild>
-          <Close aria-label="close" sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }} />
-        </Dialog.Close>
-      </Flex>
-
-      <Text sx={{ display: "block", fontSize: 0, textAlign: "center" }}>
-        Remove liquidity from the{" "}
-        <SpaceName
-          targetName={series.targetName}
-          size={1.5}
-          mr={1}
-          fontSize={0}
-          sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
-        />{" "}
-        Space Pool, maturing on {series.maturity.format(MATURITY_FORMAT)}.{" "}
-        <ExternalLink
-          href="https://docs.sense.finance/docs/core-concepts/#sense-space-🌌"
-          sx={{ color: "primary" }}
-        >
-          Read how
-        </ExternalLink>
-      </Text>
+                      </Label>
+                      <div>
+                        <Switch
+                          id="get-liquidity-in-target"
+                          onChange={handleCheckLiquidityToTarget}
+                          defaultChecked={liquidityToTarget}
+                        />
+                      </div>
+                    </Flex>
+                  )}
+                  {series.maturity.diff() > 0 ? (
+                    <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
+                      <Label htmlFor="sell-pts" sx={{ fontSize: 1, padding: 0 }}>
+                        <WithTooltip
+                          side="right"
+                          content="If you’re a relatively large LP, consider removing PTs and selling them in chunks or holding them until maturity."
+                        >
+                          <Text sx={{ lineHeight: "default" }}>Sell PTs in the same transaction?</Text>
+                        </WithTooltip>
+                      </Label>
+                      <div>
+                        <Switch id="sell-pts" onChange={handleCheckSellPTs} defaultChecked={sellPTs} />
+                      </div>
+                    </Flex>
+                  ) : undefined}
+                </>
+              }
+            />
+          ) : (
+            <div />
+          )
+        }
+      />
 
       <Heading
         as="h3"
@@ -474,6 +482,9 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
 
       <Box mt={4}>
         <Accordion.Root>
+          <Accordion.Item title="Yield source, risks, and FAQs" value="faqs">
+            <LPsFaq />
+          </Accordion.Item>
           <Accordion.Item title="Stats" value="stats">
             <Grid sx={{ pt: 2, rowGap: 3 }}>
               <PoolStat
@@ -490,7 +501,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
               />
               <PoolStat
                 title={
-                  <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' Principal Tokens mature, after which Space LPs can exit their liquidity position with principal protection.">
+                  <WithTooltip content="Maturity is the date (00:00 UTC) that Spaces' PTs mature, after which Space LPs can exit their liquidity position with principal protection.">
                     Maturity
                   </WithTooltip>
                 }
@@ -504,13 +515,13 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
                         The swap fee of Space.
                         <br />
                         <br />
-                        This fee is deduced from the amount of future yield implied by a Principal Token,{" "}
+                        This fee is deduced from the amount of future yield implied by a PT,{" "}
                         <strong>NOT</strong> the volume of a trade.
                         <br />
                         <br />
-                        For example, let&apos;s assume a fee of ~5%. Before a trade, the Principal Token price
-                        implies a 10% fixed APY, then when a trade occurs, the effective price of the
-                        Principal Token will imply 9.47% APY, or approximately 95% of 10% (0.95 * 10 = 9.5).
+                        For example, let&apos;s assume a fee of ~5%. Before a trade, the PT price implies a
+                        10% fixed APY, then when a trade occurs, the effective price of the PT will imply
+                        9.47% APY, or approximately 95% of 10% (0.95 * 10 = 9.5).
                         <br />
                         <br />
                         (example used from pg 11 in yieldspace white paper)
@@ -526,7 +537,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
                       {targetInSwapFee?.times(100).toFormat(2)}%
                     </Tooltip>{" "}
                     /{" "}
-                    <Tooltip content="Fee levied on yield when Principal Tokens are sold">
+                    <Tooltip content="Fee levied on yield when PTs are sold">
                       {ptInSwapFee?.times(100).toFormat(2)}%
                     </Tooltip>
                   </>
@@ -542,7 +553,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
               />
             </Grid>
           </Accordion.Item>
-          <Accordion.Item title="Addresses" value="addresses" sx={{ pt: 3 }}>
+          <Accordion.Item title="Addresses" value="addresses">
             <Grid sx={{ pt: 2, rowGap: 3 }}>
               <Addresses
                 addresses={[

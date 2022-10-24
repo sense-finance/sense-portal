@@ -1,9 +1,10 @@
 import { ethers } from "ethers";
 import useAccountsStore from "@/stores/accounts";
 
-import { SupportedNetworks } from "@/lib/constants";
+import { SupportedNetworks, TOS_MESSAGE } from "@/lib/constants";
 import { getNetwork, getVersion, isTestchain, getProvider } from "@/lib/network";
 import globalLog from "@/lib/logger";
+import { hasSignedToS, submitToSSignature } from "./api/backend";
 
 const log = globalLog.getLogger("contracts.ts");
 
@@ -115,10 +116,10 @@ export async function getContractByAddressAndAbi(
 
   if (tryConnected) {
     const { signer } = useAccountsStore.getState();
-    return new ethers.Contract(address, abi, signer);
+    return createContractWithToSSigning(address, abi, signer);
   } else {
     const provider = getProvider(getNetwork());
-    return new ethers.Contract(address, abi, provider);
+    return createContractWithToSSigning(address, abi, provider);
   }
 }
 
@@ -131,10 +132,10 @@ export async function getContractBuilder(
   return (address: string, tryConnected = false) => {
     if (tryConnected) {
       const { signer } = useAccountsStore.getState();
-      return new ethers.Contract(address, abi, signer);
+      return createContractWithToSSigning(address, abi, signer);
     } else {
       const provider = getProvider(getNetwork());
-      return new ethers.Contract(address, abi, provider);
+      return createContractWithToSSigning(address, abi, provider);
     }
   };
 }
@@ -148,4 +149,57 @@ export async function getContractBuilder(
 export async function getContract(name: string, tryConnected = false): Promise<ethers.Contract> {
   const address = await findAddress(name, getNetwork());
   return getContractByAddressAndAbi(address, name, tryConnected);
+}
+
+function createContractWithToSSigning(
+  address: string,
+  abi: ethers.ContractInterface,
+  signerOrProvider?: ethers.Signer | ethers.providers.Provider
+): ethers.Contract {
+  const contract = new ethers.Contract(address, abi, signerOrProvider);
+
+  // We're proxying off a new object because ethers.Contract is non-writable and non-configurable.
+  const proxy = new Proxy(
+    {},
+    {
+      getOwnPropertyDescriptor(_target, prop) {
+        return Reflect.getOwnPropertyDescriptor(contract, prop);
+      },
+      get(_target, prop, receiver) {
+        if (prop === "constructor") return ethers.Contract;
+        if (prop in contract.functions) {
+          return checkToSSignatureBeforeCall(contract, Reflect.get(contract, prop, receiver));
+        }
+        return Reflect.get(contract, prop, receiver);
+      },
+    }
+  ) as ethers.Contract;
+
+  return proxy;
+}
+
+const tosSigningCache: { [accountName: string]: boolean } = {};
+function checkToSSignatureBeforeCall<T>(
+  contract: ethers.Contract,
+  func: ethers.ContractFunction<T>
+): ethers.ContractFunction<T> {
+  return async (...args) => {
+    if (!contract.signer) {
+      return func(...args); // ethers will handle the lack of signer if necessary
+    }
+    const address = await contract.signer.getAddress();
+    const hasSigned = tosSigningCache[address] || (await hasSignedToS(address));
+    tosSigningCache[address] = hasSigned;
+
+    if (!hasSigned) {
+      try {
+        const sig = await contract.signer.signMessage(TOS_MESSAGE);
+        await submitToSSignature(address, sig);
+      } catch (e) {
+        throw new Error(`Please sign the Terms of Service to continue using the Sense Portal.`);
+      }
+    }
+
+    return func(...args);
+  };
 }
