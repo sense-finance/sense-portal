@@ -1,7 +1,7 @@
 import useSWR from "swr";
 
 import { dayjs } from "@/lib/dayjs";
-import { backendApi } from "@/lib/api";
+import { backendApi, llamaApi } from "@/lib/api";
 import { SupportedResolutions } from "@/lib/constants";
 import { Rate, Timeseries } from "@/types/models";
 import { TICKER_REFRESH_RATE_MS } from "@/lib/constants";
@@ -30,7 +30,7 @@ export function useTimeseries(
 }
 
 export function useRate(target: string) {
-  const response = useSWR<Rate>(`/api/v0.1/rates/${target}/latest`, () => backendApi.getLatestRate(target), {
+  const response = useSWR<Rate>(`/api/v0.1/rates/${target}/latest`, () => llamaApi.getYieldData(target), {
     refreshInterval: TICKER_REFRESH_RATE_MS,
   });
 
