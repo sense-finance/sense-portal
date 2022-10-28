@@ -8,29 +8,43 @@ import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers, ethersToBn } from "../bignumber";
 import { SENSE_FIXED_PRECISION } from "../constants";
 
-const log = globalLog.getLogger("RemoveDialog.tsx");
+const log = globalLog.getLogger("useClaimMorpho.tsx");
 
-const MERKLE_PROOF_URL = "https://github.com/sense-finance/morpho-sense-rewards";
+// FIXME: This needs to be appended to the URL
+// `?token=<TOKEN>`
+const DISTRIBUTION_URL =
+  "https://raw.githubusercontent.com/sense-finance/morpho-sense-rewards/main/proof.json";
 
 // TODO: Fetch the amount of claimable MORPHO and the merkle proof from
 // https://github.com/sense-finance/morpho-sense-rewards
-async function getProof(userAddress: string): Promise<{ claimable: ethers.BigNumber; proof: string }> {
-  return fetch(`${MERKLE_PROOF_URL}${userAddress}`).then((res) => res.json());
-}
+async function getProof(
+  userAddress: string
+): Promise<{ epoch: string; claimable: BigNumber; proof: string }> {
+  const distribution = await fetch(`${DISTRIBUTION_URL}`).then((res) => res.json());
+  const userData = distribution.proofs[userAddress.toLowerCase()];
 
-async function mockGetProof(): Promise<{ claimable: ethers.BigNumber; proof: string }> {
-  return { claimable: ethers.BigNumber.from(100), proof: ":pepeS:" };
+  if (!userData) {
+    throw new Error("No proof found for user");
+  }
+
+  return {
+    epoch: distribution.epoch,
+    claimable: new BigNumber(userData.amount).div(new BigNumber(10).pow(SENSE_FIXED_PRECISION)),
+    proof: userData.proof,
+  };
 }
 
 function useClaimableMorpho(userAddress?: string) {
   const response = useSWR(userAddress ? `auth/${userAddress}` : `auth`, async () => {
-    if (!userAddress) return { claimable: new BigNumber(0), proof: null };
+    if (!userAddress) return { epoch: "unknown", claimable: new BigNumber(0), proof: null };
 
-    const res = await mockGetProof(); // TODO: Change to getProof(userAddress)
-    return { claimable: ethersToBn(res.claimable, SENSE_FIXED_PRECISION), proof: res.proof };
+    return getProof(userAddress);
   });
 
+  if (response.error) log.error(response.error);
+
   return {
+    epoch: response.data?.epoch ?? "unknown",
     claimable: response.data?.claimable ?? new BigNumber(0),
     proof: response.data?.proof ?? null,
     ...response,
@@ -72,6 +86,7 @@ function useClaimMorphoPreview(
 }
 
 interface ClaimMorphoData {
+  epoch: string;
   claimable: BigNumber;
   proof: string | null;
   canClaim: boolean;
@@ -79,7 +94,7 @@ interface ClaimMorphoData {
 }
 
 export default function useClaimMorpho(userAddress?: string): ClaimMorphoData {
-  const { claimable, proof, mutate: mutateClaimableMorpho } = useClaimableMorpho(userAddress);
+  const { epoch, claimable, proof, mutate: mutateClaimableMorpho } = useClaimableMorpho(userAddress);
   const canClaim = useClaimMorphoPreview(userAddress, claimable, proof);
 
   const track = useTransactionsStore((state) => state.track);
@@ -116,6 +131,7 @@ export default function useClaimMorpho(userAddress?: string): ClaimMorphoData {
   };
 
   return {
+    epoch,
     claimable,
     proof,
     canClaim,
