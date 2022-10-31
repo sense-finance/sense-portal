@@ -3,7 +3,7 @@ export const SENSE_ADMIN = "0xDd76360C26Eaf63AFCF3a8d2c0121F13AE864D57";
 
 // Mainnet block to fork from.
 // NOTE: this should be updated periodically as we deploy new contracts.
-export const INIT_BLOCK = 15326281; // Aug-12-2022 09:38:59 AM +UTC
+export const INIT_BLOCK = 15870155; // Oct-31-2022 07:33:35 PM +UTC
 
 // The following constants are relevant given the current INIT_BLOCK,
 // don't change that without re-checking and expect good things.
@@ -18,7 +18,7 @@ export const ACTIVE_SERIES = {
 };
 
 // Should have PTs approved for spending by the periphery.
-export const MATURED_PT_HOLDER = "0x70b20209c83ec8d01e3c7f2ec77bde7c40cdf2f6";
+export const MATURED_PT_HOLDER = "0xf8f6b70a36f4398f0853a311dc6699aba8333cc1";
 
 export const WHALE_BY_TOKEN = {
   // stETH
