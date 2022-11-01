@@ -7,7 +7,7 @@ import { getContractBuilder, getContractByAddressAndAbi } from "@/lib/contracts"
 import { ethersToBn } from "@/lib/bignumber";
 import { dayjs } from "@/lib/dayjs";
 import { getNetwork, getProvider } from "@/lib/network";
-import { ONE_YEAR_SECONDS } from "@/lib/constants";
+import { ONE_YEAR_SECONDS, SENSE_FIXED_PRECISION } from "@/lib/constants";
 import { backendApi } from "@/lib/api";
 
 import { chainApi } from "..";
@@ -45,9 +45,33 @@ export async function getProjectedMorphoRewards(user: Address, series: Series): 
   return rewardsPerUnderlying.times(ethersToBn(userYTBalance, series.decimals));
 }
 
-async function getAccruedMorpho(user: Address, series: Series): Promise<BigNumber> {
-  // Probably will call `getProof`?
-  return new BigNumber(0);
+const DISTRIBUTION_URL =
+  "https://raw.githubusercontent.com/sense-finance/morpho-sense-rewards/main/proof.json";
+
+// Returns the accrued MORPHO rewards for a given user. This distribution
+// is based on our off-chain calculation of the rewards.
+export async function getProof(
+  userAddress: string
+): Promise<{ epoch: string; claimable: BigNumber; proof: string }> {
+  const distribution = await fetch(`${DISTRIBUTION_URL}?${process.env.NEXT_PUBLIC_GITHUB_TOKEN}`).then(
+    (res) => res.json()
+  );
+  const userData = distribution.proofs[userAddress.toLowerCase()];
+
+  if (!userData) {
+    throw new Error("No proof found for user");
+  }
+
+  return {
+    epoch: distribution.epoch,
+    claimable: new BigNumber(userData.amount).div(new BigNumber(10).pow(SENSE_FIXED_PRECISION)),
+    proof: userData.proof,
+  };
+}
+
+async function getAccruedMorpho(user: Address): Promise<BigNumber> {
+  const { claimable } = await getProof(user);
+  return claimable;
 }
 
 const CROP_ABI = [
@@ -60,12 +84,12 @@ async function getAccruedFromCrop(user: Address, series: Series): Promise<BigNum
   const rewardTokenAddress = await adapter.reward();
   const rewardTokenContract = await getContractByAddressAndAbi(rewardTokenAddress, "Token");
 
-  const [rewardTokenDecimals, compAccrued] = await Promise.all([
+  const [rewardTokenDecimals, accrued] = await Promise.all([
     rewardTokenContract.decimals(),
     adapter.rewarded(user),
   ]);
 
-  return ethersToBn(compAccrued, rewardTokenDecimals);
+  return ethersToBn(accrued, rewardTokenDecimals);
 }
 
 const rewardsFetcherByToken = {
