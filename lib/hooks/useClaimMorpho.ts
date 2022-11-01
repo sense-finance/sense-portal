@@ -6,40 +6,21 @@ import useAccountsStore from "@/stores/accounts";
 import globalLog from "@/lib/logger";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers, ethersToBn } from "../bignumber";
-import { SENSE_FIXED_PRECISION } from "../constants";
+import { ONE_HOUR_MS, SENSE_FIXED_PRECISION } from "../constants";
+import { getProof } from "../api/chain";
 
 const log = globalLog.getLogger("useClaimMorpho.tsx");
 
-// FIXME: This needs to be appended to the URL
-// `?token=<TOKEN>`
-const DISTRIBUTION_URL =
-  "https://raw.githubusercontent.com/sense-finance/morpho-sense-rewards/main/proof.json";
-
-// TODO: Fetch the amount of claimable MORPHO and the merkle proof from
-// https://github.com/sense-finance/morpho-sense-rewards
-async function getProof(
-  userAddress: string
-): Promise<{ epoch: string; claimable: BigNumber; proof: string }> {
-  const distribution = await fetch(`${DISTRIBUTION_URL}`).then((res) => res.json());
-  const userData = distribution.proofs[userAddress.toLowerCase()];
-
-  if (!userData) {
-    throw new Error("No proof found for user");
-  }
-
-  return {
-    epoch: distribution.epoch,
-    claimable: new BigNumber(userData.amount).div(new BigNumber(10).pow(SENSE_FIXED_PRECISION)),
-    proof: userData.proof,
-  };
-}
-
 function useClaimableMorpho(userAddress?: string) {
-  const response = useSWR(userAddress ? `auth/${userAddress}` : `auth`, async () => {
-    if (!userAddress) return { epoch: "unknown", claimable: new BigNumber(0), proof: null };
+  const response = useSWR(
+    userAddress ? `auth/${userAddress}` : `auth`,
+    async () => {
+      if (!userAddress) return { epoch: "unknown", claimable: new BigNumber(0), proof: null };
 
-    return getProof(userAddress);
-  });
+      return getProof(userAddress);
+    },
+    { refreshInterval: ONE_HOUR_MS }
+  );
 
   if (response.error) log.error(response.error);
 
