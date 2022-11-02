@@ -198,7 +198,7 @@ function ReviewTransactionSection({
 }: ReviewTransactionSectionProps): JSX.Element {
   const userAddress = useAccountsStore(accountStoreSelector);
 
-  const { rate: latestRate } = useRate(targetToTicker(series.targetName));
+  const { rate: latestRate, error: rateError } = useRate(targetToTicker(series.targetName));
   const { balance: ptBalance } = useBalance(series?.pt, userAddress);
   const { balance: ytBalance } = useBalance(series?.yt, userAddress);
   const { balance: targetBalance } = useBalance(series?.target, userAddress);
@@ -320,7 +320,9 @@ function ReviewTransactionSection({
 
         <PreviewTx.InfoRow
           title={`${series.targetName} APY`}
-          value={latestRate && latestRate.earn ? latestRate.earn.toPrecision(3) : undefined}
+          value={
+            latestRate && latestRate.earn ? latestRate.earn.toPrecision(3) : rateError ? "---" : undefined
+          }
           unit="%"
         />
 
