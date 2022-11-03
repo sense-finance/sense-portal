@@ -77,7 +77,11 @@ const columns = [
           {permissionless && (
             <Tooltip
               flex
-              content={verified ? "Verified adapter." : "Unverified Adapter."}
+              content={
+                verified
+                  ? "This adapter has been verified by the Sense team."
+                  : "This adapter has not been verified by the Sense team. Use with caution!"
+              }
               side="top"
               sx={{ py: 2, px: 3 }}
             >
