@@ -30,7 +30,7 @@ import useAccountsStore from "@/stores/accounts";
 import { getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers } from "@/lib/bignumber";
-import { bigNumberKFormat, isNotNullable, isOnCooldown } from "@/lib/utils";
+import { bigNumberKFormat, isOnCooldown } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import { MATURITY_FORMAT, UNSET_MATURITY_IN_SECONDS } from "@/lib/constants";
 import { AutoRoller } from "@/types/models";
@@ -175,59 +175,6 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
           isPending,
       ];
 
-  const senseTokenPreview = ejectPreview.isExcessPTs
-    ? {
-        key: "PT Balance",
-        title: (
-          <WithTooltip
-            content={`There wasn't enough liquidity to sell all your PTs in one transaction, so the auto-roller is returning them to you.`}
-          >
-            PT Balance
-          </WithTooltip>
-        ),
-        unit: `sP-${series.targetName}`,
-        oldValue: ptBalance,
-        newValue: ptBalance?.plus(ejectPreview.excessPTsOrYTs ?? new BigNumber(0)),
-      }
-    : {
-        key: "YT Balance",
-        title: (
-          <WithTooltip
-            content={`There wasn't enough liquidity to sell all your YTs in one transaction, so the auto-roller is returning them to you.`}
-          >
-            YT Balance
-          </WithTooltip>
-        ),
-        unit: `sY-${series.targetName}`,
-        oldValue: ytBalance,
-        newValue: ytBalance?.plus(ejectPreview.excessPTsOrYTs ?? new BigNumber(0)),
-      };
-
-  const previews = [
-    {
-      key: "AR Share Balance",
-      title: "AR Share Balance",
-      unit: `${series.targetName}-sAR`,
-      oldValue: arShareBalance,
-      newValue: newARShareBalance,
-    },
-    {
-      key: "Relative Share",
-      title: "Relative Share",
-      unit: "%",
-      oldValue: currentRelativeShare,
-      newValue: newRelativeShare,
-    },
-    {
-      key: "Target Balance",
-      title: `${series.targetName} Balance`,
-      unit: series.targetName,
-      oldValue: targetBalance,
-      newValue: newTargetBalance,
-    },
-    previewName === "eject" ? senseTokenPreview : undefined,
-  ].filter(isNotNullable);
-
   const bpi = useBreakpointIndex();
   const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
   const handleMaxClick = () => setARShareAmount(arShareBalance);
@@ -313,15 +260,53 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
       {isWalletConnected && !showApprovalButton ? (
         <Flex sx={{ mt: 2, gap: 2, flexWrap: "wrap" }}>
           <PreviewTx.Root sx={{ mt: 3, gridTemplateColumns: "1fr 10rem auto auto" }}>
-            {previews.map((row) => (
-              <PreviewTx.Row
-                key={row.key}
-                oldValue={row.oldValue}
-                newValue={row.newValue}
-                title={row.title}
-                unit={row.unit}
-              />
-            ))}
+            <PreviewTx.Row
+              title={"AR Share Balance"}
+              unit={`${series.targetName}-sAR`}
+              oldValue={arShareBalance}
+              newValue={newARShareBalance}
+            />
+            <PreviewTx.Row
+              title={"Relative Share"}
+              unit={"%"}
+              oldValue={currentRelativeShare}
+              newValue={newRelativeShare}
+            />
+            <PreviewTx.Row
+              title={`${series.targetName} Balance`}
+              unit={series.targetName}
+              oldValue={targetBalance}
+              newValue={newTargetBalance}
+            />
+            {previewName === "eject" ? (
+              ejectPreview.isExcessPTs ? (
+                <PreviewTx.Row
+                  title={
+                    <WithTooltip
+                      content={`There wasn't enough liquidity to sell all your PTs in one transaction, so the auto-roller is returning them to you.`}
+                    >
+                      PT Balance
+                    </WithTooltip>
+                  }
+                  unit={`sP-${series.targetName}`}
+                  oldValue={ptBalance}
+                  newValue={ptBalance?.plus(ejectPreview.excessPTsOrYTs ?? new BigNumber(0))}
+                />
+              ) : (
+                <PreviewTx.Row
+                  title={
+                    <WithTooltip
+                      content={`There wasn't enough liquidity to sell all your YTs in one transaction, so the auto-roller is returning them to you.`}
+                    >
+                      YT Balance
+                    </WithTooltip>
+                  }
+                  unit={`sY-${series.targetName}`}
+                  oldValue={ytBalance}
+                  newValue={ytBalance?.plus(ejectPreview.excessPTsOrYTs ?? new BigNumber(0))}
+                />
+              )
+            ) : undefined}
           </PreviewTx.Root>
         </Flex>
       ) : (

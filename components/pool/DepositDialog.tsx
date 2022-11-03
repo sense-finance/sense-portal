@@ -34,7 +34,7 @@ import { AutoRoller } from "@/types/models";
 import { getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers } from "@/lib/bignumber";
-import { bigNumberKFormat, isNotNullable } from "@/lib/utils";
+import { bigNumberKFormat } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import { MATURITY_FORMAT, UNSET_MATURITY_IN_SECONDS } from "@/lib/constants";
 import { Alert } from "@/components/Alert";
@@ -171,30 +171,6 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
       ? newARShareBalance.div(previewTotalSupply).times(100)
       : currentRelativeShare;
 
-  const previews = [
-    {
-      key: "AR Share Balance",
-      title: "AR Share Balance",
-      unit: `${series.targetName}-sAR`,
-      oldValue: arShareBalance,
-      newValue: newARShareBalance,
-    },
-    {
-      key: "Relative Share",
-      title: "Relative Share",
-      unit: "%",
-      oldValue: currentRelativeShare,
-      newValue: newRelativeShare,
-    },
-    {
-      key: "Target Balance",
-      title: `${series.targetName} Balance`,
-      unit: series.targetName,
-      oldValue: targetBalance,
-      newValue: targetBalance?.minus(targetAmount) ?? new BigNumber(0),
-    },
-  ].filter(isNotNullable);
-
   const bpi = useBreakpointIndex();
 
   return (
@@ -290,15 +266,24 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
       {isWalletConnected && !needsApproval ? (
         <Flex sx={{ pt: 2, gap: 2, flexWrap: "wrap" }}>
           <PreviewTx.Root sx={{ gridTemplateColumns: "1fr 20rem auto auto" }}>
-            {previews.map((row) => (
-              <PreviewTx.Row
-                key={row.key}
-                oldValue={row.oldValue}
-                newValue={row.newValue}
-                title={row.title}
-                unit={row.unit}
-              />
-            ))}
+            <PreviewTx.Row
+              title={"AR Share Balance"}
+              unit={`${series.targetName}-sAR`}
+              oldValue={arShareBalance}
+              newValue={newARShareBalance}
+            />
+            <PreviewTx.Row
+              title={"Relative Share"}
+              unit={"%"}
+              oldValue={currentRelativeShare}
+              newValue={newRelativeShare}
+            />
+            <PreviewTx.Row
+              title={`${series.targetName} Balance`}
+              unit={series.targetName}
+              oldValue={targetBalance}
+              newValue={targetBalance?.minus(targetAmount) ?? new BigNumber(0)}
+            />
           </PreviewTx.Root>
         </Flex>
       ) : (
