@@ -114,18 +114,18 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
 
   const isWalletConnected = !!userAddress;
   const needsApproval = allowance?.isEqualTo(0) && isWalletConnected;
+  const notEnoughBalance = !!targetBalance?.lt(targetAmount);
   const [defaultButtonText, buttonHandler, defaultButtonDisabled] = needsApproval
     ? [`Approve spending your ${series.targetName}`, handleApprove, false]
     : [
         "Add Liquidity",
         handleAddingLiquidity,
-        targetAmount.isZero() || !targetBalance || targetBalance.isLessThan(targetAmount),
+        targetAmount.isZero() || !targetBalance || notEnoughBalance || isPending,
       ];
 
   const issuanceFeeRate = series.issuanceFee.times(100).toFixed(2);
   const now = dayjs();
   const isMatured = now.unix() >= series.maturity.unix();
-  const notEnoughBalance = !!targetBalance?.lt(targetAmount);
 
   const {
     targetBalance: poolTargetBalance,
