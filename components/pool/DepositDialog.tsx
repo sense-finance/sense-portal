@@ -142,11 +142,13 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
         scale.times(new BigNumber(1).minus(series.issuanceFee)).times(poolTargetBalance).plus(poolPTBalance)
       )
     );
+
+  const { balance: adapterTargetBalance } = useBalance(series.target, series.adapter);
   const exceedsIssuanceCap =
     series.guarded &&
     series.cap &&
     targetForIssuance &&
-    targetForIssuance.plus(targetBalance ?? new BigNumber(0)).gt(series.cap);
+    targetForIssuance.plus(adapterTargetBalance ?? new BigNumber(0)).gt(series.cap);
 
   const buttonText = isMatured
     ? "Series Past Maturity"
