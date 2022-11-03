@@ -100,7 +100,7 @@ export default function PositionsSection({ positions, showName }: PositionsSecti
               </KindRadioItem>
               <KindRadioItem kind="lpshare" selected={kind === "lpshare" || kind === "autoroller"}>
                 LP Shares (
-                {positions?.filter((p) => p.kind === "lpshare" || kind === "autoroller").length ?? 0})
+                {positions?.filter((p) => p.kind === "lpshare" || p.kind === "autoroller").length ?? 0})
               </KindRadioItem>
             </Radio.Root>
           </Flex>
