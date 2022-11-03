@@ -47,13 +47,15 @@ describe("Index Page", () => {
           // Assert that Future Position is N/A
           cy.findByTestId("pt-future-position-cell").should("contain", "N/A");
 
-          cy.findByRole("button", { name: /manage/i }).click();
+          cy.findAllByRole("button", { name: /manage/i })
+            .first()
+            .click();
           cy.findByRole("menu")
             .should("be.visible")
             .findByRole("menuitem", { name: /redeem$/i })
             .click();
 
-          cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.2");
+          cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.1");
           cy.findByRole("button", { name: /redeem/i })
             .should("not.be.disabled")
             .then(async ($redeemButton) => {

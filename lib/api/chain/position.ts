@@ -23,7 +23,7 @@ import {
   LpSharePosition,
   AutoRollerPosition,
 } from "@/lib/api/graph";
-import { graphApi, backendApi } from "@/lib/api";
+import { graphApi, backendApi, llamaApi } from "@/lib/api";
 import { getNetwork } from "@/lib/network";
 import { targetToTicker } from "@/lib/utils";
 
@@ -333,7 +333,7 @@ export async function getAllPositions(
 
   const seriesList = Array.from(seriesMap.values());
   const _latestRates = backendApi.getLatestRates(seriesList.map((s) => s.targetName));
-  const _latestPricesUSD = backendApi.getLatestPrices(seriesList.map((s) => s.underlyingName));
+  const _latestPricesUSD = llamaApi.getLatestPrices(seriesList.map((s) => s.underlying));
   const _seriesData = Promise.all(
     seriesList.map(async (series) => {
       const scale = adapterBuilder(series.adapter)
@@ -469,8 +469,10 @@ export async function getAllPositions(
     .filter((p) => p.balance.gt(0))
     .map((p) => ({
       ...p,
-      apy: latestRates[targetToTicker(p.series.targetName)].earn,
-      targetPrice: latestRates[targetToTicker(p.series.targetName)].price,
+      apy: latestRates[targetToTicker(p.series.targetName)]?.earn ?? null,
+      targetPrice: new BigNumber(latestPrices[p.series.underlyingName])
+        .times(seriesData[p.series.id].scale)
+        .toNumber(),
       underlyingPriceUSD: latestPrices[p.series.underlyingName],
     }))
     .map((p) => {

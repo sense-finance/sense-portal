@@ -352,7 +352,7 @@ export const ytColumns = [
       </WithTooltip>
     ),
     accessor: "apy",
-    Cell: ({ value }) => <Text sx={cellText}>{value.toFixed(2)}%</Text>,
+    Cell: ({ value }) => <Text sx={cellText}>{value ? value.toFixed(2) : "---"}%</Text>,
   },
   {
     Header: () => (

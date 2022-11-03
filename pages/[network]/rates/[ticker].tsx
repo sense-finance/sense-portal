@@ -149,14 +149,13 @@ export default function Asset(): JSX.Element | null {
 
   useEffect(() => {
     if (
-      (lastMonthDaily &&
-        Object.prototype.hasOwnProperty.call(lastMonthDaily, "error") &&
-        typeof window !== "undefined") ||
-      rateError !== undefined
+      lastMonthDaily &&
+      Object.prototype.hasOwnProperty.call(lastMonthDaily, "error") &&
+      typeof window !== "undefined"
     ) {
       router.replace(`/404`);
     }
-  }, [rateError, lastMonthDaily, router]);
+  }, [lastMonthDaily, router]);
 
   const metadata = latestRate && protocolMeta[latestRate.protocol];
 
@@ -258,7 +257,7 @@ export default function Asset(): JSX.Element | null {
                   <InternalLink sx={{ textDecoration: "none", color: "mutedNeutral" }}>Rates</InternalLink>
                 </Link>
                 <Box sx={{ mx: 2 }}>/</Box>
-                {latestRate ? heading : <Skeleton width={60} />}
+                {latestRate ? heading : rateError ? ticker : <Skeleton width={60} />}
               </Flex>
               <Flex sx={{ mb: 3 }}>
                 <Flex
@@ -280,7 +279,7 @@ export default function Asset(): JSX.Element | null {
                     sx={{ mr: 3, mt: -2 }}
                   />
                   <Heading as="h4" sx={{ fontWeight: "body", fontSize: [3, 4, 5], cursor: "default" }}>
-                    {latestRate ? (tickerHasMetadata ? `[${ticker}] ${heading}` : heading) : ""}
+                    {latestRate ? (tickerHasMetadata ? `[${ticker}] ${heading}` : heading) : `[${ticker}]`}
                   </Heading>
                   <Text
                     className="add-token"
@@ -301,9 +300,11 @@ export default function Asset(): JSX.Element | null {
                 </Flex>
               </Flex>
 
-              <ErrorBoundary>
-                <ProtocolStatsSection rate={latestRate} />
-              </ErrorBoundary>
+              {rateError ? null : (
+                <ErrorBoundary>
+                  <ProtocolStatsSection rate={latestRate} />
+                </ErrorBoundary>
+              )}
 
               <Flex
                 sx={{
@@ -353,15 +354,23 @@ export default function Asset(): JSX.Element | null {
                       ))}
                     </Flex>
                   </Flex>
-                  <ErrorBoundary>
-                    <TVChartContainer
-                      subNotifier={chartSubRef}
-                      symbol={ticker as string}
-                      timeframe={timeframe}
-                      underlying={latestRate?.underlying}
-                      noMktCap={!latestRate?.mktCap}
-                    />
-                  </ErrorBoundary>
+                  {rateError ? (
+                    <Flex sx={{ justifyContent: "center", alignItems: "center", mt: 6 }}>
+                      <Text sx={{ color: "mutedNeutral", textTransform: "uppercase", fontSize: 3 }}>
+                        Chart unavailable
+                      </Text>
+                    </Flex>
+                  ) : (
+                    <ErrorBoundary>
+                      <TVChartContainer
+                        subNotifier={chartSubRef}
+                        symbol={ticker as string}
+                        timeframe={timeframe}
+                        underlying={latestRate?.underlying}
+                        noMktCap={!latestRate?.mktCap}
+                      />
+                    </ErrorBoundary>
+                  )}
                 </Box>
                 {isSupported && (
                   <ErrorBoundary>
