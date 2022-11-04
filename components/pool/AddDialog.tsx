@@ -44,7 +44,7 @@ import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
 import { Alert } from "@/components/Alert";
 import SlippageOptions from "@/components/SlippageOptions";
-import { calculatePoolApy } from "@/lib/api/chain";
+import { calculatePoolApy, getTargetForIssuance } from "@/lib/api/chain";
 import { LPsFaq } from "@/components/Faqs";
 
 const log = globalLog.getLogger("AddDialog.tsx");
@@ -131,11 +131,14 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
     scale &&
     ptBalance &&
     targetBalance &&
-    targetAmountIn?.times(
-      ptBalance.div(
-        scale.times(new BigNumber(1).minus(series.issuanceFee)).times(targetBalance).plus(ptBalance)
-      )
-    );
+    targetAmountIn &&
+    getTargetForIssuance({
+      issuanceFee: series.issuanceFee,
+      targetAmount: targetAmountIn,
+      scale,
+      targetBalance,
+      ptBalance,
+    });
 
   const targetDelta = sellYTs
     ? targetAmount &&

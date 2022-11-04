@@ -257,6 +257,25 @@ export async function getPoolTimestretch(pool: Pool): Promise<BigNumber> {
   return new BigNumber(1).div(ethersToBn(await space.ts(), SENSE_FIXED_PRECISION));
 }
 
+interface TargetForIssuanceParams {
+  issuanceFee: BigNumber;
+  targetAmount: BigNumber;
+  scale: BigNumber;
+  targetBalance: BigNumber;
+  ptBalance: BigNumber;
+}
+
+export function getTargetForIssuance({
+  issuanceFee,
+  targetAmount,
+  scale,
+  targetBalance,
+  ptBalance,
+}: TargetForIssuanceParams): BigNumber {
+  const fee = new BigNumber(1).minus(issuanceFee);
+  return targetAmount.times(ptBalance.div(scale.times(fee).times(targetBalance).plus(ptBalance)));
+}
+
 async function _getBuyYTTargetToBorrow(
   targetInForYTs: string,
   series: SeriesWithPool

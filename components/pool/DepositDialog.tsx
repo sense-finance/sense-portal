@@ -39,6 +39,7 @@ import globalLog from "@/lib/logger";
 import { MATURITY_FORMAT, UNSET_MATURITY_IN_SECONDS } from "@/lib/constants";
 import { Alert } from "@/components/Alert";
 import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
+import { getTargetForIssuance } from "@/lib/api/chain";
 
 const log = globalLog.getLogger("DepositDialog.tsx");
 
@@ -138,11 +139,13 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
     scale &&
     poolPTBalance &&
     poolTargetBalance &&
-    targetAmount?.times(
-      poolPTBalance.div(
-        scale.times(new BigNumber(1).minus(series.issuanceFee)).times(poolTargetBalance).plus(poolPTBalance)
-      )
-    );
+    getTargetForIssuance({
+      issuanceFee: series.issuanceFee,
+      targetAmount,
+      scale,
+      targetBalance: poolTargetBalance,
+      ptBalance: poolPTBalance,
+    });
 
   const { balance: adapterTargetBalance } = useBalance(series.target, series.adapter);
   const exceedsIssuanceCap =
