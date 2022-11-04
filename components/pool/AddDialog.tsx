@@ -46,6 +46,7 @@ import { Alert } from "@/components/Alert";
 import SlippageOptions from "@/components/SlippageOptions";
 import { calculatePoolApy } from "@/lib/api/chain";
 import { LPsFaq } from "@/components/Faqs";
+import useProtocolStore from "@/stores/protocol";
 
 const log = globalLog.getLogger("AddDialog.tsx");
 
@@ -263,8 +264,9 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
   const now = dayjs();
   const isMatured = now.unix() >= series.maturity.unix();
   const notEnoughBalance = !!selectedToken.balance?.lt(selectedTokenAmount);
+  const guarded = useProtocolStore((state) => state.guarded);
   const exceedsIssuanceCap =
-    series.guarded &&
+    guarded &&
     series.cap &&
     targetForIssuance &&
     adapterTargetBalance &&

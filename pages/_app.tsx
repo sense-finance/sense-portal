@@ -10,12 +10,11 @@ import Head from "next/head";
 import { SWRConfig } from "swr";
 import { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
-
 import "@/public/fonts/fonts.css";
-
 import theme from "@/lib/theme";
 import NotificationsManager from "@/components/NotificationsManager";
 import Error from "@/pages/error";
+import { useFetchProtocolState } from "@/stores/protocol";
 
 const globalStyles: Interpolation<Theme> = {
   "*": {
@@ -41,6 +40,7 @@ const globalStyles: Interpolation<Theme> = {
 
 function Providers({ children }): JSX.Element {
   const { theme } = useThemeUI();
+  useFetchProtocolState();
 
   return (
     <SkeletonTheme

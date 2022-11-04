@@ -41,8 +41,6 @@ export type SeriesInitialized = {
   issuanceFee: BigNumber;
   scaleAtMaturity?: BigNumber;
   cap?: BigNumber;
-  guarded?: boolean;
-  permissionless?: boolean;
   adapterMeta: {
     deployer: string;
     number: number;

@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
 import { useEffect, useReducer, useState, ReactElement } from "react";
 import { useSWRConfig } from "swr";
-import { Box, Flex, Spinner, ThemeUIStyleObject, Text, Link } from "theme-ui";
+import { Box, Flex, Spinner, ThemeUIStyleObject, Text } from "theme-ui";
 import * as RadioGroup from "@radix-ui/react-radio-group";
 import Skeleton from "react-loading-skeleton";
 import BigNumber from "bignumber.js";
@@ -51,6 +51,7 @@ import * as Accordion from "@/components/Accordion";
 import { calculateYieldUntilMaturity, getImpreciseImpliedRate } from "@/lib/api/chain";
 import { chainApi } from "@/lib/api";
 import { PTsFaq, YTsFaq } from "@/components/Faqs";
+import useProtocolStore from "@/stores/protocol";
 
 const log = globalLog.getLogger("TradeForm.tsx");
 
@@ -711,6 +712,7 @@ export default function TradeForm({
     ? `Connect your wallet to buy ${wantsYTs ? "YTs" : "PTs"}`
     : enoughLiquidityButtonText;
 
+  const guarded = useProtocolStore((state) => state.guarded);
   if (wantsYTs && canBuy) {
     // Ensure the issuance cap won't be exceeded
     // Target balance of the adapter + the target needed to issue the gained YTs <= cap
@@ -723,13 +725,13 @@ export default function TradeForm({
       gainedAmount?.div(scale as BigNumber)?.minus(amount) ?? 0
     );
 
-    canBuy = (withinCap || !selectedSeries?.guarded) && enoughTargetToBorrow;
+    canBuy = (withinCap || !guarded) && enoughTargetToBorrow;
 
     if (!enoughTargetToBorrow) {
       buyButtonText = "Not enough available Target to flashborrow";
     }
 
-    if (!withinCap && selectedSeries?.guarded) {
+    if (!withinCap && guarded) {
       buyButtonText = "Will exceed issuance cap";
     }
   }

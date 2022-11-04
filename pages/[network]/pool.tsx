@@ -37,6 +37,7 @@ import { getNetwork } from "@/lib/network";
 import useStickyState from "@/lib/hooks/useStickyState";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { MATURITY_FORMAT, SHOW_POOL_STEPS_KEY } from "@/lib/constants";
+import useProtocolStore from "@/stores/protocol";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "apy", desc: true }];
 const PAGE_SIZE = 12;
@@ -70,7 +71,7 @@ const columns = [
     accessor: "series",
     Cell: ({ value, row: { original } }) => {
       const verified = original.series?.adapterMeta?.verified;
-      const permissionless = original.series?.permissionless;
+      const permissionless = useProtocolStore.getState().permissionless;
 
       return value ? (
         <Flex sx={{ alignItems: "center" }}>

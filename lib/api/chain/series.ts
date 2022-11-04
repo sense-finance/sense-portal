@@ -25,16 +25,10 @@ export async function getActiveSeries(target?: string): Promise<SeriesWithPool[]
       // Filter out series from deprecated adapters.
       .filter((s) => !DEPRECATED_ADAPTERS.includes(s.adapter.toLowerCase()))
       .map(async (s) => {
-        const [cap, guarded, permissionless] = await Promise.all([
-          getAdapterCap(s),
-          getGuarded(),
-          getPermissionlessMode(),
-        ]);
+        const cap = await getAdapterCap(s);
         return {
           ...s,
           cap,
-          guarded,
-          permissionless,
           pool: {
             ...s.pool,
             underlyingVolume: new BigNumber(s.pool.underlyingVolume),
@@ -64,14 +58,4 @@ export async function getAdapterCap(series: SeriesInitialized | Series): Promise
   const meta = await divider.adapterMeta(series.adapter);
 
   return ethersToBn(meta.guard, series.decimals);
-}
-
-export async function getPermissionlessMode(): Promise<boolean> {
-  const divider = await getContract("Divider");
-  return divider.permissionless();
-}
-
-export async function getGuarded(): Promise<boolean> {
-  const divider = await getContract("Divider");
-  return divider.guarded();
 }

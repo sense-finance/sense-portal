@@ -44,6 +44,7 @@ import useStickyState from "@/lib/hooks/useStickyState";
 import { MATURITY_FORMAT, SHOW_FIXED_STEPS_KEY } from "@/lib/constants";
 import { getRatesDetailPath } from "@/lib/router";
 import { SeriesWithPool, WithImpliedRate } from "@/types/models";
+import useProtocolStore from "@/stores/protocol";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "impliedRate", desc: true }];
 const PAGE_SIZE = 10;
@@ -56,7 +57,7 @@ const columns = [
     accessor: "targetName",
     Cell: ({ value, row: { original } }) => {
       const verified = original.adapterMeta?.verified;
-      const permissionless = original.series?.permissionless;
+      const permissionless = useProtocolStore.getState().permissionless;
 
       return (
         <Flex sx={{ alignItems: "center" }}>
@@ -73,6 +74,7 @@ const columns = [
                   sx={{ py: 2, px: 3 }}
                 >
                   <Icon
+                    data-testid="verification-status-icon"
                     name={verified ? "circleCheck" : "warning"}
                     sx={{ color: verified ? "success" : "warning" }}
                   />
