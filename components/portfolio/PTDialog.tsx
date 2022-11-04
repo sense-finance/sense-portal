@@ -35,6 +35,9 @@ import {
 import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
 import SlippageOptions from "@/components/SlippageOptions";
 import globalLog from "@/lib/logger";
+import { dayjs } from "@/lib/dayjs";
+import { Trans } from "@/i18n";
+import { PTsFaq } from "@/components/Faqs";
 
 const log = globalLog.getLogger("PTDialog.tsx");
 
@@ -72,7 +75,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
     allowance,
     approve: handleApprove,
     isPending: isApprovalPending,
-  } = useAllowance({ address, name: `${target} Principal Tokens from this series` }, userAddress);
+  } = useAllowance({ address, name: `${target} PTs from this series` }, userAddress);
 
   const { scale: currentScale } = useScale(series);
   const { scaleAtMaturity } = useIsSeriesSettled(series);
@@ -113,8 +116,8 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
           bnToEthers(ptAmount, series.decimals),
           bnToEthers(minAccepted, series.decimals)
         ),
-      `Swap Principal Tokens for ${ptAmount} ${target}.`,
-      `Sense was unable to swap Principal Tokens for ${ptAmount} ${target}.`,
+      `Swap PTs for ${ptAmount} ${target}.`,
+      `Sense was unable to swap PTs for ${ptAmount} ${target}.`,
       {
         mined: () => {
           mutatePTBalance();
@@ -134,15 +137,15 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
     const divider = await getContract("Divider", true);
     track(
       async () => divider.redeem(pt.series.adapter, maturity.unix(), bnToEthers(ptAmount, series.decimals)),
-      `Redeem ${ptAmount.toFormat(4)} Principal Tokens 1-for-1 with ${underlying} worth of ${target}`,
-      `Sense was unable to redeem your Principal Tokens.`,
+      `Redeem ${ptAmount.toFormat(4)} PTs 1-for-1 with ${underlying} worth of ${target}`,
+      `Sense was unable to redeem your PTs.`,
       {
         mined: () => {
           mutatePTBalance();
           mutate(`${userAddress}/positions/`);
           mutate(`${userAddress}/positions/${target}`);
         },
-        error: (error) => log.error(`Error when trying to redeem Principal Tokens: ${JSON.stringify(error)}`),
+        error: (error) => log.error(`Error when trying to redeem Principal : ${JSON.stringify(error)}`),
         finally: toggleIsPending,
       }
     );
@@ -155,10 +158,10 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
     track(
       async () =>
         divider.combine(pt.series.adapter, maturity.unix(), bnToEthers(underlyingUnlocked, series.decimals)),
-      `Combine ${underlyingUnlocked.toFormat(
+      `Combine ${underlyingUnlocked.toFormat(4)} PTs with YTs to get ${ptAmount.toFormat(
         4
-      )} Principal Tokens with Yield Tokens to get ${ptAmount.toFormat(4)} underlying worth of target.`,
-      `Sense was unable to combine your Principal and Yield Tokens.`,
+      )} underlying worth of target.`,
+      `Sense was unable to combine your PTs and YTs.`,
       {
         mined: () => {
           mutatePTBalance();
@@ -213,43 +216,27 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
     action === "exit" ? (
       isCombine ? (
         <>
-          Combine your <Image alt="" src="/images/tokens/pt.svg" width={12} height={12} /> PTs and{" "}
-          <Image alt="" src="/images/tokens/yt.svg" width={12} height={12} /> YTs through Sense to unlock the
-          yield-bearing asset before maturity.{" "}
-          <ExternalLink
-            href="https://docs.sense.finance/docs/smart-contracts/#core"
-            sx={{ color: "primary" }}
-          >
-            Read how
-          </ExternalLink>
+          Combine your PTs and YTs to unlock your underlying and ”
+          {series.maturity.isAfter(dayjs()) ? "Early " : ""}Redeem” your PTs.
         </>
       ) : (
         <>
-          Sell your <Image alt="" src="/images/tokens/pt.svg" width={12} height={12} /> PTs on Sense Space.{" "}
-          {!pt.costBasis.isZero() && (
-            <>
-              If you hold your PTs until {series.maturity.format(MATURITY_FORMAT)}, you will earn a fixed rate
-              of {impliedRate?.toFormat(2) ?? <Skeleton width={30} />}% in {underlying} terms.{" "}
-            </>
-          )}
+          Sell your {<Image alt="" src="/images/tokens/pt.svg" width={12} height={12} />} PTs on Sense Space
+          to exit{series.maturity.isAfter(dayjs()) ? " early" : ""} at the current market fixed rate.
+        </>
+      )
+    ) : (
+      <>
+        Redeem your {<Image alt="" src="/images/tokens/pt.svg" width={12} height={12} />} PTs for {underlying}
+        . Your PTs will be burned and you will receive {target}.{" "}
+        {
           <ExternalLink
             href="https://docs.sense.finance/docs/use-cases/#earning-at-a-fixed-rate"
             sx={{ color: "primary" }}
           >
             Read how
           </ExternalLink>
-        </>
-      )
-    ) : (
-      <>
-        Redeem your <Image alt="" src="/images/tokens/pt.svg" width={12} height={12} /> PTs for {underlying}.
-        Your PTs will be burned and you will receive {target}.{" "}
-        <ExternalLink
-          href="https://docs.sense.finance/docs/use-cases/#earning-at-a-fixed-rate"
-          sx={{ color: "primary" }}
-        >
-          Read how
-        </ExternalLink>
+        }
       </>
     );
 
@@ -264,42 +251,40 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
       }}
       {...props}
     >
-      <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-        <SettingsMenu
-          content={
-            <>
-              <SlippageOptions
-                slippage={slippage}
-                onSlippageChange={setSlippage}
-                sx={{ justifyContent: "space-between" }}
-              />
-              {action === "exit" && (
-                <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
-                  <Label htmlFor="combine" sx={{ fontSize: 1, padding: 0 }}>
-                    <WithTooltip
-                      side="right"
-                      content="PTs can be combined with YTs of the same series to Early Redeem the underlying asset with zero slippage. This is useful if you are exiting your position as a large liquidity provider and you hold both PTs & YTs."
-                    >
-                      <Text sx={{ lineHeight: "default" }}>Combine PTs with YTs, instead of selling PTs</Text>
-                    </WithTooltip>
-                  </Label>
-                  <div>
-                    <Switch id="combine" onChange={handleCheckCombine} defaultChecked={isCombine} />
-                  </div>
-                </Flex>
-              )}
-            </>
-          }
-        />
-        <Text role="heading" sx={{ fontSize: 3 }}>
-          {title}
-        </Text>
-        <Dialog.Close asChild>
-          <Close aria-label="close" sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }} />
-        </Dialog.Close>
-      </Flex>
-
-      <Text sx={{ mt: 3, display: "block", fontSize: 0, textAlign: "center" }}>{description}</Text>
+      <Dialog.Header
+        title={title}
+        description={description}
+        topLeftSlot={
+          <SettingsMenu
+            content={
+              <>
+                <SlippageOptions
+                  slippage={slippage}
+                  onSlippageChange={setSlippage}
+                  sx={{ justifyContent: "space-between" }}
+                />
+                {action === "exit" && (
+                  <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
+                    <Label htmlFor="combine" sx={{ fontSize: 1, padding: 0 }}>
+                      <WithTooltip
+                        side="right"
+                        content="PTs can be combined with YTs of the same series to Early Redeem the underlying asset with zero slippage. This is useful if you are exiting your position as a large liquidity provider and you hold both PTs & YTs."
+                      >
+                        <Text sx={{ lineHeight: "default" }}>
+                          Combine PTs with YTs, instead of selling PTs
+                        </Text>
+                      </WithTooltip>
+                    </Label>
+                    <div>
+                      <Switch id="combine" onChange={handleCheckCombine} defaultChecked={isCombine} />
+                    </div>
+                  </Flex>
+                )}
+              </>
+            }
+          />
+        }
+      />
 
       <Heading
         as="h3"
@@ -439,7 +424,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
       )}
 
       {!showApprovalButton && exceedsYTBalance && (
-        <Alert title="Yield Token Balance Exceeded" variant="error" sx={{ mt: 2 }}>
+        <Alert title="YT Balance Exceeded" variant="error" sx={{ mt: 2 }}>
           You can combine up to the total{" "}
           <Image alt="" src="/images/tokens/yt.svg" width={12} height={12} sx={{ alignSelf: "center" }} /> YTs
           you have, which is {yt.balance.toFormat(6)}.
@@ -460,6 +445,9 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
 
       <Box mt={4}>
         <Accordion.Root>
+          <Accordion.Item title="Yield source, risks, and FAQs" value="faqs">
+            <PTsFaq />
+          </Accordion.Item>
           <Accordion.Item title="Addresses" value="addresses">
             <Grid sx={{ pt: 2, rowGap: 3 }}>
               <Addresses

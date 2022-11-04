@@ -425,7 +425,7 @@ const ytColumns = [
               </WithTooltip>
             </Text>
           ) : (
-            <Text sx={cellText}>{value.toFixed(2)}%</Text>
+            <Text sx={cellText}>{value ? value.toFixed(2) : "---"}%</Text>
           )}
           {hasRewards && (
             <Flex sx={{ height: 3 }}>

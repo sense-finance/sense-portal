@@ -1,9 +1,16 @@
 import { DefiLlamaData } from "@/types/models";
 import BigNumber from "bignumber.js";
 import { fetchJson } from ".";
-import { DEFI_LLAMA_APY_OVERVIEW_ENDPOINT } from "../constants";
 import { getContractBuilder } from "../contracts";
 import { isNotNullable, targetToTicker } from "../utils";
+
+const DEFI_LLAMA_APY_OVERVIEW_ENDPOINT = `https://yields.llama.fi/pools`;
+const DEFI_LLAMA_HISTORICAL_APY_ENDPOINT = (poolKey: string): string =>
+  `https://yields.llama.fi/chart/${poolKey}`;
+
+const DEFI_LLAMA_MORPHO_POOL_KEY = `1e6a12f5-687c-4ce6-8416-af38f17954ea`;
+const DEFI_LLAMA_MORPHO_APY_ENDPOINT = DEFI_LLAMA_HISTORICAL_APY_ENDPOINT(DEFI_LLAMA_MORPHO_POOL_KEY);
+const DEFI_LLAMA_LATEST_PRCE_ENDPOINT = "https://coins.llama.fi/prices/current/";
 
 let apyOverviewCache;
 export async function getYieldData(symbol: string): Promise<DefiLlamaData | null> {
@@ -34,4 +41,21 @@ export async function getYieldData(symbol: string): Promise<DefiLlamaData | null
     ...yieldData,
     rewardTokens: rewardTokens.filter(isNotNullable),
   };
+}
+
+export async function getLatestPrices(tokenAddresses: string[]): Promise<{ [ticker: string]: number }> {
+  if (tokenAddresses.length === 0) return {};
+  const uniqueTokenAddresses = [...new Set(tokenAddresses)];
+
+  const { coins } = await fetchJson(
+    `${DEFI_LLAMA_LATEST_PRCE_ENDPOINT}${uniqueTokenAddresses.map((t) => `ethereum:${t},`)}`
+  );
+
+  const coinsObjs: { symbol: string; price: number }[] = Object.values(coins);
+  const prices = coinsObjs.reduce((acc, c) => {
+    acc[c.symbol] = c.price;
+    return acc;
+  }, {});
+
+  return prices;
 }

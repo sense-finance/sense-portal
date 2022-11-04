@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { PropsWithChildren } from "react";
+import { PropsWithChildren, ReactNode } from "react";
 import * as RadixAccordion from "@radix-ui/react-accordion";
 import { keyframes } from "@emotion/react";
 import { Heading } from "theme-ui";
@@ -38,15 +38,15 @@ function AccordionItem({ title, children, ...props }: ItemProps): JSX.Element {
             width: "100%",
             alignItems: "center",
             justifyContent: "space-between",
-            "&:hover": {
-              cursor: "pointer",
-              "& > h3": {
-                color: "text",
-              },
-            },
+            cursor: "pointer",
+            py: 2,
           }}
         >
-          <Heading as="h3" variant="styles.h3" sx={{ my: 0, color: "mutedNeutral" }}>
+          <Heading
+            as="h3"
+            variant="styles.h3"
+            sx={{ my: 0, color: "mutedNeutral", "&:hover": { color: "text" }, transition: "color 0.2s" }}
+          >
             {title}
           </Heading>
           <Icon

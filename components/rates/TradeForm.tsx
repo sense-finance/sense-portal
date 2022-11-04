@@ -47,8 +47,10 @@ import {
 import { SeriesWithPool } from "@/types/models";
 import { formatExtremeNumber, targetToTicker } from "@/lib/utils";
 import { Alert } from "@/components/Alert";
+import * as Accordion from "@/components/Accordion";
 import { calculateYieldUntilMaturity, getImpreciseImpliedRate } from "@/lib/api/chain";
 import { chainApi } from "@/lib/api";
+import { PTsFaq, YTsFaq } from "@/components/Faqs";
 
 const log = globalLog.getLogger("TradeForm.tsx");
 
@@ -93,45 +95,41 @@ const getFormCopy = (
     case "long":
       return (
         <InfoBox sx={{ mt: 3 }}>
-          <Text sx={{ fontWeight: "bold" }}>
-            Purchase {target} Yield Tokens to go long the future implied interest rate.
-          </Text>
-          <br />
-          You will profit if {target} delivers at least an avg of {impliedRateElement} until {date}.
-          <Text sx={{ fontWeight: "bold", mt: 3, display: "block" }}>This Zap will:</Text>
-          <ol sx={{ pl: 3, my: 0, "& li": { my: 2 } }}>
-            <li> Flash borrow {target} from Sense at 0% fees</li>
-            <li>Deposit {target} into Sense and issue PTs and YTs</li>
-            <li>Sell PTs for {target} on Sense Space</li>
-            <li>Pay back the {target} Flash loan to Sense</li>
-            <li>Return YTs and any leftover {target}</li>
-          </ol>
-          <Link
-            href="https://docs.sense.finance/docs/use-cases/#trading-future-yields"
-            target="_blank"
-            rel="noreferrer"
-            sx={{ fontSize: 1, pl: 1, variant: "links.nostyle", color: "primary", display: "inline-block" }}
-          >
-            Concrete Example of YT risk/return
-          </Link>
+          <p>
+            <Text sx={{ fontWeight: "bold" }}>
+              Buy YTs at a fixed APY up front, and earn a variable APY until maturity.
+            </Text>
+          </p>
+          <p>
+            When YTs are <Text sx={{ fontWeight: "bold" }}>held until maturity</Text>, you will{" "}
+            <Text sx={{ fontWeight: "bold" }}>profit</Text> if the avg. variable APY is greater than the fixed
+            APY, {impliedRateElement}.
+          </p>
+          <p>
+            Subject to liquidity, you can <Text sx={{ fontWeight: "bold" }}>sell YTs before maturity</Text>.
+          </p>
+          <p>
+            <Text sx={{ fontWeight: "bold" }}>At any point</Text>, you can collect variable past yield from
+            YTs.
+          </p>
         </InfoBox>
       );
     case "short":
       return (
         <>
           <InfoBox sx={{ mt: 3 }}>
-            <Text sx={{ fontWeight: "bold" }}>Buy {target} Principal Tokens to earn a fixed rate.</Text>
-            <br />
-            Hold Principal Tokens until {date} to earn a fixed rate of {impliedRateElement} in{" "}
-            {underlying ? underlying : <Skeleton width={30} height={14} />}.
-          </InfoBox>
-          <InfoBox sx={{ mt: 3 }}>
-            <Text sx={{ fontWeight: "bold" }}>
-              Buy {target} Principal Tokens to short the future implied rate.
-            </Text>
-            <br />
-            Sell Principal Tokens before {date} to profit if the future implied interest rate drops below{" "}
-            {impliedRateElement} before {date}.
+            <p>
+              <Text sx={{ fontWeight: "bold" }}>Buy PTs to short the future fixed rate.</Text> Exit after the
+              market falls to earn a profit.
+            </p>
+
+            <p>
+              <Text sx={{ fontStyle: "italic" }}>Optional:</Text> Buy PTs and{" "}
+              <Text sx={{ fontWeight: "bold" }}>hold them until maturity</Text> to earn a fixed APY of{" "}
+              {impliedRateElement} in {underlying ? underlying : <Skeleton width={30} height={14} />}.{" "}
+              <Text sx={{ fontWeight: "bold" }}>At or after maturity</Text>, redeem PTs to realize the fixed
+              APY.
+            </p>
           </InfoBox>
         </>
       );
@@ -200,7 +198,7 @@ function ReviewTransactionSection({
 }: ReviewTransactionSectionProps): JSX.Element {
   const userAddress = useAccountsStore(accountStoreSelector);
 
-  const { rate: latestRate } = useRate(targetToTicker(series.targetName));
+  const { rate: latestRate, error: rateError } = useRate(targetToTicker(series.targetName));
   const { balance: ptBalance } = useBalance(series?.pt, userAddress);
   const { balance: ytBalance } = useBalance(series?.yt, userAddress);
   const { balance: targetBalance } = useBalance(series?.target, userAddress);
@@ -312,7 +310,9 @@ function ReviewTransactionSection({
 
         <PreviewTx.InfoRow
           title={`${series.targetName} APY`}
-          value={latestRate && latestRate.earn ? latestRate.earn.toPrecision(3) : undefined}
+          value={
+            latestRate && latestRate.earn ? latestRate.earn.toPrecision(3) : rateError ? "---" : undefined
+          }
           unit="%"
         />
 
@@ -603,8 +603,8 @@ export default function TradeForm({
 
     track(
       () => swapPTs(selectedSeries.adapter, selectedSeries.maturity.unix(), _amount, minAccepted),
-      `Swap ${amount} ${selectedToken.name} for Principal Tokens.`,
-      `Sense was unable to swap ${amount} ${selectedToken.name} for Principal Tokens.`,
+      `Swap ${amount} ${selectedToken.name} for PTs.`,
+      `Sense was unable to swap ${amount} ${selectedToken.name} for PTs.`,
       {
         mined: () => {
           mutateTokenBalances();
@@ -658,8 +658,8 @@ export default function TradeForm({
 
     track(
       () => swapYTs(selectedSeries.adapter, selectedSeries.maturity.unix(), amountIn, targetToBorrow, minOut),
-      `Swap ${amount} ${selectedToken.name} for Yield Tokens.`,
-      `Sense was unable to swap ${amount} ${selectedToken.name} for Yield Tokens.`,
+      `Swap ${amount} ${selectedToken.name} for YTs.`,
+      `Sense was unable to swap ${amount} ${selectedToken.name} for YTs.`,
       {
         mined: () => {
           mutateTokenBalances();
@@ -685,9 +685,7 @@ export default function TradeForm({
     ? "Pending..."
     : `Approve Sense to spend your ${selectedToken.name}`;
 
-  const defaultBuyButtonText = `Buy ${wantsYTs ? "Yield Tokens" : "Principal Tokens"} with ${
-    selectedToken.name
-  }`;
+  const defaultBuyButtonText = `Buy ${wantsYTs ? "YTs" : "PTs"} with ${selectedToken.name}`;
 
   const balanceAwareBuyButtonText = !enoughBalance
     ? `Not enough ${selectedToken.name} balance`
@@ -712,7 +710,7 @@ export default function TradeForm({
     !!scale;
 
   let buyButtonText = !isWalletConnected
-    ? `Connect your wallet to buy ${wantsYTs ? "Yield Tokens" : "Principal Tokens"}`
+    ? `Connect your wallet to buy ${wantsYTs ? "YTs" : "PTs"}`
     : enoughLiquidityButtonText;
 
   if (wantsYTs && canBuy) {
@@ -952,6 +950,14 @@ export default function TradeForm({
           </Button>
         )}
       </div>
+
+      <Box mt={4}>
+        <Accordion.Root>
+          <Accordion.Item title="Yield source, risks, and FAQs" value="faqs">
+            {wantsYTs ? <YTsFaq /> : <PTsFaq />}
+          </Accordion.Item>
+        </Accordion.Root>
+      </Box>
     </Box>
   );
 }
