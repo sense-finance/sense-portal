@@ -1,5 +1,6 @@
 import { fetchJson } from ".";
-import { MORPHO_REWARDS_API } from "../constants";
+
+const MORPHO_REWARDS_API = `https://api.morpho.xyz/rewards`;
 
 interface MorphoData {
   currentEpochProjectedRewards: number;

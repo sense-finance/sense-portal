@@ -125,5 +125,3 @@ https://sense.finance/tos
 If you're connecting a hardware wallet, you'll need
 to sign the message on your device too.
 `;
-
-export const MORPHO_REWARDS_API = `https://api.morpho.xyz/rewards`;
