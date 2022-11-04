@@ -60,9 +60,10 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
     allowance,
     approve: handleApprove,
     isPending: isApprovalPending,
-  } = useAllowance({ address: series.target, name: series.targetName }, userAddress, undefined, () =>
-    getContractByAddressAndAbi(pool.autoRoller.id, "AutoRoller", true)
-  );
+  } = useAllowance({ address: series.target, name: series.targetName }, userAddress, undefined, {
+    address: pool.autoRoller.id,
+    abi: "AutoRoller",
+  });
   const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const isPending = _isPending || isApprovalPending;
 

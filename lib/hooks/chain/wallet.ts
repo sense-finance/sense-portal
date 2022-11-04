@@ -78,7 +78,7 @@ export function useAllowance(
   token?: { address?: string; name?: string },
   accountAddress?: string,
   onApproveCallback?: () => void,
-  contractGetter: () => Promise<ethers.Contract> = () => getContract("Periphery", true)
+  contractInfo: { address?: string; abi: string } = { abi: "Periphery" }
 ) {
   const track = useTransactionsStore((state) => state.track);
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
@@ -86,7 +86,7 @@ export function useAllowance(
     accountAddress && token && token.address ? `${token.address}/allowance/${accountAddress}` : null,
     async () => {
       if (!accountAddress || !token || !token.address) return [new BigNumber(0), new BigNumber(0)];
-      return chainApi.getAllowance(token.address, accountAddress, contractGetter);
+      return chainApi.getAllowance(token.address, accountAddress, contractInfo);
     },
     { refreshInterval: (data) => (data?.[0].isZero() ? FIVE_SECONDS_MS : 0) }
   );
@@ -94,11 +94,14 @@ export function useAllowance(
   const approve = async () => {
     if (!token || !token.address || !accountAddress) return;
     toggleIsPending();
-    const tokenContract = await getContractByAddressAndAbi(token.address, "Token", true);
-    const contract = await contractGetter();
+
+    const [tokenContract, contract] = await Promise.all([
+      getContractByAddressAndAbi(token.address, "Token", true),
+      getContract(contractInfo.abi),
+    ]);
 
     track(
-      () => tokenContract.approve(contract.address, ethers.constants.MaxUint256),
+      () => tokenContract.approve(contractInfo.address ?? contract.address, ethers.constants.MaxUint256),
       `Authorize Sense to spend ${token.name}.`,
       `Unable to authorize Sense to spend ${token.name}.`,
       {

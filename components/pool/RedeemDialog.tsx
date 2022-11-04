@@ -58,7 +58,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
     { address: pool.autoRoller.id, name: `${series.targetName}-sAR` },
     userAddress,
     undefined,
-    () => getContractByAddressAndAbi(pool.autoRoller.id, "AutoRoller", true)
+    { address: pool.autoRoller.id, abi: "AutoRoller" }
   );
   const {
     balance: targetBalance,
