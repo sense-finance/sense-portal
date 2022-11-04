@@ -32,8 +32,11 @@ function useClaimableMorpho(userAddress?: string) {
   };
 }
 
-const REWARDS_DISTRIBUTOR_ADDRESS = "0x0000000000000000000000000000000000000000";
-const REWARDS_DISTRIBUTOR_ABI = ["function claimed(address account) external view returns (uint256)"];
+const REWARDS_DISTRIBUTOR_ADDRESS = "0x6bce2D632fc8a327e6Ea353b028999bfCbCb6fcD";
+const REWARDS_DISTRIBUTOR_ABI = [
+  "function claimed(address account) external view returns (uint256)",
+  "function claim(address _account, uint256 _claimable, bytes32[] calldata _proof) external",
+];
 
 function useClaimMorphoPreview(
   userAddress: string | undefined,
@@ -44,18 +47,11 @@ function useClaimMorphoPreview(
   const response = useSWR(key, async () => {
     if (!userAddress || !proof) return false;
 
-    // TODO: Use an abstraction to get the signer
     const { signer } = useAccountsStore.getState();
     const rewardsDistributor = new ethers.Contract(
       REWARDS_DISTRIBUTOR_ADDRESS,
       REWARDS_DISTRIBUTOR_ABI,
       signer
-    );
-
-    await rewardsDistributor.callStatic.claim(
-      userAddress,
-      bnToEthers(claimable, SENSE_FIXED_PRECISION),
-      proof
     );
 
     const claimed = await rewardsDistributor.claimed(userAddress);
@@ -80,7 +76,6 @@ export default function useClaimMorpho(userAddress?: string): ClaimMorphoData {
 
   const track = useTransactionsStore((state) => state.track);
   const claim = async (onFinish: () => any) => {
-    // TODO: Use an abstraction to get the signer
     const { signer } = useAccountsStore.getState();
     const rewardsDistributor = new ethers.Contract(
       REWARDS_DISTRIBUTOR_ADDRESS,
