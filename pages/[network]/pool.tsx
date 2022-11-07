@@ -23,7 +23,7 @@ import Skeleton from "react-loading-skeleton";
 import { motion, AnimatePresence } from "framer-motion";
 
 import { usePools } from "@/lib/hooks";
-import { bigNumberKFormat, formatExtremeNumber, isOnCooldown, sortMaturity } from "@/lib/utils";
+import { bigNumberKFormat, formatExtremeNumber, sortMaturity } from "@/lib/utils";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
 import Hero from "@/components/Hero";
@@ -37,6 +37,7 @@ import { getNetwork } from "@/lib/network";
 import useStickyState from "@/lib/hooks/useStickyState";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { MATURITY_FORMAT, SHOW_POOL_STEPS_KEY } from "@/lib/constants";
+import { isOnCooldown } from "@/lib/api/chain";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "apy", desc: true }];
 const PAGE_SIZE = 12;

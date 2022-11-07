@@ -7,7 +7,7 @@ import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { ApiResponse } from "./types";
 import useAccountsStore from "@/stores/accounts";
 import globalLog from "@/lib/logger";
-import { isOnCooldown } from "../../utils";
+import { isOnCooldown } from "@/lib/api/chain";
 
 const log = globalLog.getLogger("hooks/chain/autoroller.ts");
 

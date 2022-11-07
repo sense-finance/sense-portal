@@ -23,7 +23,6 @@ import {
   formatExtremeNumber,
   createCalendarLink,
   sortMaturity,
-  isOnCooldown,
 } from "@/lib/utils";
 import { dayjs } from "@/lib/dayjs";
 import { getRatesDetailPath } from "@/lib/router";
@@ -31,6 +30,7 @@ import { DEPRECATED_ADAPTERS, MATURITY_FORMAT } from "@/lib/constants";
 import { Position } from "@/types/models";
 import Obfuscate from "@/components/Obfuscate";
 import Icon from "@/components/Icon";
+import { isOnCooldown } from "@/lib/api/chain";
 
 const cellText: ThemeUIStyleObject = {
   fontSize: 1,

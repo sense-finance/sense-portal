@@ -17,6 +17,7 @@ import {
   ONE_DAY_MS,
   ONE_YEAR_DAYS,
   POOL_FEE_PCT,
+  UNSET_MATURITY_IN_SECONDS,
 } from "@/lib/constants";
 import { getNetwork, getProvider } from "@/lib/network";
 import { targetToTicker } from "@/lib/utils";
@@ -331,3 +332,9 @@ async function _getBuyYTTargetToBorrow(
 }
 
 export const getBuyYTTargetToBorrow = memoize(_getBuyYTTargetToBorrow);
+
+// If `maturity` is type(uint32).max that means this is an auto-roller and we
+// are in its cooldown phase.
+export function isOnCooldown(autoRollerSeries: SeriesInitialized): boolean {
+  return autoRollerSeries.maturity.isSame(UNSET_MATURITY_IN_SECONDS);
+}

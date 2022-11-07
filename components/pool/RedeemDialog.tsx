@@ -30,11 +30,12 @@ import useAccountsStore from "@/stores/accounts";
 import { getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers } from "@/lib/bignumber";
-import { bigNumberKFormat, isOnCooldown } from "@/lib/utils";
+import { bigNumberKFormat } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import { MATURITY_FORMAT, UNSET_MATURITY_IN_SECONDS } from "@/lib/constants";
 import { AutoRoller } from "@/types/models";
 import Icon from "@/components/Icon";
+import { isOnCooldown } from "@/lib/api/chain";
 
 const log = globalLog.getLogger("RedeemDialog.tsx");
 
