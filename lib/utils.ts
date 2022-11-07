@@ -308,12 +308,18 @@ export function targetToTicker(target: string): string {
   }
 }
 
+// Possible morpho target token (vaults) names are:
+// * Morpho-Aave -> `ma` prefix
+// * Morpho-Compound -> `mc` prefix
+// Taken from: https://github.com/morpho-dao/morpho-tokenized-vaults/blob/3547d58f87eca4ef9cd3b808e707c3bfc06819a4/README.md
+const morphoRegExp = /^m[a|c]/;
+
 /**
  * Returns true if the token name represents a morpho token
  * @param tokenName - the `name` property on the token to check
  **/
 export function isMorphoToken(tokenName: string): boolean {
-  return /^morpho/.test(tokenName);
+  return morphoRegExp.test(tokenName.toLowerCase());
 }
 
 function getMessageByKind(kind: Kind): (name: string, date: string) => string {

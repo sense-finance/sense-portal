@@ -503,14 +503,15 @@ function toYT(
   const isMatured = series.maturity.isBefore(dayjs());
   const positionInTarget = isMatured ? accruedYield : targetPerYT.times(balance).plus(accruedYield);
   const positionInUnderlying = positionInTarget.times(series.scale);
-
-  const position =
+  const positionWithRewards =
     underlyingPriceUSD && defiLlamaData
       ? defiLlamaData.rewardTokens.reduce((acc, token) => {
           const rewardInUnderlying = token.accrued.times(token.priceUsd).div(underlyingPriceUSD);
           return acc.plus(rewardInUnderlying);
         }, positionInUnderlying)
-      : positionInUnderlying;
+      : null;
+
+  const position = positionWithRewards ?? positionInUnderlying;
   const futurePosition = position.times(calculateYieldUntilMaturity(apyDetails.apy, series.maturity));
 
   const profitAndLoss = position.div(costBasis).minus(1).times(100);

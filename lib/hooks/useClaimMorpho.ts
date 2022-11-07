@@ -13,7 +13,7 @@ const log = globalLog.getLogger("useClaimMorpho.tsx");
 
 function useClaimableMorpho(userAddress?: string) {
   const response = useSWR(
-    userAddress ? `auth/${userAddress}` : `auth`,
+    userAddress ? `morpho/${userAddress}` : null,
     async () => {
       if (!userAddress) return { epoch: "unknown", claimable: new BigNumber(0), proof: null };
 
@@ -52,6 +52,14 @@ function useClaimMorphoPreview(
       REWARDS_DISTRIBUTOR_ADDRESS,
       REWARDS_DISTRIBUTOR_ABI,
       signer
+    );
+
+    // This prevents allowing the user to try to claim if
+    // the transaction would revert.
+    await rewardsDistributor.callStatic.claim(
+      userAddress,
+      bnToEthers(claimable, SENSE_FIXED_PRECISION),
+      proof
     );
 
     const claimed = await rewardsDistributor.claimed(userAddress);

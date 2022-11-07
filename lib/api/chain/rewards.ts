@@ -8,7 +8,7 @@ import { ethersToBn } from "@/lib/bignumber";
 import { dayjs } from "@/lib/dayjs";
 import { getNetwork, getProvider } from "@/lib/network";
 import { ONE_YEAR_SECONDS, SENSE_FIXED_PRECISION } from "@/lib/constants";
-import { backendApi } from "@/lib/api";
+import { llamaApi } from "@/lib/api";
 
 import { chainApi } from "..";
 import { Series } from "../graph";
@@ -53,9 +53,7 @@ const DISTRIBUTION_URL =
 export async function getProof(
   userAddress: string
 ): Promise<{ epoch: string; claimable: BigNumber; proof: string }> {
-  const distribution = await fetch(`${DISTRIBUTION_URL}?${process.env.NEXT_PUBLIC_GITHUB_TOKEN}`).then(
-    (res) => res.json()
-  );
+  const distribution = await fetch(DISTRIBUTION_URL).then((res) => res.json());
   const userData = distribution.proofs[userAddress.toLowerCase()];
 
   if (!userData) {
@@ -102,7 +100,7 @@ export async function getAccruedRewards(
   user: Address,
   series: Series
 ): Promise<Array<DefiLlamaData["rewardTokens"][number]>> {
-  const rewardTokenPrices = await backendApi.getLatestPrices(data.rewardTokens.map((t) => t.symbol));
+  const rewardTokenPrices = await llamaApi.getLatestPrices(data.rewardTokens.map((t) => t.symbol));
   const rewardTokensWithAccruedAmount = await Promise.all(
     data.rewardTokens.map(async (token) => {
       const fetcher = rewardsFetcherByToken[token.symbol.toUpperCase()];

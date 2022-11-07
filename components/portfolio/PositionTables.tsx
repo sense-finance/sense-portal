@@ -456,7 +456,7 @@ const ytColumns = [
     Header: () => (
       <WithTooltip
         side="top"
-        content="The amount of past yield & token incentives that can be collected from your entire YT balance right now. Token data sourced from the DeFi Llama API (24 hr)."
+        content="The amount of past yield & token incentives that can be collected from your entire YT balance right now."
       >
         Accrued Past Yield
       </WithTooltip>
@@ -549,7 +549,10 @@ const ytColumns = [
                       side="bottom"
                       content={`Performance of your YT balance in ${ytPosition.series.underlyingName} since you were last flat. Includes all collected and uncollected past yield and token rewards. Token data sourced from the DeFI Llama API (24 hr).`}
                     >
-                      {smallValueFormat(ytPosition.profitAndLoss, 3)}%
+                      {ytPosition.profitAndLoss.isFinite()
+                        ? smallValueFormat(ytPosition.profitAndLoss, 3)
+                        : "---"}
+                      %
                     </WithTooltip>
                   </Text>
                 </Flex>
@@ -628,7 +631,10 @@ const ytColumns = [
                         side="bottom"
                         content={`Estimated performance of your YT balance in ${ytPosition.series.underlyingName} at maturity. Includes all collected and uncollected past yield and token rewards, as well as future yield, assuming constant yield, emissions, and price of token reward(s). Token data sourced from the DeFI Llama API (24 hr).`}
                       >
-                        {smallValueFormat(ytPosition.futureProfitAndLoss, 3)}%
+                        {ytPosition.futureProfitAndLoss.isFinite()
+                          ? smallValueFormat(ytPosition.futureProfitAndLoss, 3)
+                          : "---"}
+                        %
                       </WithTooltip>
                     </Text>
                   </Flex>
