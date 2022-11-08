@@ -54,7 +54,7 @@ describe("Index Page", () => {
             .findByRole("menuitem", { name: /redeem$/i })
             .click();
 
-          cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.2");
+          cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.1");
           cy.findByRole("button", { name: /redeem/i })
             .should("not.be.disabled")
             .then(async ($redeemButton) => {
@@ -120,7 +120,8 @@ describe("Index Page", () => {
 
       visitPage("/", this.jeff);
       cy.wait("@positions").its("request.body").should("contain", "autoRollerPositions");
-      cy.findByRole("radio", { name: "AR Shares (1)" }).should("exist").click();
+      cy.findByRole("radio", { name: "LP Shares (1)" }).should("exist").click();
+      cy.findByTestId("auto-roller-icon").should("exist");
     });
   });
 });
