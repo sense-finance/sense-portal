@@ -5,6 +5,7 @@ import { INIT_BLOCK, ACCOUNTS, ACTIVE_SERIES } from "../common/constants";
 import { visitPage } from "../common";
 import { forkNetwork, getSigner } from "../common/provider";
 import { MATURITY_FORMAT } from "@/lib/constants";
+import { setAddressOverride } from "@/lib/contracts";
 import { GRAPH_API_MAINNET } from "@/lib/api/graph";
 
 describe("Pool Page", () => {
@@ -82,29 +83,29 @@ describe("Pool Page", () => {
 
     cy.log("Open the settings menu and check the toggle");
     cy.findByTestId("settings-menu-icon").should("be.visible").click();
-    cy.findByRole("checkbox").check({ force: true }).should("be.checked");
+    cy.findByTestId("sell-yts-checkbox").check({ force: true }).should("be.checked");
 
     cy.log("Reopen the settings menu and make sure the toggle is still checked");
     cy.get("body").type("{esc}");
-    cy.findByRole("checkbox").should("not.exist");
+    cy.findByTestId("sell-yts-checkbox").should("not.exist");
     cy.findByTestId("settings-menu-icon").should("be.visible").click();
-    cy.findByRole("checkbox").should("be.checked");
+    cy.findByTestId("sell-yts-checkbox").should("be.checked");
 
     cy.get("body").type("{esc}");
-    cy.findByRole("checkbox").should("not.exist");
+    cy.findByTestId("sell-yts-checkbox").should("not.exist");
     cy.findByTitle(/close/i).click();
 
     openDialog("Remove");
 
     cy.log("Open the settings menu and check the toggle");
     cy.findByTestId("settings-menu-icon").should("be.visible").click();
-    cy.findByRole("checkbox").check({ force: true }).should("be.checked");
+    cy.findByTestId("get-liquidity-in-target-checkbox").check({ force: true }).should("be.checked");
 
     cy.log("Reopen the settings menu and make sure the toggle is still checked");
     cy.get("body").type("{esc}");
-    cy.findByRole("checkbox").should("not.exist");
+    cy.findByTestId("get-liquidity-in-target-checkbox").should("not.exist");
     cy.findByTestId("settings-menu-icon").should("be.visible").click();
-    cy.findAllByRole("checkbox").first().should("be.checked");
+    cy.findByTestId("get-liquidity-in-target-checkbox").should("be.checked");
   });
 
   it("should not show guarded launch info when divider is not guarded and cap is MaxUint256", function () {
@@ -119,7 +120,7 @@ describe("Pool Page", () => {
     cy.findByRole("button", { name: /add liquidity/i }).should("be.not.disabled");
   });
 
-  it.only("should show guarded launch info when divider is guarded and cap is set", function () {
+  it("should show guarded launch info when divider is guarded and cap is set", function () {
     cy.mintTokens({
       tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
       recipient: ACTIVE_SERIES.ADAPTER_ADDRESS,
@@ -133,9 +134,7 @@ describe("Pool Page", () => {
     cy.log("Approve spending of underlying");
     cy.findByRole("button", { name: /approve/i }).click();
     cy.waitForTxSuccess();
-    cy.findByRole("dialog")
-      .should("be.visible")
-      .contains(/issuance cap/i);
+    cy.findByTestId("issuance-cap").should("be.visible");
     cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.01");
     cy.findByRole("button", { name: /add liquidity/i }).should("be.disabled");
   });
@@ -150,16 +149,16 @@ describe("Pool Page", () => {
     cy.waitForTxSuccess();
     cy.log("Set PT selling toggle in the settings menu");
     cy.findByTestId("settings-menu-icon").should("be.visible").click();
-    cy.findByRole("checkbox").check({ force: true }).should("be.checked");
+    cy.findByTestId("get-liquidity-in-target-checkbox").check({ force: true }).should("be.checked");
     cy.get("body").type("{esc}");
-    cy.findByRole("checkbox").should("not.exist");
+    cy.findByTestId("get-liquidity-in-target-checkbox").should("not.exist");
 
     cy.log("Assert that a high price impact warning is shown");
     cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("40");
     cy.findByRole("heading", { name: /price impact/i }).should("be.visible");
   });
 
-  it("should allow combining PTs and YTs after adding and removing liquidity", function () {
+  it.only("should allow combining PTs and YTs after adding and removing liquidity", function () {
     visitPage("/pool", this.jeff);
     addLiquidity("10");
     removeLiquidity("8");
@@ -212,13 +211,15 @@ describe("Pool Page", () => {
     cy.task("deployAutoRoller", {
       target: ACTIVE_SERIES.TARGET_ADDRESS,
       underlying: ACTIVE_SERIES.UNDERLYING_ADDRESS,
-    }).then((arAddress) => {
+    }).then((deploymentData: any) => {
+      // Override the AutoRoller address in the address cache.
+      setAddressOverride("AutoRoller", deploymentData.autoRoller.id);
       cy.fixture("graph/auto-rollers.js")
         .then((autoRollerData) => {
-          // Set the address of the auto-roller we just deployed
-          autoRollerData.data.pools[1].autoRoller.id = arAddress;
+          // Set the address of the auto-roller we just deployed.
+          autoRollerData.data.pools[1].autoRoller.id = deploymentData.autoRoller.id;
           cy.intercept("POST", `${GRAPH_API_MAINNET}*`, autoRollerData).as("pools");
-          cy.wrap(autoRollerData.data.pools[0]).as("activeAR");
+          cy.wrap(autoRollerData.data.pools[0]).as("notAR");
           cy.wrap(autoRollerData.data.pools[1]).as("cooldownAR");
         })
         .then(() => {

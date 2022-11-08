@@ -188,7 +188,12 @@ interface PreviewInfoRowProps {
   unit?: string;
 }
 
-function PreviewInfoRow({ title, value, unit }: PropsWithChildren<PreviewInfoRowProps>): JSX.Element {
+function PreviewInfoRow({
+  title,
+  value,
+  unit,
+  ...props
+}: PropsWithChildren<PreviewInfoRowProps>): JSX.Element {
   return (
     <Flex sx={{ gridColumn: "span 4", alignItems: "center", justifyContent: "space-between" }}>
       <PreviewTitle>{title}</PreviewTitle>
@@ -202,6 +207,7 @@ function PreviewInfoRow({ title, value, unit }: PropsWithChildren<PreviewInfoRow
           verticalAlign: "middle",
           textAlign: "end",
         }}
+        {...props}
       >
         {value ?? <Skeleton width={40} />}
         {unit ? ` ${unit}` : ``}

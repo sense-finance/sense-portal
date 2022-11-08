@@ -389,7 +389,7 @@ export function useRemoveLiquidityPreview(
           intoTarget: sellPTs,
         })
       );
-      // TODO: handle `removeLiquidity` when it return a `zBal` (PT balance) as well,
+      // TODO: handle `removeLiquidity` when it returns a `zBal` (PT balance) as well,
       // which occurs when the Series is past maturity and the Periphery is unable to redeem the Principal Tokens it removes from the pool.
       // This is an edge case and will only happen when principal redemption is "restricted".
       const { uBal, tBal, ptBal } = await removeLiquidity(

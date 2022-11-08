@@ -149,9 +149,9 @@ export async function getPools(): Promise<GetPoolResult[]> {
     (p) => !DEPRECATED_ADAPTERS.includes(p.series.adapter.toLowerCase())
   );
 
-  const _rates = backendApi.getLatestRates(pools.map((p) => p.series.targetName));
+  const _rates = backendApi.getLatestRates(validPools.map((p) => p.series.targetName));
   const _prices = llamaApi.getLatestPrices(
-    pools.map((p) => p.series.target).concat(pools.map((p) => p.series.underlying))
+    validPools.map((p) => p.series.target).concat(validPools.map((p) => p.series.underlying))
   );
 
   const _pools = Promise.all(
@@ -209,6 +209,7 @@ export async function getPools(): Promise<GetPoolResult[]> {
   );
 
   const [poolsWithData, rates, prices] = await Promise.all([_pools, _rates, _prices]);
+
   return poolsWithData.map((p: PoolWithData) => {
     const underlyingPrice = prices[p.series.underlyingName];
     const targetData = rates[targetToTicker(p.series.targetName)];

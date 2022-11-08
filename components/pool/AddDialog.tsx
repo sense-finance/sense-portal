@@ -343,7 +343,12 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
                       </WithTooltip>
                     </Label>
                     <div>
-                      <Switch id="sell-yts" onChange={handleCheckboxChange} defaultChecked={sellYTs} />
+                      <Switch
+                        id="sell-yts"
+                        data-testid="sell-yts-checkbox"
+                        onChange={handleCheckboxChange}
+                        defaultChecked={sellYTs}
+                      />
                     </div>
                   </Flex>
                 </>
@@ -410,7 +415,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
       {isWalletConnected && !needsApproval ? (
         <Flex sx={{ pt: 2, gap: 2, flexWrap: "wrap" }}>
           <PreviewTx.Root sx={{ width: "100%" }}>
-            <IssuanceCap series={series} />
+            <IssuanceCap series={series} data-testid="issuance-cap" />
             <PreviewTx.InfoRow title="Maturity" value={series.maturity.format(MATURITY_FORMAT)} />
             <PreviewTx.Row
               title={`${selectedToken.name} Balance`}
