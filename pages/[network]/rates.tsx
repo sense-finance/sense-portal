@@ -16,6 +16,7 @@ import Skeleton from "react-loading-skeleton";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import { Stack } from "raam";
 import BigNumber from "bignumber.js";
+import { Link as ThemeUILink } from "theme-ui";
 
 import cache from "@/lib/api/cache";
 import PrimaryLayout from "@/components/Layouts/Primary";
@@ -334,7 +335,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
     <ErrorBoundary>
       <PrimaryLayout showFooter={false} showHeader={false}>
         <Head>
-          <title>Explore and Trade DeFi Yields</title>
+          <title>Trade DeFi Yields</title>
         </Head>
         <Hero />
 
@@ -354,7 +355,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                   lineHeight: 1,
                 }}
               >
-                Explore and Trade DeFi Yields
+                Trade DeFi Yields
               </Heading>
               <Text
                 as="h2"
@@ -366,8 +367,26 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                   fontWeight: "body",
                 }}
               >
-                Take long/short bets on the future yields of Sense-supported assets
+                Take capital efficient long/short bets on future yields. <br />
+                Buy YTs to go long, and PTs to go short. <br />
+                Exit anytime.
               </Text>
+              <ThemeUILink
+                href="https://docs.sense.finance/docs/use-cases/#trading-future-yields"
+                target="_blank"
+                rel="noreferrer"
+                sx={{
+                  variant: "links.nostyle",
+                  color: "primary",
+                  display: "inline-block",
+                  fontSize: 1,
+                  "&:hover": {
+                    color: "mutedPrimary",
+                  },
+                }}
+              >
+                Learn More.
+              </ThemeUILink>
             </Box>
             <Flex
               sx={{
