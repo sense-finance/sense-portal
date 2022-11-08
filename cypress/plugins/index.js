@@ -223,6 +223,7 @@ module.exports = (on, config) => {
       );
       await autoRoller.deployTransaction.wait();
 
+      setAddressOverride("AutoRoller", autoRoller.address);
       await mockAdapter.setIsTrusted(autoRoller.address, true).then((tx) => tx.wait());
       await periphery.onboardAdapter(mockAdapter.address, true).then((tx) => tx.wait());
       await divider.setGuard(mockAdapter.address, ethers.constants.MaxUint256).then((tx) => tx.wait());

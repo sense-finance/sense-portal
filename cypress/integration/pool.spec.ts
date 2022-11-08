@@ -158,48 +158,58 @@ describe("Pool Page", () => {
     cy.findByRole("heading", { name: /price impact/i }).should("be.visible");
   });
 
-  it.only("should allow combining PTs and YTs after adding and removing liquidity", function () {
+  it("should allow combining PTs and YTs after adding and removing liquidity", function () {
     visitPage("/pool", this.jeff);
     addLiquidity("10");
     removeLiquidity("8");
 
     cy.log("Navigate to the portfolio and check positions");
-    cy.intercept("POST", `${GRAPH_API_MAINNET}*`, { fixture: "graph/positions.json" }).as("positions");
-    visitPage("/", this.jeff);
-    cy.wait("@positions").its("request.body").should("contain", "ytpositions");
+    cy.fixture("graph/positions.json")
+      .then((positions) => {
+        positions.data.autoRollerPositions = [];
+        cy.intercept("POST", `${GRAPH_API_MAINNET}*`, positions).as("positions");
+      })
+      .then(() => {
+        visitPage("/", this.jeff);
+        cy.wait("@positions").its("request.body").should("contain", "ytpositions");
 
-    cy.log("Assert that the portfolio balance is visible");
-    cy.findAllByTestId("portfolio-summary-text").should("not.contain", "$0");
-    cy.findAllByTestId("portfolio-summary-text").should("not.contain", "Not available");
+        cy.log("Assert that the portfolio balance is visible");
+        cy.findAllByTestId("portfolio-summary-text").should("not.contain", "$0");
+        cy.findAllByTestId("portfolio-summary-text").should("not.contain", "Not available");
 
-    cy.findByRole("radio", { name: /principal tokens/i }).click();
-    cy.findAllByRole("button", { name: /manage/i })
-      .should("have.lengthOf.at.least", 1)
-      .first()
-      .click();
-    cy.findByRole("menu")
-      .should("be.visible")
-      .findByRole("menuitem", { name: /exit now/i })
-      .click();
+        cy.findByRole("radio", { name: /principal tokens/i }).click();
+        cy.findAllByRole("button", { name: /manage/i })
+          .should("have.lengthOf.at.least", 1)
+          .first()
+          .click();
+        cy.findByRole("menu")
+          .should("be.visible")
+          .findByRole("menuitem", { name: /exit now/i })
+          .click();
 
-    cy.findByRole("dialog")
-      .should("be.visible")
-      .findByRole("heading", { name: /exit now/i });
+        cy.findByRole("dialog")
+          .should("be.visible")
+          .findByRole("heading", { name: /exit now/i });
 
-    cy.log("Open the settings menu and check the combine toggle");
-    cy.findByTestId("settings-menu-icon").should("be.visible").click();
-    cy.findByRole("checkbox").check({ force: true }).should("be.checked");
-    cy.get("body").type("{esc}");
-    cy.findByRole("checkbox").should("not.exist");
+        cy.log("Open the settings menu and check the combine toggle");
+        cy.findByTestId("settings-menu-icon").should("be.visible").click();
+        cy.findByRole("checkbox").check({ force: true }).should("be.checked");
+        cy.get("body").type("{esc}");
+        cy.findByRole("checkbox").should("not.exist");
 
-    cy.log("Combine PTs and YTs");
-    cy.findByRole("dialog").should("be.visible").findByRole("button", { name: /max/i }).click();
-    cy.findByRole("button", { name: /combine/i }).click();
-    cy.waitForTxSuccess();
-    cy.log("Assert PT Balance is zero");
-    cy.findByRole("dialog")
-      .should("be.visible")
-      .contains(/balance: 0.0/i);
+        cy.log("Combine PTs and YTs");
+        cy.findByRole("dialog")
+          .should("be.visible")
+          .findAllByRole("button", { name: /max/i })
+          .first()
+          .click();
+        cy.findByRole("button", { name: /combine/i }).click();
+        cy.waitForTxSuccess();
+        cy.log("Assert PT Balance is zero");
+        cy.findByRole("dialog")
+          .should("be.visible")
+          .contains(/balance: 0.0/i);
+      });
   });
 
   it("should allow the user to deposit and redeem in auto-roller pools", function () {
@@ -212,7 +222,6 @@ describe("Pool Page", () => {
       target: ACTIVE_SERIES.TARGET_ADDRESS,
       underlying: ACTIVE_SERIES.UNDERLYING_ADDRESS,
     }).then((deploymentData: any) => {
-      // Override the AutoRoller address in the address cache.
       setAddressOverride("AutoRoller", deploymentData.autoRoller.id);
       cy.fixture("graph/auto-rollers.js")
         .then((autoRollerData) => {

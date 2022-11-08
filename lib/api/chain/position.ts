@@ -322,6 +322,7 @@ export async function getAllPositions(
     graphApi.getPositions(getNetwork(), address, targetName, maturity?.unix()),
   ]);
 
+  console.log("cachedPositions", cachedPositions);
   const { lpsharePositions, ptpositions, ytpositions, autoRollerPositions } = cachedPositions;
   const positions = [...lpsharePositions, ...ptpositions, ...ytpositions, ...autoRollerPositions];
 

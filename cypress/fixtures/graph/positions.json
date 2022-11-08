@@ -113,43 +113,6 @@
         "purchasePriceInUnderlying": "0.994307290505050505050505050505051"
       }
     ],
-    "lpsharePositions": [
-      {
-        "series": {
-          "id": "0x6fc4843aac4786b4420e954a2271be16f225a482-1669852800",
-          "target": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
-          "yt": "0x766e2877946a807362e70e95527f7302ee6d73c0",
-          "pt": "0x7e6c956e8cdb4c71a93d12fa6641a31b27ab3588",
-          "targetName": "wstETH",
-          "underlying": "0xae7ab96520de3a18e5e111b5eaab095312d7fe84",
-          "underlyingName": "stETH",
-          "adapter": "0x6fC4843aac4786b4420e954a2271BE16f225a482",
-          "maturity": 1669852800,
-          "issuance": 0,
-          "decimals": 18,
-          "mscale": null,
-          "issuanceFee": "0",
-          "adapterMeta": { "deployer": "0x78d5f9b8d9be519d7d9af54448ecb1514fc9146d", "number": "7" },
-          "targetBalance": "99.877492574221496385",
-          "cap": "100",
-          "pool": {
-            "poolId": "0xb7dff8b71e62bff9f850795bcea61ffbca7c87a30002000000000000000002fb",
-            "address": "0xb7dff8b71e62bff9f850795bcea61ffbca7c87a3",
-            "decimals": 18,
-            "underlyingVolume": "10",
-            "impliedRate" : "1.656572562146641",
-            "initScale" : "1.064371540176967435",
-            "pTBalance" : "0.011395375354179152",
-            "targetBalance" : "0.119343224015811406",
-            "ts" : "0.00000000316231532"
-          }
-        },
-        "kind": "lpshare",
-        "hasTransfers": true,
-        "sellPriceInUnderlying": "0",
-        "purchasePriceInUnderlying": "0.994307290505050505050505050505051"
-      }
-    ],
     "autoRollerPositions": [
       {
         "kind": "autoroller",
