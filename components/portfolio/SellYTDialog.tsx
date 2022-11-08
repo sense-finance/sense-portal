@@ -2,7 +2,7 @@
 import * as React from "react";
 import Skeleton from "react-loading-skeleton";
 import { useBreakpointIndex } from "@theme-ui/match-media";
-import { Box, Grid, Heading } from "theme-ui";
+import { Box, Grid, Heading, Flex, Text } from "theme-ui";
 import BigNumber from "bignumber.js";
 import Image from "next/image";
 import { useSWRConfig } from "swr";
@@ -197,7 +197,7 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
         Transaction Review
       </Heading>
 
-      {enoughLiquidity && (
+      {enoughLiquidity ? (
         <>
           <PreviewTx.Root sx={{ mt: 3 }}>
             <PreviewTx.InfoRow title="Maturity" value={series.maturity.format(MATURITY_FORMAT)} />
@@ -248,6 +248,10 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
             )}
           </PreviewTx.Root>
         </>
+      ) : (
+        <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100%" }}>
+          <Text sx={{ mt: 1, fontSize: 2, color: "neutral" }}>Not enough liquidity</Text>
+        </Flex>
       )}
 
       <Box mt={4}>
@@ -256,7 +260,6 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
           loading={isSwapPending || isApprovalPending}
           onClick={buttonHandler}
           disabled={buttonDisabled}
-          error={!enoughLiquidity}
         >
           {buttonText}
         </Button>
