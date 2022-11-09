@@ -182,6 +182,11 @@ module.exports = (on, config) => {
         bytecode: { object: utilsBytes },
       } = await import("../fixtures/RollerUtils.json").then((module) => module.default);
 
+      const {
+        abi: rollerPeripheryAbi,
+        bytecode: { object: rollerPeripheryBytes },
+      } = await import("../fixtures/RollerPeriphery.json").then((module) => module.default);
+
       const divider = (await getContract("Divider")).connect(signer);
       const periphery = (await getContract("Periphery")).connect(signer);
       const vault = await getContract("Vault");
@@ -194,6 +199,11 @@ module.exports = (on, config) => {
 
       const mockAdapterFactory = new ethers.ContractFactory(mockAdapterAbi, mockAdapterBytes, signer);
       const utilsFactory = new ethers.ContractFactory(utilsAbi, utilsBytes, signer);
+      const rollerPeripheryFactory = new ethers.ContractFactory(
+        rollerPeripheryAbi,
+        rollerPeripheryBytes,
+        signer
+      );
       const autoRollerFactory = new ethers.ContractFactory(autoRollerAbi, autoRollerBytes, signer);
 
       const mockAdapter = await mockAdapterFactory.deploy(divider.address, target, underlying, {
@@ -210,6 +220,8 @@ module.exports = (on, config) => {
       await mockAdapter.deployTransaction.wait();
       const utils = await utilsFactory.deploy();
       await utils.deployTransaction.wait();
+      const rollerPeriphery = await rollerPeripheryFactory.deploy();
+      await rollerPeriphery.deployTransaction.wait();
 
       const autoRoller = await autoRollerFactory.deploy(
         target,
@@ -255,6 +267,9 @@ module.exports = (on, config) => {
       await stopImpersonation(SENSE_ADMIN);
 
       return {
+        rollerPeriphery: {
+          id: rollerPeriphery.address,
+        },
         autoRoller: {
           id: autoRoller.address,
           cooldown: cooldown.toString(),
