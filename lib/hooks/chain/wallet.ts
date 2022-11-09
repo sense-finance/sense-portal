@@ -6,7 +6,7 @@ import { chainApi } from "@/lib/api";
 import { TEN_SECONDS_MS, FIVE_SECONDS_MS } from "@/lib/constants";
 import globalLog from "@/lib/logger";
 import { useReducer } from "react";
-import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
+import { findAddressWhenNotProvided, getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 
 const log = globalLog.getLogger("hooks/chain/wallet.ts");
@@ -95,13 +95,13 @@ export function useAllowance(
     if (!token || !token.address || !accountAddress) return;
     toggleIsPending();
 
-    const [tokenContract, contract] = await Promise.all([
+    const [tokenContract, contractAddress] = await Promise.all([
       getContractByAddressAndAbi(token.address, "Token", true),
-      getContract(contractInfo.abi),
+      findAddressWhenNotProvided(contractInfo.abi, contractInfo.address),
     ]);
 
     track(
-      () => tokenContract.approve(contractInfo.address ?? contract.address, ethers.constants.MaxUint256),
+      () => tokenContract.approve(contractInfo.address ?? contractAddress, ethers.constants.MaxUint256),
       `Authorize Sense to spend ${token.name}.`,
       `Unable to authorize Sense to spend ${token.name}.`,
       {

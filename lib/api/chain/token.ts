@@ -2,7 +2,12 @@ import BigNumber from "bignumber.js";
 import { ethers } from "ethers";
 import { isAddress } from "ethers/lib/utils";
 
-import { getContract, getContractByAddressAndAbi, findAddress } from "@/lib/contracts";
+import {
+  getContract,
+  getContractByAddressAndAbi,
+  findAddress,
+  findAddressWhenNotProvided,
+} from "@/lib/contracts";
 import { getNetwork } from "@/lib/network";
 import { FALLBACK_DECIMALS } from "@/lib/constants";
 import { ethersToBn } from "@/lib/bignumber";
@@ -47,12 +52,12 @@ export async function getAllowance(
   accountAddress: string,
   contractInfo: { address?: string; abi: string } = { abi: "Periphery" }
 ): Promise<[BigNumber, BigNumber]> {
-  const [tokenContract, contract] = await Promise.all([
+  const [tokenContract, contractAddress] = await Promise.all([
     getContractByAddressAndAbi(tokenAddress, "Token"),
-    getContract(contractInfo.abi),
+    findAddressWhenNotProvided(contractInfo.abi, contractInfo.address),
   ]);
   const [allowance, decimals] = await Promise.all([
-    tokenContract.allowance(accountAddress, contractInfo.address ?? contract.address),
+    tokenContract.allowance(accountAddress, contractInfo.address ?? contractAddress),
     tokenContract.decimals(),
   ]);
 
