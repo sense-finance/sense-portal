@@ -7,7 +7,7 @@ import { getContractBuilder, getContractByAddressAndAbi } from "@/lib/contracts"
 import { ethersToBn } from "@/lib/bignumber";
 import { dayjs } from "@/lib/dayjs";
 import { getNetwork, getProvider } from "@/lib/network";
-import { ONE_YEAR_SECONDS, SENSE_FIXED_PRECISION } from "@/lib/constants";
+import { ONE_YEAR_SECONDS, BASE_PRECISION } from "@/lib/constants";
 import { llamaApi } from "@/lib/api";
 
 import { chainApi } from "..";
@@ -62,7 +62,7 @@ export async function getProof(
 
   return {
     epoch: distribution.epoch,
-    claimable: new BigNumber(userData.amount).div(new BigNumber(10).pow(SENSE_FIXED_PRECISION)),
+    claimable: new BigNumber(userData.amount).div(new BigNumber(10).pow(BASE_PRECISION)),
     proof: userData.proof,
   };
 }

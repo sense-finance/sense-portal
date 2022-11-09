@@ -6,7 +6,7 @@ import useAccountsStore from "@/stores/accounts";
 import globalLog from "@/lib/logger";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers, ethersToBn } from "../bignumber";
-import { ONE_HOUR_MS, SENSE_FIXED_PRECISION } from "../constants";
+import { ONE_HOUR_MS, BASE_PRECISION } from "../constants";
 import { getProof } from "../api/chain";
 
 const log = globalLog.getLogger("useClaimMorpho.tsx");
@@ -56,15 +56,11 @@ function useClaimMorphoPreview(
 
     // This prevents allowing the user to try to claim if
     // the transaction would revert.
-    await rewardsDistributor.callStatic.claim(
-      userAddress,
-      bnToEthers(claimable, SENSE_FIXED_PRECISION),
-      proof
-    );
+    await rewardsDistributor.callStatic.claim(userAddress, bnToEthers(claimable, BASE_PRECISION), proof);
 
     const claimed = await rewardsDistributor.claimed(userAddress);
 
-    return claimable.gt(ethersToBn(claimed, SENSE_FIXED_PRECISION));
+    return claimable.gt(ethersToBn(claimed, BASE_PRECISION));
   });
 
   return !!response.data && !response.error;
@@ -101,7 +97,7 @@ export default function useClaimMorpho(userAddress?: string): ClaimMorphoData {
     );
 
     track(
-      () => rewardsDistributor.claim(userAddress, bnToEthers(claimable, SENSE_FIXED_PRECISION), proof),
+      () => rewardsDistributor.claim(userAddress, bnToEthers(claimable, BASE_PRECISION), proof),
       `Claim MORPHO rewards for ${userAddress}.`,
       `Sense was unable to claim ${claimable.toString()} MORPHO rewards for ${userAddress}.`,
       {

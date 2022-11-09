@@ -13,7 +13,7 @@ const DEFI_LLAMA_MORPHO_POOL_KEY = `1e6a12f5-687c-4ce6-8416-af38f17954ea`;
 const DEFI_LLAMA_MORPHO_APY_ENDPOINT = DEFI_LLAMA_HISTORICAL_APY_ENDPOINT(DEFI_LLAMA_MORPHO_POOL_KEY);
 const DEFI_LLAMA_LATEST_PRCE_ENDPOINT = "https://coins.llama.fi/prices/current/";
 
-function getProjectBySymbol(symbol: string): string {
+function getLlamaProjectIdBySymbol(symbol: string): string {
   if (isMorphoToken(symbol)) {
     return `morpho-${symbol[1] === "a" ? "aave" : "compound"}`;
   }
@@ -34,7 +34,7 @@ export async function getYieldData(symbol: string): Promise<DefiLlamaData | null
       // but rather just <underlying>. Thus, we first need to filter by the project, which has the
       // form `morpho-{aave,compound}`.
       const matchesProject =
-        getProjectBySymbol(symbol) === y.project && y.symbol === symbol.slice(2).toUpperCase();
+        getLlamaProjectIdBySymbol(symbol) === y.project && y.symbol === symbol.slice(2).toUpperCase();
       return matchesSymbol || matchesProject;
     })
     // If there are multiple matches, take the one with the largest TVL since that'll be the base-level protocol

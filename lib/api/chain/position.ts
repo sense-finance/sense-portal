@@ -15,7 +15,7 @@ import {
   DefiLlamaData,
   ApyDetails,
 } from "@/types/models";
-import { ONE_YEAR_SECONDS, SENSE_FIXED_PRECISION } from "@/lib/constants";
+import { ONE_YEAR_SECONDS, BASE_PRECISION } from "@/lib/constants";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { Position as GraphPosition, PTPosition, YTPosition, LpSharePosition } from "@/lib/api/graph";
 import { graphApi, backendApi, llamaApi } from "@/lib/api";
@@ -45,7 +45,7 @@ export async function getYTsIssuedPerTarget(
 ): Promise<BigNumber> {
   const adapter = await getContractByAddressAndAbi(series.adapter, "BaseAdapter");
   const _scale = await adapter.callStatic.scale(opts);
-  const scale = ethersToBn(_scale, SENSE_FIXED_PRECISION);
+  const scale = ethersToBn(_scale, BASE_PRECISION);
   const underlyingIn = new BigNumber(1).times(scale);
   const ytsOut = underlyingIn.minus(underlyingIn.times(series.issuanceFee));
   return ytsOut;
@@ -58,7 +58,7 @@ async function getTargetPerPTAndYTCombined(
 ): Promise<BigNumber> {
   const adapter = await getContractByAddressAndAbi(series.adapter, "BaseAdapter");
   const scale = await adapter.callStatic.scale(opts);
-  return new BigNumber(1).div(ethersToBn(scale, SENSE_FIXED_PRECISION));
+  return new BigNumber(1).div(ethersToBn(scale, BASE_PRECISION));
 }
 
 export async function getYTPerTarget(
@@ -320,7 +320,7 @@ export async function getAllPositions(
     Object.values(series).map(async (series) => {
       const scale = adapterBuilder(series.adapter)
         .callStatic.scale()
-        .then((s) => ethersToBn(s, SENSE_FIXED_PRECISION));
+        .then((s) => ethersToBn(s, BASE_PRECISION));
       const targetBalance = new BigNumber(series.pool.targetBalance);
       const ptBalance = new BigNumber(series.pool.pTBalance);
       const ts = new BigNumber(series.pool.ts);
