@@ -1,10 +1,11 @@
 /** @jsxImportSource theme-ui */
-import { useReducer } from "react";
+import { useReducer, useState } from "react";
 import { useBreakpointIndex } from "@theme-ui/match-media";
-import { Box, Flex, Heading, Grid, Text, Close } from "theme-ui";
+import { Box, Flex, Heading, Grid, Text } from "theme-ui";
 import { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
+import { ethers } from "ethers";
 
 import Input from "@/components/Input";
 import Tooltip from "@/components/Tooltip";
@@ -14,7 +15,9 @@ import ExternalLink from "@/components/ExternalLink";
 import * as Accordion from "@/components/Accordion";
 import * as Dialog from "@/components/Dialog";
 import * as PreviewTx from "@/components/PreviewTx";
+import { SettingsMenu } from "@/components/SettingsMenu";
 import { PoolStat, DialogProps, SpaceName, Addresses } from "@/components/pool/Shared";
+import SlippageOptions from "@/components/SlippageOptions";
 import { dayjs } from "@/lib/dayjs";
 import {
   useAllowance,
@@ -27,15 +30,16 @@ import {
   useEjectLiquidityPreview,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
-import { getContractByAddressAndAbi } from "@/lib/contracts";
+import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers } from "@/lib/bignumber";
 import { bigNumberKFormat } from "@/lib/utils";
 import globalLog from "@/lib/logger";
-import { MATURITY_FORMAT, UNSET_MATURITY_IN_SECONDS } from "@/lib/constants";
+import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, UNSET_MATURITY_IN_SECONDS } from "@/lib/constants";
 import { AutoRoller } from "@/types/models";
 import Icon from "@/components/Icon";
 import { isOnCooldown } from "@/lib/api/chain";
+import { chainApi } from "@/lib/api";
 
 const log = globalLog.getLogger("RedeemDialog.tsx");
 
@@ -45,6 +49,7 @@ interface RedeemDialogProps extends Omit<DialogProps, "pool"> {
 
 export default function RedeemDialog({ pool, series, ...props }: RedeemDialogProps): JSX.Element {
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
+  const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
   const [arShareAmount, arShareAmountStr, handleARShareAmountShare, setARShareAmount] = useBigNumberInput(
     new BigNumber(0)
   );
@@ -53,14 +58,15 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
 
   const {
     allowance,
-    approve: handleApprove,
+    approve,
     isPending: isApprovalPending,
   } = useAllowance(
     { address: pool.autoRoller.id, name: `${series.targetName}-sAR` },
     userAddress,
     undefined,
-    { address: pool.autoRoller.id, abi: "AutoRoller" }
+    { abi: "RollerPeriphery" }
   );
+
   const {
     balance: targetBalance,
     decimals: targetDecimals,
@@ -96,20 +102,49 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
   const isPending = isRemovingLiquidity || isApprovalPending;
   const buttonError = previewError;
 
+  const handleApprove = async () => {
+    const rollerPeripheryContract = await getContract("RollerPeriphery", true);
+    const [allowance] = await chainApi.getAllowance(series.target, rollerPeripheryContract.address, {
+      address: pool.autoRoller.id,
+      abi: "AutoRoller",
+    });
+    if (allowance.isZero()) {
+      await rollerPeripheryContract.approve(series.target, pool.autoRoller.id, ethers.constants.MaxUint256);
+    }
+    await approve();
+  };
+
   const track = useTransactionsStore((state) => state.track);
   const { mutate } = useSWRConfig();
   const handleRemovingLiquidity = async () => {
     if (previewError) return log.error("couldn't remove liquidity: previewRedeem and previewEject errored");
+    if (!preview?.assets) return log.error("couldn't remove liquidity: unknown amount of rlv assets out");
     if (isCooldown && redeemPreview.error) log.error("couldn't remove liquidity: previewRedeem errored");
 
     toggleIsRemovingLiquidity();
 
-    const autoRollerContract = await getContractByAddressAndAbi(pool.autoRoller.id, "AutoRoller", true);
+    const minAssetsOut = bnToEthers(preview.assets.times(1 - slippage / 100), pool.decimals);
+    const minExcessOut =
+      preview?.isEjectPreview && preview.excessPTsOrYTs
+        ? bnToEthers(preview.excessPTsOrYTs?.times(1 - slippage / 100), pool.decimals)
+        : null;
+    const rollingLiquidityVault = await getContractByAddressAndAbi(pool.autoRoller.id, "AutoRoller", true);
+    const rollerPeripheryContract = await getContract("RollerPeriphery", true);
     const shares = bnToEthers(arShareAmount, arShareDecimals);
     const fnName = redeemPreview.error ? "eject" : "redeem";
+    const redeem = () =>
+      rollerPeripheryContract.redeem(rollingLiquidityVault.address, shares, userAddress, minAssetsOut);
+    const eject = () =>
+      rollerPeripheryContract.eject(
+        rollingLiquidityVault.address,
+        shares,
+        userAddress,
+        minAssetsOut,
+        minExcessOut
+      );
 
     log.debug(
-      `Calling autoRoller. with: ${fnName}`,
+      `Calling \`rollerPeriphery.${fnName}\` with:`,
       JSON.stringify({
         autoRoller: pool.autoRoller.id,
         shares: bnToEthers(arShareAmount, arShareDecimals).toString(),
@@ -118,7 +153,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
     );
 
     track(
-      () => autoRollerContract[fnName](shares, userAddress, userAddress),
+      redeemPreview.error ? eject : redeem,
       `Remove liquidity from the autoRoller ${series.targetName}-sAR.`,
       `Sense was unable to remove liquidity from the autoRoller ${series.targetName}-sAR.`,
       {
@@ -173,7 +208,8 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
           arShareAmount.isZero() ||
           arShareBalance?.isZero() ||
           !enoughBalance ||
-          isPending,
+          isPending ||
+          !preview?.assets,
       ];
 
   const bpi = useBreakpointIndex();
@@ -188,31 +224,45 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
       }}
       {...props}
     >
-      <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-        <Icon data-testid="auto-roller-icon" name="auto-roller" size="2.8rem" sx={{ color: "text" }} />
-        <Text sx={{ fontSize: 3 }}>Remove Liquidity</Text>
-        <Dialog.Close asChild>
-          <Close aria-label="close" sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }} />
-        </Dialog.Close>
-      </Flex>
-
-      <Text sx={{ display: "block", fontSize: 0, textAlign: "center" }}>
-        Remove liquidity from the{" "}
-        <SpaceName
-          targetName={series.targetName}
-          size={1.5}
-          mr={1}
-          fontSize={0}
-          sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
-        />{" "}
-        Space Pool, maturing on {series.maturity.format(MATURITY_FORMAT)}.{" "}
-        <ExternalLink
-          href="https://docs.sense.finance/docs/core-concepts/#sense-space-🌌"
-          sx={{ color: "primary" }}
-        >
-          Read how
-        </ExternalLink>
-      </Text>
+      <Dialog.Header
+        title={
+          <Flex sx={{ alignItems: "center" }}>
+            <Icon data-testid="auto-roller-icon" name="auto-roller" size="2.4rem" />
+            <span sx={{ pl: 2 }}>Remove Liquidity</span>
+          </Flex>
+        }
+        description={
+          <Text sx={{ display: "block", fontSize: 0, textAlign: "center" }}>
+            Remove liquidity from the{" "}
+            <SpaceName
+              targetName={series.targetName}
+              size={1.5}
+              mr={1}
+              fontSize={0}
+              withoutPrefix
+              sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
+            />{" "}
+            Rolling Liquidity Vault, maturing on {series.maturity.format(MATURITY_FORMAT)}.{" "}
+            <ExternalLink
+              href="https://docs.sense.finance/docs/use-cases/#providing-liquidity"
+              sx={{ color: "primary" }}
+            >
+              Read how
+            </ExternalLink>
+          </Text>
+        }
+        topLeftSlot={
+          <SettingsMenu
+            content={
+              <SlippageOptions
+                slippage={slippage}
+                onSlippageChange={setSlippage}
+                sx={{ justifyContent: "space-between" }}
+              />
+            }
+          />
+        }
+      />
 
       <Heading
         as="h3"

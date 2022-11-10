@@ -1,10 +1,10 @@
+import type { SWRResponse } from "swr";
 import useSWR from "swr";
 import BigNumber from "bignumber.js";
 
 import { SeriesInitialized, Pool, AutoRoller } from "@/types/models";
 import { getContractByAddressAndAbi } from "@/lib/contracts";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
-import { ApiResponse } from "./types";
 import useAccountsStore from "@/stores/accounts";
 import globalLog from "@/lib/logger";
 import { isOnCooldown } from "@/lib/api/chain";
@@ -15,7 +15,7 @@ export function useDepositLiquidityPreview(
   pool: Pool & { autoRoller: AutoRoller },
   series: SeriesInitialized,
   assets: BigNumber
-): ApiResponse<BigNumber, "shares"> {
+) {
   const key = `${pool.autoRoller.id}/deposit-liquidity/${assets.toFixed()}`;
   const response = useSWR(key, async () => {
     if (assets.isZero()) return new BigNumber(0);
@@ -49,11 +49,18 @@ export function useDepositLiquidityPreview(
   };
 }
 
+interface RedeemLiquidityPreviewResult {
+  assets?: BigNumber;
+  isEjectPreview: false;
+}
+
+type ApiResponse<Result, Data = any, Error = any> = SWRResponse<Data, Error> & Result;
+
 export function useRedeemLiquidityPreview(
   pool: Pool & { autoRoller: AutoRoller },
   series: SeriesInitialized,
   shares: BigNumber
-): ApiResponse<BigNumber, "assets"> {
+): ApiResponse<RedeemLiquidityPreviewResult> {
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
 
   const key = `${pool.autoRoller.id}/redeem-liquidity/${shares.toFixed()}`;
@@ -89,15 +96,23 @@ export function useRedeemLiquidityPreview(
 
   return {
     assets: response.data,
+    isEjectPreview: false,
     ...response,
   };
+}
+
+interface EjectLiquidityPreviewResult {
+  assets?: BigNumber;
+  excessPTsOrYTs?: BigNumber;
+  isExcessPTs?: boolean;
+  isEjectPreview: true;
 }
 
 export function useEjectLiquidityPreview(
   pool: Pool & { autoRoller: AutoRoller },
   series: SeriesInitialized,
   shares: BigNumber
-) {
+): ApiResponse<EjectLiquidityPreviewResult> {
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
 
   // Don't attempt to callStatic if AR is on cooldown since eject will revert when not
@@ -109,6 +124,7 @@ export function useEjectLiquidityPreview(
         assets: new BigNumber(0),
         excessPTsOrYTs: new BigNumber(0),
         isExcessPTs: false,
+        isEjectPreview: true,
       };
 
     log.debug(
@@ -131,6 +147,7 @@ export function useEjectLiquidityPreview(
       assets: ethersToBn(assets, series.decimals),
       excessPTsOrYTs: ethersToBn(excessBal, series.decimals),
       isExcessPTs: !!isExcessPTs, // Converts to `boolean`.
+      isEjectPreview: true,
     };
 
     log.debug(
@@ -151,6 +168,7 @@ export function useEjectLiquidityPreview(
     assets: response.data?.assets,
     excessPTsOrYTs: response.data?.excessPTsOrYTs,
     isExcessPTs: response.data?.isExcessPTs,
+    isEjectPreview: true,
     ...response,
   };
 }

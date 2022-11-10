@@ -286,8 +286,10 @@ describe("Pool Page", () => {
           cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.05");
           cy.findByRole("button", { name: /remove liquidity/i }).click();
           cy.waitForTxSuccess();
-          cy.log("Assert PT Balance increases");
-          cy.findByRole("dialog").should("be.visible").contains(`sP-${ACTIVE_SERIES.TARGET_NAME}`);
+          cy.log("Assert Balance decreases");
+          cy.findByRole("dialog")
+            .should("be.visible")
+            .contains(/balance: 0.05/i);
         });
     });
   });

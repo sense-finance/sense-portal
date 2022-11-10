@@ -1,10 +1,11 @@
 /** @jsxImportSource theme-ui */
 import { useReducer, useState } from "react";
 import { useBreakpointIndex } from "@theme-ui/match-media";
-import { Box, Flex, Heading, Grid, Text, Close } from "theme-ui";
+import { Box, Flex, Heading, Grid, Text } from "theme-ui";
 import { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
+import { ethers } from "ethers";
 
 import TokenIcon from "@/components/TokenIcon";
 import Icon from "@/components/Icon";
@@ -17,6 +18,7 @@ import ExternalLink from "@/components/ExternalLink";
 import * as Accordion from "@/components/Accordion";
 import * as Dialog from "@/components/Dialog";
 import * as PreviewTx from "@/components/PreviewTx";
+import { SettingsMenu } from "@/components/SettingsMenu";
 import { PoolStat, DialogProps, SpaceName, Addresses } from "@/components/pool/Shared";
 import SlippageOptions from "@/components/SlippageOptions";
 import { dayjs } from "@/lib/dayjs";
@@ -41,7 +43,7 @@ import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, UNSET_MATURITY_IN_SECONDS } from "@/
 import { Alert } from "@/components/Alert";
 import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
 import { getTargetForIssuance } from "@/lib/api/chain";
-import { SettingsMenu } from "../SettingsMenu";
+import { chainApi } from "@/lib/api";
 
 const log = globalLog.getLogger("DepositDialog.tsx");
 
@@ -62,11 +64,10 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
 
   const {
     allowance,
-    approve: handleApprove,
+    approve,
     isPending: isApprovalPending,
   } = useAllowance({ address: series.target, name: series.targetName }, userAddress, undefined, {
-    address: pool.autoRoller.id,
-    abi: "AutoRoller",
+    abi: "RollerPeriphery",
   });
   const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const isPending = _isPending || isApprovalPending;
@@ -80,6 +81,19 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
   const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
 
   const handleMaxClick = () => setTargetAmount(targetBalance);
+  const handleApprove = async () => {
+    toggleIsPending();
+    const rollerPeripheryContract = await getContract("RollerPeriphery", true);
+    const [allowance] = await chainApi.getAllowance(series.target, rollerPeripheryContract.address, {
+      address: pool.autoRoller.id,
+      abi: "AutoRoller",
+    });
+    if (allowance.isZero()) {
+      await rollerPeripheryContract.approve(series.target, pool.autoRoller.id, ethers.constants.MaxUint256);
+    }
+    toggleIsPending();
+    await approve();
+  };
 
   const { mutate } = useSWRConfig();
   const track = useTransactionsStore((state) => state.track);
@@ -88,7 +102,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
     toggleIsPending();
 
     log.debug(
-      "Calling `autoRoller.deposit` with:",
+      "Calling `rollerPeriphery.deposit` with:",
       JSON.stringify({
         autoRoller: pool.autoRoller.id,
         assets: bnToEthers(targetAmount, targetDecimals).toString(),
@@ -104,13 +118,13 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
     track(
       () =>
         rollerPeripheryContract.deposit(
-          rollingLiquidityVault,
+          rollingLiquidityVault.address,
           bnToEthers(targetAmount, targetDecimals),
           userAddress,
           minSharesOut
         ),
-      `Add liquidity to the autoRoller ${series.targetName}-sAR with ${targetAmount} of ${series.targetName}.`,
-      `Sense was unable to add liquidity to the autoRoller ${series.targetName}-sAR with ${targetAmount} of ${series.targetName}.`,
+      `Add liquidity to the Rolling Liquidity Vault ${series.targetName}-sAR with ${targetAmount} of ${series.targetName}.`,
+      `Sense was unable to add liquidity to the Rolling Liquidity Vault ${series.targetName}-sAR with ${targetAmount} of ${series.targetName}.`,
       {
         mined: () => {
           mutate(`${userAddress}/positions/`);
@@ -135,7 +149,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
     : [
         "Add Liquidity",
         handleAddingLiquidity,
-        targetAmount.isZero() || !targetBalance || notEnoughBalance || isPending,
+        targetAmount.isZero() || !targetBalance || notEnoughBalance || isPending || !preview.shares,
       ];
 
   const issuanceFeeRate = series.issuanceFee.times(100).toFixed(2);
@@ -208,8 +222,17 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
         }
         description={
           <Text sx={{ display: "block", fontSize: 0, textAlign: "center" }}>
-            Add liquidity to the {series.targetName} Rolling Liquidity Vault and earn a principally protected
-            variable yield in {series.underlyingName} terms.{" "}
+            Add liquidity to the{" "}
+            <SpaceName
+              targetName={series.targetName}
+              size={1.5}
+              mr={1}
+              fontSize={0}
+              withoutPrefix
+              sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
+            />{" "}
+            Rolling Liquidity Vault and earn a principally protected variable yield in {series.underlyingName}{" "}
+            terms.{" "}
             <ExternalLink
               href="https://docs.sense.finance/docs/use-cases/#providing-liquidity"
               sx={{ color: "primary" }}

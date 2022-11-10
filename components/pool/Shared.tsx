@@ -48,6 +48,7 @@ interface SpaceNameProps {
   mr?: number;
   fontSize?: number;
   sx?: ThemeUIStyleObject;
+  withoutPrefix?: boolean;
 }
 
 export function SpaceName({
@@ -55,6 +56,7 @@ export function SpaceName({
   size = 3,
   mr = 3,
   fontSize = 2,
+  withoutPrefix,
   ...props
 }: SpaceNameProps): JSX.Element {
   return (
@@ -73,7 +75,7 @@ export function SpaceName({
         sx={{ mr, alignSelf: "center" }}
       />
       <Text sx={{ fontWeight: "normal", fontSize, position: "relative", whiteSpace: "nowrap" }}>
-        sP-{targetName} -{" "}
+        {!withoutPrefix && `sP-${targetName} - `}
         <Link href={getRatesDetailPath(targetName)} passHref>
           <ThemeUILink
             variant="links.nostyle"
