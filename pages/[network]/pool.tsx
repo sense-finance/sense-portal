@@ -227,7 +227,9 @@ export default function Pool(): JSX.Element {
                     fontWeight: "body",
                   }}
                 >
-                  Hold your LP position until series maturity to be principally protected in underlying terms.
+                  Boost variable yields with trading fees. <br />
+                  Provide liquidity to the Space AMM. <br />
+                  Exit anytime.
                 </Text>
                 <ThemeUILink
                   href="https://docs.sense.finance/docs/use-cases/#providing-liquidity"
