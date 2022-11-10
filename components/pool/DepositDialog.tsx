@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useReducer } from "react";
+import { useReducer, useState } from "react";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import { Box, Flex, Heading, Grid, Text, Close } from "theme-ui";
 import { useSWRConfig } from "swr";
@@ -18,6 +18,7 @@ import * as Accordion from "@/components/Accordion";
 import * as Dialog from "@/components/Dialog";
 import * as PreviewTx from "@/components/PreviewTx";
 import { PoolStat, DialogProps, SpaceName, Addresses } from "@/components/pool/Shared";
+import SlippageOptions from "@/components/SlippageOptions";
 import { dayjs } from "@/lib/dayjs";
 import {
   useAllowance,
@@ -31,15 +32,16 @@ import {
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { AutoRoller } from "@/types/models";
-import { getContractByAddressAndAbi } from "@/lib/contracts";
+import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers } from "@/lib/bignumber";
 import { bigNumberKFormat } from "@/lib/utils";
 import globalLog from "@/lib/logger";
-import { MATURITY_FORMAT, UNSET_MATURITY_IN_SECONDS } from "@/lib/constants";
+import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, UNSET_MATURITY_IN_SECONDS } from "@/lib/constants";
 import { Alert } from "@/components/Alert";
 import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
 import { getTargetForIssuance } from "@/lib/api/chain";
+import { SettingsMenu } from "../SettingsMenu";
 
 const log = globalLog.getLogger("DepositDialog.tsx");
 
@@ -49,6 +51,7 @@ interface DepositDialogProps extends Omit<DialogProps, "pool"> {
 
 export default function DepositDialog({ pool, series, ...props }: DepositDialogProps): JSX.Element {
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
+  const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
   const [targetAmount, targetAmountStr, handleTargetAmountChange, setTargetAmount] = useBigNumberInput();
 
   const {
@@ -81,6 +84,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
   const { mutate } = useSWRConfig();
   const track = useTransactionsStore((state) => state.track);
   const handleAddingLiquidity = async () => {
+    if (!preview.shares) return log.error("couldn't deposit liquidity: unknown amount of rlv shares out");
     toggleIsPending();
 
     log.debug(
@@ -92,10 +96,19 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
       })
     );
 
-    const autoRollerContract = await getContractByAddressAndAbi(pool.autoRoller.id, "AutoRoller", true);
+    const rollingLiquidityVault = await getContractByAddressAndAbi(pool.autoRoller.id, "AutoRoller", true);
+    const rollerPeripheryContract = await getContract("RollerPeriphery", true);
+
+    const minSharesOut = bnToEthers(preview.shares.times(1 - slippage / 100), pool.decimals);
 
     track(
-      () => autoRollerContract.deposit(bnToEthers(targetAmount, targetDecimals), userAddress),
+      () =>
+        rollerPeripheryContract.deposit(
+          rollingLiquidityVault,
+          bnToEthers(targetAmount, targetDecimals),
+          userAddress,
+          minSharesOut
+        ),
       `Add liquidity to the autoRoller ${series.targetName}-sAR with ${targetAmount} of ${series.targetName}.`,
       `Sense was unable to add liquidity to the autoRoller ${series.targetName}-sAR with ${targetAmount} of ${series.targetName}.`,
       {
@@ -186,33 +199,37 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
       }}
       {...props}
     >
-      <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-        <Icon data-testid="auto-roller-icon" name="auto-roller" size="2.8rem" sx={{ color: "text" }} />
-        <Text sx={{ fontSize: 3 }}>Add Liquidity</Text>
-        <Dialog.Close asChild>
-          <Close aria-label="close" sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }} />
-        </Dialog.Close>
-      </Flex>
-
-      <Text sx={{ display: "block", fontSize: 0, textAlign: "center" }}>
-        Add liquidity to the{" "}
-        <SpaceName
-          targetName={series.targetName}
-          size={1.5}
-          mr={1}
-          fontSize={0}
-          sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
-        />{" "}
-        Auto-roller Pool and earn a principally protected variable yield in {series.underlyingName} terms.{" "}
-        <ExternalLink
-          href="https://docs.sense.finance/docs/use-cases/#providing-liquidity"
-          sx={{ color: "primary" }}
-        >
-          Read how
-        </ExternalLink>
-      </Text>
-
-      <IssuanceCap series={series} sx={{ mt: 4 }} />
+      <Dialog.Header
+        title={
+          <Flex sx={{ alignItems: "center" }}>
+            <Icon data-testid="auto-roller-icon" name="auto-roller" size="2.4rem" />
+            <span sx={{ pl: 2 }}>Add liquidity</span>
+          </Flex>
+        }
+        description={
+          <Text sx={{ display: "block", fontSize: 0, textAlign: "center" }}>
+            Add liquidity to the {series.targetName} Rolling Liquidity Vault and earn a principally protected
+            variable yield in {series.underlyingName} terms.{" "}
+            <ExternalLink
+              href="https://docs.sense.finance/docs/use-cases/#providing-liquidity"
+              sx={{ color: "primary" }}
+            >
+              Read how
+            </ExternalLink>
+          </Text>
+        }
+        topLeftSlot={
+          <SettingsMenu
+            content={
+              <SlippageOptions
+                slippage={slippage}
+                onSlippageChange={setSlippage}
+                sx={{ justifyContent: "space-between" }}
+              />
+            }
+          />
+        }
+      />
 
       <Heading
         as="h3"
@@ -270,6 +287,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
       {isWalletConnected && !needsApproval ? (
         <Flex sx={{ pt: 2, gap: 2, flexWrap: "wrap" }}>
           <PreviewTx.Root sx={{ gridTemplateColumns: "1fr 20rem auto auto" }}>
+            <IssuanceCap series={series} sx={{ mt: 4 }} />
             <PreviewTx.Row
               title={"AR Share Balance"}
               unit={`${series.targetName}-sAR`}
