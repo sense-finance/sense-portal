@@ -5,7 +5,6 @@ import { Box, Flex, Heading, Grid, Text } from "theme-ui";
 import { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
-import { ethers } from "ethers";
 
 import TokenIcon from "@/components/TokenIcon";
 import Icon from "@/components/Icon";
@@ -19,7 +18,7 @@ import * as Accordion from "@/components/Accordion";
 import * as Dialog from "@/components/Dialog";
 import * as PreviewTx from "@/components/PreviewTx";
 import { SettingsMenu } from "@/components/SettingsMenu";
-import { PoolStat, DialogProps, SpaceName, Addresses } from "@/components/pool/Shared";
+import { PoolStat, DialogProps, TokenIconWithName, Addresses } from "@/components/pool/Shared";
 import SlippageOptions from "@/components/SlippageOptions";
 import { dayjs } from "@/lib/dayjs";
 import {
@@ -43,7 +42,6 @@ import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, UNSET_MATURITY_IN_SECONDS } from "@/
 import { Alert } from "@/components/Alert";
 import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
 import { getTargetForIssuance } from "@/lib/api/chain";
-import { chainApi } from "@/lib/api";
 
 const log = globalLog.getLogger("DepositDialog.tsx");
 
@@ -216,12 +214,11 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
         description={
           <Text sx={{ display: "block", fontSize: 0, textAlign: "center" }}>
             Add liquidity to the{" "}
-            <SpaceName
+            <TokenIconWithName
               targetName={series.targetName}
               size={1.5}
               mr={1}
               fontSize={0}
-              withoutPrefix
               sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
             />{" "}
             Rolling Liquidity Vault and earn a principally protected variable yield in {series.underlyingName}{" "}

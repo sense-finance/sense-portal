@@ -5,7 +5,6 @@ import { Box, Flex, Heading, Grid, Text } from "theme-ui";
 import { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
-import { ethers } from "ethers";
 
 import Input from "@/components/Input";
 import Tooltip from "@/components/Tooltip";
@@ -16,7 +15,7 @@ import * as Accordion from "@/components/Accordion";
 import * as Dialog from "@/components/Dialog";
 import * as PreviewTx from "@/components/PreviewTx";
 import { SettingsMenu } from "@/components/SettingsMenu";
-import { PoolStat, DialogProps, SpaceName, Addresses } from "@/components/pool/Shared";
+import { PoolStat, DialogProps, TokenIconWithName, Addresses } from "@/components/pool/Shared";
 import SlippageOptions from "@/components/SlippageOptions";
 import { dayjs } from "@/lib/dayjs";
 import {
@@ -39,7 +38,7 @@ import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, UNSET_MATURITY_IN_SECONDS } from "@/
 import { AutoRoller } from "@/types/models";
 import Icon from "@/components/Icon";
 import { isOnCooldown } from "@/lib/api/chain";
-import { chainApi } from "@/lib/api";
+import IssuanceCap from "../IssuanceCap";
 
 const log = globalLog.getLogger("RedeemDialog.tsx");
 
@@ -218,12 +217,11 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
         description={
           <Text sx={{ display: "block", fontSize: 0, textAlign: "center" }}>
             Remove liquidity from the{" "}
-            <SpaceName
+            <TokenIconWithName
               targetName={series.targetName}
               size={1.5}
               mr={1}
               fontSize={0}
-              withoutPrefix
               sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
             />{" "}
             Rolling Liquidity Vault, maturing on {series.maturity.format(MATURITY_FORMAT)}.{" "}
@@ -295,6 +293,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
       {isWalletConnected && !showApprovalButton ? (
         <Flex sx={{ mt: 2, gap: 2, flexWrap: "wrap" }}>
           <PreviewTx.Root sx={{ mt: 3, gridTemplateColumns: "1fr 10rem auto auto" }}>
+            <IssuanceCap series={series} sx={{ mt: 4 }} />
             <PreviewTx.Row
               title={"RLV Share Balance"}
               unit={`${series.targetName}-sRLV`}
