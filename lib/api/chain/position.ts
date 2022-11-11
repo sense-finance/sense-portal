@@ -436,8 +436,8 @@ export async function getAllPositions(
   const _autoRollers = Promise.all(
     autoRollerPositions.map(async (position) => {
       const [balance, autoRollerContract] = await Promise.all([
-        tokenBuilder(position.autoRoller.address).balanceOf(address),
-        autoRollerBuilder(position.autoRoller.address, true),
+        tokenBuilder(position.autoRoller.id).balanceOf(address),
+        autoRollerBuilder(position.autoRoller.id, true),
       ]);
 
       const [redeemSellPrice, ejectResponse] = await Promise.all([
@@ -671,7 +671,7 @@ function toARShare(
     kind: "autoroller",
     autoRoller: {
       id: arShare.autoRoller.id,
-      address: arShare.autoRoller.address,
+      address: arShare.autoRoller.id,
       cooldown: dayjs(arShare.autoRoller.cooldown),
       lastSettle: dayjs(arShare.autoRoller.lastSettle),
     },
