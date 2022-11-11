@@ -245,6 +245,9 @@ module.exports = (on, config) => {
       const tokenAbi = await findAbi("Token", version);
       const wstETHContract = new ethers.Contract(target, tokenAbi, signer);
       await wstETHContract.approve(autoRoller.address, ethers.constants.MaxUint256).then((tx) => tx.wait());
+      await rollerPeriphery
+        .approve(wstETHContract.address, autoRoller.address, ethers.constants.MaxUint256)
+        .then((tx) => tx.wait());
 
       await autoRoller.roll();
 

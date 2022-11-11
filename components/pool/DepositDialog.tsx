@@ -64,7 +64,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
 
   const {
     allowance,
-    approve,
+    approve: handleApprove,
     isPending: isApprovalPending,
   } = useAllowance({ address: series.target, name: series.targetName }, userAddress, undefined, {
     abi: "RollerPeriphery",
@@ -83,23 +83,6 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
   const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
 
   const handleMaxClick = () => setTargetAmount(targetBalance);
-  const handleApprove = async () => {
-    toggleIsPending();
-    const rollerPeripheryContract = await getContract("RollerPeriphery", true);
-    const [allowance] = await chainApi.getAllowance(series.target, rollerPeripheryContract.address, {
-      address: pool.autoRoller.address,
-      abi: "AutoRoller",
-    });
-    if (allowance.isZero()) {
-      await rollerPeripheryContract.approve(
-        series.target,
-        pool.autoRoller.address,
-        ethers.constants.MaxUint256
-      );
-    }
-    toggleIsPending();
-    await approve();
-  };
 
   const { mutate } = useSWRConfig();
   const track = useTransactionsStore((state) => state.track);
