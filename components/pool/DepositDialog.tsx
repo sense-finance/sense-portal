@@ -133,8 +133,8 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
           userAddress,
           minSharesOut
         ),
-      `Add liquidity to the Rolling Liquidity Vault ${series.targetName}-sAR with ${targetAmount} of ${series.targetName}.`,
-      `Sense was unable to add liquidity to the Rolling Liquidity Vault ${series.targetName}-sAR with ${targetAmount} of ${series.targetName}.`,
+      `Add liquidity to the Rolling Liquidity Vault ${series.targetName}-sRLV with ${targetAmount} of ${series.targetName}.`,
+      `Sense was unable to add liquidity to the Rolling Liquidity Vault ${series.targetName}-sRLV with ${targetAmount} of ${series.targetName}.`,
       {
         mined: () => {
           mutate(`${userAddress}/positions/`);
@@ -322,8 +322,8 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
           <PreviewTx.Root sx={{ gridTemplateColumns: "1fr 20rem auto auto" }}>
             <IssuanceCap series={series} sx={{ mt: 4 }} />
             <PreviewTx.Row
-              title={"AR Share Balance"}
-              unit={`${series.targetName}-sAR`}
+              title={"RLV Share Balance"}
+              unit={`${series.targetName}-sRLV`}
               oldValue={arShareBalance}
               newValue={newARShareBalance}
             />

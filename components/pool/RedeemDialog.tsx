@@ -61,7 +61,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
     approve,
     isPending: isApprovalPending,
   } = useAllowance(
-    { address: pool.autoRoller.address, name: `${series.targetName}-sAR` },
+    { address: pool.autoRoller.address, name: `${series.targetName}-sRLV` },
     userAddress,
     undefined,
     { abi: "RollerPeriphery" }
@@ -154,8 +154,8 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
 
     track(
       redeemPreview.error ? eject : redeem,
-      `Remove liquidity from the autoRoller ${series.targetName}-sAR.`,
-      `Sense was unable to remove liquidity from the autoRoller ${series.targetName}-sAR.`,
+      `Remove liquidity from the autoRoller ${series.targetName}-sRLV.`,
+      `Sense was unable to remove liquidity from the autoRoller ${series.targetName}-sRLV.`,
       {
         mined: () => {
           mutate(`${userAddress}/positions/`);
@@ -312,8 +312,8 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
         <Flex sx={{ mt: 2, gap: 2, flexWrap: "wrap" }}>
           <PreviewTx.Root sx={{ mt: 3, gridTemplateColumns: "1fr 10rem auto auto" }}>
             <PreviewTx.Row
-              title={"AR Share Balance"}
-              unit={`${series.targetName}-sAR`}
+              title={"RLV Share Balance"}
+              unit={`${series.targetName}-sRLV`}
               oldValue={arShareBalance}
               newValue={newARShareBalance}
             />
