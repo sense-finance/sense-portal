@@ -28,7 +28,7 @@ export function useDepositLiquidityPreview(
       })
     );
 
-    const autoRollerContract = await getContractByAddressAndAbi(pool.autoRoller.id, "AutoRoller", true);
+    const autoRollerContract = await getContractByAddressAndAbi(pool.autoRoller.address, "AutoRoller", true);
     const shares = await autoRollerContract.previewDeposit(bnToEthers(assets, series.decimals));
 
     log.debug(
@@ -51,7 +51,6 @@ export function useDepositLiquidityPreview(
 
 interface RedeemLiquidityPreviewResult {
   assets?: BigNumber;
-  isEjectPreview: false;
 }
 
 type ApiResponse<Result, Data = any, Error = any> = SWRResponse<Data, Error> & Result;
@@ -75,7 +74,7 @@ export function useRedeemLiquidityPreview(
       })
     );
 
-    const autoRollerContract = await getContractByAddressAndAbi(pool.autoRoller.id, "AutoRoller", true);
+    const autoRollerContract = await getContractByAddressAndAbi(pool.autoRoller.address, "AutoRoller", true);
     const assets = await autoRollerContract.callStatic.redeem(
       bnToEthers(shares, series.decimals),
       userAddress,
@@ -96,7 +95,6 @@ export function useRedeemLiquidityPreview(
 
   return {
     assets: response.data,
-    isEjectPreview: false,
     ...response,
   };
 }
@@ -105,7 +103,6 @@ interface EjectLiquidityPreviewResult {
   assets?: BigNumber;
   excessPTsOrYTs?: BigNumber;
   isExcessPTs?: boolean;
-  isEjectPreview: true;
 }
 
 export function useEjectLiquidityPreview(
@@ -124,7 +121,6 @@ export function useEjectLiquidityPreview(
         assets: new BigNumber(0),
         excessPTsOrYTs: new BigNumber(0),
         isExcessPTs: false,
-        isEjectPreview: true,
       };
 
     log.debug(
@@ -137,7 +133,7 @@ export function useEjectLiquidityPreview(
       })
     );
 
-    const autoRollerContract = await getContractByAddressAndAbi(pool.autoRoller.id, "AutoRoller", true);
+    const autoRollerContract = await getContractByAddressAndAbi(pool.autoRoller.address, "AutoRoller", true);
     const { assets, excessBal, isExcessPTs } = await autoRollerContract.callStatic.eject(
       bnToEthers(shares, series.decimals),
       userAddress,
@@ -147,7 +143,6 @@ export function useEjectLiquidityPreview(
       assets: ethersToBn(assets, series.decimals),
       excessPTsOrYTs: ethersToBn(excessBal, series.decimals),
       isExcessPTs: !!isExcessPTs, // Converts to `boolean`.
-      isEjectPreview: true,
     };
 
     log.debug(
@@ -168,7 +163,6 @@ export function useEjectLiquidityPreview(
     assets: response.data?.assets,
     excessPTsOrYTs: response.data?.excessPTsOrYTs,
     isExcessPTs: response.data?.isExcessPTs,
-    isEjectPreview: true,
     ...response,
   };
 }

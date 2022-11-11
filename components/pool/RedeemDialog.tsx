@@ -30,7 +30,7 @@ import {
   useEjectLiquidityPreview,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
-import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
+import { getContract } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers } from "@/lib/bignumber";
 import { bigNumberKFormat } from "@/lib/utils";
@@ -61,7 +61,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
     approve,
     isPending: isApprovalPending,
   } = useAllowance(
-    { address: pool.autoRoller.id, name: `${series.targetName}-sAR` },
+    { address: pool.autoRoller.address, name: `${series.targetName}-sAR` },
     userAddress,
     undefined,
     { abi: "RollerPeriphery" }
@@ -79,8 +79,10 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
     balance: arShareBalance,
     decimals: arShareDecimals,
     mutate: mutateARShareBalance,
-  } = useBalance(pool.autoRoller.id, userAddress);
-  const { totalSupply: arShareTotalSupply, mutate: mutateTotalSupply } = useTotalSupply(pool.autoRoller.id);
+  } = useBalance(pool.autoRoller.address, userAddress);
+  const { totalSupply: arShareTotalSupply, mutate: mutateTotalSupply } = useTotalSupply(
+    pool.autoRoller.address
+  );
 
   const redeemPreview = useRedeemLiquidityPreview(pool, series, arShareAmount);
   const ejectPreview = useEjectLiquidityPreview(pool, series, arShareAmount);
@@ -101,15 +103,20 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
   const previewPending = redeemPreview === undefined || (!isCooldown && ejectPreview === undefined);
   const isPending = isRemovingLiquidity || isApprovalPending;
   const buttonError = previewError;
+  const isEjecting = previewName === "eject";
 
   const handleApprove = async () => {
     const rollerPeripheryContract = await getContract("RollerPeriphery", true);
     const [allowance] = await chainApi.getAllowance(series.target, rollerPeripheryContract.address, {
-      address: pool.autoRoller.id,
+      address: pool.autoRoller.address,
       abi: "AutoRoller",
     });
     if (allowance.isZero()) {
-      await rollerPeripheryContract.approve(series.target, pool.autoRoller.id, ethers.constants.MaxUint256);
+      await rollerPeripheryContract.approve(
+        series.target,
+        pool.autoRoller.address,
+        ethers.constants.MaxUint256
+      );
     }
     await approve();
   };
@@ -125,23 +132,16 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
 
     const minAssetsOut = bnToEthers(preview.assets.times(1 - slippage / 100), pool.decimals);
     const minExcessOut =
-      preview?.isEjectPreview && preview.excessPTsOrYTs
-        ? bnToEthers(preview.excessPTsOrYTs?.times(1 - slippage / 100), pool.decimals)
+      isEjecting && ejectPreview.excessPTsOrYTs
+        ? bnToEthers(ejectPreview?.excessPTsOrYTs?.times(1 - slippage / 100), pool.decimals)
         : null;
-    const rollingLiquidityVault = await getContractByAddressAndAbi(pool.autoRoller.id, "AutoRoller", true);
     const rollerPeripheryContract = await getContract("RollerPeriphery", true);
     const shares = bnToEthers(arShareAmount, arShareDecimals);
     const fnName = redeemPreview.error ? "eject" : "redeem";
     const redeem = () =>
-      rollerPeripheryContract.redeem(rollingLiquidityVault.address, shares, userAddress, minAssetsOut);
+      rollerPeripheryContract.redeem(pool.autoRoller.address, shares, userAddress, minAssetsOut);
     const eject = () =>
-      rollerPeripheryContract.eject(
-        rollingLiquidityVault.address,
-        shares,
-        userAddress,
-        minAssetsOut,
-        minExcessOut
-      );
+      rollerPeripheryContract.eject(pool.autoRoller.address, shares, userAddress, minAssetsOut, minExcessOut);
 
     log.debug(
       `Calling \`rollerPeriphery.${fnName}\` with:`,
@@ -470,7 +470,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
             <Grid sx={{ pt: 2, rowGap: 3 }}>
               <Addresses
                 addresses={[
-                  { address: pool.autoRoller.id, title: "Auto Roller" },
+                  { address: pool.autoRoller.address, title: "Auto Roller" },
                   { address: pool.address, title: "Space Pool" },
                   { address: series.target, title: "Target Token" },
                   { address: series.pt, title: "Principal Token" },

@@ -70,7 +70,9 @@ export async function getPools(network: SupportedNetworks): Promise<Pool[]> {
       if (res.errors) {
         throw new Error("Failed to fetch pools");
       } else {
-        return res.data.pools;
+        return res.data.pools.map((p: Pool) =>
+          p.autoRoller ? { ...p, autoRoller: { ...p.autoRoller, address: p.autoRoller.id } } : p
+        );
       }
     });
 }

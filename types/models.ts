@@ -60,6 +60,7 @@ export interface Pool {
 
 export interface AutoRoller {
   id: string;
+  address: string;
   cooldown: dayjs.Dayjs;
   lastSettle: dayjs.Dayjs;
 }

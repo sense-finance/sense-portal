@@ -72,10 +72,12 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
   const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const isPending = _isPending || isApprovalPending;
 
-  const { totalSupply: arShareTotalSupply, mutate: mutateTotalSupply } = useTotalSupply(pool.autoRoller.id);
+  const { totalSupply: arShareTotalSupply, mutate: mutateTotalSupply } = useTotalSupply(
+    pool.autoRoller.address
+  );
   const preview = useDepositLiquidityPreview(pool, series, targetAmount);
   const { balance: arShareBalance, mutate: mutateARShareBalance } = useBalance(
-    pool.autoRoller.id,
+    pool.autoRoller.address,
     userAddress
   );
   const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
@@ -85,11 +87,15 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
     toggleIsPending();
     const rollerPeripheryContract = await getContract("RollerPeriphery", true);
     const [allowance] = await chainApi.getAllowance(series.target, rollerPeripheryContract.address, {
-      address: pool.autoRoller.id,
+      address: pool.autoRoller.address,
       abi: "AutoRoller",
     });
     if (allowance.isZero()) {
-      await rollerPeripheryContract.approve(series.target, pool.autoRoller.id, ethers.constants.MaxUint256);
+      await rollerPeripheryContract.approve(
+        series.target,
+        pool.autoRoller.address,
+        ethers.constants.MaxUint256
+      );
     }
     toggleIsPending();
     await approve();
@@ -104,13 +110,17 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
     log.debug(
       "Calling `rollerPeriphery.deposit` with:",
       JSON.stringify({
-        autoRoller: pool.autoRoller.id,
+        autoRoller: pool.autoRoller.address,
         assets: bnToEthers(targetAmount, targetDecimals).toString(),
         receiver: userAddress,
       })
     );
 
-    const rollingLiquidityVault = await getContractByAddressAndAbi(pool.autoRoller.id, "AutoRoller", true);
+    const rollingLiquidityVault = await getContractByAddressAndAbi(
+      pool.autoRoller.address,
+      "AutoRoller",
+      true
+    );
     const rollerPeripheryContract = await getContract("RollerPeriphery", true);
 
     const minSharesOut = bnToEthers(preview.shares.times(1 - slippage / 100), pool.decimals);
@@ -442,7 +452,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
             <Grid sx={{ pt: 2, rowGap: 3 }}>
               <Addresses
                 addresses={[
-                  { address: pool.autoRoller.id, title: "Auto Roller" },
+                  { address: pool.autoRoller.address, title: "Auto Roller" },
                   { address: pool.address, title: "Space Pool" },
                   { address: series.target, title: "Target Token" },
                   { address: series.pt, title: "Principal Token" },
