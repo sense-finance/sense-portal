@@ -133,7 +133,7 @@ const columns = [
 
       const { autoRoller } = row.original;
       const isCooldown = isOnCooldown(series);
-      const date = isCooldown ? autoRoller.lastSettle.add(autoRoller.cooldown) : series.maturity;
+      const date = isCooldown ? autoRoller.lastSettle.add(autoRoller.cooldown.unix(), "s") : series.maturity;
       return (
         <HighlightData
           body={<Text sx={{ fontWeight: "normal" }}>{date.format(MATURITY_FORMAT)}</Text>}

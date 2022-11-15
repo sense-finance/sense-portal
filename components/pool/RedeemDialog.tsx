@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
 import { useReducer, useState } from "react";
 import { useBreakpointIndex } from "@theme-ui/match-media";
-import { Box, Flex, Heading, Grid, Text } from "theme-ui";
+import { Box, Flex, Heading, Grid, Label, Switch, Text } from "theme-ui";
 import { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
@@ -83,26 +83,24 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
     pool.autoRoller.address
   );
 
-  const redeemPreview = useRedeemLiquidityPreview(pool, series, arShareAmount);
-  const ejectPreview = useEjectLiquidityPreview(pool, series, arShareAmount);
+  const [isEjecting, setIsEjecting] = useState(false);
+  const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => setIsEjecting(e.target.checked);
+
   const isCooldown = isOnCooldown(series);
-  // If the redeem preview errors and:
-  // * We are in the cooldown phase -> we can't recover.
-  // * We are in the active phase and:
-  //   - The eject preview errors -> we can't recover.
-  //   - The eject preview doesn't error -> we use `eject`.
-  // Else, we use `redeem`.
-  const [previewError, preview, previewName] = redeemPreview.error
-    ? isCooldown
-      ? [redeemPreview.error, undefined, "none"]
-      : ejectPreview.error
-      ? [ejectPreview.error, undefined, "none"]
-      : [undefined, ejectPreview, "eject"]
-    : [undefined, redeemPreview, "redeem"];
+  const redeemPreview = useRedeemLiquidityPreview(!isOnCooldown ? pool : null, series, arShareAmount);
+  const ejectPreview = useEjectLiquidityPreview(isEjecting ? pool : null, series, arShareAmount);
+  // If we are in the cooldown phase, eject doesn't make sense, because there is no
+  // work to be done: the assets are denominated in target. Therefore, hide the eject toggle.
+  const showEjectToggle = !isCooldown;
+  // If we are in the active phase, we choose a preview to display depending on
+  // the eject toggle. If the toggle is active, we show clear cues that the user is ejecting.
+  const [previewError, preview, previewName] =
+    isCooldown || !isEjecting
+      ? [redeemPreview.error, redeemPreview, "redeem"]
+      : [ejectPreview.error, ejectPreview, "eject"];
   const previewPending = redeemPreview === undefined || (!isCooldown && ejectPreview === undefined);
   const isPending = isRemovingLiquidity || isApprovalPending;
   const buttonError = previewError;
-  const isEjecting = previewName === "eject";
 
   const track = useTransactionsStore((state) => state.track);
   const { mutate } = useSWRConfig();
@@ -180,10 +178,11 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
   const enoughBalance = arShareBalance && arShareAmount.lte(arShareBalance);
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
 
+  const buttonTextWhenEjecting = isEjecting ? "Eject Liquidity" : "Remove Liquidity";
   const [buttonText, buttonHandler, buttonDisabled] = showApprovalButton
     ? ["Approve", handleApprove, isPending]
     : [
-        enoughBalance ? "Remove Liquidity" : "Not enough balance",
+        enoughBalance ? buttonTextWhenEjecting : "Not enough balance",
         handleRemovingLiquidity,
         seriesMatureButUnsettled ||
           previewError ||
@@ -224,7 +223,12 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
               fontSize={0}
               sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
             />{" "}
-            Rolling Liquidity Vault, maturing on {series.maturity.format(MATURITY_FORMAT)}.{" "}
+            Rolling Liquidity Vault,{" "}
+            {isCooldown
+              ? `on cooldown until ${pool.autoRoller.lastSettle
+                  .add(pool.autoRoller.cooldown.unix(), "s")
+                  .format(MATURITY_FORMAT)}`
+              : `maturing on ${series.maturity.format(MATURITY_FORMAT)}.`}{" "}
             <ExternalLink
               href="https://docs.sense.finance/docs/use-cases/#providing-liquidity"
               sx={{ color: "primary" }}
@@ -236,11 +240,33 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
         topLeftSlot={
           <SettingsMenu
             content={
-              <SlippageOptions
-                slippage={slippage}
-                onSlippageChange={setSlippage}
-                sx={{ justifyContent: "space-between" }}
-              />
+              <>
+                <SlippageOptions
+                  slippage={slippage}
+                  onSlippageChange={setSlippage}
+                  sx={{ justifyContent: "space-between" }}
+                />
+                {showEjectToggle && (
+                  <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
+                    <Label htmlFor="eject-toggle" sx={{ fontSize: 1, padding: 0 }}>
+                      <WithTooltip
+                        side="right"
+                        content="If trying to redeem fails, you can try to eject by toggling this switch. WARNING: Ejecting may incur in slippage since we are still in the active phase--by ejecting you acknowledge that you are getting some of your deposit in PTs and YTs that combined might not be equivalent to your principal amount."
+                      >
+                        <Text sx={{ lineHeight: "default" }}>Eject Liquidity</Text>
+                      </WithTooltip>
+                    </Label>
+                    <div>
+                      <Switch
+                        id="eject-toggle"
+                        data-testid="eject-toggle-checkbox"
+                        onChange={handleCheckboxChange}
+                        defaultChecked={isEjecting}
+                      />
+                    </div>
+                  </Flex>
+                )}
+              </>
             }
           />
         }
@@ -363,6 +389,9 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
             disabled={buttonDisabled}
             loading={isPending}
             error={buttonError}
+            sx={{
+              backgroundColor: isEjecting ? "warning" : undefined,
+            }}
           >
             {buttonText}
           </Button>

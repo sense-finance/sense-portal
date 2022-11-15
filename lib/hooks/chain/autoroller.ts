@@ -56,15 +56,15 @@ interface RedeemLiquidityPreviewResult {
 type ApiResponse<Result, Data = any, Error = any> = SWRResponse<Data, Error> & Result;
 
 export function useRedeemLiquidityPreview(
-  pool: Pool & { autoRoller: AutoRoller },
+  pool: (Pool & { autoRoller: AutoRoller }) | null,
   series: SeriesInitialized,
   shares: BigNumber
 ): ApiResponse<RedeemLiquidityPreviewResult> {
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
 
-  const key = `${pool.autoRoller.id}/redeem-liquidity/${shares.toFixed()}`;
+  const key = pool === null ? null : `${pool.autoRoller.id}/redeem-liquidity/${shares.toFixed()}`;
   const response = useSWR(key, async () => {
-    if (shares.isZero()) return new BigNumber(0);
+    if (shares.isZero() || pool === null) return new BigNumber(0);
 
     log.debug(
       "Calling `autoRoller.previewRedeem` with:",
@@ -106,17 +106,20 @@ interface EjectLiquidityPreviewResult {
 }
 
 export function useEjectLiquidityPreview(
-  pool: Pool & { autoRoller: AutoRoller },
+  pool: (Pool & { autoRoller: AutoRoller }) | null,
   series: SeriesInitialized,
   shares: BigNumber
 ): ApiResponse<EjectLiquidityPreviewResult> {
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
 
   // Don't attempt to callStatic if AR is on cooldown since eject will revert when not
-  // in the active phase.
-  const key = isOnCooldown(series) ? null : `${pool.autoRoller.id}/eject-liquidity/${shares.toFixed()}`;
+  // in the active phase or we are not ejecting.
+  const key =
+    isOnCooldown(series) || pool === null
+      ? null
+      : `${pool.autoRoller.id}/eject-liquidity/${shares.toFixed()}`;
   const response = useSWR(key, async () => {
-    if (shares.isZero())
+    if (shares.isZero() || pool === null)
       return {
         assets: new BigNumber(0),
         excessPTsOrYTs: new BigNumber(0),

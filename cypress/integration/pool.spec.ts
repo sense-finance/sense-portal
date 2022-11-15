@@ -227,6 +227,8 @@ describe("Pool Page", () => {
         .then((autoRollerData) => {
           // Set the address of the auto-roller we just deployed.
           autoRollerData.data.pools[1].autoRoller.id = deploymentData.autoRoller.id;
+          // Set `lastSettle` such that the auto-roller is always on cooldown.
+          autoRollerData.data.pools[1].autoRoller.lastSettle = dayjs().unix();
           cy.intercept("POST", `${GRAPH_API_MAINNET}*`, autoRollerData).as("pools");
           cy.wrap(autoRollerData.data.pools[0]).as("notAR");
           cy.wrap(autoRollerData.data.pools[1]).as("cooldownAR");
