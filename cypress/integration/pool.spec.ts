@@ -4,8 +4,8 @@ import { dayjs } from "@/lib/dayjs";
 import { INIT_BLOCK, ACCOUNTS, ACTIVE_SERIES } from "../common/constants";
 import { visitPage } from "../common";
 import { forkNetwork, getSigner } from "../common/provider";
-import { MATURITY_FORMAT } from "@/lib/constants";
-import { setAddressOverride } from "@/lib/contracts";
+import { MATURITY_FORMAT, SupportedNetworks } from "@/lib/constants";
+import { findAddress, setAddressOverride } from "@/lib/contracts";
 import { GRAPH_API_MAINNET } from "@/lib/api/graph";
 
 describe("Pool Page", () => {
@@ -75,6 +75,52 @@ describe("Pool Page", () => {
     visitPage("/pool", this.jeff);
     addLiquidity("1");
     removeLiquidity("0.5");
+  });
+
+  // Regression test for GEN-1651
+  // The minBptOut calculation arbitrarily changes when adding liquidity, leading to reverted transactions.
+  it.only("should be able to add and remove liqudity from the maDAI series", function () {
+    visitPage("/pool", this.jeff);
+
+    cy.mintTokens({
+      tokenAddress: "DAI",
+      recipient: this.jeffAddress,
+      amount: "100000",
+    });
+
+    cy.intercept("/api/v0.1/rates/maDAI/latest", [
+      {
+        timestamp: "2022-11-12T12:29:59.000Z",
+        ticker: "maDAI",
+        block_num: 15953941,
+        earn: 10.7384205,
+        borrow: null,
+        protocol: "Morpho-Aave",
+        chain: "ETH",
+        underlying: "DAI",
+        price: 1260.4649658203125,
+        mktCap: 5950543552.48822,
+      },
+    ]);
+    cy.log(`Open the maDAI Add Liquidity popup`);
+    cy.contains(ACTIVE_SERIES.TARGET_NAME);
+    cy.findAllByRole("row")
+      .contains("maDAI")
+      .closest("tr")
+      .findByRole("button", { name: /manage/i })
+      .click();
+    cy.findByRole("menu")
+      .should("be.visible")
+      .findByRole("menuitem", { name: new RegExp("Add", "i") })
+      .click();
+
+    cy.log("Approve spending of underlying");
+    cy.findByRole("button", { name: /approve/i }).click();
+    cy.waitForTxSuccess();
+    cy.log("Add liquidity");
+    cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("99999");
+    cy.findByRole("button", { name: /add liquidity/i }).click();
+    cy.waitForTxSuccess();
   });
 
   it("should maintain settings toggle state", function () {

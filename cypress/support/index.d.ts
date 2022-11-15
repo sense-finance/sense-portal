@@ -7,7 +7,7 @@ declare namespace Cypress {
      *
      * @example
      * cy.mintTokens({
-     *   tokenName: "WETH",
+     *   tokenAddress: "0x0000000000000000000000000000000000000000",
      *   recipient: this.aliceAddress,
      *   amount: "100",
      * });
