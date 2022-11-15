@@ -56,15 +56,15 @@ interface RedeemLiquidityPreviewResult {
 type ApiResponse<Result, Data = any, Error = any> = SWRResponse<Data, Error> & Result;
 
 export function useRedeemLiquidityPreview(
-  pool: (Pool & { autoRoller: AutoRoller }) | null,
+  pool: Pool & { autoRoller: AutoRoller },
   series: SeriesInitialized,
   shares: BigNumber
 ): ApiResponse<RedeemLiquidityPreviewResult> {
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
 
-  const key = pool === null ? null : `${pool.autoRoller.id}/redeem-liquidity/${shares.toFixed()}`;
+  const key = `${pool.autoRoller.id}/redeem-liquidity/${shares.toFixed()}`;
   const response = useSWR(key, async () => {
-    if (shares.isZero() || pool === null) return new BigNumber(0);
+    if (shares.isZero()) return new BigNumber(0);
 
     log.debug(
       "Calling `autoRoller.previewRedeem` with:",

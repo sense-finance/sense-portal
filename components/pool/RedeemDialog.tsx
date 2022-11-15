@@ -87,7 +87,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => setIsEjecting(e.target.checked);
 
   const isCooldown = isOnCooldown(series);
-  const redeemPreview = useRedeemLiquidityPreview(!isOnCooldown ? pool : null, series, arShareAmount);
+  const redeemPreview = useRedeemLiquidityPreview(pool, series, arShareAmount);
   const ejectPreview = useEjectLiquidityPreview(isEjecting ? pool : null, series, arShareAmount);
   // If we are in the cooldown phase, eject doesn't make sense, because there is no
   // work to be done: the assets are denominated in target. Therefore, hide the eject toggle.
