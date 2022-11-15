@@ -251,7 +251,21 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
                     <Label htmlFor="eject-toggle" sx={{ fontSize: 1, padding: 0 }}>
                       <WithTooltip
                         side="right"
-                        content="If trying to redeem fails, you can try to eject by toggling this switch. WARNING: Ejecting may incur in slippage since we are still in the active phase--by ejecting you acknowledge that you are getting some of your deposit in PTs and YTs that combined might not be equivalent to your principal amount."
+                        content={
+                          <>
+                            If redeeming fails, you can try to eject by toggling this switch.
+                            <br />
+                            WARNING: You always receive the entire value of your RLV share (no slippage), but
+                            some part of that value may be denominated in PTs or YTs.
+                            <br />
+                            <ExternalLink
+                              href="https://docs.sense.finance/docs/rolling-liquidity-vaults/#ejecting"
+                              sx={{ color: "primary" }}
+                            >
+                              Learn more
+                            </ExternalLink>
+                          </>
+                        }
                       >
                         <Text sx={{ lineHeight: "default" }}>Eject Liquidity</Text>
                       </WithTooltip>
