@@ -281,17 +281,24 @@ export default function Pool(): JSX.Element {
                   Learn More.
                 </ThemeUILink>
               </Box>
-              <Flex sx={{ alignItems: "center" }}>
-                <div>
-                  <Switch id="show-steps" variant="small" checked={showSteps} onChange={handleStepsToggle} />
-                </div>
-                <Label htmlFor="show-steps" sx={{ fontSize: 1 }}>
-                  Steps
-                </Label>
-              </Flex>
+              {!onlyAutoRollers && (
+                <Flex sx={{ alignItems: "center" }}>
+                  <div>
+                    <Switch
+                      id="show-steps"
+                      variant="small"
+                      checked={showSteps}
+                      onChange={handleStepsToggle}
+                    />
+                  </div>
+                  <Label htmlFor="show-steps" sx={{ fontSize: 1 }}>
+                    Steps
+                  </Label>
+                </Flex>
+              )}
             </Flex>
             <AnimatePresence>
-              {showSteps && (
+              {showSteps && !onlyAutoRollers && (
                 <motion.div
                   key="steps"
                   initial={{ opacity: 0, height: 0, marginTop: 0 }}
@@ -305,8 +312,8 @@ export default function Pool(): JSX.Element {
                   }}
                 >
                   <Step number="1">
-                    Click &quot;Open Position&quot; to open an LP position, add liquidity to a Space pool, and
-                    earn a variable APY in the underlying token.
+                    Click &quot;Manage&quot; to open an LP position, add liquidity to a Space pool, and earn a
+                    variable APY in the underlying token.
                   </Step>
                   <Divider />
                   <Step number="2">
