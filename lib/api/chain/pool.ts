@@ -4,7 +4,7 @@ import memoize from "lodash/memoize";
 
 import { dayjs } from "@/lib/dayjs";
 import { getContract, getContractBuilder, getContractByAddressAndAbi } from "@/lib/contracts";
-import { AutoRoller, Pool, SeriesInitialized, SeriesWithPool } from "@/types/models";
+import { AutoRoller, Pool, RLVKind, SeriesInitialized, SeriesWithPool } from "@/types/models";
 import { ethersToBn } from "@/lib/bignumber";
 import { graphApi, backendApi, chainApi, llamaApi } from "@/lib/api";
 import {
@@ -18,6 +18,7 @@ import {
   ONE_YEAR_DAYS,
   POOL_FEE_PCT,
   UNSET_MATURITY_IN_SECONDS,
+  RLV_TARGET_DURATION_SLOT_NUMBER,
 } from "@/lib/constants";
 import { getNetwork, getProvider } from "@/lib/network";
 import { targetToTicker } from "@/lib/utils";
@@ -121,6 +122,7 @@ interface PoolWithData extends Omit<graphApi.Pool, UnusedPoolProps> {
   autoRoller?: Omit<NonNullable<graphApi.Pool["autoRoller"]>, "cooldown" | "lastSettle"> & {
     cooldown: dayjs.Dayjs;
     lastSettle: dayjs.Dayjs;
+    targetDuration: RLVKind;
   };
 }
 
@@ -156,11 +158,12 @@ export async function getPools(): Promise<GetPoolResult[]> {
 
   const _pools = Promise.all(
     validPools.map(async (pool) => {
-      const [_scale, _balance, cap, totalSupply] = await Promise.all([
+      const [_scale, _balance, cap, totalSupply, targetDuration] = await Promise.all([
         adapterBuilder(pool.series.adapter).callStatic.scale(),
         tokenBuilder(pool.series.target).balanceOf(pool.series.adapter),
         chainApi.getAdapterCap(pool.series),
         chainApi.getTotalSupply(pool.address),
+        pool.autoRoller ? chainApi.getRLVTargetDuration(pool.autoRoller.address) : ("unknown" as const),
       ]);
       const ts = new BigNumber(pool.ts);
       const targetBalance = new BigNumber(pool.targetBalance);
@@ -194,6 +197,7 @@ export async function getPools(): Promise<GetPoolResult[]> {
               ...pool.autoRoller,
               cooldown: dayjs.unix(pool.autoRoller?.cooldown ?? 0),
               lastSettle: dayjs.unix(pool.autoRoller?.lastSettle ?? 0),
+              targetDuration,
             }
           : undefined,
         series: {
@@ -252,6 +256,21 @@ export async function getPoolInitScale(pool: Pool): Promise<BigNumber> {
   return new BigNumber(await provider.getStorageAt(pool.address, SPACE_INIT_SCALE_SLOT_NUMBER)).div(
     new BigNumber(10).pow(SENSE_FIXED_PRECISION)
   );
+}
+
+export async function getRLVTargetDuration(rlvAddress: string): Promise<RLVKind> {
+  const provider = getProvider(getNetwork());
+  const targetDuration = new BigNumber(
+    await provider.getStorageAt(rlvAddress, RLV_TARGET_DURATION_SLOT_NUMBER)
+  ).toString();
+  switch (targetDuration) {
+    case "3":
+      return "quarterly";
+    case "12":
+      return "annual";
+    default:
+      return "unknown";
+  }
 }
 
 export async function getPoolTimestretch(pool: Pool): Promise<BigNumber> {

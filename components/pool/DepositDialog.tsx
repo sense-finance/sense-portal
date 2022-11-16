@@ -194,6 +194,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
       : currentRelativeShare;
 
   const bpi = useBreakpointIndex();
+  const formattedRLVKind = pool.autoRoller.targetDuration === "unknown" ? "" : pool.autoRoller.targetDuration;
 
   return (
     <Dialog.Content
@@ -215,7 +216,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
         }
         description={
           <Text sx={{ display: "block", fontSize: 0 }}>
-            Supply liquidity to the{" "}
+            Supply liquidity to the {formattedRLVKind}{" "}
             <TokenIconWithName
               targetName={series.targetName}
               size={1.5}

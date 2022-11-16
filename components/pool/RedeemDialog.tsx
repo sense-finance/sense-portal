@@ -197,6 +197,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
   const bpi = useBreakpointIndex();
   const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
   const handleMaxClick = () => setARShareAmount(arShareBalance);
+  const formattedRLVKind = pool.autoRoller.targetDuration === "unknown" ? "" : pool.autoRoller.targetDuration;
 
   return (
     <Dialog.Content
@@ -217,7 +218,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
         }
         description={
           <Text sx={{ display: "block", fontSize: 0 }}>
-            Remove liquidity from the{" "}
+            Remove liquidity from the {formattedRLVKind}{" "}
             <TokenIconWithName
               targetName={series.targetName}
               size={1.5}
