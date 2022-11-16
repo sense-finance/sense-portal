@@ -379,23 +379,18 @@ function toLPShare(
   series: SeriesWithData
 ): LPShare {
   const { balance, sellPrice, underlyingPriceUSD, series: _series } = lpShare;
-  const lpTotalSupply = series.pool.lpShareTotalSupply;
-
   const costBasis = new BigNumber(lpShare.purchasePriceInUnderlying).minus(
     new BigNumber(lpShare.sellPriceInUnderlying)
   );
   const poolTargetBalance = series.pool.targetBalance;
   const poolPTBalance = series.pool.ptBalance;
-  const share = balance.div(lpTotalSupply).times(100);
+  const share = balance.div(series.pool.lpShareTotalSupply);
   // If we have the actual sell price of the LP Shares, then use that, but
   // otherwise use our estimate.
-  const position =
-    sellPrice ||
-    poolTargetBalance
-      .plus(poolPTBalance.times(series.pool.targetPerPT ?? new BigNumber(0)))
-      .div(lpTotalSupply)
-      .times(balance)
-      .times(series.scale);
+  const position = poolTargetBalance
+    .times(share)
+    .plus(poolPTBalance.times(share).times(series.pool.targetPerPT ?? new BigNumber(0)))
+    .times(series.scale);
   const poolApy = calculatePoolApy(
     series.pool,
     series.issuance,
@@ -412,7 +407,7 @@ function toLPShare(
   const profitAndLoss = position.div(costBasis).minus(1).times(100);
   return {
     kind: "lpshare",
-    share,
+    share: share.times(100),
     series,
     address: _series.pool.address,
     costBasis,
