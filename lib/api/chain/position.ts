@@ -278,8 +278,8 @@ interface SeriesWithData extends SeriesWithPool {
   scale: BigNumber;
   pool: {
     targetPerPT: BigNumber | null;
-    ptPerTarget: BigNumber | null;
     totalSupply: BigNumber;
+    ts: BigNumber;
   } & SeriesWithPool["pool"];
 }
 
@@ -313,44 +313,34 @@ export async function getAllPositions(
       const targetBalance = new BigNumber(series.pool.targetBalance);
       const ptBalance = new BigNumber(series.pool.pTBalance);
       const ts = new BigNumber(series.pool.ts);
-
+      const lpShareTotalSupply = new BigNumber(series.pool.lpShareTotalSupply);
+      const initScale = new BigNumber(series.pool.initScale);
+      const impliedRate = ptBalance.plus(lpShareTotalSupply).div(targetBalance.times(initScale)).minus(1);
       const space = spaceBuilder(series.pool.address);
-      const swapAmounts = Promise.all([
-        _getTargetPerPT(space, series, {
-          poolId: series.pool.poolId,
-          targetBalance: bnToEthers(targetBalance, series.decimals),
-          ptBalance: bnToEthers(ptBalance, series.decimals),
-        }).then((r) => (isRight(r) ? r.right : null)),
-        _getPTPerTarget(space, series, {
-          poolId: series.pool.poolId,
-          targetBalance: bnToEthers(targetBalance, series.decimals),
-          ptBalance: bnToEthers(ptBalance, series.decimals),
-        }),
-      ]);
 
+      const targetPerPT = space.callStatic
+        .getPriceFromImpliedRate(bnToEthers(impliedRate, SENSE_FIXED_PRECISION))
+        .then((res) => ethersToBn(res, SENSE_FIXED_PRECISION));
       const totalSupply = tokenBuilder(series.pool.address)
         .totalSupply()
         .then((s: ethers.BigNumber) => ethersToBn(s, series.pool.decimals));
-      return Promise.all([scale, swapAmounts, totalSupply]).then(
-        ([scale, [targetPerPT, ptPerTarget], totalSupply]) => ({
-          ...series,
-          maturity: dayjs.unix(series.maturity),
-          issuance: dayjs.unix(series.issuance),
-          issuanceFee: new BigNumber(series.issuanceFee),
-          scale,
+      return Promise.all([scale, targetPerPT, totalSupply]).then(([scale, targetPerPT, totalSupply]) => ({
+        ...series,
+        maturity: dayjs.unix(series.maturity),
+        issuance: dayjs.unix(series.issuance),
+        issuanceFee: new BigNumber(series.issuanceFee),
+        scale,
+        pool: {
+          ...series.pool,
+          totalSupply,
+          targetBalance: new BigNumber(series.pool.targetBalance),
+          ptBalance: new BigNumber(series.pool.pTBalance),
+          targetPerPT,
           ts,
-          pool: {
-            ...series.pool,
-            totalSupply,
-            targetBalance: new BigNumber(series.pool.targetBalance),
-            ptBalance: new BigNumber(series.pool.pTBalance),
-            targetPerPT,
-            ptPerTarget,
-            impliedRate: new BigNumber(series.pool.impliedRate),
-            underlyingVolume: new BigNumber(series.pool.underlyingVolume),
-          },
-        })
-      );
+          impliedRate: new BigNumber(series.pool.impliedRate),
+          underlyingVolume: new BigNumber(series.pool.underlyingVolume),
+        },
+      }));
     })
   ).then((res) =>
     res.reduce<{ [id: string]: typeof res[number] }>((acc, data) => ({ ...acc, [data.id]: data }), {})
@@ -446,9 +436,10 @@ function toYT(
 ): YT {
   const { balance, apy, underlyingPriceUSD, collected } = yt;
   const accruedYield = yt.accruedYield ?? new BigNumber(0);
-  const targetPerYT = new BigNumber(1)
-    .div(series.scale)
-    .minus(new BigNumber(1).div(series.pool.ptPerTarget ?? new BigNumber(0)));
+
+  const underlyingPerPT = series.pool.targetPerPT?.times(series.scale);
+  const underlyingPerYT = underlyingPerPT && new BigNumber(1).minus(underlyingPerPT);
+  const targetPerYT = underlyingPerYT?.div(series.scale) ?? new BigNumber(1);
   const totalPricePurchasedInUnderlying = new BigNumber(yt.purchasePriceInUnderlying).minus(
     new BigNumber(yt.sellPriceInUnderlying)
   );
