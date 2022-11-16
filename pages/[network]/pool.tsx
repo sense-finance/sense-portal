@@ -75,12 +75,14 @@ const columns = [
         <Flex sx={{ alignItems: "center" }}>
           <SpaceName targetName={value.targetName} />
           {row.original.autoRoller && (
-            <Icon
-              data-testid="auto-roller-icon"
-              name="auto-roller"
-              size="2.8rem"
-              sx={{ ml: 3, color: "text" }}
-            />
+            <Tooltip flex content="Rolling Liquidity Vault (RLV)" side="top" sx={{ px: 3, py: 2 }}>
+              <Icon
+                data-testid="auto-roller-icon"
+                name="auto-roller"
+                size="2.8rem"
+                sx={{ ml: 2, color: "text" }}
+              />
+            </Tooltip>
           )}
         </Flex>
       ) : (
