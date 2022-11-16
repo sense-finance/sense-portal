@@ -209,12 +209,14 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
       <Dialog.Header
         title={
           <Flex sx={{ alignItems: "center" }}>
-            <Icon data-testid="auto-roller-icon" name="auto-roller" size="2.4rem" />
+            <Tooltip flex content="Rolling Liquidity Vault (RLV)" side="top" sx={{ px: 3, py: 2 }}>
+              <Icon data-testid="auto-roller-icon" name="auto-roller" size="2.4rem" />
+            </Tooltip>
             <span sx={{ pl: 2 }}>Remove Liquidity</span>
           </Flex>
         }
         description={
-          <Text sx={{ display: "block", fontSize: 0, textAlign: "center" }}>
+          <Text sx={{ display: "block", fontSize: 0 }}>
             Remove liquidity from the{" "}
             <TokenIconWithName
               targetName={series.targetName}
@@ -223,15 +225,11 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
               fontSize={0}
               sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
             />{" "}
-            Rolling Liquidity Vault,{" "}
-            {isCooldown
-              ? `on cooldown until ${pool.autoRoller.lastSettle
-                  .add(pool.autoRoller.cooldown.unix(), "s")
-                  .format(MATURITY_FORMAT)}`
-              : `maturing on ${series.maturity.format(MATURITY_FORMAT)}.`}{" "}
+            RLV to unlock {series.underlyingName} and any yield that accrued.
+            <br />
             <ExternalLink
               href="https://docs.sense.finance/docs/use-cases/#providing-liquidity"
-              sx={{ color: "primary" }}
+              sx={{ color: "primary", fontFamily: "body" }}
             >
               Read how
             </ExternalLink>

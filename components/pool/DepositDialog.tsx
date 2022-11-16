@@ -207,13 +207,15 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
       <Dialog.Header
         title={
           <Flex sx={{ alignItems: "center" }}>
-            <Icon data-testid="auto-roller-icon" name="auto-roller" size="2.4rem" />
+            <Tooltip flex content="Rolling Liquidity Vault (RLV)" side="top" sx={{ px: 3, py: 2 }}>
+              <Icon data-testid="auto-roller-icon" name="auto-roller" size="2.4rem" />
+            </Tooltip>
             <span sx={{ pl: 2 }}>Add liquidity</span>
           </Flex>
         }
         description={
-          <Text sx={{ display: "block", fontSize: 0, textAlign: "center" }}>
-            Add liquidity to the{" "}
+          <Text sx={{ display: "block", fontSize: 0 }}>
+            Supply liquidity to the{" "}
             <TokenIconWithName
               targetName={series.targetName}
               size={1.5}
@@ -221,11 +223,14 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
               fontSize={0}
               sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
             />{" "}
-            Rolling Liquidity Vault and earn a principally protected variable yield in {series.underlyingName}{" "}
-            terms.{" "}
+            RLV and earn variable APY in {series.underlyingName}.
+            <br />
+            Withdraw during the cooldown phase to minimize impermanent loss and slippage. You can remove
+            liquidity at any time.
+            <br />
             <ExternalLink
               href="https://docs.sense.finance/docs/use-cases/#providing-liquidity"
-              sx={{ color: "primary" }}
+              sx={{ color: "primary", fontFamily: "body" }}
             >
               Read how
             </ExternalLink>
