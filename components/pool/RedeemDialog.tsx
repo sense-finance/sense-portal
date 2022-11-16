@@ -299,7 +299,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
           sx={{ pr: "9rem", pb: 5 }}
           variant="large"
           placeholder="0.0"
-          labelRight="AR Shares"
+          labelRight="RLV Shares"
           disabled={isPending && showApprovalButton}
           after={
             isWalletConnected ? (
@@ -355,7 +355,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
                 <PreviewTx.Row
                   title={
                     <WithTooltip
-                      content={`There wasn't enough liquidity to sell all your PTs in one transaction, so the auto-roller is returning them to you.`}
+                      content={`There wasn't enough liquidity to sell all your PTs in one transaction, so the RLV is returning them to you.`}
                     >
                       PT Balance
                     </WithTooltip>
@@ -368,7 +368,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
                 <PreviewTx.Row
                   title={
                     <WithTooltip
-                      content={`There wasn't enough liquidity to sell all your YTs in one transaction, so the auto-roller is returning them to you.`}
+                      content={`There wasn't enough liquidity to sell all your YTs in one transaction, so the RLV is returning them to you.`}
                     >
                       YT Balance
                     </WithTooltip>
@@ -384,7 +384,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
       ) : (
         <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100%" }}>
           <Text sx={{ mt: 1, fontSize: 2, color: "neutral" }}>
-            {showApprovalButton ? "Authorize Sense to use your AR Shares" : "Connect your wallet"}
+            {showApprovalButton ? "Authorize Sense to use your RLV Shares" : "Connect your wallet"}
           </Text>
         </Flex>
       )}
@@ -438,7 +438,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
               )}
               <PoolStat
                 title={
-                  <WithTooltip content="Cooldown is the period of time after which a settled auto-roller can be rolled. During cooldown, liquidity providers can redeem their liquidity into target without slippage.">
+                  <WithTooltip content="Cooldown is the period of time after which a settled RLV can be rolled. During cooldown, liquidity providers can redeem their liquidity into target without slippage.">
                     Cooldown
                   </WithTooltip>
                 }
