@@ -27,154 +27,14 @@ export function calculateYieldUntilMaturity(apy: number, maturity: dayjs.Dayjs):
   return (1 + apy / 100) ** _t;
 }
 
-// Returns the amount of Yield Tokens issued per target, after fees
-export async function getYTsIssuedPerTarget(
-  series: SeriesInitialized,
-  opts: { blockTag?: number } = {}
-): Promise<BigNumber> {
-  const adapter = await getContractByAddressAndAbi(series.adapter, "BaseAdapter");
-  const _scale = await adapter.callStatic.scale(opts);
-  const scale = ethersToBn(_scale, SENSE_FIXED_PRECISION);
-  const underlyingIn = new BigNumber(1).times(scale);
-  const ytsOut = underlyingIn.minus(underlyingIn.times(series.issuanceFee));
-  return ytsOut;
-}
-
-// Returns the amount of target after combining 1 yt and 1 pt, afer fees.
-async function getTargetPerPTAndYTCombined(
-  series: SeriesInitialized,
-  opts: { blockTag?: number } = {}
-): Promise<BigNumber> {
-  const adapter = await getContractByAddressAndAbi(series.adapter, "BaseAdapter");
-  const scale = await adapter.callStatic.scale(opts);
-  return new BigNumber(1).div(ethersToBn(scale, SENSE_FIXED_PRECISION));
-}
-
-export async function getYTPerTarget(
-  series: SeriesWithPool,
-  opts: { blockTag?: number } = {}
-): Promise<BigNumber | null> {
-  const [ytsIssuedPerTarget, targetPerPT] = await Promise.all([
-    getYTsIssuedPerTarget(series, opts),
-    getTargetPerPT(series, opts),
-  ]);
-  // let c := (1 - fee) * scale = ytsIssuedPerTarget
-  // 1 target = c yts + c pts
-  // 1 / c target = 1 yts + 1 pts
-  // 1 pt sells for targetPerPT targets, so: 1 / c target = 1 yts + targetPerPT target
-  // 1 / c - targetPerPT target = (1 - c * targetPerPT) / c target = 1 yts
-  // 1 target = (c / (1 - c * targetPerPT)) yts
-  return isRight(targetPerPT)
-    ? ytsIssuedPerTarget.div(new BigNumber(1).minus(ytsIssuedPerTarget.times(targetPerPT.right)))
-    : null;
-}
-
-export async function getTargetPerYT(
-  series: SeriesWithPool,
-  opts: { blockTag?: number } = {}
-): Promise<BigNumber | null> {
-  const [targetPerCombine, ptPerTarget] = await Promise.all([
-    getTargetPerPTAndYTCombined(series, opts),
-    getPTPerTarget(series, opts),
-  ]);
-  return ptPerTarget ? targetPerCombine.minus(new BigNumber(1).div(ptPerTarget)) : null;
-}
-
-export async function getPTPerTarget(
-  series: SeriesWithPool,
-  opts: { blockTag?: number } = {}
-): Promise<BigNumber | null> {
-  const [vault, space] = await Promise.all([
-    getContract("Vault"),
-    getContractByAddressAndAbi(series.pool.address, "Space"),
-  ]);
-  const { balances, tokens } = await vault.getPoolTokens(series.pool.poolId, opts);
-  const tIndex = tokens.findIndex((t: string) => t.toLowerCase() === series.target.toLowerCase());
-  return _getPTPerTarget(
-    space,
-    series,
-    {
-      poolId: series.pool.poolId,
-      targetBalance: balances[tIndex],
-      ptBalance: balances[1 - tIndex],
-    },
-    opts
-  );
-}
-
-export async function getTargetPerPT(
-  series: SeriesWithPool,
-  opts: { blockTag?: number } = {}
-): Promise<Either<string, BigNumber>> {
-  const [vault, space] = await Promise.all([
-    getContract("Vault"),
-    getContractByAddressAndAbi(series.pool.address, "Space"),
-  ]);
-  const { balances, tokens } = await vault.getPoolTokens(series.pool.poolId, opts);
-  const tIndex = tokens.findIndex((t: string) => t.toLowerCase() === series.target.toLowerCase());
-  return _getTargetPerPT(
-    space,
-    series,
-    {
-      poolId: series.pool.poolId,
-      targetBalance: balances[tIndex],
-      ptBalance: balances[1 - tIndex],
-    },
-    opts
-  );
-}
-
-export async function _getPTPerTarget(
-  space: ethers.Contract,
-  series: { target: string; pt: string; decimals: number },
-  pool: { poolId: string; targetBalance: ethers.BigNumber; ptBalance: ethers.BigNumber },
-  opts: { blockTag?: number } = {}
-): Promise<BigNumber | null> {
-  if (pool.targetBalance.eq(0) || pool.ptBalance.eq(0)) return null;
-  const amount = ethers.BigNumber.from("1").mul(
-    ethers.BigNumber.from("10").pow(series.decimals > 12 ? series.decimals - 6 : series.decimals - 2)
-  );
-  const swappedOut = await onSwap(
-    space,
-    SwapKind.GIVEN_IN,
-    pool.poolId,
-    amount,
-    series.target,
-    series.pt,
-    pool.targetBalance,
-    pool.ptBalance,
-    opts
-  );
-  return swappedOut ? ethersToBn(swappedOut, series.decimals).div(ethersToBn(amount, series.decimals)) : null;
-}
-
-export async function _getTargetPerPT(
-  space: ethers.Contract,
-  series: { target: string; pt: string; decimals: number },
-  pool: { poolId: string; targetBalance: ethers.BigNumber; ptBalance: ethers.BigNumber },
-  opts: { blockTag?: number } = {}
-): Promise<Either<string, BigNumber>> {
-  if (pool.ptBalance.eq(0)) return left(`The pool ${pool.poolId} has a PT balance of zero.`);
-
-  const amount = ethers.BigNumber.from("1").mul(
-    ethers.BigNumber.from("10").pow(series.decimals > 12 ? series.decimals - 6 : series.decimals - 2)
-  );
-
-  const swappedIn = await onSwap(
-    space,
-    SwapKind.GIVEN_OUT,
-    pool.poolId,
-    amount,
-    series.pt,
-    series.target,
-    pool.ptBalance,
-    pool.targetBalance,
-    opts
-  );
-
-  return swappedIn
-    ? right(ethersToBn(amount, series.decimals).div(ethersToBn(swappedIn, series.decimals)))
-    : left(`Trying to get the Target per PT price failed for pool ${pool.poolId}.`);
+export async function getPTSpotPrice(space: ethers.Contract, pool: Pool) {
+  const impliedRate = pool.ptBalance
+    .plus(pool.lpShareTotalSupply)
+    .div(pool.targetBalance.times(pool.initScale))
+    .minus(1);
+  return space.callStatic
+    .getPriceFromImpliedRate(bnToEthers(impliedRate, SENSE_FIXED_PRECISION))
+    .then((res) => ethersToBn(res, SENSE_FIXED_PRECISION));
 }
 
 export async function swapTargetForPT(
@@ -278,8 +138,6 @@ interface SeriesWithData extends SeriesWithPool {
   scale: BigNumber;
   pool: {
     targetPerPT: BigNumber | null;
-    totalSupply: BigNumber;
-    ts: BigNumber;
   } & SeriesWithPool["pool"];
 }
 
@@ -321,10 +179,7 @@ export async function getAllPositions(
       const targetPerPT = space.callStatic
         .getPriceFromImpliedRate(bnToEthers(impliedRate, SENSE_FIXED_PRECISION))
         .then((res) => ethersToBn(res, SENSE_FIXED_PRECISION));
-      const totalSupply = tokenBuilder(series.pool.address)
-        .totalSupply()
-        .then((s: ethers.BigNumber) => ethersToBn(s, series.pool.decimals));
-      return Promise.all([scale, targetPerPT, totalSupply]).then(([scale, targetPerPT, totalSupply]) => ({
+      return Promise.all([scale, targetPerPT]).then(([scale, targetPerPT]) => ({
         ...series,
         maturity: dayjs.unix(series.maturity),
         issuance: dayjs.unix(series.issuance),
@@ -332,11 +187,12 @@ export async function getAllPositions(
         scale,
         pool: {
           ...series.pool,
-          totalSupply,
+          lpShareTotalSupply,
           targetBalance: new BigNumber(series.pool.targetBalance),
           ptBalance: new BigNumber(series.pool.pTBalance),
           targetPerPT,
           ts,
+          initScale: new BigNumber(series.pool.initScale),
           impliedRate: new BigNumber(series.pool.impliedRate),
           underlyingVolume: new BigNumber(series.pool.underlyingVolume),
         },
@@ -523,7 +379,7 @@ function toLPShare(
   series: SeriesWithData
 ): LPShare {
   const { balance, sellPrice, underlyingPriceUSD, series: _series } = lpShare;
-  const lpTotalSupply = series.pool.totalSupply;
+  const lpTotalSupply = series.pool.lpShareTotalSupply;
 
   const costBasis = new BigNumber(lpShare.purchasePriceInUnderlying).minus(
     new BigNumber(lpShare.sellPriceInUnderlying)

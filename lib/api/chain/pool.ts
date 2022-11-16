@@ -100,6 +100,7 @@ interface PoolWithData
     | "ts"
     | "impliedRate"
     | "lpShareTotalSupply"
+    | "initScale"
   > {
   impliedRate: BigNumber;
   targetPerPT: BigNumber;
@@ -109,6 +110,7 @@ interface PoolWithData
   ts: BigNumber;
   underlyingVolume: BigNumber;
   lpShareTotalSupply: BigNumber;
+  initScale: BigNumber;
   series: Omit<graphApi.Pool["series"], "targetBalance" | "issuanceFee" | "cap" | "maturity" | "issuance"> & {
     targetBalance: BigNumber;
     maturity: dayjs.Dayjs;
@@ -184,6 +186,7 @@ export async function getPools(): Promise<GetPoolResult[]> {
         impliedRate: new BigNumber(pool.impliedRate),
         underlyingVolume: new BigNumber(pool.underlyingVolume),
         lpShareTotalSupply: new BigNumber(pool.lpShareTotalSupply),
+        initScale: new BigNumber(pool.initScale),
         series: {
           ...pool.series,
           targetBalance: ethersToBn(_balance, pool.series.decimals),

@@ -28,37 +28,17 @@ export function usePools() {
   };
 }
 
-export function useTokenPrices(series) {
-  const response = useSWR(
-    series ? `/prices/series/${series.adapter}/${series.maturity.unix()}/` : null,
-    async (): Promise<[BigNumber | null, Either<string, BigNumber>, BigNumber | null, BigNumber | null]> => {
-      if (!series)
-        return [
-          new BigNumber(0),
-          left("No series was passed as argument to `useTokenPrices`."),
-          new BigNumber(0),
-          new BigNumber(0),
-        ];
-      return Promise.all([
-        chainApi.getPTPerTarget(series),
-        chainApi.getTargetPerPT(series),
-        chainApi.getYTPerTarget(series),
-        chainApi.getTargetPerYT(series),
-      ]);
-    },
-    { refreshInterval: TEN_SECONDS_MS }
-  );
+export function useTokenPrices(series?: SeriesWithPool) {
+  const { price: ptPrice, error: priceError } = usePTPrice({ series, direction: SwapDirection.ToTarget });
+  const { scale, error: scaleError } = useScale(series);
 
-  if (response.error) log.error(response.error);
-
-  const [ptPerTarget, targetPerPT, ytPerTarget, targetPerYT] = response?.data ?? [];
-
+  const targetPerYT = scale && ptPrice && new BigNumber(1).minus(ptPrice.times(scale)).div(scale);
   return {
-    ptPerTarget,
-    targetPerPT: targetPerPT && isRight(targetPerPT) ? targetPerPT.right : new BigNumber(0),
-    ytPerTarget,
+    targetPerPT: ptPrice,
+    ptPerTarget: ptPrice && new BigNumber(1).div(ptPrice),
     targetPerYT,
-    ...response,
+    ytPerTarget: targetPerYT && new BigNumber(1).div(targetPerYT),
+    error: priceError || scaleError,
   };
 }
 
@@ -77,11 +57,9 @@ export function usePTPrice({ series, direction }: SpotPriceParams) {
     series ? `/price/pt/series/${series.adapter}/${series.maturity.unix()}/${direction}` : null,
     async () => {
       if (!series) return new BigNumber(0);
-      if (direction === SwapDirection.FromTarget) return chainApi.getPTPerTarget(series);
-
-      const targetPerPT = await chainApi.getTargetPerPT(series);
-      if (targetPerPT && isRight(targetPerPT)) return targetPerPT.right;
-      return new BigNumber(0);
+      const space = await getContractByAddressAndAbi(series.pool.address, "Space");
+      const pTSpotPrice = await chainApi.getPTSpotPrice(space, series.pool);
+      return direction === SwapDirection.ToTarget ? pTSpotPrice : new BigNumber(1).div(pTSpotPrice);
     },
     { refreshInterval: TEN_SECONDS_MS }
   );
@@ -97,11 +75,19 @@ export function usePTPrice({ series, direction }: SpotPriceParams) {
 export function useYTPrice({ series, direction }: SpotPriceParams) {
   const response = useSWR<BigNumber | null>(
     series ? `/price/yt/series/${series.adapter}/${series.maturity.unix()}/${direction}` : null,
-    () => {
+    async () => {
       if (!series) return new BigNumber(0);
-      return direction === SwapDirection.FromTarget
-        ? chainApi.getYTPerTarget(series)
-        : chainApi.getTargetPerYT(series);
+      const [adapter, space] = await Promise.all([
+        getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
+        getContractByAddressAndAbi(series.pool.address, "Space"),
+      ]);
+      const [scale, pTSpotPrice] = await Promise.all([
+        adapter.callStatic.scale().then((s) => ethersToBn(s, SENSE_FIXED_PRECISION)),
+        chainApi.getPTSpotPrice(space, series.pool),
+      ]);
+
+      const ytSpotPrice = new BigNumber(1).minus(pTSpotPrice.times(scale)).div(scale);
+      return direction === SwapDirection.ToTarget ? ytSpotPrice : new BigNumber(1).div(ytSpotPrice);
     },
     { refreshInterval: TEN_SECONDS_MS }
   );
@@ -110,24 +96,6 @@ export function useYTPrice({ series, direction }: SpotPriceParams) {
 
   return {
     price: response.data,
-    ...response,
-  };
-}
-
-export function useYTsIssuedPerTarget(series?: SeriesWithPool) {
-  const response = useSWR<BigNumber>(
-    series ? `/series/${series?.adapter}/${series?.maturity}/ytsIssuedPerTarget` : null,
-    () => {
-      if (!series) return new BigNumber(0);
-      return chainApi.getYTsIssuedPerTarget(series);
-    },
-    { refreshInterval: TEN_SECONDS_MS }
-  );
-
-  if (response.error) log.error(response.error);
-
-  return {
-    ytsIssuedPerTarget: response.data,
     ...response,
   };
 }
