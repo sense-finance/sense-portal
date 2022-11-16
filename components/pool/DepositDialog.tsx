@@ -437,7 +437,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
             <Grid sx={{ pt: 2, rowGap: 3 }}>
               <Addresses
                 addresses={[
-                  { address: pool.autoRoller.address, title: "Auto Roller" },
+                  { address: pool.autoRoller.address, title: "Rolling Liquidity Vault" },
                   { address: pool.address, title: "Space Pool" },
                   { address: series.target, title: "Target Token" },
                   { address: series.pt, title: "Principal Token" },
