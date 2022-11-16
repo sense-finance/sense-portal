@@ -73,12 +73,20 @@ describe("Pool Page", () => {
 
   it("should be able to add and remove liqudity from a series", function () {
     visitPage("/pool", this.jeff);
+    cy.findByTestId("only-auto-rollers-checkbox")
+      .should("not.be.disabled")
+      .uncheck({ force: true })
+      .should("not.be.checked");
     addLiquidity("1");
     removeLiquidity("0.5");
   });
 
   it("should maintain settings toggle state", function () {
     visitPage("/pool", this.jeff);
+    cy.findByTestId("only-auto-rollers-checkbox")
+      .should("not.be.disabled")
+      .uncheck({ force: true })
+      .should("not.be.checked");
     openDialog("Add");
 
     cy.log("Open the settings menu and check the toggle");
@@ -110,6 +118,10 @@ describe("Pool Page", () => {
 
   it("should not show guarded launch info when divider is not guarded and cap is MaxUint256", function () {
     visitPage("/pool", this.jeff);
+    cy.findByTestId("only-auto-rollers-checkbox")
+      .should("not.be.disabled")
+      .uncheck({ force: true })
+      .should("not.be.checked");
     openDialog("Add");
 
     cy.log("Approve spending of underlying");
@@ -117,7 +129,7 @@ describe("Pool Page", () => {
     cy.waitForTxSuccess();
 
     cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.01");
-    cy.findByRole("button", { name: /add liquidity/i }).should("be.not.disabled");
+    cy.findByRole("button", { name: /add liquidity/i }).should("not.be.disabled");
   });
 
   it("should show guarded launch info when divider is guarded and cap is set", function () {
@@ -129,6 +141,10 @@ describe("Pool Page", () => {
     cy.task("setGuarded", { guarded: true });
     cy.task("setGuard", { adapter: ACTIVE_SERIES.ADAPTER_ADDRESS, cap: "10" });
     visitPage("/pool", this.jeff);
+    cy.findByTestId("only-auto-rollers-checkbox")
+      .should("not.be.disabled")
+      .uncheck({ force: true })
+      .should("not.be.checked");
     openDialog("Add");
 
     cy.log("Approve spending of underlying");
@@ -141,6 +157,10 @@ describe("Pool Page", () => {
 
   it("should show price impact warning", function () {
     visitPage("/pool", this.jeff);
+    cy.findByTestId("only-auto-rollers-checkbox")
+      .should("not.be.disabled")
+      .uncheck({ force: true })
+      .should("not.be.checked");
     addLiquidity("100");
     openDialog("Remove");
 
@@ -160,6 +180,10 @@ describe("Pool Page", () => {
 
   it("should allow combining PTs and YTs after adding and removing liquidity", function () {
     visitPage("/pool", this.jeff);
+    cy.findByTestId("only-auto-rollers-checkbox")
+      .should("not.be.disabled")
+      .uncheck({ force: true })
+      .should("not.be.checked");
     addLiquidity("10");
     removeLiquidity("8");
 
@@ -236,12 +260,14 @@ describe("Pool Page", () => {
         .then(() => {
           visitPage("/pool", this.jeff);
           cy.wait("@pools").its("request.body").should("contain", "poolId");
+          cy.findByTestId("only-auto-rollers-checkbox")
+            .should("not.be.disabled")
+            .uncheck({ force: true })
+            .should("not.be.checked");
 
           cy.findByTestId("auto-roller-icon").should("be.visible");
           cy.findAllByRole("row").should("have.lengthOf", 3); // 1 for the header, 2 for the pools
-          cy.findByRole("checkbox", { name: /roller/i })
-            .check({ force: true })
-            .should("be.checked");
+          cy.findByTestId("only-auto-rollers-checkbox").check({ force: true }).should("be.checked");
           cy.findAllByRole("row").should("have.lengthOf", 2); // 1 for the header, 1 for the AR
 
           const cooldownEndTime = dayjs

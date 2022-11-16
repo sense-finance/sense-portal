@@ -370,6 +370,7 @@ export default function Pool(): JSX.Element {
                 <div>
                   <Switch
                     id="only-auto-rollers"
+                    data-testid="only-auto-rollers-checkbox"
                     disabled={pools === undefined}
                     checked={onlyAutoRollers}
                     onChange={toggleOnlyAutoRollers}
