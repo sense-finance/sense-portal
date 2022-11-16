@@ -54,7 +54,7 @@ describe("Rates Page", () => {
   it("should render", async () => {
     render(<Rates overview={{}} />);
 
-    const heading = await screen.findByRole("heading", { name: /explore/i });
+    const heading = await screen.findByRole("heading", { name: /trade defi yields/i });
     expect(heading).toBeInTheDocument();
   });
 
