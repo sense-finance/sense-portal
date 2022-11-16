@@ -189,7 +189,7 @@ export default function Pool(): JSX.Element {
   const bpi = useBreakpointIndex();
   const { pools } = usePools();
   const [showSteps, setShowSteps] = useStickyState(true, SHOW_POOL_STEPS_KEY);
-  const [onlyAutoRollers, toggleOnlyAutoRollers] = useReducer((prev) => !prev, false);
+  const [onlyAutoRollers, toggleOnlyAutoRollers] = useReducer((prev) => !prev, true);
 
   function handleStepsToggle() {
     setShowSteps(!showSteps);
@@ -356,7 +356,7 @@ export default function Pool(): JSX.Element {
             >
               <Flex sx={{ alignItems: "center", justifyContent: "center" }}>
                 <Label htmlFor="only-auto-rollers" sx={{ fontSize: 2, flex: 1, mr: 2 }}>
-                  Auto-roller
+                  Rolling Liquidity
                 </Label>
                 <div>
                   <Switch
