@@ -439,7 +439,7 @@ export async function getAllPositions(
       const [balance, autoRollerContract, targetDuration] = await Promise.all([
         tokenBuilder(position.autoRoller.id).balanceOf(address),
         autoRollerBuilder(position.autoRoller.id, true),
-        position.autoRoller ? getRLVTargetDuration(position.autoRoller.address) : null,
+        position.autoRoller ? getRLVTargetDuration(position.autoRoller.id) : null,
       ]);
 
       const [redeemSellPrice, ejectResponse] = await Promise.all([
