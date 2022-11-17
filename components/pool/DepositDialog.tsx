@@ -41,7 +41,7 @@ import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, UNSET_MATURITY_IN_SECONDS } from "@/lib/constants";
 import { Alert } from "@/components/Alert";
 import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
-import { getTargetForIssuance } from "@/lib/api/chain";
+import { getRLVKind, getTargetForIssuance } from "@/lib/api/chain";
 
 const log = globalLog.getLogger("DepositDialog.tsx");
 
@@ -194,7 +194,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
       : currentRelativeShare;
 
   const bpi = useBreakpointIndex();
-  const formattedRLVKind = pool.autoRoller.targetDuration === "unknown" ? "" : pool.autoRoller.targetDuration;
+  const rlvKind = pool.autoRoller.targetDuration ? getRLVKind(pool.autoRoller?.targetDuration) : null;
 
   return (
     <Dialog.Content
@@ -216,7 +216,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
         }
         description={
           <Text sx={{ display: "block", fontSize: 0 }}>
-            Supply liquidity to the {formattedRLVKind}{" "}
+            Supply liquidity to the {rlvKind}{" "}
             <TokenIconWithName
               targetName={series.targetName}
               size={1.5}

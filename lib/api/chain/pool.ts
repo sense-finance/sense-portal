@@ -122,7 +122,7 @@ interface PoolWithData extends Omit<graphApi.Pool, UnusedPoolProps> {
   autoRoller?: Omit<NonNullable<graphApi.Pool["autoRoller"]>, "cooldown" | "lastSettle"> & {
     cooldown: dayjs.Dayjs;
     lastSettle: dayjs.Dayjs;
-    targetDuration: RLVKind;
+    targetDuration: BigNumber | null;
   };
 }
 
@@ -163,7 +163,7 @@ export async function getPools(): Promise<GetPoolResult[]> {
         tokenBuilder(pool.series.target).balanceOf(pool.series.adapter),
         chainApi.getAdapterCap(pool.series),
         chainApi.getTotalSupply(pool.address),
-        pool.autoRoller ? chainApi.getRLVTargetDuration(pool.autoRoller.address) : ("unknown" as const),
+        pool.autoRoller ? chainApi.getRLVTargetDuration(pool.autoRoller.address) : null,
       ]);
       const ts = new BigNumber(pool.ts);
       const targetBalance = new BigNumber(pool.targetBalance);
@@ -258,19 +258,12 @@ export async function getPoolInitScale(pool: Pool): Promise<BigNumber> {
   );
 }
 
-export async function getRLVTargetDuration(rlvAddress: string): Promise<RLVKind> {
+export async function getRLVTargetDuration(rlvAddress: string): Promise<BigNumber> {
   const provider = getProvider(getNetwork());
   const targetDuration = new BigNumber(
     await provider.getStorageAt(rlvAddress, RLV_TARGET_DURATION_SLOT_NUMBER)
-  ).toString();
-  switch (targetDuration) {
-    case "3":
-      return "quarterly";
-    case "12":
-      return "annual";
-    default:
-      return "unknown";
-  }
+  );
+  return targetDuration;
 }
 
 export async function getPoolTimestretch(pool: Pool): Promise<BigNumber> {
@@ -357,4 +350,17 @@ export const getBuyYTTargetToBorrow = memoize(_getBuyYTTargetToBorrow);
 // are in its cooldown phase.
 export function isOnCooldown(autoRollerSeries: SeriesInitialized): boolean {
   return autoRollerSeries.maturity.isSame(UNSET_MATURITY_IN_SECONDS);
+}
+
+export function getRLVKind(targetDuration: BigNumber): RLVKind | null {
+  const numberOfMonths = targetDuration?.toString();
+
+  switch (numberOfMonths) {
+    case "3":
+      return "quarterly";
+    case "12":
+      return "annual";
+    default:
+      return null;
+  }
 }

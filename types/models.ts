@@ -63,7 +63,7 @@ export interface AutoRoller {
   address: string;
   cooldown: dayjs.Dayjs;
   lastSettle: dayjs.Dayjs;
-  targetDuration: RLVKind;
+  targetDuration: BigNumber | null;
 }
 
 export interface WithImpliedRate {
@@ -145,4 +145,4 @@ export enum SwapKind {
   GIVEN_OUT = 1,
 }
 
-export type RLVKind = "quarterly" | "annual" | "unknown";
+export type RLVKind = "quarterly" | "annual";

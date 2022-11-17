@@ -37,7 +37,7 @@ import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, UNSET_MATURITY_IN_SECONDS } from "@/lib/constants";
 import { AutoRoller } from "@/types/models";
 import Icon from "@/components/Icon";
-import { isOnCooldown } from "@/lib/api/chain";
+import { getRLVKind, isOnCooldown } from "@/lib/api/chain";
 import IssuanceCap from "../IssuanceCap";
 
 const log = globalLog.getLogger("RedeemDialog.tsx");
@@ -197,7 +197,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
   const bpi = useBreakpointIndex();
   const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
   const handleMaxClick = () => setARShareAmount(arShareBalance);
-  const formattedRLVKind = pool.autoRoller.targetDuration === "unknown" ? "" : pool.autoRoller.targetDuration;
+  const rlvKind = pool.autoRoller.targetDuration ? getRLVKind(pool.autoRoller?.targetDuration) : null;
 
   return (
     <Dialog.Content
@@ -218,7 +218,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
         }
         description={
           <Text sx={{ display: "block", fontSize: 0 }}>
-            Remove liquidity from the {formattedRLVKind}{" "}
+            Remove liquidity from the {rlvKind}{" "}
             <TokenIconWithName
               targetName={series.targetName}
               size={1.5}
