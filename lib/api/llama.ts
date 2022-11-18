@@ -20,7 +20,19 @@ function getLlamaProjectIdBySymbol(symbol: string): string {
   return symbol;
 }
 
-let apyOverviewCache;
+export interface DefiLlamaApyOverview {
+  chain: string;
+  project: string;
+  symbol: string;
+  tvlUsd: number;
+  apyBase: number | null;
+  apyReward: number | null;
+  apy: number;
+  rewardTokens: string[] | null;
+  underlyingTokens: string[] | null;
+}
+
+let apyOverviewCache: DefiLlamaApyOverview[];
 export async function getYieldData(symbol: string): Promise<DefiLlamaData | null> {
   if (!apyOverviewCache) {
     const { data } = await fetchJson(DEFI_LLAMA_APY_OVERVIEW_ENDPOINT);
@@ -39,7 +51,10 @@ export async function getYieldData(symbol: string): Promise<DefiLlamaData | null
     })
     // If there are multiple matches, take the one with the largest TVL since that'll be the base-level protocol
     // (for example, EULER might use `stETH` as a symbol for a pool, but that's going to have less `stETH` TVL than LiDO)
-    .reduce((acc, cur) => (acc === null ? cur : cur.tvlUsed > acc.tvlUsed ? cur : acc), null);
+    .reduce<DefiLlamaApyOverview | null>(
+      (acc, cur) => (acc === null ? cur : cur.tvlUsd > acc.tvlUsd ? cur : acc),
+      null
+    );
 
   if (!yieldData) return null;
 

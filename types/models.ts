@@ -143,7 +143,7 @@ export enum SwapKind {
 export interface DefiLlamaData extends ApyDetails {
   chain: string;
   project: string;
-  symbol: number;
+  symbol: string;
   tvlUsd: number;
   apy: number;
 }
