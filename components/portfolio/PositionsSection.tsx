@@ -64,7 +64,7 @@ function ClaimMorphoButton(): JSX.Element | null {
 
   const handleClick = () => {
     toggleClaiming();
-    claim(() => toggleClaiming());
+    claim(toggleClaiming);
   };
 
   return (
