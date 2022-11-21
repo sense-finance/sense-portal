@@ -12,7 +12,6 @@ import { llamaApi } from "@/lib/api";
 import { chainApi } from "..";
 import { Series } from "../graph";
 import { getMorphoRewards } from "../partners";
-import { DefiLlamaData } from "../llama";
 
 const log = globalLog.getLogger("wallet.ts");
 
@@ -95,23 +94,33 @@ const rewardsFetcherByToken = {
   MORPHO: getAccruedMorpho,
 };
 
+interface RewardToken {
+  address: Address;
+  symbol: string;
+  accrued: BigNumber;
+  priceUsd: BigNumber;
+}
+
+type RewardTokenInfo = Pick<RewardToken, "address" | "symbol">;
+
 export async function getAccruedRewards(
-  data: DefiLlamaData,
+  rewardTokens: RewardTokenInfo[],
   user: Address,
   series: Series
-): Promise<Array<DefiLlamaData["rewardTokens"][number]>> {
-  const rewardTokenPrices = await llamaApi.getLatestPrices(data.rewardTokens.map((t) => t.symbol));
+): Promise<RewardToken[]> {
+  const rewardTokenPrices = await llamaApi.getLatestPrices(rewardTokens.map((t) => t.symbol));
   const rewardTokensWithAccruedAmount = await Promise.all(
-    data.rewardTokens.map(async (token) => {
+    rewardTokens.map(async (token) => {
       const fetcher = rewardsFetcherByToken[token.symbol.toUpperCase()];
-      log.warn(`Found no fetcher for token ${token.symbol}.`);
+      if (!fetcher) log.warn(`Found no fetcher for token ${token.symbol}.`);
 
       const accrued = fetcher ? await fetcher(user, series) : new BigNumber(0);
+      const priceUsd = new BigNumber(rewardTokenPrices[token.symbol]) ?? new BigNumber(0);
 
       return {
         ...token,
         accrued,
-        priceUsd: new BigNumber(rewardTokenPrices[token.symbol]) ?? new BigNumber(0),
+        priceUsd,
       };
     })
   );
