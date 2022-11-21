@@ -357,7 +357,6 @@ function toPT(
 function toLPShare(
   lpShare: LpSharePosition & {
     balance: BigNumber;
-    sellPrice: BigNumber | undefined;
     apy: number;
     targetPrice: number;
     underlyingPriceUSD?: number;
