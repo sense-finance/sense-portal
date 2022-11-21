@@ -139,11 +139,3 @@ export enum SwapKind {
   GIVEN_IN = 0,
   GIVEN_OUT = 1,
 }
-
-export interface DefiLlamaData extends ApyDetails {
-  chain: string;
-  project: string;
-  symbol: string;
-  tvlUsd: number;
-  apy: number;
-}

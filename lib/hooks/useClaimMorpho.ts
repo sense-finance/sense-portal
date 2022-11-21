@@ -54,7 +54,7 @@ function useClaimMorphoPreview(
       signer
     );
 
-    // This prevents allowing the user to try to claim if
+    // This prevents the user from trying to claim if
     // the transaction would revert.
     await rewardsDistributor.callStatic.claim(userAddress, bnToEthers(claimable, BASE_PRECISION), proof);
 

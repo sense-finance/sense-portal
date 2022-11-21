@@ -1,4 +1,4 @@
-import { DefiLlamaData } from "@/types/models";
+import { ApyDetails } from "@/types/models";
 import BigNumber from "bignumber.js";
 import { fetchJson } from ".";
 import { getContractBuilder } from "../contracts";
@@ -20,7 +20,7 @@ function getLlamaProjectIdBySymbol(symbol: string): string {
   return symbol;
 }
 
-export interface DefiLlamaApyOverview {
+interface DefiLlamaApyOverview {
   chain: string;
   project: string;
   symbol: string;
@@ -30,6 +30,15 @@ export interface DefiLlamaApyOverview {
   apy: number;
   rewardTokens: string[] | null;
   underlyingTokens: string[] | null;
+}
+
+export interface DefiLlamaData {
+  chain: string;
+  project: string;
+  symbol: string;
+  tvlUsd: number;
+  apy: number;
+  apyDetails: ApyDetails | null;
 }
 
 let apyOverviewCache: DefiLlamaApyOverview[];
@@ -56,6 +65,7 @@ export async function getYieldData(symbol: string): Promise<DefiLlamaData | null
       null
     );
 
+  // We couldn't find yield information for this symbol.
   if (!yieldData) return null;
 
   const tokenBuilder = await getContractBuilder("Token");
@@ -63,7 +73,7 @@ export async function getYieldData(symbol: string): Promise<DefiLlamaData | null
     (yieldData.rewardTokens ?? []).map((tokenAddress: string) =>
       tokenBuilder(tokenAddress)
         .symbol()
-        .then((symbol: string) => ({ symbol, address: tokenAddress, accrued: new BigNumber(0) }))
+        .then((symbol: string) => ({ symbol, address: tokenAddress }))
         .catch(() => undefined)
     )
   );

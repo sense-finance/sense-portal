@@ -312,7 +312,7 @@ export function targetToTicker(target: string): string {
 // * Morpho-Aave -> `ma` prefix
 // * Morpho-Compound -> `mc` prefix
 // Taken from: https://github.com/morpho-dao/morpho-tokenized-vaults/blob/3547d58f87eca4ef9cd3b808e707c3bfc06819a4/README.md
-const morphoRegExp = /^m[a|c]/;
+const morphoRegExp = /^m[ac][A-Z]+$/;
 
 /**
  * Returns true if the token name represents a morpho token

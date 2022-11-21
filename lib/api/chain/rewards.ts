@@ -1,7 +1,6 @@
 import { ethers } from "ethers";
 import BigNumber from "bignumber.js";
 
-import { DefiLlamaData } from "@/types/models";
 import globalLog from "@/lib/logger";
 import { getContractBuilder, getContractByAddressAndAbi } from "@/lib/contracts";
 import { ethersToBn } from "@/lib/bignumber";
@@ -13,6 +12,7 @@ import { llamaApi } from "@/lib/api";
 import { chainApi } from "..";
 import { Series } from "../graph";
 import { getMorphoRewards } from "../partners";
+import { DefiLlamaData } from "../llama";
 
 const log = globalLog.getLogger("wallet.ts");
 

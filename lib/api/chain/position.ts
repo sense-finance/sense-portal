@@ -12,7 +12,6 @@ import {
   LPShare,
   SwapKind,
   Pool,
-  DefiLlamaData,
   ApyDetails,
 } from "@/types/models";
 import { ONE_YEAR_SECONDS, BASE_PRECISION } from "@/lib/constants";
@@ -24,7 +23,7 @@ import { targetToTicker, isMorphoToken } from "@/lib/utils";
 import { calculatePoolApy } from "./pool";
 import globalLog from "@/lib/logger";
 import { Either, isRight, left, right } from "@/lib/either";
-import { getYieldData } from "../llama";
+import { DefiLlamaData, getYieldData } from "../llama";
 import { getAccruedRewards, getProjectedMorphoRewards } from "./rewards";
 
 const log = globalLog.getLogger("api/chain/position.ts");
