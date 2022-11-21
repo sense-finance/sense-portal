@@ -71,7 +71,7 @@ interface ClaimMorphoData {
   claimable: BigNumber;
   proof: string | null;
   canClaim: boolean;
-  claim: (onFinish: () => any) => Promise<void>;
+  claim: (onMined: () => unknown) => Promise<void>;
 }
 
 export default function useClaimMorpho(userAddress?: string): ClaimMorphoData {
@@ -79,7 +79,7 @@ export default function useClaimMorpho(userAddress?: string): ClaimMorphoData {
   const canClaim = useClaimMorphoPreview(userAddress, claimable, proof);
 
   const track = useTransactionsStore((state) => state.track);
-  const claim = async (onFinish: () => any) => {
+  const claim = async (onMined: () => unknown) => {
     const { signer } = useAccountsStore.getState();
     const rewardsDistributor = new ethers.Contract(
       REWARDS_DISTRIBUTOR_ADDRESS,
@@ -105,7 +105,7 @@ export default function useClaimMorpho(userAddress?: string): ClaimMorphoData {
           mutateClaimableMorpho();
         },
         error: (error) => log.error(`Error on claim morpho tx: ${JSON.stringify(error)}`),
-        finally: onFinish,
+        finally: onMined,
       }
     );
   };

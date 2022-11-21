@@ -23,7 +23,7 @@ import { targetToTicker, isMorphoToken } from "@/lib/utils";
 import { calculatePoolApy } from "./pool";
 import globalLog from "@/lib/logger";
 import { Either, isRight, left, right } from "@/lib/either";
-import { DefiLlamaData, getYieldData } from "../llama";
+import { getYieldData } from "../llama";
 import { getAccruedRewards, getProjectedMorphoRewards } from "./rewards";
 
 const log = globalLog.getLogger("api/chain/position.ts");
@@ -390,7 +390,7 @@ export async function getAllPositions(
 
   const _yts = Promise.all(
     ytpositions.map(async (position) => {
-      const [balance, accruedYield, _defiLlamaData] = await Promise.all([
+      const [balance, accruedYield, yieldData] = await Promise.all([
         tokenBuilder(position.series.yt).balanceOf(address),
         ytBuilder(position.series.yt, true)
           .callStatic.collect()
@@ -398,27 +398,26 @@ export async function getAllPositions(
         getYieldData(position.series.targetName),
       ]);
 
-      const rewardTokensWithAccruedAmount = _defiLlamaData
-        ? await getAccruedRewards(_defiLlamaData, address, position.series)
-        : null;
-
-      const projectedMorphoRewards = isMorphoToken(position.series.targetName)
-        ? await getProjectedMorphoRewards(address, position.series)
-        : null;
-
-      const defiLlamaData = _defiLlamaData
-        ? {
-            ..._defiLlamaData,
-            rewardTokens: rewardTokensWithAccruedAmount ?? _defiLlamaData?.rewardTokens,
-          }
-        : null;
+      const [rewardTokensWithAccruedAmount, projectedMorphoRewards] = await Promise.all([
+        yieldData?.apyDetails?.rewardTokens
+          ? getAccruedRewards(yieldData.apyDetails.rewardTokens, address, position.series)
+          : null,
+        isMorphoToken(position.series.targetName)
+          ? getProjectedMorphoRewards(address, position.series)
+          : null,
+      ]);
 
       return {
         ...position,
         balance: ethersToBn(balance, position.series.decimals),
         accruedYield: accruedYield ? ethersToBn(accruedYield, position.series.decimals) : new BigNumber(0),
-        defiLlamaData,
-        projectedMorphoRewards,
+        apyDetails: yieldData?.apyDetails
+          ? {
+              ...yieldData.apyDetails,
+              rewardTokens: rewardTokensWithAccruedAmount ?? yieldData.apyDetails?.rewardTokens,
+              projectedMorphoRewards,
+            }
+          : null,
       };
     })
   );
@@ -464,33 +463,17 @@ export async function getAllPositions(
     });
 }
 
-function getApyDetails(
-  src: DefiLlamaData | null,
-  fallbackApy: number
-): { apy: number } & Partial<ApyDetails> {
-  return src === null
-    ? { apy: fallbackApy }
-    : {
-        apy: src.apy,
-        apyBase: src.apyBase,
-        apyReward: src.apyReward,
-        rewardTokens: src.rewardTokens,
-      };
-}
-
 function toYT(
   yt: YTPosition & {
     accruedYield: BigNumber;
     balance: BigNumber;
     apy: number;
     underlyingPriceUSD?: number;
-    defiLlamaData: DefiLlamaData | null;
-    projectedMorphoRewards: BigNumber | null;
+    apyDetails: ApyDetails | null;
   },
   series: SeriesWithData
 ): YT {
-  const { balance, underlyingPriceUSD, collected, apy, defiLlamaData, projectedMorphoRewards } = yt;
-  const apyDetails = getApyDetails(defiLlamaData, apy);
+  const { balance, underlyingPriceUSD, collected, apy, apyDetails } = yt;
   const accruedYield = yt.accruedYield ?? new BigNumber(0);
   const targetPerYT = new BigNumber(1)
     .div(series.scale)
@@ -503,15 +486,15 @@ function toYT(
   const positionInTarget = isMatured ? accruedYield : targetPerYT.times(balance).plus(accruedYield);
   const positionInUnderlying = positionInTarget.times(series.scale);
   const positionWithRewards =
-    underlyingPriceUSD && defiLlamaData
-      ? defiLlamaData.rewardTokens.reduce((acc, token) => {
+    underlyingPriceUSD && apyDetails?.rewardTokens
+      ? apyDetails.rewardTokens.reduce((acc, token) => {
           const rewardInUnderlying = token.accrued.times(token.priceUsd).div(underlyingPriceUSD);
           return acc.plus(rewardInUnderlying);
         }, positionInUnderlying)
       : null;
 
   const position = positionWithRewards ?? positionInUnderlying;
-  const futurePosition = position.times(calculateYieldUntilMaturity(apyDetails.apy, series.maturity));
+  const futurePosition = position.times(calculateYieldUntilMaturity(apy, series.maturity));
 
   const profitAndLoss = position.div(costBasis).minus(1).times(100);
   const futureProfitAndLoss = futurePosition.div(costBasis).minus(1).times(100);
@@ -534,7 +517,7 @@ function toYT(
     underlyingPriceUSD,
     purchasePriceInUnderlying: new BigNumber(yt.purchasePriceInUnderlying),
     sellPriceInUnderlying: new BigNumber(yt.sellPriceInUnderlying),
-    projectedMorphoRewards,
+    apy,
     ...apyDetails,
   };
 }

@@ -1,5 +1,4 @@
 import { ApyDetails } from "@/types/models";
-import BigNumber from "bignumber.js";
 import { fetchJson } from ".";
 import { getContractBuilder } from "../contracts";
 import { isNotNullable, targetToTicker } from "../utils";
@@ -80,7 +79,14 @@ export async function getYieldData(symbol: string): Promise<DefiLlamaData | null
 
   return {
     ...yieldData,
-    rewardTokens: rewardTokens.filter(isNotNullable),
+    apyDetails:
+      yieldData.apyBase && yieldData.apyReward
+        ? {
+            apyBase: yieldData.apyBase,
+            apyReward: yieldData.apyReward,
+            rewardTokens: rewardTokens.filter(isNotNullable),
+          }
+        : null,
   };
 }
 

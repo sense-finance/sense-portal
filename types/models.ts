@@ -99,15 +99,16 @@ export interface PT extends FixedTermToken {
 export interface ApyDetails {
   apyBase: number;
   apyReward: number;
-  rewardTokens: Array<{
+  projectedRewards?: { address: string; symbol: string; amount: BigNumber };
+  rewardTokens?: {
     address: string;
     symbol: string;
     accrued: BigNumber;
     priceUsd: BigNumber;
-  }>;
+  }[];
 }
 
-export interface YT extends FixedTermToken, Partial<ApyDetails> {
+export interface YT extends FixedTermToken {
   kind: "yt";
   impliedApy: BigNumber;
   profitAndLoss: BigNumber;
@@ -120,7 +121,7 @@ export interface YT extends FixedTermToken, Partial<ApyDetails> {
   accruedYieldInUnderlying?: BigNumber;
   purchasePriceInUnderlying: BigNumber;
   sellPriceInUnderlying: BigNumber;
-  projectedMorphoRewards: BigNumber | null;
+  apyDetails?: ApyDetails;
 }
 
 export interface LPShare extends FixedTermToken {
