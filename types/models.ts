@@ -101,7 +101,7 @@ export interface ApyDetails {
   apyReward: number;
   projectedRewards?: { address: string; symbol: string; amount: BigNumber };
   rewardTokens?: {
-    address: string;
+    token: string;
     symbol: string;
     accrued: BigNumber;
     priceUsd: BigNumber;

@@ -72,7 +72,7 @@ export async function getYieldData(symbol: string): Promise<DefiLlamaData | null
     (yieldData.rewardTokens ?? []).map((tokenAddress: string) =>
       tokenBuilder(tokenAddress)
         .symbol()
-        .then((symbol: string) => ({ symbol, address: tokenAddress }))
+        .then((symbol: string) => ({ symbol, token: tokenAddress }))
         .catch(() => undefined)
     )
   );

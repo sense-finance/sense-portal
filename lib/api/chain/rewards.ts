@@ -7,7 +7,7 @@ import { ethersToBn } from "@/lib/bignumber";
 import { dayjs } from "@/lib/dayjs";
 import { getNetwork, getProvider } from "@/lib/network";
 import { ONE_YEAR_SECONDS, BASE_PRECISION } from "@/lib/constants";
-import { llamaApi } from "@/lib/api";
+import { yieldApi } from "@/lib/api";
 
 import { chainApi } from "..";
 import { Series } from "../graph";
@@ -42,6 +42,38 @@ export async function getProjectedMorphoRewards(user: Address, series: Series): 
     .times(scale);
 
   return rewardsPerUnderlying.times(ethersToBn(userYTBalance, series.decimals));
+}
+
+const rewardsProjecterByToken = {
+  MORPHO: getProjectedMorphoRewards,
+};
+
+interface ProjectedReward {
+  token: Address;
+  symbol: string;
+  amount: BigNumber;
+}
+
+export async function getProjectedRewards(
+  rewardTokens: RewardTokenInfo[],
+  user: Address,
+  series: Series
+): Promise<ProjectedReward[]> {
+  const projectedRewards = await Promise.all(
+    rewardTokens.map(async (token) => {
+      const projecter = rewardsProjecterByToken[token.symbol.toUpperCase()];
+      if (!projecter) log.warn(`Found no projecter for token ${token.symbol}.`);
+
+      const projected = projecter ? await projecter(user, series) : new BigNumber(0);
+
+      return {
+        ...token,
+        amount: projected,
+      };
+    })
+  );
+
+  return projectedRewards;
 }
 
 const DISTRIBUTION_URL =
@@ -95,20 +127,20 @@ const rewardsFetcherByToken = {
 };
 
 interface RewardToken {
-  address: Address;
+  token: Address;
   symbol: string;
   accrued: BigNumber;
   priceUsd: BigNumber;
 }
 
-type RewardTokenInfo = Pick<RewardToken, "address" | "symbol">;
+type RewardTokenInfo = Pick<RewardToken, "token" | "symbol">;
 
 export async function getAccruedRewards(
   rewardTokens: RewardTokenInfo[],
   user: Address,
   series: Series
 ): Promise<RewardToken[]> {
-  const rewardTokenPrices = await llamaApi.getLatestPrices(rewardTokens.map((t) => t.symbol));
+  const rewardTokenPrices = await yieldApi.getLatestPrices(rewardTokens.map((t) => t.symbol));
   const rewardTokensWithAccruedAmount = await Promise.all(
     rewardTokens.map(async (token) => {
       const fetcher = rewardsFetcherByToken[token.symbol.toUpperCase()];

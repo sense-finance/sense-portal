@@ -17,13 +17,12 @@ import {
 import { ONE_YEAR_SECONDS, BASE_PRECISION } from "@/lib/constants";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { Position as GraphPosition, PTPosition, YTPosition, LpSharePosition } from "@/lib/api/graph";
-import { graphApi, backendApi, llamaApi } from "@/lib/api";
+import { graphApi, backendApi, yieldApi } from "@/lib/api";
 import { getNetwork } from "@/lib/network";
 import { targetToTicker, isMorphoToken } from "@/lib/utils";
 import { calculatePoolApy } from "./pool";
 import globalLog from "@/lib/logger";
 import { Either, isRight, left, right } from "@/lib/either";
-import { getYieldData } from "../llama";
 import { getAccruedRewards, getProjectedMorphoRewards } from "./rewards";
 
 const log = globalLog.getLogger("api/chain/position.ts");
@@ -314,7 +313,7 @@ export async function getAllPositions(
     [id: string]: GraphPosition["series"];
   }>((series, position) => ({ ...series, [position.series.id]: position.series }), {});
   const _latestRates = backendApi.getLatestRates(Object.values(series).map((s) => s.targetName));
-  const _latestPricesUSD = llamaApi.getLatestPrices(Object.values(series).map((s) => s.underlying));
+  const _latestPricesUSD = yieldApi.getLatestPrices(Object.values(series).map((s) => s.underlying));
   const _seriesData = Promise.all(
     Object.values(series).map(async (series) => {
       const scale = adapterBuilder(series.adapter)
@@ -395,7 +394,7 @@ export async function getAllPositions(
         ytBuilder(position.series.yt, true)
           .callStatic.collect()
           .catch(() => undefined),
-        getYieldData(position.series.targetName),
+        yieldApi.getYieldData(position.series.targetName),
       ]);
 
       const [rewardTokensWithAccruedAmount, projectedMorphoRewards] = await Promise.all([
