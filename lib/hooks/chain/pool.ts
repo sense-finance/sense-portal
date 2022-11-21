@@ -58,8 +58,8 @@ export function usePTPrice({ series, direction }: SpotPriceParams) {
     async () => {
       if (!series) return new BigNumber(0);
       const space = await getContractByAddressAndAbi(series.pool.address, "Space");
-      const pTSpotPrice = await chainApi.getPTSpotPrice(space, series.pool);
-      return direction === SwapDirection.ToTarget ? pTSpotPrice : new BigNumber(1).div(pTSpotPrice);
+      const targetPerPT = await chainApi.getTargetPerPT(space, series.pool);
+      return direction === SwapDirection.ToTarget ? targetPerPT : new BigNumber(1).div(targetPerPT);
     },
     { refreshInterval: TEN_SECONDS_MS }
   );
@@ -81,13 +81,13 @@ export function useYTPrice({ series, direction }: SpotPriceParams) {
         getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
         getContractByAddressAndAbi(series.pool.address, "Space"),
       ]);
-      const [scale, pTSpotPrice] = await Promise.all([
+      const [scale, targetPerPT] = await Promise.all([
         adapter.callStatic.scale().then((s) => ethersToBn(s, SENSE_FIXED_PRECISION)),
-        chainApi.getPTSpotPrice(space, series.pool),
+        chainApi.getTargetPerPT(space, series.pool),
       ]);
 
-      const ytSpotPrice = new BigNumber(1).minus(pTSpotPrice.times(scale)).div(scale);
-      return direction === SwapDirection.ToTarget ? ytSpotPrice : new BigNumber(1).div(ytSpotPrice);
+      const targetPerYT = new BigNumber(1).minus(targetPerPT.times(scale)).div(scale);
+      return direction === SwapDirection.ToTarget ? targetPerYT : new BigNumber(1).div(targetPerYT);
     },
     { refreshInterval: TEN_SECONDS_MS }
   );

@@ -27,12 +27,12 @@ export function calculateYieldUntilMaturity(apy: number, maturity: dayjs.Dayjs):
   return (1 + apy / 100) ** _t;
 }
 
-export async function getPTSpotPrice(space: ethers.Contract, pool: Pool) {
+export async function getTargetPerPT(space: ethers.Contract, pool: Pool): Promise<BigNumber> {
   const impliedRate = pool.ptBalance
     .plus(pool.lpShareTotalSupply)
     .div(pool.targetBalance.times(pool.initScale))
     .minus(1);
-  return space.callStatic
+  return space
     .getPriceFromImpliedRate(bnToEthers(impliedRate, SENSE_FIXED_PRECISION))
     .then((res) => ethersToBn(res, SENSE_FIXED_PRECISION));
 }
@@ -137,7 +137,7 @@ export function getImpreciseImpliedRate(pv: BigNumber, fv: BigNumber, maturity: 
 interface SeriesWithData extends SeriesWithPool {
   scale: BigNumber;
   pool: {
-    targetPerPT: BigNumber | null;
+    targetPerPT: BigNumber;
   } & SeriesWithPool["pool"];
 }
 
@@ -146,15 +146,13 @@ export async function getAllPositions(
   targetName?: string,
   maturity?: dayjs.Dayjs
 ): Promise<Position[]> {
-  const [periphery, adapterBuilder, spaceBuilder, tokenBuilder, ytBuilder, cachedPositions] =
-    await Promise.all([
-      getContract("Periphery"),
-      getContractBuilder("BaseAdapter"),
-      getContractBuilder("Space"),
-      getContractBuilder("Token"),
-      getContractBuilder("YT"),
-      graphApi.getPositions(getNetwork(), address, targetName, maturity?.unix()),
-    ]);
+  const [adapterBuilder, spaceBuilder, tokenBuilder, ytBuilder, cachedPositions] = await Promise.all([
+    getContractBuilder("BaseAdapter"),
+    getContractBuilder("Space"),
+    getContractBuilder("Token"),
+    getContractBuilder("YT"),
+    graphApi.getPositions(getNetwork(), address, targetName, maturity?.unix()),
+  ]);
 
   const { lpsharePositions, ptpositions, ytpositions } = cachedPositions;
 
@@ -205,21 +203,9 @@ export async function getAllPositions(
   const _lpShares = Promise.all(
     lpsharePositions.map(async (position) => {
       const balance = await tokenBuilder(position.series.pool.address).balanceOf(address);
-      const sellPrice = await periphery.callStatic
-        .removeLiquidityAndUnwrapTarget(
-          position.series.adapter,
-          position.series.maturity,
-          balance,
-          [0, 0],
-          0,
-          true
-        )
-        .then((sellPrice) => ethersToBn(sellPrice.uBal, position.series.pool.decimals))
-        .catch(() => undefined); // occurs when we don't have approval
       return {
         ...position,
         balance: ethersToBn(balance, position.series.pool.decimals),
-        sellPrice,
       };
     })
   );
@@ -293,9 +279,9 @@ function toYT(
   const { balance, apy, underlyingPriceUSD, collected } = yt;
   const accruedYield = yt.accruedYield ?? new BigNumber(0);
 
-  const underlyingPerPT = series.pool.targetPerPT?.times(series.scale);
+  const underlyingPerPT = series.pool.targetPerPT.times(series.scale);
   const underlyingPerYT = underlyingPerPT && new BigNumber(1).minus(underlyingPerPT);
-  const targetPerYT = underlyingPerYT?.div(series.scale) ?? new BigNumber(1);
+  const targetPerYT = underlyingPerYT.div(series.scale);
   const totalPricePurchasedInUnderlying = new BigNumber(yt.purchasePriceInUnderlying).minus(
     new BigNumber(yt.sellPriceInUnderlying)
   );
@@ -378,15 +364,13 @@ function toLPShare(
   },
   series: SeriesWithData
 ): LPShare {
-  const { balance, sellPrice, underlyingPriceUSD, series: _series } = lpShare;
+  const { balance, underlyingPriceUSD, series: _series } = lpShare;
   const costBasis = new BigNumber(lpShare.purchasePriceInUnderlying).minus(
     new BigNumber(lpShare.sellPriceInUnderlying)
   );
   const poolTargetBalance = series.pool.targetBalance;
   const poolPTBalance = series.pool.ptBalance;
   const share = balance.div(series.pool.lpShareTotalSupply);
-  // If we have the actual sell price of the LP Shares, then use that, but
-  // otherwise use our estimate.
   const position = poolTargetBalance
     .times(share)
     .plus(poolPTBalance.times(share).times(series.pool.targetPerPT ?? new BigNumber(0)))
