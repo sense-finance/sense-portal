@@ -29,6 +29,7 @@ export interface Pool {
   targetBalance: string;
   initScale: string;
   ts: string;
+  lpShareTotalSupply: string;
   series: Series;
 }
 

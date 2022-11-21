@@ -56,6 +56,9 @@ export interface Pool {
   targetBalance: BigNumber;
   ptBalance: BigNumber;
   underlyingVolume: BigNumber;
+  lpShareTotalSupply: BigNumber;
+  initScale: BigNumber;
+  ts: BigNumber;
 }
 
 export interface WithImpliedRate {
