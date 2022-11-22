@@ -551,7 +551,7 @@ export default function TradeForm({
 
   const underlyingAmount = scale && isSwappingTarget ? amount.times(scale) : amount;
   const underlyingRefunded = scale && targetRefunded?.times(scale);
-  const spotUnderlyingPerPT = scale && targetPerPT.times(scale);
+  const spotUnderlyingPerPT = scale && targetPerPT?.times(scale);
   const ptPriceWhenBuyingPTs =
     gainedAmount && gainedAmount.gt(0) ? underlyingAmount.div(gainedAmount) : spotUnderlyingPerPT;
   const ptPriceWhenBuyingYTs =

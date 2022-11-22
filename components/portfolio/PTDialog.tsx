@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
 import { useReducer, useState } from "react";
 import Skeleton from "react-loading-skeleton";
-import { Box, Flex, Grid, Heading, Text, Close, Label, Switch } from "theme-ui";
+import { Box, Flex, Grid, Heading, Text, Label, Switch } from "theme-ui";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import BigNumber from "bignumber.js";
 import Image from "next/image";
@@ -36,7 +36,6 @@ import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, PRICE_IMPACT_LIMIT_PC } from "@/lib/
 import SlippageOptions from "@/components/SlippageOptions";
 import globalLog from "@/lib/logger";
 import { dayjs } from "@/lib/dayjs";
-import { Trans } from "@/i18n";
 import { PTsFaq } from "@/components/Faqs";
 
 const log = globalLog.getLogger("PTDialog.tsx");
@@ -80,7 +79,6 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   const { scale: currentScale } = useScale(series);
   const { scaleAtMaturity } = useIsSeriesSettled(series);
 
-  const impliedRate = pt.futurePosition.dividedBy(pt.costBasis);
   const { tokenOut } = useSwapFromPTorYTPreview(series?.pool, series, ptAmount, false);
   const enoughLiquidity = action !== "exit" || isCombine || tokenOut !== null;
 
@@ -330,7 +328,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
         Transaction Review
       </Heading>
 
-      {isWalletConnected ? (
+      {isWalletConnected && enoughLiquidity ? (
         <>
           <PreviewTx.Root sx={{ mt: 3 }}>
             <PreviewTx.InfoRow title="Maturity" value={series.maturity.format(MATURITY_FORMAT)} />
@@ -411,7 +409,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
       ) : (
         <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100%" }}>
           <Text sx={{ mt: 1, fontSize: 2, color: "neutral" }}>
-            {showApprovalButton ? `Authorize Sense to use your PTs` : "Connect your wallet"}
+            {!isWalletConnected ? "Connect your wallet" : "Not enough liquidity"}
           </Text>
         </Flex>
       )}

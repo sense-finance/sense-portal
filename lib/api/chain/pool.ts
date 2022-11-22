@@ -5,7 +5,7 @@ import memoize from "lodash/memoize";
 import { dayjs } from "@/lib/dayjs";
 import { getContract, getContractBuilder, getContractByAddressAndAbi } from "@/lib/contracts";
 import { Pool, SeriesInitialized, SeriesWithPool } from "@/types/models";
-import { ethersToBn } from "@/lib/bignumber";
+import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { graphApi, backendApi, chainApi, llamaApi } from "@/lib/api";
 import {
   SENSE_FIXED_PRECISION,
@@ -21,7 +21,7 @@ import {
 import { getNetwork, getProvider } from "@/lib/network";
 import { targetToTicker } from "@/lib/utils";
 import { SpaceFluxer } from "@/lib/space-fluxer";
-import { getScale, getTotalSupply } from ".";
+import { getScale } from ".";
 import Decimal from "decimal.js";
 
 interface GetPoolResult extends Pool {
@@ -92,7 +92,7 @@ export function calculatePoolApy(
     const targetPerPT = calculateTargetPerPT(
       pool.ptBalance,
       pool.targetBalance,
-      pool.totalSupply,
+      pool.lpShareTotalSupply,
       pool.initScale,
       scale,
       pool.ts,
@@ -119,7 +119,14 @@ export function calculatePoolApy(
 interface PoolWithData
   extends Omit<
     graphApi.Pool,
-    "series" | "underlyingVolume" | "targetBalance" | "ptBalance" | "ts" | "impliedRate" | "initScale"
+    | "series"
+    | "underlyingVolume"
+    | "targetBalance"
+    | "ptBalance"
+    | "ts"
+    | "impliedRate"
+    | "lpShareTotalSupply"
+    | "initScale"
   > {
   impliedRate: BigNumber;
   targetPerPT: BigNumber;
@@ -128,8 +135,8 @@ interface PoolWithData
   scale: BigNumber;
   ts: BigNumber;
   underlyingVolume: BigNumber;
+  lpShareTotalSupply: BigNumber;
   initScale: BigNumber;
-  totalSupply: BigNumber;
   series: Omit<graphApi.Pool["series"], "targetBalance" | "issuanceFee" | "cap" | "maturity" | "issuance"> & {
     targetBalance: BigNumber;
     maturity: dayjs.Dayjs;
@@ -203,6 +210,7 @@ export async function getPools(): Promise<GetPoolResult[]> {
         initScale,
         totalSupply,
         underlyingVolume: new BigNumber(pool.underlyingVolume),
+        lpShareTotalSupply: new BigNumber(pool.lpShareTotalSupply),
         series: {
           ...pool.series,
           targetBalance: ethersToBn(_balance, pool.series.decimals),
@@ -265,10 +273,9 @@ async function _getBuyYTTargetToBorrow(
   const provider = getProvider(getNetwork());
 
   const ifee = series.issuanceFee;
-  const [scale, space, supply, initScale] = await Promise.all([
+  const [scale, space, initScale] = await Promise.all([
     getScale(series),
     getContractByAddressAndAbi(series.pool.address, "Space"),
-    getTotalSupply(series.pool.address),
     getPoolInitScale(series.pool),
   ]);
 
@@ -293,7 +300,7 @@ async function _getBuyYTTargetToBorrow(
     ifee: ifee.toString(),
     ptReserves: reserves.ptBalance.toString(),
     targetReserves: reserves.targetBalance.toString(),
-    supply: supply.toString(),
+    supply: bnToEthers(series.pool.lpShareTotalSupply, series.pool.decimals).toString(),
   };
 
   const spaceFluxer = new SpaceFluxer(fluxerArgs);

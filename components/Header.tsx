@@ -124,7 +124,7 @@ function ThemeToggler(): JSX.Element {
 const NAV_PAGES = [
   {
     path: "rates",
-    title: "Yields",
+    title: "Trade",
     // allowedNetworks defaults to all networks
   },
   {
