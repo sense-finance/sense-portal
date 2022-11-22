@@ -126,11 +126,11 @@ const rewardsFetcherByToken = {
   MORPHO: getAccruedMorpho,
 };
 
-interface RewardToken {
+export interface RewardToken {
   token: Address;
   symbol: string;
-  accrued: BigNumber;
-  priceUsd: BigNumber;
+  accrued?: BigNumber;
+  priceUsd?: BigNumber;
 }
 
 type RewardTokenInfo = Pick<RewardToken, "token" | "symbol">;
@@ -147,7 +147,7 @@ export async function getAccruedRewards(
       if (!fetcher) log.warn(`Found no fetcher for token ${token.symbol}.`);
 
       const accrued = fetcher ? await fetcher(user, series) : new BigNumber(0);
-      const priceUsd = new BigNumber(rewardTokenPrices[token.symbol]) ?? new BigNumber(0);
+      const priceUsd = new BigNumber(rewardTokenPrices[token.symbol] ?? 0);
 
       return {
         ...token,
