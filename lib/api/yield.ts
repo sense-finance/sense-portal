@@ -1,9 +1,10 @@
 import { ApyDetails } from "@/types/models";
 import { fetchJson } from ".";
-import { getContractBuilder } from "../contracts";
+import { findAddress, getContractBuilder } from "../contracts";
 import { getTargetUnderlying, getTickerMetadata, isNotNullable, targetToTicker } from "../utils";
 import { isMorphoToken } from "@/lib/utils";
 import { tickerMeta } from "../meta/ticker";
+import { getNetwork } from "../network";
 
 const DEFI_LLAMA_APY_OVERVIEW_ENDPOINT = `https://yields.llama.fi/pools`;
 const DEFI_LLAMA_HISTORICAL_APY_ENDPOINT = (poolKey: string): string =>
@@ -88,12 +89,19 @@ export async function getYieldData(symbol: string): Promise<DefiLlamaData | null
   // We couldn't find yield information for this symbol.
   if (!yieldData) return null;
 
-  const tokenBuilder = await getContractBuilder("Token");
+  const [tokenBuilder, morphoAddress] = await Promise.all([
+    getContractBuilder("Token"),
+    findAddress("MORPHO", getNetwork()),
+  ]);
+
+  const _rewardTokens = yieldData.rewardTokens ?? [];
+  // Defi llama does not list MORPHO in the reward tokens.
+  const rewardTokenAddresses = isMorphoToken(symbol) ? [..._rewardTokens, morphoAddress] : _rewardTokens;
   const rewardTokens = await Promise.all(
-    (yieldData.rewardTokens ?? []).map((tokenAddress: string) =>
-      tokenBuilder(tokenAddress)
+    rewardTokenAddresses.map((token: string) =>
+      tokenBuilder(token)
         .symbol()
-        .then((symbol: string) => ({ symbol, token: tokenAddress }))
+        .then((symbol: string) => ({ symbol, token }))
         .catch(() => undefined)
     )
   );
