@@ -48,7 +48,7 @@ const rewardsProjecterByToken = {
   MORPHO: getProjectedMorphoRewards,
 };
 
-interface ProjectedReward {
+export interface ProjectedReward {
   token: Address;
   symbol: string;
   amount: BigNumber;
@@ -73,7 +73,10 @@ export async function getProjectedRewards(
     })
   );
 
-  return projectedRewards;
+  // For now we only support projecting rewards for MORPHO.
+  return projectedRewards.filter((reward) =>
+    Object.keys(rewardsProjecterByToken).includes(reward.symbol.toUpperCase())
+  );
 }
 
 const DISTRIBUTION_URL =

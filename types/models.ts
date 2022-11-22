@@ -1,6 +1,7 @@
 import { ConnectorName } from "@/lib/connectors";
 import BigNumber from "bignumber.js";
 import { dayjs } from "@/lib/dayjs";
+import { ProjectedReward, RewardToken } from "@/lib/api/chain";
 
 export type Account = {
   name: ConnectorName;
@@ -99,13 +100,7 @@ export interface PT extends FixedTermToken {
 export interface ApyDetails {
   apyBase: number;
   apyReward: number;
-  projectedRewards?: { address: string; symbol: string; amount: BigNumber };
-  rewardTokens?: {
-    token: string;
-    symbol: string;
-    accrued: BigNumber;
-    priceUsd: BigNumber;
-  }[];
+  projectedRewards?: ProjectedReward[];
 }
 
 export interface YT extends FixedTermToken {
@@ -121,6 +116,8 @@ export interface YT extends FixedTermToken {
   accruedYieldInUnderlying?: BigNumber;
   purchasePriceInUnderlying: BigNumber;
   sellPriceInUnderlying: BigNumber;
+  rewardTokens: RewardToken[];
+  projectedRewards: ProjectedReward[];
   apyDetails?: ApyDetails;
 }
 

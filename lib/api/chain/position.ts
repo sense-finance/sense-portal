@@ -17,13 +17,13 @@ import {
 import { ONE_YEAR_SECONDS, BASE_PRECISION } from "@/lib/constants";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { Position as GraphPosition, PTPosition, YTPosition, LpSharePosition } from "@/lib/api/graph";
-import { graphApi, backendApi, yieldApi } from "@/lib/api";
+import { graphApi, backendApi, yieldApi, chainApi } from "@/lib/api";
 import { getNetwork } from "@/lib/network";
-import { targetToTicker, isMorphoToken } from "@/lib/utils";
+import { targetToTicker } from "@/lib/utils";
 import { calculatePoolApy } from "./pool";
 import globalLog from "@/lib/logger";
 import { Either, isRight, left, right } from "@/lib/either";
-import { getAccruedRewards, getProjectedMorphoRewards } from "./rewards";
+import type { ProjectedReward, RewardToken } from ".";
 
 const log = globalLog.getLogger("api/chain/position.ts");
 
@@ -397,26 +397,22 @@ export async function getAllPositions(
         yieldApi.getYieldData(position.series.targetName),
       ]);
 
-      const [rewardTokensWithAccruedAmount, projectedMorphoRewards] = await Promise.all([
-        yieldData?.apyDetails?.rewardTokens
-          ? getAccruedRewards(yieldData.apyDetails.rewardTokens, address, position.series)
-          : null,
-        isMorphoToken(position.series.targetName)
-          ? getProjectedMorphoRewards(address, position.series)
-          : null,
+      const [rewardTokensWithAccruedAmount, projectedRewards] = await Promise.all([
+        yieldData?.rewardTokens
+          ? chainApi.getAccruedRewards(yieldData.rewardTokens, address, position.series)
+          : undefined,
+        yieldData?.rewardTokens
+          ? chainApi.getProjectedRewards(yieldData.rewardTokens, address, position.series)
+          : undefined,
       ]);
 
       return {
         ...position,
         balance: ethersToBn(balance, position.series.decimals),
         accruedYield: accruedYield ? ethersToBn(accruedYield, position.series.decimals) : new BigNumber(0),
-        apyDetails: yieldData?.apyDetails
-          ? {
-              ...yieldData.apyDetails,
-              rewardTokens: rewardTokensWithAccruedAmount ?? yieldData.apyDetails?.rewardTokens,
-              projectedMorphoRewards,
-            }
-          : null,
+        rewardTokens: rewardTokensWithAccruedAmount ?? yieldData?.rewardTokens ?? [],
+        projectedRewards: projectedRewards ?? [],
+        apyDetails: yieldData?.apyDetails ?? undefined,
       };
     })
   );
@@ -468,11 +464,13 @@ function toYT(
     balance: BigNumber;
     apy: number;
     underlyingPriceUSD?: number;
-    apyDetails: ApyDetails | null;
+    rewardTokens: RewardToken[];
+    projectedRewards: ProjectedReward[];
+    apyDetails?: ApyDetails;
   },
   series: SeriesWithData
 ): YT {
-  const { balance, underlyingPriceUSD, collected, apy, apyDetails } = yt;
+  const { balance, underlyingPriceUSD, collected, apy, apyDetails, rewardTokens, projectedRewards } = yt;
   const accruedYield = yt.accruedYield ?? new BigNumber(0);
   const targetPerYT = new BigNumber(1)
     .div(series.scale)
@@ -485,9 +483,10 @@ function toYT(
   const positionInTarget = isMatured ? accruedYield : targetPerYT.times(balance).plus(accruedYield);
   const positionInUnderlying = positionInTarget.times(series.scale);
   const positionWithRewards =
-    underlyingPriceUSD && apyDetails?.rewardTokens
-      ? apyDetails.rewardTokens.reduce((acc, token) => {
-          const rewardInUnderlying = token.accrued.times(token.priceUsd).div(underlyingPriceUSD);
+    underlyingPriceUSD && rewardTokens
+      ? rewardTokens.reduce((acc, { accrued, priceUsd }) => {
+          const rewardInUnderlying =
+            accrued && priceUsd ? accrued.times(priceUsd).div(underlyingPriceUSD) : new BigNumber(0);
           return acc.plus(rewardInUnderlying);
         }, positionInUnderlying)
       : null;
@@ -517,7 +516,9 @@ function toYT(
     purchasePriceInUnderlying: new BigNumber(yt.purchasePriceInUnderlying),
     sellPriceInUnderlying: new BigNumber(yt.sellPriceInUnderlying),
     apy,
-    ...apyDetails,
+    apyDetails,
+    rewardTokens,
+    projectedRewards,
   };
 }
 

@@ -7,19 +7,19 @@ export interface TickerMetadata {
   yieldSource: string;
 }
 
-const metadata: TickerMetadata[] = [
+export const tickerMeta: TickerMetadata[] = [
   {
     title: "Morpho-Aave",
     exp: /^ma([A-Z|1-9|s]+)/,
     icon: "morpho",
-    protocol: "Morpho",
+    protocol: "Morpho-Aave",
     yieldSource: "Lending",
   },
   {
     title: "Morpho-Compound",
     exp: /^mc([A-Z|1-9|s]+)/,
     icon: "morpho",
-    protocol: "Morpho",
+    protocol: "Morpho-Compound",
     yieldSource: "Lending",
   },
   { title: "Compound", exp: /^c([A-Z|1-9]+)/, icon: "comp", protocol: "Compound", yieldSource: "Lending" },
@@ -61,5 +61,3 @@ const metadata: TickerMetadata[] = [
   },
   { title: "Euler", exp: /^e([A-Z|1-9|oS]+)/, icon: "euler", protocol: "Euler", yieldSource: "Lending" },
 ];
-
-export default metadata;

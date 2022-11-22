@@ -378,7 +378,7 @@ const ytColumns = [
 
       return (
         <div>
-          {hasRewards ? (
+          {hasRewards && original.apyDetails ? (
             <Text sx={cellText}>
               <WithTooltip
                 side="top"
@@ -398,7 +398,7 @@ const ytColumns = [
                           display: "inline-block",
                         }}
                       >
-                        {original.apyBase}%
+                        {original.apyDetails.apyBase ? original.apyDetails.apyBase.toFixed(2) : "--- "}%
                       </Text>
                     </Flex>
                     <Flex sx={{ pt: 2, justifyContent: "space-between", alignItems: "center" }}>
@@ -414,22 +414,22 @@ const ytColumns = [
                           pl: 3,
                         }}
                       >
-                        {original.apyReward}%
+                        {original.apyDetails.apyReward ? original.apyDetails.apyReward.toFixed(2) : "--- "}%
                         <TokenList tokens={original.rewardTokens} scale={1.4} sx={{ pl: 1, mb: "0.2rem" }} />
                       </Text>
                     </Flex>
                   </Flex>
                 }
               >
-                {value.toFixed(2)}%
+                <Text sx={cellText}>{value ? value.toFixed(2) : "--- "}%</Text>
               </WithTooltip>
             </Text>
           ) : (
-            <Text sx={cellText}>{value ? value.toFixed(2) : "---"}%</Text>
+            <Text sx={cellText}>{value ? value.toFixed(2) : "--- "}%</Text>
           )}
           {hasRewards && (
             <Flex sx={{ height: 3 }}>
-              <TokenList tokens={original.rewardTokens} scale={1.6} sx={{ pt: 1 }} />
+              + <TokenList tokens={original.rewardTokens} scale={1.6} sx={{ pl: 1, pt: 1 }} />
             </Flex>
           )}
         </div>
@@ -464,7 +464,6 @@ const ytColumns = [
     accessor: "accruedPastYield",
     Cell: ({ value, row: { original } }) => {
       const hasRewards = original.rewardTokens?.length > 0;
-
       const underlying = original.series.underlyingName;
 
       return (
@@ -551,7 +550,7 @@ const ytColumns = [
                     >
                       {ytPosition.profitAndLoss.isFinite()
                         ? smallValueFormat(ytPosition.profitAndLoss, 3)
-                        : "---"}
+                        : "--- "}
                       %
                     </WithTooltip>
                   </Text>
@@ -633,26 +632,26 @@ const ytColumns = [
                       >
                         {ytPosition.futureProfitAndLoss.isFinite()
                           ? smallValueFormat(ytPosition.futureProfitAndLoss, 3)
-                          : "---"}
+                          : "--- "}
                         %
                       </WithTooltip>
                     </Text>
                   </Flex>
                 ) : null}
-                {ytPosition.projectedMorphoRewards && (
-                  <Flex sx={{ pt: 1, alignItems: "center" }}>
+                {ytPosition.projectedRewards.map((reward) => (
+                  <Flex key={reward.token} sx={{ pt: 1, alignItems: "center" }}>
                     <Tooltip
                       side="bottom"
-                      content="The annualized projected MORPHO rewards for this position."
+                      content={`The annualized projected ${reward.symbol} rewards for this position.`}
                       sx={{ p: "0.6rem" }}
                     >
-                      <TokenIcon token="morpho" scale={1.2} sx={{ mr: 1 }} />
+                      <TokenIcon token={reward.symbol} scale={1.2} sx={{ mr: 1 }} />
                     </Tooltip>
-                    <FullValueTooltip value={ytPosition.projectedMorphoRewards}>
-                      {ytPosition.projectedMorphoRewards.toFormat(3)} MORPHO
+                    <FullValueTooltip value={reward.amount}>
+                      {reward.amount.toFormat(3)} {reward.symbol}
                     </FullValueTooltip>
                   </Flex>
-                )}
+                ))}
               </div>
             )
           }
@@ -850,8 +849,8 @@ export default function PositionTables({
               <th
                 {...column.getHeaderProps(column.getSortByToggleProps())}
                 sx={{
-                  pl: ci === 0 ? 0 : [1, 2, 4],
-                  pr: ci === headerGroup.headers.length - 1 ? [1, 2, 4] : 0,
+                  pl: ci === 0 ? 0 : [1, 2, 3],
+                  pr: ci === headerGroup.headers.length - 1 ? [1, 2, 3] : 0,
                   pb: 4,
                   textAlign: ci === headerGroup.headers.length - 1 ? "center" : "left",
                   cursor: "default",

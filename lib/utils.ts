@@ -8,7 +8,7 @@ import {
   ETHERSCAN_PREFIXES,
   ONE_HOUR_MS,
 } from "@/lib/constants";
-import tickerMeta, { TickerMetadata } from "@/lib/meta/ticker";
+import { tickerMeta, TickerMetadata } from "@/lib/meta/ticker";
 import { dayjs } from "@/lib/dayjs";
 import { Kind, Position } from "@/types/models";
 
@@ -319,7 +319,7 @@ const morphoRegExp = /^m[ac][A-Z]+$/;
  * @param tokenName - the `name` property on the token to check
  **/
 export function isMorphoToken(tokenName: string): boolean {
-  return morphoRegExp.test(tokenName.toLowerCase());
+  return morphoRegExp.test(tokenName);
 }
 
 function getMessageByKind(kind: Kind): (name: string, date: string) => string {
