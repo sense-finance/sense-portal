@@ -39,6 +39,7 @@ export interface Position {
   purchasePriceInUnderlying: string;
   series: Series & { pool: Pool };
   hasTransfers: boolean;
+  totalAmount: string;
 }
 
 export interface YTPosition extends Position {

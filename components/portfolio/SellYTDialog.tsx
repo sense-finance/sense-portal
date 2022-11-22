@@ -57,7 +57,6 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
     ytAmount,
     true
   );
-  const underlyingAmount = scale && targetAmount?.times(scale);
   const handleMaxClick = () => setYTAmount(ytBalance);
 
   const { tokenOut: targetNeededToBuyPTs, mutate: mutateTargetPreview } = useSwapToPTorYTPreview(
@@ -126,6 +125,20 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
   const [buttonText, buttonHandler, buttonDisabled] = showApprovalButton
     ? [approveButtonText, handleApprove, isApprovalPending]
     : [!isWalletConnected ? `Connect your wallet to sell YTs` : amountButtonText, handleSell, !canSell];
+
+  const _avgYTSellPriceInUnderlying =
+    scale &&
+    yt.accruedYieldInTarget &&
+    ytBalance &&
+    targetAmount
+      ?.plus(yt.accruedYieldInTarget.times(ytAmount.div(ytBalance)))
+      .div(ytAmount)
+      .times(scale);
+  const _historicalAvgYTBuyPriceInUnderlying = yt.costBasis.div(yt.totalAmount);
+  const avgRealizedPnL = _avgYTSellPriceInUnderlying
+    ?.div(_historicalAvgYTBuyPriceInUnderlying)
+    .minus(1)
+    .times(100);
 
   const title = `Sell YTs`;
   const description = (
@@ -226,25 +239,10 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
               ignoreValueColor
             />
             {!yt.hasTransfers && (
-              <PreviewTx.Row
+              <PreviewTx.InfoRow
                 title="Avg Realized PnL"
-                oldValue={
-                  yt.sellPriceInUnderlying.eq(0)
-                    ? new BigNumber(0)
-                    : yt.sellPriceInUnderlying.div(yt.purchasePriceInUnderlying).minus(1).times(100)
-                }
-                newValue={
-                  yt.sellPriceInUnderlying.eq(0) && underlyingAmount?.eq(0)
-                    ? new BigNumber(0)
-                    : underlyingAmount &&
-                      yt.sellPriceInUnderlying
-                        .plus(underlyingAmount)
-                        .div(yt.purchasePriceInUnderlying)
-                        .minus(1)
-                        .times(100)
-                }
+                value={ytAmount.gt(0) ? avgRealizedPnL?.toFormat(3) : "0.000"}
                 unit="%"
-                hideFullValue
               />
             )}
           </PreviewTx.Root>
