@@ -1,8 +1,9 @@
 import { ApyDetails } from "@/types/models";
 import { fetchJson } from ".";
 import { getContractBuilder } from "../contracts";
-import { isNotNullable, targetToTicker } from "../utils";
+import { getTargetUnderlying, getTickerMetadata, isNotNullable, targetToTicker } from "../utils";
 import { isMorphoToken } from "@/lib/utils";
+import { tickerMeta } from "../meta/ticker";
 
 const DEFI_LLAMA_APY_OVERVIEW_ENDPOINT = `https://yields.llama.fi/pools`;
 const DEFI_LLAMA_HISTORICAL_APY_ENDPOINT = (poolKey: string): string =>
@@ -16,10 +17,14 @@ function getLlamaProjectIdBySymbol(symbol: string): string {
   if (isMorphoToken(symbol)) {
     return `morpho-${symbol[1] === "a" ? "aave" : "compound"}`;
   }
+  const meta = getTickerMetadata(symbol);
+  if (meta) {
+    return meta.protocol;
+  }
   return symbol;
 }
 
-interface DefiLlamaApyOverview {
+interface ProtocolApyOverview {
   chain: string;
   project: string;
   symbol: string;
@@ -38,31 +43,47 @@ export interface DefiLlamaData {
   tvlUsd: number;
   apy: number;
   apyDetails: ApyDetails | null;
+  rewardTokens: {
+    token: string;
+    symbol: string;
+  }[];
 }
 
-let apyOverviewCache: DefiLlamaApyOverview[];
+function getProtocolBySymbol(protocols: ProtocolApyOverview[], symbol: string): ProtocolApyOverview | null {
+  let highestTvlProtocol: ProtocolApyOverview | null = null;
+  // We need to optimize here because we can't ask the the DeFi Llama API
+  // to filter for us, so this is the bottleneck of this feature.
+  for (const protocol of protocols) {
+    const isOnEthereum = protocol.chain === "Ethereum";
+    const underlying = getTargetUnderlying(targetToTicker(symbol));
+    const matchesUnderlying = protocol.symbol.toUpperCase() === underlying?.toUpperCase();
+    const isSupportedProject = getLlamaProjectIdBySymbol(symbol) === protocol.project;
+
+    if (isOnEthereum && matchesUnderlying) {
+      // Stop if we find a perfect match since we know this is
+      // the protocol we care about. Ex: stETH -> Lido, maDAI -> Morpho-Aave.
+      if (isSupportedProject) return protocol;
+
+      // If there are multiple matches, take the one with the largest TVL since
+      // that'll be the base-level protocol (for example, EULER might use `stETH`
+      // as a symbol for a pool, but that's going to have less `stETH` TVL than LiDO).
+      if (highestTvlProtocol === null || protocol.tvlUsd > highestTvlProtocol.tvlUsd) {
+        highestTvlProtocol = protocol;
+      }
+    }
+  }
+
+  return highestTvlProtocol;
+}
+
+let apyOverviewCache: ProtocolApyOverview[];
 export async function getYieldData(symbol: string): Promise<DefiLlamaData | null> {
   if (!apyOverviewCache) {
     const { data } = await fetchJson(DEFI_LLAMA_APY_OVERVIEW_ENDPOINT);
     apyOverviewCache = data;
   }
 
-  const yieldData = apyOverviewCache
-    .filter((y) => {
-      const matchesSymbol = y.symbol === targetToTicker(symbol).toUpperCase();
-      // It turns out that the symbols for morpho tokens in DeFiLlama are not `m{a,c}<underlying>`,
-      // but rather just <underlying>. Thus, we first need to filter by the project, which has the
-      // form `morpho-{aave,compound}`.
-      const matchesProject =
-        getLlamaProjectIdBySymbol(symbol) === y.project && y.symbol === symbol.slice(2).toUpperCase();
-      return matchesSymbol || matchesProject;
-    })
-    // If there are multiple matches, take the one with the largest TVL since that'll be the base-level protocol
-    // (for example, EULER might use `stETH` as a symbol for a pool, but that's going to have less `stETH` TVL than LiDO)
-    .reduce<DefiLlamaApyOverview | null>(
-      (acc, cur) => (acc === null ? cur : cur.tvlUsd > acc.tvlUsd ? cur : acc),
-      null
-    );
+  const yieldData = getProtocolBySymbol(apyOverviewCache, symbol);
 
   // We couldn't find yield information for this symbol.
   if (!yieldData) return null;
@@ -79,12 +100,12 @@ export async function getYieldData(symbol: string): Promise<DefiLlamaData | null
 
   return {
     ...yieldData,
+    rewardTokens: rewardTokens.filter(isNotNullable),
     apyDetails:
       yieldData.apyBase && yieldData.apyReward
         ? {
             apyBase: yieldData.apyBase,
             apyReward: yieldData.apyReward,
-            rewardTokens: rewardTokens.filter(isNotNullable),
           }
         : null,
   };
