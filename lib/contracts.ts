@@ -214,7 +214,7 @@ export async function findAddressWhenNotProvided(abi: string, contractAddress?: 
   if (contractAddress) {
     return contractAddress;
   } else {
-    const contract = await getContract(abi);
-    return contract.address;
+    const address = await findAddress(abi, getNetwork());
+    return address;
   }
 }

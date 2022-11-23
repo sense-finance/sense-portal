@@ -6,7 +6,7 @@ import { chainApi } from "@/lib/api";
 import { TEN_SECONDS_MS, FIVE_SECONDS_MS } from "@/lib/constants";
 import globalLog from "@/lib/logger";
 import { useReducer } from "react";
-import { findAddressWhenNotProvided, getContract, getContractByAddressAndAbi } from "@/lib/contracts";
+import { findAddressWhenNotProvided, getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 
 const log = globalLog.getLogger("hooks/chain/wallet.ts");
