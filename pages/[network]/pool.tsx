@@ -75,12 +75,14 @@ const columns = [
         <Flex sx={{ alignItems: "center" }}>
           <SpaceName targetName={value.targetName} />
           {row.original.autoRoller && (
-            <Icon
-              data-testid="auto-roller-icon"
-              name="auto-roller"
-              size="2.8rem"
-              sx={{ ml: 3, color: "text" }}
-            />
+            <Tooltip flex content="Rolling Liquidity Vault (RLV)" side="top" sx={{ px: 3, py: 2 }}>
+              <Icon
+                data-testid="auto-roller-icon"
+                name="auto-roller"
+                size="2.8rem"
+                sx={{ ml: 2, color: "text" }}
+              />
+            </Tooltip>
           )}
         </Flex>
       ) : (
@@ -133,7 +135,7 @@ const columns = [
 
       const { autoRoller } = row.original;
       const isCooldown = isOnCooldown(series);
-      const date = isCooldown ? autoRoller.lastSettle.add(autoRoller.cooldown) : series.maturity;
+      const date = isCooldown ? autoRoller.lastSettle.add(autoRoller.cooldown.unix(), "s") : series.maturity;
       return (
         <HighlightData
           body={<Text sx={{ fontWeight: "normal" }}>{date.format(MATURITY_FORMAT)}</Text>}
@@ -189,7 +191,7 @@ export default function Pool(): JSX.Element {
   const bpi = useBreakpointIndex();
   const { pools } = usePools();
   const [showSteps, setShowSteps] = useStickyState(true, SHOW_POOL_STEPS_KEY);
-  const [onlyAutoRollers, toggleOnlyAutoRollers] = useReducer((prev) => !prev, false);
+  const [onlyAutoRollers, toggleOnlyAutoRollers] = useReducer((prev) => !prev, true);
 
   function handleStepsToggle() {
     setShowSteps(!showSteps);
@@ -281,17 +283,24 @@ export default function Pool(): JSX.Element {
                   Learn More.
                 </ThemeUILink>
               </Box>
-              <Flex sx={{ alignItems: "center" }}>
-                <div>
-                  <Switch id="show-steps" variant="small" checked={showSteps} onChange={handleStepsToggle} />
-                </div>
-                <Label htmlFor="show-steps" sx={{ fontSize: 1 }}>
-                  Steps
-                </Label>
-              </Flex>
+              {!onlyAutoRollers && (
+                <Flex sx={{ alignItems: "center" }}>
+                  <div>
+                    <Switch
+                      id="show-steps"
+                      variant="small"
+                      checked={showSteps}
+                      onChange={handleStepsToggle}
+                    />
+                  </div>
+                  <Label htmlFor="show-steps" sx={{ fontSize: 1 }}>
+                    Steps
+                  </Label>
+                </Flex>
+              )}
             </Flex>
             <AnimatePresence>
-              {showSteps && (
+              {showSteps && !onlyAutoRollers && (
                 <motion.div
                   key="steps"
                   initial={{ opacity: 0, height: 0, marginTop: 0 }}
@@ -305,8 +314,8 @@ export default function Pool(): JSX.Element {
                   }}
                 >
                   <Step number="1">
-                    Click &quot;Open Position&quot; to open an LP position, add liquidity to a Space pool, and
-                    earn a variable APY in the underlying token.
+                    Click &quot;Manage&quot; to open an LP position, add liquidity to a Space pool, and earn a
+                    variable APY in the underlying token.
                   </Step>
                   <Divider />
                   <Step number="2">
@@ -358,11 +367,12 @@ export default function Pool(): JSX.Element {
             >
               <Flex sx={{ alignItems: "center", justifyContent: "center" }}>
                 <Label htmlFor="only-auto-rollers" sx={{ fontSize: 2, flex: 1, mr: 2 }}>
-                  Auto-roller
+                  Rolling Liquidity
                 </Label>
                 <div>
                   <Switch
                     id="only-auto-rollers"
+                    data-testid="only-auto-rollers-checkbox"
                     disabled={pools === undefined}
                     checked={onlyAutoRollers}
                     onChange={toggleOnlyAutoRollers}

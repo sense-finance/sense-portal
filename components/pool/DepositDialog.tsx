@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
-import { useReducer } from "react";
+import { useReducer, useState } from "react";
 import { useBreakpointIndex } from "@theme-ui/match-media";
-import { Box, Flex, Heading, Grid, Text, Close } from "theme-ui";
+import { Box, Flex, Heading, Grid, Text } from "theme-ui";
 import { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
@@ -17,7 +17,9 @@ import ExternalLink from "@/components/ExternalLink";
 import * as Accordion from "@/components/Accordion";
 import * as Dialog from "@/components/Dialog";
 import * as PreviewTx from "@/components/PreviewTx";
-import { PoolStat, DialogProps, SpaceName, Addresses } from "@/components/pool/Shared";
+import { SettingsMenu } from "@/components/SettingsMenu";
+import { PoolStat, DialogProps, TokenIconWithName, Addresses } from "@/components/pool/Shared";
+import SlippageOptions from "@/components/SlippageOptions";
 import { dayjs } from "@/lib/dayjs";
 import {
   useAllowance,
@@ -31,15 +33,15 @@ import {
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { AutoRoller } from "@/types/models";
-import { getContractByAddressAndAbi } from "@/lib/contracts";
+import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers } from "@/lib/bignumber";
 import { bigNumberKFormat } from "@/lib/utils";
 import globalLog from "@/lib/logger";
-import { MATURITY_FORMAT, UNSET_MATURITY_IN_SECONDS } from "@/lib/constants";
+import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, UNSET_MATURITY_IN_SECONDS } from "@/lib/constants";
 import { Alert } from "@/components/Alert";
 import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
-import { getTargetForIssuance } from "@/lib/api/chain";
+import { getRLVKind, getTargetForIssuance } from "@/lib/api/chain";
 
 const log = globalLog.getLogger("DepositDialog.tsx");
 
@@ -49,6 +51,7 @@ interface DepositDialogProps extends Omit<DialogProps, "pool"> {
 
 export default function DepositDialog({ pool, series, ...props }: DepositDialogProps): JSX.Element {
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
+  const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
   const [targetAmount, targetAmountStr, handleTargetAmountChange, setTargetAmount] = useBigNumberInput();
 
   const {
@@ -62,16 +65,17 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
     approve: handleApprove,
     isPending: isApprovalPending,
   } = useAllowance({ address: series.target, name: series.targetName }, userAddress, undefined, {
-    address: pool.autoRoller.id,
-    abi: "AutoRoller",
+    abi: "RollerPeriphery",
   });
   const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const isPending = _isPending || isApprovalPending;
 
-  const { totalSupply: arShareTotalSupply, mutate: mutateTotalSupply } = useTotalSupply(pool.autoRoller.id);
+  const { totalSupply: arShareTotalSupply, mutate: mutateTotalSupply } = useTotalSupply(
+    pool.autoRoller.address
+  );
   const preview = useDepositLiquidityPreview(pool, series, targetAmount);
   const { balance: arShareBalance, mutate: mutateARShareBalance } = useBalance(
-    pool.autoRoller.id,
+    pool.autoRoller.address,
     userAddress
   );
   const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
@@ -81,23 +85,37 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
   const { mutate } = useSWRConfig();
   const track = useTransactionsStore((state) => state.track);
   const handleAddingLiquidity = async () => {
+    if (!preview.shares) return log.error("couldn't deposit liquidity: unknown amount of rlv shares out");
     toggleIsPending();
 
     log.debug(
-      "Calling `autoRoller.deposit` with:",
+      "Calling `rollerPeriphery.deposit` with:",
       JSON.stringify({
-        autoRoller: pool.autoRoller.id,
+        autoRoller: pool.autoRoller.address,
         assets: bnToEthers(targetAmount, targetDecimals).toString(),
         receiver: userAddress,
       })
     );
 
-    const autoRollerContract = await getContractByAddressAndAbi(pool.autoRoller.id, "AutoRoller", true);
+    const rollingLiquidityVault = await getContractByAddressAndAbi(
+      pool.autoRoller.address,
+      "AutoRoller",
+      true
+    );
+    const rollerPeripheryContract = await getContract("RollerPeriphery", true);
+
+    const minSharesOut = bnToEthers(preview.shares.times(1 - slippage / 100), pool.decimals);
 
     track(
-      () => autoRollerContract.deposit(bnToEthers(targetAmount, targetDecimals), userAddress),
-      `Add liquidity to the autoRoller ${series.targetName}-sAR with ${targetAmount} of ${series.targetName}.`,
-      `Sense was unable to add liquidity to the autoRoller ${series.targetName}-sAR with ${targetAmount} of ${series.targetName}.`,
+      () =>
+        rollerPeripheryContract.deposit(
+          rollingLiquidityVault.address,
+          bnToEthers(targetAmount, targetDecimals),
+          userAddress,
+          minSharesOut
+        ),
+      `Add liquidity to the Rolling Liquidity Vault ${series.targetName}-sRLV with ${targetAmount} of ${series.targetName}.`,
+      `Sense was unable to add liquidity to the Rolling Liquidity Vault ${series.targetName}-sRLV with ${targetAmount} of ${series.targetName}.`,
       {
         mined: () => {
           mutate(`${userAddress}/positions/`);
@@ -122,7 +140,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
     : [
         "Add Liquidity",
         handleAddingLiquidity,
-        targetAmount.isZero() || !targetBalance || notEnoughBalance || isPending,
+        targetAmount.isZero() || !targetBalance || notEnoughBalance || isPending || !preview.shares,
       ];
 
   const issuanceFeeRate = series.issuanceFee.times(100).toFixed(2);
@@ -176,6 +194,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
       : currentRelativeShare;
 
   const bpi = useBreakpointIndex();
+  const rlvKind = pool.autoRoller.targetDuration ? getRLVKind(pool.autoRoller?.targetDuration) : null;
 
   return (
     <Dialog.Content
@@ -186,33 +205,50 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
       }}
       {...props}
     >
-      <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-        <Icon data-testid="auto-roller-icon" name="auto-roller" size="2.8rem" sx={{ color: "text" }} />
-        <Text sx={{ fontSize: 3 }}>Add Liquidity</Text>
-        <Dialog.Close asChild>
-          <Close aria-label="close" sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }} />
-        </Dialog.Close>
-      </Flex>
-
-      <Text sx={{ display: "block", fontSize: 0, textAlign: "center" }}>
-        Add liquidity to the{" "}
-        <SpaceName
-          targetName={series.targetName}
-          size={1.5}
-          mr={1}
-          fontSize={0}
-          sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
-        />{" "}
-        Auto-roller Pool and earn a principally protected variable yield in {series.underlyingName} terms.{" "}
-        <ExternalLink
-          href="https://docs.sense.finance/docs/use-cases/#providing-liquidity"
-          sx={{ color: "primary" }}
-        >
-          Read how
-        </ExternalLink>
-      </Text>
-
-      <IssuanceCap series={series} sx={{ mt: 4 }} />
+      <Dialog.Header
+        title={
+          <Flex sx={{ alignItems: "center" }}>
+            <Tooltip flex content="Rolling Liquidity Vault (RLV)" side="top" sx={{ px: 3, py: 2 }}>
+              <Icon data-testid="auto-roller-icon" name="auto-roller" size="2.4rem" />
+            </Tooltip>
+            <span sx={{ pl: 2 }}>Add liquidity</span>
+          </Flex>
+        }
+        description={
+          <Text sx={{ display: "block", fontSize: 0 }}>
+            Supply liquidity to the {rlvKind}{" "}
+            <TokenIconWithName
+              targetName={series.targetName}
+              size={1.5}
+              mr={1}
+              fontSize={0}
+              sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
+            />{" "}
+            RLV and earn variable APY in {series.underlyingName}.
+            <br />
+            Withdraw during the cooldown phase to minimize impermanent loss and slippage. You can remove
+            liquidity at any time.
+            <br />
+            <ExternalLink
+              href="https://docs.sense.finance/docs/use-cases/#providing-liquidity"
+              sx={{ color: "primary", fontFamily: "body" }}
+            >
+              Read how
+            </ExternalLink>
+          </Text>
+        }
+        topLeftSlot={
+          <SettingsMenu
+            content={
+              <SlippageOptions
+                slippage={slippage}
+                onSlippageChange={setSlippage}
+                sx={{ justifyContent: "space-between" }}
+              />
+            }
+          />
+        }
+      />
 
       <Heading
         as="h3"
@@ -270,9 +306,10 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
       {isWalletConnected && !needsApproval ? (
         <Flex sx={{ pt: 2, gap: 2, flexWrap: "wrap" }}>
           <PreviewTx.Root sx={{ gridTemplateColumns: "1fr 20rem auto auto" }}>
+            <IssuanceCap series={series} sx={{ mt: 4 }} />
             <PreviewTx.Row
-              title={"AR Share Balance"}
-              unit={`${series.targetName}-sAR`}
+              title={"RLV Share Balance"}
+              unit={`${series.targetName}-sRLV`}
               oldValue={arShareBalance}
               newValue={newARShareBalance}
             />
@@ -345,7 +382,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
               )}
               <PoolStat
                 title={
-                  <WithTooltip content="Cooldown is the period of time after which a settled auto-roller can be rolled. During cooldown, liquidity providers can redeem their liquidity into target without slippage.">
+                  <WithTooltip content="Cooldown is the period of time after which a settled RLV can be rolled. During cooldown, liquidity providers can redeem their liquidity into target without slippage.">
                     Cooldown
                   </WithTooltip>
                 }
@@ -401,7 +438,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
             <Grid sx={{ pt: 2, rowGap: 3 }}>
               <Addresses
                 addresses={[
-                  { address: pool.autoRoller.id, title: "Auto Roller" },
+                  { address: pool.autoRoller.address, title: "Rolling Liquidity Vault" },
                   { address: pool.address, title: "Space Pool" },
                   { address: series.target, title: "Target Token" },
                   { address: series.pt, title: "Principal Token" },

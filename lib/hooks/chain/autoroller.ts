@@ -1,10 +1,10 @@
+import type { SWRResponse } from "swr";
 import useSWR from "swr";
 import BigNumber from "bignumber.js";
 
 import { SeriesInitialized, Pool, AutoRoller } from "@/types/models";
 import { getContractByAddressAndAbi } from "@/lib/contracts";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
-import { ApiResponse } from "./types";
 import useAccountsStore from "@/stores/accounts";
 import globalLog from "@/lib/logger";
 import { isOnCooldown } from "@/lib/api/chain";
@@ -15,7 +15,7 @@ export function useDepositLiquidityPreview(
   pool: Pool & { autoRoller: AutoRoller },
   series: SeriesInitialized,
   assets: BigNumber
-): ApiResponse<BigNumber, "shares"> {
+) {
   const key = `${pool.autoRoller.id}/deposit-liquidity/${assets.toFixed()}`;
   const response = useSWR(key, async () => {
     if (assets.isZero()) return new BigNumber(0);
@@ -28,7 +28,7 @@ export function useDepositLiquidityPreview(
       })
     );
 
-    const autoRollerContract = await getContractByAddressAndAbi(pool.autoRoller.id, "AutoRoller", true);
+    const autoRollerContract = await getContractByAddressAndAbi(pool.autoRoller.address, "AutoRoller", true);
     const shares = await autoRollerContract.previewDeposit(bnToEthers(assets, series.decimals));
 
     log.debug(
@@ -49,11 +49,17 @@ export function useDepositLiquidityPreview(
   };
 }
 
+interface RedeemLiquidityPreviewResult {
+  assets?: BigNumber;
+}
+
+type ApiResponse<Result, Data = any, Error = any> = SWRResponse<Data, Error> & Result;
+
 export function useRedeemLiquidityPreview(
   pool: Pool & { autoRoller: AutoRoller },
   series: SeriesInitialized,
   shares: BigNumber
-): ApiResponse<BigNumber, "assets"> {
+): ApiResponse<RedeemLiquidityPreviewResult> {
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
 
   const key = `${pool.autoRoller.id}/redeem-liquidity/${shares.toFixed()}`;
@@ -68,7 +74,7 @@ export function useRedeemLiquidityPreview(
       })
     );
 
-    const autoRollerContract = await getContractByAddressAndAbi(pool.autoRoller.id, "AutoRoller", true);
+    const autoRollerContract = await getContractByAddressAndAbi(pool.autoRoller.address, "AutoRoller", true);
     const assets = await autoRollerContract.callStatic.redeem(
       bnToEthers(shares, series.decimals),
       userAddress,
@@ -93,18 +99,27 @@ export function useRedeemLiquidityPreview(
   };
 }
 
+interface EjectLiquidityPreviewResult {
+  assets?: BigNumber;
+  excessPTsOrYTs?: BigNumber;
+  isExcessPTs?: boolean;
+}
+
 export function useEjectLiquidityPreview(
-  pool: Pool & { autoRoller: AutoRoller },
+  pool: (Pool & { autoRoller: AutoRoller }) | null,
   series: SeriesInitialized,
   shares: BigNumber
-) {
+): ApiResponse<EjectLiquidityPreviewResult> {
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
 
   // Don't attempt to callStatic if AR is on cooldown since eject will revert when not
-  // in the active phase.
-  const key = isOnCooldown(series) ? null : `${pool.autoRoller.id}/eject-liquidity/${shares.toFixed()}`;
+  // in the active phase or we are not ejecting.
+  const key =
+    isOnCooldown(series) || pool === null
+      ? null
+      : `${pool.autoRoller.id}/eject-liquidity/${shares.toFixed()}`;
   const response = useSWR(key, async () => {
-    if (shares.isZero())
+    if (shares.isZero() || pool === null)
       return {
         assets: new BigNumber(0),
         excessPTsOrYTs: new BigNumber(0),
@@ -121,7 +136,7 @@ export function useEjectLiquidityPreview(
       })
     );
 
-    const autoRollerContract = await getContractByAddressAndAbi(pool.autoRoller.id, "AutoRoller", true);
+    const autoRollerContract = await getContractByAddressAndAbi(pool.autoRoller.address, "AutoRoller", true);
     const { assets, excessBal, isExcessPTs } = await autoRollerContract.callStatic.eject(
       bnToEthers(shares, series.decimals),
       userAddress,

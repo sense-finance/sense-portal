@@ -27,7 +27,7 @@ import { graphApi, backendApi, llamaApi } from "@/lib/api";
 import { getNetwork } from "@/lib/network";
 import { targetToTicker } from "@/lib/utils";
 
-import { calculatePoolApy } from "./pool";
+import { calculatePoolApy, getRLVTargetDuration } from "./pool";
 
 import globalLog from "@/lib/logger";
 
@@ -260,9 +260,10 @@ export async function getAllPositions(
 
   const _autoRollers = Promise.all(
     autoRollerPositions.map(async (position) => {
-      const [balance, autoRollerContract] = await Promise.all([
+      const [balance, autoRollerContract, targetDuration] = await Promise.all([
         tokenBuilder(position.autoRoller.id).balanceOf(address),
         autoRollerBuilder(position.autoRoller.id, true),
+        position.autoRoller ? getRLVTargetDuration(position.autoRoller.id) : null,
       ]);
 
       const [redeemSellPrice, ejectResponse] = await Promise.all([
@@ -276,6 +277,7 @@ export async function getAllPositions(
         ...position,
         balance: ethersToBn(balance, position.series.decimals),
         sellPrice: ethersToBn(sellPrice, position.series.decimals),
+        targetDuration,
       };
     })
   );
@@ -458,6 +460,7 @@ function toARShare(
     apy: number;
     targetPrice: number;
     underlyingPriceUSD?: number;
+    targetDuration: BigNumber | null;
   },
   series: SeriesWithData
 ): ARShare {
@@ -491,8 +494,10 @@ function toARShare(
     kind: "autoroller",
     autoRoller: {
       id: arShare.autoRoller.id,
+      address: arShare.autoRoller.id,
       cooldown: dayjs(arShare.autoRoller.cooldown),
       lastSettle: dayjs(arShare.autoRoller.lastSettle),
+      targetDuration: arShare.targetDuration,
     },
     share: share.times(100),
     series,

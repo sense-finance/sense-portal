@@ -545,7 +545,7 @@ export const lpShareColumns = [
   },
   {
     Header: () => (
-      <WithTooltip content="The APY is calculated using the weighted average of the Target APY, Principal Token implied rate, and estimated Space swap fees. For auto-roller that are in the cooldown phase, this field will be empty, since there is no actively managed pool.">
+      <WithTooltip content="The APY is calculated using the weighted average of the Target APY, Principal Token implied rate, and estimated Space swap fees. For RLVs that are in the cooldown phase, this field will be empty, since there is no actively managed pool.">
         Pool APY
       </WithTooltip>
     ),

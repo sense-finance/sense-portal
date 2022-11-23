@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
-import { useReducer } from "react";
+import { useReducer, useState } from "react";
 import { useBreakpointIndex } from "@theme-ui/match-media";
-import { Box, Flex, Heading, Grid, Text, Close } from "theme-ui";
+import { Box, Flex, Heading, Grid, Label, Switch, Text } from "theme-ui";
 import { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
@@ -14,7 +14,9 @@ import ExternalLink from "@/components/ExternalLink";
 import * as Accordion from "@/components/Accordion";
 import * as Dialog from "@/components/Dialog";
 import * as PreviewTx from "@/components/PreviewTx";
-import { PoolStat, DialogProps, SpaceName, Addresses } from "@/components/pool/Shared";
+import { SettingsMenu } from "@/components/SettingsMenu";
+import { PoolStat, DialogProps, TokenIconWithName, Addresses } from "@/components/pool/Shared";
+import SlippageOptions from "@/components/SlippageOptions";
 import { dayjs } from "@/lib/dayjs";
 import {
   useAllowance,
@@ -27,15 +29,16 @@ import {
   useEjectLiquidityPreview,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
-import { getContractByAddressAndAbi } from "@/lib/contracts";
+import { getContract } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers } from "@/lib/bignumber";
 import { bigNumberKFormat } from "@/lib/utils";
 import globalLog from "@/lib/logger";
-import { MATURITY_FORMAT, UNSET_MATURITY_IN_SECONDS } from "@/lib/constants";
+import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, UNSET_MATURITY_IN_SECONDS } from "@/lib/constants";
 import { AutoRoller } from "@/types/models";
 import Icon from "@/components/Icon";
-import { isOnCooldown } from "@/lib/api/chain";
+import { getRLVKind, isOnCooldown } from "@/lib/api/chain";
+import IssuanceCap from "../IssuanceCap";
 
 const log = globalLog.getLogger("RedeemDialog.tsx");
 
@@ -45,6 +48,7 @@ interface RedeemDialogProps extends Omit<DialogProps, "pool"> {
 
 export default function RedeemDialog({ pool, series, ...props }: RedeemDialogProps): JSX.Element {
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
+  const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
   const [arShareAmount, arShareAmountStr, handleARShareAmountShare, setARShareAmount] = useBigNumberInput(
     new BigNumber(0)
   );
@@ -56,11 +60,12 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
     approve: handleApprove,
     isPending: isApprovalPending,
   } = useAllowance(
-    { address: pool.autoRoller.id, name: `${series.targetName}-sAR` },
+    { address: pool.autoRoller.address, name: `${series.targetName}-sRLV` },
     userAddress,
     undefined,
-    { address: pool.autoRoller.id, abi: "AutoRoller" }
+    { abi: "RollerPeriphery" }
   );
+
   const {
     balance: targetBalance,
     decimals: targetDecimals,
@@ -73,25 +78,26 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
     balance: arShareBalance,
     decimals: arShareDecimals,
     mutate: mutateARShareBalance,
-  } = useBalance(pool.autoRoller.id, userAddress);
-  const { totalSupply: arShareTotalSupply, mutate: mutateTotalSupply } = useTotalSupply(pool.autoRoller.id);
+  } = useBalance(pool.autoRoller.address, userAddress);
+  const { totalSupply: arShareTotalSupply, mutate: mutateTotalSupply } = useTotalSupply(
+    pool.autoRoller.address
+  );
 
-  const redeemPreview = useRedeemLiquidityPreview(pool, series, arShareAmount);
-  const ejectPreview = useEjectLiquidityPreview(pool, series, arShareAmount);
+  const [isEjecting, setIsEjecting] = useState(false);
+  const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => setIsEjecting(e.target.checked);
+
   const isCooldown = isOnCooldown(series);
-  // If the redeem preview errors and:
-  // * We are in the cooldown phase -> we can't recover.
-  // * We are in the active phase and:
-  //   - The eject preview errors -> we can't recover.
-  //   - The eject preview doesn't error -> we use `eject`.
-  // Else, we use `redeem`.
-  const [previewError, preview, previewName] = redeemPreview.error
-    ? isCooldown
-      ? [redeemPreview.error, undefined, "none"]
-      : ejectPreview.error
-      ? [ejectPreview.error, undefined, "none"]
-      : [undefined, ejectPreview, "eject"]
-    : [undefined, redeemPreview, "redeem"];
+  const redeemPreview = useRedeemLiquidityPreview(pool, series, arShareAmount);
+  const ejectPreview = useEjectLiquidityPreview(isEjecting ? pool : null, series, arShareAmount);
+  // If we are in the cooldown phase, eject doesn't make sense, because there is no
+  // work to be done: the assets are denominated in target. Therefore, hide the eject toggle.
+  const showEjectToggle = !isCooldown;
+  // If we are in the active phase, we choose a preview to display depending on
+  // the eject toggle. If the toggle is active, we show clear cues that the user is ejecting.
+  const [previewError, preview, previewName] =
+    isCooldown || !isEjecting
+      ? [redeemPreview.error, redeemPreview, "redeem"]
+      : [ejectPreview.error, ejectPreview, "eject"];
   const previewPending = redeemPreview === undefined || (!isCooldown && ejectPreview === undefined);
   const isPending = isRemovingLiquidity || isApprovalPending;
   const buttonError = previewError;
@@ -100,16 +106,26 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
   const { mutate } = useSWRConfig();
   const handleRemovingLiquidity = async () => {
     if (previewError) return log.error("couldn't remove liquidity: previewRedeem and previewEject errored");
+    if (!preview?.assets) return log.error("couldn't remove liquidity: unknown amount of rlv assets out");
     if (isCooldown && redeemPreview.error) log.error("couldn't remove liquidity: previewRedeem errored");
 
     toggleIsRemovingLiquidity();
 
-    const autoRollerContract = await getContractByAddressAndAbi(pool.autoRoller.id, "AutoRoller", true);
+    const minAssetsOut = bnToEthers(preview.assets.times(1 - slippage / 100), pool.decimals);
+    const minExcessOut =
+      isEjecting && ejectPreview.excessPTsOrYTs
+        ? bnToEthers(ejectPreview?.excessPTsOrYTs?.times(1 - slippage / 100), pool.decimals)
+        : null;
+    const rollerPeripheryContract = await getContract("RollerPeriphery", true);
     const shares = bnToEthers(arShareAmount, arShareDecimals);
     const fnName = redeemPreview.error ? "eject" : "redeem";
+    const redeem = () =>
+      rollerPeripheryContract.redeem(pool.autoRoller.address, shares, userAddress, minAssetsOut);
+    const eject = () =>
+      rollerPeripheryContract.eject(pool.autoRoller.address, shares, userAddress, minAssetsOut, minExcessOut);
 
     log.debug(
-      `Calling autoRoller. with: ${fnName}`,
+      `Calling \`rollerPeriphery.${fnName}\` with:`,
       JSON.stringify({
         autoRoller: pool.autoRoller.id,
         shares: bnToEthers(arShareAmount, arShareDecimals).toString(),
@@ -118,9 +134,9 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
     );
 
     track(
-      () => autoRollerContract[fnName](shares, userAddress, userAddress),
-      `Remove liquidity from the autoRoller ${series.targetName}-sAR.`,
-      `Sense was unable to remove liquidity from the autoRoller ${series.targetName}-sAR.`,
+      redeemPreview.error ? eject : redeem,
+      `Remove liquidity from the autoRoller ${series.targetName}-sRLV.`,
+      `Sense was unable to remove liquidity from the autoRoller ${series.targetName}-sRLV.`,
       {
         mined: () => {
           mutate(`${userAddress}/positions/`);
@@ -162,10 +178,11 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
   const enoughBalance = arShareBalance && arShareAmount.lte(arShareBalance);
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
 
+  const buttonTextWhenEjecting = isEjecting ? "Eject Liquidity" : "Remove Liquidity";
   const [buttonText, buttonHandler, buttonDisabled] = showApprovalButton
     ? ["Approve", handleApprove, isPending]
     : [
-        enoughBalance ? "Remove Liquidity" : "Not enough balance",
+        enoughBalance ? buttonTextWhenEjecting : "Not enough balance",
         handleRemovingLiquidity,
         seriesMatureButUnsettled ||
           previewError ||
@@ -173,12 +190,14 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
           arShareAmount.isZero() ||
           arShareBalance?.isZero() ||
           !enoughBalance ||
-          isPending,
+          isPending ||
+          !preview?.assets,
       ];
 
   const bpi = useBreakpointIndex();
   const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
   const handleMaxClick = () => setARShareAmount(arShareBalance);
+  const rlvKind = pool.autoRoller.targetDuration ? getRLVKind(pool.autoRoller?.targetDuration) : null;
 
   return (
     <Dialog.Content
@@ -188,31 +207,83 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
       }}
       {...props}
     >
-      <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-        <Icon data-testid="auto-roller-icon" name="auto-roller" size="2.8rem" sx={{ color: "text" }} />
-        <Text sx={{ fontSize: 3 }}>Remove Liquidity</Text>
-        <Dialog.Close asChild>
-          <Close aria-label="close" sx={{ "&:hover": { cursor: "pointer", backgroundColor: "muted" } }} />
-        </Dialog.Close>
-      </Flex>
-
-      <Text sx={{ display: "block", fontSize: 0, textAlign: "center" }}>
-        Remove liquidity from the{" "}
-        <SpaceName
-          targetName={series.targetName}
-          size={1.5}
-          mr={1}
-          fontSize={0}
-          sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
-        />{" "}
-        Space Pool, maturing on {series.maturity.format(MATURITY_FORMAT)}.{" "}
-        <ExternalLink
-          href="https://docs.sense.finance/docs/core-concepts/#sense-space-🌌"
-          sx={{ color: "primary" }}
-        >
-          Read how
-        </ExternalLink>
-      </Text>
+      <Dialog.Header
+        title={
+          <Flex sx={{ alignItems: "center" }}>
+            <Tooltip flex content="Rolling Liquidity Vault (RLV)" side="top" sx={{ px: 3, py: 2 }}>
+              <Icon data-testid="auto-roller-icon" name="auto-roller" size="2.4rem" />
+            </Tooltip>
+            <span sx={{ pl: 2 }}>Remove Liquidity</span>
+          </Flex>
+        }
+        description={
+          <Text sx={{ display: "block", fontSize: 0 }}>
+            Remove liquidity from the {rlvKind}{" "}
+            <TokenIconWithName
+              targetName={series.targetName}
+              size={1.5}
+              mr={1}
+              fontSize={0}
+              sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
+            />{" "}
+            RLV to unlock {series.underlyingName} and any yield that accrued.
+            <br />
+            <ExternalLink
+              href="https://docs.sense.finance/docs/use-cases/#providing-liquidity"
+              sx={{ color: "primary", fontFamily: "body" }}
+            >
+              Read how
+            </ExternalLink>
+          </Text>
+        }
+        topLeftSlot={
+          <SettingsMenu
+            content={
+              <>
+                <SlippageOptions
+                  slippage={slippage}
+                  onSlippageChange={setSlippage}
+                  sx={{ justifyContent: "space-between" }}
+                />
+                {showEjectToggle && (
+                  <Flex sx={{ alignItems: "center", justifyContent: "space-between", mt: 3 }}>
+                    <Label htmlFor="eject-toggle" sx={{ fontSize: 1, padding: 0 }}>
+                      <WithTooltip
+                        side="right"
+                        content={
+                          <>
+                            If redeeming fails, you can try to eject by toggling this switch.
+                            <br />
+                            WARNING: You always receive the entire value of your RLV share (no slippage), but
+                            some part of that value may be denominated in PTs or YTs.
+                            <br />
+                            <ExternalLink
+                              href="https://docs.sense.finance/docs/rolling-liquidity-vaults/#ejecting"
+                              sx={{ color: "primary" }}
+                            >
+                              Learn more
+                            </ExternalLink>
+                          </>
+                        }
+                      >
+                        <Text sx={{ lineHeight: "default" }}>Eject Liquidity</Text>
+                      </WithTooltip>
+                    </Label>
+                    <div>
+                      <Switch
+                        id="eject-toggle"
+                        data-testid="eject-toggle-checkbox"
+                        onChange={handleCheckboxChange}
+                        defaultChecked={isEjecting}
+                      />
+                    </div>
+                  </Flex>
+                )}
+              </>
+            }
+          />
+        }
+      />
 
       <Heading
         as="h3"
@@ -229,7 +300,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
           sx={{ pr: "9rem", pb: 5 }}
           variant="large"
           placeholder="0.0"
-          labelRight="AR Shares"
+          labelRight="RLV Shares"
           disabled={isPending && showApprovalButton}
           after={
             isWalletConnected ? (
@@ -261,9 +332,10 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
       {isWalletConnected && !showApprovalButton ? (
         <Flex sx={{ mt: 2, gap: 2, flexWrap: "wrap" }}>
           <PreviewTx.Root sx={{ mt: 3, gridTemplateColumns: "1fr 10rem auto auto" }}>
+            <IssuanceCap series={series} sx={{ mt: 4 }} />
             <PreviewTx.Row
-              title={"AR Share Balance"}
-              unit={`${series.targetName}-sAR`}
+              title={"RLV Share Balance"}
+              unit={`${series.targetName}-sRLV`}
               oldValue={arShareBalance}
               newValue={newARShareBalance}
             />
@@ -284,7 +356,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
                 <PreviewTx.Row
                   title={
                     <WithTooltip
-                      content={`There wasn't enough liquidity to sell all your PTs in one transaction, so the auto-roller is returning them to you.`}
+                      content={`There wasn't enough liquidity to sell all your PTs in one transaction, so the RLV is returning them to you.`}
                     >
                       PT Balance
                     </WithTooltip>
@@ -297,7 +369,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
                 <PreviewTx.Row
                   title={
                     <WithTooltip
-                      content={`There wasn't enough liquidity to sell all your YTs in one transaction, so the auto-roller is returning them to you.`}
+                      content={`There wasn't enough liquidity to sell all your YTs in one transaction, so the RLV is returning them to you.`}
                     >
                       YT Balance
                     </WithTooltip>
@@ -313,7 +385,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
       ) : (
         <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100%" }}>
           <Text sx={{ mt: 1, fontSize: 2, color: "neutral" }}>
-            {showApprovalButton ? "Authorize Sense to use your AR Shares" : "Connect your wallet"}
+            {showApprovalButton ? "Authorize Sense to use your RLV Shares" : "Connect your wallet"}
           </Text>
         </Flex>
       )}
@@ -330,6 +402,9 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
             disabled={buttonDisabled}
             loading={isPending}
             error={buttonError}
+            sx={{
+              backgroundColor: isEjecting ? "warning" : undefined,
+            }}
           >
             {buttonText}
           </Button>
@@ -364,7 +439,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
               )}
               <PoolStat
                 title={
-                  <WithTooltip content="Cooldown is the period of time after which a settled auto-roller can be rolled. During cooldown, liquidity providers can redeem their liquidity into target without slippage.">
+                  <WithTooltip content="Cooldown is the period of time after which a settled RLV can be rolled. During cooldown, liquidity providers can redeem their liquidity into target without slippage.">
                     Cooldown
                   </WithTooltip>
                 }
@@ -420,7 +495,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
             <Grid sx={{ pt: 2, rowGap: 3 }}>
               <Addresses
                 addresses={[
-                  { address: pool.autoRoller.id, title: "Auto Roller" },
+                  { address: pool.autoRoller.address, title: "Rolling Liquidity Vault" },
                   { address: pool.address, title: "Space Pool" },
                   { address: series.target, title: "Target Token" },
                   { address: series.pt, title: "Principal Token" },

@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { ReactNode } from "react";
+import type { PropsWithChildren, ReactNode } from "react";
 import { Flex, Text, Link as ThemeUILink, ThemeUIStyleObject } from "theme-ui";
 import Link from "next/link";
 import BigNumber from "bignumber.js";
@@ -42,21 +42,24 @@ export function PoolStat({ title, value }: PoolStatProps): JSX.Element {
   );
 }
 
-interface SpaceNameProps {
+interface TokenIconWithNameProps {
   targetName: string;
   size?: number;
   mr?: number;
   fontSize?: number;
+  assetType?: "pt" | "yt";
   sx?: ThemeUIStyleObject;
 }
 
-export function SpaceName({
+export function TokenIconWithName({
   targetName,
+  assetType,
   size = 3,
   mr = 3,
   fontSize = 2,
+  children,
   ...props
-}: SpaceNameProps): JSX.Element {
+}: PropsWithChildren<TokenIconWithNameProps>): JSX.Element {
   return (
     <Flex
       sx={{
@@ -68,12 +71,12 @@ export function SpaceName({
       <TokenIcon
         token={getTargetUnderlying(targetName) || targetName}
         protocol={getTickerMetadata(targetToTicker(targetName))?.icon}
-        assetType="pt"
+        assetType={assetType}
         scale={size}
         sx={{ mr, alignSelf: "center" }}
       />
       <Text sx={{ fontWeight: "normal", fontSize, position: "relative", whiteSpace: "nowrap" }}>
-        sP-{targetName} -{" "}
+        {children}
         <Link href={getRatesDetailPath(targetName)} passHref>
           <ThemeUILink
             variant="links.nostyle"
@@ -91,6 +94,24 @@ export function SpaceName({
         </Link>
       </Text>
     </Flex>
+  );
+}
+
+interface SpaceNameProps {
+  targetName: string;
+  size?: number;
+  mr?: number;
+  fontSize?: number;
+  sx?: ThemeUIStyleObject;
+}
+
+export function SpaceName({ targetName, ...props }: SpaceNameProps): JSX.Element {
+  return (
+    <TokenIconWithName
+      targetName={targetName}
+      assetType="pt"
+      {...props}
+    >{`sP-${targetName} - `}</TokenIconWithName>
   );
 }
 
