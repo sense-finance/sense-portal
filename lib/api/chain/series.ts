@@ -36,6 +36,9 @@ export async function getActiveSeries(target?: string): Promise<SeriesWithPool[]
             impliedRate: new BigNumber(s.pool.impliedRate),
             targetBalance: new BigNumber(s.pool.targetBalance),
             ptBalance: new BigNumber(s.pool.pTBalance),
+            lpShareTotalSupply: new BigNumber(s.pool.lpShareTotalSupply),
+            initScale: new BigNumber(s.pool.initScale),
+            ts: new BigNumber(s.pool.ts),
           },
         };
       })
