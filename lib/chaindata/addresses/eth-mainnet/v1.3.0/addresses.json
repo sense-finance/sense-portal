@@ -1,6 +1,5 @@
 {
-  "FIXME": "The RollerPeriphery address below is just for testing purposes, this needs to be updated once we have a periphery on mainnet!",
-  "RollerPeriphery": "0x920766e4fe3faA8f3C83EC4fa4BF2EfCe8fcAdA2",
+  "RollerPeriphery": "0xF3244CDCC765B15CbE1479c564f5fa31125d4FC3",
   "Divider": "0x86bA3E96Be68563E41c2f5769F1AF9fAf758e6E0",
   "PoolManager": "0xf01eb98de53ed964ac3f786b80ed8ce33f05f417",
   "SpaceFactory": "0x5f6e8e9C888760856e22057CBc81dD9e0494aA34",
