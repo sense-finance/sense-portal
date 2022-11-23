@@ -57,12 +57,14 @@ export const nameColumn = {
             />
             <Text sx={{ fontSize: 2, ml: 2, fontWeight: "bold" }}>{series.targetName}</Text>
             {kind === "autoroller" && (
-              <Icon
-                data-testid="auto-roller-icon"
-                name="auto-roller"
-                size="2.8rem"
-                sx={{ ml: 2, color: "text" }}
-              />
+              <Tooltip flex content="Rolling Liquidity Vault (RLV)" side="top" sx={{ px: 3, py: 2 }}>
+                <Icon
+                  data-testid="auto-roller-icon"
+                  name="auto-roller"
+                  size="2.8rem"
+                  sx={{ ml: 2, color: "text" }}
+                />
+              </Tooltip>
             )}
           </Flex>
           {isDeprecatedAdapter && (
