@@ -236,7 +236,9 @@ describe("Pool Page", () => {
       });
   });
 
-  it("should allow the user to deposit and redeem in auto-roller pools", function () {
+  // FIXME: After deploying a mainnet auto-roller, this test needs some tweaks
+  // because some addresses are off.
+  it.skip("should allow the user to deposit and redeem in auto-roller pools", function () {
     cy.mintTokens({
       tokenAddress: ACTIVE_SERIES.TARGET_ADDRESS,
       recipient: this.jeffAddress,
@@ -320,5 +322,62 @@ describe("Pool Page", () => {
             .contains(/balance: 0.05/i);
         });
     });
+  });
+
+  it("should allow the user to deposit and redeem in auto-roller pools", function () {
+    cy.mintTokens({
+      tokenAddress: ACTIVE_SERIES.TARGET_ADDRESS,
+      recipient: this.jeffAddress,
+      amount: "1000",
+    });
+    visitPage("/pool", this.jeff);
+    cy.findByTestId("only-auto-rollers-checkbox").should("not.be.disabled");
+
+    cy.findByTestId("auto-roller-icon").should("be.visible");
+    cy.findAllByRole("row").should("have.lengthOf", 2); // 1 for the header, 1 for the AR
+
+    cy.log("Open Deposit liquidity dialog");
+    cy.findAllByRole("row")
+      .contains("wstETH")
+      .closest("tr")
+      .findByRole("button", { name: /manage/i })
+      .click();
+    cy.findByRole("menu")
+      .should("be.visible")
+      .findByRole("menuitem", { name: /add liquidity/i })
+      .click();
+
+    cy.log("Approve spending of target");
+    cy.findByRole("button", { name: /approve/i }).click();
+    cy.waitForTxSuccess();
+
+    cy.log("Deposit target into auto-roller");
+    cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.1");
+    cy.findByRole("button", { name: /add liquidity/i }).click();
+    cy.waitForTxSuccess();
+    cy.get("body").type("{esc}");
+
+    cy.log("Open Redeem liquidity dialog");
+    cy.findAllByRole("row")
+      .contains("wstETH")
+      .closest("tr")
+      .findByRole("button", { name: /manage/i })
+      .click();
+    cy.findByRole("menu")
+      .should("be.visible")
+      .findByRole("menuitem", { name: /remove liquidity/i })
+      .click();
+
+    cy.log("Approve spending LP Shares");
+    cy.findByRole("button", { name: /approve/i }).click();
+    cy.waitForTxSuccess();
+    cy.log("Remove Liquidity");
+    cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.05");
+    cy.findByRole("button", { name: /remove liquidity/i }).click();
+    cy.waitForTxSuccess();
+    cy.log("Assert Balance decreases");
+    cy.findByRole("dialog")
+      .should("be.visible")
+      .contains(/balance: 0.05/i);
   });
 });
