@@ -100,6 +100,8 @@ type UnusedPoolProps =
   | "ptBalance"
   | "ts"
   | "impliedRate"
+  | "lpShareTotalSupply"
+  | "initScale"
   | "autoRoller";
 
 type UnusedSeriesProps = "targetBalance" | "issuanceFee" | "cap" | "maturity" | "issuance";
@@ -112,6 +114,8 @@ interface PoolWithData extends Omit<graphApi.Pool, UnusedPoolProps> {
   scale: BigNumber;
   ts: BigNumber;
   underlyingVolume: BigNumber;
+  lpShareTotalSupply: BigNumber;
+  initScale: BigNumber;
   series: Omit<graphApi.Pool["series"], UnusedSeriesProps> & {
     targetBalance: BigNumber;
     maturity: dayjs.Dayjs;
@@ -192,6 +196,8 @@ export async function getPools(): Promise<GetPoolResult[]> {
         ts,
         impliedRate: new BigNumber(pool.impliedRate),
         underlyingVolume: new BigNumber(pool.underlyingVolume),
+        lpShareTotalSupply: new BigNumber(pool.lpShareTotalSupply),
+        initScale: new BigNumber(pool.initScale),
         autoRoller: pool.autoRoller
           ? {
               ...pool.autoRoller,

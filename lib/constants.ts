@@ -2,7 +2,7 @@ import { ManipulateType } from "dayjs";
 import { daysIntoYear } from "./utils";
 import { dayjs } from "./dayjs";
 
-export const MAINNET_VERSION = "v1.3.0";
+export const MAINNET_VERSION = "v1.4.0";
 export const GOERLI_VERSION = "v1.4.0";
 
 export enum SupportedNetworks {

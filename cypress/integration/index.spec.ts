@@ -54,6 +54,12 @@ describe("Index Page", () => {
             .findByRole("menuitem", { name: /redeem$/i })
             .click();
 
+          cy.findByRole("dialog")
+            .should("be.visible")
+            .findByRole("button", { name: /approve/i })
+            .click();
+          cy.waitForTxSuccess();
+
           cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.1");
           cy.findByRole("button", { name: /redeem/i })
             .should("not.be.disabled")
