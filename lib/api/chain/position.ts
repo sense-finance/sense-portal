@@ -258,10 +258,11 @@ export async function getAllPositions(
 
   const _autoRollers = Promise.all(
     autoRollerPositions.map(async (position) => {
-      const [balance, totalSupply, targetDuration] = await Promise.all([
+      const [balance, totalSupply, targetDuration, ytBalance] = await Promise.all([
         tokenBuilder(position.autoRoller.id).balanceOf(address),
         tokenBuilder(position.autoRoller.id).totalSupply(),
         position.autoRoller ? getRLVTargetDuration(position.autoRoller.id) : null,
+        tokenBuilder(position.series.yt).balanceOf(position.autoRoller.id),
       ]);
 
       return {
@@ -269,6 +270,7 @@ export async function getAllPositions(
         balance: ethersToBn(balance, position.series.decimals),
         totalSupply: ethersToBn(totalSupply, position.series.decimals),
         targetDuration,
+        rlvYTBalance: ethersToBn(ytBalance, position.series.decimals),
       };
     })
   );
@@ -452,6 +454,7 @@ function toARShare(
     underlyingPriceUSD?: number;
     totalSupply: BigNumber;
     targetDuration: BigNumber | null;
+    rlvYTBalance: BigNumber;
   },
   series: SeriesWithData
 ): ARShare {
@@ -459,13 +462,17 @@ function toARShare(
   const costBasis = new BigNumber(arShare.purchasePriceInUnderlying).minus(
     new BigNumber(arShare.sellPriceInUnderlying)
   );
+
   const poolTargetBalance = series.pool.targetBalance;
   const poolPTBalance = series.pool.ptBalance;
   const share = balance.div(totalSupply);
-  const position = poolTargetBalance
-    .times(share)
-    .plus(poolPTBalance.times(share).times(series.pool.targetPerPT ?? new BigNumber(0)))
-    .times(series.scale);
+  const underlyingPerPT = series.pool.targetPerPT.times(series.scale);
+  const underlyingPerYT = new BigNumber(1).minus(underlyingPerPT);
+  const shareOfTargetInUnderlying = share.times(poolTargetBalance).times(series.scale);
+  const shareOfPTsInUnderlying = poolPTBalance.times(share).times(underlyingPerPT);
+  const shareOfYTsInUnderlying = arShare.rlvYTBalance.times(share).times(underlyingPerYT);
+  const position = shareOfPTsInUnderlying.plus(shareOfYTsInUnderlying).plus(shareOfTargetInUnderlying);
+
   const poolApy = calculatePoolApy(
     series.pool,
     series.issuance,
