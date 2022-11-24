@@ -5,7 +5,6 @@ import { INIT_BLOCK, ACCOUNTS, ACTIVE_SERIES } from "../common/constants";
 import { visitPage } from "../common";
 import { forkNetwork, getSigner } from "../common/provider";
 import { MATURITY_FORMAT } from "@/lib/constants";
-import { setAddressOverride } from "@/lib/contracts";
 import { GRAPH_API_MAINNET } from "@/lib/api/graph";
 
 describe("Pool Page", () => {
@@ -234,94 +233,6 @@ describe("Pool Page", () => {
           .should("be.visible")
           .contains(/balance: 0.0/i);
       });
-  });
-
-  // FIXME: After deploying a mainnet auto-roller, this test needs some tweaks
-  // because some addresses are off.
-  it.skip("should allow the user to deposit and redeem in auto-roller pools", function () {
-    cy.mintTokens({
-      tokenAddress: ACTIVE_SERIES.TARGET_ADDRESS,
-      recipient: this.jeffAddress,
-      amount: "1000",
-    });
-    cy.task("deployAutoRoller", {
-      target: ACTIVE_SERIES.TARGET_ADDRESS,
-      underlying: ACTIVE_SERIES.UNDERLYING_ADDRESS,
-    }).then((deploymentData: any) => {
-      setAddressOverride("AutoRoller", deploymentData.autoRoller.id);
-      cy.fixture("graph/auto-rollers.js")
-        .then((autoRollerData) => {
-          // Set the address of the auto-roller we just deployed.
-          autoRollerData.data.pools[1].autoRoller.id = deploymentData.autoRoller.id;
-          // Set `lastSettle` such that the auto-roller is always on cooldown.
-          autoRollerData.data.pools[1].autoRoller.lastSettle = dayjs().unix();
-          cy.intercept("POST", `${GRAPH_API_MAINNET}*`, autoRollerData).as("pools");
-          cy.wrap(autoRollerData.data.pools[0]).as("notAR");
-          cy.wrap(autoRollerData.data.pools[1]).as("cooldownAR");
-        })
-        .then(() => {
-          visitPage("/pool", this.jeff);
-          cy.wait("@pools").its("request.body").should("contain", "poolId");
-          cy.findByTestId("only-auto-rollers-checkbox")
-            .should("not.be.disabled")
-            .uncheck({ force: true })
-            .should("not.be.checked");
-
-          cy.findByTestId("auto-roller-icon").should("be.visible");
-          cy.findAllByRole("row").should("have.lengthOf", 3); // 1 for the header, 2 for the pools
-          cy.findByTestId("only-auto-rollers-checkbox").check({ force: true }).should("be.checked");
-          cy.findAllByRole("row").should("have.lengthOf", 2); // 1 for the header, 1 for the AR
-
-          const cooldownEndTime = dayjs
-            .unix(this.cooldownAR.autoRoller.lastSettle + this.cooldownAR.autoRoller.cooldown)
-            .utc()
-            .format(MATURITY_FORMAT);
-
-          cy.log("Open Deposit liquidity dialog");
-          cy.findAllByRole("row")
-            .contains(cooldownEndTime)
-            .closest("tr")
-            .findByRole("button", { name: /manage/i })
-            .click();
-          cy.findByRole("menu")
-            .should("be.visible")
-            .findByRole("menuitem", { name: /add liquidity/i })
-            .click();
-
-          cy.log("Approve spending of target");
-          cy.findByRole("button", { name: /approve/i }).click();
-          cy.waitForTxSuccess();
-
-          cy.log("Deposit target into auto-roller");
-          cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.1");
-          cy.findByRole("button", { name: /add liquidity/i }).click();
-          cy.waitForTxSuccess();
-          cy.get("body").type("{esc}");
-
-          cy.log("Open Redeem liquidity dialog");
-          cy.findAllByRole("row")
-            .contains(cooldownEndTime)
-            .closest("tr")
-            .findByRole("button", { name: /manage/i })
-            .click();
-          cy.findByRole("menu")
-            .should("be.visible")
-            .findByRole("menuitem", { name: /remove liquidity/i })
-            .click();
-
-          cy.log("Approve spending LP Shares");
-          cy.findByRole("button", { name: /approve/i }).click();
-          cy.waitForTxSuccess();
-          cy.log("Remove Liquidity");
-          cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.05");
-          cy.findByRole("button", { name: /remove liquidity/i }).click();
-          cy.waitForTxSuccess();
-          cy.log("Assert Balance decreases");
-          cy.findByRole("dialog")
-            .should("be.visible")
-            .contains(/balance: 0.05/i);
-        });
-    });
   });
 
   it("should allow to deposit, redeem and eject in auto-roller pools", function () {
