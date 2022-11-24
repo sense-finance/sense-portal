@@ -28,7 +28,7 @@ describe("Rates Ticker Page", () => {
   });
 
   it(`should preview YTs out from Underlying in correctly`, function () {
-    const UNDERLYING_IN = "0.0021";
+    const UNDERLYING_IN = "0.00021";
     const underlyingInBN = new BigNumber(UNDERLYING_IN);
     const yt = new ethers.Contract(
       ACTIVE_SERIES.YT,
