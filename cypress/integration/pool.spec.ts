@@ -324,7 +324,7 @@ describe("Pool Page", () => {
     });
   });
 
-  it("should allow the user to deposit and redeem in auto-roller pools", function () {
+  it("should allow to deposit, redeem and eject in auto-roller pools", function () {
     cy.mintTokens({
       tokenAddress: ACTIVE_SERIES.TARGET_ADDRESS,
       recipient: this.jeffAddress,
@@ -371,7 +371,7 @@ describe("Pool Page", () => {
     cy.log("Approve spending LP Shares");
     cy.findByRole("button", { name: /approve/i }).click();
     cy.waitForTxSuccess();
-    cy.log("Remove Liquidity");
+    cy.log("Redeem Liquidity");
     cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.05");
     cy.findByRole("button", { name: /remove liquidity/i }).click();
     cy.waitForTxSuccess();
@@ -379,5 +379,20 @@ describe("Pool Page", () => {
     cy.findByRole("dialog")
       .should("be.visible")
       .contains(/balance: 0.05/i);
+
+    cy.log("Eject Liquidity");
+    cy.log("Open the settings menu and check the eject toggle");
+    cy.findByTestId("settings-menu-icon").should("be.visible").click();
+    cy.findByTestId("eject-toggle-checkbox").check({ force: true }).should("be.checked");
+    cy.get("body").type("{esc}");
+    cy.findByRole("checkbox").should("not.exist");
+
+    cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().clear().type("0.02");
+    cy.findByRole("button", { name: /eject liquidity/i }).click();
+    cy.waitForTxSuccess();
+    cy.log("Assert Balance decreases");
+    cy.findByRole("dialog")
+      .should("be.visible")
+      .contains(/balance: 0.03/i);
   });
 });

@@ -108,6 +108,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
     if (previewError) return log.error("couldn't remove liquidity: previewRedeem and previewEject errored");
     if (!preview?.assets) return log.error("couldn't remove liquidity: unknown amount of rlv assets out");
     if (isCooldown && redeemPreview.error) log.error("couldn't remove liquidity: previewRedeem errored");
+    if (isEjecting && ejectPreview.error) log.error("couldn't remove liquidity: callStatic.eject errored");
 
     toggleIsRemovingLiquidity();
 
@@ -118,7 +119,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
         : null;
     const rollerPeripheryContract = await getContract("RollerPeriphery", true);
     const shares = bnToEthers(arShareAmount, arShareDecimals);
-    const fnName = redeemPreview.error ? "eject" : "redeem";
+    const fnName = isEjecting ? "eject" : "redeem";
     const redeem = () =>
       rollerPeripheryContract.redeem(pool.autoRoller.address, shares, userAddress, minAssetsOut);
     const eject = () =>
@@ -134,7 +135,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
     );
 
     track(
-      redeemPreview.error ? eject : redeem,
+      isEjecting ? eject : redeem,
       `Remove liquidity from the autoRoller ${series.targetName}-sRLV.`,
       `Sense was unable to remove liquidity from the autoRoller ${series.targetName}-sRLV.`,
       {
@@ -145,7 +146,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
           mutateARShareBalance();
           mutateTargetBalance(newTargetBalance && targetDecimals && [newTargetBalance, targetDecimals]);
           mutateTotalSupply();
-          if (redeemPreview.error) {
+          if (isEjecting) {
             mutatePTBalance();
             mutateYTBalance();
           }
