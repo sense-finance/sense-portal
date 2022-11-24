@@ -190,6 +190,7 @@ describe("Pool Page", () => {
     cy.fixture("graph/positions.json")
       .then((positions) => {
         positions.data.autoRollerPositions = [];
+        positions.data.lpsharePositions = [];
         cy.intercept("POST", `${GRAPH_API_MAINNET}*`, positions).as("positions");
       })
       .then(() => {
@@ -197,8 +198,8 @@ describe("Pool Page", () => {
         cy.wait("@positions").its("request.body").should("contain", "ytpositions");
 
         cy.log("Assert that the portfolio balance is visible");
-        cy.findAllByTestId("portfolio-summary-text").should("not.contain", "$0");
-        cy.findAllByTestId("portfolio-summary-text").should("not.contain", "Not available");
+        cy.findAllByTestId("portfolio-summary-text").first().should("not.contain", "$0");
+        cy.findAllByTestId("portfolio-summary-text").first().should("not.contain", "Not available");
 
         cy.findByRole("radio", { name: /principal tokens/i }).click();
         cy.findAllByRole("button", { name: /manage/i })
