@@ -217,24 +217,25 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
           </Flex>
         }
         description={
-          <Text sx={{ display: "block", fontSize: 0 }}>
-            Remove liquidity from the {rlvKind}{" "}
-            <TokenIconWithName
-              targetName={series.targetName}
-              size={1.5}
-              mr={1}
-              fontSize={0}
-              sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
-            />{" "}
-            RLV to unlock {series.underlyingName} and any yield that accrued.
-            <br />
+          <>
+            <p>
+              Remove liquidity from the {rlvKind}{" "}
+              <TokenIconWithName
+                targetName={series.targetName}
+                size={1.5}
+                mr={1}
+                fontSize={0}
+                sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
+              />{" "}
+              RLV to unlock {series.underlyingName} and any yield that accrued.
+            </p>
             <ExternalLink
               href="https://docs.sense.finance/docs/use-cases/#providing-liquidity"
               sx={{ color: "primary", fontFamily: "body" }}
             >
               Read how
             </ExternalLink>
-          </Text>
+          </>
         }
         topLeftSlot={
           <SettingsMenu

@@ -215,27 +215,27 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
           </Flex>
         }
         description={
-          <Text sx={{ display: "block", fontSize: 0 }}>
-            Supply liquidity to the {rlvKind}{" "}
-            <TokenIconWithName
-              targetName={series.targetName}
-              size={1.5}
-              mr={1}
-              fontSize={0}
-              sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
-            />{" "}
-            RLV and earn variable APY in {series.underlyingName}.
-            <br />
-            Withdraw during the cooldown phase to minimize impermanent loss and slippage. You can remove
-            liquidity at any time.
-            <br />
+          <>
+            <p>
+              Supply liquidity to the {rlvKind}{" "}
+              <TokenIconWithName
+                targetName={series.targetName}
+                size={1.5}
+                mr={1}
+                fontSize={0}
+                sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
+              />{" "}
+              RLV and earn variable APY in {series.underlyingName}.
+            </p>
+            <p>Withdraw during the cooldown phase to minimize impermanent loss and slippage.</p>
+            <p>You can remove liquidity at any time.</p>
             <ExternalLink
               href="https://docs.sense.finance/docs/use-cases/#providing-liquidity"
               sx={{ color: "primary", fontFamily: "body" }}
             >
               Read how
             </ExternalLink>
-          </Text>
+          </>
         }
         topLeftSlot={
           <SettingsMenu
