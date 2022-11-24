@@ -387,9 +387,9 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
             )}
 
             {!isCombine && !pt.hasTransfers && (
-              <PreviewTx.InfoRow
+              <PreviewTx.NumberRow
                 title="Avg Realized PnL"
-                value={ptAmount.gt(0) ? avgRealizedPnL?.toFormat(3) : "0.000"}
+                value={ptAmount.gt(0) ? avgRealizedPnL : new BigNumber(0)}
                 unit="%"
               />
             )}
