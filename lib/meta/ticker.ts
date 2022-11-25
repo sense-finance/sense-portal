@@ -10,43 +10,43 @@ export interface TickerMetadata {
 const metadata: TickerMetadata[] = [
   {
     title: "Morpho-Aave",
-    exp: /^ma([\w-]+)/,
+    exp: /^ma([\w]+)/,
     icon: "morpho",
     protocol: "Morpho",
     yieldSource: "Lending",
   },
   {
     title: "Morpho-Compound",
-    exp: /^mc([\w-]+)/,
+    exp: /^mc([\w]+)/,
     icon: "morpho",
     protocol: "Morpho",
     yieldSource: "Lending",
   },
-  { title: "Compound", exp: /^c([\w-]+)/, icon: "comp", protocol: "Compound", yieldSource: "Lending" },
+  { title: "Compound", exp: /^c([\w]+)/, icon: "comp", protocol: "Compound", yieldSource: "Lending" },
   {
     title: "Tetranode's Locker",
-    exp: /^f6-([\w-]+)/,
+    exp: /^f6-([\w]+)/,
     icon: "fuse",
     protocol: "Fuse",
     yieldSource: "Lending",
   },
   {
     title: "FeiRari (Fei DAO Pool)",
-    exp: /^f8-([\w-]+)/,
+    exp: /^f8-([\w]+)/,
     icon: "fuse",
     protocol: "Fuse",
     yieldSource: "Lending",
   },
   {
     title: "Frax & Reflexer Stable Asset Pool",
-    exp: /^f9-([\w-]+)/,
+    exp: /^f9-([\w]+)/,
     icon: "fuse",
     protocol: "Fuse",
     yieldSource: "Lending",
   },
   {
     title: "Olympus Pool Party",
-    exp: /^f18-([\w-]+)/,
+    exp: /^f18-([\w]+)/,
     icon: "fuse",
     protocol: "Fuse",
     yieldSource: "Lending",
@@ -54,12 +54,12 @@ const metadata: TickerMetadata[] = [
   { title: "LiDO", exp: /^(w?stETH)/, icon: "", protocol: "Lido", yieldSource: "Staking" },
   {
     title: "Yearn Vault v2",
-    exp: /^yv([\w-]+)/,
+    exp: /^yv([\w]+)/,
     icon: "yfi",
     protocol: "Yearn V2",
     yieldSource: "Hybrid",
   },
-  { title: "Euler", exp: /^e([\w-]+)/, icon: "euler", protocol: "Euler", yieldSource: "Lending" },
+  { title: "Euler", exp: /^e([\w]+)/, icon: "euler", protocol: "Euler", yieldSource: "Lending" },
 ];
 
 export default metadata;
