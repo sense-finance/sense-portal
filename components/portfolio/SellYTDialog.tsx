@@ -126,7 +126,7 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
     ? [approveButtonText, handleApprove, isApprovalPending]
     : [!isWalletConnected ? `Connect your wallet to sell YTs` : amountButtonText, handleSell, !canSell];
 
-  const _avgYTSellPriceInUnderlying =
+  const avgUnderlyingPerYT =
     scale &&
     yt.accruedYieldInTarget &&
     ytBalance &&
@@ -134,11 +134,8 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
       ?.plus(yt.accruedYieldInTarget.times(ytAmount.div(ytBalance)))
       .div(ytAmount)
       .times(scale);
-  const _historicalAvgYTBuyPriceInUnderlying = yt.costBasis.div(yt.totalAmount);
-  const avgRealizedPnL = _avgYTSellPriceInUnderlying
-    ?.div(_historicalAvgYTBuyPriceInUnderlying)
-    .minus(1)
-    .times(100);
+  const historicalAvgUnderlyingPerYT = yt.costBasis.div(yt.totalAmount);
+  const avgRealizedPnL = avgUnderlyingPerYT?.div(historicalAvgUnderlyingPerYT).minus(1).times(100);
 
   const title = `Sell YTs`;
   const description = (
