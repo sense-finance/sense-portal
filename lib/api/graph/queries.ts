@@ -89,3 +89,15 @@ lpsharePositions(where: {owner: $owner}) {
 ${SERIES_FRAGMENT}
 ${POOL_FRAGMENT}
 `;
+
+export const ADAPTERS_QUERY = `query {
+  adapterMetas {
+    id
+    deployer
+    number
+    verified
+    targetName
+    issuanceFee
+  }
+}
+`;

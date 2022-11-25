@@ -3,3 +3,4 @@ export * from "./position";
 export * from "./token";
 export * from "./series";
 export * from "./history";
+export * from "./adapter";

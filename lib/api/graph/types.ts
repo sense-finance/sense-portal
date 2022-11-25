@@ -13,10 +13,16 @@ export interface Series {
   issuance: number;
   issuanceFee: string;
   mscale: string;
-  adapterMeta: {
-    deployer: string;
-    number: number;
-  };
+  adapterMeta: Pick<AdapterMeta, "deployer" | "number">;
+}
+
+export interface AdapterMeta {
+  id: string;
+  deployer: string;
+  number: number;
+  verified: boolean;
+  issuanceFee: string;
+  targetName: string;
 }
 
 export interface Pool {

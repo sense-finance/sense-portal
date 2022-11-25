@@ -25,6 +25,15 @@ export interface FixedRate {
   impliedRate: BigNumber;
 }
 
+export interface AdapterMeta {
+  id: string;
+  deployer: string;
+  number: number;
+  verified: boolean;
+  issuanceFee: BigNumber;
+  targetName: string;
+}
+
 export type SeriesInitialized = {
   adapter: string;
   maturity: dayjs.Dayjs;
@@ -42,10 +51,7 @@ export type SeriesInitialized = {
   scaleAtMaturity?: BigNumber;
   cap?: BigNumber;
   guarded?: boolean;
-  adapterMeta: {
-    deployer: string;
-    number: number;
-  };
+  adapterMeta: Pick<AdapterMeta, "deployer" | "number">;
 };
 
 export interface Pool {

@@ -39,7 +39,12 @@ function SeriesItem({ apy, targetName, maturity, adapterDeployer, adapterNumber 
         <Text sx={{ fontWeight: "bold" }}>{apy ? bigNumberKFormat(apy) : "0.000"}% APY</Text>
         <Text sx={{ color: "neutral", fontSize: 0 }}>{maturity?.format(MATURITY_FORMAT)}</Text>
       </Flex>
-      <AdapterInfo targetName={targetName} deployer={adapterDeployer} number={adapterNumber} />
+      <AdapterInfo
+        targetName={targetName}
+        number={adapterNumber}
+        verified={true}
+        deployer={"Sense Finance"}
+      />
     </Flex>
   );
 }

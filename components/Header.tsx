@@ -22,6 +22,7 @@ import AccountSelect from "@/components/header/AccountSelect";
 import { SupportedNetworks } from "@/lib/constants";
 import { ColorModes } from "@/lib/theme/palette";
 import { doNothing } from "@/lib/utils";
+import { getNetwork } from "@/lib/network";
 
 const linkStyles = {
   mt: "0.1rem",
@@ -240,6 +241,22 @@ export default function Header(props: HeaderProps): JSX.Element {
                   sx={{ variant: "popover.primary", minWidth: "15.8rem", zIndex: 2, py: 2, mt: 2 }}
                   onClick={(e) => e.stopPropagation()}
                 >
+                  {process.env.NEXT_PUBLIC_ADAPTERS_UI ? (
+                    <>
+                      <Menu.Item
+                        sx={{
+                          display: "flex",
+                          alignItems: "center",
+                          variant: "popover.item.primary",
+                          color: "text",
+                        }}
+                        onSelect={() => router.push(`/${getNetwork()}/adapters`)}
+                      >
+                        <span sx={{ ml: 2 }}>Adapters</span>
+                      </Menu.Item>
+                      <div sx={{ borderBottom: "0.1rem solid", borderColor: "border", mx: 2 }}></div>
+                    </>
+                  ) : undefined}
                   <a
                     sx={{ variant: "links.nostyle" }}
                     href="https://sensefinance.notion.site/Sense-is-Hiring-46803aea92234788b8a4621fa3b46ac2"
