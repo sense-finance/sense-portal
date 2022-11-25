@@ -257,15 +257,15 @@ function ReviewTransactionSection({
         {(isSwappingTarget || wantsYTs) && (
           <PreviewTx.Row
             title={
-              <WithTooltip
-                content={
-                  wantsYTs
-                    ? `You may recieve some leftover ${series.targetName} from flashloaning you into a larger YT position`
-                    : undefined
-                }
-              >
-                {series.targetName} Balance
-              </WithTooltip>
+              wantsYTs ? (
+                <WithTooltip
+                  content={`You may recieve some leftover ${series.targetName} from flashloaning you into a larger YT position`}
+                >
+                  {series.targetName} Balance
+                </WithTooltip>
+              ) : (
+                `${series.targetName} Balance`
+              )
             }
             prefix={wantsYTs ? "at least " : ""}
             oldValue={targetBalance}
