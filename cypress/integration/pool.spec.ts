@@ -80,6 +80,59 @@ describe("Pool Page", () => {
     removeLiquidity("0.5");
   });
 
+  it.only("should be able to add and remove liquidity in the cusdc pool", function () {
+    cy.mintTokens({
+      tokenAddress: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      recipient: this.jeffAddress,
+      amount: "10000",
+      decimals: 6,
+    });
+
+    visitPage("/pool", this.jeff);
+    cy.findByTestId("only-auto-rollers-checkbox")
+      .should("not.be.disabled")
+      .uncheck({ force: true })
+      .should("not.be.checked");
+
+    cy.contains("cUSDC");
+    cy.findAllByRole("row")
+      .contains("cUSDC")
+      .closest("tr")
+      .findByRole("button", { name: /manage/i })
+      .click();
+    cy.findByRole("menu")
+      .should("be.visible")
+      .findByRole("menuitem", { name: new RegExp("add", "i") })
+      .click();
+
+    cy.log("Approve spending of underlying");
+    cy.findByRole("button", { name: /approve/i }).click();
+    cy.waitForTxSuccess();
+    cy.log("Add liquidity");
+    cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("3000");
+    cy.findByRole("button", { name: /add liquidity/i }).click();
+    cy.waitForTxSuccess();
+    cy.findByRole("dialog").should("be.visible").findByTitle(/close/i).click();
+
+    cy.findAllByRole("row")
+      .contains("cUSDC")
+      .closest("tr")
+      .findByRole("button", { name: /manage/i })
+      .click();
+    cy.findByRole("menu")
+      .should("be.visible")
+      .findByRole("menuitem", { name: new RegExp("add", "i") })
+      .click();
+
+    cy.log("Approve spending LP Shares");
+    cy.findByRole("button", { name: /approve/i }).click();
+    cy.waitForTxSuccess();
+    cy.log("Remove Liquidity");
+    cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("2500");
+    cy.findByRole("button", { name: /remove liquidity/i }).click();
+    cy.waitForTxSuccess();
+  });
+
   it("should maintain settings toggle state", function () {
     visitPage("/pool", this.jeff);
     cy.findByTestId("only-auto-rollers-checkbox")
