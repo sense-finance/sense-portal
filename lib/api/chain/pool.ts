@@ -127,6 +127,7 @@ interface PoolWithData extends Omit<graphApi.Pool, UnusedPoolProps> {
     cooldown: dayjs.Dayjs;
     lastSettle: dayjs.Dayjs;
     targetDuration: BigNumber | null;
+    rlvYTBalance: BigNumber | null;
   };
 }
 
@@ -162,12 +163,13 @@ export async function getPools(): Promise<GetPoolResult[]> {
 
   const _pools = Promise.all(
     validPools.map(async (pool) => {
-      const [_scale, _balance, cap, totalSupply, targetDuration] = await Promise.all([
+      const [_scale, _balance, cap, totalSupply, targetDuration, rlvYTBalance] = await Promise.all([
         adapterBuilder(pool.series.adapter).callStatic.scale(),
         tokenBuilder(pool.series.target).balanceOf(pool.series.adapter),
         chainApi.getAdapterCap(pool.series),
         chainApi.getTotalSupply(pool.address),
         pool.autoRoller ? chainApi.getRLVTargetDuration(pool.autoRoller.address) : null,
+        pool.autoRoller ? tokenBuilder(pool.series.yt).balanceOf(pool.autoRoller.id) : null,
       ]);
       const ts = new BigNumber(pool.ts);
       const targetBalance = new BigNumber(pool.targetBalance);
@@ -204,6 +206,7 @@ export async function getPools(): Promise<GetPoolResult[]> {
               cooldown: dayjs.unix(pool.autoRoller?.cooldown ?? 0),
               lastSettle: dayjs.unix(pool.autoRoller?.lastSettle ?? 0),
               targetDuration,
+              rlvYTBalance: ethersToBn(rlvYTBalance, pool.series.decimals),
             }
           : undefined,
         series: {
@@ -232,10 +235,24 @@ export async function getPools(): Promise<GetPoolResult[]> {
       targetData?.earn ?? 0,
       p.scale
     );
+
+    let ytApy = new BigNumber(0);
+    if (p.autoRoller && p.autoRoller.rlvYTBalance) {
+      const targetInUnderlying = p.targetBalance.times(p.scale);
+      const ptInUnderlying = p.ptBalance.times(p.targetPerPT).times(p.scale);
+
+      const underlyingPerPT = p.targetPerPT.times(p.scale);
+      const underlyingPerYT = new BigNumber(1).minus(underlyingPerPT);
+      const ytBalanceInUnderlying = p.autoRoller.rlvYTBalance.times(underlyingPerYT);
+
+      const total = targetInUnderlying.plus(ptInUnderlying).plus(ytBalanceInUnderlying);
+      ytApy = ytBalanceInUnderlying.times(targetData.earn ?? 0).div(total);
+    }
+
     const tvl = getPoolTVL(p, underlyingPrice ?? 0);
     return {
       ...p,
-      apy,
+      apy: apy.plus(ytApy),
       tvl,
     };
   });

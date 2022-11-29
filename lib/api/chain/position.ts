@@ -481,6 +481,12 @@ function toARShare(
     arShare.apy ?? 0,
     series.scale
   );
+  const targetInUnderlying = series.pool.targetBalance.times(series.scale);
+  const ptInUnderlying = series.pool.ptBalance.times(series.pool.targetPerPT).times(series.scale);
+
+  const total = targetInUnderlying.plus(ptInUnderlying).plus(arShare.rlvYTBalance);
+  const ytApy = arShare.rlvYTBalance.times(arShare.apy ?? 0).div(total);
+
   const poolTvl = poolPTBalance
     .times(series.pool.targetPerPT ?? new BigNumber(0))
     .plus(poolTargetBalance)
@@ -505,7 +511,7 @@ function toARShare(
     profitAndLoss,
     position,
     balance,
-    poolApy,
+    poolApy: poolApy.plus(ytApy),
     poolTvl,
     underlyingPriceUSD,
   };
