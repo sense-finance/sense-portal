@@ -141,6 +141,7 @@ export default function Asset(): JSX.Element | null {
   const { positions } = usePositions(userAccount?.address, target);
 
   const { rate: latestRate, error: rateError } = useRate(ticker);
+  const rateIsPending = latestRate === undefined;
   const { supportedTargets } = useSenseSupported();
   const isSupported = supportedTargets?.has(target);
   const [showScrollIndicator, setShowScrollIndicator] = useState(false);
@@ -149,16 +150,16 @@ export default function Asset(): JSX.Element | null {
 
   useEffect(() => {
     if (
-      lastMonthDaily &&
-      Object.prototype.hasOwnProperty.call(lastMonthDaily, "error") &&
-      typeof window !== "undefined"
+      (lastMonthDaily &&
+        Object.prototype.hasOwnProperty.call(lastMonthDaily, "error") &&
+        typeof window !== "undefined") ||
+      rateError !== undefined
     ) {
       router.replace(`/404`);
     }
-  }, [lastMonthDaily, router]);
+  }, [rateError, lastMonthDaily, router]);
 
   const metadata = latestRate && protocolMeta[latestRate.protocol];
-
   // Share a chart subscription object between this wrapper and the internals.
   // The wrapper will push data from subscriptions while the chart internals subscribe to it.
   const chartSubRef = useMemo(() => new ChartSubscriptions(), []);
@@ -211,7 +212,9 @@ export default function Asset(): JSX.Element | null {
   const tickerHasMetadata = tickerMetadata !== undefined;
   const heading = tickerHasMetadata
     ? `${tickerMetadata.title} ${latestRate?.underlying ? "– " + latestRate?.underlying : ""}`
-    : ticker;
+    : latestRate
+    ? ticker
+    : "";
 
   const { theme } = useThemeUI();
 
@@ -257,7 +260,7 @@ export default function Asset(): JSX.Element | null {
                   <InternalLink sx={{ textDecoration: "none", color: "mutedNeutral" }}>Rates</InternalLink>
                 </Link>
                 <Box sx={{ mx: 2 }}>/</Box>
-                {latestRate ? heading : rateError ? ticker : <Skeleton width={60} />}
+                {latestRate ? heading : rateError ? "" : <Skeleton width={60} />}
               </Flex>
               <Flex sx={{ mb: 3 }}>
                 <Flex
@@ -279,7 +282,13 @@ export default function Asset(): JSX.Element | null {
                     sx={{ mr: 3, mt: -2 }}
                   />
                   <Heading as="h4" sx={{ fontWeight: "body", fontSize: [3, 4, 5], cursor: "default" }}>
-                    {latestRate ? (tickerHasMetadata ? `[${ticker}] ${heading}` : heading) : `[${ticker}]`}
+                    {latestRate
+                      ? tickerHasMetadata
+                        ? `[${ticker}] ${heading}`
+                        : heading
+                      : rateIsPending
+                      ? ""
+                      : `[${ticker}]`}
                   </Heading>
                   <Text
                     className="add-token"
