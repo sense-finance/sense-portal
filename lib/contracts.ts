@@ -53,7 +53,7 @@ interface AddressesCache {
 const addressesCache: AddressesCache = {};
 
 const addressOverrides: { [name: string]: string } = {};
-export function setAddressOverride(name: string, address: string): void {
+export function test__setAddressOverride(name: string, address: string): void {
   addressOverrides[name] = address;
 }
 

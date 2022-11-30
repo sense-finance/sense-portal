@@ -17,7 +17,7 @@ import { ethers } from "ethers";
 import Dotenv from "dotenv-webpack";
 import webpackPreprocessor from "@cypress/webpack-batteries-included-preprocessor";
 
-import { findAddress, findAbi, getContract, setAddressOverride } from "@/lib/contracts";
+import { findAddress, findAbi, getContract, test__setAddressOverride } from "@/lib/contracts";
 import { SupportedNetworks } from "@/lib/constants";
 import { getVersion } from "@/lib/network";
 import { dayjs } from "@/lib/dayjs";
@@ -195,7 +195,7 @@ module.exports = (on, config) => {
       // (as of writing this it hasn't yet been added to the Periphery via admin action)
       const newSpaceFactoryAddress = SPACE_FACTORY_1_5_0;
       await periphery.setSpaceFactory(newSpaceFactoryAddress).then((tx) => tx.wait());
-      setAddressOverride("SpaceFactory", newSpaceFactoryAddress);
+      test__setAddressOverride("SpaceFactory", newSpaceFactoryAddress);
 
       const mockAdapterFactory = new ethers.ContractFactory(mockAdapterAbi, mockAdapterBytes, signer);
       const utilsFactory = new ethers.ContractFactory(utilsAbi, utilsBytes, signer);
@@ -235,7 +235,7 @@ module.exports = (on, config) => {
       );
       await autoRoller.deployTransaction.wait();
 
-      setAddressOverride("AutoRoller", autoRoller.address);
+      test__setAddressOverride("AutoRoller", autoRoller.address);
       await mockAdapter.setIsTrusted(autoRoller.address, true).then((tx) => tx.wait());
       await periphery.onboardAdapter(mockAdapter.address, true).then((tx) => tx.wait());
       await divider.setGuard(mockAdapter.address, ethers.constants.MaxUint256).then((tx) => tx.wait());
