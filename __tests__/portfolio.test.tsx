@@ -23,10 +23,6 @@ jest.mock("@/stores/accounts", () => {
     });
 });
 
-jest.mock("@/stores/accounts", () => {
-  return () => ({ connectAccount: jest.fn(), disconnectAccount: jest.fn(), address: "mock address" });
-});
-
 jest.mock("@/lib/hooks", () => {
   const originalHooks = jest.requireActual("@/lib/hooks");
 
