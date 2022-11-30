@@ -114,6 +114,7 @@ export function useRedeemLiquidityPreview(
     );
 
     const autoRollerContract = await getContractByAddressAndAbi(pool.autoRoller.address, "AutoRoller", true);
+    // We don't use `previewRedeem` here because sometimes the preview succeeded, but the actual redeem failed.
     const assets = await autoRollerContract.callStatic.redeem(
       bnToEthers(shares, series.decimals),
       userAddress,
