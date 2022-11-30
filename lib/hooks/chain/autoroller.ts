@@ -101,9 +101,10 @@ export function useRedeemLiquidityPreview(
 ): ApiResponse<RedeemLiquidityPreviewResult> {
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
 
-  const key = `${pool.autoRoller.id}/redeem-liquidity/${shares.toFixed()}`;
+  const key = userAddress ? `${userAddress}${pool.autoRoller.id}/redeem-liquidity/${shares.toFixed()}` : null;
   const response = useSWR(key, async () => {
     if (shares.isZero()) return new BigNumber(0);
+    if (!userAddress) throw new Error("Cannot preview redeem without a user address.");
 
     log.debug(
       "Calling `autoRoller.previewRedeem` with:",
@@ -155,7 +156,7 @@ export function useEjectLiquidityPreview(
   // Don't attempt to callStatic if AR is on cooldown since eject will revert when not
   // in the active phase or we are not ejecting.
   const key =
-    isOnCooldown(series) || pool === null
+    isOnCooldown(series) || pool === null || !userAddress
       ? null
       : `${pool.autoRoller.id}/eject-liquidity/${shares.toFixed()}`;
   const response = useSWR(key, async () => {
@@ -165,6 +166,7 @@ export function useEjectLiquidityPreview(
         excessPTsOrYTs: new BigNumber(0),
         isExcessPTs: false,
       };
+    if (!userAddress) throw new Error("Cannot preview eject without a user address.");
 
     log.debug(
       "Calling `autoRoller.eject` with:",

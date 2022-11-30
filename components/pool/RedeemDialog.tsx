@@ -72,8 +72,16 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
     mutate: mutateTargetBalance,
   } = useBalance(series.target, userAddress);
 
-  const { balance: ptBalance, mutate: mutatePTBalance } = useBalance(series.pt, userAddress);
-  const { balance: ytBalance, mutate: mutateYTBalance } = useBalance(series.yt, userAddress);
+  const {
+    balance: ptBalance,
+    decimals: ptDecimals,
+    mutate: mutatePTBalance,
+  } = useBalance(series.pt, userAddress);
+  const {
+    balance: ytBalance,
+    decimals: ytDecimals,
+    mutate: mutateYTBalance,
+  } = useBalance(series.yt, userAddress);
   const {
     balance: arShareBalance,
     decimals: arShareDecimals,
@@ -101,6 +109,28 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
   const previewPending = redeemPreview === undefined || (!isCooldown && ejectPreview === undefined);
   const isPending = isRemovingLiquidity || isApprovalPending;
   const buttonError = previewError;
+
+  const currentRelativeShare =
+    arShareBalance && arShareTotalSupply && !arShareTotalSupply.isZero()
+      ? arShareBalance.div(arShareTotalSupply).times(100)
+      : new BigNumber(0);
+  const previewTotalSupply = preview?.assets && arShareTotalSupply?.plus(preview.assets);
+  const newARShareBalance = arShareBalance?.minus(arShareAmount ?? new BigNumber(0));
+  const newRelativeShare =
+    newARShareBalance && previewTotalSupply
+      ? newARShareBalance.div(previewTotalSupply).times(100)
+      : currentRelativeShare;
+
+  const newTargetBalance = targetBalance?.plus(preview?.assets ?? new BigNumber(0));
+
+  const issuanceFeeRate = series.issuanceFee.times(100).toFixed(2);
+  const { isSettled } = useIsSeriesSettled(series);
+  const seriesMatured = series.maturity.isBefore(dayjs());
+  const seriesMatureButUnsettled = seriesMatured && !isSettled;
+
+  const isWalletConnected = !!userAddress;
+  const enoughBalance = arShareBalance && arShareAmount.lte(arShareBalance);
+  const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
 
   const track = useTransactionsStore((state) => state.track);
   const { mutate } = useSWRConfig();
@@ -143,12 +173,15 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
           mutate(`${userAddress}/positions/`);
           mutate(`${userAddress}/positions/${series.targetName}`);
           mutate(`${userAddress}/history/swaps`);
-          mutateARShareBalance();
-          mutateTargetBalance(newTargetBalance && targetDecimals && [newTargetBalance, targetDecimals]);
-          mutateTotalSupply();
-          if (isEjecting) {
-            mutatePTBalance();
-            mutateYTBalance();
+          if (newARShareBalance && arShareDecimals)
+            mutateARShareBalance([newARShareBalance, arShareDecimals]);
+          if (newTargetBalance && targetDecimals) mutateTargetBalance([newTargetBalance, targetDecimals]);
+          if (arShareAmount && arShareTotalSupply) mutateTotalSupply(arShareTotalSupply.minus(arShareAmount));
+          if (isEjecting && ejectPreview.excessPTsOrYTs) {
+            if (ejectPreview.isExcessPTs && ptBalance && ptDecimals)
+              mutatePTBalance([ptBalance?.plus(ejectPreview.excessPTsOrYTs), ptDecimals]);
+            else if (ytBalance && ytDecimals)
+              mutateYTBalance([ytBalance?.plus(ejectPreview.excessPTsOrYTs), ytDecimals]);
           }
         },
         error: (error) => log.error(`Error on remove liquidity tx: ${JSON.stringify(error)}`),
@@ -156,28 +189,6 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
       }
     );
   };
-
-  const currentRelativeShare =
-    arShareBalance && arShareTotalSupply && !arShareTotalSupply.isZero()
-      ? arShareBalance.div(arShareTotalSupply).times(100)
-      : new BigNumber(0);
-  const previewTotalSupply = preview?.assets && arShareTotalSupply?.plus(preview.assets);
-  const newARShareBalance = arShareBalance?.minus(arShareAmount ?? new BigNumber(0));
-  const newRelativeShare =
-    newARShareBalance && previewTotalSupply
-      ? newARShareBalance.div(previewTotalSupply).times(100)
-      : currentRelativeShare;
-
-  const newTargetBalance = targetBalance?.plus(preview?.assets ?? new BigNumber(0));
-
-  const issuanceFeeRate = series.issuanceFee.times(100).toFixed(2);
-  const { isSettled } = useIsSeriesSettled(series);
-  const seriesMatured = series.maturity.isBefore(dayjs());
-  const seriesMatureButUnsettled = seriesMatured && !isSettled;
-
-  const isWalletConnected = !!userAddress;
-  const enoughBalance = arShareBalance && arShareAmount.lte(arShareBalance);
-  const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
 
   const buttonTextWhenEjecting = isEjecting ? "Eject Liquidity" : "Remove Liquidity";
   const [buttonText, buttonHandler, buttonDisabled] = showApprovalButton
