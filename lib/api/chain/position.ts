@@ -10,7 +10,6 @@ import { Position as GraphPosition, PTPosition, YTPosition, LpSharePosition } fr
 import { graphApi, backendApi, llamaApi } from "@/lib/api";
 import { getNetwork } from "@/lib/network";
 import { targetToTicker } from "@/lib/utils";
-
 import { calculatePoolApy } from "./pool";
 
 import globalLog from "@/lib/logger";
@@ -297,6 +296,7 @@ function toYT(
     kind: "yt",
     position,
     futurePosition,
+    totalAmount: new BigNumber(yt.totalAmount),
     costBasis,
     profitAndLoss,
     futureProfitAndLoss,
@@ -340,6 +340,7 @@ function toPT(
     futurePosition: balance,
     impliedApy: series.pool.impliedRate,
     costBasis,
+    totalAmount: new BigNumber(pt.totalAmount),
     profitAndLoss,
     hasTransfers: pt.hasTransfers,
     apy,
@@ -377,7 +378,6 @@ function toLPShare(
     series.pool,
     series.issuance,
     series.maturity,
-    series.pool.targetPerPT ?? new BigNumber(0),
     lpShare.apy ?? 0,
     series.scale
   );
@@ -393,6 +393,7 @@ function toLPShare(
     series,
     address: _series.pool.address,
     costBasis,
+    totalAmount: new BigNumber(lpShare.totalAmount),
     hasTransfers: lpShare.hasTransfers,
     profitAndLoss,
     position,

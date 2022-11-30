@@ -59,6 +59,7 @@ ytpositions(where: {owner: $owner}) {
   hasTransfers
   sellPriceInUnderlying
   purchasePriceInUnderlying
+  totalAmount
 }
 ptpositions(where: {owner: $owner}) {
   series {
@@ -72,6 +73,7 @@ ptpositions(where: {owner: $owner}) {
   hasTransfers
   sellPriceInUnderlying
   purchasePriceInUnderlying
+  totalAmount
 }
 lpsharePositions(where: {owner: $owner}) {
   series {
@@ -84,6 +86,7 @@ lpsharePositions(where: {owner: $owner}) {
   hasTransfers
   sellPriceInUnderlying
   purchasePriceInUnderlying
+  totalAmount
 }
 }
 ${SERIES_FRAGMENT}

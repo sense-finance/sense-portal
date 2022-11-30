@@ -3,7 +3,7 @@ import BigNumber from "bignumber.js";
 
 import { chainApi } from "@/lib/api";
 import { SeriesWithPool, SeriesInitialized, Pool, SwapKind } from "@/types/models";
-import { TEN_SECONDS_MS, ONE_DAY_MS, SENSE_FIXED_PRECISION } from "@/lib/constants";
+import { TEN_SECONDS_MS, ONE_DAY_MS, SENSE_FIXED_PRECISION, MIN_YT_BUY_INPUT_AMOUNT } from "@/lib/constants";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { PoolLiquidity } from "@/lib/api/chain/pool";
@@ -155,6 +155,7 @@ export function useSwapToPTorYTPreview(
 
       if (toYTs) {
         const seriesWithPool = { ...series, pool } as SeriesWithPool;
+        if (targetIn.lt(MIN_YT_BUY_INPUT_AMOUNT)) return { tokenOut: null, targetOut: null };
         const optimizedTargetToBorrow = await chainApi.getBuyYTTargetToBorrow(
           targetIn.toString(),
           seriesWithPool

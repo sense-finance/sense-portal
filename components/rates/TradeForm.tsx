@@ -41,6 +41,7 @@ import {
   DEFAULT_SLIPPAGE,
   DEPRECATED_ADAPTERS,
   MATURITY_FORMAT,
+  MIN_YT_BUY_INPUT_AMOUNT,
   PRICE_IMPACT_LIMIT_PC,
   WETH_ADDR,
 } from "@/lib/constants";
@@ -244,7 +245,7 @@ function ReviewTransactionSection({
         Review Transaction
       </Text>
       <PreviewTx.Root sx={{ mt: 3 }}>
-        <IssuanceCap series={series} />
+        {wantsYTs ? <IssuanceCap series={series} /> : undefined}
         <PreviewTx.InfoRow title="Maturity" value={series.maturity.format(MATURITY_FORMAT)} />
         {!isSwappingTarget && (
           <PreviewTx.Row
@@ -256,7 +257,17 @@ function ReviewTransactionSection({
         )}
         {(isSwappingTarget || wantsYTs) && (
           <PreviewTx.Row
-            title={`${series.targetName} Balance`}
+            title={
+              wantsYTs ? (
+                <WithTooltip
+                  content={`You may recieve some leftover ${series.targetName} from flashloaning you into a larger YT position`}
+                >
+                  {series.targetName} Balance
+                </WithTooltip>
+              ) : (
+                `${series.targetName} Balance`
+              )
+            }
             prefix={wantsYTs ? "at least " : ""}
             oldValue={targetBalance}
             newValue={
@@ -330,7 +341,7 @@ function ReviewTransactionSection({
               oldValue={oldYTYieldAtMaturity}
               newValue={newYTYieldAtMaturity}
             />
-            <PreviewTx.InfoRow
+            <PreviewTx.NumberRow
               title={
                 <WithTooltip
                   content={`Your estimated PnL if your YTs are held until maturity. Assumes the ${series.targetName} APY and any token emissions and price are held constant.`}
@@ -340,21 +351,15 @@ function ReviewTransactionSection({
               }
               value={
                 underlyingSpent?.eq(0)
-                  ? "0.000"
+                  ? new BigNumber(0)
                   : oldYTYieldAtMaturity && newYTYieldAtMaturity && underlyingSpent?.gt(0)
-                  ? formatExtremeNumber(
-                      newYTYieldAtMaturity
-                        .minus(oldYTYieldAtMaturity)
-                        .div(underlyingSpent)
-                        .minus(1)
-                        .times(100)
-                    )
+                  ? newYTYieldAtMaturity.minus(oldYTYieldAtMaturity).div(underlyingSpent).minus(1).times(100)
                   : undefined
               }
               unit="%"
             />
 
-            <PreviewTx.InfoRow
+            <PreviewTx.NumberRow
               title={
                 <WithTooltip
                   content={`Your estimated PnL if all of your YTs are held until maturity. Assumes the ${series.targetName} APY and any token emissions + price are held constant.`}
@@ -364,14 +369,12 @@ function ReviewTransactionSection({
               }
               value={
                 underlyingSpent?.eq(0) && relevantPosition.costBasis.eq(0)
-                  ? "0.000"
+                  ? new BigNumber(0)
                   : underlyingSpent && newYTYieldAtMaturity
-                  ? formatExtremeNumber(
-                      newYTYieldAtMaturity
-                        .div(underlyingSpent.plus(relevantPosition.costBasis))
-                        .minus(1)
-                        .times(100)
-                    )
+                  ? newYTYieldAtMaturity
+                      .div(underlyingSpent.plus(relevantPosition.costBasis))
+                      .minus(1)
+                      .times(100)
                   : undefined
               }
               unit="%"
@@ -382,9 +385,9 @@ function ReviewTransactionSection({
             <PreviewTx.Row
               title={
                 <WithTooltip
-                  content={`The amount of ${series.underlyingName} returned from redeeming ${
+                  content={`The amount of ${series.underlyingName} returned from redeeming your ${
                     series.targetName
-                  } your PTs on or after its maturity. (${series.maturity.format(MATURITY_FORMAT)})`}
+                  } PTs on or after its maturity. (${series.maturity.format(MATURITY_FORMAT)})`}
                 >
                   Position at Maturity
                 </WithTooltip>
@@ -696,6 +699,7 @@ export default function TradeForm({
     : balanceAwareBuyButtonText;
 
   const enoughLiquidity = gainedAmount !== null;
+  const enoughAmountIn = targetAmount?.eq(0) || targetAmount?.gte(MIN_YT_BUY_INPUT_AMOUNT);
   const enoughLiquidityButtonText = !enoughLiquidity ? `Not enough liquidity` : ptAmountButtonText;
 
   const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(selectedSeries?.adapter.toLowerCase() ?? "");
@@ -711,6 +715,8 @@ export default function TradeForm({
 
   let buyButtonText = !isWalletConnected
     ? `Connect your wallet to buy ${wantsYTs ? "YTs" : "PTs"}`
+    : wantsYTs && !enoughAmountIn
+    ? `Input amount too small`
     : enoughLiquidityButtonText;
 
   if (wantsYTs && canBuy) {

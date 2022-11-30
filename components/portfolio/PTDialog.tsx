@@ -98,6 +98,10 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
     impliedRateBefore && impliedRateAfter && percentageDiff(impliedRateBefore, impliedRateAfter);
   const showImpactWarning = priceImpact?.gt(PRICE_IMPACT_LIMIT_PC) && action === "exit" && !isCombine;
 
+  const avgRealizedPnL =
+    underlyingAmount &&
+    underlyingAmount.div(ptAmount).div(pt.costBasis.div(pt.totalAmount)).minus(1).times(100);
+
   const track = useTransactionsStore((state) => state.track);
 
   const { mutate } = useSWRConfig();
@@ -383,25 +387,10 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
             )}
 
             {!isCombine && !pt.hasTransfers && (
-              <PreviewTx.Row
+              <PreviewTx.NumberRow
                 title="Avg Realized PnL"
-                oldValue={
-                  pt.sellPriceInUnderlying.eq(0)
-                    ? new BigNumber(0)
-                    : pt.sellPriceInUnderlying.div(pt.purchasePriceInUnderlying).minus(1).times(100)
-                }
-                newValue={
-                  pt.sellPriceInUnderlying.eq(0) && underlyingAmount?.eq(0)
-                    ? new BigNumber(0)
-                    : underlyingAmount &&
-                      pt.sellPriceInUnderlying
-                        .plus(underlyingAmount)
-                        .div(pt.purchasePriceInUnderlying)
-                        .minus(1)
-                        .times(100)
-                }
+                value={ptAmount.gt(0) ? avgRealizedPnL : new BigNumber(0)}
                 unit="%"
-                hideFullValue
               />
             )}
           </PreviewTx.Root>

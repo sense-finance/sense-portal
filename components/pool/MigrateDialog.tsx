@@ -27,7 +27,6 @@ import {
   useIsSeriesSettled,
   useActiveSeries,
   useMigrateLiquidityPreview,
-  usePoolLiquidity,
   useScale,
   usePTPrice,
   useRate,
@@ -91,6 +90,7 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
     () => otherSeries?.find((s) => selectedSeries && s.maturity.unix() === Number.parseInt(selectedSeries)),
     [otherSeries, selectedSeries]
   );
+  const { scale: srcSeriesScale } = useScale(series);
   const { scale: dstSeriesScale } = useScale(dstSeries);
   const { rate: latestRate } = useRate(targetToTicker(series.targetName));
   const { price: dstTargetPerPT } = usePTPrice({ series: dstSeries, direction: SwapDirection.ToTarget });
@@ -127,11 +127,12 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
   const { totalSupply: srcLpShareTotalSupply } = useTotalSupply(pool.address);
   const { totalSupply: dstLpShareTotalSupply } = useTotalSupply(dstSeries?.pool.address);
 
-  const { targetBalance: srcPoolTBalance, ptBalance: srcPoolPtBalance } = usePoolLiquidity(series, pool);
-  const { targetBalance: dstPoolTBalance, ptBalance: dstPoolPtBalance } = usePoolLiquidity(
-    dstSeries,
-    dstSeries?.pool
-  );
+  const [srcPoolTBalance, srcPoolPtBalance, dstPoolTBalance, dstPoolPtBalance] = [
+    pool.targetBalance,
+    pool.ptBalance,
+    dstSeries?.pool.targetBalance,
+    dstSeries?.pool.ptBalance,
+  ];
 
   const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
   const {
@@ -168,14 +169,33 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
     srcLpShareDelta
   );
 
-  const expectedTargetAddedToDstPool =
-    dstPoolTBalance &&
+  const tBalForIssuance =
     dstPoolPtBalance &&
-    tExpectedFromRemove?.times(dstPoolTBalance?.div(dstPoolTBalance.plus(dstPoolPtBalance)));
-  const expectedPTAddedToDstPool =
-    dstPoolTBalance &&
-    dstPoolPtBalance &&
-    tExpectedFromRemove?.times(dstPoolPtBalance?.div(dstPoolTBalance.plus(dstPoolPtBalance)));
+    dstSeries &&
+    dstSeriesScale &&
+    tExpectedFromRemove?.times(
+      dstSeries.pool.ptBalance.div(
+        dstSeriesScale.times(
+          new BigNumber(1)
+            .minus(dstSeries.issuanceFee)
+            .times(dstSeries.pool.targetBalance)
+            .plus(dstSeries.pool.ptBalance)
+        )
+      )
+    );
+  const _expectedTargetAddedToDstPool = tBalForIssuance && tExpectedFromRemove?.minus(tBalForIssuance);
+  const _expectedPTAddedToDstPool = dstSeriesScale && tBalForIssuance?.times(dstSeriesScale);
+
+  const targetAddedFromYTSale = sellYTs
+    ? dstTargetPerPT && _expectedPTAddedToDstPool?.times(dstTargetPerPT)
+    : new BigNumber(0);
+  const ptRemovedFromYTSale = sellYTs ? _expectedPTAddedToDstPool : new BigNumber(0);
+
+  const expectedTargetAddedToDstPool = _expectedTargetAddedToDstPool?.plus(
+    targetAddedFromYTSale ?? new BigNumber(0)
+  );
+  const expectedPTAddedToDstPool = _expectedPTAddedToDstPool?.minus(ptRemovedFromYTSale ?? new BigNumber(0));
+
   const {
     impliedRateBefore: oldDstImpliedRate,
     impliedRateAfter: newDstImpliedRate,
@@ -211,19 +231,71 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
   const newDstLpShareBalance = dstLpShareDelta && dstLpShareBalance?.plus(dstLpShareDelta);
 
   const newTargetBalance = tExpected && targetBalance?.plus(tExpected);
-  const dstPoolApy =
-    dstSeries &&
-    latestRate &&
-    dstTargetPerPT &&
-    dstSeriesScale &&
-    calculatePoolApy(
-      dstSeries.pool,
-      dstSeries.issuance,
-      dstSeries.maturity,
-      dstTargetPerPT,
-      latestRate.earn ?? 0,
-      dstSeriesScale
-    );
+
+  const [oldSrcPoolApy, newSrcPoolApy, oldDstPoolApy, newDstPoolApy] = useMemo(() => {
+    const oldSrcPoolApy =
+      latestRate &&
+      srcSeriesScale &&
+      calculatePoolApy(pool, series.issuance, series.maturity, latestRate.earn ?? 0, srcSeriesScale);
+    const newSrcPoolApy =
+      latestRate &&
+      srcSeriesScale &&
+      srcLpShareDelta &&
+      calculatePoolApy(
+        {
+          ...pool,
+          ptBalance: pool.ptBalance.minus(ptExpectedFromRemove),
+          targetBalance: pool.targetBalance.minus(tExpectedFromRemove),
+          lpShareTotalSupply: pool.lpShareTotalSupply.minus(srcLpShareDelta),
+        },
+        series.issuance,
+        series.maturity,
+        latestRate.earn ?? 0,
+        srcSeriesScale
+      );
+
+    const oldDstPoolApy =
+      dstSeries &&
+      latestRate &&
+      dstSeriesScale &&
+      calculatePoolApy(
+        dstSeries.pool,
+        dstSeries.issuance,
+        dstSeries.maturity,
+        latestRate.earn ?? 0,
+        dstSeriesScale
+      );
+
+    const newDstPoolApy =
+      dstSeries &&
+      latestRate &&
+      dstSeriesScale &&
+      expectedPTAddedToDstPool &&
+      expectedTargetAddedToDstPool &&
+      dstLpShareDelta &&
+      calculatePoolApy(
+        {
+          ...dstSeries.pool,
+          ptBalance: dstSeries.pool.ptBalance.plus(expectedPTAddedToDstPool),
+          targetBalance: dstSeries.pool.targetBalance.plus(expectedTargetAddedToDstPool),
+          lpShareTotalSupply: dstSeries.pool.lpShareTotalSupply.plus(dstLpShareDelta),
+        },
+        dstSeries.issuance,
+        dstSeries.maturity,
+        latestRate.earn ?? 0,
+        dstSeriesScale
+      );
+
+    return [oldSrcPoolApy, newSrcPoolApy, oldDstPoolApy, newDstPoolApy];
+  }, [
+    dstSeries,
+    latestRate,
+    srcSeriesScale,
+    dstSeriesScale,
+    expectedPTAddedToDstPool,
+    expectedTargetAddedToDstPool,
+    dstLpShareDelta,
+  ]);
 
   const issuanceFeeRate = series.issuanceFee.times(100).toFixed(2);
 
@@ -481,7 +553,6 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
               newValue1={newSrcRelativeShare}
               oldValue2={oldDstRelativeShare}
               newValue2={liquidityPreviewError ? null : newDstRelativeShare}
-              ignoreValueColor
             />
             <PreviewTx.DoubleRow
               title={
@@ -496,20 +567,52 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
               newValue2={liquidityPreviewError ? null : newDstImpliedRate}
               ignoreValueColor
             />
+            <PreviewTx.Title sx={{ whiteSpace: "normal", maxWidth: "6rem" }}>Pool APY</PreviewTx.Title>
+            <Grid sx={{ gridTemplateColumns: "1fr auto 1fr", columnGap: 0 }}>
+              {sellPTs ? (
+                <PreviewTx.Data
+                  {...props}
+                  oldValue={oldSrcPoolApy}
+                  newValue={newSrcPoolApy}
+                  unit={!sellYTs ? "%" : undefined}
+                  ignoreValueColor
+                />
+              ) : undefined}
+            </Grid>
+            <Grid sx={{ gridTemplateColumns: "1fr auto 1fr", columnGap: 0 }}>
+              {sellYTs ? (
+                <PreviewTx.Data
+                  {...props}
+                  oldValue={oldDstPoolApy}
+                  newValue={newDstPoolApy}
+                  unit="%"
+                  ignoreValueColor
+                />
+              ) : (
+                <span sx={{ fontFamily: "heading", gridColumn: "span 3", textAlign: "right" }}>
+                  {newDstPoolApy?.toFormat(3)} %
+                </span>
+              )}
+            </Grid>
           </PreviewTx.Root>
           <PreviewTx.Root sx={{ mt: 3 }}>
             {!sellPTs && series.maturity.diff() > 0 && (
-              <PreviewTx.Row
-                title={
-                  <WithTooltip content="You'll received PTs after removing liquidity.">
-                    PT Balance ({dstSeries?.maturity.format(MATURITY_FORMAT)})
-                  </WithTooltip>
-                }
-                oldValue={ptBalance}
-                newValue={liquidityPreviewError ? null : ptExpected && ptBalance?.plus(ptExpected)}
-              />
+              <>
+                <PreviewTx.Title sx={{ gridColumn: "span 4", textAlign: "center" }}>
+                  {series.targetName} {series.maturity.format(MATURITY_FORMAT)}
+                </PreviewTx.Title>
+                <PreviewTx.Row
+                  title={
+                    <WithTooltip content="You'll received PTs after removing liquidity.">
+                      PT Balance
+                    </WithTooltip>
+                  }
+                  oldValue={ptBalance}
+                  newValue={liquidityPreviewError ? null : ptExpected && ptBalance?.plus(ptExpected)}
+                />
+              </>
             )}
-            <PreviewTx.Title sx={{ gridColumn: "span 4", textAlign: "center" }}>
+            <PreviewTx.Title sx={{ gridColumn: "span 4", textAlign: "center", mt: 2 }}>
               {dstSeries?.targetName} {dstSeries?.maturity.format(MATURITY_FORMAT)}
             </PreviewTx.Title>
             <IssuanceCap series={dstSeries} />
@@ -535,8 +638,6 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
                 unit={`sY-${series.targetName}`}
               />
             )}
-
-            <PreviewTx.InfoRow title="LP APY" value={dstPoolApy?.toFormat(3)} unit="%" />
           </PreviewTx.Root>
         </div>
       ) : (
