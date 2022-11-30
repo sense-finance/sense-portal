@@ -41,6 +41,7 @@ import {
   DEFAULT_SLIPPAGE,
   DEPRECATED_ADAPTERS,
   MATURITY_FORMAT,
+  MIN_YT_BUY_INPUT_AMOUNT,
   PRICE_IMPACT_LIMIT_PC,
   WETH_ADDR,
 } from "@/lib/constants";
@@ -696,6 +697,7 @@ export default function TradeForm({
     : balanceAwareBuyButtonText;
 
   const enoughLiquidity = gainedAmount !== null;
+  const enoughAmountIn = targetAmount?.eq(0) || targetAmount?.gte(MIN_YT_BUY_INPUT_AMOUNT);
   const enoughLiquidityButtonText = !enoughLiquidity ? `Not enough liquidity` : ptAmountButtonText;
 
   const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(selectedSeries?.adapter.toLowerCase() ?? "");
@@ -711,6 +713,8 @@ export default function TradeForm({
 
   let buyButtonText = !isWalletConnected
     ? `Connect your wallet to buy ${wantsYTs ? "YTs" : "PTs"}`
+    : wantsYTs && !enoughAmountIn
+    ? `Input amount too small`
     : enoughLiquidityButtonText;
 
   if (wantsYTs && canBuy) {

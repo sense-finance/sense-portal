@@ -5,6 +5,8 @@ import { INIT_BLOCK, ACCOUNTS, ACTIVE_SERIES } from "../common/constants";
 import { visitPage } from "../common";
 import { forkNetwork, getSigner, getTestnetProvider } from "../common/provider";
 import { ethersToBn } from "@/lib/bignumber";
+import { dayjs } from "@/lib/dayjs";
+import { MATURITY_FORMAT } from "../../lib/constants";
 
 describe("Rates Ticker Page", () => {
   beforeEach(function () {
@@ -46,6 +48,10 @@ describe("Rates Ticker Page", () => {
         .withArgs("eth_sendTransaction");
 
       cy.findByRole("radio", { name: /long/i }).click();
+      cy.findByRole("combobox").click();
+
+      const maturity = dayjs.unix(ACTIVE_SERIES.MATURITY_SECONDS).format(MATURITY_FORMAT);
+      cy.findAllByRole("option", { name: new RegExp(maturity, "i") }).click();
 
       cy.mintTokens({
         tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
