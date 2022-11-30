@@ -126,7 +126,7 @@ export interface LPShare extends FixedTermToken {
   kind: "lpshare";
   // Relative contribution to Space liquidity
   share: BigNumber;
-  poolApy: BigNumber;
+  poolApy: BigNumber | null;
   poolTvl: BigNumber;
   profitAndLoss: BigNumber | undefined;
 }
@@ -135,7 +135,7 @@ export interface ARShare extends FixedTermToken {
   kind: "autoroller";
   autoRoller: AutoRoller;
   share: BigNumber;
-  poolApy: BigNumber;
+  poolApy: BigNumber | null;
   poolTvl: BigNumber;
   profitAndLoss: BigNumber | undefined;
 }

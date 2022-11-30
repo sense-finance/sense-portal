@@ -234,28 +234,25 @@ export async function getPools(): Promise<GetPoolResult[]> {
     const underlyingPrice = prices[p.series.underlyingName];
     const targetData = rates[targetToTicker(p.series.targetName)];
 
-    const poolApy = calculatePoolApy(
-      p,
-      p.series.issuance,
-      p.series.maturity,
-      p.targetPerPT,
-      targetData?.earn ?? 0,
-      p.scale
-    );
+    const poolApy =
+      p.targetPerPT && targetData?.earn
+        ? calculatePoolApy(p, p.series.issuance, p.series.maturity, p.targetPerPT, targetData?.earn, p.scale)
+        : null;
 
-    const rlvApy = p.autoRoller
-      ? calculateRlvApy({
-          lpShareTotalSupply: p.lpShareTotalSupply,
-          rlvLPBalance: p.autoRoller.rlvLPSharesBalance,
-          rlvYTBalance: p.autoRoller.rlvYTBalance,
-          poolApy,
-          scale: p.scale,
-          poolTargetBalance: p.targetBalance,
-          poolPTBalance: p.ptBalance,
-          targetPerPT: p.targetPerPT ?? new BigNumber(0),
-          targetApy: targetData.earn ?? 0,
-        })
-      : null;
+    const rlvApy =
+      p.autoRoller && poolApy && targetData?.earn
+        ? calculateRlvApy({
+            lpShareTotalSupply: p.lpShareTotalSupply,
+            rlvLPBalance: p.autoRoller.rlvLPSharesBalance,
+            rlvYTBalance: p.autoRoller.rlvYTBalance,
+            poolApy,
+            scale: p.scale,
+            poolTargetBalance: p.targetBalance,
+            poolPTBalance: p.ptBalance,
+            targetPerPT: p.targetPerPT,
+            targetApy: targetData.earn,
+          })
+        : null;
 
     const tvl = getPoolTVL(p, underlyingPrice ?? 0);
     return {

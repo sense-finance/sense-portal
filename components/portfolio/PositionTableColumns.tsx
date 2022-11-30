@@ -556,7 +556,7 @@ export const lpShareColumns = [
       const pool = row.original;
       const isCooldown = isOnCooldown(pool.series);
 
-      return isCooldown ? (
+      return isCooldown || poolApy === null ? (
         <>N/A</>
       ) : (
         <FullValueTooltip value={poolApy}>

@@ -435,14 +435,17 @@ function toLPShare(
     .times(share)
     .plus(poolPTBalance.times(share).times(series.pool.targetPerPT ?? new BigNumber(0)))
     .times(series.scale);
-  const poolApy = calculatePoolApy(
-    series.pool,
-    series.issuance,
-    series.maturity,
-    series.pool.targetPerPT ?? new BigNumber(0),
-    lpShare.apy ?? 0,
-    series.scale
-  );
+  const poolApy =
+    series.pool.targetPerPT && lpShare.apy
+      ? calculatePoolApy(
+          series.pool,
+          series.issuance,
+          series.maturity,
+          series.pool.targetPerPT,
+          lpShare.apy,
+          series.scale
+        )
+      : null;
   const poolTvl = poolPTBalance
     .times(series.pool.targetPerPT ?? new BigNumber(0))
     .plus(poolTargetBalance)
@@ -493,26 +496,32 @@ function toARShare(
   const shareOfYTsInUnderlying = arShare.rlvYTBalance.times(share).times(underlyingPerYT);
   const position = shareOfPTsInUnderlying.plus(shareOfYTsInUnderlying).plus(shareOfTargetInUnderlying);
 
-  const poolApy = calculatePoolApy(
-    series.pool,
-    series.issuance,
-    series.maturity,
-    series.pool.targetPerPT ?? new BigNumber(0),
-    arShare.apy ?? 0,
-    series.scale
-  );
+  const poolApy =
+    series.pool.targetPerPT && arShare.apy
+      ? calculatePoolApy(
+          series.pool,
+          series.issuance,
+          series.maturity,
+          series.pool.targetPerPT,
+          arShare.apy,
+          series.scale
+        )
+      : null;
 
-  const rlvApy = calculateRlvApy({
-    lpShareTotalSupply: series.pool.lpShareTotalSupply,
-    rlvLPBalance: arShare.rlvLPSharesBalance,
-    rlvYTBalance: arShare.rlvYTBalance,
-    poolApy,
-    scale: series.scale,
-    poolTargetBalance,
-    poolPTBalance,
-    targetPerPT: series.pool.targetPerPT ?? new BigNumber(0),
-    targetApy: arShare.apy ?? 0,
-  });
+  const rlvApy =
+    poolApy && arShare.apy && series.pool.targetPerPT
+      ? calculateRlvApy({
+          lpShareTotalSupply: series.pool.lpShareTotalSupply,
+          rlvLPBalance: arShare.rlvLPSharesBalance,
+          rlvYTBalance: arShare.rlvYTBalance,
+          poolApy,
+          scale: series.scale,
+          poolTargetBalance,
+          poolPTBalance,
+          targetPerPT: series.pool.targetPerPT,
+          targetApy: arShare.apy,
+        })
+      : null;
 
   const poolTvl = poolPTBalance
     .times(series.pool.targetPerPT ?? new BigNumber(0))

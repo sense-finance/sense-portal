@@ -212,18 +212,16 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
 
   const newTargetBalance = tExpected && targetBalance?.plus(tExpected);
   const dstPoolApy =
-    dstSeries &&
-    latestRate &&
-    dstTargetPerPT &&
-    dstSeriesScale &&
-    calculatePoolApy(
-      dstSeries.pool,
-      dstSeries.issuance,
-      dstSeries.maturity,
-      dstTargetPerPT,
-      latestRate.earn ?? 0,
-      dstSeriesScale
-    );
+    dstSeries && latestRate?.earn && dstTargetPerPT && dstSeriesScale
+      ? calculatePoolApy(
+          dstSeries.pool,
+          dstSeries.issuance,
+          dstSeries.maturity,
+          dstTargetPerPT,
+          latestRate.earn,
+          dstSeriesScale
+        )
+      : null;
 
   const issuanceFeeRate = series.issuanceFee.times(100).toFixed(2);
 
