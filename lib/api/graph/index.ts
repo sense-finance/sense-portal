@@ -141,7 +141,7 @@ export async function getAdapters(network: SupportedNetworks): Promise<AdapterMe
       } else {
         return res.data.adapterMetas.map((a: AdapterMeta) => ({
           ...a,
-          issuanceFee: new BigNumber(a.issuanceFee),
+          issuanceFee: new BigNumber(a.issuanceFee).times(100),
         }));
       }
     });

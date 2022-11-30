@@ -14,7 +14,6 @@ import { targetToTicker } from "@/lib/utils";
 import { calculatePoolApy } from "./pool";
 
 import globalLog from "@/lib/logger";
-import { Either, isRight, left, right } from "@/lib/either";
 
 const log = globalLog.getLogger("api/chain/position.ts");
 

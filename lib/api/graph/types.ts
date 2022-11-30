@@ -17,7 +17,6 @@ export interface Series {
 }
 
 export interface AdapterMeta {
-  id: string;
   deployer: string;
   number: number;
   verified: boolean;

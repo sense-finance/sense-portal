@@ -92,7 +92,6 @@ ${POOL_FRAGMENT}
 
 export const ADAPTERS_QUERY = `query {
   adapterMetas {
-    id
     deployer
     number
     verified

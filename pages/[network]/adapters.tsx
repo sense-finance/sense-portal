@@ -5,12 +5,12 @@ import { useHotkeys } from "react-hotkeys-hook";
 import { useTable, useSortBy, usePagination } from "react-table";
 
 import PrimaryLayout from "@/components/Layouts/Primary";
-import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { ErrorBoundary, ErrorFallback } from "@/components/ErrorBoundary";
 import { useAdapters } from "@/lib/hooks/chain";
 import Skeleton from "react-loading-skeleton";
 import AdapterInfo from "@/components/AdapterInfo";
 import TokenIcon from "@/components/TokenIcon";
-import { getEtherscanLink, getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
+import { formatAddress, getEtherscanLink, getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
 import Icon from "@/components/Icon";
 import { getNetwork } from "@/lib/network";
 import ExternalLink from "@/components/ExternalLink";
@@ -49,7 +49,9 @@ const columns = [
     accessor: "deployer",
     Cell: ({ value }) => {
       return value ? (
-        <ExternalLink href={getEtherscanLink(getNetwork(), value, "address")}>{value}</ExternalLink>
+        <ExternalLink href={getEtherscanLink(getNetwork(), value, "address")}>
+          {formatAddress(value)}
+        </ExternalLink>
       ) : (
         <Skeleton width={110} height={34} />
       );
@@ -69,15 +71,13 @@ const columns = [
   },
 ];
 
-export default function Faucet(): JSX.Element {
+export default function Adapters(): JSX.Element {
   const { theme } = useThemeUI();
 
-  // TODO: handle error
-  const { adapters, error } = useAdapters();
+  const { adapters, error: adaptersError, mutate: mutateAdapters } = useAdapters();
   const rows = useMemo(() => {
     return adapters ?? [...Array(PAGE_SIZE).keys()];
   }, [adapters]);
-  console.log(adapters);
 
   const table = useTable(
     {
@@ -137,87 +137,94 @@ export default function Faucet(): JSX.Element {
               </Text>
             </Box>
 
-            <table
-              {...table.getTableProps()}
-              sx={{ width: "100%", borderSpacing: 0, borderCollapse: "separate", mt: 5 }}
-            >
-              <thead>
-                {table.headerGroups.map((headerGroup: any, i: number) => (
-                  <tr {...headerGroup.getHeaderGroupProps()} key={i}>
-                    {headerGroup.headers.map((column: any) => (
-                      <th
-                        {...column.getHeaderProps(column.getSortByToggleProps())}
-                        key={column.Header}
-                        sx={{
-                          py: 2,
-                          textAlign: "left",
-                        }}
-                      >
-                        <Text
+            {adaptersError ? (
+              <ErrorFallback
+                error={adaptersError}
+                resetErrorBoundary={() => mutateAdapters()}
+              ></ErrorFallback>
+            ) : (
+              <table
+                {...table.getTableProps()}
+                sx={{ width: "100%", borderSpacing: 0, borderCollapse: "separate", mt: 5 }}
+              >
+                <thead>
+                  {table.headerGroups.map((headerGroup: any, i: number) => (
+                    <tr {...headerGroup.getHeaderGroupProps()} key={i}>
+                      {headerGroup.headers.map((column: any) => (
+                        <th
+                          {...column.getHeaderProps(column.getSortByToggleProps())}
+                          key={column.Header}
                           sx={{
-                            color: "neutral",
-                            letterSpacing: "0.075rem",
-                            textTransform: "uppercase",
-                            fontWeight: "body",
-                            fontSize: 0,
-                            cursor: column.disableSortBy ? "default" : "pointer",
+                            py: 2,
+                            textAlign: "left",
                           }}
                         >
-                          {column.render("Header")}
-                          {column.isSorted ? (
-                            <span sx={{ alignItems: "center", ml: 2 }}>
-                              <Icon
-                                name={column.isSortedDesc ? "chevronDown" : "chevronUp"}
-                                size={"1.2rem"}
-                              />
-                            </span>
-                          ) : null}
-                        </Text>
-                      </th>
-                    ))}
-                  </tr>
-                ))}
-              </thead>
-              <tbody {...table.getTableBodyProps()}>
-                {table.page.map((row: any, i: number) => {
-                  table.prepareRow(row);
-
-                  return (
-                    <tr
-                      {...row.getRowProps()}
-                      key={row.original.poolId ?? i}
-                      sx={{
-                        transition: "background 0.15s ease",
-                        "&:hover": { bg: "muted" },
-                        "td:first-of-type": {
-                          borderTopLeftRadius: "medium",
-                          borderBottomLeftRadius: "medium",
-                        },
-                        "td:last-of-type": {
-                          borderTopRightRadius: "medium",
-                          borderBottomRightRadius: "medium",
-                        },
-                      }}
-                    >
-                      {row.cells.map((cell: any, cidx: number) => (
-                        <td
-                          {...cell.getCellProps()}
-                          sx={{
-                            py: [3, 3, 3, 4],
-                            pl: cidx === 0 ? [3, 3, 3, 4] : 0,
-                            minWidth: "16rem",
-                            overflow: "hidden",
-                          }}
-                          key={`${row.original.number}-${cidx}`}
-                        >
-                          {cell.render("Cell")}
-                        </td>
+                          <Text
+                            sx={{
+                              color: "neutral",
+                              letterSpacing: "0.075rem",
+                              textTransform: "uppercase",
+                              fontWeight: "body",
+                              fontSize: 0,
+                              cursor: column.disableSortBy ? "default" : "pointer",
+                            }}
+                          >
+                            {column.render("Header")}
+                            {column.isSorted ? (
+                              <span sx={{ alignItems: "center", ml: 2 }}>
+                                <Icon
+                                  name={column.isSortedDesc ? "chevronDown" : "chevronUp"}
+                                  size={"1.2rem"}
+                                />
+                              </span>
+                            ) : null}
+                          </Text>
+                        </th>
                       ))}
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                  ))}
+                </thead>
+                <tbody {...table.getTableBodyProps()}>
+                  {table.page.map((row: any, i: number) => {
+                    table.prepareRow(row);
+
+                    return (
+                      <tr
+                        {...row.getRowProps()}
+                        key={row.original.poolId ?? i}
+                        sx={{
+                          transition: "background 0.15s ease",
+                          "&:hover": { bg: "muted" },
+                          "td:first-of-type": {
+                            borderTopLeftRadius: "medium",
+                            borderBottomLeftRadius: "medium",
+                          },
+                          "td:last-of-type": {
+                            borderTopRightRadius: "medium",
+                            borderBottomRightRadius: "medium",
+                          },
+                        }}
+                      >
+                        {row.cells.map((cell: any, cidx: number) => (
+                          <td
+                            {...cell.getCellProps()}
+                            sx={{
+                              py: [3, 3, 3, 4],
+                              pl: cidx === 0 ? [3, 3, 3, 4] : 0,
+                              minWidth: "16rem",
+                              overflow: "hidden",
+                            }}
+                            key={`${row.original.number}-${cidx}`}
+                          >
+                            {cell.render("Cell")}
+                          </td>
+                        ))}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
           </Card>
         </Flex>
       </PrimaryLayout>

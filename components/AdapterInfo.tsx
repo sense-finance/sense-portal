@@ -18,7 +18,6 @@ export default function AdapterInfo({
   verified,
   ...props
 }: AdapterInfoProps): JSX.Element {
-  // TODO: Show deployer address
   return (
     <Flex
       sx={{
