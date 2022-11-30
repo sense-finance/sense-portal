@@ -48,6 +48,7 @@ interface TokenIconWithNameProps {
   mr?: number;
   fontSize?: number;
   assetType?: "pt" | "yt";
+  prefix?: string;
   sx?: ThemeUIStyleObject;
 }
 
@@ -57,9 +58,9 @@ export function TokenIconWithName({
   size = 3,
   mr = 3,
   fontSize = 2,
-  children,
+  prefix,
   ...props
-}: PropsWithChildren<TokenIconWithNameProps>): JSX.Element {
+}: TokenIconWithNameProps): JSX.Element {
   return (
     <Flex
       sx={{
@@ -76,7 +77,7 @@ export function TokenIconWithName({
         sx={{ mr, alignSelf: "center" }}
       />
       <Text sx={{ fontWeight: "normal", fontSize, position: "relative", whiteSpace: "nowrap" }}>
-        {children}
+        {prefix}
         <Link href={getRatesDetailPath(targetName)} passHref>
           <ThemeUILink
             variant="links.nostyle"
@@ -107,11 +108,7 @@ interface SpaceNameProps {
 
 export function SpaceName({ targetName, ...props }: SpaceNameProps): JSX.Element {
   return (
-    <TokenIconWithName
-      targetName={targetName}
-      assetType="pt"
-      {...props}
-    >{`sP-${targetName} - `}</TokenIconWithName>
+    <TokenIconWithName targetName={targetName} assetType="pt" prefix={`sP-${targetName} - `} {...props} />
   );
 }
 
