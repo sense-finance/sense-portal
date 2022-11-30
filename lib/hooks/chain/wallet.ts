@@ -6,8 +6,9 @@ import { chainApi } from "@/lib/api";
 import { TEN_SECONDS_MS, FIVE_SECONDS_MS } from "@/lib/constants";
 import globalLog from "@/lib/logger";
 import { useReducer } from "react";
-import { findAddressWhenNotProvided, getContractByAddressAndAbi } from "@/lib/contracts";
+import { findAddress, getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
+import { getNetwork } from "@/lib/network";
 
 const log = globalLog.getLogger("hooks/chain/wallet.ts");
 
@@ -97,7 +98,7 @@ export function useAllowance(
 
     const [tokenContract, contractAddress] = await Promise.all([
       getContractByAddressAndAbi(token.address, "Token", true),
-      findAddressWhenNotProvided(contractInfo.abi, contractInfo.address),
+      contractInfo.address ?? findAddress(contractInfo.abi, getNetwork()),
     ]);
 
     track(

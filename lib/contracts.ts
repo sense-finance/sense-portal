@@ -209,12 +209,3 @@ function checkToSSignatureBeforeCall<T>(
     return func(...args);
   };
 }
-
-export async function findAddressWhenNotProvided(abi: string, contractAddress?: string): Promise<string> {
-  if (contractAddress) {
-    return contractAddress;
-  } else {
-    const address = await findAddress(abi, getNetwork());
-    return address;
-  }
-}
