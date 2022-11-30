@@ -487,7 +487,7 @@ export function PoolPositionCard({
               Pool APY
             </WithTooltip>
           }
-          value={`${position.poolApy.toFormat(2)}%`}
+          value={position.poolApy ? `${position.poolApy.toFormat(2)}%` : "N/A"}
         />
         <CardData
           title="Balance"
