@@ -257,30 +257,37 @@ export async function getAllPositions(
     })
   );
 
+  const uniqueRlvs = [...new Set(autoRollerPositions.map((p) => p.autoRoller.id))] as const;
   const _autoRollers = Promise.all(
-    autoRollerPositions.map(async (position) => {
-      const [balance, lpShareBalance, ytBalance, totalSupply, targetDuration] = await Promise.all([
-        tokenBuilder(position.autoRoller.id).balanceOf(address),
-        tokenBuilder(position.series.pool.address).balanceOf(position.autoRoller.id),
-        tokenBuilder(position.series.yt).balanceOf(position.autoRoller.id),
-        tokenBuilder(position.autoRoller.id).totalSupply(),
-        position.autoRoller ? getRLVTargetDuration(position.autoRoller.id) : null,
-      ]);
+    uniqueRlvs
+      .map((rlv) => {
+        // For any two positions with the same autoRoller, the data we are fetching is the same
+        const position = autoRollerPositions.find((p) => p.autoRoller.id === rlv);
+        if (!position) throw new Error("No position found for autoRoller"); // Should never happen
 
-      const rlvLPSharesBalance = ethersToBn(lpShareBalance, position.series.pool.decimals);
+        return position;
+      })
+      .map(async (position) => {
+        const [balance, lpShareBalance, ytBalance, totalSupply, targetDuration] = await Promise.all([
+          tokenBuilder(position.autoRoller.id).balanceOf(address),
+          tokenBuilder(position.series.pool.address).balanceOf(position.autoRoller.id),
+          tokenBuilder(position.series.yt).balanceOf(position.autoRoller.id),
+          tokenBuilder(position.autoRoller.id).totalSupply(),
+          getRLVTargetDuration(position.autoRoller.id),
+        ]);
 
-      return {
-        ...position,
-        balance: ethersToBn(balance, position.series.decimals),
-        totalSupply: ethersToBn(totalSupply, position.series.decimals),
-        targetDuration,
-        rlvYTBalance: ethersToBn(ytBalance, position.series.decimals),
-        rlvLPSharesBalance,
-      };
-    })
+        return {
+          id: position.autoRoller.id,
+          balance: ethersToBn(balance, position.series.decimals),
+          totalSupply: ethersToBn(totalSupply, position.series.decimals),
+          targetDuration,
+          rlvYTBalance: ethersToBn(ytBalance, position.series.decimals),
+          rlvLPSharesBalance: ethersToBn(lpShareBalance, position.series.pool.decimals),
+        };
+      })
   );
 
-  const [lpShares, yts, pts, autoRollers, latestRates, latestPrices, seriesData] = await Promise.all([
+  const [lpShares, yts, pts, rlvData, latestRates, latestPrices, seriesData] = await Promise.all([
     _lpShares,
     _yts,
     _pts,
@@ -290,8 +297,15 @@ export async function getAllPositions(
     _seriesData,
   ]);
 
-  return [...yts, ...pts, ...lpShares, ...autoRollers]
-    .filter((p) => p.balance.gt(0))
+  const rlvMap = new Map(rlvData.map((p) => [p.id, p]));
+  const rlvs = autoRollerPositions.map((position) => ({
+    ...position,
+    // We know this won't be undefined, so we can cast safely.
+    ...(rlvMap.get(position.autoRoller.id) as typeof rlvData[number]),
+  }));
+
+  return [...yts, ...pts, ...lpShares, ...rlvs]
+    .filter((p) => p.balance?.gt(0))
     .map((p) => ({
       ...p,
       apy: latestRates[targetToTicker(p.series.targetName)]?.earn ?? null,
