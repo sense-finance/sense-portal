@@ -5,7 +5,7 @@
 // prior to any spec files loading
 import BigNumber from "bignumber.js";
 
-const MAXIMUM_RELATIVE_DIFF = new BigNumber(1e-4);
+const MAXIMUM_RELATIVE_DIFF = new BigNumber(1e-3);
 
 /**
  * Custom Chain assertion to assert that two `BigNumber`s are
