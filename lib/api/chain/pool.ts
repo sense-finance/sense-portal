@@ -25,6 +25,7 @@ import { targetToTicker } from "@/lib/utils";
 import { SpaceFluxer } from "@/lib/space-fluxer";
 import { getScale, getTotalSupply } from ".";
 import Decimal from "decimal.js";
+import { calculateRlvApy } from "../../hooks";
 
 interface GetPoolResult extends Pool {
   series: SeriesInitialized;
@@ -126,8 +127,9 @@ interface PoolWithData extends Omit<graphApi.Pool, UnusedPoolProps> {
   autoRoller?: Omit<NonNullable<graphApi.Pool["autoRoller"]>, "cooldown" | "lastSettle"> & {
     cooldown: dayjs.Dayjs;
     lastSettle: dayjs.Dayjs;
-    targetDuration: BigNumber | null;
-    rlvYTBalance: BigNumber | null;
+    targetDuration: BigNumber;
+    rlvYTBalance: BigNumber;
+    rlvLPSharesBalance: BigNumber;
   };
 }
 
@@ -163,19 +165,22 @@ export async function getPools(): Promise<GetPoolResult[]> {
 
   const _pools = Promise.all(
     validPools.map(async (pool) => {
-      const [_scale, _balance, cap, totalSupply, targetDuration, rlvYTBalance] = await Promise.all([
-        adapterBuilder(pool.series.adapter).callStatic.scale(),
-        tokenBuilder(pool.series.target).balanceOf(pool.series.adapter),
-        chainApi.getAdapterCap(pool.series),
-        chainApi.getTotalSupply(pool.address),
-        pool.autoRoller ? chainApi.getRLVTargetDuration(pool.autoRoller.address) : null,
-        pool.autoRoller ? tokenBuilder(pool.series.yt).balanceOf(pool.autoRoller.id) : null,
-      ]);
+      const [_scale, _balance, cap, _totalSupply, targetDuration, rlvYTBalance, lpShareBalance] =
+        await Promise.all([
+          adapterBuilder(pool.series.adapter).callStatic.scale(),
+          tokenBuilder(pool.series.target).balanceOf(pool.series.adapter),
+          chainApi.getAdapterCap(pool.series),
+          tokenBuilder(pool.address).totalSupply(),
+          pool.autoRoller ? chainApi.getRLVTargetDuration(pool.autoRoller.address) : null,
+          pool.autoRoller ? tokenBuilder(pool.series.yt).balanceOf(pool.autoRoller.address) : null,
+          pool.autoRoller ? tokenBuilder(pool.address).balanceOf(pool.autoRoller.address) : null,
+        ]);
       const ts = new BigNumber(pool.ts);
       const targetBalance = new BigNumber(pool.targetBalance);
       const ptBalance = new BigNumber(pool.pTBalance);
       const initScale = new BigNumber(pool.initScale);
       const scale = ethersToBn(_scale, SENSE_FIXED_PRECISION);
+      const totalSupply = ethersToBn(_totalSupply, pool.decimals);
 
       const normedImpliedRate = ptBalance.plus(totalSupply).div(targetBalance.times(initScale));
       const now = dayjs().unix();
@@ -205,8 +210,10 @@ export async function getPools(): Promise<GetPoolResult[]> {
               ...pool.autoRoller,
               cooldown: dayjs.unix(pool.autoRoller?.cooldown ?? 0),
               lastSettle: dayjs.unix(pool.autoRoller?.lastSettle ?? 0),
-              targetDuration,
-              rlvYTBalance: ethersToBn(rlvYTBalance, pool.series.decimals),
+              // We cast here since if the the pool is an RLV, then all of these are not null.
+              targetDuration: targetDuration as BigNumber,
+              rlvYTBalance: ethersToBn(rlvYTBalance, pool.series.decimals) as BigNumber,
+              rlvLPSharesBalance: ethersToBn(lpShareBalance, pool.decimals) as BigNumber,
             }
           : undefined,
         series: {
@@ -227,7 +234,7 @@ export async function getPools(): Promise<GetPoolResult[]> {
     const underlyingPrice = prices[p.series.underlyingName];
     const targetData = rates[targetToTicker(p.series.targetName)];
 
-    const apy = calculatePoolApy(
+    const poolApy = calculatePoolApy(
       p,
       p.series.issuance,
       p.series.maturity,
@@ -236,23 +243,24 @@ export async function getPools(): Promise<GetPoolResult[]> {
       p.scale
     );
 
-    let ytApy = new BigNumber(0);
-    if (p.autoRoller && p.autoRoller.rlvYTBalance) {
-      const targetInUnderlying = p.targetBalance.times(p.scale);
-      const ptInUnderlying = p.ptBalance.times(p.targetPerPT).times(p.scale);
-
-      const underlyingPerPT = p.targetPerPT.times(p.scale);
-      const underlyingPerYT = new BigNumber(1).minus(underlyingPerPT);
-      const ytBalanceInUnderlying = p.autoRoller.rlvYTBalance.times(underlyingPerYT);
-
-      const total = targetInUnderlying.plus(ptInUnderlying).plus(ytBalanceInUnderlying);
-      ytApy = ytBalanceInUnderlying.times(targetData.earn ?? 0).div(total);
-    }
+    const rlvApy = p.autoRoller
+      ? calculateRlvApy({
+          lpShareTotalSupply: p.lpShareTotalSupply,
+          rlvLPBalance: p.autoRoller.rlvLPSharesBalance,
+          rlvYTBalance: p.autoRoller.rlvYTBalance,
+          poolApy,
+          scale: p.scale,
+          poolTargetBalance: p.targetBalance,
+          poolPTBalance: p.ptBalance,
+          targetPerPT: p.targetPerPT ?? new BigNumber(0),
+          targetApy: targetData.earn ?? 0,
+        })
+      : null;
 
     const tvl = getPoolTVL(p, underlyingPrice ?? 0);
     return {
       ...p,
-      apy: apy.plus(ytApy),
+      apy: rlvApy ?? poolApy,
       tvl,
     };
   });

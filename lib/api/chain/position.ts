@@ -30,6 +30,7 @@ import { targetToTicker } from "@/lib/utils";
 import { calculatePoolApy, getRLVTargetDuration } from "./pool";
 
 import globalLog from "@/lib/logger";
+import { calculateRlvApy } from "../../hooks";
 
 const log = globalLog.getLogger("api/chain/position.ts");
 
@@ -258,12 +259,15 @@ export async function getAllPositions(
 
   const _autoRollers = Promise.all(
     autoRollerPositions.map(async (position) => {
-      const [balance, totalSupply, targetDuration, ytBalance] = await Promise.all([
+      const [balance, lpShareBalance, ytBalance, totalSupply, targetDuration] = await Promise.all([
         tokenBuilder(position.autoRoller.id).balanceOf(address),
+        tokenBuilder(position.series.pool.address).balanceOf(position.autoRoller.id),
+        tokenBuilder(position.series.yt).balanceOf(position.autoRoller.id),
         tokenBuilder(position.autoRoller.id).totalSupply(),
         position.autoRoller ? getRLVTargetDuration(position.autoRoller.id) : null,
-        tokenBuilder(position.series.yt).balanceOf(position.autoRoller.id),
       ]);
+
+      const rlvLPSharesBalance = ethersToBn(lpShareBalance, position.series.pool.decimals);
 
       return {
         ...position,
@@ -271,6 +275,7 @@ export async function getAllPositions(
         totalSupply: ethersToBn(totalSupply, position.series.decimals),
         targetDuration,
         rlvYTBalance: ethersToBn(ytBalance, position.series.decimals),
+        rlvLPSharesBalance,
       };
     })
   );
@@ -455,6 +460,7 @@ function toARShare(
     totalSupply: BigNumber;
     targetDuration: BigNumber | null;
     rlvYTBalance: BigNumber;
+    rlvLPSharesBalance: BigNumber;
   },
   series: SeriesWithData
 ): ARShare {
@@ -481,11 +487,18 @@ function toARShare(
     arShare.apy ?? 0,
     series.scale
   );
-  const targetInUnderlying = series.pool.targetBalance.times(series.scale);
-  const ptInUnderlying = series.pool.ptBalance.times(series.pool.targetPerPT).times(series.scale);
 
-  const total = targetInUnderlying.plus(ptInUnderlying).plus(arShare.rlvYTBalance);
-  const ytApy = arShare.rlvYTBalance.times(arShare.apy ?? 0).div(total);
+  const rlvApy = calculateRlvApy({
+    lpShareTotalSupply: series.pool.lpShareTotalSupply,
+    rlvLPBalance: arShare.rlvLPSharesBalance,
+    rlvYTBalance: arShare.rlvYTBalance,
+    poolApy,
+    scale: series.scale,
+    poolTargetBalance,
+    poolPTBalance,
+    targetPerPT: series.pool.targetPerPT ?? new BigNumber(0),
+    targetApy: arShare.apy ?? 0,
+  });
 
   const poolTvl = poolPTBalance
     .times(series.pool.targetPerPT ?? new BigNumber(0))
@@ -511,7 +524,7 @@ function toARShare(
     profitAndLoss,
     position,
     balance,
-    poolApy: poolApy.plus(ytApy),
+    poolApy: rlvApy,
     poolTvl,
     underlyingPriceUSD,
   };
