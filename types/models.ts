@@ -102,8 +102,6 @@ export interface PT extends FixedTermToken {
   avgProfit: BigNumber;
   purchasePriceInUnderlying: BigNumber;
   sellPriceInUnderlying: BigNumber;
-  // This may be used again in the future.
-  // breakEvenApy: BigNumber;
 }
 
 export interface YT extends FixedTermToken {
@@ -112,9 +110,6 @@ export interface YT extends FixedTermToken {
   profitAndLoss: BigNumber;
   futurePosition: BigNumber;
   futureProfitAndLoss: BigNumber;
-  // This may be used again in the future.
-  // breakEvenApy: BigNumber;
-  accruedPastYield: BigNumber;
   accruedYieldInTarget?: BigNumber;
   accruedYieldInUnderlying?: BigNumber;
   purchasePriceInUnderlying: BigNumber;

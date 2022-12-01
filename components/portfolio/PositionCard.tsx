@@ -361,7 +361,9 @@ export function YTCard({ yt, hideBuy, ...props }: PropsWithChildren<YTCardProps>
             </WithTooltip>
           }
           value={
-            <FullValueTooltip value={yt.accruedPastYield}>{yt.accruedPastYield.toFormat(3)}</FullValueTooltip>
+            <FullValueTooltip value={yt.accruedYieldInUnderlying}>
+              {yt.accruedYieldInUnderlying?.toFormat(3)}
+            </FullValueTooltip>
           }
         />
         <CardData
@@ -390,7 +392,7 @@ export function YTCard({ yt, hideBuy, ...props }: PropsWithChildren<YTCardProps>
             </WithTooltip>
           }
           body={
-            <FullValueTooltip value={yt.accruedPastYield}>
+            <FullValueTooltip value={yt.position}>
               <span>
                 {yt.position.toFormat(4)} {underlyingName}
               </span>
@@ -430,7 +432,7 @@ export function YTCard({ yt, hideBuy, ...props }: PropsWithChildren<YTCardProps>
             </WithTooltip>
           }
           body={
-            <FullValueTooltip value={yt.accruedPastYield}>
+            <FullValueTooltip value={yt.futurePosition}>
               <span>
                 {yt.futurePosition.toFormat(4)} {underlyingName}
               </span>

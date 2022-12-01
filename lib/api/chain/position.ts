@@ -301,7 +301,6 @@ function toYT(
     profitAndLoss,
     futureProfitAndLoss,
     hasTransfers: yt.hasTransfers,
-    accruedPastYield: yt.accruedYield,
     series,
     impliedApy: series.pool.impliedRate,
     apy,

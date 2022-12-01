@@ -10,7 +10,6 @@ export const mockPositions = [
     profitAndLoss: "0.352181993948052099",
     futureProfitAndLoss: "0.352181993948052099",
     // breakEvenApy: "178.28489288276481",
-    accruedPastYield: "0",
     series: {
       "0": "0xFe79B5c8A9F5317a35D8683085586ADdFe330d00",
       "1": { type: "BigNumber", hex: "0x61db7700" },
@@ -118,7 +117,6 @@ export const mockPositions = [
       apy: new BigNumber(p.apy),
       impliedApy: new BigNumber(1),
       balance: new BigNumber(p.balance),
-      accruedPastYield: new BigNumber(p.accruedPastYield ?? 0),
       accruedYieldInTarget: new BigNumber(p.accruedYieldInTarget ?? 0),
       accruedYieldInUnderlying: new BigNumber(p.accruedYieldInUnderlying ?? 0),
       series: {

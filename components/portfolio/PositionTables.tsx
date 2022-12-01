@@ -408,7 +408,7 @@ const ytColumns = [
         Accrued Past Yield
       </WithTooltip>
     ),
-    accessor: "accruedPastYield",
+    accessor: "accruedYieldInUnderlying",
     Cell: ({ value }) => (
       <FullValueTooltip value={value}>
         <Text sx={cellText}>{value.toFormat(3)}</Text>
