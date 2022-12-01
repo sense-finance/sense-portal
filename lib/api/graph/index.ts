@@ -71,7 +71,9 @@ export async function getPools(network: SupportedNetworks): Promise<Pool[]> {
       if (res.errors) {
         throw new Error("Failed to fetch pools");
       } else {
-        return res.data.pools;
+        return res.data.pools.map((p: Pool) =>
+          p.autoRoller ? { ...p, autoRoller: { ...p.autoRoller, address: p.autoRoller.id } } : p
+        );
       }
     });
 }
@@ -91,6 +93,29 @@ export async function getPoolsById(network: SupportedNetworks, ids: string[]): P
     });
 }
 
+interface Position {
+  series: {
+    targetName: string;
+    maturity: number;
+  };
+}
+
+function autoRollerPositionToPosition(position: any): Position {
+  return {
+    ...position,
+    series: {
+      ...position.autoRoller.pool.series,
+      pool: position.autoRoller.pool,
+    },
+  };
+}
+
+function positionFilter(targetName?: string, maturity?: number): (position: Position) => boolean {
+  return (position: Position) =>
+    (!targetName || position.series.targetName == targetName) &&
+    (!maturity || position.series.maturity == maturity);
+}
+
 export async function getPositions(
   network: SupportedNetworks,
   accountAddr: string,
@@ -106,24 +131,19 @@ export async function getPositions(
       if (res.errors) {
         throw new Error(`Failed to fetch positions: ${JSON.stringify(res.errors)}`);
       } else {
+        const data = {
+          ...res.data,
+          autoRollerPositions: res.data.autoRollerPositions.map(autoRollerPositionToPosition),
+        };
+
         // TODO: filter on the backend instead
-        if (!targetName && !maturity) return res.data;
+        if (!targetName && !maturity) return data;
+        const filterFn = positionFilter(targetName, maturity);
         return {
-          ytpositions: res.data.ytpositions.filter(
-            (p) =>
-              (!targetName || p.series.targetName == targetName) &&
-              (!maturity || p.series.maturity == maturity)
-          ),
-          ptpositions: res.data.ptpositions.filter(
-            (p) =>
-              (!targetName || p.series.targetName == targetName) &&
-              (!maturity || p.series.maturity == maturity)
-          ),
-          lpsharePositions: res.data.lpsharePositions.filter(
-            (p) =>
-              (!targetName || p.series.targetName == targetName) &&
-              (!maturity || p.series.maturity == maturity)
-          ),
+          ytpositions: data.ytpositions.filter(filterFn),
+          ptpositions: data.ptpositions.filter(filterFn),
+          lpsharePositions: data.lpsharePositions.filter(filterFn),
+          autoRollerPositions: data.autoRollerPositions.filter(filterFn),
         };
       }
     });

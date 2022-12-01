@@ -1,4 +1,4 @@
-import { SERIES_FRAGMENT, POOL_FRAGMENT } from "./fragments";
+import { SERIES_FRAGMENT, POOL_FRAGMENT, AUTOROLLER_FRAGMENT } from "./fragments";
 
 export const SERIES_QUERY = `query($maturity: Int) {
   series(where: { maturity_gt: $maturity }) {
@@ -30,10 +30,15 @@ export const POOL_QUERY = `query {
     series {
       ...SeriesData
     }
+    autoRoller {
+      ...AutoRollerData
+    }
   }
 }
 ${SERIES_FRAGMENT}
-${POOL_FRAGMENT}`;
+${POOL_FRAGMENT}
+${AUTOROLLER_FRAGMENT}
+`;
 
 export const POOL_BY_IDS_QUERY = `query($poolIds: String[]) {
   pools(where: { poolId_in: $poolIds }) {
@@ -88,9 +93,17 @@ lpsharePositions(where: {owner: $owner}) {
   purchasePriceInUnderlying
   totalAmount
 }
+autoRollerPositions(where: {owner: $owner}) {
+  kind
+  hasTransfers
+  sellPriceInUnderlying
+  purchasePriceInUnderlying
+  autoRoller {
+    ...AutoRollerData
+  }
 }
-${SERIES_FRAGMENT}
-${POOL_FRAGMENT}
+}
+${AUTOROLLER_FRAGMENT}
 `;
 
 export const ADAPTERS_QUERY = `query {

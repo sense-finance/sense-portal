@@ -39,6 +39,7 @@ import { getRatesDetailPath } from "@/lib/router";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "current", desc: true }];
 const PAGE_SIZE = 10;
+const PENDING_ROWS = [...Array(PAGE_SIZE).keys()];
 
 type Row = {
   symbol: string;
@@ -230,7 +231,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
     ratesTableFilters,
     supportedTargets,
     // FIXME: We should find a way to memoize the balances. If we remove the JSON.stringify,
-    // then we breaks pagination.
+    // then we break pagination.
     JSON.stringify(balances),
   ]);
 

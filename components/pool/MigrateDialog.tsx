@@ -234,25 +234,24 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
 
   const [oldSrcPoolApy, newSrcPoolApy, oldDstPoolApy, newDstPoolApy] = useMemo(() => {
     const oldSrcPoolApy =
-      latestRate &&
-      srcSeriesScale &&
-      calculatePoolApy(pool, series.issuance, series.maturity, latestRate.earn ?? 0, srcSeriesScale);
+      latestRate && srcSeriesScale && latestRate?.earn
+        ? calculatePoolApy(pool, series.issuance, series.maturity, latestRate.earn, srcSeriesScale)
+        : null;
     const newSrcPoolApy =
-      latestRate &&
-      srcSeriesScale &&
-      srcLpShareDelta &&
-      calculatePoolApy(
-        {
-          ...pool,
-          ptBalance: pool.ptBalance.minus(ptExpectedFromRemove),
-          targetBalance: pool.targetBalance.minus(tExpectedFromRemove),
-          lpShareTotalSupply: pool.lpShareTotalSupply.minus(srcLpShareDelta),
-        },
-        series.issuance,
-        series.maturity,
-        latestRate.earn ?? 0,
-        srcSeriesScale
-      );
+      latestRate && srcSeriesScale && srcLpShareDelta && latestRate?.earn
+        ? calculatePoolApy(
+            {
+              ...pool,
+              ptBalance: pool.ptBalance.minus(ptExpectedFromRemove),
+              targetBalance: pool.targetBalance.minus(tExpectedFromRemove),
+              lpShareTotalSupply: pool.lpShareTotalSupply.minus(srcLpShareDelta),
+            },
+            series.issuance,
+            series.maturity,
+            latestRate.earn,
+            srcSeriesScale
+          )
+        : null;
 
     const oldDstPoolApy =
       dstSeries &&

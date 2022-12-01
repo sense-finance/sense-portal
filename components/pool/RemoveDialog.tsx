@@ -2,7 +2,7 @@
 import { useState, useReducer } from "react";
 import Image from "next/image";
 import { useBreakpointIndex } from "@theme-ui/match-media";
-import { Box, Flex, Heading, Grid, Label, Switch, Text, Close } from "theme-ui";
+import { Box, Flex, Heading, Grid, Label, Switch, Text } from "theme-ui";
 import { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
@@ -115,7 +115,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
   } = useImpliedRateChange(series, pool, tExpected?.negated(), new BigNumber(0), lpShareDelta);
   const relativePriceImpact =
     impliedRateBefore && impliedRateAfter && percentageDiff(impliedRateBefore, impliedRateAfter);
-  const showImpactWarning = relativePriceImpact?.gt(PRICE_IMPACT_LIMIT_PC) && ptAmount?.lte(0);
+  const showImpactWarning = relativePriceImpact?.gt(PRICE_IMPACT_LIMIT_PC);
 
   const handleMaxClick = () => setLPShareAmount(lpShareBalance);
   const handleCheckLiquidityToTarget = (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -304,6 +304,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
                       <div>
                         <Switch
                           id="get-liquidity-in-target"
+                          data-testid="get-liquidity-in-target-checkbox"
                           onChange={handleCheckLiquidityToTarget}
                           defaultChecked={liquidityToTarget}
                         />

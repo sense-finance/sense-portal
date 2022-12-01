@@ -72,43 +72,55 @@ describe("Pool Page", () => {
 
   it("should be able to add and remove liqudity from a series", function () {
     visitPage("/pool", this.jeff);
+    cy.findByTestId("only-auto-rollers-checkbox")
+      .should("not.be.disabled")
+      .uncheck({ force: true })
+      .should("not.be.checked");
     addLiquidity("1");
     removeLiquidity("0.5");
   });
 
   it("should maintain settings toggle state", function () {
     visitPage("/pool", this.jeff);
+    cy.findByTestId("only-auto-rollers-checkbox")
+      .should("not.be.disabled")
+      .uncheck({ force: true })
+      .should("not.be.checked");
     openDialog("Add");
 
     cy.log("Open the settings menu and check the toggle");
     cy.findByTestId("settings-menu-icon").should("be.visible").click();
-    cy.findByRole("checkbox").check({ force: true }).should("be.checked");
+    cy.findByTestId("sell-yts-checkbox").check({ force: true }).should("be.checked");
 
     cy.log("Reopen the settings menu and make sure the toggle is still checked");
     cy.get("body").type("{esc}");
-    cy.findByRole("checkbox").should("not.exist");
+    cy.findByTestId("sell-yts-checkbox").should("not.exist");
     cy.findByTestId("settings-menu-icon").should("be.visible").click();
-    cy.findByRole("checkbox").should("be.checked");
+    cy.findByTestId("sell-yts-checkbox").should("be.checked");
 
     cy.get("body").type("{esc}");
-    cy.findByRole("checkbox").should("not.exist");
+    cy.findByTestId("sell-yts-checkbox").should("not.exist");
     cy.findByTitle(/close/i).click();
 
     openDialog("Remove");
 
     cy.log("Open the settings menu and check the toggle");
     cy.findByTestId("settings-menu-icon").should("be.visible").click();
-    cy.findByRole("checkbox").check({ force: true }).should("be.checked");
+    cy.findByTestId("get-liquidity-in-target-checkbox").check({ force: true }).should("be.checked");
 
     cy.log("Reopen the settings menu and make sure the toggle is still checked");
     cy.get("body").type("{esc}");
-    cy.findByRole("checkbox").should("not.exist");
+    cy.findByTestId("get-liquidity-in-target-checkbox").should("not.exist");
     cy.findByTestId("settings-menu-icon").should("be.visible").click();
-    cy.findAllByRole("checkbox").first().should("be.checked");
+    cy.findByTestId("get-liquidity-in-target-checkbox").should("be.checked");
   });
 
   it("should not show guarded launch info when divider is not guarded and cap is MaxUint256", function () {
     visitPage("/pool", this.jeff);
+    cy.findByTestId("only-auto-rollers-checkbox")
+      .should("not.be.disabled")
+      .uncheck({ force: true })
+      .should("not.be.checked");
     openDialog("Add");
 
     cy.log("Approve spending of underlying");
@@ -116,10 +128,10 @@ describe("Pool Page", () => {
     cy.waitForTxSuccess();
 
     cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.01");
-    cy.findByRole("button", { name: /add liquidity/i }).should("be.not.disabled");
+    cy.findByRole("button", { name: /add liquidity/i }).should("not.be.disabled");
   });
 
-  it.only("should show guarded launch info when divider is guarded and cap is set", function () {
+  it("should show guarded launch info when divider is guarded and cap is set", function () {
     cy.mintTokens({
       tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
       recipient: ACTIVE_SERIES.ADAPTER_ADDRESS,
@@ -128,20 +140,26 @@ describe("Pool Page", () => {
     cy.task("setGuarded", { guarded: true });
     cy.task("setGuard", { adapter: ACTIVE_SERIES.ADAPTER_ADDRESS, cap: "10" });
     visitPage("/pool", this.jeff);
+    cy.findByTestId("only-auto-rollers-checkbox")
+      .should("not.be.disabled")
+      .uncheck({ force: true })
+      .should("not.be.checked");
     openDialog("Add");
 
     cy.log("Approve spending of underlying");
     cy.findByRole("button", { name: /approve/i }).click();
     cy.waitForTxSuccess();
-    cy.findByRole("dialog")
-      .should("be.visible")
-      .contains(/issuance cap/i);
+    cy.findByTestId("issuance-cap").should("be.visible");
     cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.01");
     cy.findByRole("button", { name: /add liquidity/i }).should("be.disabled");
   });
 
   it("should show price impact warning", function () {
     visitPage("/pool", this.jeff);
+    cy.findByTestId("only-auto-rollers-checkbox")
+      .should("not.be.disabled")
+      .uncheck({ force: true })
+      .should("not.be.checked");
     addLiquidity("100");
     openDialog("Remove");
 
@@ -150,9 +168,9 @@ describe("Pool Page", () => {
     cy.waitForTxSuccess();
     cy.log("Set PT selling toggle in the settings menu");
     cy.findByTestId("settings-menu-icon").should("be.visible").click();
-    cy.findByRole("checkbox").check({ force: true }).should("be.checked");
+    cy.findByTestId("get-liquidity-in-target-checkbox").check({ force: true }).should("be.checked");
     cy.get("body").type("{esc}");
-    cy.findByRole("checkbox").should("not.exist");
+    cy.findByTestId("get-liquidity-in-target-checkbox").should("not.exist");
 
     cy.log("Assert that a high price impact warning is shown");
     cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("40");
@@ -161,45 +179,148 @@ describe("Pool Page", () => {
 
   it("should allow combining PTs and YTs after adding and removing liquidity", function () {
     visitPage("/pool", this.jeff);
+    cy.findByTestId("only-auto-rollers-checkbox")
+      .should("not.be.disabled")
+      .uncheck({ force: true })
+      .should("not.be.checked");
     addLiquidity("10");
     removeLiquidity("8");
 
     cy.log("Navigate to the portfolio and check positions");
-    cy.intercept("POST", `${GRAPH_API_MAINNET}*`, { fixture: "graph/positions.json" }).as("positions");
-    visitPage("/", this.jeff);
-    cy.wait("@positions").its("request.body").should("contain", "ytpositions");
+    cy.fixture("graph/positions.json")
+      .then((positions) => {
+        positions.data.autoRollerPositions = [];
+        positions.data.lpsharePositions = [];
+        const activeSeriesData = {
+          target: ACTIVE_SERIES.TARGET_ADDRESS,
+          underlying: ACTIVE_SERIES.UNDERLYING_ADDRESS,
+          yt: ACTIVE_SERIES.YT,
+          pt: ACTIVE_SERIES.PT,
+          maturity: ACTIVE_SERIES.MATURITY_SECONDS,
+          adapter: ACTIVE_SERIES.ADAPTER_ADDRESS,
+        };
+        positions.data.ytpositions[0].series = {
+          ...positions.data.ytpositions[0].series,
+          ...activeSeriesData,
+        };
+        positions.data.ptpositions[0].series = {
+          ...positions.data.ptpositions[0].series,
+          ...activeSeriesData,
+        };
+        cy.intercept("POST", `${GRAPH_API_MAINNET}*`, positions).as("positions");
+      })
+      .then(() => {
+        visitPage("/", this.jeff);
+        cy.wait("@positions").its("request.body").should("contain", "ytpositions");
 
-    cy.log("Assert that the portfolio balance is visible");
-    cy.findAllByTestId("portfolio-summary-text").should("not.contain", "$0");
-    cy.findAllByTestId("portfolio-summary-text").should("not.contain", "Not available");
+        cy.log("Assert that the portfolio balance is visible");
+        cy.findAllByTestId("portfolio-summary-text").first().should("not.contain", "$0");
+        cy.findAllByTestId("portfolio-summary-text").first().should("not.contain", "Not available");
 
-    cy.findByRole("radio", { name: /principal tokens/i }).click();
-    cy.findAllByRole("button", { name: /manage/i })
-      .should("have.lengthOf.at.least", 1)
-      .first()
+        cy.findByRole("radio", { name: /principal tokens/i }).click();
+        cy.findAllByRole("button", { name: /manage/i })
+          .should("have.lengthOf.at.least", 1)
+          .first()
+          .click();
+        cy.findByRole("menu")
+          .should("be.visible")
+          .findByRole("menuitem", { name: /exit now/i })
+          .click();
+
+        cy.findByRole("dialog")
+          .should("be.visible")
+          .findByRole("heading", { name: /exit now/i });
+
+        cy.log("Open the settings menu and check the combine toggle");
+        cy.findByTestId("settings-menu-icon").should("be.visible").click();
+        cy.findByRole("checkbox").check({ force: true }).should("be.checked");
+        cy.get("body").type("{esc}");
+        cy.findByRole("checkbox").should("not.exist");
+
+        cy.log("Combine PTs and YTs");
+        cy.findByRole("dialog")
+          .should("be.visible")
+          .findAllByRole("button", { name: /max/i })
+          .first()
+          .click();
+        cy.findByRole("button", { name: /combine/i }).click();
+        cy.waitForTxSuccess();
+        cy.log("Assert PT Balance is zero");
+        cy.findByRole("dialog")
+          .should("be.visible")
+          .contains(/balance: 0.0/i);
+      });
+  });
+
+  it("should allow to deposit, redeem and eject in auto-roller pools", function () {
+    cy.mintTokens({
+      tokenAddress: ACTIVE_SERIES.TARGET_ADDRESS,
+      recipient: this.jeffAddress,
+      amount: "1000",
+    });
+    visitPage("/pool", this.jeff);
+    cy.findByTestId("only-auto-rollers-checkbox").should("not.be.disabled");
+
+    cy.findAllByTestId("auto-roller-icon").should("be.visible");
+    cy.findAllByRole("row").should("have.lengthOf.at.least", 2); // 1 for the header, 1 for the AR
+
+    cy.log("Open Deposit liquidity dialog");
+    cy.findAllByRole("row")
+      .contains("wstETH")
+      .closest("tr")
+      .findByRole("button", { name: /manage/i })
       .click();
     cy.findByRole("menu")
       .should("be.visible")
-      .findByRole("menuitem", { name: /exit now/i })
+      .findByRole("menuitem", { name: /add liquidity/i })
       .click();
 
+    cy.log("Approve spending of target");
+    cy.findByRole("button", { name: /approve/i }).click();
+    cy.waitForTxSuccess();
+
+    cy.log("Deposit target into auto-roller");
+    cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.1");
+    cy.findByRole("button", { name: /add liquidity/i }).click();
+    cy.waitForTxSuccess();
+    cy.get("body").type("{esc}");
+
+    cy.log("Open Redeem liquidity dialog");
+    cy.findAllByRole("row")
+      .contains("wstETH")
+      .closest("tr")
+      .findByRole("button", { name: /manage/i })
+      .click();
+    cy.findByRole("menu")
+      .should("be.visible")
+      .findByRole("menuitem", { name: /remove liquidity/i })
+      .click();
+
+    cy.log("Approve spending LP Shares");
+    cy.findByRole("button", { name: /approve/i }).click();
+    cy.waitForTxSuccess();
+    cy.log("Redeem Liquidity");
+    cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.05");
+    cy.findByRole("button", { name: /remove liquidity/i }).click();
+    cy.waitForTxSuccess();
+    cy.log("Assert Balance decreases");
     cy.findByRole("dialog")
       .should("be.visible")
-      .findByRole("heading", { name: /exit now/i });
+      .contains(/balance: 0.05/i);
 
-    cy.log("Open the settings menu and check the combine toggle");
+    cy.log("Eject Liquidity");
+    cy.log("Open the settings menu and check the eject toggle");
     cy.findByTestId("settings-menu-icon").should("be.visible").click();
-    cy.findByRole("checkbox").check({ force: true }).should("be.checked");
+    cy.findByTestId("eject-toggle-checkbox").check({ force: true }).should("be.checked");
     cy.get("body").type("{esc}");
     cy.findByRole("checkbox").should("not.exist");
 
-    cy.log("Combine PTs and YTs");
-    cy.findByRole("dialog").should("be.visible").findByRole("button", { name: /max/i }).click();
-    cy.findByRole("button", { name: /combine/i }).click();
+    cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().clear().type("0.02");
+    cy.findByRole("button", { name: /eject liquidity/i }).click();
     cy.waitForTxSuccess();
-    cy.log("Assert PT Balance is zero");
+    cy.log("Assert Balance decreases");
     cy.findByRole("dialog")
       .should("be.visible")
-      .contains(/balance: 0.0/i);
+      .contains(/balance: 0.03/i);
   });
 });

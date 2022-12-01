@@ -41,6 +41,7 @@ export default function Tooltip({
             display: flex ? "inline-flex" : "inline-block",
             width: fullWidth ? "100%" : "auto",
             textAlign: alignRight ? "end" : "inherit",
+            "&:focus": { outline: "none" },
           }}
         >
           {children}

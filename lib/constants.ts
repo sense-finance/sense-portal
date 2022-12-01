@@ -1,5 +1,6 @@
 import { ManipulateType } from "dayjs";
 import { daysIntoYear } from "./utils";
+import { dayjs } from "./dayjs";
 
 export const MAINNET_VERSION = "v1.4.0";
 export const GOERLI_VERSION = "v1.4.0";
@@ -98,6 +99,7 @@ export const DISPLAY_NUMBER_THRESHOLD = 100_000;
 
 export const WETH_ADDR = "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2";
 export const SPACE_INIT_SCALE_SLOT_NUMBER = 8;
+export const RLV_TARGET_DURATION_SLOT_NUMBER = 20;
 
 export const PRICE_IMPACT_LIMIT_PC = 10;
 
@@ -111,6 +113,8 @@ export const BUY_YT_SLIPAGGE_CUSHION = 10;
 export const SENSE_DISCORD_SUPPORT_CHANNEL =
   "https://discord.com/channels/790088877381517322/889928720989691905";
 export const MATURITY_FORMAT = "MMM Do, YYYY";
+export const UINT32_MAX = 2 ** 32 - 1;
+export const UNSET_MATURITY_IN_SECONDS = dayjs.unix(UINT32_MAX).utc();
 
 // NOTE: This is an assumption and does not accurately account for pools with 0 fees
 export const POOL_FEE_PCT = 0.05;
