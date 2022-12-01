@@ -345,13 +345,22 @@ const ytColumns = [
       </WithTooltip>
     ),
     accessor: "costBasis",
-    Cell: ({ value, row }) => (
-      <FullValueTooltip value={value}>
-        <Text sx={cellText}>
-          {value.toFormat(4)} {row.original.series.underlyingName}
-        </Text>
-      </FullValueTooltip>
-    ),
+    Cell: ({ value, row }) => {
+      const cell = (
+        <FullValueTooltip value={value}>
+          <Text sx={cellText}>
+            {value.toFormat(4)} {row.original.series.underlyingName}
+          </Text>
+        </FullValueTooltip>
+      );
+      return row.original.hasTransfers ? (
+        <Obfuscate reason="We do not currently support cost basis for positions where YTs have been sourced externally or transferred out.">
+          N/A {row.original.series.underlyingName}
+        </Obfuscate>
+      ) : (
+        cell
+      );
+    },
   },
   {
     Header: "Balance",
@@ -441,7 +450,7 @@ const ytColumns = [
                   ${bigNumberKFormat(value.times(row.original.underlyingPriceUSD))} USD
                 </Text>
               )}
-              {row.original.profitAndLoss ? (
+              {!row.original.hasTransfers && row.original.profitAndLoss ? (
                 <Flex sx={{ alignItems: "center" }}>
                   Avg Profit:{" "}
                   <Text sx={{ color: "text", pl: 1 }}>
@@ -510,7 +519,7 @@ const ytColumns = [
                   ${bigNumberKFormat(value.times(row.original.underlyingPriceUSD))} USD
                 </Text>
               )}
-              {row.original.profitAndLoss ? (
+              {!row.original.hasTransfers && row.original.futureProfitAndLoss ? (
                 <Flex sx={{ alignItems: "center" }}>
                   Avg Profit:{" "}
                   <Text sx={{ color: "text", pl: 1 }}>
@@ -582,11 +591,20 @@ const lpShareColumns = [
       </WithTooltip>
     ),
     accessor: "costBasis",
-    Cell: ({ value, row }) => (
-      <FullValueTooltip value={value}>
-        <Text sx={cellText}>{`${value.toFormat(3)} ${row.original.series.underlyingName}`}</Text>
-      </FullValueTooltip>
-    ),
+    Cell: ({ value, row }) => {
+      const cell = (
+        <FullValueTooltip value={value}>
+          <Text sx={cellText}>{`${value.toFormat(3)} ${row.original.series.underlyingName}`}</Text>
+        </FullValueTooltip>
+      );
+      return row.original.hasTransfers ? (
+        <Obfuscate reason="We do not currently support cost basis for positions where LP shares have been sourced externally or transferred out.">
+          N/A {row.original.series.underlyingName}
+        </Obfuscate>
+      ) : (
+        cell
+      );
+    },
   },
   {
     Header: () => (
@@ -774,6 +792,7 @@ export default function PositionTables({
                     borderBottomRightRadius: i === row.cells.length - 1 ? "medium" : 0,
                     py: 3,
                     px: [1, 2, 3],
+                    whiteSpace: "nowrap",
                   }}
                   key={`${row.original.poolId}-${i}`}
                 >

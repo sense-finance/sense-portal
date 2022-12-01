@@ -235,13 +235,13 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
               hideFullValue
               ignoreValueColor
             />
-            {!yt.hasTransfers && (
+            {!yt.hasTransfers ? (
               <PreviewTx.NumberRow
                 title="Avg Realized PnL"
                 value={ytAmount.gt(0) ? avgRealizedPnL : new BigNumber(0)}
                 unit="%"
               />
-            )}
+            ) : undefined}
           </PreviewTx.Root>
         </>
       ) : (
