@@ -416,7 +416,10 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
             loading={isPending}
             error={buttonError}
             sx={{
-              backgroundColor: isEjecting ? "warning" : undefined,
+              backgroundColor: isEjecting && ejectPreview.error === undefined ? "warning" : undefined,
+              "&:hover": {
+                backgroundColor: isEjecting && ejectPreview.error === undefined ? "warning" : undefined,
+              },
             }}
           >
             {buttonText}

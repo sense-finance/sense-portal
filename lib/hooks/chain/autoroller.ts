@@ -3,7 +3,7 @@ import useSWR from "swr";
 import BigNumber from "bignumber.js";
 
 import { SeriesInitialized, Pool, AutoRoller } from "@/types/models";
-import { getContractByAddressAndAbi } from "@/lib/contracts";
+import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import useAccountsStore from "@/stores/accounts";
 import globalLog from "@/lib/logger";
@@ -75,12 +75,13 @@ export function useRedeemLiquidityPreview(
       })
     );
 
-    const autoRollerContract = await getContractByAddressAndAbi(pool.autoRoller.address, "AutoRoller", true);
+    const rollerPeripheryContract = await getContract("RollerPeriphery", true);
     // We don't use `previewRedeem` here because sometimes the preview succeeded, but the actual redeem failed.
-    const assets = await autoRollerContract.callStatic.redeem(
+    const assets = await rollerPeripheryContract.callStatic.redeem(
+      pool.autoRoller.address,
       bnToEthers(shares, series.decimals),
       userAddress,
-      userAddress
+      0
     );
 
     log.debug(
@@ -139,12 +140,15 @@ export function useEjectLiquidityPreview(
       })
     );
 
-    const autoRollerContract = await getContractByAddressAndAbi(pool.autoRoller.address, "AutoRoller", true);
-    const { assets, excessBal, isExcessPTs } = await autoRollerContract.callStatic.eject(
+    const rollerPeripheryContract = await getContract("RollerPeriphery", true);
+    const { assets, excessBal, isExcessPTs } = await rollerPeripheryContract.callStatic.eject(
+      pool.autoRoller.address,
       bnToEthers(shares, series.decimals),
       userAddress,
-      userAddress
+      0,
+      0
     );
+
     const res = {
       assets: ethersToBn(assets, series.decimals),
       excessPTsOrYTs: ethersToBn(excessBal, series.decimals),
