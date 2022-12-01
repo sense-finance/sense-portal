@@ -248,7 +248,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
 
   const description = sellPTs ? (
     <>
-      Remove liquidity from{" "}
+      Remove liquidity from the{" "}
       <SpaceName
         targetName={series.targetName}
         size={1.5}
@@ -256,7 +256,8 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
         fontSize={0}
         sx={{ display: "inline-flex", alignItems: "baseline" }}
       />{" "}
-      Space Pool and return the PTs and {liquidityToTarget ? series.targetName : series.underlyingName}.
+      Space Pool, sell <Image alt="" src="/images/tokens/pt.svg" width={12} height={12} /> PTs back into the
+      pool, and return {liquidityToTarget ? series.targetName : series.underlyingName}.
     </>
   ) : (
     <>
@@ -268,8 +269,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
         fontSize={0}
         sx={{ display: "inline-flex", alignItems: "baseline" }}
       />{" "}
-      Space Pool, sell <Image alt="" src="/images/tokens/pt.svg" width={12} height={12} /> PTs back into the
-      pool, and return {liquidityToTarget ? series.targetName : series.underlyingName}.
+      Space Pool and return the PTs and {liquidityToTarget ? series.targetName : series.underlyingName}.
     </>
   );
 
