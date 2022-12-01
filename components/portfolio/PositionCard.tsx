@@ -269,7 +269,7 @@ export function PTCard({ pt, hideBuy, ...props }: PropsWithChildren<PTCardProps>
                   <WithTooltip
                     content={`Performance of your ${targetName} PT balance since you were last flat.`}
                   >
-                    {smallValueFormat(pt.profitAndLoss, 3)}%
+                    {smallValueFormat(pt.avgProfit, 3)}%
                   </WithTooltip>
                 </Text>
               </>
@@ -403,7 +403,7 @@ export function YTCard({ yt, hideBuy, ...props }: PropsWithChildren<YTCardProps>
               Avg Profit:{" "}
               <Text sx={{ color: "text", pl: 1 }}>
                 <WithTooltip content="Performance of your YT balance since you were last flat. Includes all collected and uncollected past yield.">
-                  {smallValueFormat(yt.profitAndLoss, 3)}%
+                  {smallValueFormat(yt.avgProfit, 3)}%
                 </WithTooltip>
               </Text>
             </>
@@ -443,7 +443,7 @@ export function YTCard({ yt, hideBuy, ...props }: PropsWithChildren<YTCardProps>
               Avg Profit:{" "}
               <Text sx={{ color: "text", pl: 1 }}>
                 <WithTooltip content="Estimated performance of your YT balance at maturity. Includes collected and uncollected past yield and estimated future yield.">
-                  {smallValueFormat(yt.futureProfitAndLoss, 3)}%
+                  {smallValueFormat(yt.futureAvgProfit, 3)}%
                 </WithTooltip>
               </Text>
             </>
@@ -536,14 +536,14 @@ export function PoolPositionCard({
             </FullValueTooltip>
           }
           info={
-            position.profitAndLoss ? (
+            position.avgProfit ? (
               <>
                 Avg Profit:{" "}
                 <Text sx={{ color: "text", pl: 1 }}>
                   <WithTooltip
                     content={`Performance of your ${targetName} Space LP liquidity share since you were last flat.`}
                   >
-                    {smallValueFormat(position.profitAndLoss, 3)}%
+                    {smallValueFormat(position.avgProfit, 3)}%
                   </WithTooltip>
                 </Text>
               </>

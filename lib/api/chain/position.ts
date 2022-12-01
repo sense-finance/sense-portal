@@ -291,12 +291,12 @@ function toYT(
   const position = positionInTarget.times(series.scale);
   const futurePosition = position.times(calculateYieldUntilMaturity(apy, series.maturity));
 
-  const profitAndLoss = position
+  const avgProfit = position
     .div(balance)
     .div(purchasePriceInUnderlying.div(yt.totalAmount))
     .minus(1)
     .times(100);
-  const futureProfitAndLoss = futurePosition
+  const futureAvgProfit = futurePosition
     .div(balance)
     .div(purchasePriceInUnderlying.div(yt.totalAmount))
     .minus(1)
@@ -308,8 +308,8 @@ function toYT(
     futurePosition,
     totalAmount: new BigNumber(yt.totalAmount),
     costBasis,
-    profitAndLoss,
-    futureProfitAndLoss,
+    avgProfit,
+    futureAvgProfit,
     hasTransfers: yt.hasTransfers,
     series,
     impliedApy: series.pool.impliedRate,
@@ -337,13 +337,11 @@ function toPT(
     .minus(amountRedeemedUnderlying);
   const totalSellPriceInUnderlying =
     series.pool.targetPerPT?.times(balance).times(series.scale) ?? new BigNumber(0);
-  const profitAndLoss = totalSellPriceInUnderlying
+  const avgProfit = totalSellPriceInUnderlying
     .div(balance)
     .div(purchasePriceInUnderlying.div(pt.totalAmount))
     .minus(1)
     .times(100);
-
-  const avgProfit = balance.div(totalPricePurchasedInUnderlying).minus(1).times(100);
 
   return {
     kind: "pt",
@@ -352,7 +350,6 @@ function toPT(
     impliedApy: series.pool.impliedRate,
     costBasis: totalPricePurchasedInUnderlying,
     totalAmount: new BigNumber(pt.totalAmount),
-    profitAndLoss,
     hasTransfers: pt.hasTransfers,
     apy,
     series,
@@ -397,7 +394,7 @@ function toLPShare(
     .plus(poolTargetBalance)
     .times(lpShare.targetPrice);
 
-  const profitAndLoss = position.div(costBasis).minus(1).times(100);
+  const avgProfit = position.div(costBasis).minus(1).times(100);
   return {
     kind: "lpshare",
     share: share.times(100),
@@ -406,7 +403,7 @@ function toLPShare(
     costBasis,
     totalAmount: new BigNumber(lpShare.totalAmount),
     hasTransfers: lpShare.hasTransfers,
-    profitAndLoss,
+    avgProfit: avgProfit,
     position,
     balance,
     poolApy,

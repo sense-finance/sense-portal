@@ -97,7 +97,6 @@ export interface FixedTermToken extends Token {
 export interface PT extends FixedTermToken {
   kind: "pt";
   impliedApy: BigNumber;
-  profitAndLoss: BigNumber;
   futurePosition: BigNumber;
   avgProfit: BigNumber;
   purchasePriceInUnderlying: BigNumber;
@@ -107,9 +106,9 @@ export interface PT extends FixedTermToken {
 export interface YT extends FixedTermToken {
   kind: "yt";
   impliedApy: BigNumber;
-  profitAndLoss: BigNumber;
+  avgProfit: BigNumber;
   futurePosition: BigNumber;
-  futureProfitAndLoss: BigNumber;
+  futureAvgProfit: BigNumber;
   accruedYieldInTarget?: BigNumber;
   accruedYieldInUnderlying?: BigNumber;
   purchasePriceInUnderlying: BigNumber;
@@ -122,7 +121,7 @@ export interface LPShare extends FixedTermToken {
   share: BigNumber;
   poolApy: BigNumber;
   poolTvl: BigNumber;
-  profitAndLoss: BigNumber | undefined;
+  avgProfit: BigNumber | undefined;
 }
 
 export type Position = PT | YT | LPShare;

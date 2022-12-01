@@ -264,7 +264,7 @@ const ptColumns = [
                 ${bigNumberKFormat(value.times(row.original.underlyingPriceUSD))} USD
               </Text>
             )}
-            {row.original.profitAndLoss && !row.original.hasTransfers ? (
+            {row.original.avgProfit && !row.original.hasTransfers ? (
               <Flex sx={{ alignItems: "center" }}>
                 Avg Profit:{" "}
                 <Text sx={{ color: "text", pl: 1 }}>
@@ -272,7 +272,7 @@ const ptColumns = [
                     side="bottom"
                     content={`Performance of your Principal Tokens since you were last flat.`}
                   >
-                    {smallValueFormat(row.original.profitAndLoss, 3)}%
+                    {smallValueFormat(row.original.avgProfit, 3)}%
                   </WithTooltip>
                 </Text>
               </Flex>
@@ -450,7 +450,7 @@ const ytColumns = [
                   ${bigNumberKFormat(value.times(row.original.underlyingPriceUSD))} USD
                 </Text>
               )}
-              {!row.original.hasTransfers && row.original.profitAndLoss ? (
+              {!row.original.hasTransfers && row.original.avgProfit ? (
                 <Flex sx={{ alignItems: "center" }}>
                   Avg Profit:{" "}
                   <Text sx={{ color: "text", pl: 1 }}>
@@ -458,7 +458,7 @@ const ytColumns = [
                       side="bottom"
                       content="Performance of your YT balance since you were last flat. Includes all collected and uncollected past yield."
                     >
-                      {smallValueFormat(row.original.profitAndLoss, 3)}%
+                      {smallValueFormat(row.original.avgProfit, 3)}%
                     </WithTooltip>
                   </Text>
                 </Flex>
@@ -519,7 +519,7 @@ const ytColumns = [
                   ${bigNumberKFormat(value.times(row.original.underlyingPriceUSD))} USD
                 </Text>
               )}
-              {!row.original.hasTransfers && row.original.futureProfitAndLoss ? (
+              {!row.original.hasTransfers && row.original.futureAvgProfit ? (
                 <Flex sx={{ alignItems: "center" }}>
                   Avg Profit:{" "}
                   <Text sx={{ color: "text", pl: 1 }}>
@@ -527,7 +527,7 @@ const ytColumns = [
                       side="bottom"
                       content={`Estimated performance of your YT balance at maturity. Includes collected and uncollected past yield and estimated future yield.`}
                     >
-                      {smallValueFormat(row.original.futureProfitAndLoss, 3)}%
+                      {smallValueFormat(row.original.futureAvgProfit, 3)}%
                     </WithTooltip>
                   </Text>
                 </Flex>
@@ -637,14 +637,14 @@ const lpShareColumns = [
                 ${bigNumberKFormat(value.times(row.original.underlyingPriceUSD))} USD
               </Text>
             )}
-            {row.original.profitAndLoss ? (
+            {row.original.avgProfit ? (
               <Flex sx={{ alignItems: "center" }}>
                 Avg Profit:{" "}
                 <Text sx={{ color: "text", pl: 1 }}>
                   <WithTooltip
                     content={`Performance of your ${row.original.series.targetName} Space LP liquidity share since you were last flat.`}
                   >
-                    {smallValueFormat(row.original.profitAndLoss, 3)}% in {row.original.series.underlyingName}{" "}
+                    {smallValueFormat(row.original.avgProfit, 3)}% in {row.original.series.underlyingName}{" "}
                     terms
                   </WithTooltip>
                 </Text>
