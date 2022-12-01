@@ -64,6 +64,7 @@ ytpositions(where: {owner: $owner}) {
   hasTransfers
   sellPriceInUnderlying
   purchasePriceInUnderlying
+  totalAmount
 }
 ptpositions(where: {owner: $owner}) {
   series {
@@ -77,6 +78,7 @@ ptpositions(where: {owner: $owner}) {
   hasTransfers
   sellPriceInUnderlying
   purchasePriceInUnderlying
+  totalAmount
 }
 lpsharePositions(where: {owner: $owner}) {
   series {
@@ -89,6 +91,7 @@ lpsharePositions(where: {owner: $owner}) {
   hasTransfers
   sellPriceInUnderlying
   purchasePriceInUnderlying
+  totalAmount
 }
 autoRollerPositions(where: {owner: $owner}) {
   kind
@@ -101,4 +104,15 @@ autoRollerPositions(where: {owner: $owner}) {
 }
 }
 ${AUTOROLLER_FRAGMENT}
+`;
+
+export const ADAPTERS_QUERY = `query {
+  adapterMetas {
+    deployer
+    number
+    verified
+    targetName
+    issuanceFee
+  }
+}
 `;

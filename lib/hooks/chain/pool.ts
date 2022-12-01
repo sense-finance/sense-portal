@@ -10,7 +10,6 @@ import { PoolLiquidity } from "@/lib/api/chain/pool";
 import { useScale } from "./series";
 import globalLog from "@/lib/logger";
 import { useBalance, useTotalSupply } from "./wallet";
-import { isRight, left, Either } from "@/lib/either";
 
 const log = globalLog.getLogger("hooks/chain/pool.ts");
 

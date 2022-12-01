@@ -409,9 +409,9 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
               <PreviewTx.Row
                 title={
                   <WithTooltip
-                    content={`The amount of ${series.underlyingName} returned from redeeming ${
+                    content={`The amount of ${series.underlyingName} returned from redeeming your ${
                       series.targetName
-                    } your PTs on or after its maturity. (${series.maturity.format(MATURITY_FORMAT)})`}
+                    } PTs on or after its maturity. (${series.maturity.format(MATURITY_FORMAT)})`}
                   >
                     Position At Maturity
                   </WithTooltip>

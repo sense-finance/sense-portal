@@ -186,7 +186,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
   const targetGained = liquidityPreviewError ? null : targetAmount;
   const poolApy =
     scale && targetPerPT && latestRate && latestRate.earn !== null
-      ? calculatePoolApy(pool, series.issuance, series.maturity, targetPerPT, latestRate.earn, scale)
+      ? calculatePoolApy(pool, series.issuance, series.maturity, latestRate.earn, scale)
       : null;
 
   const handleMaxClick = () => setSelectedTokenAmount(selectedToken.balance);
@@ -436,7 +436,6 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
               oldValue={oldRelativeShare}
               newValue={newRelativeShare}
               unit="%"
-              ignoreValueColor
             />
             {sellYTs ? (
               <>

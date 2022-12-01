@@ -3,7 +3,7 @@ export const SENSE_ADMIN = "0xDd76360C26Eaf63AFCF3a8d2c0121F13AE864D57";
 
 // Mainnet block to fork from.
 // NOTE: this should be updated periodically as we deploy new contracts.
-export const INIT_BLOCK = 16031500; // Nov-23-2022 08:27:59 AM +UTC
+export const INIT_BLOCK = 16084383; // Nov-30-2022 05:46:35 PM +UTC
 
 // The following constants are relevant given the current INIT_BLOCK,
 // don't change that without re-checking and expect good things.
@@ -12,9 +12,9 @@ export const ACTIVE_SERIES = {
   TARGET_ADDRESS: "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
   UNDERLYING_ADDRESS: "0xae7ab96520de3a18e5e111b5eaab095312d7fe84",
   ADAPTER_ADDRESS: "0x6fc4843aac4786b4420e954a2271be16f225a482",
-  MATURITY_SECONDS: 1669852800, // Wed, 01 Dec 2022
-  YT: "0x766e2877946a807362e70e95527f7302ee6d73c0",
-  PT: "0x7e6c956e8cdb4c71a93d12fa6641a31b27ab3588",
+  MATURITY_SECONDS: 1811808000, // Thu, 01 Jun 2027
+  YT: "0xc8cb047ef6c072dd6e384b4d71655ec667667874",
+  PT: "0xb4d279e3529ebbc78d48006eaca4440854997d10",
 };
 
 // Should have PTs approved for spending by the periphery.

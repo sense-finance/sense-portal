@@ -26,11 +26,9 @@ import {
 import { graphApi, backendApi, llamaApi } from "@/lib/api";
 import { getNetwork } from "@/lib/network";
 import { targetToTicker } from "@/lib/utils";
-
-import { calculatePoolApy, getRLVTargetDuration } from "./pool";
-
+import { calculatePoolApy } from "./pool";
+import { calculateRlvApy, getRLVTargetDuration } from "./rlv";
 import globalLog from "@/lib/logger";
-import { calculateRlvApy } from "../../hooks";
 
 const log = globalLog.getLogger("api/chain/position.ts");
 
@@ -359,6 +357,7 @@ function toYT(
     kind: "yt",
     position,
     futurePosition,
+    totalAmount: new BigNumber(yt.totalAmount),
     costBasis,
     profitAndLoss,
     futureProfitAndLoss,
@@ -402,6 +401,7 @@ function toPT(
     futurePosition: balance,
     impliedApy: series.pool.impliedRate,
     costBasis,
+    totalAmount: new BigNumber(pt.totalAmount),
     profitAndLoss,
     hasTransfers: pt.hasTransfers,
     apy,
@@ -437,14 +437,7 @@ function toLPShare(
     .times(series.scale);
   const poolApy =
     series.pool.targetPerPT && lpShare.apy
-      ? calculatePoolApy(
-          series.pool,
-          series.issuance,
-          series.maturity,
-          series.pool.targetPerPT,
-          lpShare.apy,
-          series.scale
-        )
+      ? calculatePoolApy(series.pool, series.issuance, series.maturity, lpShare.apy, series.scale)
       : null;
   const poolTvl = poolPTBalance
     .times(series.pool.targetPerPT ?? new BigNumber(0))
@@ -458,6 +451,7 @@ function toLPShare(
     series,
     address: _series.pool.address,
     costBasis,
+    totalAmount: new BigNumber(lpShare.totalAmount),
     hasTransfers: lpShare.hasTransfers,
     profitAndLoss,
     position,
@@ -498,14 +492,7 @@ function toARShare(
 
   const poolApy =
     series.pool.targetPerPT && arShare.apy
-      ? calculatePoolApy(
-          series.pool,
-          series.issuance,
-          series.maturity,
-          series.pool.targetPerPT,
-          arShare.apy,
-          series.scale
-        )
+      ? calculatePoolApy(series.pool, series.issuance, series.maturity, arShare.apy, series.scale)
       : null;
 
   const rlvApy =
@@ -550,5 +537,6 @@ function toARShare(
     poolApy: rlvApy,
     poolTvl,
     underlyingPriceUSD,
+    totalAmount: new BigNumber(0), // TODO: add total amount to autoroller position
   };
 }

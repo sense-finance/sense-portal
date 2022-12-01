@@ -4,7 +4,7 @@ import BigNumber from "bignumber.js";
 import { Text, Grid, ThemeUIStyleObject, Flex } from "theme-ui";
 import Skeleton from "react-loading-skeleton";
 
-import { bigNumberKFormat } from "@/lib/utils";
+import { bigNumberKFormat, formatExtremeNumber } from "@/lib/utils";
 import { FullValueTooltip } from "@/components/portfolio/Shared";
 import Icon from "@/components/Icon";
 import Obfuscate from "@/components/Obfuscate";
@@ -216,6 +216,41 @@ function PreviewInfoRow({
   );
 }
 
+interface PreviewNumberRowProps {
+  title: ReactNode;
+  value: BigNumber | null | undefined;
+  unit?: string;
+}
+
+function PreviewNumberRow({ title, value, unit }: PropsWithChildren<PreviewNumberRowProps>): JSX.Element {
+  return (
+    <Flex sx={{ gridColumn: "span 4", alignItems: "center", justifyContent: "space-between" }}>
+      <PreviewTitle>{title}</PreviewTitle>
+      <Text
+        sx={{
+          fontFamily: "heading",
+          gridColumn: "span 3",
+          display: "inline-block",
+          lineHeight: "1",
+          verticalAlign: "middle",
+          textAlign: "end",
+        }}
+      >
+        <span sx={{ color: !value || value.eq(0) ? "text" : value.gt(0) ? "success" : "error" }}>
+          {value === null ? (
+            "---"
+          ) : value !== undefined ? (
+            formatExtremeNumber(value)
+          ) : (
+            <Skeleton width={40} />
+          )}
+        </span>
+        {unit ? ` ${unit}` : ``}
+      </Text>
+    </Flex>
+  );
+}
+
 interface PreviewRootProps {
   double?: boolean;
   sx?: ThemeUIStyleObject;
@@ -242,5 +277,6 @@ export const Root = PreviewRoot;
 export const Row = PreviewRow;
 export const DoubleRow = PreviewDoubleRow;
 export const InfoRow = PreviewInfoRow;
+export const NumberRow = PreviewNumberRow;
 export const Data = PreviewData;
 export const Title = PreviewTitle;
