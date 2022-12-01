@@ -191,6 +191,22 @@ describe("Pool Page", () => {
       .then((positions) => {
         positions.data.autoRollerPositions = [];
         positions.data.lpsharePositions = [];
+        const activeSeriesData = {
+          target: ACTIVE_SERIES.TARGET_ADDRESS,
+          underlying: ACTIVE_SERIES.UNDERLYING_ADDRESS,
+          yt: ACTIVE_SERIES.YT,
+          pt: ACTIVE_SERIES.PT,
+          maturity: ACTIVE_SERIES.MATURITY_SECONDS,
+          adapter: ACTIVE_SERIES.ADAPTER_ADDRESS,
+        };
+        positions.data.ytpositions[0].series = {
+          ...positions.data.ytpositions[0].series,
+          ...activeSeriesData,
+        };
+        positions.data.ptpositions[0].series = {
+          ...positions.data.ptpositions[0].series,
+          ...activeSeriesData,
+        };
         cy.intercept("POST", `${GRAPH_API_MAINNET}*`, positions).as("positions");
       })
       .then(() => {
@@ -245,8 +261,8 @@ describe("Pool Page", () => {
     visitPage("/pool", this.jeff);
     cy.findByTestId("only-auto-rollers-checkbox").should("not.be.disabled");
 
-    cy.findByTestId("auto-roller-icon").should("be.visible");
-    cy.findAllByRole("row").should("have.lengthOf", 2); // 1 for the header, 1 for the AR
+    cy.findAllByTestId("auto-roller-icon").should("be.visible");
+    cy.findAllByRole("row").should("have.lengthOf.at.least", 2); // 1 for the header, 1 for the AR
 
     cy.log("Open Deposit liquidity dialog");
     cy.findAllByRole("row")
