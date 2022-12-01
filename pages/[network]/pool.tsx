@@ -107,7 +107,17 @@ const columns = [
   },
   {
     Header: () => (
-      <WithTooltip content="The APY is calculated using the weighted average of the Target APY, Principal implied rate, and estimated Space swap fees.">
+      <WithTooltip
+        sx={{ maxWidth: "40rem" }}
+        content={
+          <>
+            For <b>Space Pools</b>, the APY is the weighted average of the Target APY, PT fixed rate, and
+            estimated swap fees.
+            <br />
+            For <b>RLVs</b>, the APY = Space Pool APY + yield from YTs, held in the RLV.
+          </>
+        }
+      >
         APY
       </WithTooltip>
     ),

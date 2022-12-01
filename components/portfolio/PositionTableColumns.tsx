@@ -547,8 +547,19 @@ export const lpShareColumns = [
   },
   {
     Header: () => (
-      <WithTooltip content="The APY is calculated using the weighted average of the Target APY, Principal Token implied rate, and estimated Space swap fees. For RLVs that are in the cooldown phase, this field will be empty, since there is no actively managed pool.">
-        Pool APY
+      <WithTooltip
+        sx={{ maxWidth: "40rem" }}
+        content={
+          <>
+            For <b>Space Pools</b>, the APY is the weighted average of the Target APY, PT fixed rate, and
+            estimated swap fees.
+            <br />
+            For <b>RLVs</b>, the APY = Space Pool APY + yield from YTs, held in the RLV. For RLVs that are in
+            the cooldown phase, this field will be empty, since there is no actively managed pool.
+          </>
+        }
+      >
+        APY
       </WithTooltip>
     ),
     accessor: "poolApy",
