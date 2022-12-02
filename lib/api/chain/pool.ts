@@ -6,7 +6,7 @@ import { dayjs } from "@/lib/dayjs";
 import { getContract, getContractBuilder, getContractByAddressAndAbi } from "@/lib/contracts";
 import { AutoRoller, Pool, SeriesInitialized, SeriesWithPool } from "@/types/models";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
-import { graphApi, backendApi, chainApi, llamaApi } from "@/lib/api";
+import { graphApi, backendApi, chainApi, yieldApi } from "@/lib/api";
 import {
   SENSE_FIXED_PRECISION,
   TEST_ADAPTER_ADDRESSES,
@@ -182,7 +182,7 @@ export async function getPools(): Promise<GetPoolResult[]> {
   );
 
   const _rates = backendApi.getLatestRates(validPools.map((p) => p.series.targetName));
-  const _prices = llamaApi.getLatestPrices(
+  const _prices = yieldApi.getLatestPrices(
     validPools.map((p) => p.series.target).concat(validPools.map((p) => p.series.underlying))
   );
 

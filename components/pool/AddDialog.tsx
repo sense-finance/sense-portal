@@ -185,8 +185,8 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
   const issuanceFeeRate = series.issuanceFee.times(100).toFixed(2);
   const targetGained = liquidityPreviewError ? null : targetAmount;
   const poolApy =
-    scale && targetPerPT && latestRate && latestRate.earn !== null
-      ? calculatePoolApy(pool, series.issuance, series.maturity, latestRate.earn, scale)
+    scale && targetPerPT && latestRate && latestRate.apyBase !== null
+      ? calculatePoolApy(pool, series.issuance, series.maturity, latestRate.apyBase, scale)
       : null;
 
   const handleMaxClick = () => setSelectedTokenAmount(selectedToken.balance);

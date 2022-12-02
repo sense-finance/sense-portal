@@ -114,6 +114,11 @@ export interface PT extends FixedTermToken {
   // breakEvenApy: BigNumber;
 }
 
+export interface ApyDetails {
+  apyBase: number;
+  apyReward: number;
+}
+
 export interface YT extends FixedTermToken {
   kind: "yt";
   impliedApy: BigNumber;

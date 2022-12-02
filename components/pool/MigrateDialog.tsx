@@ -234,11 +234,11 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
 
   const [oldSrcPoolApy, newSrcPoolApy, oldDstPoolApy, newDstPoolApy] = useMemo(() => {
     const oldSrcPoolApy =
-      latestRate && srcSeriesScale && latestRate?.earn
-        ? calculatePoolApy(pool, series.issuance, series.maturity, latestRate.earn, srcSeriesScale)
+      latestRate && srcSeriesScale && latestRate?.apyBase
+        ? calculatePoolApy(pool, series.issuance, series.maturity, latestRate.apyBase, srcSeriesScale)
         : null;
     const newSrcPoolApy =
-      latestRate && srcSeriesScale && srcLpShareDelta && latestRate?.earn
+      latestRate && srcSeriesScale && srcLpShareDelta && latestRate?.apyBase
         ? calculatePoolApy(
             {
               ...pool,
@@ -248,7 +248,7 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
             },
             series.issuance,
             series.maturity,
-            latestRate.earn,
+            latestRate.apyBase,
             srcSeriesScale
           )
         : null;
@@ -261,7 +261,7 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
         dstSeries.pool,
         dstSeries.issuance,
         dstSeries.maturity,
-        latestRate.earn ?? 0,
+        latestRate.apyBase ?? 0,
         dstSeriesScale
       );
 
@@ -281,7 +281,7 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
         },
         dstSeries.issuance,
         dstSeries.maturity,
-        latestRate.earn ?? 0,
+        latestRate.apyBase ?? 0,
         dstSeriesScale
       );
 
@@ -464,7 +464,7 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
         <Flex sx={{ flexDirection: "column" }}>
           <Text sx={{ fontWeight: "bold" }}>sP-{series.targetName}</Text>
           <Text sx={{ color: "mutedNeutral", fontSize: 0 }}>
-            {getTickerMetadata(targetToTicker(series.targetName))?.protocol}
+            {getTickerMetadata(targetToTicker(series.targetName))?.project}
           </Text>
         </Flex>
 

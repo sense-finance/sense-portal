@@ -82,7 +82,7 @@ const columns = [
                 </ThemeUILink>
               </Link>
               <Text sx={{ fontSize: 1, color: "neutral", lineHeight: 1 }}>
-                {getTickerMetadata(value)?.protocol ?? null}
+                {getTickerMetadata(value)?.project ?? null}
               </Text>
             </Box>
           </>

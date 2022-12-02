@@ -23,7 +23,7 @@ import {
   LpSharePosition,
   AutoRollerPosition,
 } from "@/lib/api/graph";
-import { graphApi, backendApi, llamaApi } from "@/lib/api";
+import { graphApi, backendApi, yieldApi } from "@/lib/api";
 import { getNetwork } from "@/lib/network";
 import { targetToTicker } from "@/lib/utils";
 import { calculatePoolApy } from "./pool";
@@ -179,7 +179,7 @@ export async function getAllPositions(
 
   const seriesList = Array.from(seriesMap.values());
   const _latestRates = backendApi.getLatestRates(seriesList.map((s) => s.targetName));
-  const _latestPricesUSD = llamaApi.getLatestPrices(seriesList.map((s) => s.underlying));
+  const _latestPricesUSD = yieldApi.getLatestPrices(seriesList.map((s) => s.underlying));
   const _seriesData = Promise.all(
     seriesList.map(async (series) => {
       const scale = adapterBuilder(series.adapter)
