@@ -6,7 +6,7 @@ import BigNumber from "bignumber.js";
 import round from "lodash/round";
 import dayjs from "dayjs";
 
-import { Rate, Timeseries } from "@/types/models";
+import { Timeseries } from "@/types/models";
 import { useTimeseries } from "@/lib/hooks";
 import { SupportedResolutions } from "@/lib/constants";
 import { bigNumberKFormat } from "@/lib/utils";
@@ -48,7 +48,7 @@ const roundedAverage = (timeframe: Timeseries, days: number): number => {
 
 function useTimeframeDiff(timeframe?: Timeseries | { error: unknown }, daysBack = 1) {
   return useMemo(() => {
-    if (timeframe !== undefined && Array.isArray(timeframe)) {
+    if (timeframe !== undefined && Array.isArray(timeframe) && timeframe.length > 0) {
       const avg = roundedAverage(timeframe, daysBack);
       const dateRange = timeframe.slice(-daysBack * 2, -daysBack);
       const previousAvg = roundedAverage(dateRange, daysBack);
@@ -69,7 +69,7 @@ const endOfToday = dayjs().add(1, "day").startOf("day");
 
 export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps): JSX.Element | null {
   const ticker = rate?.targetSymbol;
-  const { timeseries: lastTwoMonthsDaily } = useTimeseries(
+  const { timeseries: lastTwoMonthsDaily, error: timeseriesError } = useTimeseries(
     ticker,
     twoMonthsAgo,
     endOfToday,
@@ -97,9 +97,9 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
   return (
     <Grid columns={[2, 2, 4, 4]} gap={4} sx={{ maxWidth: "70.8rem" }}>
       <Stat title="Current APY % (24h)">
-        <Text>{avg1D !== undefined ? `${avg1D}%` : <Skeleton width={60} />}</Text>
+        <Text>{avg1D !== undefined ? `${avg1D}%` : timeseriesError ? "---" : <Skeleton width={60} />}</Text>
         <Text sx={{ color: statColor(diff1D), ml: 4 }}>
-          {avg1D !== undefined ? formatStat(diff1D) : <Skeleton width={60} />}
+          {avg1D !== undefined ? formatStat(diff1D) : timeseriesError ? "---" : <Skeleton width={60} />}
         </Text>
       </Stat>
       <Stat
@@ -118,18 +118,26 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
             {rate ? mktCapComponent : <Skeleton width={60} />}
           </Box>
           <Box sx={{ color: statColor(marketCapDiff), ml: 4 }}>
-            {marketCapDiff !== undefined ? formatStat(marketCapDiff) : <Skeleton width={60} />}
+            {marketCapDiff !== undefined ? (
+              formatStat(marketCapDiff)
+            ) : timeseriesError ? (
+              "---"
+            ) : (
+              <Skeleton width={60} />
+            )}
           </Box>
         </>
       </Stat>
       <Stat title="7D AVG APY %">
         <>
-          <Text>{avg7D !== undefined ? `${avg7D}%` : <Skeleton width={60} />}</Text>
+          <Text>{avg7D !== undefined ? `${avg7D}%` : timeseriesError ? "---" : <Skeleton width={60} />}</Text>
         </>
       </Stat>
       <Stat title="30D AVG APY %">
         <>
-          <Text>{avg30D !== undefined ? `${avg30D}%` : <Skeleton width={60} />}</Text>
+          <Text>
+            {avg30D !== undefined ? `${avg30D}%` : timeseriesError ? "---" : <Skeleton width={60} />}
+          </Text>
         </>
       </Stat>
     </Grid>

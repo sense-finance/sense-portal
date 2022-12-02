@@ -118,8 +118,11 @@ export async function getLatestRate(symbol: string): Promise<DefiLlamaData> {
   return rateDetails;
 }
 
-// TODO
-// export async function getLatestRates() {}
+export async function getLatestRates(symbols: string[]): Promise<{ [symbol: string]: DefiLlamaData }> {
+  return Promise.all(symbols.map(async (symbol) => ({ [symbol]: await getLatestRate(symbol) }))).then(
+    (detailsCollection) => detailsCollection.reduce((acc, rateDetail) => ({ ...acc, ...rateDetail }), {})
+  );
+}
 
 export async function getLatestPrices(tokenAddresses: string[]): Promise<{ [ticker: string]: number }> {
   if (tokenAddresses.length === 0) return {};

@@ -23,7 +23,7 @@ import {
   LpSharePosition,
   AutoRollerPosition,
 } from "@/lib/api/graph";
-import { graphApi, backendApi, yieldApi } from "@/lib/api";
+import { graphApi, yieldApi } from "@/lib/api";
 import { getNetwork } from "@/lib/network";
 import { targetToTicker } from "@/lib/utils";
 import { calculatePoolApy } from "./pool";
@@ -178,7 +178,7 @@ export async function getAllPositions(
   }
 
   const seriesList = Array.from(seriesMap.values());
-  const _latestRates = backendApi.getLatestRates(seriesList.map((s) => s.targetName));
+  const _latestRates = yieldApi.getLatestRates(seriesList.map((s) => s.targetName));
   const _latestPricesUSD = yieldApi.getLatestPrices(seriesList.map((s) => s.underlying));
   const _seriesData = Promise.all(
     seriesList.map(async (series) => {
@@ -306,7 +306,7 @@ export async function getAllPositions(
     .filter((p) => p.balance?.gt(0))
     .map((p) => ({
       ...p,
-      apy: latestRates[targetToTicker(p.series.targetName)]?.earn ?? null,
+      apy: latestRates[p.series.targetName]?.apyBase ?? null,
       targetPrice: new BigNumber(latestPrices[p.series.underlyingName])
         .times(seriesData[p.series.id].scale)
         .toNumber(),

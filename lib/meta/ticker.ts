@@ -3,7 +3,7 @@ export interface TickerMetadata {
   title: string;
   // The name of the icon file in public/images/tokens.
   icon: string;
-  // The name of the project – expected to match up with how it shows up in Defi Llama's yields api.
+  // The name of the project – MUST match the project's name on Defi Llama in order for rate fetching to work.
   project: string;
   yieldSource: string;
 }
@@ -11,43 +11,43 @@ export interface TickerMetadata {
 export const tickerMeta: TickerMetadata[] = [
   {
     title: "Morpho-Aave",
-    exp: /^ma([A-Z|1-9|s]+)/,
+    exp: /^ma([\w]+)/,
     icon: "morpho",
     project: "morpho-aave",
     yieldSource: "Lending",
   },
   {
     title: "Morpho-Compound",
-    exp: /^mc([A-Z|1-9|s]+)/,
+    exp: /^mc([\w]+)/,
     icon: "morpho",
     project: "morpho-compound",
     yieldSource: "Lending",
   },
-  { title: "Compound", exp: /^c([A-Z|1-9]+)/, icon: "comp", project: "compound", yieldSource: "Lending" },
+  { title: "Compound", exp: /^c([\w]+)/, icon: "comp", project: "compound", yieldSource: "Lending" },
   {
     title: "Tetranode's Locker",
-    exp: /^f6-([A-Z|1-9|s]+)/,
+    exp: /^f6-([\w]+)/,
     icon: "fuse",
     project: "fuse",
     yieldSource: "Lending",
   },
   {
     title: "FeiRari (Fei DAO Pool)",
-    exp: /^f8-([A-Z|1-9]+)/,
+    exp: /^f8-([\w]+)/,
     icon: "fuse",
-    project: "Fuse",
+    project: "fuse",
     yieldSource: "Lending",
   },
   {
     title: "Frax & Reflexer Stable Asset Pool",
-    exp: /^f9-([A-Z|1-9]+)/,
+    exp: /^f9-([\w]+)/,
     icon: "fuse",
     project: "fuse",
     yieldSource: "Lending",
   },
   {
     title: "Olympus Pool Party",
-    exp: /^f18-([A-Z|1-9|s]+)/,
+    exp: /^f18-([\w]+)/,
     icon: "fuse",
     project: "fuse",
     yieldSource: "Lending",
@@ -55,10 +55,10 @@ export const tickerMeta: TickerMetadata[] = [
   { title: "LiDO", exp: /^(w?stETH)/, icon: "", project: "lido", yieldSource: "Staking" },
   {
     title: "Yearn Vault v2",
-    exp: /^yv([A-Z|1-9]+)/,
+    exp: /^yv([\w]+)/,
     icon: "yfi",
     project: "yearn v2",
     yieldSource: "Hybrid",
   },
-  { title: "Euler", exp: /^e([A-Z|1-9|oS]+)/, icon: "euler", project: "Euler", yieldSource: "Lending" },
+  { title: "Euler", exp: /^e([\w]+)/, icon: "euler", project: "euler", yieldSource: "Lending" },
 ];

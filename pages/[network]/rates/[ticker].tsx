@@ -146,7 +146,12 @@ export default function Asset(): JSX.Element | null {
   const isSupported = supportedTargets?.has(target);
   const [showScrollIndicator, setShowScrollIndicator] = useState(false);
 
-  const { data: lastMonthDaily } = useTimeseries(ticker, monthAgo, endOfToday, SupportedResolutions.DAILY);
+  const { data: lastMonthDaily, error: timeseriesError } = useTimeseries(
+    ticker,
+    monthAgo,
+    endOfToday,
+    SupportedResolutions.DAILY
+  );
 
   useEffect(() => {
     if (
@@ -364,7 +369,7 @@ export default function Asset(): JSX.Element | null {
                       ))}
                     </Flex>
                   </Flex>
-                  {rateError ? (
+                  {rateError || timeseriesError ? (
                     <Flex sx={{ justifyContent: "center", alignItems: "center", mt: 6 }}>
                       <Text sx={{ color: "mutedNeutral", textTransform: "uppercase", fontSize: 3 }}>
                         Chart unavailable

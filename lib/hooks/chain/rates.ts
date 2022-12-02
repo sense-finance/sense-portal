@@ -3,7 +3,7 @@ import useSWR from "swr";
 import { dayjs } from "@/lib/dayjs";
 import { backendApi, yieldApi } from "@/lib/api";
 import { SupportedResolutions } from "@/lib/constants";
-import { Rate, Timeseries } from "@/types/models";
+import { Timeseries } from "@/types/models";
 import { TICKER_REFRESH_RATE_MS } from "@/lib/constants";
 import globalLog from "@/lib/logger";
 import { DefiLlamaData } from "@/lib/api/yield";
