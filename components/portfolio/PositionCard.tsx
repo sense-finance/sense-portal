@@ -405,7 +405,7 @@ export function YTCard({ yt, hideBuy, ...props }: PropsWithChildren<YTCardProps>
             </FullValueTooltip>
           }
           info={
-            !position.hasTransfers ? (
+            !yt.hasTransfers ? (
               <>
                 Avg Profit:{" "}
                 <Text sx={{ color: "text", pl: 1 }}>
