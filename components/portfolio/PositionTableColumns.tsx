@@ -236,7 +236,7 @@ export const ptColumns = [
                 ${bigNumberKFormat(value.times(row.original.underlyingPriceUSD))} USD
               </Text>
             )}
-            {row.original.profitAndLoss && !row.original.hasTransfers ? (
+            {!row.original.hasTransfers ? (
               <Flex sx={{ alignItems: "center" }}>
                 Avg Profit:{" "}
                 <Text sx={{ color: "text", pl: 1 }}>
@@ -244,7 +244,7 @@ export const ptColumns = [
                     side="bottom"
                     content={`Performance of your Principal Tokens since you were last flat.`}
                   >
-                    {smallValueFormat(row.original.profitAndLoss, 3)}%
+                    {smallValueFormat(row.original.avgProfit, 3)}%
                   </WithTooltip>
                 </Text>
               </Flex>
@@ -327,13 +327,20 @@ export const ytColumns = [
       </WithTooltip>
     ),
     accessor: "costBasis",
-    Cell: ({ value, row }) => (
-      <FullValueTooltip value={value}>
-        <Text sx={cellText}>
-          {value.toFormat(4)} {row.original.series.underlyingName}
-        </Text>
-      </FullValueTooltip>
-    ),
+    Cell: ({ value, row }) => {
+      const cell = (
+        <FullValueTooltip value={value}>
+          <Text sx={cellText}>{`${value.toFormat(4)} ${row.original.series.underlyingName}`}</Text>
+        </FullValueTooltip>
+      );
+      return row.original.hasTransfers ? (
+        <Obfuscate reason="We do not currently support cost basis for positions where YTs have been sourced externally or transferred out.">
+          N/A {row.original.series.underlyingName}
+        </Obfuscate>
+      ) : (
+        cell
+      );
+    },
   },
   {
     Header: "Balance",
@@ -381,10 +388,10 @@ export const ytColumns = [
         Accrued Past Yield
       </WithTooltip>
     ),
-    accessor: "accruedPastYield",
+    accessor: "accruedYieldInUnderlying",
     Cell: ({ value }) => (
       <FullValueTooltip value={value}>
-        <Text sx={cellText}>{value.toFormat(3)}</Text>
+        <Text sx={cellText}>{value ? value.toFormat(3) : "N/A"}</Text>
       </FullValueTooltip>
     ),
   },
@@ -423,7 +430,7 @@ export const ytColumns = [
                   ${bigNumberKFormat(value.times(row.original.underlyingPriceUSD))} USD
                 </Text>
               )}
-              {row.original.profitAndLoss ? (
+              {!row.original.hasTransfers ? (
                 <Flex sx={{ alignItems: "center" }}>
                   Avg Profit:{" "}
                   <Text sx={{ color: "text", pl: 1 }}>
@@ -431,7 +438,7 @@ export const ytColumns = [
                       side="bottom"
                       content="Performance of your YT balance since you were last flat. Includes all collected and uncollected past yield."
                     >
-                      {smallValueFormat(row.original.profitAndLoss, 3)}%
+                      {smallValueFormat(row.original.avgProfit, 3)}%
                     </WithTooltip>
                   </Text>
                 </Flex>
@@ -492,7 +499,7 @@ export const ytColumns = [
                   ${bigNumberKFormat(value.times(row.original.underlyingPriceUSD))} USD
                 </Text>
               )}
-              {row.original.profitAndLoss ? (
+              {!row.original.hasTransfers && row.original.futureAvgProfit ? (
                 <Flex sx={{ alignItems: "center" }}>
                   Avg Profit:{" "}
                   <Text sx={{ color: "text", pl: 1 }}>
@@ -500,7 +507,7 @@ export const ytColumns = [
                       side="bottom"
                       content={`Estimated performance of your YT balance at maturity. Includes collected and uncollected past yield and estimated future yield.`}
                     >
-                      {smallValueFormat(row.original.futureProfitAndLoss, 3)}%
+                      {smallValueFormat(row.original.futureAvgProfit, 3)}%
                     </WithTooltip>
                   </Text>
                 </Flex>
@@ -608,11 +615,20 @@ export const lpShareColumns = [
       </WithTooltip>
     ),
     accessor: "costBasis",
-    Cell: ({ value, row }) => (
-      <FullValueTooltip value={value}>
-        <Text sx={cellText}>{`${value.toFormat(3)} ${row.original.series.underlyingName}`}</Text>
-      </FullValueTooltip>
-    ),
+    Cell: ({ value, row }) => {
+      const cell = (
+        <FullValueTooltip value={value}>
+          <Text sx={cellText}>{`${value.toFormat(3)} ${row.original.series.underlyingName}`}</Text>
+        </FullValueTooltip>
+      );
+      return row.original.hasTransfers ? (
+        <Obfuscate reason="We do not currently support cost basis for positions where LP Shares have been sourced externally or transferred out.">
+          N/A {row.original.series.underlyingName}
+        </Obfuscate>
+      ) : (
+        cell
+      );
+    },
   },
   {
     Header: () => (
@@ -645,14 +661,14 @@ export const lpShareColumns = [
                 ${bigNumberKFormat(value.times(row.original.underlyingPriceUSD))} USD
               </Text>
             )}
-            {row.original.profitAndLoss ? (
+            {!row.original.hasTransfers ? (
               <Flex sx={{ alignItems: "center" }}>
                 Avg Profit:{" "}
                 <Text sx={{ color: "text", pl: 1 }}>
                   <WithTooltip
                     content={`Performance of your ${row.original.series.targetName} Space LP liquidity share since you were last flat.`}
                   >
-                    {smallValueFormat(row.original.profitAndLoss, 3)}% in {row.original.series.underlyingName}{" "}
+                    {smallValueFormat(row.original.avgProfit, 3)}% in {row.original.series.underlyingName}{" "}
                     terms
                   </WithTooltip>
                 </Text>

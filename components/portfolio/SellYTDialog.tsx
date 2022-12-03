@@ -134,7 +134,7 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
       ?.plus(yt.accruedYieldInTarget.times(ytAmount.div(ytBalance)))
       .div(ytAmount)
       .times(scale);
-  const historicalAvgUnderlyingPerYT = yt.costBasis.div(yt.totalAmount);
+  const historicalAvgUnderlyingPerYT = yt.purchasePriceInUnderlying.div(yt.totalAmount);
   const avgRealizedPnL = avgUnderlyingPerYT?.div(historicalAvgUnderlyingPerYT).minus(1).times(100);
 
   const title = `Sell YTs`;
@@ -235,13 +235,13 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
               hideFullValue
               ignoreValueColor
             />
-            {!yt.hasTransfers && (
+            {!yt.hasTransfers ? (
               <PreviewTx.NumberRow
                 title="Avg Realized PnL"
                 value={ytAmount.gt(0) ? avgRealizedPnL : new BigNumber(0)}
                 unit="%"
               />
-            )}
+            ) : null}
           </PreviewTx.Root>
         </>
       ) : (
