@@ -241,7 +241,7 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
                 value={ytAmount.gt(0) ? avgRealizedPnL : new BigNumber(0)}
                 unit="%"
               />
-            ) : undefined}
+            ) : null}
           </PreviewTx.Root>
         </>
       ) : (

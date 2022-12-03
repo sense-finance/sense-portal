@@ -208,7 +208,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
         !isWalletConnected ? `Connect your wallet to ${action} PTs` : enoughLiquidityButtonText,
         action === "exit" ? (isCombine ? handleCombine : handleSell) : handleRedeem,
         action === "exit" && isCombine
-          ? isWalletConnected && exceedsYTBalance && !isPending && enoughBalance
+          ? !isWalletConnected || exceedsYTBalance || isPending || !enoughBalance
           : !canDoAction,
         !enoughLiquidity && exceedsYTBalance,
       ];

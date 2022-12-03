@@ -44,7 +44,7 @@ import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
 import { Alert } from "@/components/Alert";
 import SlippageOptions from "@/components/SlippageOptions";
-import { calculatePoolApy } from "@/lib/api/chain";
+import { calculatePoolApy, getTargetForIssuance } from "@/lib/api/chain";
 import { LPsFaq } from "@/components/Faqs";
 
 const log = globalLog.getLogger("AddDialog.tsx");
@@ -131,11 +131,14 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
     scale &&
     ptBalance &&
     targetBalance &&
-    targetAmountIn?.times(
-      ptBalance.div(
-        scale.times(new BigNumber(1).minus(series.issuanceFee)).times(targetBalance).plus(ptBalance)
-      )
-    );
+    targetAmountIn &&
+    getTargetForIssuance({
+      issuanceFee: series.issuanceFee,
+      targetAmount: targetAmountIn,
+      scale,
+      targetBalance,
+      ptBalance,
+    });
 
   const targetDelta = sellYTs
     ? targetAmount &&
@@ -182,10 +185,9 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
   const issuanceFeeRate = series.issuanceFee.times(100).toFixed(2);
   const targetGained = liquidityPreviewError ? null : targetAmount;
   const poolApy =
-    scale &&
-    targetPerPT &&
-    latestRate &&
-    calculatePoolApy(pool, series.issuance, series.maturity, latestRate.earn ?? 0, scale);
+    scale && targetPerPT && latestRate && latestRate.earn !== null
+      ? calculatePoolApy(pool, series.issuance, series.maturity, latestRate.earn, scale)
+      : null;
 
   const handleMaxClick = () => setSelectedTokenAmount(selectedToken.balance);
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => setSellYTs(e.target.checked);
@@ -340,7 +342,12 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
                       </WithTooltip>
                     </Label>
                     <div>
-                      <Switch id="sell-yts" onChange={handleCheckboxChange} defaultChecked={sellYTs} />
+                      <Switch
+                        id="sell-yts"
+                        data-testid="sell-yts-checkbox"
+                        onChange={handleCheckboxChange}
+                        defaultChecked={sellYTs}
+                      />
                     </div>
                   </Flex>
                 </>
@@ -407,7 +414,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
       {isWalletConnected && !needsApproval ? (
         <Flex sx={{ pt: 2, gap: 2, flexWrap: "wrap" }}>
           <PreviewTx.Root sx={{ width: "100%" }}>
-            <IssuanceCap series={series} />
+            <IssuanceCap series={series} data-testid="issuance-cap" />
             <PreviewTx.InfoRow title="Maturity" value={series.maturity.format(MATURITY_FORMAT)} />
             <PreviewTx.Row
               title={`${selectedToken.name} Balance`}

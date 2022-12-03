@@ -317,6 +317,8 @@ function getMessageByKind(kind: Kind): (name: string, date: string) => string {
         return `Sense sY-${name}-${date} Matures`;
       case "lpshare":
         return `Sense ${name} LP position ${date} Matures`;
+      case "autoroller":
+        return `Sense ${name} RLV position ${date} Matures`;
     }
   };
 }

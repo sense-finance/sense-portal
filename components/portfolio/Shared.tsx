@@ -12,17 +12,17 @@ import MigrateDialog from "@/components/pool/MigrateDialog";
 import PTDialog from "@/components/portfolio/PTDialog";
 import SellYTDialog from "@/components/portfolio/SellYTDialog";
 import CollectYTDialog from "@/components/portfolio/CollectYTDialog";
+import DepositDialog from "@/components/pool/DepositDialog";
+import RedeemDialog from "@/components/pool/RedeemDialog";
 import Icon from "@/components/Icon";
 import * as Dialog from "@/components/Dialog";
 import { DialogProps } from "@/components/pool/Shared";
 import { useIsSeriesSettled } from "@/lib/hooks";
 import { dayjs } from "@/lib/dayjs";
-import { PT, YT } from "@/types/models";
+import { AutoRoller, Pool, PT, SeriesInitialized, YT } from "@/types/models";
 import { doNothing } from "@/lib/utils";
 import { getRatesDetailPath } from "@/lib/router";
 import { DEPRECATED_ADAPTERS } from "@/lib/constants";
-
-const menuItemStyles = { variant: "popover.item.primary" };
 
 interface HighlightDataProps {
   title?: ReactNode;
@@ -95,6 +95,8 @@ export function ManageDropdownItem({ children, ...props }: ManageDropdownItemPro
     </Menu.Item>
   );
 }
+
+const menuItemStyles = { variant: "popover.item.primary" };
 
 interface PTPositionActionProps {
   pt: PT;
@@ -236,9 +238,8 @@ export function YTPositionAction({ yt, hideBuy, ...props }: YTPositionActionProp
   );
 }
 
-type Action = "add" | "remove" | "migrate";
-
-function getDialogByName(action: Action): FC<DialogProps & Dialog.ContentProps> | null {
+type PoolAction = "add" | "remove" | "migrate";
+function getDialogByPoolAction(action: PoolAction): FC<DialogProps & Dialog.ContentProps> {
   switch (action) {
     case "add":
       return AddDialog;
@@ -250,16 +251,16 @@ function getDialogByName(action: Action): FC<DialogProps & Dialog.ContentProps> 
 }
 
 export function PoolDropdown({ pool, series, ...props }: Omit<DialogProps, "onDismiss">): JSX.Element {
-  const [openDialog, setOpenDialog] = useState<Action | null>(null);
+  const [openDialog, setOpenDialog] = useState<PoolAction | null>(null);
 
   const isMatured = series.maturity.isBefore(dayjs());
   const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(series.adapter.toLowerCase());
   const canAddLiquidity = !isMatured && !isDeprecatedAdapter;
 
   const handleOpenChange = () => setOpenDialog(null);
-  const handleSelect = (action: Action | null) => setOpenDialog(action);
+  const handleSelect = (action: PoolAction | null) => setOpenDialog(action);
 
-  const DialogContent = openDialog && getDialogByName(openDialog);
+  const DialogContent = openDialog && getDialogByPoolAction(openDialog);
 
   return (
     <Flex
@@ -286,6 +287,55 @@ export function PoolDropdown({ pool, series, ...props }: Omit<DialogProps, "onDi
   );
 }
 
+type AutoRollerAction = "deposit" | "redeem";
+function getDialogByARAction(action: AutoRollerAction): FC<DialogProps & Dialog.ContentProps> {
+  switch (action) {
+    case "deposit":
+      return DepositDialog;
+    case "redeem":
+      return RedeemDialog;
+  }
+}
+
+interface AutoRollerDropdownProps {
+  pool: Pool & { tvl?: BigNumber; autoRoller: AutoRoller };
+  series: SeriesInitialized;
+  sx?: ThemeUIStyleObject;
+}
+
+export function AutoRollerDropdown({ pool, series, ...props }: AutoRollerDropdownProps): JSX.Element {
+  const [openDialog, setOpenDialog] = useState<AutoRollerAction | null>(null);
+
+  const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(series.adapter.toLowerCase());
+
+  const handleOpenChange = () => setOpenDialog(null);
+  const handleSelect = (action: AutoRollerAction | null) => setOpenDialog(action);
+
+  const DialogContent = openDialog && getDialogByARAction(openDialog);
+
+  return (
+    <Flex
+      sx={{
+        flex: "1 1 auto",
+        justifyContent: "center",
+      }}
+      {...props}
+    >
+      <ManageDropdown>
+        {!isDeprecatedAdapter && (
+          <ManageDropdownItem onSelect={() => handleSelect("deposit")}>Add Liquidity</ManageDropdownItem>
+        )}
+
+        <ManageDropdownItem onSelect={() => handleSelect("redeem")}>Remove Liquidity</ManageDropdownItem>
+      </ManageDropdown>
+
+      <Dialog.Root open={openDialog !== null} onOpenChange={handleOpenChange}>
+        {DialogContent && <DialogContent pool={pool} series={series} />}
+      </Dialog.Root>
+    </Flex>
+  );
+}
+
 export function FullValueTooltip({
   value,
   hide,
@@ -301,5 +351,33 @@ export function FullValueTooltip({
     >
       {children}
     </Tooltip>
+  );
+}
+
+interface AutoRollerMaturityInfoProps {
+  isCooldown: boolean;
+  phaseEndDate: dayjs.Dayjs;
+}
+
+export function AutoRollerMaturityInfo({
+  isCooldown,
+  phaseEndDate,
+}: AutoRollerMaturityInfoProps): JSX.Element {
+  return (
+    <div>
+      <Text
+        sx={{
+          display: "inline-block",
+          mt: -1,
+          mb: 1,
+          color: "neutral",
+          fontSize: 1,
+          fontWeight: "body",
+        }}
+      >
+        {isCooldown && "Cooldown: "}
+        {phaseEndDate.fromNow()}
+      </Text>
+    </div>
   );
 }

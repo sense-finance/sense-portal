@@ -304,7 +304,7 @@ export function PTCard({ pt, hideBuy, ...props }: PropsWithChildren<PTCardProps>
                     side="bottom"
                     content={`The average profit from holding all your Principal Tokens until maturity. The profit is denominated in % and is in terms of the Principal Token's underyling. E.g. for cDAI Principal Tokens, the underlying is DAI.`}
                   >
-                    {bigNumberKFormat(pt.balance.div(pt.costBasis).minus(1).times(100))}%
+                    {bigNumberKFormat(pt.avgProfit)}%
                   </WithTooltip>
                 </Text>
               </>
@@ -375,11 +375,17 @@ export function YTCard({ yt, hideBuy, ...props }: PropsWithChildren<YTCardProps>
             </WithTooltip>
           }
           value={
-            <FullValueTooltip value={yt.costBasis}>
-              <span>
-                {yt.costBasis.toFormat(4)} {underlyingName}
-              </span>
-            </FullValueTooltip>
+            yt.hasTransfers ? (
+              <Obfuscate reason="We do not currently support cost basis for positions where YTs have been sourced externally or transferred out.">
+                N/A
+              </Obfuscate>
+            ) : (
+              <FullValueTooltip value={yt.costBasis}>
+                <span>
+                  {yt.costBasis.toFormat(4)} {underlyingName}
+                </span>{" "}
+              </FullValueTooltip>
+            )
           }
         />
       </Grid>
@@ -399,14 +405,16 @@ export function YTCard({ yt, hideBuy, ...props }: PropsWithChildren<YTCardProps>
             </FullValueTooltip>
           }
           info={
-            <>
-              Avg Profit:{" "}
-              <Text sx={{ color: "text", pl: 1 }}>
-                <WithTooltip content="Performance of your YT balance since you were last flat. Includes all collected and uncollected past yield.">
-                  {smallValueFormat(yt.avgProfit, 3)}%
-                </WithTooltip>
-              </Text>
-            </>
+            !position.hasTransfers ? (
+              <>
+                Avg Profit:{" "}
+                <Text sx={{ color: "text", pl: 1 }}>
+                  <WithTooltip content="Performance of your YT balance since you were last flat. Includes all collected and uncollected past yield.">
+                    {smallValueFormat(yt.avgProfit, 3)}%
+                  </WithTooltip>
+                </Text>
+              </>
+            ) : null
           }
         />
 
@@ -439,14 +447,16 @@ export function YTCard({ yt, hideBuy, ...props }: PropsWithChildren<YTCardProps>
             </FullValueTooltip>
           }
           info={
-            <>
-              Avg Profit:{" "}
-              <Text sx={{ color: "text", pl: 1 }}>
-                <WithTooltip content="Estimated performance of your YT balance at maturity. Includes collected and uncollected past yield and estimated future yield.">
-                  {smallValueFormat(yt.futureAvgProfit, 3)}%
-                </WithTooltip>
-              </Text>
-            </>
+            !yt.hasTransfers ? (
+              <>
+                Avg Profit:{" "}
+                <Text sx={{ color: "text", pl: 1 }}>
+                  <WithTooltip content="Estimated performance of your YT balance at maturity. Includes collected and uncollected past yield and estimated future yield.">
+                    {smallValueFormat(yt.futureAvgProfit, 3)}%
+                  </WithTooltip>
+                </Text>
+              </>
+            ) : null
           }
         />
       </Box>
@@ -489,7 +499,7 @@ export function PoolPositionCard({
               Pool APY
             </WithTooltip>
           }
-          value={`${position.poolApy.toFormat(2)}%`}
+          value={position.poolApy ? `${position.poolApy.toFormat(2)}%` : "N/A"}
         />
         <CardData
           title="Balance"
@@ -514,9 +524,15 @@ export function PoolPositionCard({
             </WithTooltip>
           }
           value={
-            <FullValueTooltip value={position.costBasis}>
-              {position.costBasis.toFormat(4)} {underlyingName}
-            </FullValueTooltip>
+            position.hasTransfers ? (
+              <Obfuscate reason="We do not currently support cost basis for positions where LP Shares have been sourced externally or transferred out.">
+                N/A
+              </Obfuscate>
+            ) : (
+              <FullValueTooltip value={position.costBasis}>
+                {position.costBasis.toFormat(4)} {underlyingName}
+              </FullValueTooltip>
+            )
           }
         />
       </Grid>
@@ -536,7 +552,7 @@ export function PoolPositionCard({
             </FullValueTooltip>
           }
           info={
-            position.avgProfit ? (
+            !position.hasTransfers ? (
               <>
                 Avg Profit:{" "}
                 <Text sx={{ color: "text", pl: 1 }}>

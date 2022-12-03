@@ -1,4 +1,4 @@
-import { INIT_BLOCK, ACCOUNTS, MATURED_PT_HOLDER } from "../common/constants";
+import { INIT_BLOCK, ACCOUNTS, MATURED_PT_HOLDER, ACTIVE_SERIES } from "../common/constants";
 import { visitPage } from "../common";
 import {
   forkNetwork,
@@ -8,6 +8,7 @@ import {
   stopImpersonation,
 } from "../common/provider";
 import { modalAddressEquals } from "../common/account";
+import { GRAPH_API_MAINNET } from "@/lib/api/graph";
 
 describe("Index Page", () => {
   beforeEach(function () {
@@ -47,13 +48,17 @@ describe("Index Page", () => {
           // Assert that Future Position is N/A
           cy.findByTestId("pt-future-position-cell").should("contain", "N/A");
 
-          cy.findAllByRole("button", { name: /manage/i })
-            .first()
-            .click();
+          cy.findByRole("button", { name: /manage/i }).click();
           cy.findByRole("menu")
             .should("be.visible")
             .findByRole("menuitem", { name: /redeem$/i })
             .click();
+
+          cy.findByRole("dialog")
+            .should("be.visible")
+            .findByRole("button", { name: /approve/i })
+            .click();
+          cy.waitForTxSuccess();
 
           cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.1");
           cy.findByRole("button", { name: /redeem/i })
@@ -74,5 +79,55 @@ describe("Index Page", () => {
             });
         });
       });
+  });
+
+  it("should show auto-roller positions", function () {
+    cy.wrap(getSigner(ACCOUNTS.JEFF))
+      .as("jeff")
+      .then((jeff) => jeff.getAddress())
+      .as("jeffAddress")
+      .then((jeffAddress) => {
+        cy.mintTokens({
+          tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
+          recipient: jeffAddress,
+          amount: "1000",
+        });
+      });
+
+    cy.task("deployAutoRoller", {
+      target: ACTIVE_SERIES.TARGET_ADDRESS,
+      underlying: ACTIVE_SERIES.UNDERLYING_ADDRESS,
+    }).then((deploymentData: any) => {
+      cy.task("mintARShares", {
+        autoRollerAddress: deploymentData.autoRoller.id,
+        recipient: this.jeffAddress,
+        amount: "1",
+      });
+
+      cy.fixture("graph/positions.json").then((positionsData) => {
+        // Set relevant data depending on the auto-roller we just deployed.
+        const position = positionsData.data.autoRollerPositions[0];
+        position.autoRoller = {
+          ...position.autoRoller,
+          ...deploymentData.autoRoller,
+          pool: {
+            ...position.autoRoller.pool,
+            ...deploymentData.autoRoller.pool,
+            series: {
+              ...position.autoRoller.pool.series,
+              ...deploymentData.autoRoller.pool.series,
+            },
+          },
+        };
+
+        cy.intercept("POST", `${GRAPH_API_MAINNET}*`, positionsData).as("positions");
+        cy.wrap(position).as("autoRollerPosition");
+      });
+
+      visitPage("/", this.jeff);
+      cy.wait("@positions").its("request.body").should("contain", "autoRollerPositions");
+      cy.findByRole("radio", { name: "LP Shares (1)" }).should("exist").click();
+      cy.findByTestId("auto-roller-icon").should("exist");
+    });
   });
 });

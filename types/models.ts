@@ -67,6 +67,14 @@ export interface Pool {
   ts: BigNumber;
 }
 
+export interface AutoRoller {
+  id: string;
+  address: string;
+  cooldown: dayjs.Dayjs;
+  lastSettle: dayjs.Dayjs;
+  targetDuration: BigNumber | null;
+}
+
 export interface WithImpliedRate {
   impliedRate: BigNumber;
 }
@@ -119,15 +127,26 @@ export interface LPShare extends FixedTermToken {
   kind: "lpshare";
   // Relative contribution to Space liquidity
   share: BigNumber;
-  poolApy: BigNumber;
+  poolApy: BigNumber | null;
   poolTvl: BigNumber;
-  avgProfit: BigNumber | undefined;
+  avgProfit: BigNumber;
 }
 
-export type Position = PT | YT | LPShare;
+export interface ARShare extends FixedTermToken {
+  kind: "autoroller";
+  autoRoller: AutoRoller;
+  share: BigNumber;
+  poolApy: BigNumber | null;
+  poolTvl: BigNumber;
+  profitAndLoss: BigNumber | undefined;
+}
+
+export type Position = PT | YT | LPShare | ARShare;
 export type Kind = Position["kind"];
 
 export enum SwapKind {
   GIVEN_IN = 0,
   GIVEN_OUT = 1,
 }
+
+export type RLVKind = "quarterly" | "annual";

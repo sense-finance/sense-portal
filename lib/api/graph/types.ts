@@ -36,10 +36,18 @@ export interface Pool {
   ts: string;
   lpShareTotalSupply: string;
   series: Series;
+  autoRoller?: AutoRoller;
+}
+
+export interface AutoRoller {
+  id: string;
+  address: string;
+  cooldown: number;
+  lastSettle: number;
 }
 
 export interface Position {
-  kind: "yt" | "pt" | "lpshare";
+  kind: "yt" | "pt" | "lpshare" | "autoroller";
   sellPriceInUnderlying: string;
   purchasePriceInUnderlying: string;
   series: Series & { pool: Pool };
@@ -61,8 +69,14 @@ export interface LpSharePosition extends Position {
   kind: "lpshare";
 }
 
+export interface AutoRollerPosition extends Position {
+  kind: "autoroller";
+  autoRoller: AutoRoller;
+}
+
 export interface Positions {
   ytpositions: YTPosition[];
   ptpositions: PTPosition[];
   lpsharePositions: LpSharePosition[];
+  autoRollerPositions: AutoRollerPosition[];
 }
