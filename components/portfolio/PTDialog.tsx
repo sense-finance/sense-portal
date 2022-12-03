@@ -386,11 +386,13 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
               />
             )}
 
-            {!isCombine && !pt.hasTransfers && (
+            {!isCombine && (
               <PreviewTx.NumberRow
                 title="Avg Realized PnL"
                 value={ptAmount.gt(0) ? avgRealizedPnL : new BigNumber(0)}
                 unit="%"
+                obfuscate={pt.hasTransfers}
+                obfuscateReason="We do not currently support profit calculations for positions where PTs have been sourced externally or transferred out."
               />
             )}
           </PreviewTx.Root>

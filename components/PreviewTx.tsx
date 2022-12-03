@@ -58,15 +58,16 @@ function PreviewText({ children, ...props }: PropsWithChildren<PreviewTextProps>
   );
 }
 
-export interface BasePreviewData {
+interface Obfuscate {
+  obfuscate?: boolean;
+  obfuscateReason?: string;
+}
+export interface BasePreviewData extends Obfuscate {
   prefix?: string;
   unit?: string;
   hideFullValue?: boolean;
-  obfuscate?: boolean;
-  obfuscateReason?: string;
   ignoreValueColor?: boolean;
 }
-
 export interface PreviewData extends BasePreviewData {
   oldValue?: BigNumber | null;
   newValue?: BigNumber | null;
@@ -216,13 +217,19 @@ function PreviewInfoRow({
   );
 }
 
-interface PreviewNumberRowProps {
+interface PreviewNumberRowProps extends Obfuscate {
   title: ReactNode;
   value: BigNumber | null | undefined;
   unit?: string;
 }
 
-function PreviewNumberRow({ title, value, unit }: PropsWithChildren<PreviewNumberRowProps>): JSX.Element {
+function PreviewNumberRow({
+  title,
+  value,
+  unit,
+  obfuscate,
+  obfuscateReason,
+}: PropsWithChildren<PreviewNumberRowProps>): JSX.Element {
   return (
     <Flex sx={{ gridColumn: "span 4", alignItems: "center", justifyContent: "space-between" }}>
       <PreviewTitle>{title}</PreviewTitle>
@@ -236,15 +243,19 @@ function PreviewNumberRow({ title, value, unit }: PropsWithChildren<PreviewNumbe
           textAlign: "end",
         }}
       >
-        <span sx={{ color: !value || value.eq(0) ? "text" : value.gt(0) ? "success" : "error" }}>
-          {value === null ? (
-            "---"
-          ) : value !== undefined ? (
-            formatExtremeNumber(value)
-          ) : (
-            <Skeleton width={40} />
-          )}
-        </span>
+        {obfuscate ? (
+          <Obfuscate reason={obfuscateReason}>N/A</Obfuscate>
+        ) : (
+          <span sx={{ color: !value || value.eq(0) ? "text" : value.gt(0) ? "success" : "error" }}>
+            {value === null ? (
+              "---"
+            ) : value !== undefined ? (
+              formatExtremeNumber(value)
+            ) : (
+              <Skeleton width={40} />
+            )}
+          </span>
+        )}
         {unit ? ` ${unit}` : ``}
       </Text>
     </Flex>

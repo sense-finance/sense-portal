@@ -235,13 +235,13 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
               hideFullValue
               ignoreValueColor
             />
-            {!yt.hasTransfers && (
-              <PreviewTx.NumberRow
-                title="Avg Realized PnL"
-                value={ytAmount.gt(0) ? avgRealizedPnL : new BigNumber(0)}
-                unit="%"
-              />
-            )}
+            <PreviewTx.NumberRow
+              title="Avg Realized PnL"
+              value={ytAmount.gt(0) ? avgRealizedPnL : new BigNumber(0)}
+              unit="%"
+              obfuscate={yt.hasTransfers}
+              obfuscateReason="We do not currently support profit calculations for positions where YTs have been sourced externally or transferred out."
+            />
           </PreviewTx.Root>
         </>
       ) : (

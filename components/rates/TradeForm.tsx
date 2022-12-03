@@ -341,6 +341,7 @@ function ReviewTransactionSection({
               oldValue={oldYTYieldAtMaturity}
               newValue={newYTYieldAtMaturity}
             />
+
             <PreviewTx.NumberRow
               title={
                 <WithTooltip
@@ -357,6 +358,8 @@ function ReviewTransactionSection({
                   : undefined
               }
               unit="%"
+              obfuscate={relevantPosition.hasTransfers}
+              obfuscateReason="We do not currently support profit calculations for positions where YsTs have been sourced externally or transferred out."
             />
 
             <PreviewTx.NumberRow
@@ -378,6 +381,8 @@ function ReviewTransactionSection({
                   : undefined
               }
               unit="%"
+              obfuscate={relevantPosition.hasTransfers}
+              obfuscateReason="We do not currently support profit calculations for positions where YsTs have been sourced externally or transferred out."
             />
           </>
         ) : (
