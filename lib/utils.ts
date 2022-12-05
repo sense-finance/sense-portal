@@ -8,7 +8,7 @@ import {
   ETHERSCAN_PREFIXES,
   ONE_HOUR_MS,
 } from "@/lib/constants";
-import tickerMeta, { TickerMetadata } from "@/lib/meta/ticker";
+import { tickerMeta, TickerMetadata } from "@/lib/meta/ticker";
 import { dayjs } from "@/lib/dayjs";
 import { Kind, Position } from "@/types/models";
 
@@ -306,6 +306,20 @@ export function targetToTicker(target: string): string {
   } else {
     return target;
   }
+}
+
+// Possible morpho target token (vaults) names are:
+// * Morpho-Aave -> `ma` prefix
+// * Morpho-Compound -> `mc` prefix
+// Taken from: https://github.com/morpho-dao/morpho-tokenized-vaults/blob/3547d58f87eca4ef9cd3b808e707c3bfc06819a4/README.md
+const morphoRegExp = /^m[ac][A-Z]+$/;
+
+/**
+ * Returns true if the token name represents a morpho token
+ * @param tokenName - the `name` property on the token to check
+ **/
+export function isMorphoToken(tokenName: string): boolean {
+  return morphoRegExp.test(tokenName);
 }
 
 function getMessageByKind(kind: Kind): (name: string, date: string) => string {

@@ -8,18 +8,6 @@ export type Account = {
   type: string;
 };
 
-export type Rate = {
-  timestamp: string;
-  ticker: string;
-  protocol: string;
-  chain: string;
-  underlying: string;
-  block: number;
-  mktCap: null | number;
-  earn: null | number;
-  borrow: null | number;
-};
-
 export interface FixedRate {
   series: SeriesWithPool;
   impliedRate: BigNumber;
@@ -109,6 +97,11 @@ export interface PT extends FixedTermToken {
   avgProfit: BigNumber;
   purchasePriceInUnderlying: BigNumber;
   sellPriceInUnderlying: BigNumber;
+}
+
+export interface ApyDetails {
+  apyBase: number;
+  apyReward: number;
 }
 
 export interface YT extends FixedTermToken {

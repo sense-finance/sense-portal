@@ -1,7 +1,7 @@
 import { stringifyUrl } from "query-string";
 import { dayjs } from "@/lib/dayjs";
-import { Rate, Timeseries } from "@/types/models";
-import { SupportedNetworks, SupportedResolutions } from "@/lib/constants";
+import { Timeseries } from "@/types/models";
+import { SupportedResolutions } from "@/lib/constants";
 import { targetToTicker } from "@/lib/utils";
 import { Signer } from "ethers";
 import { getNetwork } from "../network";
@@ -20,18 +20,6 @@ export async function hasSignedToS(account: string): Promise<boolean> {
 
 export async function submitToSSignature(account: string, signature: string) {
   return fetch(`/api/v0.1/auth/sign`, { method: "post", body: JSON.stringify({ signature, account }) });
-}
-
-export async function getLatestRate(ticker: string): Promise<Rate> {
-  return fetchJson(`/api/v0.1/rates/${targetToTicker(ticker)}/latest`);
-}
-
-export async function getLatestRates(
-  tickers: string[]
-): Promise<{ [ticker: string]: { price: number; earn: number } }> {
-  if (tickers.length === 0) return {};
-  const uniqueT = [...new Set(tickers.map((t) => targetToTicker(t)))];
-  return fetchJson(`/api/v0.1/rates/latest?${uniqueT.map((t) => `tickers=${t}`).join("&")}`);
 }
 
 export async function getTimeseries(
