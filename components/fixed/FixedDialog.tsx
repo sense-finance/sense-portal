@@ -434,7 +434,6 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
                 oldValue={oldYield}
                 newValue={newYield}
                 obfuscate={ptPosition?.hasTransfers}
-                obfuscateReason="We do not currently support yield calculations for positions where PTs have been sourced externally or transferred out."
               />
               <PreviewTx.Row
                 title={
@@ -450,7 +449,6 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
                 oldValue={oldProfit}
                 newValue={newProfit}
                 obfuscate={ptPosition?.hasTransfers}
-                obfuscateReason="We do not currently support profit calculations for positions where PTs have been sourced externally or transferred out."
               />
             </PreviewTx.Root>
           </div>

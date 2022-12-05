@@ -364,7 +364,6 @@ function ReviewTransactionSection({
               }
               unit="%"
               obfuscate={relevantPosition.hasTransfers}
-              obfuscateReason="We do not currently support profit calculations for positions where YsTs have been sourced externally or transferred out."
             />
 
             <PreviewTx.NumberRow
@@ -387,7 +386,6 @@ function ReviewTransactionSection({
               }
               unit="%"
               obfuscate={relevantPosition.hasTransfers}
-              obfuscateReason="We do not currently support profit calculations for positions where YsTs have been sourced externally or transferred out."
             />
           </>
         ) : (
@@ -421,7 +419,6 @@ function ReviewTransactionSection({
               newValue={newPTYieldAtMaturity}
               unit={series.underlyingName}
               obfuscate={relevantPosition.hasTransfers}
-              obfuscateReason="We do not currently support yield calculations for positions where PTs have been sourced externally or transferred out."
             />
 
             <PreviewTx.Row
@@ -452,7 +449,6 @@ function ReviewTransactionSection({
                       .times(100))
               }
               obfuscate={relevantPosition.hasTransfers}
-              obfuscateReason="We do not currently support profit calculations for positions where PTs have been sourced externally or transferred out."
             />
           </>
         )}

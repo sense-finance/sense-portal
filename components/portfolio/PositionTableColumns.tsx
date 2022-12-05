@@ -169,9 +169,7 @@ export const ptColumns = [
         </FullValueTooltip>
       );
       return row.original.hasTransfers ? (
-        <Obfuscate reason="We do not currently support cost basis for positions where PTs have been sourced externally or transferred out.">
-          N/A {row.original.series.underlyingName}
-        </Obfuscate>
+        <Obfuscate>N/A {row.original.series.underlyingName}</Obfuscate>
       ) : (
         cell
       );
@@ -334,9 +332,7 @@ export const ytColumns = [
         </FullValueTooltip>
       );
       return row.original.hasTransfers ? (
-        <Obfuscate reason="We do not currently support cost basis for positions where YTs have been sourced externally or transferred out.">
-          N/A {row.original.series.underlyingName}
-        </Obfuscate>
+        <Obfuscate>N/A {row.original.series.underlyingName}</Obfuscate>
       ) : (
         cell
       );
@@ -622,9 +618,7 @@ export const lpShareColumns = [
         </FullValueTooltip>
       );
       return row.original.hasTransfers ? (
-        <Obfuscate reason="We do not currently support cost basis for positions where LP Shares have been sourced externally or transferred out.">
-          N/A {row.original.series.underlyingName}
-        </Obfuscate>
+        <Obfuscate>N/A {row.original.series.underlyingName}</Obfuscate>
       ) : (
         cell
       );

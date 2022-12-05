@@ -60,7 +60,6 @@ function PreviewText({ children, ...props }: PropsWithChildren<PreviewTextProps>
 
 interface Obfuscate {
   obfuscate?: boolean;
-  obfuscateReason?: string;
 }
 export interface BasePreviewData extends Obfuscate {
   prefix?: string;
@@ -90,7 +89,6 @@ function PreviewData({
   unit,
   hideFullValue,
   obfuscate,
-  obfuscateReason,
   ignoreValueColor,
 }: PreviewData): JSX.Element {
   const hasLoaded = oldValue !== undefined && newValue !== undefined;
@@ -113,7 +111,7 @@ function PreviewData({
       </span>
       <div sx={{ textAlign: "right" }}>
         {obfuscate ? (
-          <Obfuscate reason={obfuscateReason}>N/A</Obfuscate>
+          <Obfuscate>N/A</Obfuscate>
         ) : (
           <PreviewValue
             value={hasLoaded ? newValue : undefined}
@@ -228,7 +226,6 @@ function PreviewNumberRow({
   value,
   unit,
   obfuscate,
-  obfuscateReason,
 }: PropsWithChildren<PreviewNumberRowProps>): JSX.Element {
   return (
     <Flex sx={{ gridColumn: "span 4", alignItems: "center", justifyContent: "space-between" }}>
@@ -244,7 +241,7 @@ function PreviewNumberRow({
         }}
       >
         {obfuscate ? (
-          <Obfuscate reason={obfuscateReason}>N/A</Obfuscate>
+          <Obfuscate>N/A</Obfuscate>
         ) : (
           <span sx={{ color: !value || value.eq(0) ? "text" : value.gt(0) ? "success" : "error" }}>
             {value === null ? (
