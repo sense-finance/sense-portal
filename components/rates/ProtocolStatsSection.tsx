@@ -12,7 +12,7 @@ import { SupportedResolutions } from "@/lib/constants";
 import { bigNumberKFormat } from "@/lib/utils";
 import WithTooltip from "@/components/WithTooltip";
 import { FullValueTooltip } from "@/components/portfolio/Shared";
-import { DefiLlamaData } from "@/lib/api/yield";
+import { YieldData } from "@/lib/api/yield";
 
 const statColor = (stat?: number) => (!stat || stat === 0 ? "text" : stat > 0 ? "success" : "error");
 const formatStat = (stat: number) => {
@@ -61,7 +61,7 @@ function useTimeframeDiff(timeframe?: Timeseries | { error: unknown }, daysBack 
   }, [daysBack, timeframe]);
 }
 type ProtocolStatsSectionProps = {
-  rate?: DefiLlamaData;
+  rate?: YieldData;
 };
 
 const twoMonthsAgo = dayjs().subtract(2, "months").startOf("day");

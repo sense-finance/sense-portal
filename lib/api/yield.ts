@@ -33,7 +33,7 @@ interface ProtocolApyOverview {
   underlyingTokens: string[] | null;
 }
 
-export interface DefiLlamaData {
+export interface YieldData {
   chain: string;
   project: string;
   targetSymbol: string;
@@ -68,7 +68,7 @@ function getProtocolBySymbol(protocols: ProtocolApyOverview[], symbol: string): 
 }
 
 let apyOverviewCache: ProtocolApyOverview[];
-export async function getYieldData(symbol: string): Promise<DefiLlamaData | null> {
+export async function getYieldData(symbol: string): Promise<YieldData | null> {
   if (!apyOverviewCache) {
     const { data } = await fetchJson(DEFI_LLAMA_APY_OVERVIEW_ENDPOINT);
     apyOverviewCache = data;
@@ -112,13 +112,13 @@ export async function getYieldData(symbol: string): Promise<DefiLlamaData | null
   };
 }
 
-export async function getLatestRate(symbol: string): Promise<DefiLlamaData> {
+export async function getLatestRate(symbol: string): Promise<YieldData> {
   const rateDetails = await getYieldData(symbol);
   if (!rateDetails) throw new Error(`Unable to fetch latest rate for ${symbol}`);
   return rateDetails;
 }
 
-export async function getLatestRates(symbols: string[]): Promise<{ [symbol: string]: DefiLlamaData }> {
+export async function getLatestRates(symbols: string[]): Promise<{ [symbol: string]: YieldData }> {
   return Promise.all(symbols.map(async (symbol) => ({ [symbol]: await getLatestRate(symbol) }))).then(
     (detailsCollection) => detailsCollection.reduce((acc, rateDetail) => ({ ...acc, ...rateDetail }), {})
   );

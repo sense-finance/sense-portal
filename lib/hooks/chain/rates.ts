@@ -6,7 +6,7 @@ import { SupportedResolutions } from "@/lib/constants";
 import { Timeseries } from "@/types/models";
 import { TICKER_REFRESH_RATE_MS } from "@/lib/constants";
 import globalLog from "@/lib/logger";
-import { DefiLlamaData } from "@/lib/api/yield";
+import { YieldData } from "@/lib/api/yield";
 
 const log = globalLog.getLogger("hooks/chain/rates.ts");
 
@@ -31,7 +31,7 @@ export function useTimeseries(
 }
 
 export function useRate(target: string) {
-  const response = useSWR<DefiLlamaData>(
+  const response = useSWR<YieldData>(
     `/api/v0.1/rates/${target}/latest`,
     () => yieldApi.getLatestRate(target),
     {
