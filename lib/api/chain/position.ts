@@ -461,7 +461,7 @@ function toLPShare(
     costBasis,
     totalAmount: new BigNumber(lpShare.totalAmount),
     hasTransfers: lpShare.hasTransfers,
-    avgProfit: avgProfit,
+    avgProfit,
     position,
     balance,
     poolApy,
@@ -523,8 +523,7 @@ function toARShare(
     .plus(poolTargetBalance)
     .times(arShare.targetPrice);
 
-  const profitAndLoss = position.div(costBasis).minus(1).times(100);
-
+  const avgProfit = position.div(costBasis).minus(1).times(100);
   return {
     kind: "autoroller",
     autoRoller: {
@@ -539,7 +538,7 @@ function toARShare(
     address: _series.pool.address,
     costBasis,
     hasTransfers: arShare.hasTransfers,
-    profitAndLoss,
+    avgProfit,
     position,
     balance,
     poolApy: rlvApy,

@@ -131,7 +131,7 @@ export interface ARShare extends FixedTermToken {
   share: BigNumber;
   poolApy: BigNumber | null;
   poolTvl: BigNumber;
-  profitAndLoss: BigNumber | undefined;
+  avgProfit: BigNumber;
 }
 
 export type Position = PT | YT | LPShare | ARShare;
