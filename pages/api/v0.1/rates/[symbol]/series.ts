@@ -78,6 +78,8 @@ export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) 
   if (lastItem) {
     const now = dayjs();
     res.setHeader("Cache-Control", `max-age=${now.endOf("hour").diff(now, "seconds")}`);
+  } else {
+    res.status(404).json({ error: `Unable to fetch a timeseries for symbol ${symbol}` });
   }
 
   res.status(200).json(timeseries);

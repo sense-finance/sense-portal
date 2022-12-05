@@ -195,6 +195,7 @@ export default function PositionTables({
                     borderBottomRightRadius: i === row.cells.length - 1 ? "medium" : 0,
                     py: 3,
                     px: [1, 2, 3],
+                    whiteSpace: "nowrap",
                   }}
                   key={`${row.original.poolId}-${i}`}
                 >

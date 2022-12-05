@@ -8,18 +8,6 @@ export type Account = {
   type: string;
 };
 
-export type Rate = {
-  timestamp: string;
-  ticker: string;
-  protocol: string;
-  chain: string;
-  underlying: string;
-  block: number;
-  mktCap: null | number;
-  earn: null | number;
-  borrow: null | number;
-};
-
 export interface FixedRate {
   series: SeriesWithPool;
   impliedRate: BigNumber;
@@ -105,24 +93,23 @@ export interface FixedTermToken extends Token {
 export interface PT extends FixedTermToken {
   kind: "pt";
   impliedApy: BigNumber;
-  profitAndLoss: BigNumber;
   futurePosition: BigNumber;
   avgProfit: BigNumber;
   purchasePriceInUnderlying: BigNumber;
   sellPriceInUnderlying: BigNumber;
-  // This may be used again in the future.
-  // breakEvenApy: BigNumber;
+}
+
+export interface ApyDetails {
+  apyBase: number;
+  apyReward: number;
 }
 
 export interface YT extends FixedTermToken {
   kind: "yt";
   impliedApy: BigNumber;
-  profitAndLoss: BigNumber;
+  avgProfit: BigNumber;
   futurePosition: BigNumber;
-  futureProfitAndLoss: BigNumber;
-  // This may be used again in the future.
-  // breakEvenApy: BigNumber;
-  accruedPastYield: BigNumber;
+  futureAvgProfit: BigNumber;
   accruedYieldInTarget?: BigNumber;
   accruedYieldInUnderlying?: BigNumber;
   purchasePriceInUnderlying: BigNumber;
@@ -135,7 +122,7 @@ export interface LPShare extends FixedTermToken {
   share: BigNumber;
   poolApy: BigNumber | null;
   poolTvl: BigNumber;
-  profitAndLoss: BigNumber | undefined;
+  avgProfit: BigNumber;
 }
 
 export interface ARShare extends FixedTermToken {
@@ -144,7 +131,7 @@ export interface ARShare extends FixedTermToken {
   share: BigNumber;
   poolApy: BigNumber | null;
   poolTvl: BigNumber;
-  profitAndLoss: BigNumber | undefined;
+  avgProfit: BigNumber;
 }
 
 export type Position = PT | YT | LPShare | ARShare;

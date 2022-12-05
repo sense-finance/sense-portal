@@ -217,7 +217,8 @@ function ReviewTransactionSection({
     ) ?? DEFAULT_POSITION;
 
   const yieldUntilMaturity =
-    (latestRate && latestRate.earn && calculateYieldUntilMaturity(latestRate.earn, series.maturity)) ?? 1;
+    (latestRate && latestRate.apyBase && calculateYieldUntilMaturity(latestRate.apyBase, series.maturity)) ??
+    1;
   const oldYTYieldAtMaturity = relevantPosition.position.times(yieldUntilMaturity);
   const newYTYieldAtMaturity = gainedAmount
     ?.times(yieldUntilMaturity)
@@ -322,7 +323,11 @@ function ReviewTransactionSection({
         <PreviewTx.InfoRow
           title={`${series.targetName} APY`}
           value={
-            latestRate && latestRate.earn ? latestRate.earn.toPrecision(3) : rateError ? "---" : undefined
+            latestRate && latestRate.apyBase
+              ? latestRate.apyBase.toPrecision(3)
+              : rateError
+              ? "---"
+              : undefined
           }
           unit="%"
         />

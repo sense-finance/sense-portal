@@ -6,7 +6,7 @@ import { dayjs } from "@/lib/dayjs";
 import { getContract, getContractBuilder, getContractByAddressAndAbi } from "@/lib/contracts";
 import { AutoRoller, Pool, SeriesInitialized, SeriesWithPool } from "@/types/models";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
-import { graphApi, backendApi, chainApi, llamaApi } from "@/lib/api";
+import { graphApi, chainApi, yieldApi } from "@/lib/api";
 import {
   SENSE_FIXED_PRECISION,
   TEST_ADAPTER_ADDRESSES,
@@ -19,7 +19,6 @@ import {
   POOL_FEE_PCT,
 } from "@/lib/constants";
 import { getNetwork, getProvider } from "@/lib/network";
-import { targetToTicker } from "@/lib/utils";
 import { SpaceFluxer } from "@/lib/space-fluxer";
 import { calculateRlvApy, getScale } from ".";
 import Decimal from "decimal.js";
@@ -181,8 +180,8 @@ export async function getPools(): Promise<GetPoolResult[]> {
     (p) => !DEPRECATED_ADAPTERS.includes(p.series.adapter.toLowerCase())
   );
 
-  const _rates = backendApi.getLatestRates(validPools.map((p) => p.series.targetName));
-  const _prices = llamaApi.getLatestPrices(
+  const _rates = yieldApi.getLatestRates(validPools.map((p) => p.series.targetName));
+  const _prices = yieldApi.getLatestPrices(
     validPools.map((p) => p.series.target).concat(validPools.map((p) => p.series.underlying))
   );
 
@@ -254,11 +253,11 @@ export async function getPools(): Promise<GetPoolResult[]> {
 
   return poolsWithData.map((p: PoolWithData) => {
     const underlyingPrice = prices[p.series.underlyingName];
-    const targetData = rates[targetToTicker(p.series.targetName)];
+    const targetData = rates[p.series.targetName];
 
     const poolApy =
-      p.targetPerPT && targetData?.earn
-        ? calculatePoolApy(p, p.series.issuance, p.series.maturity, targetData?.earn, p.scale)
+      p.targetPerPT && targetData?.apyBase
+        ? calculatePoolApy(p, p.series.issuance, p.series.maturity, targetData?.apyBase, p.scale)
         : null;
 
     const targetPerPT = calculateTargetPerPT(
@@ -271,7 +270,7 @@ export async function getPools(): Promise<GetPoolResult[]> {
       p.series.maturity.unix()
     );
     const rlvApy =
-      p.autoRoller && poolApy && targetData?.earn
+      p.autoRoller && poolApy && targetData?.apyBase
         ? calculateRlvApy({
             lpShareTotalSupply: p.lpShareTotalSupply,
             rlvLPBalance: p.autoRoller.rlvLPSharesBalance,
@@ -281,7 +280,7 @@ export async function getPools(): Promise<GetPoolResult[]> {
             poolTargetBalance: p.targetBalance,
             poolPTBalance: p.ptBalance,
             targetPerPT,
-            targetApy: targetData.earn,
+            targetApy: targetData.apyBase,
           })
         : null;
 

@@ -23,7 +23,7 @@ import {
   LpSharePosition,
   AutoRollerPosition,
 } from "@/lib/api/graph";
-import { graphApi, backendApi, llamaApi } from "@/lib/api";
+import { graphApi, yieldApi } from "@/lib/api";
 import { getNetwork } from "@/lib/network";
 import { targetToTicker } from "@/lib/utils";
 import { calculatePoolApy } from "./pool";
@@ -178,8 +178,8 @@ export async function getAllPositions(
   }
 
   const seriesList = Array.from(seriesMap.values());
-  const _latestRates = backendApi.getLatestRates(seriesList.map((s) => s.targetName));
-  const _latestPricesUSD = llamaApi.getLatestPrices(seriesList.map((s) => s.underlying));
+  const _latestRates = yieldApi.getLatestRates(seriesList.map((s) => s.targetName));
+  const _latestPricesUSD = yieldApi.getLatestPrices(seriesList.map((s) => s.underlying));
   const _seriesData = Promise.all(
     seriesList.map(async (series) => {
       const scale = adapterBuilder(series.adapter)
@@ -306,7 +306,7 @@ export async function getAllPositions(
     .filter((p) => p.balance?.gt(0))
     .map((p) => ({
       ...p,
-      apy: latestRates[targetToTicker(p.series.targetName)]?.earn ?? null,
+      apy: latestRates[p.series.targetName]?.apyBase ?? null,
       targetPrice: new BigNumber(latestPrices[p.series.underlyingName])
         .times(seriesData[p.series.id].scale)
         .toNumber(),
@@ -336,7 +336,9 @@ function toYT(
   series: SeriesWithData
 ): YT {
   const { balance, apy, underlyingPriceUSD, collected } = yt;
-  const accruedYield = yt.accruedYield ?? new BigNumber(0);
+  const accruedYield = yt.accruedYield;
+  const purchasePriceInUnderlying = new BigNumber(yt.purchasePriceInUnderlying);
+  const sellPriceInUnderlying = new BigNumber(yt.sellPriceInUnderlying);
 
   const underlyingPerPT = series.pool.targetPerPT.times(series.scale);
   const underlyingPerYT = underlyingPerPT && new BigNumber(1).minus(underlyingPerPT);
@@ -350,8 +352,16 @@ function toYT(
   const position = positionInTarget.times(series.scale);
   const futurePosition = position.times(calculateYieldUntilMaturity(apy, series.maturity));
 
-  const profitAndLoss = position.div(costBasis).minus(1).times(100);
-  const futureProfitAndLoss = futurePosition.div(costBasis).minus(1).times(100);
+  const avgProfit = position
+    .div(balance)
+    .div(purchasePriceInUnderlying.div(yt.totalAmount))
+    .minus(1)
+    .times(100);
+  const futureAvgProfit = futurePosition
+    .div(balance)
+    .div(purchasePriceInUnderlying.div(yt.totalAmount))
+    .minus(1)
+    .times(100);
 
   return {
     kind: "yt",
@@ -359,20 +369,19 @@ function toYT(
     futurePosition,
     totalAmount: new BigNumber(yt.totalAmount),
     costBasis,
-    profitAndLoss,
-    futureProfitAndLoss,
+    avgProfit,
+    futureAvgProfit,
     hasTransfers: yt.hasTransfers,
-    accruedPastYield: yt.accruedYield,
     series,
     impliedApy: series.pool.impliedRate,
     apy,
     accruedYieldInTarget: accruedYield,
-    accruedYieldInUnderlying: accruedYield && accruedYield.times(series.scale),
+    accruedYieldInUnderlying: accruedYield.times(series.scale),
     balance,
     address: series.yt,
     underlyingPriceUSD,
-    purchasePriceInUnderlying: new BigNumber(yt.purchasePriceInUnderlying),
-    sellPriceInUnderlying: new BigNumber(yt.sellPriceInUnderlying),
+    purchasePriceInUnderlying,
+    sellPriceInUnderlying,
   };
 }
 
@@ -382,27 +391,26 @@ function toPT(
 ): PT {
   const { balance, apy, underlyingPriceUSD } = pt;
   const amountRedeemedUnderlying = new BigNumber(pt.redeemed);
-  const totalPricePurchasedInUnderlying = new BigNumber(pt.purchasePriceInUnderlying).minus(
-    new BigNumber(pt.sellPriceInUnderlying)
-  );
+  const purchasePriceInUnderlying = new BigNumber(pt.purchasePriceInUnderlying);
+  const sellPriceInUnderlying = new BigNumber(pt.sellPriceInUnderlying);
+  const totalPricePurchasedInUnderlying = purchasePriceInUnderlying
+    .minus(sellPriceInUnderlying)
+    .minus(amountRedeemedUnderlying);
   const totalSellPriceInUnderlying =
     series.pool.targetPerPT?.times(balance).times(series.scale) ?? new BigNumber(0);
-  const costBasis = totalPricePurchasedInUnderlying.minus(amountRedeemedUnderlying);
-  const profitAndLoss = totalSellPriceInUnderlying
-    .minus(totalPricePurchasedInUnderlying)
-    .div(totalPricePurchasedInUnderlying)
+  const avgProfit = totalSellPriceInUnderlying
+    .div(balance)
+    .div(purchasePriceInUnderlying.div(pt.totalAmount))
+    .minus(1)
     .times(100);
-
-  const avgProfit = balance.div(costBasis).minus(1).times(100);
 
   return {
     kind: "pt",
     position: totalSellPriceInUnderlying,
     futurePosition: balance,
     impliedApy: series.pool.impliedRate,
-    costBasis,
+    costBasis: totalPricePurchasedInUnderlying,
     totalAmount: new BigNumber(pt.totalAmount),
-    profitAndLoss,
     hasTransfers: pt.hasTransfers,
     apy,
     series,
@@ -410,8 +418,8 @@ function toPT(
     address: series.pt,
     avgProfit,
     underlyingPriceUSD,
-    purchasePriceInUnderlying: new BigNumber(pt.purchasePriceInUnderlying),
-    sellPriceInUnderlying: new BigNumber(pt.sellPriceInUnderlying),
+    purchasePriceInUnderlying,
+    sellPriceInUnderlying,
   };
 }
 
@@ -444,7 +452,7 @@ function toLPShare(
     .plus(poolTargetBalance)
     .times(lpShare.targetPrice);
 
-  const profitAndLoss = position.div(costBasis).minus(1).times(100);
+  const avgProfit = position.div(costBasis).minus(1).times(100);
   return {
     kind: "lpshare",
     share: share.times(100),
@@ -453,7 +461,7 @@ function toLPShare(
     costBasis,
     totalAmount: new BigNumber(lpShare.totalAmount),
     hasTransfers: lpShare.hasTransfers,
-    profitAndLoss,
+    avgProfit,
     position,
     balance,
     poolApy,
@@ -515,8 +523,7 @@ function toARShare(
     .plus(poolTargetBalance)
     .times(arShare.targetPrice);
 
-  const profitAndLoss = position.div(costBasis).minus(1).times(100);
-
+  const avgProfit = position.div(costBasis).minus(1).times(100);
   return {
     kind: "autoroller",
     autoRoller: {
@@ -531,7 +538,7 @@ function toARShare(
     address: _series.pool.address,
     costBasis,
     hasTransfers: arShare.hasTransfers,
-    profitAndLoss,
+    avgProfit,
     position,
     balance,
     poolApy: rlvApy,

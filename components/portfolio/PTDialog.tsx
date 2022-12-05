@@ -100,7 +100,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
 
   const avgRealizedPnL =
     underlyingAmount &&
-    underlyingAmount.div(ptAmount).div(pt.costBasis.div(pt.totalAmount)).minus(1).times(100);
+    underlyingAmount.div(ptAmount).div(pt.purchasePriceInUnderlying.div(pt.totalAmount)).minus(1).times(100);
 
   const track = useTransactionsStore((state) => state.track);
 
