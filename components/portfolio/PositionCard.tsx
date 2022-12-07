@@ -220,9 +220,7 @@ export function PTCard({ pt, hideBuy, ...props }: PropsWithChildren<PTCardProps>
           value={
             <FullValueTooltip value={pt.costBasis}>
               {pt.hasTransfers ? (
-                <Obfuscate reason="We do not currently support cost basis for positions where PTs have been sourced externally or transferred out.">
-                  N/A
-                </Obfuscate>
+                <Obfuscate>N/A</Obfuscate>
               ) : (
                 <span>
                   {pt.costBasis.toFormat(4)} {underlyingName}
@@ -376,9 +374,7 @@ export function YTCard({ yt, hideBuy, ...props }: PropsWithChildren<YTCardProps>
           }
           value={
             yt.hasTransfers ? (
-              <Obfuscate reason="We do not currently support cost basis for positions where YTs have been sourced externally or transferred out.">
-                N/A
-              </Obfuscate>
+              <Obfuscate>N/A</Obfuscate>
             ) : (
               <FullValueTooltip value={yt.costBasis}>
                 <span>
@@ -525,9 +521,7 @@ export function PoolPositionCard({
           }
           value={
             position.hasTransfers ? (
-              <Obfuscate reason="We do not currently support cost basis for positions where LP Shares have been sourced externally or transferred out.">
-                N/A
-              </Obfuscate>
+              <Obfuscate>N/A</Obfuscate>
             ) : (
               <FullValueTooltip value={position.costBasis}>
                 {position.costBasis.toFormat(4)} {underlyingName}
