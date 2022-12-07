@@ -1,17 +1,18 @@
 /** @jsxImportSource theme-ui */
-import { PropsWithChildren } from "react";
+import { PropsWithChildren, ReactElement } from "react";
 import { ThemeUIStyleObject, Text } from "theme-ui";
 import WithTooltip from "./WithTooltip";
 
 interface ObfuscateProps {
   sx?: ThemeUIStyleObject;
+  reason?: ReactElement;
 }
 
-const reason = (
+const costBasisObfReason = (
   <div>
     <Text>
-      We do not currently support cost basis for PT/YT positions that have had a portion of their balance
-      transferred out or sourced:
+      We do not currently support cost basis for PT/YT/LP Share positions that have had a portion of their
+      balance transferred out or sourced:
     </Text>
     <ol type="1" sx={{ px: 3, py: 2, m: 0 }}>
       <li>After RLV ejection</li>
@@ -23,7 +24,7 @@ const reason = (
   </div>
 );
 
-export default function Obfuscate({ children, ...props }: PropsWithChildren<ObfuscateProps>) {
+export default function Obfuscate({ children, reason, ...props }: PropsWithChildren<ObfuscateProps>) {
   const blurred = (
     <div
       sx={{ filter: "blur(0.5rem)", pointerEvents: "none", display: "inline-block", userSelect: "none" }}
@@ -33,7 +34,7 @@ export default function Obfuscate({ children, ...props }: PropsWithChildren<Obfu
     </div>
   );
   return (
-    <WithTooltip content={reason} sx={{ maxWidth: "35rem" }}>
+    <WithTooltip content={reason || costBasisObfReason} sx={{ maxWidth: "35rem" }}>
       {blurred}
     </WithTooltip>
   );
