@@ -183,7 +183,7 @@ function ExtraYieldCell({ symbol }): JSX.Element {
           </Link>
         </Menu.Item>
         <Menu.Item tabIndex={0} onSelect={doNothing} sx={{ variant: "popover.item.primary" }}>
-          <Link href={getRatesDetailPath(symbol, { action: "short" })}>
+          <Link href={getRatesDetailPath(symbol, { action: "long" })}>
             <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
               Go Long
               <Icon size="0.8rem" name="chevronRight" />
