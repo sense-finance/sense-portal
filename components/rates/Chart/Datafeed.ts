@@ -4,7 +4,7 @@ import { ChartSubscriptionNotifier } from "./Subscriptions";
 import { Timeseries } from "@/types/models";
 import { SupportedResolutions } from "@/lib/constants";
 import { resolutionToMins } from "@/lib/utils";
-import { backendApi } from "@/lib/api";
+import { backendApi, yieldApi } from "@/lib/api";
 import { dayjs } from "@/lib/dayjs";
 
 import {
@@ -129,19 +129,13 @@ class TraderatorDataFeed implements IDatafeedChartApi, IExternalDatafeed {
     }
 
     const resolutionStrings = {
-      3600: SupportedResolutions.HOURLY,
       86400: SupportedResolutions.DAILY,
     };
 
     const formattedResolutionStr = resolutionStrings[candleSeconds];
     invariant(formattedResolutionStr !== undefined, "Unsupported resolution");
 
-    const rates: Timeseries = await backendApi.getTimeseries(
-      symbolInfo.name,
-      startTime,
-      endTime,
-      formattedResolutionStr
-    );
+    const rates: Timeseries = await yieldApi.getTimeseries(symbolInfo.name, startTime, endTime);
 
     if (symbolInfo.ticker!.match(/MKT-CAP/gi)) {
       const datum: Bar[] = rates.map(([date, _, value]) => ({

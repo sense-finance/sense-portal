@@ -1,16 +1,15 @@
-import { ApyDetails } from "@/types/models";
+import { ApyDetails, Timeseries } from "@/types/models";
 import { fetchJson } from ".";
 import { findAddress, getContractBuilder } from "../contracts";
 import { getTargetUnderlying, getTickerMetadata, isNotNullable, targetToTicker } from "../utils";
 import { isMorphoToken } from "@/lib/utils";
 import { getNetwork } from "../network";
+import dayjs from "dayjs";
 
 const DEFI_LLAMA_APY_OVERVIEW_ENDPOINT = `https://yields.llama.fi/pools`;
 const DEFI_LLAMA_HISTORICAL_APY_ENDPOINT = (poolKey: string): string =>
   `https://yields.llama.fi/chart/${poolKey}`;
 
-const DEFI_LLAMA_MORPHO_POOL_KEY = `1e6a12f5-687c-4ce6-8416-af38f17954ea`;
-const DEFI_LLAMA_MORPHO_APY_ENDPOINT = DEFI_LLAMA_HISTORICAL_APY_ENDPOINT(DEFI_LLAMA_MORPHO_POOL_KEY);
 const DEFI_LLAMA_LATEST_PRCE_ENDPOINT = "https://coins.llama.fi/prices/current/";
 
 function getLlamaProjectIdBySymbol(symbol: string): string {
@@ -31,6 +30,15 @@ interface ProtocolApyOverview {
   apy: number;
   rewardTokens: string[] | null;
   underlyingTokens: string[] | null;
+  pool: string;
+}
+
+interface ProtocolApyHistoricalItem {
+  apy: number;
+  apyBase: number | null;
+  apyReward: number | null;
+  timestamp: string;
+  tvlUsd: number;
 }
 
 export interface YieldData {
@@ -110,6 +118,34 @@ export async function getYieldData(symbol: string): Promise<YieldData | null> {
           }
         : null,
   };
+}
+
+const historicalApyCache: { [key: string]: ProtocolApyHistoricalItem[] } = {};
+export async function getTimeseries(
+  symbol: string,
+  startTime: dayjs.Dayjs,
+  endTime: dayjs.Dayjs
+): Promise<Timeseries | null> {
+  if (!apyOverviewCache) {
+    const { data } = await fetchJson(DEFI_LLAMA_APY_OVERVIEW_ENDPOINT);
+    apyOverviewCache = data;
+  }
+
+  const yieldData = getProtocolBySymbol(apyOverviewCache, symbol);
+
+  // We couldn't find yield information for this symbol.
+  if (!yieldData) return null;
+
+  const { pool: poolId } = yieldData;
+
+  if (!historicalApyCache[symbol]) {
+    const { data } = await fetchJson(DEFI_LLAMA_HISTORICAL_APY_ENDPOINT(poolId));
+    historicalApyCache[symbol] = data;
+  }
+
+  return historicalApyCache[symbol]
+    .filter(({ timestamp }) => dayjs(timestamp).isAfter(startTime) && dayjs(timestamp).isBefore(endTime))
+    .map(({ timestamp, apyBase, apy, tvlUsd }) => [timestamp, apyBase || apy, tvlUsd]);
 }
 
 export async function getLatestRate(symbol: string): Promise<YieldData> {

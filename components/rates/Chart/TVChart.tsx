@@ -28,7 +28,7 @@ export interface ChartContainerProps {
 function getDefaultWidgetOptions({ theme, colorMode }: ThemeUIContextValue) {
   return {
     symbol: "LOADING",
-    interval: SupportedResolutions.HOURLY as ResolutionString,
+    interval: SupportedResolutions.DAILY as ResolutionString,
     library_path: "/chart/charting_library/",
     locale: "en" as LanguageCode,
     disabled_features: [

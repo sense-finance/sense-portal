@@ -34,10 +34,6 @@ export const ETHERSCAN_PREFIXES = {
 };
 
 export enum SupportedResolutions {
-  HOURLY = "1H",
-  HOURLY2 = "2H",
-  HOURLY3 = "3H",
-  HOURLY4 = "4H",
   DAILY = "1D",
 }
 
@@ -56,12 +52,11 @@ export const DEPRECATED_ADAPTERS = [
 ].map((addr) => addr.toLowerCase());
 
 export const timeframes: readonly {
-  text: "7d" | "1m" | "3m" | "ytd" | "1y";
+  text: "1m" | "3m" | "ytd" | "1y";
   resolution: SupportedResolutions;
   lookback: { interval: ManipulateType; period: number };
 }[] = [
-  { text: "7d", resolution: SupportedResolutions.HOURLY, lookback: { interval: "days", period: 7 } },
-  { text: "1m", resolution: SupportedResolutions.HOURLY, lookback: { interval: "months", period: 1 } },
+  { text: "1m", resolution: SupportedResolutions.DAILY, lookback: { interval: "months", period: 1 } },
   { text: "3m", resolution: SupportedResolutions.DAILY, lookback: { interval: "months", period: 3 } },
   {
     text: "ytd",

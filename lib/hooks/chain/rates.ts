@@ -20,7 +20,7 @@ export function useTimeseries(
     ticker ? `/timeseries/${ticker}/${from.toISOString()}/${to.toISOString()}` : null,
     () => {
       if (!ticker) return;
-      return backendApi.getTimeseries(ticker, from, to, resolution);
+      return yieldApi.getTimeseries(ticker, from, to, resolution);
     }
   );
 

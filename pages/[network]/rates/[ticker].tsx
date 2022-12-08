@@ -27,7 +27,7 @@ import { getNetwork } from "@/lib/network";
 import { usePositions, useRate, useTimeseries, useSenseSupported } from "@/lib/hooks";
 import ProtocolStatsSection from "@/components/rates/ProtocolStatsSection";
 import TokenIcon from "@/components/TokenIcon";
-import { backendApi } from "@/lib/api";
+import { backendApi, yieldApi } from "@/lib/api";
 import useAccountsStore from "@/stores/accounts";
 import TradeForm, { isValidTradeType, TradeType } from "@/components/rates/TradeForm";
 import PositionsSection from "@/components/portfolio/PositionsSection";
@@ -95,7 +95,7 @@ const endOfToday = dayjs().add(1, "day").startOf("day");
 const useRatesExporter = (ticker: string) =>
   useCallback(
     (type: "JSON" | "CSV") => {
-      backendApi
+      yieldApi
         .getTimeseries(ticker, dayjs().subtract(1, "year"), dayjs(), SupportedResolutions.DAILY)
         .then((rates: Timeseries) => {
           const data = rates
@@ -210,7 +210,7 @@ export default function Asset(): JSX.Element | null {
     };
   }, [positions]);
 
-  const [timeframe, setTimeframe] = useState<typeof timeframes[number]["text"]>("7d");
+  const [timeframe, setTimeframe] = useState<typeof timeframes[number]["text"]>("1m");
 
   const bpi = useBreakpointIndex();
   const exportRates = useRatesExporter(ticker);
