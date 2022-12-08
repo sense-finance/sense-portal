@@ -1,7 +1,6 @@
 /** @jsxImportSource theme-ui */
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Box, Text, Button, Flex, Heading, Card, Switch, Label, useThemeUI } from "theme-ui";
-import { GetStaticPathsResult, GetStaticPropsResult, InferGetStaticPropsType } from "next";
 import Link from "next/link";
 import Head from "next/head";
 import dayjs from "dayjs";
@@ -18,17 +17,14 @@ import { Stack } from "raam";
 import BigNumber from "bignumber.js";
 import { Link as ThemeUILink } from "theme-ui";
 
-import cache from "@/lib/api/cache";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { getNetwork } from "@/lib/network";
 import Icon from "@/components/Icon";
-import { getSymbolOverview } from "@/lib/db";
 import { doNothing, getTickerMetadata, tickerToTarget } from "@/lib/utils";
 import useUiStore from "@/stores/ui";
 import Tooltip from "@/components/Tooltip";
 import KeyboardKey from "@/components/KeyboardKey";
-import { SupportedNetworks } from "@/lib/constants";
 import { useWalletBalances, useSenseSupported } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import GMTelescope from "@/components/rates/GMTelescope";
@@ -36,6 +32,7 @@ import * as Select from "@/components/Select";
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import Hero from "@/components/Hero";
 import { getRatesDetailPath } from "@/lib/router";
+import { yieldApi } from "@/lib/api";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "current", desc: true }];
 const PAGE_SIZE = 10;
@@ -195,26 +192,52 @@ function ExtraYieldCell({ symbol }): JSX.Element {
   );
 }
 
-function uiStoreSelector(state: {
-  ratesTableFilters: any;
-  setRatesTableFilter: any;
-  setSenseOnly: any;
-  setInWalletOnly: any;
-}) {
-  return [state.ratesTableFilters, state.setRatesTableFilter, state.setSenseOnly, state.setInWalletOnly];
+function uiStoreSelector(state: { ratesTableFilters: any; setRatesTableFilter: any; setInWalletOnly: any }) {
+  return [state.ratesTableFilters, state.setRatesTableFilter, state.setInWalletOnly];
 }
 
-export default function Rates({ overview }: InferGetStaticPropsType<typeof getStaticProps>): JSX.Element {
-  const [ratesTableFilters, setRatesTableFilter, setSenseOnly, setInWalletOnly] = useUiStore(uiStoreSelector);
+export default function Rates(): JSX.Element {
+  const [ratesTableFilters, setRatesTableFilter, setInWalletOnly] = useUiStore(uiStoreSelector);
 
   const bpi = useBreakpointIndex();
   const { supportedTargets } = useSenseSupported();
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
+  const [overview, setOverview] = useState({});
+
   const tokens = useMemo(() => Object.keys(overview), [overview]);
   const { balances } = useWalletBalances(tokens, userAddress);
 
+  useEffect(() => {
+    if (supportedTargets) {
+      (async () => {
+        const overviewArr = await Promise.all(
+          [...supportedTargets].map(async (symbol) => ({
+            symbol,
+            yieldData: await yieldApi.getYieldData(symbol),
+            daily: await yieldApi.getTimeseries(symbol, dayjs().subtract(1, "months")),
+          }))
+        );
+
+        const overview = overviewArr.reduce(
+          (acc, { daily, symbol, yieldData: { apyBase, project, underlyingSymbol } }) => ({
+            ...acc,
+            [symbol]: {
+              daily,
+              latest: apyBase,
+              protocol: project,
+              underlying: underlyingSymbol,
+            },
+          }),
+          {}
+        );
+
+        setOverview(overview);
+      })();
+    }
+  }, [supportedTargets]);
+
   const rows = useMemo(() => {
-    if (overview === undefined) return [];
+    if (Object.keys(overview).length === 0) return PENDING_ROWS;
 
     const { protocol, underlying, senseOnly, inWalletOnly } = ratesTableFilters;
     const filter = (data: any) =>
@@ -222,6 +245,8 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
       (underlying === "default" || data.underlying === underlying) &&
       (!senseOnly || supportedTargets?.has(tickerToTarget(data.symbol))) &&
       (!inWalletOnly || !balances?.[data.symbol]?.balance.eq(0));
+
+    console.log(overview, supportedTargets, "overview");
 
     return Object.entries(overview)
       .map((entry) => getRow(entry, supportedTargets, balances))
@@ -274,10 +299,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
         Header: "Extra Yield",
         accessor: "extraYield",
         disableSortBy: true,
-        Cell: ({ row }) =>
-          supportedTargets && supportedTargets.has(tickerToTarget(row.values.symbol)) ? (
-            <ExtraYieldCell symbol={row.values.symbol} />
-          ) : null,
+        Cell: ({ row }) => <ExtraYieldCell symbol={row.values.symbol} />,
       },
     ];
 
@@ -286,7 +308,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
       : unfiltered.filter((column) => column.Header !== "30d APY");
 
     return userAddress ? bigScreenColumns : bigScreenColumns.filter((column) => column.Header !== "Balance");
-  }, [bpi, userAddress, supportedTargets]);
+  }, [bpi, userAddress]);
 
   const table = useTable(
     {
@@ -330,7 +352,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
   );
   const { balances: underlyingBalances } = useWalletBalances(underlyings ?? [], userAddress);
 
-  const isPending = overview === undefined || supportedTargets === undefined || balances === undefined;
+  const isPending = Object.keys(overview).length === 0 || balances === undefined; // todo block on loaded
 
   return (
     <ErrorBoundary>
@@ -472,22 +494,6 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                   </Select.Viewport>
                 </Select.Content>
               </Select.Root>
-
-              <Flex sx={{ alignItems: "center", justifyContent: "center", ml: 3 }}>
-                <Label htmlFor="sense-supported" sx={{ fontSize: 2, flex: 1, mr: 2 }}>
-                  Sense-supported
-                </Label>
-                <div>
-                  <Switch
-                    id="sense-supported"
-                    disabled={!supportedTargets}
-                    checked={ratesTableFilters.senseOnly}
-                    onChange={(e) => {
-                      setSenseOnly(e.target.checked);
-                    }}
-                  />
-                </div>
-              </Flex>
 
               {userAddress && (
                 <Flex sx={{ alignItems: "center", justifyContent: "center", ml: 3 }}>
@@ -675,25 +681,4 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
       </PrimaryLayout>
     </ErrorBoundary>
   );
-}
-export async function getStaticProps(): Promise<GetStaticPropsResult<any>> {
-  const now = dayjs();
-  const overview = await cache("overview", getSymbolOverview, now.endOf("hour").diff(now, "seconds"));
-
-  if (!overview) {
-    return {
-      notFound: true,
-    };
-  }
-
-  return {
-    props: {
-      overview,
-    },
-    revalidate: 60,
-  };
-}
-
-export async function getStaticPaths(): Promise<GetStaticPathsResult<any>> {
-  return { paths: [{ params: { network: SupportedNetworks.ETH_MAINNET } }], fallback: "blocking" };
 }

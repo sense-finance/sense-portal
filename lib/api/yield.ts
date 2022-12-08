@@ -56,6 +56,17 @@ export interface YieldData {
   }[];
 }
 
+interface Rate {
+  daily: [string, number][];
+  protocol: string;
+  underlying: string;
+  latest: number;
+}
+
+interface RatesResult {
+  [ticker: string]: Rate;
+}
+
 function getProtocolBySymbol(protocols: ProtocolApyOverview[], symbol: string): ProtocolApyOverview | null {
   // We need to optimize here because we can't ask the the DeFi Llama API
   // to filter for us, so this is the bottleneck of this feature.
@@ -123,8 +134,8 @@ export async function getYieldData(symbol: string): Promise<YieldData | null> {
 const historicalApyCache: { [key: string]: ProtocolApyHistoricalItem[] } = {};
 export async function getTimeseries(
   symbol: string,
-  startTime: dayjs.Dayjs,
-  endTime: dayjs.Dayjs
+  startTime: dayjs.Dayjs = dayjs().subtract(1, "years"),
+  endTime: dayjs.Dayjs = dayjs()
 ): Promise<Timeseries | null> {
   if (!apyOverviewCache) {
     const { data } = await fetchJson(DEFI_LLAMA_APY_OVERVIEW_ENDPOINT);

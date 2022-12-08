@@ -84,7 +84,7 @@ class TraderatorDataFeed implements IDatafeedChartApi, IExternalDatafeed {
           currency_code: extension.currencyCode ?? "Native",
           format: "price",
           minmov: 1,
-          pricescale: 1000,
+          pricescale: 100,
           minmove2: 0,
           fractional: false,
         }),

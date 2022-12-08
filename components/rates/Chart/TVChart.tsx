@@ -15,7 +15,6 @@ import {
   ResolutionString,
 } from "@/public/chart/charting_library/charting_library";
 import { SupportedResolutions, timeframes as timeframeCtxs } from "@/lib/constants";
-import { resolutionToMins } from "@/lib/utils";
 
 export interface ChartContainerProps {
   symbol: string;
@@ -233,27 +232,13 @@ function useChartingLib(
       try {
         const activeChart = chartWidget.current.activeChart();
         activeChart.setAllPanesHeight([0.5, 0.5]);
-        // If the resolution is changing, set the new resolution before updating the visible range.
-        if (resolutionToMins(timeframeCtx.resolution) !== resolutionToMins(activeChart.resolution())) {
-          activeChart.setResolution(timeframeCtx.resolution as ResolutionString, () => {
-            activeChart.setVisibleRange(
-              {
-                from: dayjs().subtract(timeframeCtx.lookback.period, timeframeCtx.lookback.interval).unix(),
-                to: dayjs().unix(),
-              },
-              { percentRightMargin: 5 }
-            );
-          });
-          // Otherwise, just update the visible range.
-        } else {
-          activeChart.setVisibleRange(
-            {
-              from: dayjs().subtract(timeframeCtx.lookback.period, timeframeCtx.lookback.interval).unix(),
-              to: dayjs().unix(),
-            },
-            { percentRightMargin: 5 }
-          );
-        }
+        activeChart.setVisibleRange(
+          {
+            from: dayjs().subtract(timeframeCtx.lookback.period, timeframeCtx.lookback.interval).unix(),
+            to: dayjs().unix(),
+          },
+          { percentRightMargin: 5 }
+        );
         // This catch should only trigger when the active chart is removed during hot reloads.
       } catch (e) {
         // TODO: log an error event to notify the team if this happens in production.
