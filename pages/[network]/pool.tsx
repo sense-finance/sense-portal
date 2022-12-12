@@ -201,7 +201,7 @@ export default function Pool(): JSX.Element {
   const bpi = useBreakpointIndex();
   const { pools } = usePools();
   const [showSteps, setShowSteps] = useStickyState(true, SHOW_POOL_STEPS_KEY);
-  const [onlyAutoRollers, toggleOnlyAutoRollers] = useReducer((prev) => !prev, true);
+  const [onlyAutoRollers, toggleOnlyAutoRollers] = useReducer((prev) => !prev, false);
 
   function handleStepsToggle() {
     setShowSteps(!showSteps);
