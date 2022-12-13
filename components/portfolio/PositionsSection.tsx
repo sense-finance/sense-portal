@@ -134,8 +134,9 @@ export default function PositionsSection({ positions, showName }: PositionsSecti
               <KindRadioItem kind="pt" selected={kind === "pt"}>
                 Principal Tokens ({positions?.filter((p) => p.kind === "pt").length ?? 0})
               </KindRadioItem>
-              <KindRadioItem kind="lpshare" selected={kind === "lpshare"}>
-                LP Shares ({positions?.filter((p) => p.kind === "lpshare").length ?? 0})
+              <KindRadioItem kind="lpshare" selected={kind === "lpshare" || kind === "autoroller"}>
+                LP Shares (
+                {positions?.filter((p) => p.kind === "lpshare" || p.kind === "autoroller").length ?? 0})
               </KindRadioItem>
             </Radio.Root>
           </Flex>

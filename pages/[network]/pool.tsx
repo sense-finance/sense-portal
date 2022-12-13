@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useMemo, PropsWithChildren } from "react";
+import { useMemo, PropsWithChildren, useReducer } from "react";
 import {
   Box,
   Text,
@@ -27,7 +27,7 @@ import { bigNumberKFormat, formatExtremeNumber, sortMaturity } from "@/lib/utils
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
 import Hero from "@/components/Hero";
-import { HighlightData, PoolDropdown } from "@/components/portfolio/Shared";
+import { AutoRollerDropdown, HighlightData, PoolDropdown } from "@/components/portfolio/Shared";
 import { default as CustomStep, StepProps } from "@/components/Step";
 import KeyboardKey from "@/components/KeyboardKey";
 import Tooltip from "@/components/Tooltip";
@@ -37,9 +37,11 @@ import { getNetwork } from "@/lib/network";
 import useStickyState from "@/lib/hooks/useStickyState";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { MATURITY_FORMAT, SHOW_POOL_STEPS_KEY } from "@/lib/constants";
+import { isOnCooldown } from "@/lib/api/chain";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "apy", desc: true }];
 const PAGE_SIZE = 12;
+const PENDING_ROWS = [...Array(PAGE_SIZE).keys()];
 
 function Step(props: PropsWithChildren<StepProps>): JSX.Element {
   return <CustomStep maxWidth="28rem" {...props} />;
@@ -68,9 +70,21 @@ const columns = [
     ),
     id: "space",
     accessor: "series",
-    Cell: ({ value }) =>
+    Cell: ({ value, row }) =>
       value ? (
-        <SpaceName targetName={value.targetName} />
+        <Flex sx={{ alignItems: "center" }}>
+          <SpaceName targetName={value.targetName} />
+          {row.original.autoRoller && (
+            <Tooltip flex content="Rolling Liquidity Vault (RLV)" side="top" sx={{ px: 3, py: 2 }}>
+              <Icon
+                data-testid="auto-roller-icon"
+                name="auto-roller"
+                size="2.8rem"
+                sx={{ ml: 2, color: "text" }}
+              />
+            </Tooltip>
+          )}
+        </Flex>
       ) : (
         <Flex sx={{ alignItems: "center" }}>
           <Skeleton width={33} height={33} circle />
@@ -93,7 +107,17 @@ const columns = [
   },
   {
     Header: () => (
-      <WithTooltip content="The APY is calculated using the weighted average of the Target APY, Principal implied rate, and estimated Space swap fees.">
+      <WithTooltip
+        sx={{ maxWidth: "40rem" }}
+        content={
+          <>
+            For <b>Space Pools</b>, the APY is the weighted average of the Target APY, PT fixed rate, and
+            estimated swap fees.
+            <br />
+            For <b>RLVs</b>, the APY = Space Pool APY + yield from YTs, held in the RLV.
+          </>
+        }
+      >
         APY
       </WithTooltip>
     ),
@@ -114,12 +138,17 @@ const columns = [
         Maturity
       </WithTooltip>
     ),
-    accessor: "series.maturity",
+    accessor: "series",
     sortType: sortMaturity,
-    Cell: ({ value }) =>
-      value ? (
+    Cell: ({ value: series, row }) => {
+      if (!series) return <Skeleton width={120} height={23} />;
+
+      const { autoRoller } = row.original;
+      const isCooldown = isOnCooldown(series);
+      const date = isCooldown ? autoRoller.lastSettle.add(autoRoller.cooldown.unix(), "s") : series.maturity;
+      return (
         <HighlightData
-          body={<Text sx={{ fontWeight: "normal" }}>{value.format(MATURITY_FORMAT)}</Text>}
+          body={<Text sx={{ fontWeight: "normal" }}>{date.format(MATURITY_FORMAT)}</Text>}
           info={
             <div>
               <Text
@@ -129,16 +158,17 @@ const columns = [
                   mb: 1,
                   color: "neutral",
                   fontSize: 1,
+                  fontWeight: "body",
                 }}
               >
-                {value.fromNow()}
+                {isCooldown && "Cooldown: "}
+                {date.fromNow()}
               </Text>
             </div>
           }
         />
-      ) : (
-        <Skeleton width={120} height={23} />
-      ),
+      );
+    },
   },
   {
     Header: () => <div sx={{ textAlign: "center", cursor: "default" }}>Actions</div>,
@@ -146,7 +176,19 @@ const columns = [
     disableSortBy: true,
     Cell: ({ row }) =>
       row.original.poolId !== undefined ? (
-        <PoolDropdown pool={row.original} series={row.original.series} />
+        row.original.autoRoller ? (
+          <AutoRollerDropdown
+            pool={row.original}
+            series={row.original.series}
+            sx={{ width: "fit-content", mx: "auto" }}
+          />
+        ) : (
+          <PoolDropdown
+            pool={row.original}
+            series={row.original.series}
+            sx={{ width: "fit-content", mx: "auto" }}
+          />
+        )
       ) : (
         <div sx={{ width: "14rem", m: "0 auto" }}>
           <Skeleton width={160} height={34} />
@@ -159,14 +201,17 @@ export default function Pool(): JSX.Element {
   const bpi = useBreakpointIndex();
   const { pools } = usePools();
   const [showSteps, setShowSteps] = useStickyState(true, SHOW_POOL_STEPS_KEY);
+  const [onlyAutoRollers, toggleOnlyAutoRollers] = useReducer((prev) => !prev, false);
 
   function handleStepsToggle() {
     setShowSteps(!showSteps);
   }
 
   const rows = useMemo(() => {
-    return pools ?? [...Array(PAGE_SIZE).keys()];
-  }, [pools]);
+    if (pools === undefined) return PENDING_ROWS;
+
+    return onlyAutoRollers ? pools.filter((p) => p.autoRoller) : pools;
+  }, [onlyAutoRollers, pools]);
 
   const table = useTable(
     {
@@ -227,7 +272,9 @@ export default function Pool(): JSX.Element {
                     fontWeight: "body",
                   }}
                 >
-                  Hold your LP position until series maturity to be principally protected in underlying terms.
+                  Boost variable yields with trading fees. <br />
+                  Provide liquidity to the Space AMM. <br />
+                  Exit anytime.
                 </Text>
                 <ThemeUILink
                   href="https://docs.sense.finance/docs/use-cases/#providing-liquidity"
@@ -246,17 +293,24 @@ export default function Pool(): JSX.Element {
                   Learn More.
                 </ThemeUILink>
               </Box>
-              <Flex sx={{ alignItems: "center" }}>
-                <div>
-                  <Switch id="show-steps" variant="small" checked={showSteps} onChange={handleStepsToggle} />
-                </div>
-                <Label htmlFor="show-steps" sx={{ fontSize: 1 }}>
-                  Steps
-                </Label>
-              </Flex>
+              {!onlyAutoRollers && (
+                <Flex sx={{ alignItems: "center" }}>
+                  <div>
+                    <Switch
+                      id="show-steps"
+                      variant="small"
+                      checked={showSteps}
+                      onChange={handleStepsToggle}
+                    />
+                  </div>
+                  <Label htmlFor="show-steps" sx={{ fontSize: 1 }}>
+                    Steps
+                  </Label>
+                </Flex>
+              )}
             </Flex>
             <AnimatePresence>
-              {showSteps && (
+              {showSteps && !onlyAutoRollers && (
                 <motion.div
                   key="steps"
                   initial={{ opacity: 0, height: 0, marginTop: 0 }}
@@ -270,8 +324,8 @@ export default function Pool(): JSX.Element {
                   }}
                 >
                   <Step number="1">
-                    Click &quot;Open Position&quot; to open an LP position, add liquidity to a Space pool, and
-                    earn a variable APY in the underlying token.
+                    Click &quot;Manage&quot; to open an LP position, add liquidity to a Space pool, and earn a
+                    variable APY in the underlying token.
                   </Step>
                   <Divider />
                   <Step number="2">
@@ -312,6 +366,30 @@ export default function Pool(): JSX.Element {
                 </motion.div>
               )}
             </AnimatePresence>
+            <Flex
+              sx={{
+                flexDirection: ["column", "row"],
+                alignItems: "center",
+                width: "auto",
+                mt: [3, 5],
+                mx: [4, 0],
+              }}
+            >
+              <Flex sx={{ alignItems: "center", justifyContent: "center" }}>
+                <Label htmlFor="only-auto-rollers" sx={{ fontSize: 2, flex: 1, mr: 2 }}>
+                  Rolling Liquidity
+                </Label>
+                <div>
+                  <Switch
+                    id="only-auto-rollers"
+                    data-testid="only-auto-rollers-checkbox"
+                    disabled={pools === undefined}
+                    checked={onlyAutoRollers}
+                    onChange={toggleOnlyAutoRollers}
+                  />
+                </div>
+              </Flex>
+            </Flex>
             <ErrorBoundary>
               <table
                 {...table.getTableProps()}

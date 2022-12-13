@@ -21,15 +21,15 @@ export interface ChartSubscriptionNotifier {
 }
 
 export interface ChartSubscriptionSource {
-  newRateTick(rateTick: [string, number]): void;
-  newMktCapTick(rateTick: [string, number]): void;
+  newRateTick(rateTick: [number, number]): void;
+  newMktCapTick(rateTick: [number, number]): void;
 }
 
 export default class ChartSubscriptions implements ChartSubscriptionSource, ChartSubscriptionNotifier {
   private _rateSubs: RateTickCallback[] = [];
-  private _latestRateTick: [string, number] | null = null;
+  private _latestRateTick: [number, number] | null = null;
   private _mktCapSubs: MktCapTickCallback[] = [];
-  private _latestMktCapTick: [string, number] | null = null;
+  private _latestMktCapTick: [number, number] | null = null;
 
   /**
    * Builds a callback that removes the given callback from the subscribers list.
@@ -56,12 +56,12 @@ export default class ChartSubscriptions implements ChartSubscriptionSource, Char
     return this._unsubCB(this._mktCapSubs, cb);
   }
 
-  newRateTick(rateTick: [string, number]): void {
+  newRateTick(rateTick: [number, number]): void {
     this._latestRateTick = rateTick;
     this._rateSubs.forEach((cb) => cb(rateTick));
   }
 
-  newMktCapTick(mktCapTick: [string, number]): void {
+  newMktCapTick(mktCapTick: [number, number]): void {
     this._latestMktCapTick = mktCapTick;
     this._mktCapSubs.forEach((cb) => cb(mktCapTick));
   }

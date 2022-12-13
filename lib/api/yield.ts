@@ -3,7 +3,6 @@ import { fetchJson } from ".";
 import { findAddress, getContractBuilder } from "../contracts";
 import { getTargetUnderlying, getTickerMetadata, isNotNullable, targetToTicker } from "../utils";
 import { isMorphoToken } from "@/lib/utils";
-import { tickerMeta } from "../meta/ticker";
 import { getNetwork } from "../network";
 
 const DEFI_LLAMA_APY_OVERVIEW_ENDPOINT = `https://yields.llama.fi/pools`;
@@ -20,7 +19,7 @@ function getLlamaProjectIdBySymbol(symbol: string): string {
   }
   const meta = getTickerMetadata(symbol);
   if (meta) {
-    return meta.protocol;
+    return meta.project;
   }
   return symbol;
 }
@@ -37,12 +36,14 @@ interface ProtocolApyOverview {
   underlyingTokens: string[] | null;
 }
 
-export interface DefiLlamaData {
+export interface YieldData {
   chain: string;
   project: string;
-  symbol: string;
+  targetSymbol: string;
+  underlyingSymbol: string;
   tvlUsd: number;
   apy: number;
+  apyBase: number;
   apyDetails: ApyDetails | null;
   rewardTokens: {
     token: string;
@@ -51,7 +52,6 @@ export interface DefiLlamaData {
 }
 
 function getProtocolBySymbol(protocols: ProtocolApyOverview[], symbol: string): ProtocolApyOverview | null {
-  let highestTvlProtocol: ProtocolApyOverview | null = null;
   // We need to optimize here because we can't ask the the DeFi Llama API
   // to filter for us, so this is the bottleneck of this feature.
   for (const protocol of protocols) {
@@ -60,25 +60,18 @@ function getProtocolBySymbol(protocols: ProtocolApyOverview[], symbol: string): 
     const matchesUnderlying = protocol.symbol.toUpperCase() === underlying?.toUpperCase();
     const isSupportedProject = getLlamaProjectIdBySymbol(symbol) === protocol.project;
 
-    if (isOnEthereum && matchesUnderlying) {
+    if (isOnEthereum && matchesUnderlying && isSupportedProject) {
       // Stop if we find a perfect match since we know this is
       // the protocol we care about. Ex: stETH -> Lido, maDAI -> Morpho-Aave.
-      if (isSupportedProject) return protocol;
-
-      // If there are multiple matches, take the one with the largest TVL since
-      // that'll be the base-level protocol (for example, EULER might use `stETH`
-      // as a symbol for a pool, but that's going to have less `stETH` TVL than LiDO).
-      if (highestTvlProtocol === null || protocol.tvlUsd > highestTvlProtocol.tvlUsd) {
-        highestTvlProtocol = protocol;
-      }
+      return protocol;
     }
   }
 
-  return highestTvlProtocol;
+  return null;
 }
 
 let apyOverviewCache: ProtocolApyOverview[];
-export async function getYieldData(symbol: string): Promise<DefiLlamaData | null> {
+export async function getYieldData(symbol: string): Promise<YieldData | null> {
   if (!apyOverviewCache) {
     const { data } = await fetchJson(DEFI_LLAMA_APY_OVERVIEW_ENDPOINT);
     apyOverviewCache = data;
@@ -108,7 +101,10 @@ export async function getYieldData(symbol: string): Promise<DefiLlamaData | null
 
   return {
     ...yieldData,
+    targetSymbol: symbol,
+    underlyingSymbol: yieldData.symbol,
     rewardTokens: rewardTokens.filter(isNotNullable),
+    apyBase: yieldData.apyBase || yieldData.apy,
     apyDetails:
       yieldData.apyBase && yieldData.apyReward
         ? {
@@ -117,6 +113,18 @@ export async function getYieldData(symbol: string): Promise<DefiLlamaData | null
           }
         : null,
   };
+}
+
+export async function getLatestRate(symbol: string): Promise<YieldData> {
+  const rateDetails = await getYieldData(symbol);
+  if (!rateDetails) throw new Error(`Unable to fetch latest rate for ${symbol}`);
+  return rateDetails;
+}
+
+export async function getLatestRates(symbols: string[]): Promise<{ [symbol: string]: YieldData }> {
+  return Promise.all(symbols.map(async (symbol) => ({ [symbol]: await getLatestRate(symbol) }))).then(
+    (detailsCollection) => detailsCollection.reduce((acc, rateDetail) => ({ ...acc, ...rateDetail }), {})
+  );
 }
 
 export async function getLatestPrices(tokenAddresses: string[]): Promise<{ [ticker: string]: number }> {

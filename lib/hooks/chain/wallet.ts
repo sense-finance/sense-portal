@@ -6,8 +6,9 @@ import { chainApi } from "@/lib/api";
 import { TEN_SECONDS_MS, FIVE_SECONDS_MS } from "@/lib/constants";
 import globalLog from "@/lib/logger";
 import { useReducer } from "react";
-import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
+import { findAddress, getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
+import { getNetwork } from "@/lib/network";
 
 const log = globalLog.getLogger("hooks/chain/wallet.ts");
 
@@ -77,7 +78,8 @@ export function useTotalSupply(tokenAddress?: string) {
 export function useAllowance(
   token?: { address?: string; name?: string },
   accountAddress?: string,
-  onApproveCallback?: () => void
+  onApproveCallback?: () => void,
+  contractInfo: { address?: string; abi: string } = { abi: "Periphery" }
 ) {
   const track = useTransactionsStore((state) => state.track);
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
@@ -85,7 +87,7 @@ export function useAllowance(
     accountAddress && token && token.address ? `${token.address}/allowance/${accountAddress}` : null,
     async () => {
       if (!accountAddress || !token || !token.address) return [new BigNumber(0), new BigNumber(0)];
-      return chainApi.getAllowance(token.address, accountAddress);
+      return chainApi.getAllowance(token.address, accountAddress, contractInfo);
     },
     { refreshInterval: (data) => (data?.[0].isZero() ? FIVE_SECONDS_MS : 0) }
   );
@@ -93,11 +95,14 @@ export function useAllowance(
   const approve = async () => {
     if (!token || !token.address || !accountAddress) return;
     toggleIsPending();
-    const tokenContract = await getContractByAddressAndAbi(token.address, "Token", true);
-    const peripheryContract = await getContract("Periphery", true);
+
+    const [tokenContract, contractAddress] = await Promise.all([
+      getContractByAddressAndAbi(token.address, "Token", true),
+      contractInfo.address ?? findAddress(contractInfo.abi, getNetwork()),
+    ]);
 
     track(
-      () => tokenContract.approve(peripheryContract.address, ethers.constants.MaxUint256),
+      () => tokenContract.approve(contractInfo.address ?? contractAddress, ethers.constants.MaxUint256),
       `Authorize Sense to spend ${token.name}.`,
       `Unable to authorize Sense to spend ${token.name}.`,
       {

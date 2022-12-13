@@ -27,5 +27,21 @@ export const POOL_FRAGMENT = `fragment PoolData on Pool {
   targetBalance
   initScale
   underlyingVolume
+  lpShareTotalSupply
   ts
 }`;
+
+export const AUTOROLLER_FRAGMENT = `fragment AutoRollerData on AutoRoller {
+  id
+  cooldown
+  lastSettle
+  pool {
+    ...PoolData
+    series {
+      ...SeriesData
+    }
+  }
+}
+${SERIES_FRAGMENT}
+${POOL_FRAGMENT}
+`;

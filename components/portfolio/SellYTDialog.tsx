@@ -2,7 +2,7 @@
 import * as React from "react";
 import Skeleton from "react-loading-skeleton";
 import { useBreakpointIndex } from "@theme-ui/match-media";
-import { Box, Grid, Heading } from "theme-ui";
+import { Box, Grid, Heading, Flex, Text } from "theme-ui";
 import BigNumber from "bignumber.js";
 import Image from "next/image";
 import { useSWRConfig } from "swr";
@@ -57,7 +57,6 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
     ytAmount,
     true
   );
-  const underlyingAmount = scale && targetAmount?.times(scale);
   const handleMaxClick = () => setYTAmount(ytBalance);
 
   const { tokenOut: targetNeededToBuyPTs, mutate: mutateTargetPreview } = useSwapToPTorYTPreview(
@@ -126,6 +125,17 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
   const [buttonText, buttonHandler, buttonDisabled] = showApprovalButton
     ? [approveButtonText, handleApprove, isApprovalPending]
     : [!isWalletConnected ? `Connect your wallet to sell YTs` : amountButtonText, handleSell, !canSell];
+
+  const avgUnderlyingPerYT =
+    scale &&
+    yt.accruedYieldInTarget &&
+    ytBalance &&
+    targetAmount
+      ?.plus(yt.accruedYieldInTarget.times(ytAmount.div(ytBalance)))
+      .div(ytAmount)
+      .times(scale);
+  const historicalAvgUnderlyingPerYT = yt.purchasePriceInUnderlying.div(yt.totalAmount);
+  const avgRealizedPnL = avgUnderlyingPerYT?.div(historicalAvgUnderlyingPerYT).minus(1).times(100);
 
   const title = `Sell YTs`;
   const description = (
@@ -197,7 +207,7 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
         Transaction Review
       </Heading>
 
-      {enoughLiquidity && (
+      {enoughLiquidity ? (
         <>
           <PreviewTx.Root sx={{ mt: 3 }}>
             <PreviewTx.InfoRow title="Maturity" value={series.maturity.format(MATURITY_FORMAT)} />
@@ -223,31 +233,20 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
               newValue={impliedRateAfter?.dp(3)}
               unit="%"
               hideFullValue
+              ignoreValueColor
             />
-            {!yt.hasTransfers && (
-              <PreviewTx.Row
-                title="Avg Realized PnL"
-                oldValue={
-                  yt.sellPriceInUnderlying.eq(0)
-                    ? new BigNumber(0)
-                    : yt.sellPriceInUnderlying.div(yt.purchasePriceInUnderlying).minus(1).times(100)
-                }
-                newValue={
-                  yt.sellPriceInUnderlying.eq(0) && underlyingAmount?.eq(0)
-                    ? new BigNumber(0)
-                    : underlyingAmount &&
-                      yt.sellPriceInUnderlying
-                        .plus(underlyingAmount)
-                        .div(yt.purchasePriceInUnderlying)
-                        .minus(1)
-                        .times(100)
-                }
-                unit="%"
-                hideFullValue
-              />
-            )}
+            <PreviewTx.NumberRow
+              title="Avg Realized PnL"
+              value={ytAmount.gt(0) ? avgRealizedPnL : new BigNumber(0)}
+              unit="%"
+              obfuscate={yt.hasTransfers}
+            />
           </PreviewTx.Root>
         </>
+      ) : (
+        <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100%" }}>
+          <Text sx={{ mt: 1, fontSize: 2, color: "neutral" }}>Not enough liquidity</Text>
+        </Flex>
       )}
 
       <Box mt={4}>
@@ -256,7 +255,6 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
           loading={isSwapPending || isApprovalPending}
           onClick={buttonHandler}
           disabled={buttonDisabled}
-          error={!enoughLiquidity}
         >
           {buttonText}
         </Button>

@@ -3,14 +3,13 @@ import BigNumber from "bignumber.js";
 
 import { chainApi } from "@/lib/api";
 import { SeriesWithPool, SeriesInitialized, Pool, SwapKind } from "@/types/models";
-import { TEN_SECONDS_MS, ONE_DAY_MS, BASE_PRECISION } from "@/lib/constants";
+import { TEN_SECONDS_MS, ONE_DAY_MS, BASE_PRECISION, MIN_YT_BUY_INPUT_AMOUNT } from "@/lib/constants";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { PoolLiquidity } from "@/lib/api/chain/pool";
 import { useScale } from "./series";
 import globalLog from "@/lib/logger";
 import { useBalance, useTotalSupply } from "./wallet";
-import { isRight, left, Either } from "@/lib/either";
 
 const log = globalLog.getLogger("hooks/chain/pool.ts");
 
@@ -28,37 +27,17 @@ export function usePools() {
   };
 }
 
-export function useTokenPrices(series) {
-  const response = useSWR(
-    series ? `/prices/series/${series.adapter}/${series.maturity.unix()}/` : null,
-    async (): Promise<[BigNumber | null, Either<string, BigNumber>, BigNumber | null, BigNumber | null]> => {
-      if (!series)
-        return [
-          new BigNumber(0),
-          left("No series was passed as argument to `useTokenPrices`."),
-          new BigNumber(0),
-          new BigNumber(0),
-        ];
-      return Promise.all([
-        chainApi.getPTPerTarget(series),
-        chainApi.getTargetPerPT(series),
-        chainApi.getYTPerTarget(series),
-        chainApi.getTargetPerYT(series),
-      ]);
-    },
-    { refreshInterval: TEN_SECONDS_MS }
-  );
+export function useTokenPrices(series?: SeriesWithPool) {
+  const { price: ptPrice, error: priceError } = usePTPrice({ series, direction: SwapDirection.ToTarget });
+  const { scale, error: scaleError } = useScale(series);
 
-  if (response.error) log.error(response.error);
-
-  const [ptPerTarget, targetPerPT, ytPerTarget, targetPerYT] = response?.data ?? [];
-
+  const targetPerYT = scale && ptPrice && new BigNumber(1).minus(ptPrice.times(scale)).div(scale);
   return {
-    ptPerTarget,
-    targetPerPT: targetPerPT && isRight(targetPerPT) ? targetPerPT.right : new BigNumber(0),
-    ytPerTarget,
+    targetPerPT: ptPrice,
+    ptPerTarget: ptPrice && new BigNumber(1).div(ptPrice),
     targetPerYT,
-    ...response,
+    ytPerTarget: targetPerYT && new BigNumber(1).div(targetPerYT),
+    error: priceError || scaleError,
   };
 }
 
@@ -77,11 +56,9 @@ export function usePTPrice({ series, direction }: SpotPriceParams) {
     series ? `/price/pt/series/${series.adapter}/${series.maturity.unix()}/${direction}` : null,
     async () => {
       if (!series) return new BigNumber(0);
-      if (direction === SwapDirection.FromTarget) return chainApi.getPTPerTarget(series);
-
-      const targetPerPT = await chainApi.getTargetPerPT(series);
-      if (targetPerPT && isRight(targetPerPT)) return targetPerPT.right;
-      return new BigNumber(0);
+      const space = await getContractByAddressAndAbi(series.pool.address, "Space");
+      const targetPerPT = await chainApi.getTargetPerPT(space, series.pool);
+      return direction === SwapDirection.ToTarget ? targetPerPT : new BigNumber(1).div(targetPerPT);
     },
     { refreshInterval: TEN_SECONDS_MS }
   );
@@ -97,11 +74,19 @@ export function usePTPrice({ series, direction }: SpotPriceParams) {
 export function useYTPrice({ series, direction }: SpotPriceParams) {
   const response = useSWR<BigNumber | null>(
     series ? `/price/yt/series/${series.adapter}/${series.maturity.unix()}/${direction}` : null,
-    () => {
+    async () => {
       if (!series) return new BigNumber(0);
-      return direction === SwapDirection.FromTarget
-        ? chainApi.getYTPerTarget(series)
-        : chainApi.getTargetPerYT(series);
+      const [adapter, space] = await Promise.all([
+        getContractByAddressAndAbi(series.adapter, "BaseAdapter"),
+        getContractByAddressAndAbi(series.pool.address, "Space"),
+      ]);
+      const [scale, targetPerPT] = await Promise.all([
+        adapter.callStatic.scale().then((s) => ethersToBn(s, BASE_PRECISION)),
+        chainApi.getTargetPerPT(space, series.pool),
+      ]);
+
+      const targetPerYT = new BigNumber(1).minus(targetPerPT.times(scale)).div(scale);
+      return direction === SwapDirection.ToTarget ? targetPerYT : new BigNumber(1).div(targetPerYT);
     },
     { refreshInterval: TEN_SECONDS_MS }
   );
@@ -110,24 +95,6 @@ export function useYTPrice({ series, direction }: SpotPriceParams) {
 
   return {
     price: response.data,
-    ...response,
-  };
-}
-
-export function useYTsIssuedPerTarget(series?: SeriesWithPool) {
-  const response = useSWR<BigNumber>(
-    series ? `/series/${series?.adapter}/${series?.maturity}/ytsIssuedPerTarget` : null,
-    () => {
-      if (!series) return new BigNumber(0);
-      return chainApi.getYTsIssuedPerTarget(series);
-    },
-    { refreshInterval: TEN_SECONDS_MS }
-  );
-
-  if (response.error) log.error(response.error);
-
-  return {
-    ytsIssuedPerTarget: response.data,
     ...response,
   };
 }
@@ -188,6 +155,7 @@ export function useSwapToPTorYTPreview(
 
       if (toYTs) {
         const seriesWithPool = { ...series, pool } as SeriesWithPool;
+        if (targetIn.lt(MIN_YT_BUY_INPUT_AMOUNT)) return { tokenOut: null, targetOut: null };
         const optimizedTargetToBorrow = await chainApi.getBuyYTTargetToBorrow(
           targetIn.toString(),
           seriesWithPool
@@ -389,7 +357,7 @@ export function useRemoveLiquidityPreview(
           intoTarget: sellPTs,
         })
       );
-      // TODO: handle `removeLiquidity` when it return a `zBal` (PT balance) as well,
+      // TODO: handle `removeLiquidity` when it returns a `zBal` (PT balance) as well,
       // which occurs when the Series is past maturity and the Periphery is unable to redeem the Principal Tokens it removes from the pool.
       // This is an edge case and will only happen when principal redemption is "restricted".
       const { uBal, tBal, ptBal } = await removeLiquidity(

@@ -5,6 +5,8 @@ import { INIT_BLOCK, ACCOUNTS, ACTIVE_SERIES } from "../common/constants";
 import { visitPage } from "../common";
 import { forkNetwork, getSigner, getTestnetProvider } from "../common/provider";
 import { ethersToBn } from "@/lib/bignumber";
+import { dayjs } from "@/lib/dayjs";
+import { MATURITY_FORMAT } from "../../lib/constants";
 
 describe("Rates Ticker Page", () => {
   beforeEach(function () {
@@ -28,7 +30,7 @@ describe("Rates Ticker Page", () => {
   });
 
   it(`should preview YTs out from Underlying in correctly`, function () {
-    const UNDERLYING_IN = "0.0021";
+    const UNDERLYING_IN = "0.01";
     const underlyingInBN = new BigNumber(UNDERLYING_IN);
     const yt = new ethers.Contract(
       ACTIVE_SERIES.YT,
@@ -46,6 +48,10 @@ describe("Rates Ticker Page", () => {
         .withArgs("eth_sendTransaction");
 
       cy.findByRole("radio", { name: /long/i }).click();
+      cy.findByRole("combobox").click();
+
+      const maturity = dayjs.unix(ACTIVE_SERIES.MATURITY_SECONDS).format(MATURITY_FORMAT);
+      cy.findAllByRole("option", { name: new RegExp(maturity, "i") }).click();
 
       cy.mintTokens({
         tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
@@ -58,7 +64,7 @@ describe("Rates Ticker Page", () => {
       // Approve the Periphery to spend Jeff's underlying
       cy.findByRole("button", { name: /approve/i }).click();
       // Once the Underlying has been approved on the Periphery, the buy button should be enabled
-      cy.findByRole("button", { name: /buy YTs/i })
+      cy.findByRole("button", { name: /buy YTs with/i })
         .should("not.be.disabled")
         .then(async (buyButton) => {
           // Check that once the buy button is enabled, a single approve tx has been sent

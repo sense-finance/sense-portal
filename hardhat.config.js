@@ -20,10 +20,6 @@ module.exports = {
         accountsBalance: "10000000000000000000000000",
       },
       timeout: 2000000,
-      // FIXME(josh): the following should be removed once the auto roller has been downsized for deployment
-      gas: 12000000,
-      blockGasLimit: 0x1fffffffffffff,
-      allowUnlimitedContractSize: true,
     },
   },
 };

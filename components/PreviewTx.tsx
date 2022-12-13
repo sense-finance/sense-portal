@@ -4,7 +4,7 @@ import BigNumber from "bignumber.js";
 import { Text, Grid, ThemeUIStyleObject, Flex } from "theme-ui";
 import Skeleton from "react-loading-skeleton";
 
-import { bigNumberKFormat } from "@/lib/utils";
+import { bigNumberKFormat, formatExtremeNumber } from "@/lib/utils";
 import { FullValueTooltip } from "@/components/portfolio/Shared";
 import Icon from "@/components/Icon";
 import Obfuscate from "@/components/Obfuscate";
@@ -58,15 +58,15 @@ function PreviewText({ children, ...props }: PropsWithChildren<PreviewTextProps>
   );
 }
 
-export interface BasePreviewData {
+interface Obfuscate {
+  obfuscate?: boolean;
+}
+export interface BasePreviewData extends Obfuscate {
   prefix?: string;
   unit?: string;
   hideFullValue?: boolean;
-  obfuscate?: boolean;
-  obfuscateReason?: string;
   ignoreValueColor?: boolean;
 }
-
 export interface PreviewData extends BasePreviewData {
   oldValue?: BigNumber | null;
   newValue?: BigNumber | null;
@@ -89,7 +89,6 @@ function PreviewData({
   unit,
   hideFullValue,
   obfuscate,
-  obfuscateReason,
   ignoreValueColor,
 }: PreviewData): JSX.Element {
   const hasLoaded = oldValue !== undefined && newValue !== undefined;
@@ -112,7 +111,7 @@ function PreviewData({
       </span>
       <div sx={{ textAlign: "right" }}>
         {obfuscate ? (
-          <Obfuscate reason={obfuscateReason}>N/A</Obfuscate>
+          <Obfuscate>N/A</Obfuscate>
         ) : (
           <PreviewValue
             value={hasLoaded ? newValue : undefined}
@@ -188,7 +187,12 @@ interface PreviewInfoRowProps {
   unit?: string;
 }
 
-function PreviewInfoRow({ title, value, unit }: PropsWithChildren<PreviewInfoRowProps>): JSX.Element {
+function PreviewInfoRow({
+  title,
+  value,
+  unit,
+  ...props
+}: PropsWithChildren<PreviewInfoRowProps>): JSX.Element {
   return (
     <Flex sx={{ gridColumn: "span 4", alignItems: "center", justifyContent: "space-between" }}>
       <PreviewTitle>{title}</PreviewTitle>
@@ -202,8 +206,53 @@ function PreviewInfoRow({ title, value, unit }: PropsWithChildren<PreviewInfoRow
           verticalAlign: "middle",
           textAlign: "end",
         }}
+        {...props}
       >
         {value ?? <Skeleton width={40} />}
+        {unit ? ` ${unit}` : ``}
+      </Text>
+    </Flex>
+  );
+}
+
+interface PreviewNumberRowProps extends Obfuscate {
+  title: ReactNode;
+  value: BigNumber | null | undefined;
+  unit?: string;
+}
+
+function PreviewNumberRow({
+  title,
+  value,
+  unit,
+  obfuscate,
+}: PropsWithChildren<PreviewNumberRowProps>): JSX.Element {
+  return (
+    <Flex sx={{ gridColumn: "span 4", alignItems: "center", justifyContent: "space-between" }}>
+      <PreviewTitle>{title}</PreviewTitle>
+      <Text
+        sx={{
+          fontFamily: "heading",
+          gridColumn: "span 3",
+          display: "inline-block",
+          lineHeight: "1",
+          verticalAlign: "middle",
+          textAlign: "end",
+        }}
+      >
+        {obfuscate ? (
+          <Obfuscate>N/A</Obfuscate>
+        ) : (
+          <span sx={{ color: !value || value.eq(0) ? "text" : value.gt(0) ? "success" : "error" }}>
+            {value === null ? (
+              "---"
+            ) : value !== undefined ? (
+              formatExtremeNumber(value)
+            ) : (
+              <Skeleton width={40} />
+            )}
+          </span>
+        )}
         {unit ? ` ${unit}` : ``}
       </Text>
     </Flex>
@@ -236,5 +285,6 @@ export const Root = PreviewRoot;
 export const Row = PreviewRow;
 export const DoubleRow = PreviewDoubleRow;
 export const InfoRow = PreviewInfoRow;
+export const NumberRow = PreviewNumberRow;
 export const Data = PreviewData;
 export const Title = PreviewTitle;

@@ -1,8 +1,9 @@
 import dayjs from "dayjs";
 import BigNumber from "bignumber.js";
 
-import { POSITIONS_QUERY, SERIES_QUERY, SERIES_TARGET_QUERY, POOL_QUERY } from "./queries";
-import { Positions, Series, Pool } from "./types";
+import { POSITIONS_QUERY, SERIES_QUERY, SERIES_TARGET_QUERY, POOL_QUERY, ADAPTERS_QUERY } from "./queries";
+import { Positions, Series, Pool, AdapterMeta } from "./types";
+import { AdapterMeta as AdapterMetaModel } from "@/types/models";
 import { SupportedNetworks } from "@/lib/constants";
 
 export const GRAPH_API_MAINNET = "https://api.thegraph.com/subgraphs/name/sense-finance/sense-v1";
@@ -70,7 +71,9 @@ export async function getPools(network: SupportedNetworks): Promise<Pool[]> {
       if (res.errors) {
         throw new Error("Failed to fetch pools");
       } else {
-        return res.data.pools;
+        return res.data.pools.map((p: Pool) =>
+          p.autoRoller ? { ...p, autoRoller: { ...p.autoRoller, address: p.autoRoller.id } } : p
+        );
       }
     });
 }
@@ -90,6 +93,29 @@ export async function getPoolsById(network: SupportedNetworks, ids: string[]): P
     });
 }
 
+interface Position {
+  series: {
+    targetName: string;
+    maturity: number;
+  };
+}
+
+function autoRollerPositionToPosition(position: any): Position {
+  return {
+    ...position,
+    series: {
+      ...position.autoRoller.pool.series,
+      pool: position.autoRoller.pool,
+    },
+  };
+}
+
+function positionFilter(targetName?: string, maturity?: number): (position: Position) => boolean {
+  return (position: Position) =>
+    (!targetName || position.series.targetName == targetName) &&
+    (!maturity || position.series.maturity == maturity);
+}
+
 export async function getPositions(
   network: SupportedNetworks,
   accountAddr: string,
@@ -105,25 +131,38 @@ export async function getPositions(
       if (res.errors) {
         throw new Error(`Failed to fetch positions: ${JSON.stringify(res.errors)}`);
       } else {
-        // TODO: filter on the backend instead
-        if (!targetName && !maturity) return res.data;
-        return {
-          ytpositions: res.data.ytpositions.filter(
-            (p) =>
-              (!targetName || p.series.targetName == targetName) &&
-              (!maturity || p.series.maturity == maturity)
-          ),
-          ptpositions: res.data.ptpositions.filter(
-            (p) =>
-              (!targetName || p.series.targetName == targetName) &&
-              (!maturity || p.series.maturity == maturity)
-          ),
-          lpsharePositions: res.data.lpsharePositions.filter(
-            (p) =>
-              (!targetName || p.series.targetName == targetName) &&
-              (!maturity || p.series.maturity == maturity)
-          ),
+        const data = {
+          ...res.data,
+          autoRollerPositions: res.data.autoRollerPositions.map(autoRollerPositionToPosition),
         };
+
+        // TODO: filter on the backend instead
+        if (!targetName && !maturity) return data;
+        const filterFn = positionFilter(targetName, maturity);
+        return {
+          ytpositions: data.ytpositions.filter(filterFn),
+          ptpositions: data.ptpositions.filter(filterFn),
+          lpsharePositions: data.lpsharePositions.filter(filterFn),
+          autoRollerPositions: data.autoRollerPositions.filter(filterFn),
+        };
+      }
+    });
+}
+
+export async function getAdapters(network: SupportedNetworks): Promise<AdapterMetaModel> {
+  return fetch(getApiEndpoint(network), {
+    method: "post",
+    body: JSON.stringify({ query: ADAPTERS_QUERY }),
+  })
+    .then((res) => res.json())
+    .then((res) => {
+      if (res.errors) {
+        throw new Error("Failed to fetch adapters");
+      } else {
+        return res.data.adapterMetas.map((a: AdapterMeta) => ({
+          ...a,
+          issuanceFee: new BigNumber(a.issuanceFee).times(100),
+        }));
       }
     });
 }

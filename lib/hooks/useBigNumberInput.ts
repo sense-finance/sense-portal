@@ -2,7 +2,7 @@ import { useState, useCallback } from "react";
 import BigNumber from "bignumber.js";
 
 function useBigNumberInput(
-  defaultValue: BigNumber,
+  defaultValue: BigNumber = new BigNumber(0),
   min?: BigNumber,
   max?: BigNumber
 ): [BigNumber, string, any, any, string] {

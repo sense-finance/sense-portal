@@ -13,10 +13,15 @@ export interface Series {
   issuance: number;
   issuanceFee: string;
   mscale: string;
-  adapterMeta: {
-    deployer: string;
-    number: number;
-  };
+  adapterMeta: Pick<AdapterMeta, "deployer" | "number">;
+}
+
+export interface AdapterMeta {
+  deployer: string;
+  number: number;
+  verified: boolean;
+  issuanceFee: string;
+  targetName: string;
 }
 
 export interface Pool {
@@ -29,15 +34,25 @@ export interface Pool {
   targetBalance: string;
   initScale: string;
   ts: string;
+  lpShareTotalSupply: string;
   series: Series;
+  autoRoller?: AutoRoller;
+}
+
+export interface AutoRoller {
+  id: string;
+  address: string;
+  cooldown: number;
+  lastSettle: number;
 }
 
 export interface Position {
-  kind: "yt" | "pt" | "lpshare";
+  kind: "yt" | "pt" | "lpshare" | "autoroller";
   sellPriceInUnderlying: string;
   purchasePriceInUnderlying: string;
   series: Series & { pool: Pool };
   hasTransfers: boolean;
+  totalAmount: string;
 }
 
 export interface YTPosition extends Position {
@@ -54,8 +69,14 @@ export interface LpSharePosition extends Position {
   kind: "lpshare";
 }
 
+export interface AutoRollerPosition extends Position {
+  kind: "autoroller";
+  autoRoller: AutoRoller;
+}
+
 export interface Positions {
   ytpositions: YTPosition[];
   ptpositions: PTPosition[];
   lpsharePositions: LpSharePosition[];
+  autoRollerPositions: AutoRollerPosition[];
 }

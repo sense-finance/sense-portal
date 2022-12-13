@@ -2,7 +2,7 @@
 import { useState, useReducer } from "react";
 import Image from "next/image";
 import { useBreakpointIndex } from "@theme-ui/match-media";
-import { Box, Flex, Heading, Grid, Label, Switch, Text, Close } from "theme-ui";
+import { Box, Flex, Heading, Grid, Label, Switch, Text } from "theme-ui";
 import { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
@@ -115,7 +115,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
   } = useImpliedRateChange(series, pool, tExpected?.negated(), new BigNumber(0), lpShareDelta);
   const relativePriceImpact =
     impliedRateBefore && impliedRateAfter && percentageDiff(impliedRateBefore, impliedRateAfter);
-  const showImpactWarning = relativePriceImpact?.gt(PRICE_IMPACT_LIMIT_PC) && ptAmount?.lte(0);
+  const showImpactWarning = relativePriceImpact?.gt(PRICE_IMPACT_LIMIT_PC);
 
   const handleMaxClick = () => setLPShareAmount(lpShareBalance);
   const handleCheckLiquidityToTarget = (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -248,7 +248,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
 
   const description = sellPTs ? (
     <>
-      Remove liquidity from{" "}
+      Remove liquidity from the{" "}
       <SpaceName
         targetName={series.targetName}
         size={1.5}
@@ -256,7 +256,8 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
         fontSize={0}
         sx={{ display: "inline-flex", alignItems: "baseline" }}
       />{" "}
-      Space Pool and return the PTs and {liquidityToTarget ? series.targetName : series.underlyingName}.
+      Space Pool, sell <Image alt="" src="/images/tokens/pt.svg" width={12} height={12} /> PTs back into the
+      pool, and return {liquidityToTarget ? series.targetName : series.underlyingName}.
     </>
   ) : (
     <>
@@ -268,8 +269,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
         fontSize={0}
         sx={{ display: "inline-flex", alignItems: "baseline" }}
       />{" "}
-      Space Pool, sell <Image alt="" src="/images/tokens/pt.svg" width={12} height={12} /> PTs back into the
-      pool, and return {liquidityToTarget ? series.targetName : series.underlyingName}.
+      Space Pool and return the PTs and {liquidityToTarget ? series.targetName : series.underlyingName}.
     </>
   );
 
@@ -304,6 +304,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
                       <div>
                         <Switch
                           id="get-liquidity-in-target"
+                          data-testid="get-liquidity-in-target-checkbox"
                           onChange={handleCheckLiquidityToTarget}
                           defaultChecked={liquidityToTarget}
                         />
@@ -392,7 +393,6 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
               oldValue={oldRelativeShare}
               newValue={!liquidityPreviewError ? newRelativeShare : null}
               unit="%"
-              ignoreValueColor
             />
             <PreviewTx.Row
               title={`${liquidityToTarget ? series.targetName : series.underlyingName} Balance`}
@@ -420,7 +420,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
               <PreviewTx.Row
                 title={
                   <WithTooltip content="You'll received PTs after removing liquidity.">
-                    sP-{series.targetName} Balance
+                    PT Balance
                   </WithTooltip>
                 }
                 oldValue={ptBalance}

@@ -4,9 +4,9 @@ import memoize from "lodash/memoize";
 
 import { dayjs } from "@/lib/dayjs";
 import { getContract, getContractBuilder, getContractByAddressAndAbi } from "@/lib/contracts";
-import { Pool, SeriesInitialized, SeriesWithPool } from "@/types/models";
-import { ethersToBn } from "@/lib/bignumber";
-import { graphApi, backendApi, chainApi, yieldApi } from "@/lib/api";
+import { graphApi, chainApi, yieldApi } from "@/lib/api";
+import { AutoRoller, Pool, SeriesInitialized, SeriesWithPool } from "@/types/models";
+import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import {
   BASE_PRECISION,
   TEST_ADAPTER_ADDRESSES,
@@ -19,9 +19,8 @@ import {
   POOL_FEE_PCT,
 } from "@/lib/constants";
 import { getNetwork, getProvider } from "@/lib/network";
-import { targetToTicker } from "@/lib/utils";
 import { SpaceFluxer } from "@/lib/space-fluxer";
-import { getScale, getTotalSupply } from ".";
+import { calculateRlvApy, getScale } from ".";
 import Decimal from "decimal.js";
 
 interface GetPoolResult extends Pool {
@@ -31,6 +30,7 @@ interface GetPoolResult extends Pool {
   targetPerPT: BigNumber | null;
   targetBalance: BigNumber;
   ptBalance: BigNumber;
+  autoRoller?: AutoRoller;
 }
 
 export async function calculateImpliedRate(
@@ -60,11 +60,28 @@ export function _calculateImpliedRate(
   ).times(100);
 }
 
+function calculateTargetPerPT(
+  ptBalance: BigNumber,
+  targetBalance: BigNumber,
+  totalSupply: BigNumber,
+  initScale: BigNumber,
+  currScale: BigNumber,
+  ts: BigNumber,
+  maturity: number
+): BigNumber {
+  const normedImpliedRate = ptBalance.plus(totalSupply).div(targetBalance.times(initScale));
+  const now = dayjs().unix();
+  return maturity < now
+    ? currScale // technically mScale, but good enough for now.
+    : new BigNumber(1)
+        .div((normedImpliedRate.toNumber() + 1) ** new BigNumber(maturity - now).times(ts).toNumber())
+        .div(currScale);
+}
+
 export function calculatePoolApy(
   pool: Pool,
   seriesIssuance: dayjs.Dayjs,
   seriesMaturity: dayjs.Dayjs,
-  targetPerPT: BigNumber,
   targetApy: number,
   scale: BigNumber
 ): BigNumber {
@@ -72,6 +89,15 @@ export function calculatePoolApy(
     return new BigNumber(targetApy);
   } else {
     const targetInUnderlying = pool.targetBalance.times(scale);
+    const targetPerPT = calculateTargetPerPT(
+      pool.ptBalance,
+      pool.targetBalance,
+      pool.lpShareTotalSupply,
+      pool.initScale,
+      scale,
+      pool.ts,
+      seriesMaturity.unix()
+    );
     const ptInUnderlying = pool.ptBalance.times(targetPerPT).times(scale);
     const total = ptInUnderlying.plus(targetInUnderlying);
     const weightedPTApy = pool.impliedRate.times(ptInUnderlying.div(total));
@@ -90,11 +116,20 @@ export function calculatePoolApy(
   }
 }
 
-interface PoolWithData
-  extends Omit<
-    graphApi.Pool,
-    "series" | "underlyingVolume" | "targetBalance" | "ptBalance" | "ts" | "impliedRate"
-  > {
+type UnusedPoolProps =
+  | "series"
+  | "underlyingVolume"
+  | "targetBalance"
+  | "ptBalance"
+  | "ts"
+  | "impliedRate"
+  | "lpShareTotalSupply"
+  | "initScale"
+  | "autoRoller";
+
+type UnusedSeriesProps = "targetBalance" | "issuanceFee" | "cap" | "maturity" | "issuance";
+
+interface PoolWithData extends Omit<graphApi.Pool, UnusedPoolProps> {
   impliedRate: BigNumber;
   targetPerPT: BigNumber;
   targetBalance: BigNumber;
@@ -102,12 +137,21 @@ interface PoolWithData
   scale: BigNumber;
   ts: BigNumber;
   underlyingVolume: BigNumber;
-  series: Omit<graphApi.Pool["series"], "targetBalance" | "issuanceFee" | "cap" | "maturity" | "issuance"> & {
+  lpShareTotalSupply: BigNumber;
+  initScale: BigNumber;
+  series: Omit<graphApi.Pool["series"], UnusedSeriesProps> & {
     targetBalance: BigNumber;
     maturity: dayjs.Dayjs;
     issuance: dayjs.Dayjs;
     issuanceFee: BigNumber;
     cap: BigNumber;
+  };
+  autoRoller?: Omit<NonNullable<graphApi.Pool["autoRoller"]>, "cooldown" | "lastSettle"> & {
+    cooldown: dayjs.Dayjs;
+    lastSettle: dayjs.Dayjs;
+    targetDuration: BigNumber;
+    rlvYTBalance: BigNumber;
+    rlvLPSharesBalance: BigNumber;
   };
 }
 
@@ -136,36 +180,39 @@ export async function getPools(): Promise<GetPoolResult[]> {
     (p) => !DEPRECATED_ADAPTERS.includes(p.series.adapter.toLowerCase())
   );
 
-  const _rates = backendApi.getLatestRates(pools.map((p) => p.series.targetName));
+  const _rates = yieldApi.getLatestRates(validPools.map((p) => p.series.targetName));
   const _prices = yieldApi.getLatestPrices(
-    pools.map((p) => p.series.target).concat(pools.map((p) => p.series.underlying))
+    validPools.map((p) => p.series.target).concat(validPools.map((p) => p.series.underlying))
   );
 
   const _pools = Promise.all(
     validPools.map(async (pool) => {
-      const [_scale, _balance, cap, totalSupply] = await Promise.all([
-        adapterBuilder(pool.series.adapter).callStatic.scale(),
-        tokenBuilder(pool.series.target).balanceOf(pool.series.adapter),
-        chainApi.getAdapterCap(pool.series),
-        chainApi.getTotalSupply(pool.address),
-      ]);
+      const [_scale, _balance, cap, _totalSupply, targetDuration, rlvYTBalance, lpShareBalance] =
+        await Promise.all([
+          adapterBuilder(pool.series.adapter).callStatic.scale(),
+          tokenBuilder(pool.series.target).balanceOf(pool.series.adapter),
+          chainApi.getAdapterCap(pool.series),
+          tokenBuilder(pool.address).totalSupply(),
+          pool.autoRoller ? chainApi.getRLVTargetDuration(pool.autoRoller.address) : null,
+          pool.autoRoller ? tokenBuilder(pool.series.yt).balanceOf(pool.autoRoller.address) : null,
+          pool.autoRoller ? tokenBuilder(pool.address).balanceOf(pool.autoRoller.address) : null,
+        ]);
       const ts = new BigNumber(pool.ts);
       const targetBalance = new BigNumber(pool.targetBalance);
       const ptBalance = new BigNumber(pool.pTBalance);
       const initScale = new BigNumber(pool.initScale);
       const scale = ethersToBn(_scale, BASE_PRECISION);
+      const totalSupply = ethersToBn(_totalSupply, pool.decimals);
 
-      const normedImpliedRate = ptBalance.plus(totalSupply).div(targetBalance.times(initScale));
-      const now = dayjs().unix();
-      const targetPerPT =
-        pool.series.maturity < now
-          ? new BigNumber(1)
-          : new BigNumber(1)
-              .div(
-                (normedImpliedRate.toNumber() + 1) **
-                  new BigNumber(pool.series.maturity - now).times(ts).toNumber()
-              )
-              .div(scale);
+      const targetPerPT = calculateTargetPerPT(
+        ptBalance,
+        targetBalance,
+        totalSupply,
+        initScale,
+        scale,
+        ts,
+        pool.series.maturity
+      );
 
       return {
         ...pool,
@@ -175,7 +222,21 @@ export async function getPools(): Promise<GetPoolResult[]> {
         scale,
         ts,
         impliedRate: new BigNumber(pool.impliedRate),
+        initScale,
+        totalSupply,
         underlyingVolume: new BigNumber(pool.underlyingVolume),
+        lpShareTotalSupply: new BigNumber(pool.lpShareTotalSupply),
+        autoRoller: pool.autoRoller
+          ? {
+              ...pool.autoRoller,
+              cooldown: dayjs.unix(pool.autoRoller?.cooldown ?? 0),
+              lastSettle: dayjs.unix(pool.autoRoller?.lastSettle ?? 0),
+              // We cast here since if the the pool is an RLV, then all of these are not null.
+              targetDuration: targetDuration as BigNumber,
+              rlvYTBalance: ethersToBn(rlvYTBalance, pool.series.decimals) as BigNumber,
+              rlvLPSharesBalance: ethersToBn(lpShareBalance, pool.decimals) as BigNumber,
+            }
+          : undefined,
         series: {
           ...pool.series,
           targetBalance: ethersToBn(_balance, pool.series.decimals),
@@ -189,22 +250,44 @@ export async function getPools(): Promise<GetPoolResult[]> {
   );
 
   const [poolsWithData, rates, prices] = await Promise.all([_pools, _rates, _prices]);
+
   return poolsWithData.map((p: PoolWithData) => {
     const underlyingPrice = prices[p.series.underlyingName];
-    const targetData = rates[targetToTicker(p.series.targetName)];
+    const targetData = rates[p.series.targetName];
 
-    const apy = calculatePoolApy(
-      p,
-      p.series.issuance,
-      p.series.maturity,
-      p.targetPerPT,
-      targetData?.earn ?? 0,
-      p.scale
+    const poolApy =
+      p.targetPerPT && targetData?.apyBase
+        ? calculatePoolApy(p, p.series.issuance, p.series.maturity, targetData?.apyBase, p.scale)
+        : null;
+
+    const targetPerPT = calculateTargetPerPT(
+      p.ptBalance,
+      p.targetBalance,
+      p.lpShareTotalSupply,
+      p.initScale,
+      p.scale,
+      p.ts,
+      p.series.maturity.unix()
     );
+    const rlvApy =
+      p.autoRoller && poolApy && targetData?.apyBase
+        ? calculateRlvApy({
+            lpShareTotalSupply: p.lpShareTotalSupply,
+            rlvLPBalance: p.autoRoller.rlvLPSharesBalance,
+            rlvYTBalance: p.autoRoller.rlvYTBalance,
+            poolApy,
+            scale: p.scale,
+            poolTargetBalance: p.targetBalance,
+            poolPTBalance: p.ptBalance,
+            targetPerPT,
+            targetApy: targetData.apyBase,
+          })
+        : null;
+
     const tvl = getPoolTVL(p, underlyingPrice ?? 0);
     return {
       ...p,
-      apy,
+      apy: rlvApy ?? poolApy,
       tvl,
     };
   });
@@ -238,6 +321,25 @@ export async function getPoolTimestretch(pool: Pool): Promise<BigNumber> {
   return new BigNumber(1).div(ethersToBn(await space.ts(), BASE_PRECISION));
 }
 
+interface TargetForIssuanceParams {
+  issuanceFee: BigNumber;
+  targetAmount: BigNumber;
+  scale: BigNumber;
+  targetBalance: BigNumber;
+  ptBalance: BigNumber;
+}
+
+export function getTargetForIssuance({
+  issuanceFee,
+  targetAmount,
+  scale,
+  targetBalance,
+  ptBalance,
+}: TargetForIssuanceParams): BigNumber {
+  const fee = new BigNumber(1).minus(issuanceFee);
+  return targetAmount.times(ptBalance.div(scale.times(fee).times(targetBalance).plus(ptBalance)));
+}
+
 async function _getBuyYTTargetToBorrow(
   targetInForYTs: string,
   series: SeriesWithPool
@@ -245,10 +347,9 @@ async function _getBuyYTTargetToBorrow(
   const provider = getProvider(getNetwork());
 
   const ifee = series.issuanceFee;
-  const [scale, space, supply, initScale] = await Promise.all([
+  const [scale, space, initScale] = await Promise.all([
     getScale(series.adapter),
     getContractByAddressAndAbi(series.pool.address, "Space"),
-    getTotalSupply(series.pool.address),
     getPoolInitScale(series.pool),
   ]);
 
@@ -273,7 +374,7 @@ async function _getBuyYTTargetToBorrow(
     ifee: ifee.toString(),
     ptReserves: reserves.ptBalance.toString(),
     targetReserves: reserves.targetBalance.toString(),
-    supply: supply.toString(),
+    supply: bnToEthers(series.pool.lpShareTotalSupply, series.pool.decimals).toString(),
   };
 
   const spaceFluxer = new SpaceFluxer(fluxerArgs);

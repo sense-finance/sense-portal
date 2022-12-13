@@ -9,21 +9,18 @@ export type Account = {
   type: string;
 };
 
-export type Rate = {
-  timestamp: string;
-  ticker: string;
-  protocol: string;
-  chain: string;
-  underlying: string;
-  block: number;
-  mktCap: null | number;
-  earn: null | number;
-  borrow: null | number;
-};
-
 export interface FixedRate {
   series: SeriesWithPool;
   impliedRate: BigNumber;
+}
+
+export interface AdapterMeta {
+  id: string;
+  deployer: string;
+  number: number;
+  verified: boolean;
+  issuanceFee: BigNumber;
+  targetName: string;
 }
 
 export type SeriesInitialized = {
@@ -43,10 +40,7 @@ export type SeriesInitialized = {
   scaleAtMaturity?: BigNumber;
   cap?: BigNumber;
   guarded?: boolean;
-  adapterMeta: {
-    deployer: string;
-    number: number;
-  };
+  adapterMeta: Pick<AdapterMeta, "deployer" | "number">;
 };
 
 export interface Pool {
@@ -57,6 +51,17 @@ export interface Pool {
   targetBalance: BigNumber;
   ptBalance: BigNumber;
   underlyingVolume: BigNumber;
+  lpShareTotalSupply: BigNumber;
+  initScale: BigNumber;
+  ts: BigNumber;
+}
+
+export interface AutoRoller {
+  id: string;
+  address: string;
+  cooldown: dayjs.Dayjs;
+  lastSettle: dayjs.Dayjs;
+  targetDuration: BigNumber | null;
 }
 
 export interface WithImpliedRate {
@@ -82,19 +87,22 @@ export interface FixedTermToken extends Token {
   position: BigNumber;
   // The current price of underlying in USD
   underlyingPriceUSD?: number;
+  totalAmount: BigNumber;
   hasTransfers: boolean;
 }
 
 export interface PT extends FixedTermToken {
   kind: "pt";
   impliedApy: BigNumber;
-  profitAndLoss: BigNumber;
   futurePosition: BigNumber;
   avgProfit: BigNumber;
   purchasePriceInUnderlying: BigNumber;
   sellPriceInUnderlying: BigNumber;
-  // This may be used again in the future.
-  // breakEvenApy: BigNumber;
+}
+
+export interface ApyDetails {
+  apyBase: number;
+  apyReward: number;
 }
 
 export interface ApyDetails {
@@ -106,12 +114,9 @@ export interface ApyDetails {
 export interface YT extends FixedTermToken {
   kind: "yt";
   impliedApy: BigNumber;
-  profitAndLoss: BigNumber;
+  avgProfit: BigNumber;
   futurePosition: BigNumber;
-  futureProfitAndLoss: BigNumber;
-  // This may be used again in the future.
-  // breakEvenApy: BigNumber;
-  accruedPastYield: BigNumber;
+  futureAvgProfit: BigNumber;
   accruedYieldInTarget?: BigNumber;
   accruedYieldInUnderlying?: BigNumber;
   purchasePriceInUnderlying: BigNumber;
@@ -125,15 +130,26 @@ export interface LPShare extends FixedTermToken {
   kind: "lpshare";
   // Relative contribution to Space liquidity
   share: BigNumber;
-  poolApy: BigNumber;
+  poolApy: BigNumber | null;
   poolTvl: BigNumber;
-  profitAndLoss: BigNumber | undefined;
+  avgProfit: BigNumber;
 }
 
-export type Position = PT | YT | LPShare;
+export interface ARShare extends FixedTermToken {
+  kind: "autoroller";
+  autoRoller: AutoRoller;
+  share: BigNumber;
+  poolApy: BigNumber | null;
+  poolTvl: BigNumber;
+  avgProfit: BigNumber;
+}
+
+export type Position = PT | YT | LPShare | ARShare;
 export type Kind = Position["kind"];
 
 export enum SwapKind {
   GIVEN_IN = 0,
   GIVEN_OUT = 1,
 }
+
+export type RLVKind = "quarterly" | "annual";

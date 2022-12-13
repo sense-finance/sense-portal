@@ -9,7 +9,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import Skeleton from "react-loading-skeleton";
 
-import protocolMeta from "@/lib/meta/protocol";
+import projectMeta from "@/lib/meta/project";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import TabHeader from "@/components/TabHeader";
 import ChartSubscriptions from "@/components/rates/Chart/Subscriptions";
@@ -141,34 +141,41 @@ export default function Asset(): JSX.Element | null {
   const { positions } = usePositions(userAccount?.address, target);
 
   const { rate: latestRate, error: rateError } = useRate(ticker);
+  const rateIsPending = latestRate === undefined;
   const { supportedTargets } = useSenseSupported();
   const isSupported = supportedTargets?.has(target);
   const [showScrollIndicator, setShowScrollIndicator] = useState(false);
 
-  const { data: lastMonthDaily } = useTimeseries(ticker, monthAgo, endOfToday, SupportedResolutions.DAILY);
+  const { data: lastMonthDaily, error: timeseriesError } = useTimeseries(
+    ticker,
+    monthAgo,
+    endOfToday,
+    SupportedResolutions.DAILY
+  );
 
   useEffect(() => {
     if (
-      lastMonthDaily &&
-      Object.prototype.hasOwnProperty.call(lastMonthDaily, "error") &&
-      typeof window !== "undefined"
+      (lastMonthDaily &&
+        Object.prototype.hasOwnProperty.call(lastMonthDaily, "error") &&
+        typeof window !== "undefined") ||
+      rateError !== undefined
     ) {
       router.replace(`/404`);
     }
-  }, [lastMonthDaily, router]);
+  }, [rateError, lastMonthDaily, router]);
 
-  const metadata = latestRate && protocolMeta[latestRate.protocol];
-
+  const metadata = latestRate && projectMeta[latestRate.project];
   // Share a chart subscription object between this wrapper and the internals.
   // The wrapper will push data from subscriptions while the chart internals subscribe to it.
   const chartSubRef = useMemo(() => new ChartSubscriptions(), []);
 
   useEffect(() => {
-    if (latestRate && latestRate.earn !== null) {
-      const rateTick: [string, number] = [latestRate.timestamp, latestRate.earn];
+    if (latestRate && latestRate.apyBase !== null) {
+      const ts = new Date().getTime();
+      const rateTick: [number, number] = [ts, latestRate.apyBase];
       chartSubRef.newRateTick(rateTick);
-      if (latestRate.mktCap !== null) {
-        const mktCapTick: [string, number] = [latestRate.timestamp, latestRate.mktCap];
+      if (latestRate.tvlUsd !== null) {
+        const mktCapTick: [number, number] = [ts, latestRate.tvlUsd];
         chartSubRef.newMktCapTick(mktCapTick);
       }
     }
@@ -210,8 +217,10 @@ export default function Asset(): JSX.Element | null {
   const tickerMetadata = getTickerMetadata(ticker);
   const tickerHasMetadata = tickerMetadata !== undefined;
   const heading = tickerHasMetadata
-    ? `${tickerMetadata.title} ${latestRate?.underlying ? "– " + latestRate?.underlying : ""}`
-    : ticker;
+    ? `${tickerMetadata.title} ${latestRate?.underlyingSymbol ? "– " + latestRate?.underlyingSymbol : ""}`
+    : latestRate
+    ? ticker
+    : "";
 
   const { theme } = useThemeUI();
 
@@ -257,7 +266,7 @@ export default function Asset(): JSX.Element | null {
                   <InternalLink sx={{ textDecoration: "none", color: "mutedNeutral" }}>Rates</InternalLink>
                 </Link>
                 <Box sx={{ mx: 2 }}>/</Box>
-                {latestRate ? heading : rateError ? ticker : <Skeleton width={60} />}
+                {latestRate ? heading : rateError ? "" : <Skeleton width={60} />}
               </Flex>
               <Flex sx={{ mb: 3 }}>
                 <Flex
@@ -279,7 +288,13 @@ export default function Asset(): JSX.Element | null {
                     sx={{ mr: 3, mt: -2 }}
                   />
                   <Heading as="h4" sx={{ fontWeight: "body", fontSize: [3, 4, 5], cursor: "default" }}>
-                    {latestRate ? (tickerHasMetadata ? `[${ticker}] ${heading}` : heading) : `[${ticker}]`}
+                    {latestRate
+                      ? tickerHasMetadata
+                        ? `[${ticker}] ${heading}`
+                        : heading
+                      : rateIsPending
+                      ? ""
+                      : `[${ticker}]`}
                   </Heading>
                   <Text
                     className="add-token"
@@ -354,7 +369,7 @@ export default function Asset(): JSX.Element | null {
                       ))}
                     </Flex>
                   </Flex>
-                  {rateError ? (
+                  {rateError || timeseriesError ? (
                     <Flex sx={{ justifyContent: "center", alignItems: "center", mt: 6 }}>
                       <Text sx={{ color: "mutedNeutral", textTransform: "uppercase", fontSize: 3 }}>
                         Chart unavailable
@@ -366,8 +381,8 @@ export default function Asset(): JSX.Element | null {
                         subNotifier={chartSubRef}
                         symbol={ticker as string}
                         timeframe={timeframe}
-                        underlying={latestRate?.underlying}
-                        noMktCap={!latestRate?.mktCap}
+                        underlying={latestRate?.underlyingSymbol}
+                        noMktCap={!latestRate?.tvlUsd}
                       />
                     </ErrorBoundary>
                   )}
@@ -457,7 +472,7 @@ export default function Asset(): JSX.Element | null {
             </Flex>
           )}
           {metadata ? (
-            <Heading sx={{ mt: metadata ? [6, 6, 6, 7] : 5 }}>About {latestRate.protocol}</Heading>
+            <Heading sx={{ mt: metadata ? [6, 6, 6, 7] : 5 }}>About {latestRate.project}</Heading>
           ) : null}
 
           {metadata ? (

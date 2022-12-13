@@ -44,15 +44,16 @@ export async function getBalance(tokenAddress: string, address: string): Promise
 
 export async function getAllowance(
   tokenAddress: string,
-  accountAddress: string
+  accountAddress: string,
+  contractInfo: { address?: string; abi: string } = { abi: "Periphery" }
 ): Promise<[BigNumber, BigNumber]> {
-  const [periphery, contract] = await Promise.all([
-    getContract("Periphery"),
+  const [tokenContract, contractAddress] = await Promise.all([
     getContractByAddressAndAbi(tokenAddress, "Token"),
+    contractInfo.address ?? findAddress(contractInfo.abi, getNetwork()),
   ]);
   const [allowance, decimals] = await Promise.all([
-    contract.allowance(accountAddress, periphery.address),
-    contract.decimals(),
+    tokenContract.allowance(accountAddress, contractInfo.address ?? contractAddress),
+    tokenContract.decimals(),
   ]);
 
   const bnAllowance = ethersToBn(allowance);

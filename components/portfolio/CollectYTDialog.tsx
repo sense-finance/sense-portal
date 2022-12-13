@@ -140,6 +140,7 @@ export default function CollectYTDialog({ yt, ...props }: CollectYTDialogProps):
       >
         Transaction Review
       </Heading>
+
       <PreviewTx.Root sx={{ mt: 3 }}>
         <PreviewTx.InfoRow title="Maturity" value={yt.series.maturity.format(MATURITY_FORMAT)} />
 

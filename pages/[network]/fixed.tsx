@@ -82,7 +82,7 @@ const columns = [
                 </ThemeUILink>
               </Link>
               <Text sx={{ fontSize: 1, color: "neutral", lineHeight: 1 }}>
-                {getTickerMetadata(value)?.protocol ?? null}
+                {getTickerMetadata(value)?.project ?? null}
               </Text>
             </Box>
           </>
@@ -323,8 +323,26 @@ export default function Fixed(): JSX.Element {
                     fontWeight: "body",
                   }}
                 >
-                  Buy and hold Principal Tokens until maturity to earn a fixed APY on an underlying asset
+                  Protect yourself from interest rate volatility. <br />
+                  Buy and hold PTs to maturity to earn a fixed APY. <br />
+                  Exit anytime.
                 </Text>
+                <ThemeUILink
+                  href="https://docs.sense.finance/docs/use-cases/#earning-at-a-fixed-rate"
+                  target="_blank"
+                  rel="noreferrer"
+                  sx={{
+                    variant: "links.nostyle",
+                    color: "primary",
+                    display: "inline-block",
+                    fontSize: 1,
+                    "&:hover": {
+                      color: "mutedPrimary",
+                    },
+                  }}
+                >
+                  Learn More.
+                </ThemeUILink>
               </Box>
 
               <Flex sx={{ alignItems: "center" }}>

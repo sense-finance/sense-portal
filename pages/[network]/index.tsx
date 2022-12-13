@@ -89,12 +89,14 @@ interface PortfolioSummary {
   pt: BigNumber;
   yt: BigNumber;
   lpshare: BigNumber;
+  autoroller: BigNumber;
 }
 
 const defaultSummary: PortfolioSummary = {
   pt: new BigNumber(0),
   yt: new BigNumber(0),
   lpshare: new BigNumber(0),
+  autoroller: new BigNumber(0),
 };
 
 function getPortfolioSummary(positions: Position[] = []): PortfolioSummary {
@@ -111,6 +113,9 @@ function getPortfolioSummary(positions: Position[] = []): PortfolioSummary {
     },
     { ...defaultSummary }
   );
+
+  // AutoRoller positions are considered lpshare positions
+  summary.lpshare = summary.lpshare.plus(summary.autoroller);
   return summary;
 }
 
@@ -216,7 +221,7 @@ export default function Home(): JSX.Element {
                     }}
                   >
                     <UseCase
-                      header="Explore and Trade Yields"
+                      header="Trade Yields"
                       icon={
                         <svg
                           width="40"
@@ -234,7 +239,7 @@ export default function Home(): JSX.Element {
                           />
                         </svg>
                       }
-                      body="Explore the universe of DeFi yields and take capital efficient long/short bets on future rates. Buy Yield Tokens to go long and Principal Tokens to go short the future implied APY."
+                      body="Take capital efficient long/short bets on future yields. Buy YTs to go long, and PTs to go short. Exit anytime."
                       href={`/${getNetwork()}/rates`}
                     />
                     <UseCase
@@ -256,7 +261,7 @@ export default function Home(): JSX.Element {
                           />
                         </svg>
                       }
-                      body="Protect yourself from variable lending rates. Buy and hold Principal Tokens to earn a fixed APY."
+                      body="Protect yourself from interest rate volatility. Buy and hold PTs to maturity to earn a fixed APY. Exit anytime."
                       href={`/${getNetwork()}/fixed`}
                     />
                     <UseCase
@@ -278,7 +283,7 @@ export default function Home(): JSX.Element {
                           />
                         </svg>
                       }
-                      body="Earn a variable APY from the on-chain fixed-income market by depositing liquidity on the Sense Space AMM."
+                      body="Boost variable yields with trading fees. Provide liquidity to the Space AMM. Exit anytime."
                       href={`/${getNetwork()}/pool`}
                     />
                   </Grid>
@@ -294,7 +299,7 @@ export default function Home(): JSX.Element {
               width: "100%",
               mx: "auto",
               px: [2, 4, 7],
-              mt: 5,
+              mt: 8,
             }}
           >
             <ErrorBoundary>
@@ -346,7 +351,7 @@ export default function Home(): JSX.Element {
                 ></SummaryCard>
               </Grid>
             </ErrorBoundary>
-            <Flex sx={{ alignItems: "center", mt: 6, mb: 5 }}>
+            <Flex sx={{ alignItems: "center", mt: 8, mb: 5 }}>
               <Heading
                 sx={{
                   textAlign: ["center", "center", "left"],
