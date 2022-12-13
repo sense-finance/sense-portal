@@ -1,7 +1,6 @@
 import { ConnectorName } from "@/lib/connectors";
 import BigNumber from "bignumber.js";
 import { dayjs } from "@/lib/dayjs";
-import { ProjectedReward, RewardToken } from "@/lib/api/chain";
 
 export type Account = {
   name: ConnectorName;
@@ -153,3 +152,18 @@ export enum SwapKind {
 }
 
 export type RLVKind = "quarterly" | "annual";
+
+export type Address = string;
+
+export interface ProjectedReward {
+  token: Address;
+  symbol: string;
+  amount: BigNumber;
+}
+
+export interface RewardToken {
+  token: Address;
+  symbol: string;
+  accrued?: BigNumber;
+  priceUsd?: BigNumber;
+}

@@ -12,10 +12,9 @@ import { yieldApi } from "@/lib/api";
 import { chainApi } from "..";
 import { Series } from "../graph";
 import { getMorphoRewards } from "../partners";
+import { RewardToken, ProjectedReward, Address } from "@/types/models";
 
 const log = globalLog.getLogger("wallet.ts");
-
-type Address = string;
 
 // Returns the projected MORPHO rewards for a given balance of
 // YTs held over a year. This computation is based on the data from
@@ -47,12 +46,6 @@ export async function getProjectedMorphoRewards(user: Address, series: Series): 
 const rewardsProjecterByToken = {
   MORPHO: getProjectedMorphoRewards,
 };
-
-export interface ProjectedReward {
-  token: Address;
-  symbol: string;
-  amount: BigNumber;
-}
 
 export async function getProjectedRewards(
   rewardTokens: RewardTokenInfo[],
@@ -128,13 +121,6 @@ const rewardsFetcherByToken = {
   COMP: getAccruedFromCrop,
   MORPHO: getAccruedMorpho,
 };
-
-export interface RewardToken {
-  token: Address;
-  symbol: string;
-  accrued?: BigNumber;
-  priceUsd?: BigNumber;
-}
 
 type RewardTokenInfo = Pick<RewardToken, "token" | "symbol">;
 
