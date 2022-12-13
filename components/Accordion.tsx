@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { PropsWithChildren, ReactNode } from "react";
+import { ForwardedRef, forwardRef, PropsWithChildren } from "react";
 import * as RadixAccordion from "@radix-ui/react-accordion";
 import { keyframes } from "@emotion/react";
 import { Heading } from "theme-ui";
@@ -22,7 +22,10 @@ interface AccordionItemProps extends RadixAccordion.AccordionItemProps {
 
 type ItemProps = PropsWithChildren<AccordionItemProps>;
 
-function AccordionItem({ title, children, ...props }: ItemProps): JSX.Element {
+function AccordionItem(
+  { title, children, ...props }: ItemProps,
+  ref?: ForwardedRef<HTMLButtonElement>
+): JSX.Element {
   return (
     <RadixAccordion.Item
       sx={{
@@ -41,6 +44,7 @@ function AccordionItem({ title, children, ...props }: ItemProps): JSX.Element {
             cursor: "pointer",
             py: 2,
           }}
+          ref={ref}
         >
           <Heading
             as="h3"
@@ -87,7 +91,7 @@ function AccordionRoot({ children, ...props }: RootProps): JSX.Element {
 }
 
 const Root = AccordionRoot;
-const Item = AccordionItem;
+const Item = forwardRef(AccordionItem);
 
 export { Root, Item };
 export type { RootProps, ItemProps };

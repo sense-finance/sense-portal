@@ -78,8 +78,8 @@ export default forwardRef<HTMLInputElement, InputProps>(
                   color: "text",
                   fontSize: 1,
                   pt: 2,
-                  "&[data-error]": { color: "error" },
-                  "&[data-warning]": { color: "warning" },
+                  "&[data-error=true]": { color: "error" },
+                  "&[data-warning=true]": { color: "warning" },
                 }}
               >
                 {message}
