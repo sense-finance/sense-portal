@@ -446,7 +446,7 @@ export const ytColumns = [
         Accrued Past Yield
       </WithTooltip>
     ),
-    accessor: "accruedPastYield",
+    accessor: "accruedYieldInUnderlying",
     Cell: ({ value, row: { original } }) => {
       const hasRewards = original.rewardTokens?.length > 0;
       const underlying = original.series.underlyingName;
