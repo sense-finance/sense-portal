@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
 import { ChangeEvent, RefObject, useEffect, useReducer, useRef, useState } from "react";
 import { ethers } from "ethers";
-import { Flex, Grid, Heading } from "theme-ui";
+import { Flex, Grid, Heading, Label } from "theme-ui";
 import BigNumber from "bignumber.js";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 
@@ -165,8 +165,8 @@ export default function AddAdapterDialog(): JSX.Element {
     const periphery = await getContract("Periphery", true);
     track(
       () => periphery.deployAdapter(factory, target, "0x"),
-      `Deploy ${targetSymbol} adapter using Factory ${factory}.`,
-      `Sense was unable to deploy adapter.`,
+      `Deploy ${targetSymbol} adapter.`,
+      `Sense was unable to deploy ${targetSymbol} adapter.`,
       {
         mined: () => {
           setTarget(undefined);
@@ -203,14 +203,15 @@ export default function AddAdapterDialog(): JSX.Element {
       />
 
       <Flex sx={{ flexDirection: "column", px: 3, pb: 3, mt: 3 }}>
-        <Heading
-          as="h3"
+        <Label
+          htmlFor="factory"
           variant="text.default"
-          sx={{ fontSize: 1, fontWeight: "light", color: "mutedNeutral" }}
+          sx={{ fontSize: 1, fontWeight: "light", color: "mutedNeutral", fontFamily: "heading" }}
         >
           Choose Factory
-        </Heading>
+        </Label>
         <Input
+          id="factory"
           variant="large"
           placeholder="0xdead...beef"
           spellCheck={false}
@@ -220,19 +221,21 @@ export default function AddAdapterDialog(): JSX.Element {
           onChange={validateFactory}
         />
 
-        <Heading
-          as="h3"
+        <Label
+          htmlFor="target"
           variant="text.default"
-          sx={{ fontSize: 1, fontWeight: "light", color: "mutedNeutral", mt: 3 }}
+          sx={{ fontSize: 1, fontWeight: "light", color: "mutedNeutral", mt: 3, fontFamily: "heading" }}
         >
           Choose Target
-        </Heading>
+        </Label>
         <Input
+          id="target"
           variant="large"
           placeholder="0xcafe...b0ba"
           spellCheck={false}
           error={!!targetAddressInputError}
           onChange={onTargetChange}
+          sx={{ mt: 2 }}
           labelRight={
             <motion.div
               key={targetSymbol + "inner"}
