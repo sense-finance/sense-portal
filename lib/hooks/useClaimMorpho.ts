@@ -1,13 +1,12 @@
 import BigNumber from "bignumber.js";
-import { ethers } from "ethers";
 import useSWR from "swr";
 
-import useAccountsStore from "@/stores/accounts";
 import globalLog from "@/lib/logger";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers, ethersToBn } from "../bignumber";
 import { ONE_HOUR_MS, BASE_PRECISION } from "../constants";
 import { getAccruedMorpho } from "../api/chain";
+import { getContract } from "../contracts";
 
 const log = globalLog.getLogger("useClaimMorpho.tsx");
 
@@ -32,12 +31,6 @@ function useClaimableMorpho(userAddress?: string) {
   };
 }
 
-const REWARDS_DISTRIBUTOR_ADDRESS = "0x6bce2D632fc8a327e6Ea353b028999bfCbCb6fcD";
-const REWARDS_DISTRIBUTOR_ABI = [
-  "function claimed(address account) external view returns (uint256)",
-  "function claim(address _account, uint256 _claimable, bytes32[] calldata _proof) external",
-];
-
 function useClaimMorphoPreview(
   userAddress: string | undefined,
   accrued: BigNumber,
@@ -47,12 +40,7 @@ function useClaimMorphoPreview(
   const response = useSWR(key, async () => {
     if (!userAddress || !proof) return false;
 
-    const { signer } = useAccountsStore.getState();
-    const rewardsDistributor = new ethers.Contract(
-      REWARDS_DISTRIBUTOR_ADDRESS,
-      REWARDS_DISTRIBUTOR_ABI,
-      signer
-    );
+    const rewardsDistributor = await getContract("MorphoRewardsDistributor", true);
 
     // This prevents the user from trying to claim if
     // the transaction would revert.
@@ -80,12 +68,7 @@ export default function useClaimMorpho(userAddress?: string): ClaimMorphoData {
 
   const track = useTransactionsStore((state) => state.track);
   const claim = async (onMined: () => unknown) => {
-    const { signer } = useAccountsStore.getState();
-    const rewardsDistributor = new ethers.Contract(
-      REWARDS_DISTRIBUTOR_ADDRESS,
-      REWARDS_DISTRIBUTOR_ABI,
-      signer
-    );
+    const rewardsDistributor = await getContract("MorphoRewardsDistributor", true);
 
     log.debug(
       "Calling `RewardsDistributor.claim` with:",
