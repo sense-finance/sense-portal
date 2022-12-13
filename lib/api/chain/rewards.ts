@@ -20,14 +20,13 @@ const log = globalLog.getLogger("wallet.ts");
 // YTs held over a year. This computation is based on the data from
 // the morpho rewards API.
 export async function getProjectedMorphoRewards(user: Address, series: Series): Promise<BigNumber> {
-  const [tokenBuilder, morphoData, scale] = await Promise.all([
-    getContractBuilder("Token"),
-    getMorphoRewards(series.adapter),
-    chainApi.getScale(series.adapter),
-  ]);
-  const [adapterTargetBalance, userYTBalance] = await Promise.all([
+  const tokenBuilder = await getContractBuilder("Token");
+
+  const [adapterTargetBalance, userYTBalance, morphoData, scale] = await Promise.all([
     tokenBuilder(series.target).balanceOf(series.adapter),
     tokenBuilder(series.yt).balanceOf(user),
+    getMorphoRewards(series.adapter),
+    chainApi.getScale(series.adapter),
   ]);
 
   const timeDelta = dayjs
