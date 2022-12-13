@@ -81,7 +81,7 @@ export async function getYieldData(symbol: string): Promise<YieldData | null> {
 
   const [tokenBuilder, morphoAddress] = await Promise.all([
     getContractBuilder("Token"),
-    findAddress("MORPHO", getNetwork()),
+    isMorphoToken(symbol) ? findAddress("MORPHO", getNetwork()) : null,
   ]);
 
   const _rewardTokens = yieldData.rewardTokens ?? [];
