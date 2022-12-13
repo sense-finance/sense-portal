@@ -109,8 +109,8 @@ const CROP_ABI = [
   "function reward() external view returns (address)",
 ];
 
-async function getAccruedFromCrop(user: Address, series: Series): Promise<BigNumber> {
-  const adapter = new ethers.Contract(series.adapter, CROP_ABI, getProvider(getNetwork()));
+async function getAccruedFromCrop(user: Address, cropAdapterAddress: Address): Promise<BigNumber> {
+  const adapter = new ethers.Contract(cropAdapterAddress, CROP_ABI, getProvider(getNetwork()));
   const rewardTokenAddress = await adapter.reward();
   const rewardTokenContract = await getContractByAddressAndAbi(rewardTokenAddress, "Token");
 
@@ -140,7 +140,7 @@ export async function getAccruedRewards(
       const fetcher = rewardsFetcherByToken[token.symbol.toUpperCase()];
       if (!fetcher) log.warn(`Found no fetcher for token ${token.symbol}.`);
 
-      const accrued = fetcher ? await fetcher(user, series) : new BigNumber(0);
+      const accrued = fetcher ? await fetcher(user, series.adapter) : new BigNumber(0);
       const priceUsd = new BigNumber(rewardTokenPrices[token.symbol] ?? 0);
 
       return {
