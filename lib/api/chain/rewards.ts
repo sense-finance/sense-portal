@@ -75,28 +75,28 @@ export async function getProjectedRewards(
 const DISTRIBUTION_URL =
   "https://raw.githubusercontent.com/sense-finance/morpho-sense-rewards/main/proof.json";
 
+interface Distribution {
+  epoch: string;
+  proofs: {
+    [userAddress: string]: {
+      amount: string;
+      proof: string[];
+    };
+  };
+}
 // Returns the accrued MORPHO rewards for a given user. This distribution
 // is based on our off-chain calculation of the rewards.
-export async function getProof(
+export async function getAccruedMorpho(
   userAddress: string
-): Promise<{ epoch: string; claimable: BigNumber; proof: string }> {
-  const distribution = await fetch(DISTRIBUTION_URL).then((res) => res.json());
+): Promise<{ epoch: string; accrued: BigNumber; proof: string[] }> {
+  const distribution: Distribution = await fetch(DISTRIBUTION_URL).then((res) => res.json());
   const userData = distribution.proofs[userAddress.toLowerCase()];
-
-  if (!userData) {
-    throw new Error("No proof found for user");
-  }
 
   return {
     epoch: distribution.epoch,
-    claimable: new BigNumber(userData.amount).div(new BigNumber(10).pow(BASE_PRECISION)),
+    accrued: new BigNumber(userData.amount).div(new BigNumber(10).pow(BASE_PRECISION)),
     proof: userData.proof,
   };
-}
-
-async function getAccruedMorpho(user: Address): Promise<BigNumber> {
-  const { claimable } = await getProof(user);
-  return claimable;
 }
 
 const CROP_ABI = [
@@ -119,7 +119,7 @@ async function getAccruedFromCrop(user: Address, series: Series): Promise<BigNum
 
 const rewardsFetcherByToken = {
   COMP: getAccruedFromCrop,
-  MORPHO: getAccruedMorpho,
+  MORPHO: (...args: [Address, Series]) => getAccruedMorpho(args[0]).then((res) => res.accrued),
 };
 
 type RewardTokenInfo = Pick<RewardToken, "token" | "symbol">;

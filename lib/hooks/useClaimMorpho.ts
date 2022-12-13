@@ -7,7 +7,7 @@ import globalLog from "@/lib/logger";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers, ethersToBn } from "../bignumber";
 import { ONE_HOUR_MS, BASE_PRECISION } from "../constants";
-import { getProof } from "../api/chain";
+import { getAccruedMorpho } from "../api/chain";
 
 const log = globalLog.getLogger("useClaimMorpho.tsx");
 
@@ -15,9 +15,9 @@ function useClaimableMorpho(userAddress?: string) {
   const response = useSWR(
     userAddress ? `morpho/${userAddress}` : null,
     async () => {
-      if (!userAddress) return { epoch: "unknown", claimable: new BigNumber(0), proof: null };
+      if (!userAddress) return { epoch: "unknown", accrued: new BigNumber(0), proof: null };
 
-      return getProof(userAddress);
+      return getAccruedMorpho(userAddress);
     },
     { refreshInterval: ONE_HOUR_MS }
   );
@@ -26,7 +26,7 @@ function useClaimableMorpho(userAddress?: string) {
 
   return {
     epoch: response.data?.epoch ?? "unknown",
-    claimable: response.data?.claimable ?? new BigNumber(0),
+    accrued: response.data?.accrued ?? new BigNumber(0),
     proof: response.data?.proof ?? null,
     ...response,
   };
@@ -40,10 +40,10 @@ const REWARDS_DISTRIBUTOR_ABI = [
 
 function useClaimMorphoPreview(
   userAddress: string | undefined,
-  claimable: BigNumber,
-  proof: string | null
+  accrued: BigNumber,
+  proof: string[] | null
 ): boolean {
-  const key = userAddress && proof ? `claim/${userAddress}/${claimable.toString()}/proof` : null;
+  const key = userAddress && proof ? `claim/${userAddress}/${accrued.toString()}/proof` : null;
   const response = useSWR(key, async () => {
     if (!userAddress || !proof) return false;
 
@@ -56,11 +56,11 @@ function useClaimMorphoPreview(
 
     // This prevents the user from trying to claim if
     // the transaction would revert.
-    await rewardsDistributor.callStatic.claim(userAddress, bnToEthers(claimable, BASE_PRECISION), proof);
+    await rewardsDistributor.callStatic.claim(userAddress, bnToEthers(accrued, BASE_PRECISION), proof);
 
     const claimed = await rewardsDistributor.claimed(userAddress);
 
-    return claimable.gt(ethersToBn(claimed, BASE_PRECISION));
+    return accrued.gt(ethersToBn(claimed, BASE_PRECISION));
   });
 
   return !!response.data && !response.error;
@@ -68,15 +68,15 @@ function useClaimMorphoPreview(
 
 interface ClaimMorphoData {
   epoch: string;
-  claimable: BigNumber;
-  proof: string | null;
+  accrued: BigNumber;
+  proof: string[] | null;
   canClaim: boolean;
   claim: (onMined: () => unknown) => Promise<void>;
 }
 
 export default function useClaimMorpho(userAddress?: string): ClaimMorphoData {
-  const { epoch, claimable, proof, mutate: mutateClaimableMorpho } = useClaimableMorpho(userAddress);
-  const canClaim = useClaimMorphoPreview(userAddress, claimable, proof);
+  const { epoch, accrued, proof, mutate: mutateClaimableMorpho } = useClaimableMorpho(userAddress);
+  const canClaim = useClaimMorphoPreview(userAddress, accrued, proof);
 
   const track = useTransactionsStore((state) => state.track);
   const claim = async (onMined: () => unknown) => {
@@ -91,15 +91,15 @@ export default function useClaimMorpho(userAddress?: string): ClaimMorphoData {
       "Calling `RewardsDistributor.claim` with:",
       JSON.stringify({
         userAddress,
-        claimable: claimable.toString(),
+        accrued: accrued.toString(),
         proof,
       })
     );
 
     track(
-      () => rewardsDistributor.claim(userAddress, bnToEthers(claimable, BASE_PRECISION), proof),
+      () => rewardsDistributor.claim(userAddress, bnToEthers(accrued, BASE_PRECISION), proof),
       `Claim MORPHO rewards for ${userAddress}.`,
-      `Sense was unable to claim ${claimable.toString()} MORPHO rewards for ${userAddress}.`,
+      `Sense was unable to claim ${accrued.toString()} MORPHO rewards for ${userAddress}.`,
       {
         mined: () => {
           mutateClaimableMorpho();
@@ -112,7 +112,7 @@ export default function useClaimMorpho(userAddress?: string): ClaimMorphoData {
 
   return {
     epoch,
-    claimable,
+    accrued,
     proof,
     canClaim,
     claim,
