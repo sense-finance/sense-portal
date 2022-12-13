@@ -75,27 +75,32 @@ export async function getProjectedRewards(
 const DISTRIBUTION_URL =
   "https://raw.githubusercontent.com/sense-finance/morpho-sense-rewards/main/proof.json";
 
+interface UserData {
+  amount: string;
+  proof: string[];
+}
+
 interface Distribution {
   epoch: string;
   proofs: {
-    [userAddress: string]: {
-      amount: string;
-      proof: string[];
-    };
+    [userAddress: string]: UserData;
   };
 }
+
 // Returns the accrued MORPHO rewards for a given user. This distribution
 // is based on our off-chain calculation of the rewards.
 export async function getAccruedMorpho(
   userAddress: string
 ): Promise<{ epoch: string; accrued: BigNumber; proof: string[] }> {
   const distribution: Distribution = await fetch(DISTRIBUTION_URL).then((res) => res.json());
-  const userData = distribution.proofs[userAddress.toLowerCase()];
+  const userData: UserData | undefined = distribution.proofs[userAddress.toLowerCase()];
 
   return {
     epoch: distribution.epoch,
-    accrued: new BigNumber(userData.amount).div(new BigNumber(10).pow(BASE_PRECISION)),
-    proof: userData.proof,
+    // It is fine to return 0 here since not having a distribution for this user means
+    // he accrued 0 MORPHO.
+    accrued: new BigNumber(userData?.amount ?? 0).div(new BigNumber(10).pow(BASE_PRECISION)),
+    proof: userData?.proof,
   };
 }
 
