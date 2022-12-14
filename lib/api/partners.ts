@@ -3,11 +3,12 @@ import { fetchJson } from ".";
 const MORPHO_REWARDS_API = `https://api.morpho.xyz/rewards`;
 
 interface MorphoData {
-  currentEpochProjectedRewards: number;
+  currentEpochProjectedRewards: string;
   currentEpoch: {
     epoch: {
-      initialTimestamp: number;
-      finalTimestamp: number;
+      initialTimestamp: string;
+      finalTimestamp: string;
+      totalEmission: string;
     };
   };
 }

@@ -9,12 +9,11 @@ import { getNetwork, getProvider } from "@/lib/network";
 import { ONE_YEAR_SECONDS, BASE_PRECISION } from "@/lib/constants";
 import { yieldApi } from "@/lib/api";
 
-import { chainApi } from "..";
 import { Series } from "../graph";
 import { getMorphoRewards } from "../partners";
 import { RewardToken, ProjectedReward, Address } from "@/types/models";
 
-const log = globalLog.getLogger("wallet.ts");
+const log = globalLog.getLogger("rewards.ts");
 
 // Returns the projected MORPHO rewards for a given balance of
 // YTs held over a year. This computation is based on the data from
@@ -22,24 +21,32 @@ const log = globalLog.getLogger("wallet.ts");
 export async function getProjectedMorphoRewards(user: Address, series: Series): Promise<BigNumber> {
   const tokenBuilder = await getContractBuilder("Token");
 
-  const [adapterTargetBalance, userYTBalance, morphoData, scale] = await Promise.all([
-    tokenBuilder(series.target).balanceOf(series.adapter),
-    tokenBuilder(series.yt).balanceOf(user),
-    getMorphoRewards(series.adapter),
-    chainApi.getScale(series.adapter),
-  ]);
+  const [_adapterTargetBalance, _targetTotalSupply, _userYTBalance, _ytTotalSupply, morphoData] =
+    await Promise.all([
+      tokenBuilder(series.target).balanceOf(series.adapter),
+      tokenBuilder(series.target).totalSupply(),
+      tokenBuilder(series.yt).balanceOf(user),
+      tokenBuilder(series.yt).totalSupply(),
+      getMorphoRewards(series.adapter),
+    ]);
+
+  const ytTotalSupply = ethersToBn(_ytTotalSupply, series.decimals);
+  const adapterTargetBalance = ethersToBn(_adapterTargetBalance, series.decimals);
+  const userYTBalance = ethersToBn(_userYTBalance, series.decimals);
+  const targetTotalSupply = ethersToBn(_targetTotalSupply, series.decimals);
 
   const timeDelta = dayjs
     .unix(Number(morphoData.currentEpoch.epoch.finalTimestamp))
     .diff(dayjs.unix(Number(morphoData.currentEpoch.epoch.initialTimestamp)), "seconds");
-  const rewardsPerEpoch = new BigNumber(morphoData.currentEpochProjectedRewards);
+  const rewardsPerEpoch = new BigNumber(morphoData.currentEpoch.epoch.totalEmission);
   const rewardsPerYear = rewardsPerEpoch.div(timeDelta).times(ONE_YEAR_SECONDS);
 
-  const rewardsPerUnderlying = rewardsPerYear
-    .div(ethersToBn(adapterTargetBalance, series.decimals))
-    .times(scale);
+  // YTs accrue all of the target's rewards
+  const shareOfRewardsOfUser = userYTBalance.div(ytTotalSupply);
+  const shareOfTargetOfAdapter = adapterTargetBalance.div(targetTotalSupply);
 
-  return rewardsPerUnderlying.times(ethersToBn(userYTBalance, series.decimals));
+  const projectedAdapterRewards = rewardsPerYear.times(shareOfTargetOfAdapter);
+  return projectedAdapterRewards.times(shareOfRewardsOfUser);
 }
 
 const rewardsProjecterByToken = {
