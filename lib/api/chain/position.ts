@@ -29,7 +29,7 @@ import { getNetwork } from "@/lib/network";
 import { calculatePoolApy } from "./pool";
 import { calculateRlvApy, getRLVTargetDuration } from "./rlv";
 import globalLog from "@/lib/logger";
-import type { ProjectedReward, RewardToken } from ".";
+import type { ProjectedReward, RewardToken } from "@/types/models";
 
 const log = globalLog.getLogger("api/chain/position.ts");
 
