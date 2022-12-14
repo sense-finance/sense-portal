@@ -5,18 +5,40 @@ import globalLog from "@/lib/logger";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers, ethersToBn } from "../bignumber";
 import { ONE_HOUR_MS, BASE_PRECISION } from "../constants";
-import { getAccruedMorpho } from "../api/chain";
 import { getContract } from "../contracts";
+import { chainApi } from "../api";
 
 const log = globalLog.getLogger("useClaimMorpho.tsx");
 
-function useClaimableMorpho(userAddress?: string) {
+const DEFAULT_PREVIEW_DATA = {
+  epoch: "unknown",
+  accrued: new BigNumber(0),
+  proof: null,
+  canClaim: false,
+};
+
+function useClaimMorphoPreview(userAddress: string | undefined) {
   const response = useSWR(
     userAddress ? `morpho/${userAddress}` : null,
     async () => {
-      if (!userAddress) return { epoch: "unknown", accrued: new BigNumber(0), proof: null };
+      if (!userAddress) return DEFAULT_PREVIEW_DATA;
 
-      return getAccruedMorpho(userAddress);
+      const [rewardsDistributor, { accrued, epoch, proof }] = await Promise.all([
+        getContract("MorphoRewardsDistributor", true),
+        chainApi.getAccruedMorpho(userAddress),
+      ]);
+
+      // If there exists no proof for this address, then there is nothing to claim.
+      let canClaim = false;
+      if (proof) {
+        // This prevents the user from trying to claim if
+        // the transaction would revert.
+        await rewardsDistributor.callStatic.claim(userAddress, bnToEthers(accrued, BASE_PRECISION), proof);
+        const claimed = await rewardsDistributor.claimed(userAddress);
+        canClaim = accrued.gt(ethersToBn(claimed, BASE_PRECISION));
+      }
+
+      return { epoch, accrued, proof, canClaim };
     },
     { refreshInterval: ONE_HOUR_MS }
   );
@@ -24,34 +46,12 @@ function useClaimableMorpho(userAddress?: string) {
   if (response.error) log.error(response.error);
 
   return {
-    epoch: response.data?.epoch ?? "unknown",
-    accrued: response.data?.accrued ?? new BigNumber(0),
-    proof: response.data?.proof ?? null,
+    epoch: response.data?.epoch ?? DEFAULT_PREVIEW_DATA.epoch,
+    accrued: response.data?.accrued ?? DEFAULT_PREVIEW_DATA.accrued,
+    proof: response.data?.proof ?? DEFAULT_PREVIEW_DATA.proof,
+    canClaim: response.data?.canClaim ?? DEFAULT_PREVIEW_DATA.canClaim,
     ...response,
   };
-}
-
-function useClaimMorphoPreview(
-  userAddress: string | undefined,
-  accrued: BigNumber,
-  proof: string[] | null
-): boolean {
-  const key = userAddress && proof ? `claim/${userAddress}/${accrued.toString()}/proof` : null;
-  const response = useSWR(key, async () => {
-    if (!userAddress || !proof) return false;
-
-    const rewardsDistributor = await getContract("MorphoRewardsDistributor", true);
-
-    // This prevents the user from trying to claim if
-    // the transaction would revert.
-    await rewardsDistributor.callStatic.claim(userAddress, bnToEthers(accrued, BASE_PRECISION), proof);
-
-    const claimed = await rewardsDistributor.claimed(userAddress);
-
-    return accrued.gt(ethersToBn(claimed, BASE_PRECISION));
-  });
-
-  return !!response.data && !response.error;
 }
 
 interface ClaimMorphoData {
@@ -63,8 +63,13 @@ interface ClaimMorphoData {
 }
 
 export default function useClaimMorpho(userAddress?: string): ClaimMorphoData {
-  const { epoch, accrued, proof, mutate: mutateClaimableMorpho } = useClaimableMorpho(userAddress);
-  const canClaim = useClaimMorphoPreview(userAddress, accrued, proof);
+  const {
+    epoch,
+    accrued,
+    proof,
+    mutate: mutateClaimableMorpho,
+    canClaim,
+  } = useClaimMorphoPreview(userAddress);
 
   const track = useTransactionsStore((state) => state.track);
   const claim = async (onMined: () => unknown) => {
