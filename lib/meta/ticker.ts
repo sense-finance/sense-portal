@@ -10,6 +10,13 @@ export interface TickerMetadata {
 
 export const tickerMeta: TickerMetadata[] = [
   {
+    title: "IDLE Finance Junior Tranches",
+    exp: /^BB_([\w]+)/,
+    icon: "idle",
+    project: "idle-finance",
+    yieldSource: "Tranches",
+  },
+  {
     title: "Morpho-Aave",
     exp: /^ma([\w]+)/,
     icon: "morpho",
