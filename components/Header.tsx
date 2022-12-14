@@ -316,6 +316,25 @@ export default function Header(props: HeaderProps): JSX.Element {
                   </a>
                   <a
                     sx={{ variant: "links.nostyle" }}
+                    href="https://dune.com/aby/sense-v1"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <Menu.Item
+                      sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        variant: "popover.item.primary",
+                        color: "text",
+                      }}
+                      onSelect={doNothing}
+                    >
+                      <Icon name="telescope" sx={{ size: "2.4rem" }} />
+                      <span sx={{ ml: 2 }}>Analytics</span>
+                    </Menu.Item>
+                  </a>
+                  <a
+                    sx={{ variant: "links.nostyle" }}
                     href="https://immunefi.com/bounty/sense/"
                     target="_blank"
                     rel="noreferrer"
