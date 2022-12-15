@@ -322,7 +322,11 @@ function ReviewTransactionSection({
         />
 
         <PreviewTx.InfoRow
-          title={`${series.targetName} APY`}
+          title={
+            <WithTooltip content="Current APY of the YT’s yield-bearing asset. Includes the reward APY from token incentives, which is sourced from the DeFiLlama API (24 hr).">
+              {series.targetName} APY
+            </WithTooltip>
+          }
           value={
             latestRate && latestRate.apyBase ? (
               wantsYTs ? (
