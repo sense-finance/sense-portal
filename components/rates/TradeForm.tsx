@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
 import { useEffect, useReducer, useState, ReactElement } from "react";
 import { useSWRConfig } from "swr";
-import { Box, Flex, Spinner, ThemeUIStyleObject, Text, Link } from "theme-ui";
+import { Box, Flex, Spinner, ThemeUIStyleObject, Text } from "theme-ui";
 import * as RadioGroup from "@radix-ui/react-radio-group";
 import Skeleton from "react-loading-skeleton";
 import BigNumber from "bignumber.js";
