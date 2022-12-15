@@ -351,7 +351,7 @@ function ReviewTransactionSection({
             <PreviewTx.Row
               title={
                 <WithTooltip
-                  content={`Your estimated yield if your YTs are held until maturity. Assumes the ${series.targetName} APY and any token emissions and price are held constant.`}
+                  content={`Your estimated yield if your YTs are held until maturity. Assumes the ${series.targetName} APY and any token emissions and price are held constant. Token reward data sourced from DeFi Llama API (24 hr).`}
                 >
                   Est. Yield at Maturity
                 </WithTooltip>
@@ -364,7 +364,7 @@ function ReviewTransactionSection({
             <PreviewTx.NumberRow
               title={
                 <WithTooltip
-                  content={`Your estimated PnL if your YTs are held until maturity. Assumes the ${series.targetName} APY and any token emissions and price are held constant.`}
+                  content={`Your estimated PnL if your YTs are held until maturity. Assumes the ${series.targetName} APY and any token emissions and price are held constant. Token reward data sourced from DeFi Llama API (24 hr).`}
                 >
                   Est. PnL at Maturity
                 </WithTooltip>
@@ -383,7 +383,7 @@ function ReviewTransactionSection({
             <PreviewTx.NumberRow
               title={
                 <WithTooltip
-                  content={`Your estimated PnL if all of your YTs are held until maturity. Assumes the ${series.targetName} APY and any token emissions + price are held constant.`}
+                  content={`Your estimated PnL if all of your YTs are held until maturity. Assumes the ${series.targetName} APY and any token emissions + price are held constant. Token reward data sourced from DeFi Llama API (24 hr).`}
                 >
                   Est. Total PnL at Maturity
                 </WithTooltip>
