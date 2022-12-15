@@ -52,6 +52,7 @@ import * as Accordion from "@/components/Accordion";
 import { calculateYieldUntilMaturity, getImpreciseImpliedRate } from "@/lib/api/chain";
 import { chainApi } from "@/lib/api";
 import { PTsFaq, YTsFaq } from "@/components/Faqs";
+import { ApyBreakdown } from "../ApyBreakdown";
 
 const log = globalLog.getLogger("TradeForm.tsx");
 
@@ -323,13 +324,22 @@ function ReviewTransactionSection({
         <PreviewTx.InfoRow
           title={`${series.targetName} APY`}
           value={
-            latestRate && latestRate.apyBase
-              ? latestRate.apyBase.toPrecision(3)
-              : rateError
-              ? "---"
-              : undefined
+            latestRate && latestRate.apyBase ? (
+              wantsYTs ? (
+                <ApyBreakdown
+                  apyDetails={latestRate.apyDetails}
+                  apy={latestRate.apyBase.toPrecision(3)}
+                  rewardTokens={latestRate.rewardTokens}
+                  token={series.targetName}
+                />
+              ) : (
+                latestRate.apyBase.toPrecision(3)
+              )
+            ) : rateError ? (
+              "---"
+            ) : undefined
           }
-          unit="%"
+          unit={wantsYTs ? undefined : "%"}
         />
 
         {wantsYTs ? (

@@ -6,12 +6,14 @@ import Icon from "@/components/Icon";
 
 interface WithTooltipProps extends TooltipProps {
   content: ReactNode;
+  icon?: ReactNode;
   sx?: ThemeUIStyleObject;
 }
 
 export default function WithTooltip({
   children,
   content,
+  icon,
   ...props
 }: PropsWithChildren<WithTooltipProps>): JSX.Element {
   const [isOpen, setIsOpen] = useState(false);
@@ -23,10 +25,12 @@ export default function WithTooltip({
       &nbsp; {/* This space is to prevent a word-break */}
       <Tooltip side="top" content={content} onOpenChange={handleOnOpenChange} {...props}>
         {/* TODO: this only works well for small font sizes. Figure out a more general solution. */}
-        <Icon
-          name={isOpen ? "filledInfo" : "info"}
-          sx={{ fill: "currentColor", display: "inline-flex", verticalAlign: "sub" }}
-        />
+        {icon ?? (
+          <Icon
+            name={isOpen ? "filledInfo" : "info"}
+            sx={{ fill: "currentColor", display: "inline-flex", verticalAlign: "sub" }}
+          />
+        )}
       </Tooltip>
     </div>
   );
