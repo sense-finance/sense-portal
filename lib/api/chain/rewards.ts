@@ -11,14 +11,17 @@ import { yieldApi } from "@/lib/api";
 
 import { Series } from "../graph";
 import { getMorphoRewards } from "../partners";
-import { RewardToken, ProjectedReward, Address } from "@/types/models";
+import { RewardToken, ProjectedReward, Address, SeriesInitialized } from "@/types/models";
 
 const log = globalLog.getLogger("rewards.ts");
 
 // Returns the projected MORPHO rewards for a given balance of
 // YTs held over a year. This computation is based on the data from
 // the morpho rewards API.
-export async function getProjectedMorphoRewards(ytAmount: BigNumber, series: Series): Promise<BigNumber> {
+export async function getProjectedMorphoRewards(
+  ytAmount: BigNumber,
+  series: Series | SeriesInitialized
+): Promise<BigNumber> {
   const tokenBuilder = await getContractBuilder("Token");
 
   const [_adapterTargetBalance, _targetTotalSupply, _ytTotalSupply, morphoData] = await Promise.all([
@@ -47,25 +50,20 @@ export async function getProjectedMorphoRewards(ytAmount: BigNumber, series: Ser
 }
 
 const rewardsProjecterByToken = {
-  MORPHO: async (user: Address, series: Series) => {
-    const tokenBuilder = await getContractBuilder("Token");
-    const _ytBalance = await tokenBuilder(series.yt).balanceOf(user);
-    const ytBalance = ethersToBn(_ytBalance, series.decimals);
-    return getProjectedMorphoRewards(ytBalance, series);
-  },
+  MORPHO: getProjectedMorphoRewards,
 };
 
 export async function getProjectedRewards(
   rewardTokens: RewardTokenInfo[],
-  user: Address,
-  series: Series
+  ytAmount: BigNumber,
+  series: Series | SeriesInitialized
 ): Promise<ProjectedReward[]> {
   const projectedRewards = await Promise.all(
     rewardTokens.map(async (token) => {
       const projecter = rewardsProjecterByToken[token.symbol.toUpperCase()];
       if (!projecter) log.warn(`Found no projecter for token ${token.symbol}.`);
 
-      const projected = projecter ? await projecter(user, series) : new BigNumber(0);
+      const projected = projecter ? await projecter(ytAmount, series) : new BigNumber(0);
 
       return {
         ...token,

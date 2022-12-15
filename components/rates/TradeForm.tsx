@@ -25,6 +25,7 @@ import {
   useValidTokenTender,
   useImpliedRateChange,
   useRate,
+  useProjectedRewards,
 } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { getContract } from "@/lib/contracts";
@@ -33,6 +34,7 @@ import globalLog from "@/lib/logger";
 import * as PreviewTx from "@/components/PreviewTx";
 import * as Select from "@/components/Select";
 import WithTooltip from "@/components/WithTooltip";
+import Tooltip from "@/components/Tooltip";
 import IssuanceCap from "@/components/IssuanceCap";
 import SlippageOptions from "@/components/SlippageOptions";
 import { SettingsMenu } from "@/components/SettingsMenu";
@@ -52,7 +54,9 @@ import * as Accordion from "@/components/Accordion";
 import { calculateYieldUntilMaturity, getImpreciseImpliedRate } from "@/lib/api/chain";
 import { chainApi } from "@/lib/api";
 import { PTsFaq, YTsFaq } from "@/components/Faqs";
-import { ApyBreakdown } from "../ApyBreakdown";
+import { ApyBreakdown } from "@/components/ApyBreakdown";
+import TokenIcon from "@/components/TokenIcon";
+import { FullValueTooltip } from "@/components/portfolio/Shared";
 
 const log = globalLog.getLogger("TradeForm.tsx");
 
@@ -207,6 +211,11 @@ function ReviewTransactionSection({
   const { balance: underlyingBalance } = useBalance(series?.underlying, userAddress);
   const { positions } = usePositions(userAddress, series?.targetName);
   const { scale } = useScale(series);
+  const { projectedRewards, error: projectedRewardsError } = useProjectedRewards(
+    ytBalance ? ytBalance.plus(amount) : null,
+    series
+  );
+
   const tokenBalance = wantsYTs ? ytBalance : ptBalance;
   const isSwappingTarget = selectedToken.name === series.targetName;
   const underlyingRefunded = scale && targetRefunded?.times(scale);
@@ -361,6 +370,25 @@ function ReviewTransactionSection({
               newValue={newYTYieldAtMaturity}
             />
 
+            {projectedRewards && !projectedRewardsError ? (
+              <PreviewTx.InfoRow
+                title=""
+                value={projectedRewards.map((reward) => (
+                  <Flex key={reward.token} sx={{ pt: 1, alignItems: "center" }}>
+                    <Tooltip
+                      side="bottom"
+                      content={`The annualized projected ${reward.symbol} rewards for this position.`}
+                      sx={{ p: "0.6rem" }}
+                    >
+                      <TokenIcon token={reward.symbol} scale={1.2} sx={{ mr: 1 }} />
+                    </Tooltip>
+                    <FullValueTooltip value={reward.amount}>
+                      {reward.amount.toFormat(3)} {reward.symbol}
+                    </FullValueTooltip>
+                  </Flex>
+                ))}
+              />
+            ) : null}
             <PreviewTx.NumberRow
               title={
                 <WithTooltip
