@@ -337,16 +337,15 @@ function ReviewTransactionSection({
             </WithTooltip>
           }
           value={
-            latestRate && latestRate.apyBase ? (
+            latestRate && latestRate.apyDetails ? (
               wantsYTs ? (
                 <ApyBreakdown
                   apyDetails={latestRate.apyDetails}
-                  apy={latestRate.apyBase.toPrecision(3)}
                   rewardTokens={latestRate.rewardTokens}
                   token={series.targetName}
                 />
               ) : (
-                latestRate.apyBase.toPrecision(3)
+                (latestRate.apyDetails.apyBase + latestRate.apyDetails.apyReward).toPrecision(3)
               )
             ) : rateError ? (
               "---"
@@ -370,7 +369,7 @@ function ReviewTransactionSection({
               newValue={newYTYieldAtMaturity}
             />
 
-            {projectedRewards && !projectedRewardsError ? (
+            {projectedRewards && projectedRewards.length > 0 && !projectedRewardsError ? (
               <PreviewTx.InfoRow
                 title=""
                 value={projectedRewards.map((reward) => (

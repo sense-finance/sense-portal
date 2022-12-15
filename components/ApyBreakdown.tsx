@@ -9,7 +9,6 @@ import { getTargetUnderlying, getTickerMetadata } from "../lib/utils";
 type RewardTokenInfo = Pick<RewardToken, "token" | "symbol">;
 
 interface ApyDetailsProps {
-  apy?: string;
   token?: string;
   apyDetails: ApyDetails | null;
   rewardTokens: RewardTokenInfo[];
@@ -21,7 +20,7 @@ const cellText: ThemeUIStyleObject = {
   whiteSpace: "nowrap",
 };
 
-export function ApyBreakdown({ apyDetails, rewardTokens, apy, token }: ApyDetailsProps): JSX.Element {
+export function ApyBreakdown({ apyDetails, rewardTokens, token }: ApyDetailsProps): JSX.Element {
   return (
     <Text sx={cellText}>
       <WithTooltip
@@ -75,7 +74,9 @@ export function ApyBreakdown({ apyDetails, rewardTokens, apy, token }: ApyDetail
           </Flex>
         }
       >
-        <Text sx={cellText}>{apy ?? "--- "}%</Text>
+        <Text sx={cellText}>
+          {apyDetails ? (apyDetails.apyBase + apyDetails.apyReward).toPrecision(3) : "--- "}%
+        </Text>
       </WithTooltip>
     </Text>
   );

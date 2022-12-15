@@ -32,7 +32,7 @@ import Obfuscate from "@/components/Obfuscate";
 import Icon from "@/components/Icon";
 import { isOnCooldown } from "@/lib/api/chain";
 import { TokenList } from "@/components/TokenList";
-import { ApyBreakdown } from "../ApyBreakdown";
+import { ApyBreakdown } from "@/components/ApyBreakdown";
 
 const cellText: ThemeUIStyleObject = {
   fontSize: 1,
@@ -365,7 +365,7 @@ export const ytColumns = [
       return (
         <div>
           {hasRewards && original.apyDetails ? (
-            <ApyBreakdown apyDetails={original.apyDetails} rewardTokens={original.rewardTokens} apy={value} />
+            <ApyBreakdown apyDetails={original.apyDetails} rewardTokens={original.rewardTokens} />
           ) : (
             <Text sx={cellText}>{value ? value.toFixed(2) : "--- "}%</Text>
           )}

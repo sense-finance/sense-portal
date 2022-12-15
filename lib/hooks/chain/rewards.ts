@@ -24,9 +24,10 @@ export function useProjectedRewards(ytAmount: BigNumber | null, series?: SeriesI
         );
         throw new Error("`ytAmount` or `series` is `undefined`.");
       }
-      return yieldData?.rewardTokens
+
+      return yieldData.rewardTokens
         ? chainApi.getProjectedRewards(yieldData?.rewardTokens, ytAmount, series)
-        : [];
+        : null;
     },
     { refreshInterval: ONE_HOUR_MS }
   );
