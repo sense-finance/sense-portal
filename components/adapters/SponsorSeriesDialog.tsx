@@ -5,7 +5,7 @@ import * as Dialog from "@/components/Dialog";
 import * as Select from "@/components/Select";
 import * as Accordion from "@/components/Accordion";
 import * as PreviewTx from "@/components/PreviewTx";
-import { Flex, Grid, Label } from "theme-ui";
+import { Flex, Grid, Label, Text } from "theme-ui";
 import TokenIcon from "@/components/TokenIcon";
 import { getMondaysInMonthAfter, getTargetUnderlying, getTickerMetadata, range } from "@/lib/utils";
 import AdapterInfo from "@/components/AdapterInfo";
@@ -21,6 +21,8 @@ import useAccountsStore from "@/stores/accounts";
 import { Addresses } from "../pool/Shared";
 import useTransactionsStore from "@/stores/transactions";
 import { getAdapterParams } from "@/lib/api/chain";
+import Skeleton from "react-loading-skeleton";
+import { useBalance } from "@/lib/hooks";
 
 const log = globalLog.getLogger("SponsorSeriesDialog.tsx");
 
@@ -130,6 +132,7 @@ export default function SponsorSeriesDialog({ defaultSelectedAdapter }: SponsorS
   const selectedAdapter = defaultSelectedAdapter;
   const paramsAccordionRef = useRef<HTMLButtonElement>(null);
   const track = useTransactionsStore((state) => state.track);
+  const { balance: stakeBalance } = useBalance(adapterParams?.stake, currentAccount?.address);
 
   const [maturityState, dispatchMaturityAction] = useReducer(maturityReducer, {
     validYears: [],
@@ -171,9 +174,20 @@ export default function SponsorSeriesDialog({ defaultSelectedAdapter }: SponsorS
     );
   }
 
-  const buttonDisabled = currentAccount === undefined || adapterParams === undefined || isPending;
+  const insufficientBalance = stakeBalance && adapterParams?.stakeSize.gt(stakeBalance);
+  const buttonDisabled =
+    currentAccount === undefined ||
+    adapterParams === undefined ||
+    isPending ||
+    insufficientBalance ||
+    !stakeBalance;
   const isButtonLoading = isPending;
-  const buttonText = currentAccount === undefined ? "Connect your wallet" : "Sponsor Series";
+  const buttonText =
+    currentAccount === undefined
+      ? "Connect your wallet"
+      : insufficientBalance
+      ? `Not enough ${adapterParams?.stakeSymbol} to Stake`
+      : "Sponsor Series";
 
   return (
     <Dialog.Content
@@ -212,6 +226,25 @@ export default function SponsorSeriesDialog({ defaultSelectedAdapter }: SponsorS
             number={selectedAdapter.number}
             verified={selectedAdapter.verified}
           />
+
+          {currentAccount ? (
+            <Flex sx={{ flexDirection: "column", flexGrow: 1, textAlign: "right", mt: -1, lineHeight: 1 }}>
+              <WithTooltip content="The amount that must be staked when a series is sponsored. It is rewarded to whomever settles that series.">
+                <Text sx={{ variant: "text.caps" }}>Stake</Text>
+              </WithTooltip>
+              {adapterParams ? (
+                <div sx={{ mt: 1 }}>
+                  {adapterParams.stakeSize.toFormat(3)} {adapterParams.stakeSymbol}
+                </div>
+              ) : (
+                <Skeleton width="10rem" sx={{ mt: 1 }} />
+              )}
+            </Flex>
+          ) : undefined}
+        </div>
+
+        <div sx={{ fontSize: 1, color: "neutral", mt: 1, textAlign: "right" }}>
+          Balance: {stakeBalance ? stakeBalance.toFormat(6) : <Skeleton width="5rem" />}
         </div>
 
         <Label
@@ -219,7 +252,9 @@ export default function SponsorSeriesDialog({ defaultSelectedAdapter }: SponsorS
           variant="text.default"
           sx={{ fontSize: 1, fontWeight: "light", color: "mutedNeutral", fontFamily: "heading", mt: 3 }}
         >
-          Choose a maturity
+          <WithTooltip content="Times are in UTC. The series will mature at midnight on the chosen date.">
+            Choose a maturity
+          </WithTooltip>
         </Label>
 
         <div sx={{ variant: "forms.large", mt: 2, minHeight: "5.0rem" }}>
@@ -332,15 +367,6 @@ export default function SponsorSeriesDialog({ defaultSelectedAdapter }: SponsorS
                       ? `${dayjs.duration({ seconds: adapterParams.minm }).humanize()} - `
                       : ""
                   }${dayjs.duration({ seconds: adapterParams.maxm }).humanize()}`}
-                />
-                <PreviewTx.InfoRow
-                  title={
-                    <WithTooltip content="The amount that must be staked when a series is sponsored. It is rewarded to whomever settles that series.">
-                      Stake Size
-                    </WithTooltip>
-                  }
-                  value={adapterParams.stakeSize.toFormat(3)}
-                  unit={adapterParams.stakeSymbol}
                 />
                 <PreviewTx.InfoRow
                   title={
