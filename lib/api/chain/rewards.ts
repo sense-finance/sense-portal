@@ -142,7 +142,7 @@ export async function getAccruedRewards(
   user: Address,
   series: Series
 ): Promise<RewardToken[]> {
-  const rewardTokenPrices = await yieldApi.getLatestPrices(rewardTokens.map((t) => t.symbol));
+  const rewardTokenPrices = await yieldApi.getLatestPrices(rewardTokens.map((t) => t.token));
   const rewardTokensWithAccruedAmount = await Promise.all(
     rewardTokens.map(async (token) => {
       const fetcher = rewardsFetcherByToken[token.symbol.toUpperCase()];
