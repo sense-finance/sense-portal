@@ -22,6 +22,7 @@ import globalLog from "@/lib/logger";
 import useAccountsStore from "@/stores/accounts";
 import { Addresses } from "../pool/Shared";
 import useTransactionsStore from "@/stores/transactions";
+import { getAdapterParams } from "@/lib/api/chain";
 
 const log = globalLog.getLogger("SponsorSeriesDialog.tsx");
 
@@ -139,53 +140,16 @@ export default function SponsorSeriesDialog({ defaultSelectedAdapter }: SponsorS
   });
 
   useEffect(() => {
-    getContractByAddressAndAbi(selectedAdapter.id, "BaseAdapter").then(async (adapter) => {
-      const [params, ifee] = await Promise.all([
-        adapter
-          .adapterParams()
-          .catch(() =>
-            Promise.all([
-              adapter.oracle(),
-              adapter.stake(),
-              adapter.stakeSize(),
-              adapter.minm(),
-              adapter.maxm(),
-              adapter.tilt(),
-              adapter.level(),
-            ])
-          )
-          .then(([oracle, stake, stakeSize, minm, maxm, tilt, level]) => ({
-            oracle,
-            stake,
-            stakeSize,
-            minm,
-            maxm,
-            tilt,
-            level,
-          })),
-        adapter.ifee(),
-      ]);
-      const stake = await getContractByAddressAndAbi(params.stake, "Token");
-      const [stakeSymbol, stakeDecimals] = await Promise.all([stake.symbol(), stake.decimals()]);
-      const adapterParams = {
-        ...params,
-        mode: params.mode === 0 ? AdapterMode.Monthly : AdapterMode.Weekly,
-        minm: params.minm.toNumber(),
-        maxm: params.maxm.toNumber(),
-        stakeSize: ethersToBn(params.stakeSize, stakeDecimals),
-        stakeSymbol,
-        ifee: ethersToBn(ifee, SENSE_FIXED_PRECISION).times(100),
-        tilt: ethersToBn(params.tilt, SENSE_FIXED_PRECISION).times(100),
-      };
-      setAdapterParams(adapterParams);
-      dispatchMaturityAction({ type: ActionType.AdapterParamsUpdated, payload: adapterParams });
+    getAdapterParams(selectedAdapter.id).then((params) => {
+      setAdapterParams(params);
+      dispatchMaturityAction({ type: ActionType.AdapterParamsUpdated, payload: params });
       setTimeout(() => {
         const ref = paramsAccordionRef.current;
         if (ref === null) return log.warn("Missing reference for adapter params accordion");
         if (ref.dataset["state"] === "closed") ref.click();
       });
     });
-  }, [selectedAdapter.number]);
+  }, [selectedAdapter.id]);
 
   async function sponsorSeries() {
     toggleIsPending();
