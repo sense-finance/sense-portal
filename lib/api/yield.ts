@@ -119,7 +119,7 @@ export async function getLatestRate(symbol: string): Promise<YieldData> {
 }
 
 export async function getLatestRates(symbols: string[]): Promise<{ [symbol: string]: YieldData }> {
-  return Promise.all(symbols.map(async (symbol) => ({ [symbol]: await getLatestRate(symbol) }))).then(
+  return Promise.allSettled(symbols.map(async (symbol) => ({ [symbol]: await getLatestRate(symbol) }))).then(
     (detailsCollection) => detailsCollection.reduce((acc, rateDetail) => ({ ...acc, ...rateDetail }), {})
   );
 }
