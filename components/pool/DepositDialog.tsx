@@ -200,7 +200,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
     <Dialog.Content
       aria-label="Add Liquidity"
       sx={{
-        ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", width: "41.4rem" }),
+        ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", width: "46rem" }),
         p: 4,
       }}
       {...props}

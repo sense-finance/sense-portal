@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
 import Skeleton from "react-loading-skeleton";
 import Link from "next/link";
-import { Text, Flex, Heading, ThemeUIStyleObject, Link as ThemeUILink } from "theme-ui";
+import { Text, Flex, ThemeUIStyleObject, Link as ThemeUILink } from "theme-ui";
 
 import WithTooltip from "@/components/WithTooltip";
 import Tooltip from "@/components/Tooltip";
@@ -32,6 +32,7 @@ import Obfuscate from "@/components/Obfuscate";
 import Icon from "@/components/Icon";
 import { isOnCooldown } from "@/lib/api/chain";
 import { TokenList } from "@/components/TokenList";
+import { ApyBreakdown } from "@/components/ApyBreakdown";
 
 const cellText: ThemeUIStyleObject = {
   fontSize: 1,
@@ -364,51 +365,7 @@ export const ytColumns = [
       return (
         <div>
           {hasRewards && original.apyDetails ? (
-            <Text sx={cellText}>
-              <WithTooltip
-                side="top"
-                content={
-                  <Flex sx={{ flexDirection: "column" }}>
-                    <Heading as="h3" variant="styles.h3" sx={{ m: 0, color: "mutedNeutral" }}>
-                      APY Breakdown
-                    </Heading>
-                    <Flex sx={{ pt: 2, justifyContent: "space-between", alignItems: "center" }}>
-                      <Text variant="caps" sx={{ color: "highlightNeutral", whiteSpace: "nowrap" }}>
-                        Supply APY:
-                      </Text>
-                      <Text
-                        sx={{
-                          fontFamily: "heading",
-                          lineHeight: "1",
-                          display: "inline-block",
-                        }}
-                      >
-                        {original.apyDetails.apyBase ? original.apyDetails.apyBase.toFixed(2) : "--- "}%
-                      </Text>
-                    </Flex>
-                    <Flex sx={{ pt: 2, justifyContent: "space-between", alignItems: "center" }}>
-                      <Text variant="caps" sx={{ color: "highlightNeutral", whiteSpace: "nowrap" }}>
-                        Rewards APY:
-                      </Text>
-                      <Text
-                        sx={{
-                          fontFamily: "heading",
-                          lineHeight: "1",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          pl: 3,
-                        }}
-                      >
-                        {original.apyDetails.apyReward ? original.apyDetails.apyReward.toFixed(2) : "--- "}%
-                        <TokenList tokens={original.rewardTokens} scale={1.4} sx={{ pl: 1, mb: "0.2rem" }} />
-                      </Text>
-                    </Flex>
-                  </Flex>
-                }
-              >
-                <Text sx={cellText}>{value ? value.toFixed(2) : "--- "}%</Text>
-              </WithTooltip>
-            </Text>
+            <ApyBreakdown apyDetails={original.apyDetails} rewardTokens={original.rewardTokens} />
           ) : (
             <Text sx={cellText}>{value ? value.toFixed(2) : "--- "}%</Text>
           )}

@@ -232,26 +232,27 @@ export async function getAllPositions(
 
   const _yts = Promise.all(
     ytpositions.map(async (position) => {
-      const [balance, accruedYield, yieldData] = await Promise.all([
+      const [_balance, accruedYield, yieldData] = await Promise.all([
         tokenBuilder(position.series.yt).balanceOf(address),
         ytBuilder(position.series.yt, true)
           .callStatic.collect()
           .catch(() => undefined),
         yieldApi.getYieldData(position.series.targetName),
       ]);
+      const balance = ethersToBn(_balance, position.series.decimals);
 
       const [rewardTokensWithAccruedAmount, projectedRewards] = await Promise.all([
         yieldData?.rewardTokens
           ? chainApi.getAccruedRewards(yieldData.rewardTokens, address, position.series)
           : undefined,
         yieldData?.rewardTokens
-          ? chainApi.getProjectedRewards(yieldData.rewardTokens, address, position.series)
+          ? chainApi.getProjectedRewards(yieldData.rewardTokens, balance, position.series)
           : undefined,
       ]);
 
       return {
         ...position,
-        balance: ethersToBn(balance, position.series.decimals),
+        balance,
         accruedYield: accruedYield ? ethersToBn(accruedYield, position.series.decimals) : new BigNumber(0),
         rewardTokens: rewardTokensWithAccruedAmount ?? yieldData?.rewardTokens ?? [],
         projectedRewards: projectedRewards ?? [],

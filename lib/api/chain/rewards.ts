@@ -11,41 +11,43 @@ import { yieldApi } from "@/lib/api";
 
 import { Series } from "../graph";
 import { getMorphoRewards } from "../partners";
-import { RewardToken, ProjectedReward, Address } from "@/types/models";
+import { RewardToken, ProjectedReward, Address, SeriesInitialized } from "@/types/models";
 
 const log = globalLog.getLogger("rewards.ts");
 
 // Returns the projected MORPHO rewards for a given balance of
 // YTs held over a year. This computation is based on the data from
 // the morpho rewards API.
-export async function getProjectedMorphoRewards(user: Address, series: Series): Promise<BigNumber> {
+export async function getProjectedMorphoRewards(
+  ytAmount: BigNumber,
+  series: Series | SeriesInitialized
+): Promise<BigNumber> {
   const tokenBuilder = await getContractBuilder("Token");
 
-  const [_adapterTargetBalance, _targetTotalSupply, _userYTBalance, _ytTotalSupply, morphoData] =
-    await Promise.all([
-      tokenBuilder(series.target).balanceOf(series.adapter),
-      tokenBuilder(series.target).totalSupply(),
-      tokenBuilder(series.yt).balanceOf(user),
-      tokenBuilder(series.yt).totalSupply(),
-      getMorphoRewards(series.adapter),
-    ]);
+  const [_adapterTargetBalance, _targetTotalSupply, _ytTotalSupply, morphoData] = await Promise.all([
+    tokenBuilder(series.target).balanceOf(series.adapter),
+    tokenBuilder(series.target).totalSupply(),
+    tokenBuilder(series.yt).totalSupply(),
+    // Rewards are accrued on Morpho's 4626 Vaults, not on the adapter.
+    // The adapter holds shares of the vaults.
+    getMorphoRewards(series.target),
+  ]);
 
   const ytTotalSupply = ethersToBn(_ytTotalSupply, series.decimals);
   const adapterTargetBalance = ethersToBn(_adapterTargetBalance, series.decimals);
-  const userYTBalance = ethersToBn(_userYTBalance, series.decimals);
   const targetTotalSupply = ethersToBn(_targetTotalSupply, series.decimals);
 
   const timeDelta = dayjs
     .unix(Number(morphoData.currentEpoch.epoch.finalTimestamp))
     .diff(dayjs.unix(Number(morphoData.currentEpoch.epoch.initialTimestamp)), "seconds");
-  const rewardsPerEpoch = new BigNumber(morphoData.currentEpoch.epoch.totalEmission);
+  const rewardsPerEpoch = new BigNumber(morphoData.currentEpochProjectedRewards);
   const rewardsPerYear = rewardsPerEpoch.div(timeDelta).times(ONE_YEAR_SECONDS);
 
   // YTs accrue all of the target's rewards
-  const shareOfRewardsOfUser = userYTBalance.div(ytTotalSupply);
-  const shareOfTargetOfAdapter = adapterTargetBalance.div(targetTotalSupply);
+  const shareOfRewardsOfUser = ytAmount.div(ytTotalSupply);
+  const shareOfVaultOfAdapter = adapterTargetBalance.div(targetTotalSupply);
 
-  const projectedAdapterRewards = rewardsPerYear.times(shareOfTargetOfAdapter);
+  const projectedAdapterRewards = rewardsPerYear.times(shareOfVaultOfAdapter);
   return projectedAdapterRewards.times(shareOfRewardsOfUser);
 }
 
@@ -55,15 +57,15 @@ const rewardsProjecterByToken = {
 
 export async function getProjectedRewards(
   rewardTokens: RewardTokenInfo[],
-  user: Address,
-  series: Series
+  ytAmount: BigNumber,
+  series: Series | SeriesInitialized
 ): Promise<ProjectedReward[]> {
   const projectedRewards = await Promise.all(
     rewardTokens.map(async (token) => {
       const projecter = rewardsProjecterByToken[token.symbol.toUpperCase()];
       if (!projecter) log.warn(`Found no projecter for token ${token.symbol}.`);
 
-      const projected = projecter ? await projecter(user, series) : new BigNumber(0);
+      const projected = projecter ? await projecter(ytAmount, series) : new BigNumber(0);
 
       return {
         ...token,
@@ -140,7 +142,7 @@ export async function getAccruedRewards(
   user: Address,
   series: Series
 ): Promise<RewardToken[]> {
-  const rewardTokenPrices = await yieldApi.getLatestPrices(rewardTokens.map((t) => t.symbol));
+  const rewardTokenPrices = await yieldApi.getLatestPrices(rewardTokens.map((t) => t.token));
   const rewardTokensWithAccruedAmount = await Promise.all(
     rewardTokens.map(async (token) => {
       const fetcher = rewardsFetcherByToken[token.symbol.toUpperCase()];
