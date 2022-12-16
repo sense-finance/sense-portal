@@ -215,7 +215,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
     <Dialog.Content
       aria-label="Remove Liquidity"
       sx={{
-        ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", width: "41.4rem" }),
+        ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", width: "46rem" }),
       }}
       {...props}
     >

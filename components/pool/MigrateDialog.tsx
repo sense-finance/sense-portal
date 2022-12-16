@@ -397,7 +397,7 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
     <Dialog.Content
       aria-label="Migrate Liquidity"
       sx={{
-        ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", width: "41.4rem" }),
+        ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", width: "46rem" }),
       }}
       {...props}
     >

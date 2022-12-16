@@ -277,7 +277,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
     <Dialog.Content
       aria-label="Remove Liquidity"
       sx={{
-        ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", width: "41.4rem" }),
+        ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", width: "46rem" }),
       }}
       {...props}
     >
