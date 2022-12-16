@@ -140,7 +140,31 @@ export default function SponsorSeriesDialog({ defaultSelectedAdapter }: SponsorS
 
   useEffect(() => {
     getContractByAddressAndAbi(selectedAdapter.id, "BaseAdapter").then(async (adapter) => {
-      const [params, ifee] = await Promise.all([adapter.adapterParams(), adapter.ifee()]);
+      const [params, ifee] = await Promise.all([
+        adapter
+          .adapterParams()
+          .catch(() =>
+            Promise.all([
+              adapter.oracle(),
+              adapter.stake(),
+              adapter.stakeSize(),
+              adapter.minm(),
+              adapter.maxm(),
+              adapter.tilt(),
+              adapter.level(),
+            ])
+          )
+          .then(([oracle, stake, stakeSize, minm, maxm, tilt, level]) => ({
+            oracle,
+            stake,
+            stakeSize,
+            minm,
+            maxm,
+            tilt,
+            level,
+          })),
+        adapter.ifee(),
+      ]);
       const stake = await getContractByAddressAndAbi(params.stake, "Token");
       const [stakeSymbol, stakeDecimals] = await Promise.all([stake.symbol(), stake.decimals()]);
       const adapterParams = {
