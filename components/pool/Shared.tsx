@@ -6,7 +6,7 @@ import BigNumber from "bignumber.js";
 
 import TokenIcon from "@/components/TokenIcon";
 import ExternalLink from "@/components/ExternalLink";
-import { getTargetUnderlying, getTickerMetadata, targetToTicker } from "@/lib/utils";
+import { formatTargetSymbol, getTargetUnderlying, getTickerMetadata, targetToTicker } from "@/lib/utils";
 import { getRatesDetailPath } from "@/lib/router";
 import { Pool, SeriesInitialized } from "@/types/models";
 import { getEtherscanLink } from "@/lib/utils";
@@ -90,7 +90,7 @@ export function TokenIconWithName({
               },
             }}
           >
-            {targetName}
+            {formatTargetSymbol(targetName)}
           </ThemeUILink>
         </Link>
       </Text>
@@ -108,7 +108,12 @@ interface SpaceNameProps {
 
 export function SpaceName({ targetName, ...props }: SpaceNameProps): JSX.Element {
   return (
-    <TokenIconWithName targetName={targetName} assetType="pt" prefix={`sP-${targetName} - `} {...props} />
+    <TokenIconWithName
+      targetName={targetName}
+      assetType="pt"
+      prefix={`sP-${formatTargetSymbol(targetName)} - `}
+      {...props}
+    />
   );
 }
 

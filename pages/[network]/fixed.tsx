@@ -23,7 +23,13 @@ import Link from "next/link";
 import BigNumber from "bignumber.js";
 import { motion, AnimatePresence } from "framer-motion";
 
-import { formatExtremeNumber, getTargetUnderlying, getTickerMetadata, sortMaturity } from "@/lib/utils";
+import {
+  formatExtremeNumber,
+  formatTargetSymbol,
+  getTargetUnderlying,
+  getTickerMetadata,
+  sortMaturity,
+} from "@/lib/utils";
 import { useActiveSeries, useWalletBalances } from "@/lib/hooks";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
@@ -78,7 +84,7 @@ const columns = [
                     },
                   }}
                 >
-                  {value}
+                  {formatTargetSymbol(value)}
                 </ThemeUILink>
               </Link>
               <Text sx={{ fontSize: 1, color: "neutral", lineHeight: 1 }}>

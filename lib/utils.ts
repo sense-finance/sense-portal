@@ -308,6 +308,14 @@ export function targetToTicker(target: string): string {
   }
 }
 
+export function formatTargetSymbol(symbol: string): string {
+  if (symbol === "BB_wstETH4626") {
+    return "Junior_wstETH";
+  } else {
+    return symbol;
+  }
+}
+
 // Possible morpho target token (vaults) names are:
 // * Morpho-Aave -> `ma` prefix
 // * Morpho-Compound -> `mc` prefix
