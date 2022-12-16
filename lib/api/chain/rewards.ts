@@ -28,7 +28,9 @@ export async function getProjectedMorphoRewards(
     tokenBuilder(series.target).balanceOf(series.adapter),
     tokenBuilder(series.target).totalSupply(),
     tokenBuilder(series.yt).totalSupply(),
-    getMorphoRewards(series.adapter),
+    // Rewards are accrued on Morpho's 4626 Vaults, not on the adapter.
+    // The adapter holds shares of the vaults.
+    getMorphoRewards(series.target),
   ]);
 
   const ytTotalSupply = ethersToBn(_ytTotalSupply, series.decimals);
@@ -38,14 +40,14 @@ export async function getProjectedMorphoRewards(
   const timeDelta = dayjs
     .unix(Number(morphoData.currentEpoch.epoch.finalTimestamp))
     .diff(dayjs.unix(Number(morphoData.currentEpoch.epoch.initialTimestamp)), "seconds");
-  const rewardsPerEpoch = new BigNumber(morphoData.currentEpoch.epoch.totalEmission);
+  const rewardsPerEpoch = new BigNumber(morphoData.currentEpochProjectedRewards);
   const rewardsPerYear = rewardsPerEpoch.div(timeDelta).times(ONE_YEAR_SECONDS);
 
   // YTs accrue all of the target's rewards
   const shareOfRewardsOfUser = ytAmount.div(ytTotalSupply);
-  const shareOfTargetOfAdapter = adapterTargetBalance.div(targetTotalSupply);
+  const shareOfVaultOfAdapter = adapterTargetBalance.div(targetTotalSupply);
 
-  const projectedAdapterRewards = rewardsPerYear.times(shareOfTargetOfAdapter);
+  const projectedAdapterRewards = rewardsPerYear.times(shareOfVaultOfAdapter);
   return projectedAdapterRewards.times(shareOfRewardsOfUser);
 }
 
