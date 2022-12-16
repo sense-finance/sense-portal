@@ -144,11 +144,9 @@ export default function SponsorSeriesDialog({ defaultSelectedAdapter }: SponsorS
     getAdapterParams(selectedAdapter.id).then((params) => {
       setAdapterParams(params);
       dispatchMaturityAction({ type: ActionType.AdapterParamsUpdated, payload: params });
-      setTimeout(() => {
-        const ref = paramsAccordionRef.current;
-        if (ref === null) return log.warn("Missing reference for adapter params accordion");
-        if (ref.dataset["state"] === "closed") ref.click();
-      });
+      const ref = paramsAccordionRef.current;
+      if (ref === null) return log.warn("Missing reference for adapter params accordion");
+      if (ref.dataset["state"] === "closed") ref.click();
     });
   }, [selectedAdapter.id]);
 
@@ -356,7 +354,7 @@ export default function SponsorSeriesDialog({ defaultSelectedAdapter }: SponsorS
         </div>
 
         <Accordion.Root sx={{ mt: 3 }}>
-          <Accordion.Item title="Adapter Params" value="info" ref={paramsAccordionRef}>
+          <Accordion.Item title="Adapter Params" value="params" ref={paramsAccordionRef}>
             {adapterParams ? (
               <PreviewTx.Root>
                 <PreviewTx.InfoRow title="Mode" value={adapterParams.mode} />
