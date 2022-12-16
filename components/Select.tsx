@@ -40,16 +40,11 @@ export interface TriggerProps extends SelectTriggerPropsWithRef {
 
 export function Trigger({ children, ...props }: PropsWithChildren<TriggerProps>): JSX.Element {
   return (
-    <Select.Trigger
-      sx={{
-        "&[disabled]": {
-          opacity: 0.5,
-        },
-      }}
-      {...props}
-    >
+    <Select.Trigger {...props}>
       <Select.Value asChild>
-        <div sx={{ width: "100%" }}>{children}</div>
+        <div sx={{ width: "100%", "[disabled] &": { opacity: 0.7 }, transition: "opacity 0.1s" }}>
+          {children}
+        </div>
       </Select.Value>
       <Select.Icon asChild>
         <Icon
@@ -58,7 +53,8 @@ export function Trigger({ children, ...props }: PropsWithChildren<TriggerProps>)
           sx={{
             ml: 2,
             color: "text",
-            transition: "transform 0.2s",
+            "[disabled] &": { opacity: 0.7 },
+            transition: "transform 0.2s, opacity 0.1s",
             '[aria-expanded="true"] &': { transform: "rotate(180deg)" },
           }}
         />

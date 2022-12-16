@@ -1,0 +1,409 @@
+/** @jsxImportSource theme-ui */
+import { useBreakpointIndex } from "@theme-ui/match-media";
+
+import * as Dialog from "@/components/Dialog";
+import * as Select from "@/components/Select";
+import * as Accordion from "@/components/Accordion";
+import * as PreviewTx from "@/components/PreviewTx";
+import { Flex, Grid, Label } from "theme-ui";
+import TokenIcon from "@/components/TokenIcon";
+import { getMondaysInMonthAfter, getTargetUnderlying, getTickerMetadata, range } from "@/lib/utils";
+import AdapterInfo from "@/components/AdapterInfo";
+import { AdapterMeta, AdapterMode, AdapterParams } from "@/types/models";
+import { useEffect, useReducer, useRef, useState } from "react";
+import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
+import { dayjs } from "@/lib/dayjs";
+import WithTooltip from "@/components/WithTooltip";
+import { ethersToBn } from "@/lib/bignumber";
+import { SENSE_FIXED_PRECISION } from "@/lib/constants";
+import Button from "@/components/Button";
+import { motion } from "framer-motion";
+import globalLog from "@/lib/logger";
+import useAccountsStore from "@/stores/accounts";
+import { Addresses } from "../pool/Shared";
+import useTransactionsStore from "@/stores/transactions";
+
+const log = globalLog.getLogger("SponsorSeriesDialog.tsx");
+
+interface SponsorSeriesDialogProps {
+  defaultSelectedAdapter: AdapterMeta;
+}
+
+interface MaturitySelectorState {
+  adapterParams?: AdapterParams;
+  validYears: number[];
+  validMonths: number[];
+  validDates: number[];
+  selectedDate?: number;
+  selectedMonth?: number;
+  selectedYear?: number;
+}
+
+enum ActionType {
+  AdapterParamsUpdated,
+  DateUpdated,
+  MonthUpdated,
+  YearUpdated,
+}
+
+interface Action<Type, Payload> {
+  type: Type;
+  payload: Payload;
+}
+
+type AdapterParamsUpdated = Action<ActionType.AdapterParamsUpdated, AdapterParams>;
+type DateUpdated = Action<ActionType.DateUpdated, number>;
+type MonthUpdated = Action<ActionType.MonthUpdated, number>;
+type YearUpdated = Action<ActionType.YearUpdated, number>;
+type MaturitySelectorActions = AdapterParamsUpdated | DateUpdated | MonthUpdated | YearUpdated;
+
+function maturityReducer(
+  state: MaturitySelectorState,
+  action: MaturitySelectorActions
+): MaturitySelectorState {
+  const { type, payload } = action;
+  switch (type) {
+    case ActionType.AdapterParamsUpdated: {
+      const minMaturity = dayjs().add(payload.minm, "second").utc().startOf("day");
+      const nextValidMaturity =
+        payload.mode === AdapterMode.Weekly ? minMaturity.day(8) : minMaturity.add(1, "month").date(1);
+
+      const maxYear = dayjs().add(payload.maxm, "second").utc().year();
+      const validYears = range(nextValidMaturity.year(), maxYear + 1);
+      const validMonths = range(nextValidMaturity.month(), 12);
+      const validDates = getMondaysInMonthAfter(minMaturity).map((d) => d.date());
+      return {
+        validYears,
+        validMonths,
+        validDates,
+        selectedDate: validDates[0],
+        selectedMonth: validMonths[0],
+        selectedYear: validYears[0],
+        adapterParams: payload,
+      };
+    }
+    case ActionType.DateUpdated:
+      return { ...state, selectedDate: payload };
+    case ActionType.MonthUpdated: {
+      if ((state.adapterParams === undefined, state.selectedYear === undefined)) return state;
+      const selectedDate = dayjs().utc().year(state.selectedYear).month(payload).date(1).startOf("day");
+      const validDates = getMondaysInMonthAfter(selectedDate).map((d) => d.date());
+      return { ...state, selectedMonth: payload, selectedDate: validDates[0], validDates };
+    }
+    case ActionType.YearUpdated: {
+      if (state.adapterParams === undefined || state.selectedMonth === undefined) return state;
+      const {
+        adapterParams: { minm, mode },
+        selectedMonth,
+      } = state;
+      const selectedDate = dayjs().utc().year(payload).month(selectedMonth).date(1).startOf("day");
+
+      const minMaturity = dayjs().add(minm, "second").utc().startOf("day");
+      if (selectedDate.isBefore(minMaturity)) {
+        const nextValidMaturity =
+          mode === AdapterMode.Weekly ? minMaturity.day(8) : minMaturity.add(1, "month").date(1);
+        const validDates = getMondaysInMonthAfter(selectedDate).map((d) => d.date());
+        const validMonths = range(nextValidMaturity.month(), 12);
+        return {
+          ...state,
+          selectedYear: payload,
+          selectedMonth: nextValidMaturity.month(),
+          selectedDate: nextValidMaturity.date(),
+          validDates,
+          validMonths,
+        };
+      } else {
+        const validDates = getMondaysInMonthAfter(selectedDate).map((d) => d.date());
+        const validMonths = range(0, 12);
+        return { ...state, selectedYear: payload, selectedDate: validDates[0], validDates, validMonths };
+      }
+    }
+    default:
+      return state;
+  }
+}
+
+export default function SponsorSeriesDialog({ defaultSelectedAdapter }: SponsorSeriesDialogProps) {
+  const bpi = useBreakpointIndex();
+  const { currentAccount } = useAccountsStore();
+  const [adapterParams, setAdapterParams] = useState<AdapterParams | undefined>();
+  const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
+  const selectedAdapter = defaultSelectedAdapter;
+  const paramsAccordionRef = useRef<HTMLButtonElement>(null);
+  const track = useTransactionsStore((state) => state.track);
+
+  const [maturityState, dispatchMaturityAction] = useReducer(maturityReducer, {
+    validYears: [],
+    validMonths: [],
+    validDates: [],
+  });
+
+  useEffect(() => {
+    getContractByAddressAndAbi(selectedAdapter.id, "BaseAdapter").then(async (adapter) => {
+      const [params, ifee] = await Promise.all([adapter.adapterParams(), adapter.ifee()]);
+      const stake = await getContractByAddressAndAbi(params.stake, "Token");
+      const [stakeSymbol, stakeDecimals] = await Promise.all([stake.symbol(), stake.decimals()]);
+      const adapterParams = {
+        ...params,
+        mode: params.mode === 0 ? AdapterMode.Monthly : AdapterMode.Weekly,
+        minm: params.minm.toNumber(),
+        maxm: params.maxm.toNumber(),
+        stakeSize: ethersToBn(params.stakeSize, stakeDecimals),
+        stakeSymbol,
+        ifee: ethersToBn(ifee, SENSE_FIXED_PRECISION).times(100),
+        tilt: ethersToBn(params.tilt, SENSE_FIXED_PRECISION).times(100),
+      };
+      setAdapterParams(adapterParams);
+      dispatchMaturityAction({ type: ActionType.AdapterParamsUpdated, payload: adapterParams });
+      setTimeout(() => {
+        const ref = paramsAccordionRef.current;
+        if (ref === null) return log.warn("Missing reference for adapter params accordion");
+        if (ref.dataset["state"] === "closed") ref.click();
+      });
+    });
+  }, [selectedAdapter.number]);
+
+  async function sponsorSeries() {
+    toggleIsPending();
+    const { selectedDate, selectedMonth, selectedYear } = maturityState;
+    if (selectedDate === undefined || selectedMonth === undefined || selectedYear === undefined) {
+      return log.error(
+        `Tried to sponsor series but missing date, month or year: (year: ${selectedYear}, month: ${selectedMonth}, date: ${selectedDate})`
+      );
+    }
+    const maturity = dayjs().utc().year(selectedYear).month(selectedMonth).date(selectedDate).startOf("day");
+    const periphery = await getContract("Periphery", true);
+
+    track(
+      () => periphery.sponsorSeries(selectedAdapter.id, maturity.unix(), true),
+      `Sponsor ${selectedAdapter.targetName} series maturing ${maturity.format("MMMM DD, YYYY")}`,
+      `Sense was unable to sponsor ${selectedAdapter.targetName} series.`,
+      {
+        error: (error) => log.error(`Error sponsoring series: ${JSON.stringify(error)}`),
+        finally: toggleIsPending,
+      }
+    );
+  }
+
+  const buttonDisabled = currentAccount === undefined || adapterParams === undefined || isPending;
+  const isButtonLoading = isPending;
+  const buttonText = currentAccount === undefined ? "Connect your wallet" : "Sponsor Series";
+
+  return (
+    <Dialog.Content
+      aria-label="sponsor series"
+      sx={{
+        ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", maxWidth: "46rem" }),
+        p: 2,
+        borderRadius: "medium",
+      }}
+    >
+      <Dialog.Header
+        sx={{ px: 3, pt: 3 }}
+        title="Sponsor Series"
+        description={<p>Select an adapter and sponsor your own Series.</p>}
+      />
+
+      <Flex sx={{ flexDirection: "column", px: 3, pb: 3, mt: 3 }}>
+        <Label
+          htmlFor="adapter"
+          variant="text.default"
+          sx={{ fontSize: 1, fontWeight: "light", color: "mutedNeutral", fontFamily: "heading" }}
+        >
+          Choose Adapter
+        </Label>
+
+        <div sx={{ variant: "forms.large", display: "flex", alignItems: "center", mt: 2 }}>
+          <TokenIcon
+            token={getTargetUnderlying(selectedAdapter.targetName) ?? selectedAdapter.targetName}
+            protocol={getTickerMetadata(selectedAdapter.targetName)?.icon}
+            scale={3.2}
+            sx={{ mr: 3 }}
+          />
+
+          <AdapterInfo
+            targetName={selectedAdapter.targetName}
+            number={selectedAdapter.number}
+            verified={selectedAdapter.verified}
+          />
+        </div>
+
+        <Label
+          htmlFor="maturity"
+          variant="text.default"
+          sx={{ fontSize: 1, fontWeight: "light", color: "mutedNeutral", fontFamily: "heading", mt: 3 }}
+        >
+          Choose a maturity
+        </Label>
+
+        <div sx={{ variant: "forms.large", mt: 2, minHeight: "5.0rem" }}>
+          {adapterParams && (
+            <motion.div
+              sx={{ display: "grid", gridAutoColumns: "1fr", gridAutoFlow: "column" }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.2 }}
+            >
+              {adapterParams?.mode === AdapterMode.Weekly && (
+                <Select.Root
+                  trigger={
+                    <Select.Trigger
+                      sx={{
+                        variant: "forms.select.filter",
+                        position: "relative",
+                        flexGrow: 1,
+                        mr: 3,
+                        fontSize: 2,
+                      }}
+                    >
+                      Monday {maturityState.selectedDate}
+                    </Select.Trigger>
+                  }
+                  value={maturityState.selectedDate?.toString()}
+                  onValueChange={(v) =>
+                    dispatchMaturityAction({ type: ActionType.DateUpdated, payload: Number.parseInt(v) })
+                  }
+                >
+                  <Select.Content>
+                    <Select.Viewport>
+                      {maturityState.validDates.map((day) => (
+                        <Select.Item key={day} value={day.toString()}>
+                          Monday {day}
+                        </Select.Item>
+                      ))}
+                    </Select.Viewport>
+                  </Select.Content>
+                </Select.Root>
+              )}
+
+              <Select.Root
+                trigger={
+                  <Select.Trigger
+                    sx={{ variant: "forms.select.filter", position: "relative", flexGrow: 1, fontSize: 2 }}
+                  >
+                    {dayjs.months()[maturityState?.selectedMonth ?? 0]}
+                  </Select.Trigger>
+                }
+                value={maturityState.selectedMonth?.toString()}
+                onValueChange={(v) =>
+                  dispatchMaturityAction({ type: ActionType.MonthUpdated, payload: Number.parseInt(v) })
+                }
+              >
+                <Select.Content>
+                  <Select.Viewport>
+                    {maturityState.validMonths.map((month) => (
+                      <Select.Item key={month} value={month.toString()}>
+                        {dayjs.months()[month]}
+                      </Select.Item>
+                    ))}
+                  </Select.Viewport>
+                </Select.Content>
+              </Select.Root>
+
+              <Select.Root
+                trigger={
+                  <Select.Trigger
+                    sx={{
+                      variant: "forms.select.filter",
+                      position: "relative",
+                      flexGrow: 1,
+                      ml: 3,
+                      fontSize: 2,
+                    }}
+                  >
+                    {maturityState.selectedYear?.toString()}
+                  </Select.Trigger>
+                }
+                value={maturityState.selectedYear?.toString()}
+                onValueChange={(v) =>
+                  dispatchMaturityAction({ type: ActionType.YearUpdated, payload: Number.parseInt(v) })
+                }
+              >
+                <Select.Content>
+                  <Select.Viewport>
+                    {maturityState.validYears.map((year) => (
+                      <Select.Item key={year} value={year.toString()}>
+                        {year}
+                      </Select.Item>
+                    ))}
+                  </Select.Viewport>
+                </Select.Content>
+              </Select.Root>
+            </motion.div>
+          )}
+        </div>
+
+        <Accordion.Root sx={{ mt: 3 }}>
+          <Accordion.Item title="Adapter Params" value="info" ref={paramsAccordionRef}>
+            {adapterParams ? (
+              <PreviewTx.Root>
+                <PreviewTx.InfoRow title="Mode" value={adapterParams.mode} />
+                <PreviewTx.InfoRow
+                  title={`${adapterParams.minm > 0 ? "Min/" : ""}Max Maturity`}
+                  value={`${
+                    adapterParams.minm > 0
+                      ? `${dayjs.duration({ seconds: adapterParams.minm }).humanize()} - `
+                      : ""
+                  }${dayjs.duration({ seconds: adapterParams.maxm }).humanize()}`}
+                />
+                <PreviewTx.InfoRow
+                  title={
+                    <WithTooltip content="The amount that must be staked when a series is sponsored. It is rewarded to whomever settles that series.">
+                      Stake Size
+                    </WithTooltip>
+                  }
+                  value={adapterParams.stakeSize.toFormat(3)}
+                  unit={adapterParams.stakeSymbol}
+                />
+                <PreviewTx.InfoRow
+                  title={
+                    <WithTooltip content="The issuance fee is the fee charged when users issue new PTs and YTs for a series. They are awarded to whomever settles that series. The purpose of the issuance fee is to incentivize proactive series sponsorship.">
+                      Issuance Fee
+                    </WithTooltip>
+                  }
+                  value={adapterParams.ifee.toFormat(3)}
+                  unit="%"
+                />
+                <PreviewTx.InfoRow
+                  title={
+                    <WithTooltip content="The percentage of the total principal that is reserved from YT holders if the interest rates ever fall below zero.">
+                      Tilt
+                    </WithTooltip>
+                  }
+                  value={adapterParams.tilt.toFormat(3)}
+                  unit="%"
+                />
+              </PreviewTx.Root>
+            ) : undefined}
+          </Accordion.Item>
+        </Accordion.Root>
+
+        <Button
+          variant="primaryLarge"
+          onClick={sponsorSeries}
+          disabled={buttonDisabled}
+          loading={isButtonLoading}
+          sx={{ mt: 3 }}
+        >
+          {buttonText}
+        </Button>
+
+        <Accordion.Root sx={{ mt: 3 }}>
+          <Accordion.Item title="Addresses" value="addresses">
+            {adapterParams ? (
+              <Grid sx={{ pt: 2, rowGap: 3 }}>
+                <Addresses
+                  addresses={[
+                    { address: selectedAdapter.id ?? "", title: "Adapter" },
+                    { address: adapterParams.stake, title: "Stake" },
+                    { address: adapterParams.oracle, title: "Oracle" },
+                  ]}
+                />
+              </Grid>
+            ) : undefined}
+          </Accordion.Item>
+        </Accordion.Root>
+      </Flex>
+    </Dialog.Content>
+  );
+}

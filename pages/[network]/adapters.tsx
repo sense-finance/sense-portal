@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useMemo } from "react";
+import { useMemo, useReducer } from "react";
 import { Text, Heading, Flex, useThemeUI, Card, Box } from "theme-ui";
 import { useHotkeys } from "react-hotkeys-hook";
 import { useTable, useSortBy, usePagination } from "react-table";
@@ -14,6 +14,9 @@ import { formatAddress, getEtherscanLink, getTargetUnderlying, getTickerMetadata
 import Icon from "@/components/Icon";
 import { getNetwork } from "@/lib/network";
 import ExternalLink from "@/components/ExternalLink";
+import Button from "@/components/Button";
+import * as Dialog from "@/components/Dialog";
+import SponsorSeriesDialog from "@/components/adapters/SponsorSeriesDialog";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "apy", desc: true }];
 const PAGE_SIZE = 12;
@@ -66,6 +69,34 @@ const columns = [
         <Text sx={{ fontWeight: "bold" }}>{value.toFormat(3)}%</Text>
       ) : (
         <Skeleton width={110} height={34} />
+      );
+    },
+  },
+  {
+    Header: "Action",
+    id: "action",
+    Cell: ({ row }) => {
+      const [open, setOpen] = useReducer((prevIsOpen) => !prevIsOpen, false);
+
+      return (
+        <Dialog.Root
+          open={open}
+          onOpenChange={setOpen}
+          trigger={
+            <Button
+              variant="primaryOutline"
+              sx={{
+                px: 3,
+                py: 1,
+                m: "0 auto",
+              }}
+            >
+              Sponsor Series
+            </Button>
+          }
+        >
+          {open && <SponsorSeriesDialog defaultSelectedAdapter={row.original} />}
+        </Dialog.Root>
       );
     },
   },

@@ -151,6 +151,25 @@ export function timeTil(timeFrom: dayjs.Dayjs, timeTo: dayjs.Dayjs): string {
 }
 
 /**
+ * Given a date, generates the dates of all Mondays after the supplied param, `after`.
+ * This function may seem oddly specific, but it's useful for calculating valid
+ * weekly series maturities.
+ *
+ * @param after
+ * @returns A list of dayjs.Dayjs of all Mondays after `after`
+ */
+export function getMondaysInMonthAfter(after: dayjs.Dayjs): dayjs.Dayjs[] {
+  const mondays: dayjs.Dayjs[] = [];
+  const currentMonth = after.month();
+  let nextMonday = after.day(8);
+  while (nextMonday.month() === currentMonth) {
+    mondays.push(nextMonday);
+    nextMonday = nextMonday.day(8);
+  }
+  return mondays;
+}
+
+/**
  * Given lower and upper bounds, return a random number within the interval.
  * @param min - The inclusive lower bound.
  * @param max - The exclusive upper bound.

@@ -22,6 +22,24 @@ export interface AdapterMeta {
   targetName: string;
 }
 
+export enum AdapterMode {
+  Monthly = "Monthly",
+  Weekly = "Weekly",
+}
+
+export interface AdapterParams {
+  oracle: string;
+  stake: string;
+  stakeSize: BigNumber;
+  stakeSymbol: string;
+  minm: number;
+  maxm: number;
+  ifee: BigNumber;
+  mode: AdapterMode;
+  tilt: BigNumber;
+  level: number;
+}
+
 export type SeriesInitialized = {
   adapter: string;
   maturity: dayjs.Dayjs;

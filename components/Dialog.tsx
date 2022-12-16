@@ -2,6 +2,7 @@
 import { PropsWithChildren, ReactNode, forwardRef } from "react";
 import { Flex, Text, Close as ThemeClose, ThemeUIStyleObject } from "theme-ui";
 import * as RadixDialog from "@radix-ui/react-dialog";
+import { TriggerProps } from "./Select";
 
 export interface ContentProps extends PropsWithChildren<RadixDialog.DialogContentProps> {
   sx?: ThemeUIStyleObject;
@@ -58,6 +59,14 @@ function Root({ trigger, children, ...props }: RootProps): JSX.Element {
   );
 }
 
+function Trigger({ children, ...props }: TriggerProps): JSX.Element {
+  return (
+    <RadixDialog.Trigger asChild {...props}>
+      {children}
+    </RadixDialog.Trigger>
+  );
+}
+
 const Close = RadixDialog.Close;
 interface HeaderProps extends PropsWithChildren<RadixDialog.DialogProps> {
   description?: ReactNode;
@@ -86,4 +95,4 @@ function Header({ description, title, topLeftSlot, ...props }: HeaderProps): JSX
   );
 }
 
-export { Root, Content, Header, Close };
+export { Root, Trigger, Content, Header, Close };
