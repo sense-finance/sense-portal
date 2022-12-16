@@ -241,6 +241,12 @@ function ReviewTransactionSection({
     underlyingSpent &&
     (relevantPosition?.balance).minus(relevantPosition?.costBasis).plus(gainedAmount).minus(underlyingSpent);
 
+  const apy = latestRate
+    ? latestRate.apyDetails
+      ? latestRate.apyDetails.apyBase + latestRate.apyDetails.apyReward
+      : latestRate.apyBase ?? latestRate.apy
+    : undefined;
+
   return (
     <div
       sx={{
@@ -337,21 +343,21 @@ function ReviewTransactionSection({
             </WithTooltip>
           }
           value={
-            latestRate && latestRate.apyDetails ? (
-              wantsYTs ? (
+            latestRate ? (
+              wantsYTs && latestRate.apyDetails ? (
                 <ApyBreakdown
                   apyDetails={latestRate.apyDetails}
                   rewardTokens={latestRate.rewardTokens}
                   token={series.targetName}
                 />
               ) : (
-                (latestRate.apyDetails.apyBase + latestRate.apyDetails.apyReward).toPrecision(3)
+                apy?.toPrecision(3)
               )
             ) : rateError ? (
               "---"
             ) : undefined
           }
-          unit={wantsYTs ? undefined : "%"}
+          unit={wantsYTs && latestRate?.apyDetails ? undefined : "%"}
         />
 
         {wantsYTs ? (

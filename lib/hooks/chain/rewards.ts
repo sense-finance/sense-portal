@@ -18,15 +18,9 @@ export function useProjectedRewards(ytAmount: BigNumber | null, series?: SeriesI
       }
 
       const yieldData = await yieldApi.getYieldData(series.targetName);
-      if (!yieldData?.rewardTokens) {
-        log.error(
-          `useProjectedRewards: Couldn't find reward tokens for the series ${series.adapter}-${series.maturity}.`
-        );
-        throw new Error("`ytAmount` or `series` is `undefined`.");
-      }
 
-      return yieldData.rewardTokens
-        ? chainApi.getProjectedRewards(yieldData?.rewardTokens, ytAmount, series)
+      return yieldData && yieldData.rewardTokens.length > 0
+        ? chainApi.getProjectedRewards(yieldData.rewardTokens, ytAmount, series)
         : null;
     },
     { refreshInterval: ONE_HOUR_MS }
