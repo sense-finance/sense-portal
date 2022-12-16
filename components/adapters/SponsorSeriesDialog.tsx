@@ -240,6 +240,7 @@ export default function SponsorSeriesDialog({ defaultSelectedAdapter }: SponsorS
                         flexGrow: 1,
                         mr: 3,
                         fontSize: 2,
+                        whiteSpace: "nowrap",
                       }}
                     >
                       Monday {maturityState.selectedDate}
