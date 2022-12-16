@@ -424,7 +424,6 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
                 .plus(
                   (selectedToken.name === series.targetName ? targetAmount : undefined) ?? new BigNumber(0)
                 )}
-              unit={selectedToken.name}
             />
             <PreviewTx.Row title="LP Share Balance" oldValue={lpShareBalance} newValue={newLPShareBalance} />
             <PreviewTx.Row
@@ -444,7 +443,6 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
                     title={`${target.name} Balance`}
                     oldValue={target.balance}
                     newValue={newTargetAmount}
-                    unit={target.name}
                   />
                 ) : (
                   <PreviewTx.InfoRow
@@ -454,7 +452,6 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
                       </WithTooltip>
                     }
                     value={targetGained === null ? "N/A" : targetGained?.toFormat(3)}
-                    unit={target.name}
                   />
                 )}
                 <PreviewTx.Row
@@ -479,7 +476,6 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
                 }
                 oldValue={ytBalance}
                 newValue={newYTBalance}
-                unit={`sY-${series.targetName}`}
               />
             )}
             <PreviewTx.InfoRow title="LP APY" value={poolApy?.toFormat(3)} unit="%" />

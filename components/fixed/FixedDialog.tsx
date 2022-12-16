@@ -369,14 +369,8 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
                 title={`${selectedToken.name} Balance`}
                 oldValue={selectedToken.balance}
                 newValue={selectedToken.balance?.minus(amount)}
-                unit={selectedToken.name}
               />
-              <PreviewTx.Row
-                title="PT Balance"
-                unit={`sP-${targetName}`}
-                oldValue={ptBalance}
-                newValue={newPTBalance}
-              />
+              <PreviewTx.Row title="PT Balance" oldValue={ptBalance} newValue={newPTBalance} />
               <PreviewTx.InfoRow
                 title={
                   <WithTooltip

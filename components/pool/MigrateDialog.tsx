@@ -634,7 +634,6 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
                 }
                 oldValue={ytBalance}
                 newValue={liquidityPreviewError ? null : ytExpected && ytBalance?.plus(ytExpected)}
-                unit={`sY-${series.targetName}`}
               />
             )}
           </PreviewTx.Root>
