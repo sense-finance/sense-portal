@@ -48,7 +48,7 @@ function changeAccordionState(ref: RefObject<HTMLButtonElement>, open: boolean) 
     (open && ref.current.dataset["state"] === "closed") ||
     (!open && ref.current.dataset["state"] === "open")
   ) {
-    ref.current.click();
+    setTimeout(() => ref.current?.click());
   }
 }
 
