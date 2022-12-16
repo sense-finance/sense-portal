@@ -277,7 +277,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
     <Dialog.Content
       aria-label="Remove Liquidity"
       sx={{
-        ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", width: "41.4rem" }),
+        ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", width: "46rem" }),
       }}
       {...props}
     >
@@ -400,7 +400,6 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
               newValue={
                 !liquidityPreviewError ? (liquidityToTarget ? newTargetBalance : newUnderlyingBalance) : null
               }
-              unit={liquidityToTarget ? series.targetName : series.underlyingName}
             />
             {sellPTs && series.maturity.diff() > 0 ? (
               <PreviewTx.Row
@@ -425,7 +424,6 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
                 }
                 oldValue={ptBalance}
                 newValue={!liquidityPreviewError ? ptAmount && ptBalance?.plus(ptAmount) : null}
-                unit={`sP-${series.targetName}`}
               />
             ) : undefined}
           </PreviewTx.Root>
