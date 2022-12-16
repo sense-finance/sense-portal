@@ -11,11 +11,9 @@ import { getMondaysInMonthAfter, getTargetUnderlying, getTickerMetadata, range }
 import AdapterInfo from "@/components/AdapterInfo";
 import { AdapterMeta, AdapterMode, AdapterParams } from "@/types/models";
 import { useEffect, useReducer, useRef, useState } from "react";
-import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
+import { getContract } from "@/lib/contracts";
 import { dayjs } from "@/lib/dayjs";
 import WithTooltip from "@/components/WithTooltip";
-import { ethersToBn } from "@/lib/bignumber";
-import { SENSE_FIXED_PRECISION } from "@/lib/constants";
 import Button from "@/components/Button";
 import { motion } from "framer-motion";
 import globalLog from "@/lib/logger";
