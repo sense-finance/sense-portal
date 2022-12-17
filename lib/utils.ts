@@ -374,3 +374,11 @@ export function sortMaturity(
 ): number {
   return rowA.values[columnId].unix() - rowB.values[columnId].unix();
 }
+
+export function sortBigNumber(
+  rowA: { values: any },
+  rowB: { values: any },
+  columnId: string | number
+): number {
+  return rowA.values[columnId].gt(rowB.values[columnId]) ? 1 : -1;
+}

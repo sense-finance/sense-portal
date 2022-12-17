@@ -10,13 +10,20 @@ import { useAdapters } from "@/lib/hooks/chain";
 import Skeleton from "react-loading-skeleton";
 import AdapterInfo from "@/components/AdapterInfo";
 import TokenIcon from "@/components/TokenIcon";
-import { formatAddress, getEtherscanLink, getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
+import {
+  formatAddress,
+  getEtherscanLink,
+  getTargetUnderlying,
+  getTickerMetadata,
+  sortBigNumber,
+} from "@/lib/utils";
 import Icon from "@/components/Icon";
 import { getNetwork } from "@/lib/network";
 import ExternalLink from "@/components/ExternalLink";
 import Button from "@/components/Button";
 import * as Dialog from "@/components/Dialog";
 import SponsorSeriesDialog from "@/components/adapters/SponsorSeriesDialog";
+import { AdapterMode } from "@/types/models";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "apy", desc: true }];
 const PAGE_SIZE = 12;
@@ -24,7 +31,8 @@ const PAGE_SIZE = 12;
 const columns = [
   {
     Header: "Adapter",
-    id: "target",
+    id: "adapter",
+    accessor: "number",
     Cell: ({ row }) => {
       const { targetName } = row.original;
       return typeof row.original === "object" ? (
@@ -61,9 +69,37 @@ const columns = [
     },
   },
   {
+    Header: "Mode",
+    id: "mode",
+    accessor: "mode",
+    Cell: ({ value }) => {
+      return value !== undefined ? (
+        <Text sx={{ fontWeight: "bold" }}>{value === AdapterMode.Monthly ? "Monthly" : "Weekly"}</Text>
+      ) : (
+        <Skeleton width={110} height={34} />
+      );
+    },
+  },
+  {
+    Header: "Stake",
+    id: "stakeSize",
+    accessor: "stakeSize",
+    sortType: sortBigNumber,
+    Cell: ({ value, row }) => {
+      return value ? (
+        <Text sx={{ fontWeight: "bold" }}>
+          {value.toFormat(3)} {row.original.stakeSymbol}
+        </Text>
+      ) : (
+        <Skeleton width={110} height={34} />
+      );
+    },
+  },
+  {
     Header: "Issuance Fee",
     id: "issuanceFee",
     accessor: "issuanceFee",
+    sortType: sortBigNumber,
     Cell: ({ value }) => {
       return value ? (
         <Text sx={{ fontWeight: "bold" }}>{value.toFormat(3)}%</Text>
