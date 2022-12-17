@@ -55,20 +55,6 @@ const columns = [
     },
   },
   {
-    Header: "Deployer",
-    id: "deployer",
-    accessor: "deployer",
-    Cell: ({ value }) => {
-      return value ? (
-        <ExternalLink href={getEtherscanLink(getNetwork(), value, "address")}>
-          {formatAddress(value)}
-        </ExternalLink>
-      ) : (
-        <Skeleton width={110} height={34} />
-      );
-    },
-  },
-  {
     Header: "Mode",
     id: "mode",
     accessor: "mode",
