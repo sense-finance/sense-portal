@@ -259,16 +259,14 @@ export default function SponsorSeriesDialog({ defaultSelectedAdapter }: SponsorS
             verified={selectedAdapter.verified}
           />
 
-          {currentAccount ? (
-            <Flex sx={{ flexDirection: "column", flexGrow: 1, textAlign: "right", mt: -1, lineHeight: 1 }}>
-              <WithTooltip content="The amount that must be staked when a series is sponsored. It is rewarded to whomever settles that series.">
-                <Text sx={{ variant: "text.caps" }}>Stake</Text>
-              </WithTooltip>
-              <div sx={{ mt: 1 }}>
-                {selectedAdapter.stakeSize.toFormat(3)} {selectedAdapter.stakeSymbol}
-              </div>
-            </Flex>
-          ) : undefined}
+          <Flex sx={{ flexDirection: "column", flexGrow: 1, textAlign: "right", mt: -1, lineHeight: 1 }}>
+            <WithTooltip content="The amount that must be staked when a series is sponsored. It is rewarded to whomever settles that series.">
+              <Text sx={{ variant: "text.caps" }}>Stake</Text>
+            </WithTooltip>
+            <div sx={{ mt: 1 }}>
+              {selectedAdapter.stakeSize.toFormat(3)} {selectedAdapter.stakeSymbol}
+            </div>
+          </Flex>
         </div>
 
         {currentAccount && (
