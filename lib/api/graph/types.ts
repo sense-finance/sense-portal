@@ -23,6 +23,14 @@ export interface AdapterMeta {
   verified: boolean;
   issuanceFee: string;
   targetName: string;
+  stake: string;
+  stakeSize: string;
+  oracle: string;
+  minm: string;
+  maxm: string;
+  tilt: string;
+  level: string;
+  mode: number;
 }
 
 export interface Pool {

@@ -114,6 +114,14 @@ export const ADAPTERS_QUERY = `query {
     verified
     targetName
     issuanceFee
+    stake
+    stakeSize
+    oracle
+    minm
+    maxm
+    tilt
+    level
+    mode
   }
 }
 `;

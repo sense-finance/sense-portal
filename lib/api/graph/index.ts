@@ -162,6 +162,11 @@ export async function getAdapters(network: SupportedNetworks): Promise<AdapterMe
         return res.data.adapterMetas.map((a: AdapterMeta) => ({
           ...a,
           issuanceFee: new BigNumber(a.issuanceFee).times(100),
+          stakeSize: new BigNumber(a.stakeSize),
+          minm: Number.parseInt(a.minm),
+          maxm: Number.parseInt(a.maxm),
+          tilt: new BigNumber(a.tilt),
+          level: Number.parseInt(a.level),
         }));
       }
     });

@@ -9,20 +9,18 @@ import { Flex, Grid, Label, Text } from "theme-ui";
 import TokenIcon from "@/components/TokenIcon";
 import { getMondaysInMonthAfter, getTargetUnderlying, getTickerMetadata, range } from "@/lib/utils";
 import AdapterInfo from "@/components/AdapterInfo";
-import { AdapterMeta, AdapterMode, AdapterParams } from "@/types/models";
+import { AdapterMeta, AdapterMode } from "@/types/models";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { getContract } from "@/lib/contracts";
 import { dayjs } from "@/lib/dayjs";
 import WithTooltip from "@/components/WithTooltip";
 import Button from "@/components/Button";
-import { motion } from "framer-motion";
 import globalLog from "@/lib/logger";
 import useAccountsStore from "@/stores/accounts";
-import { Addresses } from "../pool/Shared";
+import { Addresses } from "@/components/pool/Shared";
 import useTransactionsStore from "@/stores/transactions";
-import { getAdapterParams } from "@/lib/api/chain";
 import Skeleton from "react-loading-skeleton";
-import { useBalance } from "@/lib/hooks";
+import { useAllowance, useBalance } from "@/lib/hooks";
 
 const log = globalLog.getLogger("SponsorSeriesDialog.tsx");
 
@@ -31,7 +29,7 @@ interface SponsorSeriesDialogProps {
 }
 
 interface MaturitySelectorState {
-  adapterParams?: AdapterParams;
+  selectedAdapter: AdapterMeta;
   validYears: number[];
   validMonths: number[];
   validDates: number[];
@@ -41,7 +39,7 @@ interface MaturitySelectorState {
 }
 
 enum ActionType {
-  AdapterParamsUpdated,
+  AdapterUpdated,
   DateUpdated,
   MonthUpdated,
   YearUpdated,
@@ -52,11 +50,11 @@ interface Action<Type, Payload> {
   payload: Payload;
 }
 
-type AdapterParamsUpdated = Action<ActionType.AdapterParamsUpdated, AdapterParams>;
+type AdapterUpdated = Action<ActionType.AdapterUpdated, AdapterMeta>;
 type DateUpdated = Action<ActionType.DateUpdated, number>;
 type MonthUpdated = Action<ActionType.MonthUpdated, number>;
 type YearUpdated = Action<ActionType.YearUpdated, number>;
-type MaturitySelectorActions = AdapterParamsUpdated | DateUpdated | MonthUpdated | YearUpdated;
+type MaturitySelectorActions = AdapterUpdated | DateUpdated | MonthUpdated | YearUpdated;
 
 function maturityReducer(
   state: MaturitySelectorState,
@@ -64,7 +62,7 @@ function maturityReducer(
 ): MaturitySelectorState {
   const { type, payload } = action;
   switch (type) {
-    case ActionType.AdapterParamsUpdated: {
+    case ActionType.AdapterUpdated: {
       const minMaturity = dayjs().add(payload.minm, "second").utc().startOf("day");
       const nextValidMaturity =
         payload.mode === AdapterMode.Weekly ? minMaturity.day(8) : minMaturity.add(1, "month").date(1);
@@ -77,24 +75,29 @@ function maturityReducer(
         validYears,
         validMonths,
         validDates,
-        selectedDate: validDates[0],
-        selectedMonth: validMonths[0],
-        selectedYear: validYears[0],
-        adapterParams: payload,
+        selectedDate: nextValidMaturity.date(),
+        selectedMonth: nextValidMaturity.month(),
+        selectedYear: nextValidMaturity.year(),
+        selectedAdapter: payload,
       };
     }
     case ActionType.DateUpdated:
       return { ...state, selectedDate: payload };
     case ActionType.MonthUpdated: {
-      if ((state.adapterParams === undefined, state.selectedYear === undefined)) return state;
+      if (state.selectedYear === undefined) return state;
       const selectedDate = dayjs().utc().year(state.selectedYear).month(payload).date(1).startOf("day");
       const validDates = getMondaysInMonthAfter(selectedDate).map((d) => d.date());
-      return { ...state, selectedMonth: payload, selectedDate: validDates[0], validDates };
+      return {
+        ...state,
+        selectedMonth: payload,
+        selectedDate: state.selectedAdapter.mode === AdapterMode.Weekly ? validDates[0] : 1,
+        validDates,
+      };
     }
     case ActionType.YearUpdated: {
-      if (state.adapterParams === undefined || state.selectedMonth === undefined) return state;
+      if (state.selectedMonth === undefined) return state;
       const {
-        adapterParams: { minm, mode },
+        selectedAdapter: { minm, mode },
         selectedMonth,
       } = state;
       const selectedDate = dayjs().utc().year(payload).month(selectedMonth).date(1).startOf("day");
@@ -127,28 +130,49 @@ function maturityReducer(
 export default function SponsorSeriesDialog({ defaultSelectedAdapter }: SponsorSeriesDialogProps) {
   const bpi = useBreakpointIndex();
   const { currentAccount } = useAccountsStore();
-  const [adapterParams, setAdapterParams] = useState<AdapterParams | undefined>();
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
+  const [hasDuplicateSeries, setHasDuplicateSeries] = useState(false);
   const selectedAdapter = defaultSelectedAdapter;
   const paramsAccordionRef = useRef<HTMLButtonElement>(null);
   const track = useTransactionsStore((state) => state.track);
-  const { balance: stakeBalance } = useBalance(adapterParams?.stake, currentAccount?.address);
+  const { balance: stakeBalance } = useBalance(selectedAdapter.stake, currentAccount?.address);
+  const {
+    allowance,
+    approve,
+    isPending: isApprovalPending,
+  } = useAllowance({ address: selectedAdapter.stake }, currentAccount?.address);
 
   const [maturityState, dispatchMaturityAction] = useReducer(maturityReducer, {
     validYears: [],
     validMonths: [],
     validDates: [],
+    selectedAdapter,
   });
 
   useEffect(() => {
-    getAdapterParams(selectedAdapter.id).then((params) => {
-      setAdapterParams(params);
-      dispatchMaturityAction({ type: ActionType.AdapterParamsUpdated, payload: params });
-      const ref = paramsAccordionRef.current;
-      if (ref === null) return log.warn("Missing reference for adapter params accordion");
-      if (ref.dataset["state"] === "closed") ref.click();
-    });
-  }, [selectedAdapter.id]);
+    dispatchMaturityAction({ type: ActionType.AdapterUpdated, payload: selectedAdapter });
+  }, []);
+
+  useEffect(() => {
+    if (maturityState.selectedDate !== undefined) {
+      getContract("Divider")
+        .then((divider) => {
+          const { selectedDate, selectedMonth, selectedYear } = maturityState;
+          if (selectedDate === undefined || selectedMonth === undefined || selectedYear === undefined) return;
+          const maturity = dayjs()
+            .utc()
+            .year(selectedYear)
+            .month(selectedMonth)
+            .date(selectedDate)
+            .startOf("day");
+          return divider.series(selectedAdapter.id, maturity.unix());
+        })
+        .then((series) => {
+          // By default, if a series doesn't it exist it returns 0 for all fields.
+          setHasDuplicateSeries(!series.iscale.isZero());
+        });
+    }
+  }, [maturityState.selectedDate]);
 
   async function sponsorSeries() {
     toggleIsPending();
@@ -167,24 +191,34 @@ export default function SponsorSeriesDialog({ defaultSelectedAdapter }: SponsorS
       `Sense was unable to sponsor ${selectedAdapter.targetName} series.`,
       {
         error: (error) => log.error(`Error sponsoring series: ${JSON.stringify(error)}`),
-        finally: toggleIsPending,
+        finally: () => {
+          toggleIsPending();
+          setHasDuplicateSeries(true);
+        },
       }
     );
   }
 
-  const insufficientBalance = stakeBalance && adapterParams?.stakeSize.gt(stakeBalance);
+  const insufficientBalance = stakeBalance && selectedAdapter.stakeSize.gt(stakeBalance);
   const buttonDisabled =
     currentAccount === undefined ||
-    adapterParams === undefined ||
+    allowance === undefined ||
     isPending ||
-    insufficientBalance ||
+    isApprovalPending ||
+    (allowance.gt(0) && hasDuplicateSeries) ||
+    (allowance.gt(0) && insufficientBalance) ||
     !stakeBalance;
-  const isButtonLoading = isPending;
+  const isButtonLoading = isPending || isApprovalPending;
+  const buttonAction = allowance?.lte(0) && selectedAdapter.stakeSize.gt(0) ? approve : sponsorSeries;
   const buttonText =
     currentAccount === undefined
       ? "Connect your wallet"
+      : allowance?.lte(0) && selectedAdapter.stakeSize.gt(0)
+      ? `Approve spending your ${selectedAdapter.stakeSymbol}`
+      : hasDuplicateSeries
+      ? "Series already exists"
       : insufficientBalance
-      ? `Not enough ${adapterParams?.stakeSymbol} to Stake`
+      ? `Not enough ${selectedAdapter.stakeSymbol} to Stake`
       : "Sponsor Series";
 
   return (
@@ -230,20 +264,18 @@ export default function SponsorSeriesDialog({ defaultSelectedAdapter }: SponsorS
               <WithTooltip content="The amount that must be staked when a series is sponsored. It is rewarded to whomever settles that series.">
                 <Text sx={{ variant: "text.caps" }}>Stake</Text>
               </WithTooltip>
-              {adapterParams ? (
-                <div sx={{ mt: 1 }}>
-                  {adapterParams.stakeSize.toFormat(3)} {adapterParams.stakeSymbol}
-                </div>
-              ) : (
-                <Skeleton width="10rem" sx={{ mt: 1 }} />
-              )}
+              <div sx={{ mt: 1 }}>
+                {selectedAdapter.stakeSize.toFormat(3)} {selectedAdapter.stakeSymbol}
+              </div>
             </Flex>
           ) : undefined}
         </div>
 
-        <div sx={{ fontSize: 1, color: "neutral", mt: 1, textAlign: "right" }}>
-          Balance: {stakeBalance ? stakeBalance.toFormat(6) : <Skeleton width="5rem" />}
-        </div>
+        {currentAccount && (
+          <div sx={{ fontSize: 1, color: "neutral", mt: 1, textAlign: "right" }}>
+            Balance: {stakeBalance ? stakeBalance.toFormat(6) : <Skeleton width="5rem" />}
+          </div>
+        )}
 
         <Label
           htmlFor="maturity"
@@ -255,143 +287,144 @@ export default function SponsorSeriesDialog({ defaultSelectedAdapter }: SponsorS
           </WithTooltip>
         </Label>
 
-        <div sx={{ variant: "forms.large", mt: 2, minHeight: "5.0rem" }}>
-          {adapterParams && (
-            <motion.div
-              sx={{ display: "grid", gridAutoColumns: "1fr", gridAutoFlow: "column" }}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.2 }}
-            >
-              {adapterParams?.mode === AdapterMode.Weekly && (
-                <Select.Root
-                  trigger={
-                    <Select.Trigger
-                      sx={{
-                        variant: "forms.select.filter",
-                        position: "relative",
-                        flexGrow: 1,
-                        mr: 3,
-                        fontSize: 2,
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      Monday {maturityState.selectedDate}
-                    </Select.Trigger>
-                  }
-                  value={maturityState.selectedDate?.toString()}
-                  onValueChange={(v) =>
-                    dispatchMaturityAction({ type: ActionType.DateUpdated, payload: Number.parseInt(v) })
-                  }
+        <div
+          sx={{
+            variant: "forms.large",
+            mt: 2,
+            minHeight: "5.0rem",
+            display: "grid",
+            gridAutoColumns: "1fr",
+            gridAutoFlow: "column",
+          }}
+        >
+          {selectedAdapter.mode === AdapterMode.Weekly && (
+            <Select.Root
+              trigger={
+                <Select.Trigger
+                  sx={{
+                    variant: "forms.select.filter",
+                    position: "relative",
+                    flexGrow: 1,
+                    mr: 3,
+                    fontSize: 2,
+                    whiteSpace: "nowrap",
+                  }}
                 >
-                  <Select.Content>
-                    <Select.Viewport>
-                      {maturityState.validDates.map((day) => (
-                        <Select.Item key={day} value={day.toString()}>
-                          Monday {day}
-                        </Select.Item>
-                      ))}
-                    </Select.Viewport>
-                  </Select.Content>
-                </Select.Root>
-              )}
-
-              <Select.Root
-                trigger={
-                  <Select.Trigger
-                    sx={{ variant: "forms.select.filter", position: "relative", flexGrow: 1, fontSize: 2 }}
-                  >
-                    {dayjs.months()[maturityState?.selectedMonth ?? 0]}
-                  </Select.Trigger>
-                }
-                value={maturityState.selectedMonth?.toString()}
-                onValueChange={(v) =>
-                  dispatchMaturityAction({ type: ActionType.MonthUpdated, payload: Number.parseInt(v) })
-                }
-              >
-                <Select.Content>
-                  <Select.Viewport>
-                    {maturityState.validMonths.map((month) => (
-                      <Select.Item key={month} value={month.toString()}>
-                        {dayjs.months()[month]}
-                      </Select.Item>
-                    ))}
-                  </Select.Viewport>
-                </Select.Content>
-              </Select.Root>
-
-              <Select.Root
-                trigger={
-                  <Select.Trigger
-                    sx={{
-                      variant: "forms.select.filter",
-                      position: "relative",
-                      flexGrow: 1,
-                      ml: 3,
-                      fontSize: 2,
-                    }}
-                  >
-                    {maturityState.selectedYear?.toString()}
-                  </Select.Trigger>
-                }
-                value={maturityState.selectedYear?.toString()}
-                onValueChange={(v) =>
-                  dispatchMaturityAction({ type: ActionType.YearUpdated, payload: Number.parseInt(v) })
-                }
-              >
-                <Select.Content>
-                  <Select.Viewport>
-                    {maturityState.validYears.map((year) => (
-                      <Select.Item key={year} value={year.toString()}>
-                        {year}
-                      </Select.Item>
-                    ))}
-                  </Select.Viewport>
-                </Select.Content>
-              </Select.Root>
-            </motion.div>
+                  Monday {maturityState.selectedDate}
+                </Select.Trigger>
+              }
+              value={maturityState.selectedDate?.toString()}
+              onValueChange={(v) =>
+                dispatchMaturityAction({ type: ActionType.DateUpdated, payload: Number.parseInt(v) })
+              }
+            >
+              <Select.Content>
+                <Select.Viewport>
+                  {maturityState.validDates.map((day) => (
+                    <Select.Item key={day} value={day.toString()}>
+                      Monday {day}
+                    </Select.Item>
+                  ))}
+                </Select.Viewport>
+              </Select.Content>
+            </Select.Root>
           )}
+
+          <Select.Root
+            trigger={
+              <Select.Trigger
+                sx={{ variant: "forms.select.filter", position: "relative", flexGrow: 1, fontSize: 2 }}
+              >
+                {dayjs.months()[maturityState?.selectedMonth ?? 0]}
+              </Select.Trigger>
+            }
+            value={maturityState.selectedMonth?.toString()}
+            onValueChange={(v) =>
+              dispatchMaturityAction({ type: ActionType.MonthUpdated, payload: Number.parseInt(v) })
+            }
+          >
+            <Select.Content>
+              <Select.Viewport>
+                {maturityState.validMonths.map((month) => (
+                  <Select.Item key={month} value={month.toString()}>
+                    {dayjs.months()[month]}
+                  </Select.Item>
+                ))}
+              </Select.Viewport>
+            </Select.Content>
+          </Select.Root>
+
+          <Select.Root
+            trigger={
+              <Select.Trigger
+                sx={{
+                  variant: "forms.select.filter",
+                  position: "relative",
+                  flexGrow: 1,
+                  ml: 3,
+                  fontSize: 2,
+                }}
+              >
+                {maturityState.selectedYear?.toString()}
+              </Select.Trigger>
+            }
+            value={maturityState.selectedYear?.toString()}
+            onValueChange={(v) =>
+              dispatchMaturityAction({ type: ActionType.YearUpdated, payload: Number.parseInt(v) })
+            }
+          >
+            <Select.Content>
+              <Select.Viewport>
+                {maturityState.validYears.map((year) => (
+                  <Select.Item key={year} value={year.toString()}>
+                    {year}
+                  </Select.Item>
+                ))}
+              </Select.Viewport>
+            </Select.Content>
+          </Select.Root>
         </div>
 
-        <Accordion.Root sx={{ mt: 3 }}>
+        <Accordion.Root sx={{ mt: 3 }} defaultValue={["params"]}>
           <Accordion.Item title="Adapter Params" value="params" ref={paramsAccordionRef}>
-            {adapterParams ? (
-              <PreviewTx.Root>
-                <PreviewTx.InfoRow title="Mode" value={adapterParams.mode} />
-                <PreviewTx.InfoRow
-                  title={`${adapterParams.minm > 0 ? "Min/" : ""}Max Maturity`}
-                  value={`${
-                    adapterParams.minm > 0
-                      ? `${dayjs.duration({ seconds: adapterParams.minm }).humanize()} - `
-                      : ""
-                  }${dayjs.duration({ seconds: adapterParams.maxm }).humanize()}`}
-                />
-                <PreviewTx.InfoRow
-                  title={
-                    <WithTooltip content="The issuance fee is the fee charged when users issue new PTs and YTs for a series. They are awarded to whomever settles that series. The purpose of the issuance fee is to incentivize proactive series sponsorship.">
-                      Issuance Fee
-                    </WithTooltip>
-                  }
-                  value={adapterParams.ifee.toFormat(3)}
-                  unit="%"
-                />
-                <PreviewTx.InfoRow
-                  title={
-                    <WithTooltip content="The percentage of the total principal that is reserved from YT holders if the interest rates ever fall below zero.">
-                      Tilt
-                    </WithTooltip>
-                  }
-                  value={adapterParams.tilt.toFormat(3)}
-                  unit="%"
-                />
-              </PreviewTx.Root>
-            ) : undefined}
+            <PreviewTx.Root>
+              <PreviewTx.InfoRow
+                title="Mode"
+                value={selectedAdapter.mode === AdapterMode.Monthly ? "Monthly" : "Weekly"}
+              />
+              <PreviewTx.InfoRow
+                title={`${selectedAdapter.minm > 0 ? "Min/" : ""}Max Maturity`}
+                value={`${
+                  selectedAdapter.minm > 0
+                    ? `${dayjs.duration({ seconds: selectedAdapter.minm }).humanize()} - `
+                    : ""
+                }${dayjs.duration({ seconds: selectedAdapter.maxm }).humanize()}`}
+              />
+              <PreviewTx.InfoRow
+                title={
+                  <WithTooltip content="The issuance fee is the fee charged when users issue new PTs and YTs for a series. They are awarded to whomever settles that series. The purpose of the issuance fee is to incentivize proactive series sponsorship.">
+                    Issuance Fee
+                  </WithTooltip>
+                }
+                value={selectedAdapter.issuanceFee.toFormat(3)}
+                unit="%"
+              />
+              <PreviewTx.InfoRow
+                title={
+                  <WithTooltip content="The percentage of the total principal that is reserved from YT holders if the interest rates ever fall below zero.">
+                    Tilt
+                  </WithTooltip>
+                }
+                value={selectedAdapter.tilt.toFormat(3)}
+                unit="%"
+              />
+            </PreviewTx.Root>
           </Accordion.Item>
         </Accordion.Root>
 
         <Button
           variant="primaryLarge"
-          onClick={sponsorSeries}
+          onClick={buttonAction}
           disabled={buttonDisabled}
           loading={isButtonLoading}
           sx={{ mt: 3 }}
@@ -401,17 +434,15 @@ export default function SponsorSeriesDialog({ defaultSelectedAdapter }: SponsorS
 
         <Accordion.Root sx={{ mt: 3 }}>
           <Accordion.Item title="Addresses" value="addresses">
-            {adapterParams ? (
-              <Grid sx={{ pt: 2, rowGap: 3 }}>
-                <Addresses
-                  addresses={[
-                    { address: selectedAdapter.id ?? "", title: "Adapter" },
-                    { address: adapterParams.stake, title: "Stake" },
-                    { address: adapterParams.oracle, title: "Oracle" },
-                  ]}
-                />
-              </Grid>
-            ) : undefined}
+            <Grid sx={{ pt: 2, rowGap: 3 }}>
+              <Addresses
+                addresses={[
+                  { address: selectedAdapter.id ?? "", title: "Adapter" },
+                  { address: selectedAdapter.stake, title: "Stake" },
+                  { address: selectedAdapter.oracle, title: "Oracle" },
+                ]}
+              />
+            </Grid>
           </Accordion.Item>
         </Accordion.Root>
       </Flex>

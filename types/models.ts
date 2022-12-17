@@ -20,24 +20,20 @@ export interface AdapterMeta {
   verified: boolean;
   issuanceFee: BigNumber;
   targetName: string;
-}
-
-export enum AdapterMode {
-  Monthly = "Monthly",
-  Weekly = "Weekly",
-}
-
-export interface AdapterParams {
-  oracle: string;
+  mode: AdapterMode;
   stake: string;
   stakeSize: BigNumber;
   stakeSymbol: string;
+  oracle: string;
   minm: number;
   maxm: number;
-  ifee: BigNumber;
-  mode: AdapterMode;
   tilt: BigNumber;
   level: number;
+}
+
+export enum AdapterMode {
+  Monthly,
+  Weekly,
 }
 
 export type SeriesInitialized = {
