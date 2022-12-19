@@ -158,7 +158,7 @@ export default function SponsorSeriesDialog({
   const bpi = useBreakpointIndex();
   const { currentAccount } = useAccountsStore();
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
-  const [hasDuplicateSeries, setHasDuplicateSeries] = useState(false);
+  const [hasDuplicateSeries, setSeriesAlreadyExists] = useState(false);
   const selectedAdapter = defaultSelectedAdapter;
   const paramsAccordionRef = useRef<HTMLButtonElement>(null);
   const track = useTransactionsStore((state) => state.track);
@@ -183,24 +183,22 @@ export default function SponsorSeriesDialog({
   }, [selectedAdapter]);
 
   useEffect(() => {
-    if (maturityState.selectedDate !== undefined) {
-      getContract("Divider")
-        .then((divider) => {
-          const { selectedDate, selectedMonth, selectedYear } = maturityState;
-          if (selectedDate === undefined || selectedMonth === undefined || selectedYear === undefined) return;
-          const maturity = dayjs()
-            .utc()
-            .year(selectedYear)
-            .month(selectedMonth)
-            .date(selectedDate)
-            .startOf("day");
-          return divider.series(selectedAdapter.id, maturity.unix());
-        })
-        .then((series) => {
-          // By default, if a series doesn't it exist it returns 0 for all fields.
-          setHasDuplicateSeries(!series.iscale.isZero());
-        });
-    }
+    getContract("Divider")
+      .then((divider) => {
+        const { selectedDate, selectedMonth, selectedYear } = maturityState;
+        if (selectedDate === undefined || selectedMonth === undefined || selectedYear === undefined) return;
+        const maturity = dayjs()
+          .utc()
+          .year(selectedYear)
+          .month(selectedMonth)
+          .date(selectedDate)
+          .startOf("day");
+        return divider.series(selectedAdapter.id, maturity.unix());
+      })
+      .then((series) => {
+        // By default, if a series doesn't it exist it returns 0 for all fields.
+        setSeriesAlreadyExists(!series.iscale.isZero());
+      });
   }, [maturityState, selectedAdapter.id]);
 
   async function sponsorSeries() {
@@ -222,7 +220,7 @@ export default function SponsorSeriesDialog({
         error: (error) => log.error(`Error sponsoring series: ${JSON.stringify(error)}`),
         finally: () => {
           toggleIsPending();
-          setHasDuplicateSeries(true);
+          setSeriesAlreadyExists(true);
         },
       }
     );
