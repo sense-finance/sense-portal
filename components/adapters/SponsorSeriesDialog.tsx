@@ -36,6 +36,8 @@ interface MaturitySelectorState {
   selectedDate?: number;
   selectedMonth?: number;
   selectedYear?: number;
+  minMonth: number; // first valid month when maturity is in first valid year
+  maxMonth: number; // last valid month when maturity is in last valid year
 }
 
 enum ActionType {
@@ -67,8 +69,10 @@ function maturityReducer(
       const nextValidMaturity =
         payload.mode === AdapterMode.Weekly ? minMaturity.day(8) : minMaturity.add(1, "month").date(1);
 
-      const maxYear = dayjs().add(payload.maxm, "second").utc().year();
-      const validYears = range(nextValidMaturity.year(), maxYear + 1);
+      const maxMaturity = dayjs().add(payload.maxm, "second").utc().startOf("day");
+      const lastValidMaturity =
+        payload.mode === AdapterMode.Weekly ? maxMaturity.day(1) : maxMaturity.date(1);
+      const validYears = range(nextValidMaturity.year(), lastValidMaturity.year() + 1);
       const validMonths = range(nextValidMaturity.month(), 12);
       const validDates = getMondaysInMonthAfter(minMaturity).map((d) => d.date());
       return {
@@ -79,6 +83,8 @@ function maturityReducer(
         selectedMonth: nextValidMaturity.month(),
         selectedYear: nextValidMaturity.year(),
         selectedAdapter: payload,
+        minMonth: nextValidMaturity.month(),
+        maxMonth: lastValidMaturity.month(),
       };
     }
     case ActionType.DateUpdated:
@@ -118,8 +124,23 @@ function maturityReducer(
         };
       } else {
         const validDates = getMondaysInMonthAfter(selectedDate).map((d) => d.date());
-        const validMonths = range(0, 12);
-        return { ...state, selectedYear: payload, selectedDate: validDates[0], validDates, validMonths };
+        const minMonth = payload === state.validYears[0] ? state.minMonth : 0;
+        const maxMonth = payload === state.validYears[state.validYears.length - 1] ? state.maxMonth : 11;
+        const validMonths = range(minMonth, maxMonth + 1);
+        const selectedMonth =
+          state.selectedMonth < minMonth
+            ? minMonth
+            : state.selectedMonth > maxMonth
+            ? maxMonth
+            : state.selectedMonth;
+        return {
+          ...state,
+          selectedMonth,
+          selectedYear: payload,
+          selectedDate: validDates[0],
+          validDates,
+          validMonths,
+        };
       }
     }
     default:
@@ -147,6 +168,8 @@ export default function SponsorSeriesDialog({ defaultSelectedAdapter }: SponsorS
     validMonths: [],
     validDates: [],
     selectedAdapter,
+    minMonth: 0,
+    maxMonth: 11,
   });
 
   useEffect(() => {
@@ -172,7 +195,7 @@ export default function SponsorSeriesDialog({ defaultSelectedAdapter }: SponsorS
           setHasDuplicateSeries(!series.iscale.isZero());
         });
     }
-  }, [maturityState.selectedDate]);
+  }, [maturityState.selectedDate, maturityState.selectedMonth, maturityState.selectedYear]);
 
   async function sponsorSeries() {
     toggleIsPending();

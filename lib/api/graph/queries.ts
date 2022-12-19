@@ -116,6 +116,7 @@ export const ADAPTERS_QUERY = `query {
     issuanceFee
     stake
     stakeSize
+    stakeSymbol
     oracle
     minm
     maxm

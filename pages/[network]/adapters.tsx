@@ -10,16 +10,8 @@ import { useAdapters } from "@/lib/hooks/chain";
 import Skeleton from "react-loading-skeleton";
 import AdapterInfo from "@/components/AdapterInfo";
 import TokenIcon from "@/components/TokenIcon";
-import {
-  formatAddress,
-  getEtherscanLink,
-  getTargetUnderlying,
-  getTickerMetadata,
-  sortBigNumber,
-} from "@/lib/utils";
+import { getTargetUnderlying, getTickerMetadata, sortBigNumber } from "@/lib/utils";
 import Icon from "@/components/Icon";
-import { getNetwork } from "@/lib/network";
-import ExternalLink from "@/components/ExternalLink";
 import Button from "@/components/Button";
 import * as Dialog from "@/components/Dialog";
 import SponsorSeriesDialog from "@/components/adapters/SponsorSeriesDialog";
