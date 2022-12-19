@@ -187,7 +187,7 @@ export default function AddAdapterDialog(): JSX.Element {
     <Dialog.Content
       aria-label="open fixed rate"
       sx={{
-        ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", maxWidth: "46rem" }),
+        variant: bpi === 0 ? "dialog.mobile" : "dialog.desktop",
         p: 2,
         borderRadius: "medium",
       }}
