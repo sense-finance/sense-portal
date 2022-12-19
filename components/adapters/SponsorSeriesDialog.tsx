@@ -196,8 +196,8 @@ export default function SponsorSeriesDialog({
         return divider.series(selectedAdapter.id, maturity.unix());
       })
       .then((series) => {
-        // By default, if a series doesn't it exist it returns 0 for all fields.
-        setSeriesAlreadyExists(!series.iscale.isZero());
+        // if a series doesn't it exist it returns 0 for all fields.
+        setSeriesAlreadyExists(!!series && series.iscale.gt(0));
       });
   }, [maturityState, selectedAdapter.id]);
 

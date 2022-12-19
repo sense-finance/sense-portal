@@ -8,14 +8,7 @@ describe("Adapters Page", () => {
     cy.wrap(getSigner(ACCOUNTS.JEFF))
       .as("jeff")
       .then((jeff) => jeff.getAddress())
-      .as("jeffAddress")
-      .then((jeffAddress) => {
-        cy.mintTokens({
-          tokenAddress: WETH,
-          recipient: jeffAddress,
-          amount: "1",
-        });
-      });
+      .as("jeffAddress");
   });
 
   it("should see adapters", function () {
@@ -25,6 +18,12 @@ describe("Adapters Page", () => {
   });
 
   it("should be able to sponsor a series", function () {
+    cy.mintTokens({
+      tokenAddress: WETH,
+      recipient: this.jeffAddress,
+      amount: "1",
+    });
+
     visitPage("/adapters", this.jeff);
 
     cy.findAllByRole("row")
