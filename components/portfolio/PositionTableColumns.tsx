@@ -374,7 +374,7 @@ export const ytColumns = [
           ) : onlyMorphoRewards ? (
             <WithTooltip
               side="top"
-              content="We cannot know the APY of MORPHO until the current epoch finished. To see potential rewards, please check the annualized projected MORPHO rewards you could get under the 'FUTURE POSITION' column."
+              content="We cannot know the APY of MORPHO until the current epoch finishes. To see potential rewards, please check the annualized projected MORPHO rewards you could get under the 'FUTURE POSITION' column."
             >
               Target APY
             </WithTooltip>
