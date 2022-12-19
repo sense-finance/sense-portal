@@ -586,7 +586,7 @@ export const ytColumns = [
                     </Text>
                   </Flex>
                 ) : null}
-                {ytPosition.projectedRewards.map((reward) => (
+                {ytPosition.projectedRewards?.map((reward) => (
                   <Flex key={reward.token} sx={{ pt: 1, alignItems: "center" }}>
                     <Tooltip
                       side="bottom"

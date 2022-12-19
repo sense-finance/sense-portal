@@ -244,19 +244,19 @@ export async function getAllPositions(
       const [rewardTokensWithAccruedAmount, projectedRewards] = await Promise.all([
         yieldData?.rewardTokens
           ? chainApi.getAccruedRewards(yieldData.rewardTokens, address, position.series)
-          : undefined,
+          : null,
         yieldData?.rewardTokens
           ? chainApi.getProjectedRewards(yieldData.rewardTokens, balance, position.series)
-          : undefined,
+          : null,
       ]);
 
       return {
         ...position,
         balance,
         accruedYield: accruedYield ? ethersToBn(accruedYield, position.series.decimals) : new BigNumber(0),
-        rewardTokens: rewardTokensWithAccruedAmount ?? yieldData?.rewardTokens ?? [],
-        projectedRewards: projectedRewards ?? [],
-        apyDetails: yieldData?.apyDetails ?? undefined,
+        rewardTokens: rewardTokensWithAccruedAmount ?? yieldData?.rewardTokens ?? null,
+        projectedRewards,
+        apyDetails: yieldData?.apyDetails ?? null,
       };
     })
   );
@@ -348,9 +348,9 @@ function toYT(
     balance: BigNumber;
     apy: number;
     underlyingPriceUSD?: number;
-    rewardTokens: RewardToken[];
-    projectedRewards: ProjectedReward[];
-    apyDetails?: ApyDetails;
+    rewardTokens: RewardToken[] | null;
+    projectedRewards: ProjectedReward[] | null;
+    apyDetails: ApyDetails | null;
   },
   series: SeriesWithData
 ): YT {

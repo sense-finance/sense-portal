@@ -120,9 +120,9 @@ export interface YT extends FixedTermToken {
   accruedYieldInUnderlying?: BigNumber;
   purchasePriceInUnderlying: BigNumber;
   sellPriceInUnderlying: BigNumber;
-  rewardTokens: RewardToken[];
-  projectedRewards: ProjectedReward[];
-  apyDetails?: ApyDetails;
+  rewardTokens: RewardToken[] | null;
+  projectedRewards: ProjectedReward[] | null;
+  apyDetails: ApyDetails | null;
 }
 
 export interface LPShare extends FixedTermToken {
