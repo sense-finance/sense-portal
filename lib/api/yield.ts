@@ -119,9 +119,14 @@ export async function getLatestRate(symbol: string): Promise<YieldData> {
 }
 
 export async function getLatestRates(symbols: string[]): Promise<{ [symbol: string]: YieldData }> {
-  return Promise.all(symbols.map(async (symbol) => ({ [symbol]: await getLatestRate(symbol) }))).then(
-    (detailsCollection) => detailsCollection.reduce((acc, rateDetail) => ({ ...acc, ...rateDetail }), {})
+  const ratesResponses = await Promise.allSettled(
+    symbols.map(async (symbol) => ({ [symbol]: await getLatestRate(symbol) }))
   );
+  const rates = ratesResponses.reduce(
+    (acc, rateDetail) => (rateDetail.status === "rejected" ? acc : { ...acc, ...rateDetail.value }),
+    {}
+  );
+  return rates;
 }
 
 export async function getLatestPrices(tokenAddresses: string[]): Promise<{ [ticker: string]: number }> {
