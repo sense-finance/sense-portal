@@ -42,16 +42,6 @@ interface FactoryParams {
   guard: BigNumber;
 }
 
-function changeAccordionState(ref: RefObject<HTMLButtonElement>, open: boolean) {
-  if (!ref.current) return log.warn("Can't update accordion state: no accordion ref");
-  if (
-    (open && ref.current.dataset["state"] === "closed") ||
-    (!open && ref.current.dataset["state"] === "open")
-  ) {
-    setTimeout(() => ref.current?.click());
-  }
-}
-
 export default function AddAdapterDialog(): JSX.Element {
   const bpi = useBreakpointIndex();
   const { currentAccount } = useAccountsStore();
@@ -63,13 +53,21 @@ export default function AddAdapterDialog(): JSX.Element {
   const [factory, setFactory] = useState<string | undefined>(undefined);
   const [target, setTarget] = useState<string | undefined>(undefined);
   const [targetSymbol, setTargetSymbol] = useState<string | undefined>(undefined);
-  const [wasAddressesOpen, setWasAddressesOpen] = useState(false);
 
   const [loading, setLoading] = useState<boolean>(false); // whether we are currently doing some background fetches
   const [isDeployPending, toggleIsDeployPending] = useReducer((prevPending) => !prevPending, false);
 
-  const paramsAccordionRef = useRef<HTMLButtonElement>(null);
-  const addressesAccordionRef = useRef<HTMLButtonElement>(null);
+  const [accordionState, setAccordionState] = useState<{ addresses: boolean; params: boolean }>({
+    addresses: false,
+    params: false,
+  });
+  const toggleParamAccordion = () => {
+    return setAccordionState({ ...accordionState, params: !accordionState.params });
+  };
+  const toggleAddressAccordion = () => {
+    return setAccordionState({ ...accordionState, addresses: !accordionState.addresses });
+  };
+  const [wasAddressesOpen, setWasAddressesOpen] = useState(false);
 
   const track = useTransactionsStore((state) => state.track);
 
@@ -85,7 +83,7 @@ export default function AddAdapterDialog(): JSX.Element {
 
     if (isValid) {
       const factoryContract = await getContractByAddressAndAbi(address, "BaseFactory");
-      const params = await factoryContract.factoryParams().catch((_) => undefined);
+      const params = await factoryContract.factoryParams().catch(() => undefined);
 
       if (params) {
         const stakeContract = await getContractByAddressAndAbi(params.stake, "Token");
@@ -117,13 +115,11 @@ export default function AddAdapterDialog(): JSX.Element {
 
   useEffect(() => {
     if (factoryParams) {
-      changeAccordionState(paramsAccordionRef, true);
-      changeAccordionState(addressesAccordionRef, wasAddressesOpen);
+      setAccordionState({ params: true, addresses: wasAddressesOpen });
       target && validateTarget(target);
     } else {
-      setWasAddressesOpen(addressesAccordionRef.current?.dataset.state === "open");
-      changeAccordionState(paramsAccordionRef, false);
-      changeAccordionState(addressesAccordionRef, false);
+      setWasAddressesOpen(accordionState.addresses);
+      setAccordionState({ params: false, addresses: false });
     }
   }, [factoryParams]);
 
@@ -271,8 +267,13 @@ export default function AddAdapterDialog(): JSX.Element {
           {targetAddressInputError}
         </motion.div>
 
-        <Accordion.Root sx={{ mt: 3 }}>
-          <Accordion.Item ref={paramsAccordionRef} title="Factory Params" value="info">
+        <Accordion.Root sx={{ mt: 3 }} value={accordionState.params ? ["params"] : []}>
+          <Accordion.Item
+            title="Factory Params"
+            value="params"
+            onClick={toggleParamAccordion}
+            disabled={!factoryParams}
+          >
             {factoryParams ? (
               <PreviewTx.Root>
                 <PreviewTx.InfoRow title="Mode" value={factoryParams.mode} />
@@ -334,8 +335,13 @@ export default function AddAdapterDialog(): JSX.Element {
           {buttonText}
         </Button>
 
-        <Accordion.Root sx={{ mt: 3 }}>
-          <Accordion.Item title="Addresses" value="addresses" ref={addressesAccordionRef}>
+        <Accordion.Root sx={{ mt: 3 }} value={accordionState.addresses ? ["addresses"] : []}>
+          <Accordion.Item
+            title="Addresses"
+            value="addresses"
+            onClick={toggleAddressAccordion}
+            disabled={!factoryParams}
+          >
             {factoryParams ? (
               <Grid sx={{ pt: 2, rowGap: 3 }}>
                 <Addresses
