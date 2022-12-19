@@ -21,6 +21,7 @@ import {
   exportAsJson,
   getTargetUnderlying,
   tickerToTarget,
+  formatTargetSymbol,
 } from "@/lib/utils";
 import { Timeseries } from "@/types/models";
 import { getNetwork } from "@/lib/network";
@@ -290,11 +291,11 @@ export default function Asset(): JSX.Element | null {
                   <Heading as="h4" sx={{ fontWeight: "body", fontSize: [3, 4, 5], cursor: "default" }}>
                     {latestRate
                       ? tickerHasMetadata
-                        ? `[${ticker}] ${heading}`
+                        ? `[${formatTargetSymbol(target)}] ${heading}`
                         : heading
                       : rateIsPending
                       ? ""
-                      : `[${ticker}]`}
+                      : `[${formatTargetSymbol(target)}]`}
                   </Heading>
                   <Text
                     className="add-token"

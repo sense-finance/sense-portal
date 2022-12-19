@@ -23,6 +23,7 @@ import {
   formatExtremeNumber,
   createCalendarLink,
   sortMaturity,
+  formatTargetSymbol,
 } from "@/lib/utils";
 import { dayjs } from "@/lib/dayjs";
 import { getRatesDetailPath } from "@/lib/router";
@@ -57,7 +58,9 @@ export const nameColumn = {
               assetType={kind !== "lpshare" ? kind : undefined}
               scale={2.8}
             />
-            <Text sx={{ fontSize: 2, ml: 2, fontWeight: "bold" }}>{series.targetName}</Text>
+            <Text sx={{ fontSize: 2, ml: 2, fontWeight: "bold" }}>
+              {formatTargetSymbol(series.targetName)}
+            </Text>
             {kind === "autoroller" && (
               <Tooltip flex content="Rolling Liquidity Vault (RLV)" side="top" sx={{ px: 3, py: 2 }}>
                 <Icon
