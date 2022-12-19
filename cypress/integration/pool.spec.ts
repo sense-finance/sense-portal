@@ -259,7 +259,10 @@ describe("Pool Page", () => {
       amount: "1000",
     });
     visitPage("/pool", this.jeff);
-    cy.findByTestId("only-auto-rollers-checkbox").should("not.be.disabled");
+    cy.findByTestId("only-auto-rollers-checkbox")
+      .should("not.be.disabled")
+      .check({ force: true })
+      .should("be.checked");
 
     cy.findAllByTestId("auto-roller-icon").should("be.visible");
     cy.findAllByRole("row").should("have.lengthOf.at.least", 2); // 1 for the header, 1 for the AR
