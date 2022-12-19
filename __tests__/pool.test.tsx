@@ -2,7 +2,6 @@ import { render, screen, within, mockBN } from "@/test/test-utils";
 import Pool from "@/pages/[network]/pool";
 import { mockPools } from "@/test/__fixtures__/pools";
 import { mockBalances } from "@/test/__fixtures__/balances";
-import BigNumber from "bignumber.js";
 
 jest.mock("next/router", () => ({
   useRouter() {
@@ -53,15 +52,6 @@ jest.mock("@/lib/hooks/chain", () => {
   };
 });
 
-export function sortApyDesc(
-  { apy: apyA }: { apy: BigNumber | null },
-  { apy: apyB }: { apy: BigNumber | null }
-) {
-  if (!apyA) return 1;
-  if (!apyB) return -1;
-  return apyA.isGreaterThan(apyB) ? -1 : 1;
-}
-
 describe("Pool Page", () => {
   it("should render", async () => {
     render(<Pool />);
@@ -77,7 +67,7 @@ describe("Pool Page", () => {
     const [, ...rows] = await screen.findAllByRole("row");
     expect(rows).not.toHaveLength(0);
 
-    const targetName = mockPools.sort(sortApyDesc)[0].series.targetName;
+    const targetName = mockPools[0].series.targetName;
     expect(within(rows[0]).getByText(new RegExp(`sp-${targetName}`, "gi"))).toBeInTheDocument();
   });
 
@@ -86,7 +76,7 @@ describe("Pool Page", () => {
 
     // First row is the header.
     const [, firstRow] = await screen.findAllByRole("row");
-    const targetName = mockPools.sort(sortApyDesc)[0].series.targetName;
+    const targetName = mockPools[0].series.targetName;
     const nameRegExp = new RegExp(`sp-${targetName}`, "gi");
 
     expect(within(firstRow).getByText(nameRegExp)).toBeInTheDocument();
