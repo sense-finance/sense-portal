@@ -361,11 +361,20 @@ export const ytColumns = [
     accessor: "apy",
     Cell: ({ value, row: { original } }) => {
       const hasRewards = original.rewardTokens?.length > 0;
+      const onlyMorphoRewards =
+        original.rewardTokens?.length === 1 && original.rewardTokens[0].symbol === "MORPHO";
 
       return (
         <div>
           {hasRewards && original.apyDetails ? (
             <ApyBreakdown apyDetails={original.apyDetails} rewardTokens={original.rewardTokens} />
+          ) : onlyMorphoRewards ? (
+            <WithTooltip
+              side="top"
+              content="We cannot know the APY of MORPHO until the current epoch finished. To see potential rewards, please check the annualized projected MORPHO rewards you could get under the 'FUTURE POSITION' column."
+            >
+              Target APY
+            </WithTooltip>
           ) : (
             <Text sx={cellText}>{value ? value.toFixed(2) : "--- "}%</Text>
           )}
