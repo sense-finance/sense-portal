@@ -239,8 +239,9 @@ export default function AddAdapterDialog(): JSX.Element {
                 display: "flex",
                 alignItems: "center",
                 height: "100%",
-                backgroundColor: "white",
+                backgroundColor: "background",
                 pl: 2,
+                mt: 2,
               }}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
