@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { ForwardedRef, forwardRef, PropsWithChildren, ReactNode } from "react";
+import { ForwardedRef, forwardRef, PropsWithChildren } from "react";
 import * as RadixAccordion from "@radix-ui/react-accordion";
 import { keyframes } from "@emotion/react";
 import { Heading } from "theme-ui";

@@ -2,7 +2,7 @@
 import { PropsWithChildren, ReactNode, forwardRef } from "react";
 import * as Select from "@radix-ui/react-select";
 import { Label } from "@radix-ui/react-label";
-import { Button, ThemeUIStyleObject } from "theme-ui";
+import { ThemeUIStyleObject } from "theme-ui";
 
 import Icon from "@/components/Icon";
 

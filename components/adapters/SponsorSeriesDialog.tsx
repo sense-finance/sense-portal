@@ -62,9 +62,9 @@ function maturityReducer(
   state: MaturitySelectorState,
   action: MaturitySelectorActions
 ): MaturitySelectorState {
-  const { type, payload } = action;
-  switch (type) {
+  switch (action.type) {
     case ActionType.AdapterUpdated: {
+      const payload = action.payload;
       const minMaturity = dayjs().add(payload.minm, "second").utc().startOf("day");
       const nextValidMaturity =
         payload.mode === AdapterMode.Weekly ? minMaturity.day(8) : minMaturity.add(1, "month").date(1);
@@ -87,9 +87,12 @@ function maturityReducer(
         maxMonth: lastValidMaturity.month(),
       };
     }
-    case ActionType.DateUpdated:
+    case ActionType.DateUpdated: {
+      const payload = action.payload;
       return { ...state, selectedDate: payload };
+    }
     case ActionType.MonthUpdated: {
+      const payload = action.payload;
       if (state.selectedYear === undefined) return state;
       const selectedDate = dayjs().utc().year(state.selectedYear).month(payload).date(1).startOf("day");
       const validDates = getMondaysInMonthAfter(selectedDate).map((d) => d.date());
@@ -101,6 +104,7 @@ function maturityReducer(
       };
     }
     case ActionType.YearUpdated: {
+      const payload = action.payload;
       if (state.selectedMonth === undefined) return state;
       const {
         selectedAdapter: { minm, mode },
@@ -148,7 +152,9 @@ function maturityReducer(
   }
 }
 
-export default function SponsorSeriesDialog({ defaultSelectedAdapter }: SponsorSeriesDialogProps) {
+export default function SponsorSeriesDialog({
+  defaultSelectedAdapter,
+}: SponsorSeriesDialogProps): JSX.Element {
   const bpi = useBreakpointIndex();
   const { currentAccount } = useAccountsStore();
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
@@ -174,7 +180,7 @@ export default function SponsorSeriesDialog({ defaultSelectedAdapter }: SponsorS
 
   useEffect(() => {
     dispatchMaturityAction({ type: ActionType.AdapterUpdated, payload: selectedAdapter });
-  }, []);
+  }, [selectedAdapter]);
 
   useEffect(() => {
     if (maturityState.selectedDate !== undefined) {
@@ -195,7 +201,7 @@ export default function SponsorSeriesDialog({ defaultSelectedAdapter }: SponsorS
           setHasDuplicateSeries(!series.iscale.isZero());
         });
     }
-  }, [maturityState.selectedDate, maturityState.selectedMonth, maturityState.selectedYear]);
+  }, [maturityState, selectedAdapter.id]);
 
   async function sponsorSeries() {
     toggleIsPending();
