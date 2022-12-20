@@ -126,8 +126,6 @@ const columns = [
 ];
 
 export default function Adapters(): JSX.Element {
-  const { theme } = useThemeUI();
-
   const [open, setOpen] = useReducer((prevIsOpen) => !prevIsOpen, false);
   const { adapters, error: adaptersError, mutate: mutateAdapters } = useAdapters();
   const rows = useMemo(() => {
@@ -167,7 +165,7 @@ export default function Adapters(): JSX.Element {
 
   return (
     <ErrorBoundary>
-      <PrimaryLayout pageBackground={theme?.rawColors?.gradientBackground as string | undefined}>
+      <PrimaryLayout>
         <Flex sx={{ mb: 8, pt: 5, zIndex: 1, justifyContent: "center" }}>
           <Card variant="cards.page">
             <Box sx={{ pt: 3 }}>
