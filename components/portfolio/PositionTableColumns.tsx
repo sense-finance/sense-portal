@@ -494,7 +494,7 @@ export const ytColumns = [
           }
           info={
             <div>
-              {ytPosition.avgProfit ? (
+              {ytPosition.avgProfit && !ytPosition.hasTransfers ? (
                 <Flex sx={{ alignItems: "center" }}>
                   Avg PnL:{" "}
                   <Text sx={{ color: "text", pl: 1 }}>
@@ -573,7 +573,7 @@ export const ytColumns = [
           info={
             dayjs().isBefore(ytPosition.series.maturity) && (
               <div>
-                {ytPosition.avgProfit ? (
+                {ytPosition.avgProfit && !ytPosition.hasTransfers ? (
                   <Flex sx={{ alignItems: "center" }}>
                     Avg PnL:{" "}
                     <Text sx={{ color: "text", pl: 1 }}>
