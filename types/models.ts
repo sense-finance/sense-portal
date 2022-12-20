@@ -20,6 +20,7 @@ export interface AdapterMeta {
   verified: boolean;
   issuanceFee: BigNumber;
   targetName: string;
+  deprecated: boolean;
 }
 
 export type SeriesInitialized = {
