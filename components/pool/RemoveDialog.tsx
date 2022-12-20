@@ -115,7 +115,10 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
   } = useImpliedRateChange(series, pool, tExpected?.negated(), new BigNumber(0), lpShareDelta);
   const relativePriceImpact =
     impliedRateBefore && impliedRateAfter && percentageDiff(impliedRateBefore, impliedRateAfter);
-  const showImpactWarning = relativePriceImpact?.gt(PRICE_IMPACT_LIMIT_PC);
+  // FIXME: We currently have a patch here so that the warning is shown only if the sellPTs toggle
+  // is on. However, the property here is that the implied rate should stay the same if the user is
+  // removing liquidity into target and not selling PTs. This is not the case now.
+  const showImpactWarning = sellPTs && relativePriceImpact?.gt(PRICE_IMPACT_LIMIT_PC);
 
   const handleMaxClick = () => setLPShareAmount(lpShareBalance);
   const handleCheckLiquidityToTarget = (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -320,7 +323,12 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
                         </WithTooltip>
                       </Label>
                       <div>
-                        <Switch id="sell-pts" onChange={handleCheckSellPTs} defaultChecked={sellPTs} />
+                        <Switch
+                          id="sell-pts"
+                          data-testid="sell-pts"
+                          onChange={handleCheckSellPTs}
+                          defaultChecked={sellPTs}
+                        />
                       </div>
                     </Flex>
                   ) : undefined}
