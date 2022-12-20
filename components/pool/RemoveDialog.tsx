@@ -323,7 +323,12 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
                         </WithTooltip>
                       </Label>
                       <div>
-                        <Switch id="sell-pts" onChange={handleCheckSellPTs} defaultChecked={sellPTs} />
+                        <Switch
+                          id="sell-pts"
+                          data-testid="sell-pts"
+                          onChange={handleCheckSellPTs}
+                          defaultChecked={sellPTs}
+                        />
                       </div>
                     </Flex>
                   ) : undefined}

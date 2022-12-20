@@ -154,7 +154,7 @@ describe("Pool Page", () => {
     cy.findByRole("button", { name: /add liquidity/i }).should("be.disabled");
   });
 
-  it("should show price impact warning", function () {
+  it.only("should show price impact warning", function () {
     visitPage("/pool", this.jeff);
     cy.findByTestId("only-auto-rollers-checkbox")
       .should("not.be.disabled")
@@ -169,6 +169,7 @@ describe("Pool Page", () => {
     cy.log("Set PT selling toggle in the settings menu");
     cy.findByTestId("settings-menu-icon").should("be.visible").click();
     cy.findByTestId("get-liquidity-in-target-checkbox").check({ force: true }).should("be.checked");
+    cy.findByTestId("sell-pts").check({ force: true }).should("be.checked");
     cy.get("body").type("{esc}");
     cy.findByTestId("get-liquidity-in-target-checkbox").should("not.exist");
 
