@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
 import { useEffect, useReducer, useState, ReactElement } from "react";
 import { useSWRConfig } from "swr";
-import { Box, Flex, Spinner, ThemeUIStyleObject, Text, Link } from "theme-ui";
+import { Box, Flex, Spinner, ThemeUIStyleObject, Text } from "theme-ui";
 import * as RadioGroup from "@radix-ui/react-radio-group";
 import Skeleton from "react-loading-skeleton";
 import BigNumber from "bignumber.js";
@@ -25,6 +25,7 @@ import {
   useValidTokenTender,
   useImpliedRateChange,
   useRate,
+  useProjectedRewards,
 } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { getContract } from "@/lib/contracts";
@@ -33,6 +34,7 @@ import globalLog from "@/lib/logger";
 import * as PreviewTx from "@/components/PreviewTx";
 import * as Select from "@/components/Select";
 import WithTooltip from "@/components/WithTooltip";
+import Tooltip from "@/components/Tooltip";
 import IssuanceCap from "@/components/IssuanceCap";
 import SlippageOptions from "@/components/SlippageOptions";
 import { SettingsMenu } from "@/components/SettingsMenu";
@@ -52,6 +54,9 @@ import * as Accordion from "@/components/Accordion";
 import { calculateYieldUntilMaturity, getImpreciseImpliedRate } from "@/lib/api/chain";
 import { chainApi } from "@/lib/api";
 import { PTsFaq, YTsFaq } from "@/components/Faqs";
+import { ApyBreakdown } from "@/components/ApyBreakdown";
+import TokenIcon from "@/components/TokenIcon";
+import { FullValueTooltip } from "@/components/portfolio/Shared";
 
 const log = globalLog.getLogger("TradeForm.tsx");
 
@@ -206,6 +211,11 @@ function ReviewTransactionSection({
   const { balance: underlyingBalance } = useBalance(series?.underlying, userAddress);
   const { positions } = usePositions(userAddress, series?.targetName);
   const { scale } = useScale(series);
+  const { projectedRewards, error: projectedRewardsError } = useProjectedRewards(
+    ytBalance ? ytBalance.plus(amount) : null,
+    series
+  );
+
   const tokenBalance = wantsYTs ? ytBalance : ptBalance;
   const isSwappingTarget = selectedToken.name === series.targetName;
   const underlyingRefunded = scale && targetRefunded?.times(scale);
@@ -230,6 +240,12 @@ function ReviewTransactionSection({
     gainedAmount &&
     underlyingSpent &&
     (relevantPosition?.balance).minus(relevantPosition?.costBasis).plus(gainedAmount).minus(underlyingSpent);
+
+  const apy = latestRate
+    ? latestRate.apyDetails
+      ? latestRate.apyDetails.apyBase + latestRate.apyDetails.apyReward
+      : latestRate.apyBase ?? latestRate.apy
+    : undefined;
 
   return (
     <div
@@ -321,15 +337,27 @@ function ReviewTransactionSection({
         />
 
         <PreviewTx.InfoRow
-          title={`${series.targetName} APY`}
-          value={
-            latestRate && latestRate.apyBase
-              ? latestRate.apyBase.toPrecision(3)
-              : rateError
-              ? "---"
-              : undefined
+          title={
+            <WithTooltip content="Current APY of the YT’s yield-bearing asset. Includes the reward APY from token incentives, which is sourced from the DeFiLlama API (24 hr).">
+              {series.targetName} APY
+            </WithTooltip>
           }
-          unit="%"
+          value={
+            latestRate ? (
+              wantsYTs && latestRate.apyDetails ? (
+                <ApyBreakdown
+                  apyDetails={latestRate.apyDetails}
+                  rewardTokens={latestRate.rewardTokens}
+                  token={series.targetName}
+                />
+              ) : (
+                apy?.toPrecision(3)
+              )
+            ) : rateError ? (
+              "---"
+            ) : undefined
+          }
+          unit={wantsYTs && latestRate?.apyDetails ? undefined : "%"}
         />
 
         {wantsYTs ? (
@@ -337,7 +365,7 @@ function ReviewTransactionSection({
             <PreviewTx.Row
               title={
                 <WithTooltip
-                  content={`Your estimated yield if your YTs are held until maturity. Assumes the ${series.targetName} APY and any token emissions and price are held constant.`}
+                  content={`Your estimated yield if your YTs are held until maturity. Assumes the ${series.targetName} APY and any token emissions and price are held constant. Token reward data sourced from DeFi Llama API (24 hr).`}
                 >
                   Est. Yield at Maturity
                 </WithTooltip>
@@ -347,10 +375,29 @@ function ReviewTransactionSection({
               newValue={newYTYieldAtMaturity}
             />
 
+            {projectedRewards && projectedRewards.length > 0 && !projectedRewardsError ? (
+              <PreviewTx.InfoRow
+                title=""
+                value={projectedRewards.map((reward) => (
+                  <Flex key={reward.token} sx={{ pt: 1, alignItems: "center" }}>
+                    <Tooltip
+                      side="bottom"
+                      content={`The annualized projected ${reward.symbol} rewards for this position.`}
+                      sx={{ p: "0.6rem" }}
+                    >
+                      <TokenIcon token={reward.symbol} scale={1.2} sx={{ mr: 1 }} />
+                    </Tooltip>
+                    <FullValueTooltip value={reward.amount}>
+                      {reward.amount.toFormat(3)} {reward.symbol}
+                    </FullValueTooltip>
+                  </Flex>
+                ))}
+              />
+            ) : null}
             <PreviewTx.NumberRow
               title={
                 <WithTooltip
-                  content={`Your estimated PnL if your YTs are held until maturity. Assumes the ${series.targetName} APY and any token emissions and price are held constant.`}
+                  content={`Your estimated PnL if your YTs are held until maturity. Assumes the ${series.targetName} APY and any token emissions and price are held constant. Token reward data sourced from DeFi Llama API (24 hr).`}
                 >
                   Est. PnL at Maturity
                 </WithTooltip>
@@ -369,7 +416,7 @@ function ReviewTransactionSection({
             <PreviewTx.NumberRow
               title={
                 <WithTooltip
-                  content={`Your estimated PnL if all of your YTs are held until maturity. Assumes the ${series.targetName} APY and any token emissions + price are held constant.`}
+                  content={`Your estimated PnL if all of your YTs are held until maturity. Assumes the ${series.targetName} APY and any token emissions + price are held constant. Token reward data sourced from DeFi Llama API (24 hr).`}
                 >
                   Est. Total PnL at Maturity
                 </WithTooltip>

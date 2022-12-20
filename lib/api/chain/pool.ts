@@ -4,11 +4,11 @@ import memoize from "lodash/memoize";
 
 import { dayjs } from "@/lib/dayjs";
 import { getContract, getContractBuilder, getContractByAddressAndAbi } from "@/lib/contracts";
+import { graphApi, chainApi, yieldApi } from "@/lib/api";
 import { AutoRoller, Pool, SeriesInitialized, SeriesWithPool } from "@/types/models";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
-import { graphApi, chainApi, yieldApi } from "@/lib/api";
 import {
-  SENSE_FIXED_PRECISION,
+  BASE_PRECISION,
   TEST_ADAPTER_ADDRESSES,
   DEPRECATED_ADAPTERS,
   SPACE_INIT_SCALE_SLOT_NUMBER,
@@ -201,7 +201,7 @@ export async function getPools(): Promise<GetPoolResult[]> {
       const targetBalance = new BigNumber(pool.targetBalance);
       const ptBalance = new BigNumber(pool.pTBalance);
       const initScale = new BigNumber(pool.initScale);
-      const scale = ethersToBn(_scale, SENSE_FIXED_PRECISION);
+      const scale = ethersToBn(_scale, BASE_PRECISION);
       const totalSupply = ethersToBn(_totalSupply, pool.decimals);
 
       const targetPerPT = calculateTargetPerPT(
@@ -312,13 +312,13 @@ export async function getPoolLiquidity(series: SeriesInitialized, pool: Pool): P
 export async function getPoolInitScale(pool: Pool): Promise<BigNumber> {
   const provider = getProvider(getNetwork());
   return new BigNumber(await provider.getStorageAt(pool.address, SPACE_INIT_SCALE_SLOT_NUMBER)).div(
-    new BigNumber(10).pow(SENSE_FIXED_PRECISION)
+    new BigNumber(10).pow(BASE_PRECISION)
   );
 }
 
 export async function getPoolTimestretch(pool: Pool): Promise<BigNumber> {
   const space = await getContractByAddressAndAbi(pool.address, "Space");
-  return new BigNumber(1).div(ethersToBn(await space.ts(), SENSE_FIXED_PRECISION));
+  return new BigNumber(1).div(ethersToBn(await space.ts(), BASE_PRECISION));
 }
 
 interface TargetForIssuanceParams {
@@ -348,7 +348,7 @@ async function _getBuyYTTargetToBorrow(
 
   const ifee = series.issuanceFee;
   const [scale, space, initScale] = await Promise.all([
-    getScale(series),
+    getScale(series.adapter),
     getContractByAddressAndAbi(series.pool.address, "Space"),
     getPoolInitScale(series.pool),
   ]);
@@ -362,8 +362,8 @@ async function _getBuyYTTargetToBorrow(
 
   const maturity = series.maturity.unix();
   const ttm = maturity - latestTS;
-  const ts = ethersToBn(_ts, SENSE_FIXED_PRECISION);
-  const g2 = ethersToBn(_g2, SENSE_FIXED_PRECISION);
+  const ts = ethersToBn(_ts, BASE_PRECISION);
+  const g2 = ethersToBn(_g2, BASE_PRECISION);
 
   const fluxerArgs = {
     ttm: ttm.toString(),

@@ -32,6 +32,7 @@ export default function TokenIcon({
     <Flex sx={{ justifyContent: "center" }} {...props}>
       <Box
         sx={{
+          display: "inline-flex",
           position: "relative",
           m: "auto",
           pr: isValidAssetType ? toRem(4 * scale) : 0,
@@ -60,6 +61,7 @@ export default function TokenIcon({
 
         <div
           sx={{
+            display: "inline-flex",
             position: "relative",
             zIndex: 1,
             width: toRem(10 * scale),

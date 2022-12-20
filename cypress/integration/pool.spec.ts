@@ -169,6 +169,7 @@ describe("Pool Page", () => {
     cy.log("Set PT selling toggle in the settings menu");
     cy.findByTestId("settings-menu-icon").should("be.visible").click();
     cy.findByTestId("get-liquidity-in-target-checkbox").check({ force: true }).should("be.checked");
+    cy.findByTestId("sell-pts").check({ force: true }).should("be.checked");
     cy.get("body").type("{esc}");
     cy.findByTestId("get-liquidity-in-target-checkbox").should("not.exist");
 

@@ -3,6 +3,7 @@ import Asset from "@/pages/[network]/rates/[ticker]";
 import { mockRate } from "@/test/__fixtures__/ticker";
 import { mockSeries } from "@/test/__fixtures__/series";
 import { mockPositions } from "@/test/__fixtures__/positions";
+import { mockPools } from "@/test/__fixtures__/pools";
 
 const TICKER = "cUSDC";
 
@@ -42,7 +43,7 @@ jest.mock("@/lib/api", () => {
     ...originalChainApi,
     chainApi: {
       ...originalChainApi.chainApi,
-      getActiveSeries: () => Promise.resolve(mockSeries),
+      getActiveSeries: () => Promise.resolve(mockSeries.map((s) => ({ ...s, pool: mockPools[0] }))),
     },
   };
 });

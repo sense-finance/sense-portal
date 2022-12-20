@@ -75,7 +75,7 @@ export const TX_SLIPPAGES = [0.5, 1.0, 1.5];
 export const DEFAULT_SLIPPAGE = TX_SLIPPAGES[1];
 
 export const FALLBACK_DECIMALS = 18;
-export const SENSE_FIXED_PRECISION = 18;
+export const BASE_PRECISION = 18;
 
 export const VERSIONING_CONTRACT = "0xB6D6dD95cFcA9FFeA2E7a56b758543343958b49b";
 
