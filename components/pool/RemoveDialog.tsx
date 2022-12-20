@@ -112,7 +112,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
     impliedRateBefore,
     impliedRateAfter,
     mutate: mutateImpliedRate,
-  } = useImpliedRateChange(series, pool, tExpected?.negated(), new BigNumber(0), lpShareDelta);
+  } = useImpliedRateChange(series, pool, tExpected?.negated(), ptAmount, lpShareDelta);
   const relativePriceImpact =
     impliedRateBefore && impliedRateAfter && percentageDiff(impliedRateBefore, impliedRateAfter);
   const showImpactWarning = relativePriceImpact?.gt(PRICE_IMPACT_LIMIT_PC);
