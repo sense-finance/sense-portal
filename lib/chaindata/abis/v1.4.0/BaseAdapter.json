@@ -426,5 +426,53 @@
     ],
     "stateMutability": "nonpayable",
     "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "adapterParams",
+    "outputs": [
+      {
+        "internalType": "address",
+        "name": "oracle",
+        "type": "address"
+      },
+      {
+        "internalType": "address",
+        "name": "stake",
+        "type": "address"
+      },
+      {
+        "internalType": "uint256",
+        "name": "stakeSize",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "minm",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "maxm",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint64",
+        "name": "tilt",
+        "type": "uint64"
+      },
+      {
+        "internalType": "uint48",
+        "name": "level",
+        "type": "uint48"
+      },
+      {
+        "internalType": "uint16",
+        "name": "mode",
+        "type": "uint16"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
   }
 ]

@@ -19,7 +19,6 @@ export default function Faucet(): JSX.Element {
   const { currentAccount } = useAccountsStore();
   const [isLoading, toggleIsLoading] = useReducer((prev) => !prev, false);
   const { network } = router.query;
-  const { theme } = useThemeUI();
 
   async function handleMint() {
     toggleIsLoading();
@@ -57,7 +56,7 @@ export default function Faucet(): JSX.Element {
 
   return typeof network === "string" && FAUCET_NETWORKS.includes(network) ? (
     <ErrorBoundary>
-      <PrimaryLayout pageBackground={theme?.rawColors?.gradientBackground as string | undefined}>
+      <PrimaryLayout>
         <Flex
           sx={{
             maxWidth: "100rem",

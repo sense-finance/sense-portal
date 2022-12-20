@@ -20,7 +20,21 @@ export interface AdapterMeta {
   verified: boolean;
   issuanceFee: BigNumber;
   targetName: string;
+  mode: AdapterMode;
+  stake: string;
+  stakeSize: BigNumber;
+  stakeSymbol: string;
+  oracle: string;
+  minm: number;
+  maxm: number;
+  tilt: BigNumber;
+  level: number;
   deprecated: boolean;
+}
+
+export enum AdapterMode {
+  Monthly,
+  Weekly,
 }
 
 export type SeriesInitialized = {

@@ -149,7 +149,6 @@ const columns = [
 
 export default function History(): JSX.Element {
   const bpi = useBreakpointIndex();
-  const { theme } = useThemeUI();
   const { currentAccount } = useAccountsStore();
   const { data: swaps } = useSWR(
     currentAccount ? `${currentAccount.address}/history/swaps` : null,
@@ -218,11 +217,7 @@ export default function History(): JSX.Element {
   }
 
   return (
-    <PrimaryLayout
-      showFooter={false}
-      showHeader={false}
-      pageBackground={theme?.rawColors?.gradientBackground as string | undefined}
-    >
+    <PrimaryLayout showFooter={false} showHeader={false}>
       <Head>
         <title>Transaction History</title>
       </Head>

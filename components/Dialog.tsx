@@ -58,6 +58,18 @@ function Root({ trigger, children, ...props }: RootProps): JSX.Element {
   );
 }
 
+interface TriggerProps extends PropsWithChildren<RadixDialog.DialogTriggerProps> {
+  sx?: ThemeUIStyleObject;
+}
+
+function Trigger({ children, ...props }: TriggerProps): JSX.Element {
+  return (
+    <RadixDialog.Trigger asChild {...props}>
+      {children}
+    </RadixDialog.Trigger>
+  );
+}
+
 const Close = RadixDialog.Close;
 interface HeaderProps extends PropsWithChildren<RadixDialog.DialogProps> {
   description?: ReactNode;
@@ -86,4 +98,4 @@ function Header({ description, title, topLeftSlot, ...props }: HeaderProps): JSX
   );
 }
 
-export { Root, Content, Header, Close };
+export { Root, Trigger, Content, Header, Close };

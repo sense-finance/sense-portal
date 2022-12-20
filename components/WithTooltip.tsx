@@ -23,7 +23,13 @@ export default function WithTooltip({
     <div sx={{ display: "inline-block" }}>
       <span>{children}</span>
       &nbsp; {/* This space is to prevent a word-break */}
-      <Tooltip side="top" content={content} onOpenChange={handleOnOpenChange} {...props}>
+      <Tooltip
+        side="top"
+        content={content}
+        onOpenChange={handleOnOpenChange}
+        sx={{ fontSize: "inherit" }}
+        {...props}
+      >
         {/* TODO: this only works well for small font sizes. Figure out a more general solution. */}
         {icon ?? (
           <Icon

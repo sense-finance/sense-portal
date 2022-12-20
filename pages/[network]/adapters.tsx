@@ -10,13 +10,14 @@ import { useAdapters } from "@/lib/hooks/chain";
 import Skeleton from "react-loading-skeleton";
 import AdapterInfo from "@/components/AdapterInfo";
 import TokenIcon from "@/components/TokenIcon";
-import { formatAddress, getEtherscanLink, getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
+import { getEtherscanLink, getTargetUnderlying, getTickerMetadata, sortBN } from "@/lib/utils";
 import Icon from "@/components/Icon";
 import { getNetwork } from "@/lib/network";
-import ExternalLink from "@/components/ExternalLink";
 import Button from "@/components/Button";
 import AddAdapterDialog from "@/components/adapters/AddAdapterDialog";
+import SponsorSeriesDialog from "@/components/adapters/SponsorSeriesDialog";
 import * as Dialog from "@/components/Dialog";
+import { AdapterMode } from "@/types/models";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "apy", desc: true }];
 const PAGE_SIZE = 12;
@@ -24,7 +25,8 @@ const PAGE_SIZE = 12;
 const columns = [
   {
     Header: "Adapter",
-    id: "target",
+    id: "adapter",
+    accessor: "number",
     Cell: ({ row }) => {
       const { targetName } = row.original;
       return typeof row.original === "object" ? (
@@ -54,14 +56,27 @@ const columns = [
     },
   },
   {
-    Header: "Deployer",
-    id: "deployer",
-    accessor: "deployer",
+    Header: "Mode",
+    id: "mode",
+    accessor: "mode",
     Cell: ({ value }) => {
+      return value !== undefined ? (
+        <Text sx={{ fontWeight: "bold" }}>{value === AdapterMode.Monthly ? "Monthly" : "Weekly"}</Text>
+      ) : (
+        <Skeleton width={110} height={34} />
+      );
+    },
+  },
+  {
+    Header: "Stake",
+    id: "stakeSize",
+    accessor: "stakeSize",
+    sortType: sortBN,
+    Cell: ({ value, row }) => {
       return value ? (
-        <ExternalLink href={getEtherscanLink(getNetwork(), value, "address")}>
-          {formatAddress(value)}
-        </ExternalLink>
+        <Text sx={{ fontWeight: "bold" }}>
+          {value.toFormat(3)} {row.original.stakeSymbol}
+        </Text>
       ) : (
         <Skeleton width={110} height={34} />
       );
@@ -71,6 +86,7 @@ const columns = [
     Header: "Issuance Fee",
     id: "issuanceFee",
     accessor: "issuanceFee",
+    sortType: sortBN,
     Cell: ({ value }) => {
       return value ? (
         <Text sx={{ fontWeight: "bold" }}>{value.toFormat(3)}%</Text>
@@ -79,11 +95,37 @@ const columns = [
       );
     },
   },
+  {
+    Header: "Action",
+    id: "action",
+    Cell: ({ row }) => {
+      const [open, setOpen] = useReducer((prevIsOpen) => !prevIsOpen, false);
+
+      return (
+        <Dialog.Root
+          open={open}
+          onOpenChange={setOpen}
+          trigger={
+            <Button
+              variant="primaryOutline"
+              sx={{
+                px: 3,
+                py: 1,
+                m: "0 auto",
+              }}
+            >
+              Sponsor Series
+            </Button>
+          }
+        >
+          {open && <SponsorSeriesDialog defaultSelectedAdapter={row.original} />}
+        </Dialog.Root>
+      );
+    },
+  },
 ];
 
 export default function Adapters(): JSX.Element {
-  const { theme } = useThemeUI();
-
   const [open, setOpen] = useReducer((prevIsOpen) => !prevIsOpen, false);
   const { adapters, error: adaptersError, mutate: mutateAdapters } = useAdapters();
   const rows = useMemo(() => {
@@ -123,7 +165,7 @@ export default function Adapters(): JSX.Element {
 
   return (
     <ErrorBoundary>
-      <PrimaryLayout pageBackground={theme?.rawColors?.gradientBackground as string | undefined}>
+      <PrimaryLayout>
         <Flex sx={{ mb: 8, pt: 5, zIndex: 1, justifyContent: "center" }}>
           <Card variant="cards.page">
             <Box sx={{ pt: 3 }}>
