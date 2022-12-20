@@ -20,13 +20,14 @@ import { getTargetUnderlying, getTickerMetadata, targetToTicker } from "@/lib/ut
 import { motion } from "framer-motion";
 import TokenIcon from "../TokenIcon";
 import WithTooltip from "../WithTooltip";
-import { useProtocolState } from "@/lib/hooks/chain/protocol";
+import { useSenseState } from "@/lib/hooks/chain/protocol";
 import log from "@/lib/logger";
 import useAccountsStore from "@/stores/accounts";
 import useTransactionsStore from "@/stores/transactions";
 
 const INVALID_ADDRESS_ERROR = "Please enter a valid address.";
 const INVALID_FACTORY_ERROR = "Please enter a valid factory.";
+const FACTORY_NOT_SUPPORTED_ERROR = "Factory is not supported. Please choose another factory.";
 const UNSUPPORTED_TARGET_ERROR = "This target is not supported. Please try another target.";
 
 interface FactoryParams {
@@ -46,13 +47,13 @@ export default function AddAdapterDialog(): JSX.Element {
   const bpi = useBreakpointIndex();
   const { currentAccount } = useAccountsStore();
 
-  const [factoryAddressInputError, setFactoryAddressInputError] = useState<string | undefined>(undefined);
-  const [targetAddressInputError, setTargetAddressInputError] = useState<string | undefined>(undefined);
-  const [factoryParams, setFactoryParams] = useState<FactoryParams | undefined>(undefined);
+  const [factoryAddressInputError, setFactoryAddressInputError] = useState<string | undefined>();
+  const [targetAddressInputError, setTargetAddressInputError] = useState<string | undefined>();
+  const [factoryParams, setFactoryParams] = useState<FactoryParams | undefined>();
 
-  const [factory, setFactory] = useState<string | undefined>(undefined);
-  const [target, setTarget] = useState<string | undefined>(undefined);
-  const [targetSymbol, setTargetSymbol] = useState<string | undefined>(undefined);
+  const [factory, setFactory] = useState<string | undefined>();
+  const [target, setTarget] = useState<string | undefined>();
+  const [targetSymbol, setTargetSymbol] = useState<string | undefined>();
 
   const [loading, setLoading] = useState<boolean>(false); // whether we are currently doing some background fetches
   const [isDeployPending, toggleIsDeployPending] = useReducer((prevPending) => !prevPending, false);
@@ -71,7 +72,7 @@ export default function AddAdapterDialog(): JSX.Element {
 
   const track = useTransactionsStore((state) => state.track);
 
-  const { guarded } = useProtocolState();
+  const { guarded } = useSenseState();
 
   const validateFactory = async (event: ChangeEvent<HTMLInputElement>) => {
     const address = event.target.value;
@@ -82,8 +83,14 @@ export default function AddAdapterDialog(): JSX.Element {
     const isValid = ethers.utils.isAddress(address);
 
     if (isValid) {
-      const factoryContract = await getContractByAddressAndAbi(address, "BaseFactory");
-      const params = await factoryContract.factoryParams().catch(() => undefined);
+      const [factoryContract, peripheryContract] = await Promise.all([
+        getContractByAddressAndAbi(address, "BaseFactory"),
+        getContract("Periphery"),
+      ]);
+      const [params, factorySupported] = await Promise.all([
+        factoryContract.factoryParams().catch(() => undefined),
+        peripheryContract.factories(address),
+      ]);
 
       if (params) {
         const stakeContract = await getContractByAddressAndAbi(params.stake, "Token");
@@ -103,6 +110,8 @@ export default function AddAdapterDialog(): JSX.Element {
           guard: params.guard && ethersToBn(params.guard, SENSE_FIXED_PRECISION),
         };
         setFactoryParams(factoryParams);
+      } else if (params && !factorySupported) {
+        setFactoryAddressInputError(FACTORY_NOT_SUPPORTED_ERROR);
       } else {
         setFactoryAddressInputError(INVALID_FACTORY_ERROR);
       }
@@ -280,7 +289,7 @@ export default function AddAdapterDialog(): JSX.Element {
                 <PreviewTx.InfoRow title="Mode" value={factoryParams.mode} />
                 <PreviewTx.InfoRow
                   title="Min/Max Maturity"
-                  value={`${dayjs.duration(factoryParams.minm).humanize()} - ${dayjs
+                  value={`${dayjs.duration(factoryParams.minm).humanize()} / ${dayjs
                     .duration(factoryParams.maxm)
                     .humanize()}`}
                 />

@@ -1,12 +1,12 @@
 import { getGuarded } from "@/lib/api/chain";
 import useSWR, { SWRResponse } from "swr";
 
-interface ProtocolState {
+interface SenseState {
   guarded: boolean;
 }
 
-export function useProtocolState(): SWRResponse<ProtocolState> & Partial<ProtocolState> {
-  const response = useSWR<ProtocolState>(
+export function useSenseState(): SWRResponse<SenseState> & Partial<SenseState> {
+  const response = useSWR<SenseState>(
     "protocol",
     async () => {
       const guarded = await getGuarded();
