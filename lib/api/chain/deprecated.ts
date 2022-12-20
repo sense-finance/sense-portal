@@ -7,7 +7,7 @@ export {};
 //   const claim = await getContractByAddressAndAbi(claimAddress, "Claim", true);
 //   const accruedYield = await claim.callStatic.collect();
 //
-//   return ethersToBn(accruedYield, SENSE_FIXED_PRECISION);
+//   return ethersToBn(accruedYield, BASE_PRECISION);
 // }
 //
 // async function calculatePurchasePriceClaims(
@@ -100,7 +100,7 @@ export {};
 //       if (!buy.args) return new BigNumber(0);
 //       const scale = await adapter.callStatic.scale({ blockTag: buy.blockNumber });
 //       const targetOutInUnderlying = ethersToBn(buy.args.amountOut, decimals).times(
-//         ethersToBn(scale, SENSE_FIXED_PRECISION)
+//         ethersToBn(scale, BASE_PRECISION)
 //       );
 //       return ethersToBn(buy.args.amountIn, decimals).minus(targetOutInUnderlying);
 //     })
@@ -117,7 +117,7 @@ export {};
 //       ]);
 //       return ethersToBn(claimsAmt, decimals)
 //         .times(targetPerClaim)
-//         .times(ethersToBn(scale, SENSE_FIXED_PRECISION));
+//         .times(ethersToBn(scale, BASE_PRECISION));
 //     })
 //   );
 //
@@ -174,7 +174,7 @@ export {};
 //     fetch(`/api/v0.1/rates/${targetName}/latest`),
 //     divider.queryFilter(divider.filters.ZeroRedeemed(series.adapter, series.maturity.unix(), null)),
 //   ]);
-//   const scale = ethersToBn(_scale, SENSE_FIXED_PRECISION);
+//   const scale = ethersToBn(_scale, BASE_PRECISION);
 //   const underlyingContract = await getContractByAddressAndAbi(underlying, "Token");
 //   const [underlyingName, rate, targetPerToken, totalPricePurchasedInUnderlying, _amountRedeemedUnderlying] =
 //     await Promise.all([
@@ -187,7 +187,7 @@ export {};
 //           if (!evt.args) return new BigNumber(0);
 //           const scale = await adapter.callStatic.scale({ blockTag: evt.blockNumber });
 //           return ethersToBn(evt.args.redeemed, decimals.toNumber()).times(
-//             ethersToBn(scale, SENSE_FIXED_PRECISION)
+//             ethersToBn(scale, BASE_PRECISION)
 //           );
 //         })
 //       ),
@@ -242,7 +242,7 @@ export {};
 //       account.address
 //     ),
 //   ]);
-//   const scale = ethersToBn(_scale, SENSE_FIXED_PRECISION);
+//   const scale = ethersToBn(_scale, BASE_PRECISION);
 //   const underlyingContract = await getContractByAddressAndAbi(underlying, "Token");
 //   const [
 //     underlyingName,
@@ -262,7 +262,7 @@ export {};
 //         if (!e.args) return new BigNumber(0);
 //         const collected = ethersToBn(e.args?.collected, decimals.toNumber());
 //         const scale = await adapter.callStatic.scale({ blockTag: e.blockNumber });
-//         return collected.times(ethersToBn(scale, SENSE_FIXED_PRECISION));
+//         return collected.times(ethersToBn(scale, BASE_PRECISION));
 //       })
 //     ),
 //   ]);
@@ -356,8 +356,8 @@ export {};
 //       .then((sellPrice) => ethersToBn(sellPrice, lpDecimals.toNumber()))
 //       .catch(() => undefined), // occurs when we don't have approval
 //     target.decimals(),
-//     adapter.ifee().then((f: ethers.BigNumber) => ethersToBn(f, SENSE_FIXED_PRECISION)),
-//     adapter.callStatic.scale().then((s) => ethersToBn(s, SENSE_FIXED_PRECISION)),
+//     adapter.ifee().then((f: ethers.BigNumber) => ethersToBn(f, BASE_PRECISION)),
+//     adapter.callStatic.scale().then((s) => ethersToBn(s, BASE_PRECISION)),
 //   ]);
 //
 //   const targetsPurchasedInUnderlying = await filterEventsBySender(
@@ -370,7 +370,7 @@ export {};
 //
 //         const scale = await adapter.callStatic
 //           .scale({ blockTag: c.blockNumber })
-//           .then((s) => ethersToBn(s, SENSE_FIXED_PRECISION));
+//           .then((s) => ethersToBn(s, BASE_PRECISION));
 //         const targetIndex = c.args.tokens.findIndex((t: string) => t === series.target);
 //         const targetDelta = ethersToBn(c.args.deltas[targetIndex], tDecimals);
 //         const zeroDelta = ethersToBn(c.args.deltas[1 - targetIndex], tDecimals);

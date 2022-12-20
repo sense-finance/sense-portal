@@ -3,7 +3,7 @@ import BigNumber from "bignumber.js";
 
 import { chainApi } from "@/lib/api";
 import { SeriesWithPool, SeriesInitialized, Pool, SwapKind } from "@/types/models";
-import { TEN_SECONDS_MS, ONE_DAY_MS, SENSE_FIXED_PRECISION, MIN_YT_BUY_INPUT_AMOUNT } from "@/lib/constants";
+import { TEN_SECONDS_MS, ONE_DAY_MS, BASE_PRECISION, MIN_YT_BUY_INPUT_AMOUNT } from "@/lib/constants";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { PoolLiquidity } from "@/lib/api/chain/pool";
@@ -81,7 +81,7 @@ export function useYTPrice({ series, direction }: SpotPriceParams) {
         getContractByAddressAndAbi(series.pool.address, "Space"),
       ]);
       const [scale, targetPerPT] = await Promise.all([
-        adapter.callStatic.scale().then((s) => ethersToBn(s, SENSE_FIXED_PRECISION)),
+        adapter.callStatic.scale().then((s) => ethersToBn(s, BASE_PRECISION)),
         chainApi.getTargetPerPT(space, series.pool),
       ]);
 
@@ -411,8 +411,8 @@ export function useSwapFee(pool?: Pool) {
       const space = await getContractByAddressAndAbi(pool.address, "Space");
       const [g1, g2] = await Promise.all([space.g1(), space.g2()]);
       return {
-        targetInSwapFee: new BigNumber(1).minus(ethersToBn(g1, SENSE_FIXED_PRECISION)),
-        ptInSwapFee: ethersToBn(g2, SENSE_FIXED_PRECISION).minus(1),
+        targetInSwapFee: new BigNumber(1).minus(ethersToBn(g1, BASE_PRECISION)),
+        ptInSwapFee: ethersToBn(g2, BASE_PRECISION).minus(1),
       };
     },
     { revalidateOnFocus: false }

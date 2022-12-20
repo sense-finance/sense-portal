@@ -6,7 +6,7 @@ import { graphApi } from "@/lib/api";
 import { Pool } from "@/lib/api/graph/types";
 import { ethersToBn } from "@/lib/bignumber";
 import { peripherySigToName } from "@/lib/utils";
-import { SENSE_FIXED_PRECISION } from "@/lib/constants";
+import { BASE_PRECISION } from "@/lib/constants";
 import { getNetwork } from "@/lib/network";
 
 export async function getSwapHistory(account: string): Promise<any> {
@@ -55,7 +55,7 @@ export async function getSwapHistory(account: string): Promise<any> {
       }
       if (isUnderlying) {
         const scale = await adapterBuilder(pool.series.adapter).callStatic.scale({ blockTag: block.number });
-        targetOrUnderlyingSwapped = tSwapped.times(ethersToBn(scale, SENSE_FIXED_PRECISION));
+        targetOrUnderlyingSwapped = tSwapped.times(ethersToBn(scale, BASE_PRECISION));
       }
 
       const tokenIn = {

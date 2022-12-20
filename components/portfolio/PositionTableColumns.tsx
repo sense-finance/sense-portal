@@ -28,10 +28,12 @@ import {
 import { dayjs } from "@/lib/dayjs";
 import { getRatesDetailPath } from "@/lib/router";
 import { DEPRECATED_ADAPTERS, MATURITY_FORMAT } from "@/lib/constants";
-import { Position } from "@/types/models";
+import { Position, YT } from "@/types/models";
 import Obfuscate from "@/components/Obfuscate";
 import Icon from "@/components/Icon";
 import { isOnCooldown } from "@/lib/api/chain";
+import { TokenList } from "@/components/TokenList";
+import { ApyBreakdown } from "@/components/ApyBreakdown";
 
 const cellText: ThemeUIStyleObject = {
   fontSize: 1,
@@ -184,7 +186,7 @@ export const ptColumns = [
         side="top"
         content="This is the APY implied by the current market price of the Principal Token."
       >
-        Future Implied APY
+        Market APY
       </WithTooltip>
     ),
     accessor: "impliedApy",
@@ -239,7 +241,7 @@ export const ptColumns = [
             )}
             {!row.original.hasTransfers ? (
               <Flex sx={{ alignItems: "center" }}>
-                Avg Profit:{" "}
+                Avg PnL:{" "}
                 <Text sx={{ color: "text", pl: 1 }}>
                   <WithTooltip
                     side="bottom"
@@ -354,13 +356,39 @@ export const ytColumns = [
     Header: () => (
       <WithTooltip
         side="top"
-        content="Current APY of the underlying yield-bearing asset. For example, the yield-bearing asset in cUSDC Yield Tokens is cUSDC."
+        content="Current APY of the YT’s yield-bearing asset. Includes the reward APY from token incentives, which is sourced from the DeFiLlama API (24 hr)."
       >
-        Target Current APY
+        Target APY
       </WithTooltip>
     ),
     accessor: "apy",
-    Cell: ({ value }) => <Text sx={cellText}>{value ? value.toFixed(2) : "---"}%</Text>,
+    Cell: ({ value, row: { original } }) => {
+      const hasRewards = original.rewardTokens?.length > 0;
+      const onlyMorphoRewards =
+        original.rewardTokens?.length === 1 && original.rewardTokens[0].symbol === "MORPHO";
+
+      return (
+        <div>
+          {hasRewards && original.apyDetails ? (
+            <ApyBreakdown apyDetails={original.apyDetails} rewardTokens={original.rewardTokens} />
+          ) : onlyMorphoRewards ? (
+            <WithTooltip
+              side="top"
+              content="We cannot know the APY of MORPHO until the current epoch finishes. To see potential rewards, please check the annualized projected MORPHO rewards you could get under the 'FUTURE POSITION' column."
+            >
+              Target APY
+            </WithTooltip>
+          ) : (
+            <Text sx={cellText}>{value ? value.toFixed(2) : "--- "}%</Text>
+          )}
+          {hasRewards && (
+            <Flex sx={{ height: 3 }}>
+              + <TokenList tokens={original.rewardTokens} scale={1.6} sx={{ pl: 1, pt: 1 }} />
+            </Flex>
+          )}
+        </div>
+      );
+    },
   },
   {
     Header: () => (
@@ -368,7 +396,7 @@ export const ytColumns = [
         side="top"
         content="This is the APY implied by the current market price of the Principal Token."
       >
-        Future Implied APY
+        Market APY
       </WithTooltip>
     ),
     accessor: "impliedApy",
@@ -382,17 +410,48 @@ export const ytColumns = [
     Header: () => (
       <WithTooltip
         side="top"
-        content={`The amount of past yield that can be collected from your entire Yield Token balance right now. In other words, it's the accrued yield since the last time you collected.`}
+        content="The amount of past yield & token incentives that can be collected from your entire YT balance right now."
       >
         Accrued Past Yield
       </WithTooltip>
     ),
     accessor: "accruedYieldInUnderlying",
-    Cell: ({ value }) => (
-      <FullValueTooltip value={value}>
-        <Text sx={cellText}>{value ? value.toFormat(3) : "N/A"}</Text>
-      </FullValueTooltip>
-    ),
+    Cell: ({ value, row: { original } }) => {
+      const hasRewards = original.rewardTokens?.length > 0;
+      const underlying = original.series.underlyingName;
+
+      return (
+        <Flex sx={{ flexDirection: "column" }}>
+          <Flex sx={{ alignItems: "center" }}>
+            <TokenIcon
+              token={getTargetUnderlying(underlying) || underlying}
+              protocol={getTickerMetadata(underlying)?.icon}
+              scale={1.4}
+              sx={{ mr: 1 }}
+            />
+            <FullValueTooltip value={value}>
+              <Text sx={cellText}>{`${value.toFormat(3)} ${original.series.underlyingName}`}</Text>
+            </FullValueTooltip>
+          </Flex>
+          {hasRewards &&
+            original.rewardTokens.map((token) => (
+              <>
+                <Flex sx={{ alignItems: "center" }}>
+                  <TokenIcon
+                    token={getTargetUnderlying(token.symbol) || token.symbol}
+                    protocol={getTickerMetadata(token.symbol)?.icon}
+                    scale={1.4}
+                    sx={{ mr: 1 }}
+                  />
+                  <FullValueTooltip value={token.accrued}>
+                    <Text sx={cellText}>{`${token.accrued.toFormat(3)} ${token.symbol}`}</Text>
+                  </FullValueTooltip>
+                </Flex>
+              </>
+            ))}
+        </Flex>
+      );
+    },
   },
   {
     Header: () => (
@@ -404,40 +463,46 @@ export const ytColumns = [
       </WithTooltip>
     ),
     accessor: "position",
-    Cell: ({ value, row }) =>
-      value ? (
+    Cell: ({ value: position, row }) => {
+      const ytPosition: YT = row.original;
+
+      return position ? (
         <HighlightData
           body={
-            <FullValueTooltip value={value}>
-              <span>
-                {value.toFormat(4)} {row.original.series.underlyingName}
-              </span>
-            </FullValueTooltip>
+            ytPosition.underlyingPriceUSD ? (
+              <Text sx={cellText}>
+                <WithTooltip
+                  content={
+                    <Text sx={cellText}>
+                      ${bigNumberKFormat(position.times(ytPosition.underlyingPriceUSD))} USD
+                    </Text>
+                  }
+                  sx={{ p: 2 }}
+                >
+                  <FullValueTooltip value={position}>
+                    {position.toFormat(4)} {ytPosition.series.underlyingName}
+                  </FullValueTooltip>
+                </WithTooltip>
+              </Text>
+            ) : (
+              <FullValueTooltip value={position}>
+                <span>
+                  {position.toFormat(4)} {ytPosition.series.underlyingName}
+                </span>
+              </FullValueTooltip>
+            )
           }
           info={
             <div>
-              {row.original.underlyingPriceUSD && (
-                <Text
-                  sx={{
-                    display: "inline-block",
-                    mt: -1,
-                    mb: 1,
-                    color: "neutral",
-                    fontSize: 1,
-                  }}
-                >
-                  ${bigNumberKFormat(value.times(row.original.underlyingPriceUSD))} USD
-                </Text>
-              )}
-              {!row.original.hasTransfers ? (
+              {ytPosition.avgProfit ? (
                 <Flex sx={{ alignItems: "center" }}>
-                  Avg Profit:{" "}
+                  Avg PnL:{" "}
                   <Text sx={{ color: "text", pl: 1 }}>
                     <WithTooltip
                       side="bottom"
-                      content="Performance of your YT balance since you were last flat. Includes all collected and uncollected past yield."
+                      content={`Performance of your YT balance in ${ytPosition.series.underlyingName} since you were last flat. Includes all collected and uncollected past yield and token rewards. Token data sourced from the DeFI Llama API (24 hr).`}
                     >
-                      {smallValueFormat(row.original.avgProfit, 3)}%
+                      {ytPosition.avgProfit.isFinite() ? smallValueFormat(ytPosition.avgProfit, 3) : "--- "}%
                     </WithTooltip>
                   </Text>
                 </Flex>
@@ -447,7 +512,8 @@ export const ytColumns = [
         />
       ) : (
         <Skeleton />
-      ),
+      );
+    },
   },
   {
     Header: () => (
@@ -466,56 +532,83 @@ export const ytColumns = [
       </WithTooltip>
     ),
     accessor: "futurePosition",
-    Cell: ({ value, row }) => (
-      <HighlightData
-        body={
-          dayjs().isBefore(row.original.series.maturity) ? (
-            <FullValueTooltip value={value}>
-              <Text sx={cellText}>{`${value.toFormat(4)} ${row.original.series.underlyingName}`}</Text>
-            </FullValueTooltip>
-          ) : (
-            <WithTooltip
-              side="bottom"
-              content="This position has matured, so it doesn't accrue future value."
-            >
-              N/A
-            </WithTooltip>
-          )
-        }
-        info={
-          dayjs().isBefore(row.original.series.maturity) && (
-            <div>
-              {row.original.underlyingPriceUSD && (
-                <Text
-                  sx={{
-                    display: "inline-block",
-                    mt: -1,
-                    mb: 1,
-                    color: "neutral",
-                    fontSize: 1,
-                  }}
-                >
-                  ${bigNumberKFormat(value.times(row.original.underlyingPriceUSD))} USD
+    Cell: ({ value: futurePosition, row }) => {
+      const ytPosition: YT = row.original;
+
+      return (
+        <HighlightData
+          body={
+            dayjs().isBefore(ytPosition.series.maturity) ? (
+              ytPosition.underlyingPriceUSD ? (
+                <Text sx={cellText}>
+                  <WithTooltip
+                    content={
+                      <Text sx={cellText}>
+                        ${bigNumberKFormat(futurePosition.times(ytPosition.underlyingPriceUSD))} USD
+                      </Text>
+                    }
+                    sx={{ p: 2 }}
+                  >
+                    <FullValueTooltip value={futurePosition}>
+                      {futurePosition.toFormat(4)} {ytPosition.series.underlyingName}
+                    </FullValueTooltip>
+                  </WithTooltip>
                 </Text>
-              )}
-              {!row.original.hasTransfers && row.original.futureAvgProfit ? (
-                <Flex sx={{ alignItems: "center" }}>
-                  Avg Profit:{" "}
-                  <Text sx={{ color: "text", pl: 1 }}>
-                    <WithTooltip
+              ) : (
+                <FullValueTooltip value={futurePosition}>
+                  <span>
+                    {futurePosition.toFormat(4)} {ytPosition.series.underlyingName}
+                  </span>
+                </FullValueTooltip>
+              )
+            ) : (
+              <WithTooltip
+                side="bottom"
+                content="This position has matured, so it doesn't accrue future value."
+              >
+                N/A
+              </WithTooltip>
+            )
+          }
+          info={
+            dayjs().isBefore(ytPosition.series.maturity) && (
+              <div>
+                {ytPosition.avgProfit ? (
+                  <Flex sx={{ alignItems: "center" }}>
+                    Avg PnL:{" "}
+                    <Text sx={{ color: "text", pl: 1 }}>
+                      <WithTooltip
+                        side="bottom"
+                        content={`Estimated performance of your YT balance in ${ytPosition.series.underlyingName} at maturity. Includes all collected and uncollected past yield and token rewards, as well as future yield, assuming constant yield, emissions, and price of token reward(s). Token data sourced from the DeFI Llama API (24 hr).`}
+                      >
+                        {ytPosition.futureAvgProfit.isFinite()
+                          ? smallValueFormat(ytPosition.futureAvgProfit, 3)
+                          : "--- "}
+                        %
+                      </WithTooltip>
+                    </Text>
+                  </Flex>
+                ) : null}
+                {ytPosition.projectedRewards?.map((reward) => (
+                  <Flex key={reward.token} sx={{ pt: 1, alignItems: "center" }}>
+                    <Tooltip
                       side="bottom"
-                      content={`Estimated performance of your YT balance at maturity. Includes collected and uncollected past yield and estimated future yield.`}
+                      content={`The annualized projected ${reward.symbol} rewards for this position.`}
+                      sx={{ p: "0.6rem" }}
                     >
-                      {smallValueFormat(row.original.futureAvgProfit, 3)}%
-                    </WithTooltip>
-                  </Text>
-                </Flex>
-              ) : null}
-            </div>
-          )
-        }
-      />
-    ),
+                      <TokenIcon token={reward.symbol} scale={1.2} sx={{ mr: 1 }} />
+                    </Tooltip>
+                    <FullValueTooltip value={reward.amount}>
+                      {reward.amount.toFormat(3)} {reward.symbol}
+                    </FullValueTooltip>
+                  </Flex>
+                ))}
+              </div>
+            )
+          }
+        />
+      );
+    },
   },
 ];
 
@@ -660,7 +753,7 @@ export const lpShareColumns = [
             )}
             {!row.original.hasTransfers ? (
               <Flex sx={{ alignItems: "center" }}>
-                Avg Profit:{" "}
+                Avg PnL:{" "}
                 <Text sx={{ color: "text", pl: 1 }}>
                   <WithTooltip
                     content={`Performance of your ${row.original.series.targetName} Space LP liquidity share since you were last flat.`}

@@ -12,9 +12,10 @@ import {
   LPShare,
   SwapKind,
   Pool,
+  ApyDetails,
   ARShare,
 } from "@/types/models";
-import { ONE_YEAR_SECONDS, SENSE_FIXED_PRECISION } from "@/lib/constants";
+import { ONE_YEAR_SECONDS, BASE_PRECISION } from "@/lib/constants";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import {
   Position as GraphPosition,
@@ -23,12 +24,12 @@ import {
   LpSharePosition,
   AutoRollerPosition,
 } from "@/lib/api/graph";
-import { graphApi, yieldApi } from "@/lib/api";
+import { graphApi, yieldApi, chainApi } from "@/lib/api";
 import { getNetwork } from "@/lib/network";
-import { targetToTicker } from "@/lib/utils";
 import { calculatePoolApy } from "./pool";
 import { calculateRlvApy, getRLVTargetDuration } from "./rlv";
 import globalLog from "@/lib/logger";
+import type { ProjectedReward, RewardToken } from "@/types/models";
 
 const log = globalLog.getLogger("api/chain/position.ts");
 
@@ -47,8 +48,8 @@ export async function getTargetPerPT(space: ethers.Contract, pool: Pool): Promis
     .div(pool.targetBalance.times(pool.initScale))
     .minus(1);
   return space
-    .getPriceFromImpliedRate(bnToEthers(impliedRate, SENSE_FIXED_PRECISION))
-    .then((res) => ethersToBn(res, SENSE_FIXED_PRECISION));
+    .getPriceFromImpliedRate(bnToEthers(impliedRate, BASE_PRECISION))
+    .then((res) => ethersToBn(res, BASE_PRECISION));
 }
 
 export async function swapTargetForPT(
@@ -184,7 +185,7 @@ export async function getAllPositions(
     seriesList.map(async (series) => {
       const scale = adapterBuilder(series.adapter)
         .callStatic.scale()
-        .then((s) => ethersToBn(s, SENSE_FIXED_PRECISION));
+        .then((s) => ethersToBn(s, BASE_PRECISION));
       const targetBalance = new BigNumber(series.pool.targetBalance);
       const ptBalance = new BigNumber(series.pool.pTBalance);
       const ts = new BigNumber(series.pool.ts);
@@ -194,8 +195,8 @@ export async function getAllPositions(
       const space = spaceBuilder(series.pool.address);
 
       const targetPerPT = space.callStatic
-        .getPriceFromImpliedRate(bnToEthers(impliedRate, SENSE_FIXED_PRECISION))
-        .then((res) => ethersToBn(res, SENSE_FIXED_PRECISION));
+        .getPriceFromImpliedRate(bnToEthers(impliedRate, BASE_PRECISION))
+        .then((res) => ethersToBn(res, BASE_PRECISION));
       return Promise.all([scale, targetPerPT]).then(([scale, targetPerPT]) => ({
         ...series,
         maturity: dayjs.unix(series.maturity),
@@ -231,16 +232,31 @@ export async function getAllPositions(
 
   const _yts = Promise.all(
     ytpositions.map(async (position) => {
-      const [balance, accruedYield] = await Promise.all([
+      const [_balance, accruedYield, yieldData] = await Promise.all([
         tokenBuilder(position.series.yt).balanceOf(address),
         ytBuilder(position.series.yt, true)
           .callStatic.collect()
           .catch(() => undefined),
+        yieldApi.getYieldData(position.series.targetName),
       ]);
+      const balance = ethersToBn(_balance, position.series.decimals);
+
+      const [rewardTokensWithAccruedAmount, projectedRewards] = await Promise.all([
+        yieldData?.rewardTokens
+          ? chainApi.getAccruedRewards(yieldData.rewardTokens, address, position.series)
+          : null,
+        yieldData?.rewardTokens
+          ? chainApi.getProjectedRewards(yieldData.rewardTokens, balance, position.series)
+          : null,
+      ]);
+
       return {
         ...position,
-        balance: ethersToBn(balance, position.series.decimals),
+        balance,
         accruedYield: accruedYield ? ethersToBn(accruedYield, position.series.decimals) : new BigNumber(0),
+        rewardTokens: rewardTokensWithAccruedAmount ?? yieldData?.rewardTokens ?? null,
+        projectedRewards,
+        apyDetails: yieldData?.apyDetails ?? null,
       };
     })
   );
@@ -332,10 +348,13 @@ function toYT(
     balance: BigNumber;
     apy: number;
     underlyingPriceUSD?: number;
+    rewardTokens: RewardToken[] | null;
+    projectedRewards: ProjectedReward[] | null;
+    apyDetails: ApyDetails | null;
   },
   series: SeriesWithData
 ): YT {
-  const { balance, apy, underlyingPriceUSD, collected } = yt;
+  const { balance, underlyingPriceUSD, collected, apy, apyDetails, rewardTokens, projectedRewards } = yt;
   const accruedYield = yt.accruedYield;
   const purchasePriceInUnderlying = new BigNumber(yt.purchasePriceInUnderlying);
   const sellPriceInUnderlying = new BigNumber(yt.sellPriceInUnderlying);
@@ -349,7 +368,17 @@ function toYT(
   const costBasis = totalPricePurchasedInUnderlying.minus(new BigNumber(collected));
   const isMatured = series.maturity.isBefore(dayjs());
   const positionInTarget = isMatured ? accruedYield : targetPerYT.times(balance).plus(accruedYield);
-  const position = positionInTarget.times(series.scale);
+  const positionInUnderlying = positionInTarget.times(series.scale);
+  const positionWithRewards =
+    underlyingPriceUSD && rewardTokens
+      ? rewardTokens.reduce((acc, { accrued, priceUsd }) => {
+          const rewardInUnderlying =
+            accrued && priceUsd ? accrued.times(priceUsd).div(underlyingPriceUSD) : new BigNumber(0);
+          return acc.plus(rewardInUnderlying);
+        }, positionInUnderlying)
+      : null;
+
+  const position = positionWithRewards ?? positionInUnderlying;
   const futurePosition = position.times(calculateYieldUntilMaturity(apy, series.maturity));
 
   const avgProfit = position
@@ -374,12 +403,15 @@ function toYT(
     hasTransfers: yt.hasTransfers,
     series,
     impliedApy: series.pool.impliedRate,
-    apy,
     accruedYieldInTarget: accruedYield,
     accruedYieldInUnderlying: accruedYield.times(series.scale),
     balance,
     address: series.yt,
     underlyingPriceUSD,
+    apy,
+    apyDetails,
+    rewardTokens,
+    projectedRewards,
     purchasePriceInUnderlying,
     sellPriceInUnderlying,
   };
