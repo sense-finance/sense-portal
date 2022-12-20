@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useState } from "react";
+import { useReducer, useState } from "react";
 import Skeleton from "react-loading-skeleton";
 import { Flex } from "theme-ui";
 import { useBreakpointIndex } from "@theme-ui/match-media";
@@ -9,6 +9,11 @@ import { Kind, Position } from "@/types/models";
 import * as Radio from "@/components/RadioGroup";
 import PositionTables from "@/components/portfolio/PositionTables";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { useClaimMorpho } from "@/lib/hooks";
+import useAccountsStore from "../../stores/accounts";
+import Tooltip from "../Tooltip";
+import Button from "../Button";
+import TokenIcon from "../TokenIcon";
 
 const DEFAULT_KIND: Kind = "yt";
 
@@ -43,6 +48,37 @@ function PositionCards({ positions }: PositionCardsProps): JSX.Element {
         </Flex>
       )}
     </ErrorBoundary>
+  );
+}
+
+function accountStoreSelector(state) {
+  return state.currentAccount?.address;
+}
+
+function ClaimMorphoButton(): JSX.Element | null {
+  const [claiming, toggleClaiming] = useReducer((prev) => !prev, false);
+  const userAddress = useAccountsStore(accountStoreSelector);
+  const { canClaim, claim, accrued, epoch } = useClaimMorpho(userAddress);
+
+  if (!canClaim) return null;
+
+  const handleClick = () => {
+    toggleClaiming();
+    claim(toggleClaiming);
+  };
+
+  return (
+    <Tooltip
+      sx={{ py: 2, px: 3 }}
+      content={`Click this button to claim your MORPHO tokens. Since you held a Morpho YT position during epoch ${epoch}, you are eligible to claim ${accrued.toFormat(
+        3
+      )} MORPHO tokens.`}
+    >
+      <Button variant="primary" onClick={handleClick} disabled={!canClaim} loading={claiming}>
+        Claim your MORPHO
+        <TokenIcon token="morpho" scale={1.6} sx={{ ml: 1 }} />
+      </Button>
+    </Tooltip>
   );
 }
 
@@ -107,6 +143,7 @@ export default function PositionsSection({ positions, showName }: PositionsSecti
         ) : (
           <div />
         )}
+        <ClaimMorphoButton />
       </Flex>
       <div sx={{ mt: 4, overflowX: showOverflow ? "auto" : "unset" }}>
         {isTableView ? (

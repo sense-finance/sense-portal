@@ -88,7 +88,7 @@ export function useScale(series?: SeriesInitialized) {
     series ? `/series/${series.adapter}/${series.maturity}/scale` : null,
     () => {
       if (!series) return new BigNumber(0);
-      return chainApi.getScale(series);
+      return chainApi.getScale(series.adapter);
     },
     { refreshInterval: TEN_SECONDS_MS }
   );

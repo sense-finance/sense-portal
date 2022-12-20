@@ -265,7 +265,7 @@ export function capitalizeFirst(str: string): string {
 export function doNothing(): void {}
 
 export function isNotNullable<TValue>(p: TValue | undefined | null): p is TValue {
-  return !!p;
+  return p !== undefined && p !== null;
 }
 
 /**
@@ -382,10 +382,8 @@ export function sortMaturity(
   return rowA.values[columnId].unix() - rowB.values[columnId].unix();
 }
 
-export function sortBigNumber(
-  rowA: { values: any },
-  rowB: { values: any },
-  columnId: string | number
-): number {
-  return rowA.values[columnId].gt(rowB.values[columnId]) ? 1 : -1;
+export function sortBN(valA: BigNumber, valB: BigNumber): -1 | 0 | 1 {
+  if (!valA) return -1;
+  if (!valB) return 1;
+  return valA.isGreaterThan(valB) ? 1 : -1;
 }

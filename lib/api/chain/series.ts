@@ -4,7 +4,7 @@ import { ethers } from "ethers";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { SeriesWithPool, SeriesInitialized } from "@/types/models";
 import { Series } from "@/lib/api/graph";
-import { DEPRECATED_ADAPTERS, SENSE_FIXED_PRECISION, TEST_ADAPTER_ADDRESSES } from "@/lib/constants";
+import { DEPRECATED_ADAPTERS, BASE_PRECISION, TEST_ADAPTER_ADDRESSES } from "@/lib/constants";
 import { ethersToBn } from "@/lib/bignumber";
 import { graphApi } from "@/lib/api";
 import { getNetwork } from "@/lib/network";
@@ -51,16 +51,16 @@ export async function getActiveSeries(target?: string): Promise<SeriesWithPool[]
   );
 }
 
-export async function getScale(series: SeriesInitialized): Promise<BigNumber> {
-  const adapter = await getContractByAddressAndAbi(series.adapter, "BaseAdapter");
-  const scale = await adapter.callStatic.scale();
-  return ethersToBn(scale, SENSE_FIXED_PRECISION);
+export async function getScale(adapter: string): Promise<BigNumber> {
+  const adapterContract = await getContractByAddressAndAbi(adapter, "BaseAdapter");
+  const scale = await adapterContract.callStatic.scale();
+  return ethersToBn(scale, BASE_PRECISION);
 }
 
 export async function getSeriesMScale(series: SeriesInitialized): Promise<BigNumber> {
   const divider = await getContract("Divider");
   const seriesFromMapping = await divider.series(series.adapter, series.maturity.unix());
-  return ethersToBn(seriesFromMapping.mscale, SENSE_FIXED_PRECISION);
+  return ethersToBn(seriesFromMapping.mscale, BASE_PRECISION);
 }
 
 export async function getAdapterCap(series: SeriesInitialized | Series): Promise<BigNumber> {

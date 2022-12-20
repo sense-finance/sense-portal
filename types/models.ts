@@ -29,6 +29,7 @@ export interface AdapterMeta {
   maxm: number;
   tilt: BigNumber;
   level: number;
+  deprecated: boolean;
 }
 
 export enum AdapterMode {
@@ -118,6 +119,12 @@ export interface ApyDetails {
   apyReward: number;
 }
 
+export interface ApyDetails {
+  apyBase: number;
+  apyReward: number;
+  projectedRewards?: ProjectedReward[];
+}
+
 export interface YT extends FixedTermToken {
   kind: "yt";
   impliedApy: BigNumber;
@@ -128,6 +135,9 @@ export interface YT extends FixedTermToken {
   accruedYieldInUnderlying?: BigNumber;
   purchasePriceInUnderlying: BigNumber;
   sellPriceInUnderlying: BigNumber;
+  rewardTokens: RewardToken[] | null;
+  projectedRewards: ProjectedReward[] | null;
+  apyDetails: ApyDetails | null;
 }
 
 export interface LPShare extends FixedTermToken {
@@ -157,3 +167,18 @@ export enum SwapKind {
 }
 
 export type RLVKind = "quarterly" | "annual";
+
+export type Address = string;
+
+export interface ProjectedReward {
+  token: Address;
+  symbol: string;
+  amount: BigNumber;
+}
+
+export interface RewardToken {
+  token: Address;
+  symbol: string;
+  accrued?: BigNumber;
+  priceUsd?: BigNumber;
+}

@@ -43,6 +43,7 @@ function AccordionItem(
             justifyContent: "space-between",
             cursor: "pointer",
             py: 2,
+            "&[disabled] ": { opacity: 0.5, cursor: "default" },
           }}
           ref={ref}
         >

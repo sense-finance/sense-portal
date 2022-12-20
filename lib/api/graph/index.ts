@@ -149,7 +149,7 @@ export async function getPositions(
     });
 }
 
-export async function getAdapters(network: SupportedNetworks): Promise<AdapterMetaModel> {
+export async function getAdapters(network: SupportedNetworks): Promise<AdapterMetaModel[]> {
   return fetch(getApiEndpoint(network), {
     method: "post",
     body: JSON.stringify({ query: ADAPTERS_QUERY }),

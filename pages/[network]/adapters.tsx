@@ -10,11 +10,13 @@ import { useAdapters } from "@/lib/hooks/chain";
 import Skeleton from "react-loading-skeleton";
 import AdapterInfo from "@/components/AdapterInfo";
 import TokenIcon from "@/components/TokenIcon";
-import { getTargetUnderlying, getTickerMetadata, sortBigNumber } from "@/lib/utils";
+import { getEtherscanLink, getTargetUnderlying, getTickerMetadata, sortBN } from "@/lib/utils";
 import Icon from "@/components/Icon";
+import { getNetwork } from "@/lib/network";
 import Button from "@/components/Button";
-import * as Dialog from "@/components/Dialog";
+import AddAdapterDialog from "@/components/adapters/AddAdapterDialog";
 import SponsorSeriesDialog from "@/components/adapters/SponsorSeriesDialog";
+import * as Dialog from "@/components/Dialog";
 import { AdapterMode } from "@/types/models";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "apy", desc: true }];
@@ -35,11 +37,18 @@ const columns = [
             scale={3.2}
             sx={{ mr: 3 }}
           />
-          <AdapterInfo
-            targetName={targetName}
-            number={row.original.number}
-            verified={row.original.verified}
-          />
+          <a
+            sx={{ variant: "links.nostyle" }}
+            href={getEtherscanLink(getNetwork(), row.original.id, "address")}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <AdapterInfo
+              targetName={targetName}
+              number={row.original.number}
+              verified={row.original.verified}
+            />
+          </a>
         </Flex>
       ) : (
         <Skeleton width={110} height={34} />
@@ -62,7 +71,7 @@ const columns = [
     Header: "Stake",
     id: "stakeSize",
     accessor: "stakeSize",
-    sortType: sortBigNumber,
+    sortType: sortBN,
     Cell: ({ value, row }) => {
       return value ? (
         <Text sx={{ fontWeight: "bold" }}>
@@ -77,7 +86,7 @@ const columns = [
     Header: "Issuance Fee",
     id: "issuanceFee",
     accessor: "issuanceFee",
-    sortType: sortBigNumber,
+    sortType: sortBN,
     Cell: ({ value }) => {
       return value ? (
         <Text sx={{ fontWeight: "bold" }}>{value.toFormat(3)}%</Text>
@@ -119,6 +128,7 @@ const columns = [
 export default function Adapters(): JSX.Element {
   const { theme } = useThemeUI();
 
+  const [open, setOpen] = useReducer((prevIsOpen) => !prevIsOpen, false);
   const { adapters, error: adaptersError, mutate: mutateAdapters } = useAdapters();
   const rows = useMemo(() => {
     return adapters ?? [...Array(PAGE_SIZE).keys()];
@@ -167,19 +177,29 @@ export default function Adapters(): JSX.Element {
               >
                 Adapters
               </Heading>
-              <Text
-                as="h2"
-                sx={{
-                  pt: 3,
-                  fontSize: 2,
-                  fontFamily: "heading",
-                  color: "highlightNeutral",
-                  fontWeight: "body",
-                }}
-              >
-                View all adapters on Sense. <br />
-                Deploy new adapters. <br />
-              </Text>
+              <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
+                <Text
+                  as="h2"
+                  sx={{
+                    pt: 3,
+                    fontSize: 2,
+                    fontFamily: "heading",
+                    color: "highlightNeutral",
+                    fontWeight: "body",
+                  }}
+                >
+                  View all adapters on Sense. <br />
+                  Deploy new adapters. <br />
+                </Text>
+
+                <Dialog.Root
+                  open={open}
+                  onOpenChange={setOpen}
+                  trigger={<Button variant="primaryOutline">Add New Adapter</Button>}
+                >
+                  {open && <AddAdapterDialog />}
+                </Dialog.Root>
+              </Flex>
             </Box>
 
             {adaptersError ? (
