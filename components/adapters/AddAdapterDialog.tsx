@@ -14,7 +14,7 @@ import { Addresses } from "@/components/pool/Shared";
 
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { ethersToBn } from "@/lib/bignumber";
-import { SENSE_FIXED_PRECISION } from "@/lib/constants";
+import { BASE_PRECISION } from "@/lib/constants";
 import { dayjs } from "@/lib/dayjs";
 import { getTargetUnderlying, getTickerMetadata, targetToTicker } from "@/lib/utils";
 import { motion } from "framer-motion";
@@ -105,9 +105,9 @@ export default function AddAdapterDialog(): JSX.Element {
           mode: params.mode === 0 ? "Monthly" : "Weekly",
           stakeSymbol,
           stakeSize: ethersToBn(params.stakeSize, stakeDecimals),
-          ifee: ethersToBn(params.ifee, SENSE_FIXED_PRECISION).times(100),
-          tilt: ethersToBn(params.tilt, SENSE_FIXED_PRECISION).times(100),
-          guard: params.guard && ethersToBn(params.guard, SENSE_FIXED_PRECISION),
+          ifee: ethersToBn(params.ifee, BASE_PRECISION).times(100),
+          tilt: ethersToBn(params.tilt, BASE_PRECISION).times(100),
+          guard: params.guard && ethersToBn(params.guard, BASE_PRECISION),
         };
         setFactoryParams(factoryParams);
       } else if (params && !factorySupported) {
