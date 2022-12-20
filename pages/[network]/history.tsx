@@ -3,9 +3,7 @@ import { useMemo } from "react";
 import { Box, Text, Button, Flex, Heading, Spinner, useThemeUI } from "theme-ui";
 import Head from "next/head";
 import { useTable, useSortBy, usePagination } from "react-table";
-import { useHotkeys } from "react-hotkeys-hook";
 import { useBreakpointIndex } from "@theme-ui/match-media";
-import { Stack } from "raam";
 import { useRouter } from "next/router";
 import Skeleton from "react-loading-skeleton";
 
@@ -19,8 +17,6 @@ import {
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
 import TokenIcon from "@/components/TokenIcon";
-import KeyboardKey from "@/components/KeyboardKey";
-import Tooltip from "@/components/Tooltip";
 import { getNetwork } from "@/lib/network";
 import useAccountsStore from "@/stores/accounts";
 import useSWR from "swr";
@@ -29,6 +25,7 @@ import { dayjs } from "@/lib/dayjs";
 import { FullValueTooltip } from "@/components/portfolio/Shared";
 import { MATURITY_FORMAT } from "@/lib/constants";
 import ExternalLink from "@/components/ExternalLink";
+import Pagination from "@/components/Pagination";
 
 const PAGE_SIZE = 10;
 
@@ -149,6 +146,7 @@ const columns = [
 
 export default function History(): JSX.Element {
   const bpi = useBreakpointIndex();
+  const { theme } = useThemeUI();
   const { currentAccount } = useAccountsStore();
   const { data: swaps } = useSWR(
     currentAccount ? `${currentAccount.address}/history/swaps` : null,
@@ -183,24 +181,6 @@ export default function History(): JSX.Element {
     usePagination
   );
 
-  useHotkeys(
-    "right",
-    () => {
-      if (table.canNextPage) table.nextPage();
-    },
-    {},
-    [table.canNextPage, table.nextPage, table.pageIndex]
-  );
-
-  useHotkeys(
-    "left",
-    () => {
-      if (table.canPreviousPage) table.previousPage();
-    },
-    {},
-    [table.canNextPage, table.nextPage, table.pageIndex]
-  );
-
   const router = useRouter();
   if (!router.isReady) {
     return (
@@ -217,7 +197,11 @@ export default function History(): JSX.Element {
   }
 
   return (
-    <PrimaryLayout showFooter={false} showHeader={false}>
+    <PrimaryLayout
+      showFooter={false}
+      showHeader={false}
+      pageBackground={theme?.rawColors?.gradientBackground as string | undefined}
+    >
       <Head>
         <title>Transaction History</title>
       </Head>
@@ -327,45 +311,14 @@ export default function History(): JSX.Element {
                 >
                   <Icon name="chevronRight" size={["1.6rem", "1.2rem"]} />
                 </Button>
-                <Flex
-                  sx={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    color: "text",
-                    fontSize: ["1.8rem", 2],
-                  }}
-                >
-                  <span sx={{ pl: 2 }}>
-                    Page <strong>{table.state.pageIndex + 1} </strong>of{" "}
-                    <strong>{Math.max(table.pageCount, 1)}</strong>{" "}
-                  </span>
-                  {bpi > 0 ? (
-                    <Flex sx={{ ml: 2 }}>
-                      <Tooltip
-                        sx={{ width: "18rem" }}
-                        content={
-                          <Stack gap={2}>
-                            <strong sx={{ fontSize: 2 }}>Shortcuts</strong>
-                            <Stack gap={2}>
-                              <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
-                                Next page
-                                <KeyboardKey>→</KeyboardKey>
-                              </Flex>
-                              <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
-                                Previous page
-                                <KeyboardKey>←</KeyboardKey>
-                              </Flex>
-                            </Stack>
-                          </Stack>
-                        }
-                      >
-                        <Flex sx={{ alignItems: "center" }}>
-                          <Icon name="info" sx={{ mb: 1, color: "text", opacity: 0.75 }} />
-                        </Flex>
-                      </Tooltip>
-                    </Flex>
-                  ) : null}
-                </Flex>
+                <Pagination
+                  canNextPage={table.canNextPage}
+                  canPreviousPage={table.canPreviousPage}
+                  page={table.state.pageIndex}
+                  pageCount={table.pageCount}
+                  onNextPage={table.nextPage}
+                  onPreviousPage={table.previousPage}
+                />
               </Box>
             </Flex>
           </>
