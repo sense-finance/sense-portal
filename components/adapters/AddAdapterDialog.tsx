@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
-import { ChangeEvent, RefObject, useEffect, useReducer, useRef, useState } from "react";
+import { ChangeEvent, useEffect, useReducer, useState } from "react";
 import { ethers } from "ethers";
-import { Flex, Grid, Heading, Label } from "theme-ui";
+import { Flex, Grid, Label } from "theme-ui";
 import BigNumber from "bignumber.js";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 
