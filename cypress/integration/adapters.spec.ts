@@ -1,6 +1,7 @@
-import { ACCOUNTS, INIT_BLOCK, WETH } from "../common/constants";
+import { ACCOUNTS, INIT_BLOCK } from "../common/constants";
 import { visitPage } from "../common";
 import { forkNetwork, getSigner } from "../common/provider";
+import { WETH_ADDR } from "@/lib/constants";
 
 describe("Adapters Page", () => {
   beforeEach(function () {
@@ -19,7 +20,7 @@ describe("Adapters Page", () => {
 
   it("should be able to sponsor a series", function () {
     cy.mintTokens({
-      tokenAddress: WETH,
+      tokenAddress: WETH_ADDR,
       recipient: this.jeffAddress,
       amount: "1",
     });

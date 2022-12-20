@@ -56,22 +56,24 @@ type AdapterUpdated = Action<ActionType.AdapterUpdated, AdapterMeta>;
 type DateUpdated = Action<ActionType.DateUpdated, number>;
 type MonthUpdated = Action<ActionType.MonthUpdated, number>;
 type YearUpdated = Action<ActionType.YearUpdated, number>;
-type MaturitySelectorActions = AdapterUpdated | DateUpdated | MonthUpdated | YearUpdated;
+type MaturitySelectorAction = AdapterUpdated | DateUpdated | MonthUpdated | YearUpdated;
 
 function maturityReducer(
   state: MaturitySelectorState,
-  action: MaturitySelectorActions
+  action: MaturitySelectorAction
 ): MaturitySelectorState {
   switch (action.type) {
     case ActionType.AdapterUpdated: {
       const payload = action.payload;
-      const minMaturity = dayjs().add(payload.minm, "second").utc().startOf("day");
-      const nextValidMaturity =
-        payload.mode === AdapterMode.Weekly ? minMaturity.day(8) : minMaturity.add(1, "month").date(1);
+      const minMaturity = dayjs().add(payload.minm, "second").utc();
+      const nextValidMaturity = (
+        payload.mode === AdapterMode.Weekly ? minMaturity.day(8) : minMaturity.add(1, "month").date(1)
+      ).startOf("day");
 
-      const maxMaturity = dayjs().add(payload.maxm, "second").utc().startOf("day");
-      const lastValidMaturity =
-        payload.mode === AdapterMode.Weekly ? maxMaturity.day(1) : maxMaturity.date(1);
+      const maxMaturity = dayjs().add(payload.maxm, "second").utc();
+      const lastValidMaturity = (
+        payload.mode === AdapterMode.Weekly ? maxMaturity.day(1) : maxMaturity.date(1)
+      ).startOf("day");
       const validYears = range(nextValidMaturity.year(), lastValidMaturity.year() + 1);
       const validMonths = range(nextValidMaturity.month(), 12);
       const validDates = getMondaysInMonthAfter(minMaturity).map((d) => d.date());
@@ -462,7 +464,7 @@ export default function SponsorSeriesDialog({
             <Grid sx={{ pt: 2, rowGap: 3 }}>
               <Addresses
                 addresses={[
-                  { address: selectedAdapter.id ?? "", title: "Adapter" },
+                  { address: selectedAdapter.id, title: "Adapter" },
                   { address: selectedAdapter.stake, title: "Stake" },
                   { address: selectedAdapter.oracle, title: "Oracle" },
                 ]}

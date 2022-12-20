@@ -152,8 +152,7 @@ export function timeTil(timeFrom: dayjs.Dayjs, timeTo: dayjs.Dayjs): string {
 
 /**
  * Given a date, generates the dates of all Mondays after the supplied param, `after`.
- * This function may seem oddly specific, but it's useful for calculating valid
- * weekly series maturities.
+ * This function is useful for calculating valid weekly series maturities.
  *
  * @param after
  * @returns A list of dayjs.Dayjs of all Mondays after `after`
