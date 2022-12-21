@@ -617,7 +617,7 @@ function AutoRollerMaturityCell({ value: maturity, row }) {
 
   const isCooldown = isOnCooldown(pool.series);
   const phaseEndDate = isCooldown
-    ? pool.autoRoller.lastSettle.add(pool.autoRoller.cooldown)
+    ? pool.autoRoller.lastSettle?.add(pool.autoRoller.cooldown)
     : pool.series.maturity;
 
   return (

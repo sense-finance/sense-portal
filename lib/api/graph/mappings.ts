@@ -45,7 +45,7 @@ export function toAutoRoller(ar: AutoRoller): Models.AutoRoller {
   return {
     ...ar,
     cooldown: dayjs.duration(ar.cooldown, "second"),
-    lastSettle: dayjs.unix(ar.lastSettle),
+    lastSettle: ar.lastSettle > 0 ? dayjs.unix(ar.lastSettle) : null,
     targetDuration: null,
   };
 }
