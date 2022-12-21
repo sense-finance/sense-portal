@@ -431,7 +431,7 @@ export function usePoolLiquidity(series?: SeriesInitialized, pool?: Pool) {
   const response = useSWR<PoolLiquidity>(
     series && pool ? `/pool-liquidity/series/${series.adapter}/${series.maturity.unix()}/` : null,
     () => {
-      if (!series || !pool) return { targetBalance: new BigNumber(0), ptBalance: new BigNumber(0) };
+      if (!series || !pool) return { targetBalance: new BigNumber(0), pTBalance: new BigNumber(0) };
       return chainApi.getPoolLiquidity(series, pool);
     },
     { refreshInterval: TEN_SECONDS_MS }
@@ -439,11 +439,11 @@ export function usePoolLiquidity(series?: SeriesInitialized, pool?: Pool) {
 
   if (response.error) log.error(response.error);
 
-  const { targetBalance, ptBalance } = response.data ?? {};
+  const { targetBalance, pTBalance } = response.data ?? {};
 
   return {
     targetBalance,
-    ptBalance,
+    pTBalance,
     ...response,
   };
 }
@@ -458,7 +458,7 @@ export function useImpliedRateChange(
   const { scale } = useScale(series);
   const {
     targetBalance,
-    ptBalance,
+    pTBalance,
     isValidating: poolLiquidityIsValidating,
     mutate: mutatePoolLiquidity,
   } = usePoolLiquidity(series, pool);
@@ -470,14 +470,14 @@ export function useImpliedRateChange(
 
   const { data: impliedRateBeforeResp, isValidating: impliedRateBeforeIsValidating } =
     useSWR<BigNumber | null>(
-      series && pool && targetBalance && ptBalance && totalSupply && scale
-        ? `implied-rate/${pool.poolId}/${targetBalance.toFixed(6)}/${ptBalance.toFixed(
+      series && pool && targetBalance && pTBalance && totalSupply && scale
+        ? `implied-rate/${pool.poolId}/${targetBalance.toFixed(6)}/${pTBalance.toFixed(
             6
           )}/${totalSupply.toFixed(6)}`
         : null,
       async () => {
-        if (!series || !pool || !targetBalance || !ptBalance || !scale || !totalSupply) return null;
-        return chainApi.calculateImpliedRate(pool, ptBalance, targetBalance, totalSupply);
+        if (!series || !pool || !targetBalance || !pTBalance || !scale || !totalSupply) return null;
+        return chainApi.calculateImpliedRate(pool, pTBalance, targetBalance, totalSupply);
       }
     );
 
@@ -487,11 +487,11 @@ export function useImpliedRateChange(
       targetDelta &&
       ptDelta &&
       targetBalance &&
-      ptBalance &&
+      pTBalance &&
       totalSupply &&
       scale &&
       lpShareDelta
-      ? `implied-rate/${pool.poolId}/${targetBalance.toFixed(6)}/${ptBalance.toFixed(
+      ? `implied-rate/${pool.poolId}/${targetBalance.toFixed(6)}/${pTBalance.toFixed(
           6
         )}/${totalSupply.toFixed(6)}/${targetDelta.toFixed(6)}/${ptDelta.toFixed(6)}/${lpShareDelta.toFixed(
           6
@@ -504,7 +504,7 @@ export function useImpliedRateChange(
         !targetDelta ||
         !ptDelta ||
         !targetBalance ||
-        !ptBalance ||
+        !pTBalance ||
         !scale ||
         !totalSupply ||
         !lpShareDelta
@@ -513,7 +513,7 @@ export function useImpliedRateChange(
       }
       return chainApi.calculateImpliedRate(
         pool,
-        ptBalance.plus(ptDelta),
+        pTBalance.plus(ptDelta),
         targetBalance.plus(targetDelta),
         totalSupply.plus(lpShareDelta)
       );
@@ -521,9 +521,9 @@ export function useImpliedRateChange(
   );
 
   return {
-    impliedRateBefore: targetBalance && ptBalance && totalSupply && scale && impliedRateBeforeResp,
+    impliedRateBefore: targetBalance && pTBalance && totalSupply && scale && impliedRateBeforeResp,
     impliedRateAfter:
-      targetBalance && ptBalance && totalSupply && scale && ptDelta && lpShareDelta && targetDelta
+      targetBalance && pTBalance && totalSupply && scale && ptDelta && lpShareDelta && targetDelta
         ? impliedRateAfterResp
         : undefined,
     isValidating:

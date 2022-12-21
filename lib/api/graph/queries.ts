@@ -123,6 +123,10 @@ export const ADAPTERS_QUERY = `query {
     tilt
     level
     mode
+    autoRollers {
+      ...AutoRollerData
+    }
   }
 }
+${AUTOROLLER_FRAGMENT}
 `;

@@ -96,7 +96,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
     direction: SwapDirection.ToTarget,
   });
   const { totalSupply: lpShareTotalSupply, mutate: mutateTotalSupply } = useTotalSupply(pool.address);
-  const { targetBalance, ptBalance, mutate: mutatePoolLiquidity } = usePoolLiquidity(series, pool);
+  const { targetBalance, pTBalance, mutate: mutatePoolLiquidity } = usePoolLiquidity(series, pool);
   const { balance: adapterTargetBalance } = useBalance(series.target, series.adapter);
   const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
 
@@ -129,7 +129,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
   const targetAmountIn = scale && (isSwappingTarget ? selectedTokenAmount : selectedTokenAmount.div(scale));
   const targetForIssuance =
     scale &&
-    ptBalance &&
+    pTBalance &&
     targetBalance &&
     targetAmountIn &&
     getTargetForIssuance({
@@ -137,7 +137,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
       targetAmount: targetAmountIn,
       scale,
       targetBalance,
-      ptBalance,
+      pTBalance,
     });
 
   const targetDelta = sellYTs

@@ -149,7 +149,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
 
   const {
     targetBalance: poolTargetBalance,
-    ptBalance: poolPTBalance,
+    pTBalance: poolPTBalance,
     mutate: mutatePoolLiquidity,
   } = usePoolLiquidity(series, pool);
   const { scale } = useScale(series);
@@ -162,7 +162,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
       targetAmount,
       scale,
       targetBalance: poolTargetBalance,
-      ptBalance: poolPTBalance,
+      pTBalance: poolPTBalance,
     });
 
   const { balance: adapterTargetBalance } = useBalance(series.target, series.adapter);
@@ -400,7 +400,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
                     Cooldown
                   </WithTooltip>
                 }
-                value={dayjs.duration(pool.autoRoller.cooldown.valueOf()).humanize()}
+                value={pool.autoRoller.cooldown.humanize()}
               />
               <PoolStat
                 title={

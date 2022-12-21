@@ -1,6 +1,6 @@
 import { ConnectorName } from "@/lib/connectors";
 import BigNumber from "bignumber.js";
-import { dayjs } from "@/lib/dayjs";
+import { dayjs, Duration } from "@/lib/dayjs";
 
 export type Account = {
   name: ConnectorName;
@@ -30,6 +30,7 @@ export interface AdapterMeta {
   tilt: BigNumber;
   level: number;
   deprecated: boolean;
+  autoRollers: Omit<AutoRoller, "targetDuration">[];
 }
 
 export enum AdapterMode {
@@ -63,7 +64,7 @@ export interface Pool {
   decimals: number;
   impliedRate: BigNumber;
   targetBalance: BigNumber;
-  ptBalance: BigNumber;
+  pTBalance: BigNumber;
   underlyingVolume: BigNumber;
   lpShareTotalSupply: BigNumber;
   initScale: BigNumber;
@@ -73,8 +74,8 @@ export interface Pool {
 export interface AutoRoller {
   id: string;
   address: string;
-  cooldown: dayjs.Dayjs;
-  lastSettle: dayjs.Dayjs;
+  cooldown: Duration;
+  lastSettle: dayjs.Dayjs | null;
   targetDuration: BigNumber | null;
 }
 

@@ -205,7 +205,7 @@ function ReviewTransactionSection({
   const userAddress = useAccountsStore(accountStoreSelector);
 
   const { rate: latestRate, error: rateError } = useRate(targetToTicker(series.targetName));
-  const { balance: ptBalance } = useBalance(series?.pt, userAddress);
+  const { balance: pTBalance } = useBalance(series?.pt, userAddress);
   const { balance: ytBalance } = useBalance(series?.yt, userAddress);
   const { balance: targetBalance } = useBalance(series?.target, userAddress);
   const { balance: underlyingBalance } = useBalance(series?.underlying, userAddress);
@@ -216,7 +216,7 @@ function ReviewTransactionSection({
     series
   );
 
-  const tokenBalance = wantsYTs ? ytBalance : ptBalance;
+  const tokenBalance = wantsYTs ? ytBalance : pTBalance;
   const isSwappingTarget = selectedToken.name === series.targetName;
   const underlyingRefunded = scale && targetRefunded?.times(scale);
   const underlyingAmount = isSwappingTarget ? scale && amount.times(scale) : amount;

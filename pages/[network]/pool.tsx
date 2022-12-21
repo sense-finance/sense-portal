@@ -143,9 +143,9 @@ const columns = [
     Cell: ({ value: series, row }) => {
       if (!series) return <Skeleton width={120} height={23} />;
 
-      const { autoRoller } = row.original;
+      const { autoRoller }: { autoRoller: AutoRoller } = row.original;
       const isCooldown = isOnCooldown(series);
-      const date = isCooldown ? autoRoller.lastSettle.add(autoRoller.cooldown.unix(), "s") : series.maturity;
+      const date = isCooldown ? autoRoller.lastSettle?.add(autoRoller.cooldown) : series.maturity;
       return (
         <HighlightData
           body={<Text sx={{ fontWeight: "normal" }}>{date.format(MATURITY_FORMAT)}</Text>}
