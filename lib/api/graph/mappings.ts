@@ -77,6 +77,7 @@ export function toPosition(position: RawPosition): Position {
 export function toYTPosition(p: RawYTPosition): YTPosition {
   return {
     ...toPosition(p),
+    kind: "yt",
     collected: new BigNumber(p.collected),
   };
 }
@@ -84,6 +85,7 @@ export function toYTPosition(p: RawYTPosition): YTPosition {
 export function toPTPosition(p: RawPTPosition): PTPosition {
   return {
     ...toPosition(p),
+    kind: "pt",
     redeemed: new BigNumber(p.redeemed),
   };
 }
@@ -91,6 +93,7 @@ export function toPTPosition(p: RawPTPosition): PTPosition {
 export function toAutoRollerPosition(p: RawAutoRollerPosition): AutoRollerPosition {
   return {
     ...toPosition(p),
+    kind: "autoroller",
     autoRoller: toAutoRoller(p.autoRoller),
   };
 }
