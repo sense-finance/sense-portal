@@ -23,7 +23,7 @@ export default function Pagination({
   pageCount,
   onPreviousPage,
   onNextPage,
-}: PaginationProps): JSX.Element {
+}: PaginationProps): JSX.Element | null {
   const bpi = useBreakpointIndex();
 
   useHotkeys(
@@ -44,7 +44,7 @@ export default function Pagination({
     [canNextPage, onPreviousPage, page]
   );
 
-  return (
+  return pageCount > 1 ? (
     <Flex sx={{ mx: 3, mt: 4, justifyContent: ["center", "flex-end"] }}>
       <Box>
         <Button
@@ -103,5 +103,5 @@ export default function Pagination({
         </Flex>
       </Box>
     </Flex>
-  );
+  ) : null;
 }

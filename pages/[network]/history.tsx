@@ -293,34 +293,15 @@ export default function History(): JSX.Element {
                 })}
               </tbody>
             </table>
-            <Flex sx={{ mx: 3, mt: 4, justifyContent: ["center", "flex-end"] }}>
-              <Box>
-                <Button
-                  variant="secondary"
-                  sx={{ border: "none", transition: "none", mr: 1 }}
-                  onClick={table.previousPage}
-                  disabled={!table.canPreviousPage}
-                >
-                  <Icon name="chevronLeft" size={["1.6rem", "1.2rem"]} />
-                </Button>
-                <Button
-                  variant="secondary"
-                  sx={{ border: "none", transition: "none" }}
-                  onClick={table.nextPage}
-                  disabled={!table.canNextPage}
-                >
-                  <Icon name="chevronRight" size={["1.6rem", "1.2rem"]} />
-                </Button>
-                <Pagination
-                  canNextPage={table.canNextPage}
-                  canPreviousPage={table.canPreviousPage}
-                  page={table.state.pageIndex}
-                  pageCount={table.pageCount}
-                  onNextPage={table.nextPage}
-                  onPreviousPage={table.previousPage}
-                />
-              </Box>
-            </Flex>
+
+            <Pagination
+              canNextPage={table.canNextPage}
+              canPreviousPage={table.canPreviousPage}
+              page={table.state.pageIndex}
+              pageCount={table.pageCount}
+              onNextPage={table.nextPage}
+              onPreviousPage={table.previousPage}
+            />
           </>
         ) : (
           <Flex sx={{ m: 5, justifyContent: "center", px: [2, 4, 7] }}>
