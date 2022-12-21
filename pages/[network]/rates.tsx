@@ -11,7 +11,6 @@ import { Area } from "@visx/shape";
 import { curveMonotoneX } from "@visx/curve";
 import { max, extent, min } from "d3-array";
 import { scaleTime, scaleLinear } from "@visx/scale";
-import { useHotkeys } from "react-hotkeys-hook";
 import Skeleton from "react-loading-skeleton";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import { Stack } from "raam";
@@ -299,24 +298,6 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
     },
     useSortBy,
     usePagination
-  );
-
-  useHotkeys(
-    "right",
-    () => {
-      if (table.canNextPage) table.nextPage();
-    },
-    {},
-    [table.canNextPage, table.nextPage]
-  );
-
-  useHotkeys(
-    "left",
-    () => {
-      if (table.canPreviousPage) table.previousPage();
-    },
-    {},
-    [table.canNextPage, table.nextPage]
   );
 
   const protocols = useMemo(
