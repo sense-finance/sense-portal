@@ -44,6 +44,7 @@ export function toSeries(series: Series): Models.SeriesInitialized {
 export function toAutoRoller(ar: AutoRoller): Models.AutoRoller {
   return {
     ...ar,
+    address: ar.id,
     cooldown: dayjs.duration(ar.cooldown, "second"),
     lastSettle: ar.lastSettle > 0 ? dayjs.unix(ar.lastSettle) : null,
     targetDuration: null,
@@ -92,7 +93,7 @@ export function toPTPosition(p: RawPTPosition): PTPosition {
 
 export function toAutoRollerPosition(p: RawAutoRollerPosition): AutoRollerPosition {
   return {
-    ...toPosition(p),
+    ...toPosition({ ...p, series: { ...p.autoRoller.pool.series, pool: p.autoRoller.pool } }),
     kind: "autoroller",
     autoRoller: toAutoRoller(p.autoRoller),
   };

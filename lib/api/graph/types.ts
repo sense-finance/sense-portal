@@ -65,9 +65,9 @@ export interface RawPosition {
   kind: PositionKind;
   sellPriceInUnderlying: string;
   purchasePriceInUnderlying: string;
-  series: Series & { pool: Pool };
   hasTransfers: boolean;
   totalAmount: string;
+  series: Series & { pool: Pool };
 }
 
 export interface RawYTPosition extends RawPosition {
@@ -84,9 +84,9 @@ export interface RawLpSharePosition extends RawPosition {
   kind: "lpshare";
 }
 
-export interface RawAutoRollerPosition extends RawPosition {
+export interface RawAutoRollerPosition extends Omit<RawPosition, "series"> {
   kind: "autoroller";
-  autoRoller: AutoRoller;
+  autoRoller: AutoRoller & { pool: Pool & { series: Series } };
 }
 
 export interface Position {

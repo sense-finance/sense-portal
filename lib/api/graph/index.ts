@@ -2,7 +2,7 @@ import dayjs from "dayjs";
 import BigNumber from "bignumber.js";
 
 import { POSITIONS_QUERY, SERIES_QUERY, SERIES_TARGET_QUERY, POOL_QUERY, ADAPTERS_QUERY } from "./queries";
-import { Positions, Pool, AdapterMeta } from "./types";
+import { Positions, Pool, AdapterMeta, RawPosition } from "./types";
 import * as Model from "@/types/models";
 import { SupportedNetworks } from "@/lib/constants";
 import {
@@ -76,6 +76,7 @@ export async function getPools(
         return res.data.pools.map((p: Pool) => ({
           ...toPool(p),
           series: toSeries(p.series),
+          autoRoller: p.autoRoller ? toAutoRoller(p.autoRoller) : undefined,
         }));
       }
     });
@@ -99,25 +100,8 @@ export async function getPoolsById(
     });
 }
 
-interface Position {
-  series: {
-    targetName: string;
-    maturity: number;
-  };
-}
-
-function autoRollerPositionToPosition(position: any): Position {
-  return {
-    ...position,
-    series: {
-      ...position.autoRoller.pool.series,
-      pool: position.autoRoller.pool,
-    },
-  };
-}
-
-function positionFilter(targetName?: string, maturity?: number): (position: Position) => boolean {
-  return (position: Position) =>
+function positionFilter(targetName?: string, maturity?: number): (position: RawPosition) => boolean {
+  return (position: RawPosition) =>
     (!targetName || position.series.targetName == targetName) &&
     (!maturity || position.series.maturity == maturity);
 }
@@ -138,16 +122,12 @@ export async function getPositions(
         throw new Error(`Failed to fetch positions: ${JSON.stringify(res.errors)}`);
       } else {
         // TODO: filter on the backend instead
-        if (!targetName && !maturity) return res.data;
         const filterFn = positionFilter(targetName, maturity);
         return {
           ytpositions: res.data.ytpositions.filter(filterFn).map(toYTPosition),
           ptpositions: res.data.ptpositions.filter(filterFn).map(toPTPosition),
           lpsharePositions: res.data.lpsharePositions.filter(filterFn).map(toPosition),
-          autoRollerPositions: res.data.autoRollerPositions
-            .filter(filterFn)
-            .map(toAutoRollerPosition)
-            .map(autoRollerPositionToPosition),
+          autoRollerPositions: res.data.autoRollerPositions.filter(filterFn).map(toAutoRollerPosition),
         };
       }
     });

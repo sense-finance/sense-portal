@@ -32,6 +32,12 @@ export const POOL_QUERY = `query {
     }
     autoRoller {
       ...AutoRollerData
+      pool {
+        ...PoolData
+        series {
+          ...SeriesData
+        }
+      }
     }
   }
 }
