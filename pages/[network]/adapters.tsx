@@ -1,7 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useMemo, useReducer } from "react";
-import { Text, Heading, Flex, useThemeUI, Card, Box } from "theme-ui";
-import { useHotkeys } from "react-hotkeys-hook";
+import { Text, Heading, Flex, Card, Box } from "theme-ui";
 import { useTable, useSortBy, usePagination } from "react-table";
 
 import PrimaryLayout from "@/components/Layouts/Primary";
@@ -18,6 +17,7 @@ import AddAdapterDialog from "@/components/adapters/AddAdapterDialog";
 import SponsorSeriesDialog from "@/components/adapters/SponsorSeriesDialog";
 import * as Dialog from "@/components/Dialog";
 import { AdapterMode } from "@/types/models";
+import Pagination from "@/components/Pagination";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "apy", desc: true }];
 const PAGE_SIZE = 12;
@@ -145,24 +145,6 @@ export default function Adapters(): JSX.Element {
     usePagination
   );
 
-  useHotkeys(
-    "right",
-    () => {
-      if (table.canNextPage) table.nextPage();
-    },
-    {},
-    [table.canNextPage, table.nextPage, table.pageIndex]
-  );
-
-  useHotkeys(
-    "left",
-    () => {
-      if (table.canPreviousPage) table.previousPage();
-    },
-    {},
-    [table.canNextPage, table.nextPage, table.pageIndex]
-  );
-
   return (
     <ErrorBoundary>
       <PrimaryLayout>
@@ -288,6 +270,14 @@ export default function Adapters(): JSX.Element {
                 </tbody>
               </table>
             )}
+            <Pagination
+              canNextPage={table.canNextPage}
+              canPreviousPage={table.canPreviousPage}
+              page={table.state.pageIndex}
+              pageCount={table.pageCount}
+              onNextPage={table.nextPage}
+              onPreviousPage={table.previousPage}
+            />
           </Card>
         </Flex>
       </PrimaryLayout>
