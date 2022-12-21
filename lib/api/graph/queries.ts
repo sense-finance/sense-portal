@@ -106,10 +106,18 @@ autoRollerPositions(where: {owner: $owner}) {
   purchasePriceInUnderlying
   autoRoller {
     ...AutoRollerData
+    pool {
+      ...PoolData
+      series {
+        ...SeriesData
+      }
+    }
   }
 }
 }
 ${AUTOROLLER_FRAGMENT}
+${SERIES_FRAGMENT}
+${POOL_FRAGMENT}
 `;
 
 export const ADAPTERS_QUERY = `query {
