@@ -110,7 +110,7 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
   } = useBalance(series.target, userAddress);
   const isPending = _isPending || isApprovalPending;
 
-  const { balance: ptBalance } = useBalance(series.pt, userAddress);
+  const { balance: pTBalance } = useBalance(series.pt, userAddress);
   const { balance: ytBalance } = useBalance(dstSeries?.yt, userAddress);
   const {
     balance: srcLpShareBalance,
@@ -129,9 +129,9 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
 
   const [srcPoolTBalance, srcPoolPtBalance, dstPoolTBalance, dstPoolPtBalance] = [
     pool.targetBalance,
-    pool.ptBalance,
+    pool.pTBalance,
     dstSeries?.pool.targetBalance,
-    dstSeries?.pool.ptBalance,
+    dstSeries?.pool.pTBalance,
   ];
 
   const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
@@ -174,12 +174,12 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
     dstSeries &&
     dstSeriesScale &&
     tExpectedFromRemove?.times(
-      dstSeries.pool.ptBalance.div(
+      dstSeries.pool.pTBalance.div(
         dstSeriesScale.times(
           new BigNumber(1)
             .minus(dstSeries.issuanceFee)
             .times(dstSeries.pool.targetBalance)
-            .plus(dstSeries.pool.ptBalance)
+            .plus(dstSeries.pool.pTBalance)
         )
       )
     );
@@ -242,7 +242,7 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
         ? calculatePoolApy(
             {
               ...pool,
-              ptBalance: pool.ptBalance.minus(ptExpectedFromRemove),
+              pTBalance: pool.pTBalance.minus(ptExpectedFromRemove),
               targetBalance: pool.targetBalance.minus(tExpectedFromRemove),
               lpShareTotalSupply: pool.lpShareTotalSupply.minus(srcLpShareDelta),
             },
@@ -275,7 +275,7 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
       calculatePoolApy(
         {
           ...dstSeries.pool,
-          ptBalance: dstSeries.pool.ptBalance.plus(expectedPTAddedToDstPool),
+          pTBalance: dstSeries.pool.pTBalance.plus(expectedPTAddedToDstPool),
           targetBalance: dstSeries.pool.targetBalance.plus(expectedTargetAddedToDstPool),
           lpShareTotalSupply: dstSeries.pool.lpShareTotalSupply.plus(dstLpShareDelta),
         },
@@ -323,11 +323,11 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
     const vault = await getContract("Vault");
     const { balances, tokens } = await vault.getPoolTokens(pool.poolId);
     const ptIndex = tokens.findIndex((t: string) => t.toLowerCase() === series.pt.toLowerCase());
-    const ptBalance = ethersToBn(balances[ptIndex], series.decimals);
+    const pTBalance = ethersToBn(balances[ptIndex], series.decimals);
     const tBalance = ethersToBn(balances[1 - ptIndex], series.decimals);
     const shareRemoved = lpShareAmount.div(srcLpShareTotalSupply);
     const tExpectedFromRemove = shareRemoved.times(tBalance);
-    const ptExpectedFromRemove = shareRemoved.times(ptBalance);
+    const ptExpectedFromRemove = shareRemoved.times(pTBalance);
 
     const minAmountsOut: ethers.BigNumber[] = [];
     minAmountsOut[ptIndex] = bnToEthers(ptExpectedFromRemove.times(1 - slippage / 100), series.decimals);
@@ -604,8 +604,8 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
                       PT Balance
                     </WithTooltip>
                   }
-                  oldValue={ptBalance}
-                  newValue={liquidityPreviewError ? null : ptExpected && ptBalance?.plus(ptExpected)}
+                  oldValue={pTBalance}
+                  newValue={liquidityPreviewError ? null : ptExpected && pTBalance?.plus(ptExpected)}
                 />
               </>
             )}

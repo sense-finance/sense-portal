@@ -73,7 +73,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
   } = useBalance(series.target, userAddress);
 
   const {
-    balance: ptBalance,
+    balance: pTBalance,
     decimals: ptDecimals,
     mutate: mutatePTBalance,
   } = useBalance(series.pt, userAddress);
@@ -178,8 +178,8 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
           if (newTargetBalance && targetDecimals) mutateTargetBalance([newTargetBalance, targetDecimals]);
           if (arShareAmount && arShareTotalSupply) mutateTotalSupply(arShareTotalSupply.minus(arShareAmount));
           if (isEjecting && ejectPreview.excessPTsOrYTs) {
-            if (ejectPreview.isExcessPTs && ptBalance && ptDecimals)
-              mutatePTBalance([ptBalance?.plus(ejectPreview.excessPTsOrYTs), ptDecimals]);
+            if (ejectPreview.isExcessPTs && pTBalance && ptDecimals)
+              mutatePTBalance([pTBalance?.plus(ejectPreview.excessPTsOrYTs), ptDecimals]);
             else if (ytBalance && ytDecimals)
               mutateYTBalance([ytBalance?.plus(ejectPreview.excessPTsOrYTs), ytDecimals]);
           }
@@ -373,8 +373,8 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
                     </WithTooltip>
                   }
                   unit={`sP-${series.targetName}`}
-                  oldValue={ptBalance}
-                  newValue={ptBalance?.plus(ejectPreview.excessPTsOrYTs ?? new BigNumber(0))}
+                  oldValue={pTBalance}
+                  newValue={pTBalance?.plus(ejectPreview.excessPTsOrYTs ?? new BigNumber(0))}
                 />
               ) : (
                 <PreviewTx.Row
@@ -457,7 +457,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
                     Cooldown
                   </WithTooltip>
                 }
-                value={dayjs.duration(pool.autoRoller.cooldown.valueOf()).humanize()}
+                value={pool.autoRoller.cooldown.humanize()}
               />
               <PoolStat
                 title={

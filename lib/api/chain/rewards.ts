@@ -9,7 +9,6 @@ import { getNetwork, getProvider } from "@/lib/network";
 import { ONE_YEAR_SECONDS, BASE_PRECISION } from "@/lib/constants";
 import { yieldApi } from "@/lib/api";
 
-import { Series } from "../graph";
 import { getMorphoRewards } from "../partners";
 import { RewardToken, ProjectedReward, Address, SeriesInitialized } from "@/types/models";
 
@@ -20,7 +19,7 @@ const log = globalLog.getLogger("rewards.ts");
 // the morpho rewards API.
 export async function getProjectedMorphoRewards(
   ytAmount: BigNumber,
-  series: Series | SeriesInitialized
+  series: SeriesInitialized
 ): Promise<BigNumber> {
   const tokenBuilder = await getContractBuilder("Token");
 
@@ -58,7 +57,7 @@ const rewardsProjecterByToken = {
 export async function getProjectedRewards(
   rewardTokens: RewardTokenInfo[],
   ytAmount: BigNumber,
-  series: Series | SeriesInitialized
+  series: SeriesInitialized
 ): Promise<ProjectedReward[]> {
   const projectedRewards = await Promise.all(
     rewardTokens.map(async (token) => {
@@ -132,7 +131,7 @@ async function getAccruedFromCrop(user: Address, cropAdapterAddress: Address): P
 
 const rewardsFetcherByToken = {
   COMP: getAccruedFromCrop,
-  MORPHO: (...args: [Address, Series]) => getAccruedMorpho(args[0]).then((res) => res.accrued),
+  MORPHO: (...args: [Address]) => getAccruedMorpho(args[0]).then((res) => res.accrued),
 };
 
 type RewardTokenInfo = Pick<RewardToken, "token" | "symbol">;
@@ -140,7 +139,7 @@ type RewardTokenInfo = Pick<RewardToken, "token" | "symbol">;
 export async function getAccruedRewards(
   rewardTokens: RewardTokenInfo[],
   user: Address,
-  series: Series
+  series: SeriesInitialized
 ): Promise<RewardToken[]> {
   const rewardTokenPrices = await yieldApi.getLatestPrices(rewardTokens.map((t) => t.token));
   const rewardTokensWithAccruedAmount = await Promise.all(

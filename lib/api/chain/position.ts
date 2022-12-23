@@ -43,7 +43,7 @@ export function calculateYieldUntilMaturity(apy: number, maturity: dayjs.Dayjs):
 }
 
 export async function getTargetPerPT(space: ethers.Contract, pool: Pool): Promise<BigNumber> {
-  const impliedRate = pool.ptBalance
+  const impliedRate = pool.pTBalance
     .plus(pool.lpShareTotalSupply)
     .div(pool.targetBalance.times(pool.initScale))
     .minus(1);
@@ -174,8 +174,8 @@ export async function getAllPositions(
 
   const seriesMap = new Map<string, GraphPosition["series"]>();
   for (const position of positions) {
-    if (seriesMap.has(position.series.id)) continue;
-    seriesMap.set(position.series.id, position.series);
+    if (seriesMap.has(position.series.pt)) continue;
+    seriesMap.set(position.series.pt, position.series);
   }
 
   const seriesList = Array.from(seriesMap.values());
@@ -186,38 +186,26 @@ export async function getAllPositions(
       const scale = adapterBuilder(series.adapter)
         .callStatic.scale()
         .then((s) => ethersToBn(s, BASE_PRECISION));
-      const targetBalance = new BigNumber(series.pool.targetBalance);
-      const ptBalance = new BigNumber(series.pool.pTBalance);
-      const ts = new BigNumber(series.pool.ts);
-      const lpShareTotalSupply = new BigNumber(series.pool.lpShareTotalSupply);
-      const initScale = new BigNumber(series.pool.initScale);
-      const impliedRate = ptBalance.plus(lpShareTotalSupply).div(targetBalance.times(initScale)).minus(1);
+      const pool = series.pool;
+      const impliedRate = pool.pTBalance
+        .plus(pool.lpShareTotalSupply)
+        .div(pool.targetBalance.times(pool.initScale))
+        .minus(1);
       const space = spaceBuilder(series.pool.address);
-
       const targetPerPT = space.callStatic
         .getPriceFromImpliedRate(bnToEthers(impliedRate, BASE_PRECISION))
         .then((res) => ethersToBn(res, BASE_PRECISION));
       return Promise.all([scale, targetPerPT]).then(([scale, targetPerPT]) => ({
         ...series,
-        maturity: dayjs.unix(series.maturity),
-        issuance: dayjs.unix(series.issuance),
-        issuanceFee: new BigNumber(series.issuanceFee),
         scale,
         pool: {
           ...series.pool,
-          lpShareTotalSupply,
-          targetBalance: new BigNumber(series.pool.targetBalance),
-          ptBalance: new BigNumber(series.pool.pTBalance),
           targetPerPT,
-          ts,
-          initScale: new BigNumber(series.pool.initScale),
-          impliedRate: new BigNumber(series.pool.impliedRate),
-          underlyingVolume: new BigNumber(series.pool.underlyingVolume),
         },
       }));
     })
   ).then((res) =>
-    res.reduce<{ [id: string]: typeof res[number] }>((acc, data) => ({ ...acc, [data.id]: data }), {})
+    res.reduce<{ [pt: string]: typeof res[number] }>((acc, data) => ({ ...acc, [data.pt]: data }), {})
   );
 
   const _lpShares = Promise.all(
@@ -324,20 +312,20 @@ export async function getAllPositions(
       ...p,
       apy: latestRates[p.series.targetName]?.apyBase ?? null,
       targetPrice: new BigNumber(latestPrices[p.series.underlyingName])
-        .times(seriesData[p.series.id].scale)
+        .times(seriesData[p.series.pt].scale)
         .toNumber(),
       underlyingPriceUSD: latestPrices[p.series.underlyingName],
     }))
     .map((p) => {
       switch (p.kind) {
         case "yt":
-          return toYT(p, seriesData[p.series.id]);
+          return toYT(p, seriesData[p.series.pt]);
         case "pt":
-          return toPT(p, seriesData[p.series.id]);
+          return toPT(p, seriesData[p.series.pt]);
         case "lpshare":
-          return toLPShare(p, seriesData[p.series.id]);
+          return toLPShare(p, seriesData[p.series.pt]);
         case "autoroller":
-          return toARShare(p, seriesData[p.series.id]);
+          return toARShare(p, seriesData[p.series.pt]);
       }
     });
 }
@@ -469,7 +457,7 @@ function toLPShare(
     new BigNumber(lpShare.sellPriceInUnderlying)
   );
   const poolTargetBalance = series.pool.targetBalance;
-  const poolPTBalance = series.pool.ptBalance;
+  const poolPTBalance = series.pool.pTBalance;
   const share = balance.div(series.pool.lpShareTotalSupply);
   const position = poolTargetBalance
     .times(share)
@@ -521,7 +509,7 @@ function toARShare(
   );
 
   const poolTargetBalance = series.pool.targetBalance;
-  const poolPTBalance = series.pool.ptBalance;
+  const poolPTBalance = series.pool.pTBalance;
   const share = balance.div(totalSupply);
   const underlyingPerPT = series.pool.targetPerPT.times(series.scale);
   const underlyingPerYT = new BigNumber(1).minus(underlyingPerPT);
@@ -559,10 +547,7 @@ function toARShare(
   return {
     kind: "autoroller",
     autoRoller: {
-      id: arShare.autoRoller.id,
-      address: arShare.autoRoller.id,
-      cooldown: dayjs(arShare.autoRoller.cooldown),
-      lastSettle: dayjs(arShare.autoRoller.lastSettle),
+      ...arShare.autoRoller,
       targetDuration: arShare.targetDuration,
     },
     share: share.times(100),

@@ -3,11 +3,11 @@ import BigNumber from "bignumber.js";
 import { dayjs } from "@/lib/dayjs";
 import { getContract, getContractBuilder } from "@/lib/contracts";
 import { graphApi } from "@/lib/api";
-import { Pool } from "@/lib/api/graph/types";
 import { ethersToBn } from "@/lib/bignumber";
 import { peripherySigToName } from "@/lib/utils";
 import { BASE_PRECISION } from "@/lib/constants";
 import { getNetwork } from "@/lib/network";
+import { Pool, SeriesInitialized } from "@/types/models";
 
 export async function getSwapHistory(account: string): Promise<any> {
   const periphery = await getContract("Periphery");
@@ -17,7 +17,7 @@ export async function getSwapHistory(account: string): Promise<any> {
     getNetwork(),
     swaps.map((s) => s.args?.poolId)
   );
-  const pools = _pools.reduce<{ [poolId: string]: Pool }>((acc, p: Pool) => {
+  const pools = _pools.reduce<{ [poolId: string]: Pool & { series: SeriesInitialized } }>((acc, p) => {
     acc[p.poolId] = p;
     return acc;
   }, {});
@@ -74,7 +74,7 @@ export async function getSwapHistory(account: string): Promise<any> {
         action,
         targetName: pool.series.targetName,
         underlyingName: pool.series.underlyingName,
-        maturity: dayjs.unix(pool.series.maturity),
+        maturity: pool.series.maturity,
         tokenIn: reverseTokens ? tokenOut : tokenIn,
         tokenOut: reverseTokens ? tokenIn : tokenOut,
       };

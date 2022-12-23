@@ -75,7 +75,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
   } = useBalance(series.target, userAddress);
   const isPending = _isPending || isApprovalPending;
 
-  const { balance: ptBalance, mutate: mutatePTBalance } = useBalance(series.pt, userAddress);
+  const { balance: pTBalance, mutate: mutatePTBalance } = useBalance(series.pt, userAddress);
   const {
     balance: underlyingBalance,
     decimals: underlyingDecimals,
@@ -137,11 +137,11 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
     const vault = await getContract("Vault");
     const { balances, tokens } = await vault.getPoolTokens(pool.poolId);
     const ptIndex = tokens.findIndex((t: string) => t.toLowerCase() === series.pt.toLowerCase());
-    const ptBalance = ethersToBn(balances[ptIndex], series.decimals);
+    const pTBalance = ethersToBn(balances[ptIndex], series.decimals);
     const tBalance = ethersToBn(balances[1 - ptIndex], series.decimals);
     const shareRemoved = lpShareAmount.div(lpShareTotalSupply);
     const tExpectedFromRemove = shareRemoved.times(tBalance);
-    const ptExpectedFromRemove = shareRemoved.times(ptBalance);
+    const ptExpectedFromRemove = shareRemoved.times(pTBalance);
 
     const minAmountsOut: ethers.BigNumber[] = [];
     minAmountsOut[ptIndex] = bnToEthers(ptExpectedFromRemove.times(1 - slippage / 100), series.decimals);
@@ -428,8 +428,8 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
                     PT Balance
                   </WithTooltip>
                 }
-                oldValue={ptBalance}
-                newValue={!liquidityPreviewError ? ptAmount && ptBalance?.plus(ptAmount) : null}
+                oldValue={pTBalance}
+                newValue={!liquidityPreviewError ? ptAmount && pTBalance?.plus(ptAmount) : null}
               />
             ) : undefined}
           </PreviewTx.Root>

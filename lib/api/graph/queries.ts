@@ -32,6 +32,12 @@ export const POOL_QUERY = `query {
     }
     autoRoller {
       ...AutoRollerData
+      pool {
+        ...PoolData
+        series {
+          ...SeriesData
+        }
+      }
     }
   }
 }
@@ -100,10 +106,18 @@ autoRollerPositions(where: {owner: $owner}) {
   purchasePriceInUnderlying
   autoRoller {
     ...AutoRollerData
+    pool {
+      ...PoolData
+      series {
+        ...SeriesData
+      }
+    }
   }
 }
 }
 ${AUTOROLLER_FRAGMENT}
+${SERIES_FRAGMENT}
+${POOL_FRAGMENT}
 `;
 
 export const ADAPTERS_QUERY = `query {
@@ -123,6 +137,10 @@ export const ADAPTERS_QUERY = `query {
     tilt
     level
     mode
+    autoRollers {
+      ...AutoRollerData
+    }
   }
 }
+${AUTOROLLER_FRAGMENT}
 `;
