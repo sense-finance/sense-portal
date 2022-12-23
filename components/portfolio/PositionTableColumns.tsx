@@ -31,7 +31,6 @@ import { DEPRECATED_ADAPTERS, MATURITY_FORMAT } from "@/lib/constants";
 import { Position, YT } from "@/types/models";
 import Obfuscate from "@/components/Obfuscate";
 import Icon from "@/components/Icon";
-import { isOnCooldown } from "@/lib/api/chain";
 import { TokenList } from "@/components/TokenList";
 import { ApyBreakdown } from "@/components/ApyBreakdown";
 
@@ -614,9 +613,7 @@ export const ytColumns = [
 
 function AutoRollerMaturityCell({ value: maturity, row }) {
   const pool = row.original;
-
-  const isCooldown = isOnCooldown(pool.series);
-  const phaseEndDate = isCooldown
+  const phaseEndDate = pool.autoRoller.isInCooldown
     ? pool.autoRoller.lastSettle?.add(pool.autoRoller.cooldown)
     : pool.series.maturity;
 
@@ -624,7 +621,7 @@ function AutoRollerMaturityCell({ value: maturity, row }) {
     <MaturityCell
       value={maturity}
       row={row}
-      info={<AutoRollerMaturityInfo isCooldown={isCooldown} phaseEndDate={phaseEndDate} />}
+      info={<AutoRollerMaturityInfo isCooldown={pool.autoRoller.isInCooldown} phaseEndDate={phaseEndDate} />}
     />
   );
 }
@@ -664,9 +661,8 @@ export const lpShareColumns = [
     accessor: "poolApy",
     Cell: ({ value: poolApy, row }) => {
       const pool = row.original;
-      const isCooldown = isOnCooldown(pool.series);
 
-      return isCooldown || poolApy === null ? (
+      return pool.autoRoller?.isInCooldown || poolApy === null ? (
         <>N/A</>
       ) : (
         <FullValueTooltip value={poolApy}>

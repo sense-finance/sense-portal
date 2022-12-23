@@ -24,6 +24,7 @@ export interface AdapterMeta {
   number: number;
   verified: boolean;
   issuanceFee: string;
+  target: string;
   targetName: string;
   stake: string;
   stakeSize: string;
@@ -56,7 +57,14 @@ export interface AutoRoller {
   id: string;
   address: string;
   cooldown: number;
+  isInCooldown: boolean;
   lastSettle: number;
+  targetDurationMonths: number;
+  pool?: {
+    series: {
+      maturity: number;
+    };
+  };
 }
 
 type PositionKind = "yt" | "pt" | "lpshare" | "autoroller";

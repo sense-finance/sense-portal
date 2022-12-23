@@ -1,7 +1,4 @@
 import BigNumber from "bignumber.js";
-import { RLVKind, SeriesInitialized } from "@/types/models";
-import { UNSET_MATURITY_IN_SECONDS, RLV_TARGET_DURATION_SLOT_NUMBER } from "@/lib/constants";
-import { getNetwork, getProvider } from "@/lib/network";
 
 interface RlvApyProps {
   lpShareTotalSupply: BigNumber;
@@ -42,29 +39,13 @@ export function calculateRlvApy({
   return rlvPoolApy.plus(ytApy);
 }
 
-export async function getRLVTargetDuration(rlvAddress: string): Promise<BigNumber> {
-  const provider = getProvider(getNetwork());
-  const targetDuration = new BigNumber(
-    await provider.getStorageAt(rlvAddress, RLV_TARGET_DURATION_SLOT_NUMBER)
-  );
-  return targetDuration;
-}
-
-// If `maturity` is type(uint32).max that means this is an auto-roller and we
-// are in its cooldown phase.
-export function isOnCooldown(autoRollerSeries: SeriesInitialized): boolean {
-  return autoRollerSeries.maturity.isSame(UNSET_MATURITY_IN_SECONDS);
-}
-
-export function getRLVKind(targetDuration: BigNumber): RLVKind | null {
-  const numberOfMonths = targetDuration?.toString();
-
-  switch (numberOfMonths) {
-    case "3":
+export function getRLVKind(targetDuration: number): string {
+  switch (targetDuration) {
+    case 3:
       return "quarterly";
-    case "12":
+    case 12:
       return "annual";
     default:
-      return null;
+      return `${targetDuration} month`;
   }
 }

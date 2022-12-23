@@ -144,7 +144,6 @@ interface PoolWithData extends Omit<graphApi.Pool, UnusedPoolProps> {
     cap: BigNumber;
   };
   autoRoller?: AutoRoller & {
-    targetDuration: BigNumber;
     rlvYTBalance: BigNumber;
     rlvLPSharesBalance: BigNumber;
   };
@@ -182,16 +181,14 @@ export async function getPools(): Promise<GetPoolResult[]> {
 
   const _pools = Promise.all(
     validPools.map(async (pool) => {
-      const [_scale, _balance, cap, _totalSupply, targetDuration, rlvYTBalance, lpShareBalance] =
-        await Promise.all([
-          adapterBuilder(pool.series.adapter).callStatic.scale(),
-          tokenBuilder(pool.series.target).balanceOf(pool.series.adapter),
-          chainApi.getAdapterCap(pool.series),
-          tokenBuilder(pool.address).totalSupply(),
-          pool.autoRoller ? chainApi.getRLVTargetDuration(pool.autoRoller.address) : null,
-          pool.autoRoller ? tokenBuilder(pool.series.yt).balanceOf(pool.autoRoller.address) : null,
-          pool.autoRoller ? tokenBuilder(pool.address).balanceOf(pool.autoRoller.address) : null,
-        ]);
+      const [_scale, _balance, cap, _totalSupply, rlvYTBalance, lpShareBalance] = await Promise.all([
+        adapterBuilder(pool.series.adapter).callStatic.scale(),
+        tokenBuilder(pool.series.target).balanceOf(pool.series.adapter),
+        chainApi.getAdapterCap(pool.series),
+        tokenBuilder(pool.address).totalSupply(),
+        pool.autoRoller ? tokenBuilder(pool.series.yt).balanceOf(pool.autoRoller.address) : null,
+        pool.autoRoller ? tokenBuilder(pool.address).balanceOf(pool.autoRoller.address) : null,
+      ]);
 
       const scale = ethersToBn(_scale, BASE_PRECISION);
       const totalSupply = ethersToBn(_totalSupply, pool.decimals);
@@ -215,7 +212,6 @@ export async function getPools(): Promise<GetPoolResult[]> {
           ? {
               ...pool.autoRoller,
               // We cast here since if the the pool is an RLV, then all of these are not null.
-              targetDuration: targetDuration as BigNumber,
               rlvYTBalance: ethersToBn(rlvYTBalance, pool.series.decimals) as BigNumber,
               rlvLPSharesBalance: ethersToBn(lpShareBalance, pool.decimals) as BigNumber,
             }
