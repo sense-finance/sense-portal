@@ -15,7 +15,6 @@ import {
 } from "theme-ui";
 import Head from "next/head";
 import { useTable, useSortBy, usePagination } from "react-table";
-import { useBreakpointIndex } from "@theme-ui/match-media";
 import Skeleton from "react-loading-skeleton";
 import Link from "next/link";
 import BigNumber from "bignumber.js";

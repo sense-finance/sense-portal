@@ -14,7 +14,6 @@ import {
 } from "theme-ui";
 import Head from "next/head";
 import { useTable, useSortBy, usePagination } from "react-table";
-import { useBreakpointIndex } from "@theme-ui/match-media";
 import Link from "next/link";
 import Skeleton from "react-loading-skeleton";
 import { motion, AnimatePresence } from "framer-motion";
@@ -36,6 +35,7 @@ import { MATURITY_FORMAT, SHOW_POOL_STEPS_KEY } from "@/lib/constants";
 import { isOnCooldown } from "@/lib/api/chain";
 import { AutoRoller } from "@/types/models";
 import Pagination from "@/components/Pagination";
+import { useSenseState } from "../../lib/hooks/chain/protocol";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "apy", desc: true }];
 const PAGE_SIZE = 12;
@@ -68,10 +68,29 @@ const columns = [
     ),
     id: "space",
     accessor: "series",
-    Cell: ({ value, row }) =>
-      value ? (
+    Cell: ({ value, row }) => {
+      const verified = row.original?.adapterMeta?.verified;
+      const permissionless = row.orignal?.permissionless;
+      return value ? (
         <Flex sx={{ alignItems: "center" }}>
-          <SpaceName targetName={value.targetName} />
+          {permissionless && (
+            <Tooltip
+              content={
+                verified
+                  ? "This adapter has been verified by the Sense team."
+                  : "This adapter has not been verified by the Sense team. Use with caution!"
+              }
+              side="top"
+              sx={{ py: 2, px: 3 }}
+            >
+              <Icon
+                data-testid="verification-status-icon"
+                name={verified ? "circleCheck" : "warning"}
+                sx={{ color: verified ? "success" : "warning" }}
+              />
+            </Tooltip>
+          )}
+          <SpaceName targetName={value.targetName} sx={{ ml: 2 }} />
           {row.original.autoRoller && (
             <Tooltip flex content="Rolling Liquidity Vault (RLV)" side="top" sx={{ px: 3, py: 2 }}>
               <Icon
@@ -88,7 +107,8 @@ const columns = [
           <Skeleton width={33} height={33} circle />
           <Skeleton width={90} sx={{ ml: 3 }} />
         </Flex>
-      ),
+      );
+    },
   },
   {
     Header: "TVL",
@@ -196,7 +216,6 @@ const columns = [
 ];
 
 export default function Pool(): JSX.Element {
-  const bpi = useBreakpointIndex();
   const { pools } = usePools();
   const [showSteps, setShowSteps] = useStickyState(true, SHOW_POOL_STEPS_KEY);
   const [onlyAutoRollers, toggleOnlyAutoRollers] = useReducer((prev) => !prev, false);
@@ -204,12 +223,14 @@ export default function Pool(): JSX.Element {
   function handleStepsToggle() {
     setShowSteps(!showSteps);
   }
-
+  const { permissionless } = useSenseState();
   const rows = useMemo(() => {
     if (pools === undefined) return PENDING_ROWS;
 
-    return onlyAutoRollers ? pools.filter((p) => p.autoRoller) : pools;
-  }, [onlyAutoRollers, pools]);
+    const rlvsOrPools = onlyAutoRollers ? pools.filter((p) => p.autoRoller) : pools;
+
+    return rlvsOrPools.map((p) => ({ ...p, permissionless }));
+  }, [onlyAutoRollers, pools, permissionless]);
 
   const table = useTable(
     {
