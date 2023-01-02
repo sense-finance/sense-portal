@@ -6,3 +6,4 @@ export * from "./series";
 export * from "./history";
 export * from "./rewards";
 export * from "./adapter";
+export * from "./protocol";
