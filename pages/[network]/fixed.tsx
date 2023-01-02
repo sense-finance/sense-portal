@@ -48,6 +48,7 @@ import { MATURITY_FORMAT, SHOW_FIXED_STEPS_KEY } from "@/lib/constants";
 import { getRatesDetailPath } from "@/lib/router";
 import { SeriesWithPool, WithImpliedRate } from "@/types/models";
 import Pagination from "@/components/Pagination";
+import { useSenseState } from "../../lib/hooks/chain/protocol";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "impliedRate", desc: true }];
 const PAGE_SIZE = 10;
@@ -58,46 +59,68 @@ const columns = [
     Header: "Principal Tokens",
     id: "target",
     accessor: "targetName",
-    Cell: ({ value }) => (
-      <Flex sx={{ alignItems: "center" }}>
-        {value ? (
-          <>
-            <TokenIcon
-              token={getTargetUnderlying(value) ?? value}
-              protocol={getTickerMetadata(value)?.icon}
-              scale={3}
-              sx={{ mb: 1 }}
-            />{" "}
-            <Box sx={{ pl: 2 }}>
-              <Link href={getRatesDetailPath(value)} passHref>
-                <ThemeUILink
-                  variant="links.nostyle"
-                  sx={{
-                    color: "primary",
-                    display: "block",
-                    cursor: "pointer",
-                    lineHeight: 1,
-                    "&:hover": {
-                      color: "mutedPrimary",
-                    },
-                  }}
+    Cell: ({ value, row }) => {
+      const verified = row.original?.adapterMeta?.verified;
+      const permissionless = row.orignal?.permissionless;
+      return (
+        <Flex sx={{ alignItems: "center" }}>
+          {value ? (
+            <>
+              {permissionless && (
+                <Tooltip
+                  content={
+                    verified
+                      ? "This adapter has been verified by the Sense team."
+                      : "This adapter has not been verified by the Sense team. Use with caution!"
+                  }
+                  side="top"
+                  sx={{ py: 2, px: 3 }}
                 >
-                  {formatTargetSymbol(value)}
-                </ThemeUILink>
-              </Link>
-              <Text sx={{ fontSize: 1, color: "neutral", lineHeight: 1 }}>
-                {getTickerMetadata(value)?.project ?? null}
-              </Text>
-            </Box>
-          </>
-        ) : (
-          <>
-            <Skeleton width={33} height={33} circle />
-            <Skeleton width={45} sx={{ ml: 3 }} />
-          </>
-        )}
-      </Flex>
-    ),
+                  <Icon
+                    data-testid="verification-status-icon"
+                    name={verified ? "circleCheck" : "warning"}
+                    sx={{ color: verified ? "success" : "warning" }}
+                  />
+                </Tooltip>
+              )}
+              <TokenIcon
+                token={getTargetUnderlying(value) ?? value}
+                protocol={getTickerMetadata(value)?.icon}
+                scale={3}
+                sx={{ ml: 2, mb: 1 }}
+              />{" "}
+              <Box sx={{ pl: 2 }}>
+                <Link href={getRatesDetailPath(value)} passHref>
+                  <ThemeUILink
+                    variant="links.nostyle"
+                    sx={{
+                      color: "primary",
+                      display: "block",
+                      cursor: "pointer",
+                      lineHeight: 1,
+                      "&:hover": {
+                        color: "mutedPrimary",
+                      },
+                    }}
+                  >
+                    {formatTargetSymbol(value)}
+                  </ThemeUILink>
+                </Link>
+                <Text sx={{ fontSize: 1, color: "neutral", lineHeight: 1 }}>
+                  {getTickerMetadata(value)?.project ?? null}
+                </Text>
+              </Box>
+            </>
+          ) : (
+            <>
+              <Skeleton width={16} height={16} circle />
+              <Skeleton width={33} height={33} circle sx={{ ml: 2 }} />
+              <Skeleton width={45} sx={{ ml: 3 }} />
+            </>
+          )}
+        </Flex>
+      );
+    },
   },
   {
     Header: "Yield Source",
@@ -211,7 +234,6 @@ function getAPYRange(series?: WithImpliedRate[]): [BigNumber, BigNumber] {
 }
 
 export default function Fixed(): JSX.Element {
-  const bpi = useBreakpointIndex();
   const { series } = useActiveSeries(undefined, { withApy: true });
   const isPending = series === undefined;
 
@@ -239,6 +261,7 @@ export default function Fixed(): JSX.Element {
   );
   const maturities = frequency.keys();
   const [maturityFilter, setMaturityFilter] = useState("default");
+  const { permissionless } = useSenseState();
 
   const rows = useMemo(() => {
     if (isPending) return PENDING_ROWS;
@@ -253,8 +276,8 @@ export default function Fixed(): JSX.Element {
         ? filteredByMaturity
         : filteredByMaturity.filter((s) => s.underlyingName === underlyingFilter);
 
-    return filteredSeries;
-  }, [isPending, maturityFilter, series, underlyingFilter]);
+    return filteredSeries.map((s) => ({ ...s, permissionless }));
+  }, [isPending, maturityFilter, series, underlyingFilter, permissionless]);
 
   const isWalletConnected = !!userAddress;
   const _columns = useMemo(() => (isWalletConnected ? columns : columns.slice(0, -1)), [isWalletConnected]);
