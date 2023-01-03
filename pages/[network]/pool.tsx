@@ -127,9 +127,9 @@ const columns = [
       if (isCooldown)
         return (
           <WithTooltip
-            content={`The Rolling Liquidity Vault is currently on cooldown, which means all the assets held in the RLV are denominted in ${series.targetName}, so there is no implied rate.`}
+            content={`The Rolling Liquidity Vault is currently on cooldown, which means all the assets held in the RLV are denominted in ${series.targetName}, so the APY reflected here is ${series.targetName}'s APY (not including rewards).`}
           >
-            N/A
+            <Text sx={{ fontWeight: "normal" }}>{formatExtremeNumber(value)}%</Text>
           </WithTooltip>
         );
 

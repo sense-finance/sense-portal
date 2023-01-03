@@ -265,8 +265,10 @@ export async function getPools(): Promise<GetPoolResult[]> {
       p.ts,
       p.series.maturity.unix()
     );
+
+    const rlvOnCooldown = isOnCooldown(p.autoRoller?.maturity);
     const rlvApy =
-      p.autoRoller && poolApy && targetData?.apyBase
+      p.autoRoller && poolApy && targetData?.apyBase && !rlvOnCooldown
         ? calculateRlvApy({
             lpShareTotalSupply: p.lpShareTotalSupply,
             rlvLPBalance: p.autoRoller.rlvLPSharesBalance,
@@ -281,12 +283,12 @@ export async function getPools(): Promise<GetPoolResult[]> {
         : null;
 
     const tvl =
-      p.autoRoller && isOnCooldown(p.autoRoller?.maturity)
+      p.autoRoller && rlvOnCooldown
         ? p.autoRoller.rlvTargetBalance.times(underlyingPrice ?? 0)
         : getPoolTVL(p, underlyingPrice ?? 0);
     return {
       ...p,
-      apy: rlvApy ?? poolApy,
+      apy: rlvOnCooldown ? new BigNumber(targetData.apyBase) : rlvApy ?? poolApy,
       tvl,
     };
   });
