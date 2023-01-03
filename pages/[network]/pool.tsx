@@ -70,7 +70,7 @@ const columns = [
     accessor: "series",
     Cell: ({ value, row }) => {
       const verified = row.original?.adapterMeta?.verified;
-      const permissionless = row.orignal?.permissionless;
+      const { permissionless } = useSenseState();
       return value ? (
         <Flex sx={{ alignItems: "center" }}>
           {permissionless && (
@@ -223,14 +223,11 @@ export default function Pool(): JSX.Element {
   function handleStepsToggle() {
     setShowSteps(!showSteps);
   }
-  const { permissionless } = useSenseState();
   const rows = useMemo(() => {
     if (pools === undefined) return PENDING_ROWS;
 
-    const rlvsOrPools = onlyAutoRollers ? pools.filter((p) => p.autoRoller) : pools;
-
-    return rlvsOrPools.map((p) => ({ ...p, permissionless }));
-  }, [onlyAutoRollers, pools, permissionless]);
+    return onlyAutoRollers ? pools.filter((p) => p.autoRoller) : pools;
+  }, [onlyAutoRollers, pools]);
 
   const table = useTable(
     {

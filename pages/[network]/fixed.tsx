@@ -60,7 +60,8 @@ const columns = [
     accessor: "targetName",
     Cell: ({ value, row }) => {
       const verified = row.original?.adapterMeta?.verified;
-      const permissionless = row.orignal?.permissionless;
+
+      const { permissionless } = useSenseState();
       return (
         <Flex sx={{ alignItems: "center" }}>
           {value ? (
@@ -260,7 +261,6 @@ export default function Fixed(): JSX.Element {
   );
   const maturities = frequency.keys();
   const [maturityFilter, setMaturityFilter] = useState("default");
-  const { permissionless } = useSenseState();
 
   const rows = useMemo(() => {
     if (isPending) return PENDING_ROWS;
@@ -275,8 +275,8 @@ export default function Fixed(): JSX.Element {
         ? filteredByMaturity
         : filteredByMaturity.filter((s) => s.underlyingName === underlyingFilter);
 
-    return filteredSeries.map((s) => ({ ...s, permissionless }));
-  }, [isPending, maturityFilter, series, underlyingFilter, permissionless]);
+    return filteredSeries;
+  }, [isPending, maturityFilter, series, underlyingFilter]);
 
   const isWalletConnected = !!userAddress;
   const _columns = useMemo(() => (isWalletConnected ? columns : columns.slice(0, -1)), [isWalletConnected]);
