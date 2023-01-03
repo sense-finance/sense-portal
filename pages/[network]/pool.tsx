@@ -121,14 +121,26 @@ const columns = [
     ),
     accessor: "apy",
     sortType: sortBN,
-    Cell: ({ value }) =>
-      value === null ? (
+    Cell: ({ value, row }) => {
+      const { autoRoller, series } = row.original;
+      const isCooldown = isOnCooldown(autoRoller?.maturity);
+      if (isCooldown)
+        return (
+          <WithTooltip
+            content={`The Rolling Liquidity Vault is currently on cooldown. During cooldown, all the assets held in the RLV are denominted in ${series.targetName}, so there is no implied rate.`}
+          >
+            N/A
+          </WithTooltip>
+        );
+
+      return value === null ? (
         "N/A"
       ) : value ? (
         <Text sx={{ fontWeight: "normal" }}>{formatExtremeNumber(value)}%</Text>
       ) : (
         <Skeleton width={80} />
-      ),
+      );
+    },
   },
   {
     Header: () => (
@@ -142,7 +154,7 @@ const columns = [
       if (!series) return <Skeleton width={120} height={23} />;
 
       const { autoRoller }: { autoRoller: AutoRoller } = row.original;
-      const isCooldown = isOnCooldown(series);
+      const isCooldown = isOnCooldown(autoRoller?.maturity);
       const date = isCooldown ? autoRoller.lastSettle?.add(autoRoller.cooldown) : series.maturity;
       return (
         <HighlightData
