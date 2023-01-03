@@ -127,7 +127,7 @@ const columns = [
       if (isCooldown)
         return (
           <WithTooltip
-            content={`The Rolling Liquidity Vault is currently on cooldown. During cooldown, all the assets held in the RLV are denominted in ${series.targetName}, so there is no implied rate.`}
+            content={`The Rolling Liquidity Vault is currently on cooldown, which means all the assets held in the RLV are denominted in ${series.targetName}, so there is no implied rate.`}
           >
             N/A
           </WithTooltip>
