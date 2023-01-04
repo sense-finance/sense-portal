@@ -118,9 +118,9 @@ export function useEjectLiquidityPreview(
   // Don't attempt to callStatic if AR is on cooldown since eject will revert when not
   // in the active phase or we are not ejecting.
   const key =
-    isOnCooldown(series) || pool === null || !userAddress
-      ? null
-      : `${pool.autoRoller.id}/eject-liquidity/${shares.toFixed()}`;
+    pool && pool.autoRoller.maturity && !isOnCooldown(pool.autoRoller.maturity) && userAddress
+      ? `${pool.autoRoller.id}/eject-liquidity/${shares.toFixed()}`
+      : null;
   const response = useSWR(key, async () => {
     if (shares.isZero() || pool === null)
       return {

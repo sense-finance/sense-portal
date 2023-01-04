@@ -121,14 +121,26 @@ const columns = [
     ),
     accessor: "apy",
     sortType: sortBN,
-    Cell: ({ value }) =>
-      value === null ? (
+    Cell: ({ value, row }) => {
+      const { autoRoller, series } = row.original;
+      const isCooldown = autoRoller && autoRoller.maturity ? isOnCooldown(autoRoller.maturity) : false;
+      if (isCooldown)
+        return (
+          <WithTooltip
+            content={`The Rolling Liquidity Vault is currently in cooldown, which means all the assets held in the RLV are denominted in ${series.targetName}, so the APY reflected here is ${series.targetName}'s APY (not including rewards).`}
+          >
+            <Text sx={{ fontWeight: "normal" }}>{formatExtremeNumber(value)}%</Text>
+          </WithTooltip>
+        );
+
+      return value === null ? (
         "N/A"
       ) : value ? (
         <Text sx={{ fontWeight: "normal" }}>{formatExtremeNumber(value)}%</Text>
       ) : (
         <Skeleton width={80} />
-      ),
+      );
+    },
   },
   {
     Header: () => (
@@ -142,7 +154,7 @@ const columns = [
       if (!series) return <Skeleton width={120} height={23} />;
 
       const { autoRoller }: { autoRoller: AutoRoller } = row.original;
-      const isCooldown = isOnCooldown(series);
+      const isCooldown = autoRoller && autoRoller.maturity ? isOnCooldown(autoRoller.maturity) : false;
       const date = isCooldown ? autoRoller.lastSettle?.add(autoRoller.cooldown) : series.maturity;
       return (
         <HighlightData
@@ -159,7 +171,7 @@ const columns = [
                   fontWeight: "body",
                 }}
               >
-                {isCooldown && "Cooldown: "}
+                {isCooldown && "Cooldown ends "}
                 {date.fromNow()}
               </Text>
             </div>

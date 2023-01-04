@@ -47,6 +47,7 @@ export function toAutoRoller(ar: AutoRoller): Models.AutoRoller {
     address: ar.id,
     cooldown: dayjs.duration(ar.cooldown, "second"),
     lastSettle: ar.lastSettle > 0 ? dayjs.unix(ar.lastSettle) : null,
+    maturity: null,
     targetDuration: null,
   };
 }
