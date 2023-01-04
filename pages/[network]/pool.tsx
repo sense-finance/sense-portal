@@ -171,7 +171,7 @@ const columns = [
                   fontWeight: "body",
                 }}
               >
-                {isCooldown && "Cooldown ends in "}
+                {isCooldown && "Cooldown ends "}
                 {date.fromNow()}
               </Text>
             </div>
