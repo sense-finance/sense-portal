@@ -123,7 +123,7 @@ const columns = [
     sortType: sortBN,
     Cell: ({ value, row }) => {
       const { autoRoller, series } = row.original;
-      const isCooldown = isOnCooldown(autoRoller?.maturity);
+      const isCooldown = autoRoller && autoRoller.maturity ? isOnCooldown(autoRoller.maturity) : false;
       if (isCooldown)
         return (
           <WithTooltip
@@ -154,7 +154,7 @@ const columns = [
       if (!series) return <Skeleton width={120} height={23} />;
 
       const { autoRoller }: { autoRoller: AutoRoller } = row.original;
-      const isCooldown = isOnCooldown(autoRoller?.maturity);
+      const isCooldown = autoRoller && autoRoller.maturity ? isOnCooldown(autoRoller.maturity) : false;
       const date = isCooldown ? autoRoller.lastSettle?.add(autoRoller.cooldown) : series.maturity;
       return (
         <HighlightData

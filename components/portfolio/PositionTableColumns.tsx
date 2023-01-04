@@ -615,7 +615,7 @@ export const ytColumns = [
 function AutoRollerMaturityCell({ value: maturity, row }) {
   const pool = row.original;
 
-  const isCooldown = isOnCooldown(pool.autoRoller.maturity);
+  const isCooldown = pool.autoRoller.maturity ? isOnCooldown(pool.autoRoller.maturity) : false;
   const phaseEndDate = isCooldown
     ? pool.autoRoller.lastSettle?.add(pool.autoRoller.cooldown)
     : pool.series.maturity;
@@ -664,7 +664,8 @@ export const lpShareColumns = [
     accessor: "poolApy",
     Cell: ({ value: poolApy, row }) => {
       const pool = row.original;
-      const isCooldown = isOnCooldown(pool.autoRoller.maturity);
+      const isCooldown =
+        pool.autoRoller && pool.autoRoller.maturity ? isOnCooldown(pool.autoRoller.maturity) : false;
 
       return isCooldown || poolApy === null ? (
         <>N/A</>
