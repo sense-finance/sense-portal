@@ -377,7 +377,7 @@ export function AutoRollerMaturityInfo({
           fontWeight: "body",
         }}
       >
-        {isCooldown && "Cooldown ends "}
+        {isCooldown && phaseEndDate.isBefore(dayjs()) ? "Cooldown ended " : "Cooldown ends "}
         {phaseEndDate.fromNow()}
       </Text>
     </div>
