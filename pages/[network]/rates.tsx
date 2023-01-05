@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Box, Text, Button, Flex, Heading, Card, Switch, Label, useThemeUI } from "theme-ui";
 import { GetStaticPathsResult, GetStaticPropsResult, InferGetStaticPropsType } from "next";
 import Link from "next/link";
@@ -35,6 +35,8 @@ import * as Select from "@/components/Select";
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import Hero from "@/components/Hero";
 import { getRatesDetailPath } from "@/lib/router";
+import * as Dialog from "@/components/Dialog";
+import MintDialog from "@/components/MintDialog";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "current", desc: true }];
 const PAGE_SIZE = 10;
@@ -159,6 +161,7 @@ function HistoricalGraphCell({ value }): JSX.Element | null {
 }
 
 function ExtraYieldCell({ symbol }): JSX.Element {
+  const [open, setOpen] = useState(false);
   return (
     <Menu.Root>
       <Menu.Trigger
@@ -168,11 +171,19 @@ function ExtraYieldCell({ symbol }): JSX.Element {
           p: 2,
           fontSize: 2,
         }}
-        onClick={(e) => e.preventDefault()}
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+        }}
       >
         <Icon name="threeDots" size="1.4rem" />
       </Menu.Trigger>
-      <Menu.Content sx={{ variant: "popover.primary", minWidth: "23rem" }}>
+      <Menu.Content
+        sx={{ variant: "popover.primary", minWidth: "23rem" }}
+        onClick={(e) => {
+          e.stopPropagation();
+        }}
+      >
         <Menu.Item tabIndex={0} onSelect={doNothing} sx={{ variant: "popover.item.primary" }}>
           <Link href={getRatesDetailPath(symbol, { action: "short" })}>
             <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
@@ -189,7 +200,24 @@ function ExtraYieldCell({ symbol }): JSX.Element {
             </Flex>
           </Link>
         </Menu.Item>
+        {process.env.NEXT_PUBLIC_FEAT_MINT && (
+          <Menu.Item
+            onSelect={() => {
+              setOpen(true);
+            }}
+            sx={{ variant: "popover.item.primary" }}
+          >
+            <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
+              Mint PTs & YTs
+              <Icon size="0.8rem" name="chevronRight" />
+            </Flex>
+          </Menu.Item>
+        )}
       </Menu.Content>
+
+      <Dialog.Root open={open} onOpenChange={setOpen}>
+        {open && <MintDialog ticker={symbol} />}
+      </Dialog.Root>
     </Menu.Root>
   );
 }
