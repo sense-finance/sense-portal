@@ -1,0 +1,335 @@
+/** @jsxImportSource theme-ui */
+import { useReducer, useState } from "react";
+import { useBreakpointIndex } from "@theme-ui/match-media";
+import { Box, Flex, Heading, Grid, Text, ThemeUIStyleObject } from "theme-ui";
+import { useSWRConfig } from "swr";
+import BigNumber from "bignumber.js";
+import Skeleton from "react-loading-skeleton";
+
+import TokenIcon from "@/components/TokenIcon";
+import Icon from "@/components/Icon";
+import Input from "@/components/Input";
+import Button from "@/components/Button";
+import IssuanceCap from "@/components/IssuanceCap";
+import * as Accordion from "@/components/Accordion";
+import * as Dialog from "@/components/Dialog";
+import * as Select from "@/components/Select";
+import * as PreviewTx from "@/components/PreviewTx";
+import { SettingsMenu } from "@/components/SettingsMenu";
+import { TokenIconWithName, Addresses } from "@/components/pool/Shared";
+import SlippageOptions from "@/components/SlippageOptions";
+import { useAllowance, useBalance, useBigNumberInput, useActiveSeries } from "@/lib/hooks";
+import useAccountsStore from "@/stores/accounts";
+import { SeriesInitialized } from "@/types/models";
+import useTransactionsStore from "@/stores/transactions";
+import { tickerToTarget } from "@/lib/utils";
+import globalLog from "@/lib/logger";
+import { DEFAULT_SLIPPAGE, MATURITY_FORMAT } from "@/lib/constants";
+import { Alert } from "@/components/Alert";
+import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
+import { getTargetForIssuance } from "@/lib/api/chain";
+
+const log = globalLog.getLogger("MintDialog.tsx");
+
+interface MintDialogProps {
+  ticker: string;
+  sx?: ThemeUIStyleObject;
+}
+
+export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.Element {
+  const { series: allSeries } = useActiveSeries(tickerToTarget(ticker));
+  const [seriesIdx, setSeriesIdx] = useState(0);
+  // We can assume there is at least one series with this target because
+  // we can only open this dialog from this target's row in the trade page.
+  const series = allSeries?.[seriesIdx];
+
+  const userAddress = useAccountsStore((state) => state.currentAccount?.address);
+  const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
+  const [targetAmount, targetAmountStr, handleTargetAmountChange, setTargetAmount] = useBigNumberInput();
+
+  const {
+    balance: targetBalance,
+    decimals: targetDecimals,
+    mutate: mutateTargetBalance,
+  } = useBalance(series?.target, userAddress);
+
+  const {
+    allowance,
+    approve: handleApprove,
+    isPending: isApprovalPending,
+  } = useAllowance({ address: series?.target, name: series?.targetName }, userAddress, undefined, {
+    abi: "RollerPeriphery",
+  });
+  const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
+  const isPending = _isPending || isApprovalPending;
+
+  const handleMaxClick = () => setTargetAmount(targetBalance);
+  const handleDateChange = setSeriesIdx;
+
+  const { mutate } = useSWRConfig();
+  const track = useTransactionsStore((state) => state.track);
+  const handleMint = async () => {
+    if (!series) return log.warn("couldn't mint because the series couldn't be found.");
+    toggleIsPending();
+
+    log.debug(
+      "Calling `rollerPeriphery.deposit` with:",
+      JSON.stringify({
+        adapter: series.adapter,
+        maturity: series.maturity,
+        tBal: targetAmount,
+      })
+    );
+  };
+
+  const isWalletConnected = !!userAddress;
+  const needsApproval = allowance?.isEqualTo(0) && isWalletConnected;
+  const notEnoughBalance = !!targetBalance?.lt(targetAmount);
+  const [defaultButtonText, buttonHandler, defaultButtonDisabled] = needsApproval
+    ? [`Approve spending your ${series?.targetName}`, handleApprove, false]
+    : [
+        "Mint YTs & PTs",
+        handleMint,
+        targetAmount.isZero() || !targetBalance || notEnoughBalance || isPending,
+      ];
+
+  const issuanceFeeRate = series?.issuanceFee.times(100).toFixed(2);
+
+  const { balance: adapterTargetBalance } = useBalance(series?.target, series?.adapter);
+  const exceedsIssuanceCap =
+    series?.guarded &&
+    series?.cap &&
+    targetAmount &&
+    targetAmount.plus(adapterTargetBalance ?? new BigNumber(0)).gt(series?.cap);
+
+  const buttonText = exceedsIssuanceCap
+    ? "Exceeds Issuance Cap"
+    : notEnoughBalance
+    ? "Not enough balance"
+    : defaultButtonText;
+
+  const buttonDisabled = defaultButtonDisabled || isPending || notEnoughBalance || exceedsIssuanceCap;
+
+  const bpi = useBreakpointIndex();
+
+  return (
+    <Dialog.Content
+      aria-label="Mint PTs & YTs"
+      onClick={(e) => {
+        // This onClick handler is important! It prevents click events from
+        // bubbling, which is needed in the rates page table.
+        e.stopPropagation();
+      }}
+      sx={{
+        variant: bpi === 0 ? "dialog.mobile" : "dialog.desktop",
+        p: 4,
+      }}
+      {...props}
+    >
+      <Dialog.Header
+        title="Mint PTs & YTs"
+        description={
+          <p>
+            Mint PTs & YTs from{" "}
+            <TokenIconWithName
+              targetName={series?.targetName ?? ""}
+              size={1.5}
+              mr={1}
+              fontSize={0}
+              sx={{ mt: 3, display: "inline-flex", alignItems: "baseline" }}
+            />{" "}
+            . Sell YTs to lock in a fixed rate, and sell PTs to long the variable rate.
+          </p>
+        }
+        topLeftSlot={
+          <SettingsMenu
+            content={
+              <SlippageOptions
+                slippage={slippage}
+                onSlippageChange={setSlippage}
+                sx={{ justifyContent: "space-between" }}
+              />
+            }
+          />
+        }
+      />
+      <Flex
+        sx={{
+          border: "0.1rem solid",
+          borderColor: "border",
+          borderRadius: "medium",
+          justifyContent: "space-between",
+          mt: 5,
+          py: 3,
+        }}
+      >
+        <Flex
+          sx={{
+            alignItems: "center",
+            fontFamily: "body",
+            flex: "none",
+            fontSize: 0,
+            py: 2,
+            px: 3,
+            color: "mutedNeutral",
+          }}
+        >
+          <Icon name="calendar" sx={{ width: "coinSmall", height: "coinSmall" }} />
+          <span sx={{ pl: 2, fontSize: 1 }}>Select Term</span>
+        </Flex>
+        <Select.Root
+          defaultValue={series?.maturity.unix().toString()}
+          value={series?.maturity.unix().toString()}
+          onValueChange={(newMaturity: string) =>
+            handleDateChange(allSeries?.findIndex((s) => s.maturity.unix().toString() === newMaturity) ?? 0)
+          }
+          trigger={
+            <Select.Trigger
+              disabled={series === undefined}
+              sx={{
+                variant: "forms.select.filter",
+                pr: 3,
+                bg: "transparent",
+                "&:hover": { bg: "transparent" },
+              }}
+            >
+              {series === undefined ? (
+                <Skeleton width={80} />
+              ) : (
+                series?.maturity.format(MATURITY_FORMAT) ?? "---"
+              )}
+            </Select.Trigger>
+          }
+        >
+          <Select.Content>
+            <Select.Viewport>
+              {series ? (
+                allSeries.map((s: SeriesInitialized, idx: number) => (
+                  <Select.Item value={s.maturity.unix().toString()} key={`${s.maturity.unix()}-${idx}`}>
+                    {s.maturity.format(MATURITY_FORMAT)}
+                  </Select.Item>
+                ))
+              ) : (
+                <Skeleton width={80} />
+              )}
+            </Select.Viewport>
+          </Select.Content>
+        </Select.Root>
+      </Flex>
+
+      <Heading
+        as="h3"
+        variant="styles.h3"
+        sx={{
+          mt: 3,
+          color: "mutedNeutral",
+        }}
+      >
+        Enter Amount
+      </Heading>
+      <Box mt={2}>
+        <Input
+          sx={{ pr: "9rem", pb: 5 }}
+          variant="large"
+          placeholder="0.0"
+          disabled={isPending && needsApproval}
+          labelRight={
+            <Flex sx={{ alignItems: "center" }}>
+              {series && (
+                <TokenIcon
+                  token={getTargetUnderlying(series.targetName) ?? series.targetName}
+                  protocol={getTickerMetadata(series.targetName)?.icon}
+                  scale={2}
+                />
+              )}
+              <Text sx={{ pl: 2, fontSize: 2, fontWeight: "body" }}>{series?.targetName}</Text>
+            </Flex>
+          }
+          after={
+            isWalletConnected ? (
+              <div>
+                Balance: {targetBalance?.toFormat(6) ?? <Skeleton width={65} />}{" "}
+                <Button variant="link" disabled={!targetBalance} onClick={handleMaxClick}>
+                  MAX
+                </Button>
+              </div>
+            ) : (
+              "Connect your wallet."
+            )
+          }
+          value={targetAmountStr}
+          onChange={handleTargetAmountChange}
+        />
+      </Box>
+
+      <Heading
+        as="h3"
+        variant="styles.h3"
+        sx={{
+          mt: 3,
+          color: "mutedNeutral",
+        }}
+      >
+        Transaction Review
+      </Heading>
+      {isWalletConnected && !needsApproval ? (
+        <Flex sx={{ pt: 2, gap: 2, flexWrap: "wrap" }}>
+          <PreviewTx.Root sx={{ gridTemplateColumns: "1fr 20rem auto auto" }}>
+            <IssuanceCap series={series} sx={{ mt: 4 }} />
+            <PreviewTx.Row
+              title={`${series?.targetName} Balance`}
+              unit={series?.targetName}
+              oldValue={targetBalance}
+              newValue={targetBalance?.minus(targetAmount) ?? new BigNumber(0)}
+            />
+          </PreviewTx.Root>
+        </Flex>
+      ) : (
+        <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100%" }}>
+          <Text sx={{ mt: 1, fontSize: 2, color: "neutral" }}>
+            {needsApproval ? `Authorize Sense to use your ${series?.targetName}` : "Connect your wallet"}
+          </Text>
+        </Flex>
+      )}
+
+      {exceedsIssuanceCap && (
+        <Alert title="Exceeds issuance cap" variant="error" sx={{ mt: 2 }}>
+          Your transaction would fail since Sense is currently under a guarded launch. Consider reducing the
+          amount of tokens in.
+        </Alert>
+      )}
+
+      <Box mt={4}>
+        <Button
+          variant="primaryLarge"
+          onClick={buttonHandler}
+          disabled={buttonDisabled}
+          loading={isPending}
+          error={exceedsIssuanceCap}
+        >
+          {buttonText}
+        </Button>
+      </Box>
+
+      <Box mt={4}>
+        <Accordion.Root>
+          <Accordion.Item title="Addresses" value="addresses" sx={{ pt: 3 }}>
+            <Grid sx={{ pt: 2, rowGap: 3 }}>
+              <Addresses
+                addresses={
+                  series
+                    ? [
+                        { address: series.target, title: "Target Token" },
+                        { address: series.pt, title: "Principal Token" },
+                        { address: series.yt, title: "Yield Token" },
+                      ]
+                    : []
+                }
+              />
+            </Grid>
+          </Accordion.Item>
+        </Accordion.Root>
+      </Box>
+    </Dialog.Content>
+  );
+}
