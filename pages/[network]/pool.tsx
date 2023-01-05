@@ -36,6 +36,7 @@ import { MATURITY_FORMAT, SHOW_POOL_STEPS_KEY } from "@/lib/constants";
 import { isOnCooldown } from "@/lib/api/chain";
 import { AutoRoller } from "@/types/models";
 import Pagination from "@/components/Pagination";
+import dayjs from "dayjs";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "apy", desc: true }];
 const PAGE_SIZE = 12;
@@ -171,8 +172,11 @@ const columns = [
                   fontWeight: "body",
                 }}
               >
-                {isCooldown && "Cooldown ends "}
-                {date.fromNow()}
+                {isCooldown
+                  ? date.isAfter(dayjs())
+                    ? `Cooldown ends ${date.fromNow()}`
+                    : "Awaiting next roll"
+                  : date.fromNow()}
               </Text>
             </div>
           }

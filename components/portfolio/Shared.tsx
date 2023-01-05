@@ -377,8 +377,11 @@ export function AutoRollerMaturityInfo({
           fontWeight: "body",
         }}
       >
-        {isCooldown && "Cooldown ends "}
-        {phaseEndDate.fromNow()}
+        {isCooldown
+          ? phaseEndDate.isAfter(dayjs())
+            ? `Cooldown ends ${phaseEndDate.fromNow()}`
+            : "Awaiting next roll"
+          : phaseEndDate.fromNow()}
       </Text>
     </div>
   );
