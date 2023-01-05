@@ -172,7 +172,7 @@ const columns = [
                   fontWeight: "body",
                 }}
               >
-                {isCooldown && date.isBefore(dayjs()) ? "Cooldown ended " : "Cooldown ends "}
+                {isCooldown && (date.isBefore(dayjs()) ? "Cooldown ended " : "Cooldown ends ")}
                 {date.fromNow()}
               </Text>
             </div>
