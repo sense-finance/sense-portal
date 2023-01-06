@@ -64,7 +64,7 @@ export const nameColumn = {
             </Text>
             {kind === "rlv" && (
               <Tooltip flex content="Rolling Liquidity Vault (RLV)" side="top" sx={{ px: 3, py: 2 }}>
-                <Icon data-testid="-rlvicon" name="rlv" size="2.8rem" sx={{ ml: 2, color: "text" }} />
+                <Icon data-testid="rlv-icon" name="rlv" size="2.8rem" sx={{ ml: 2, color: "text" }} />
               </Tooltip>
             )}
           </Flex>

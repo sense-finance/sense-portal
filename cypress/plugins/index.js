@@ -176,7 +176,7 @@ module.exports = (on, config) => {
       const {
         abi: rlvAbi,
         bytecode: { object: rlvBytes },
-      } = await import("../fixtures/RLV.json").then((module) => module.default);
+      } = await import("../fixtures/AutoRoller.json").then((module) => module.default);
 
       const {
         abi: utilsAbi,
@@ -299,7 +299,7 @@ module.exports = (on, config) => {
       const provider = getTestnetProvider();
       const signer = provider.getSigner(SENSE_ADMIN);
 
-      const { abi: rlvAbi } = await import("../fixtures/RLV.json").then((module) => module.default);
+      const { abi: rlvAbi } = await import("../fixtures/AutoRoller.json").then((module) => module.default);
 
       const rlvContract = new ethers.Contract(rlvAddress, rlvAbi, signer);
       await rlvContract.mint(ethers.utils.parseEther(amount.toString()), recipient).then((tx) => tx.wait());
