@@ -1,7 +1,8 @@
 import BigNumber from "bignumber.js";
-import { RLVKind, SeriesInitialized } from "@/types/models";
+import { RLVKind } from "@/types/models";
 import { UNSET_MATURITY_IN_SECONDS, RLV_TARGET_DURATION_SLOT_NUMBER } from "@/lib/constants";
 import { getNetwork, getProvider } from "@/lib/network";
+import dayjs from "dayjs";
 
 interface RlvApyProps {
   lpShareTotalSupply: BigNumber;
@@ -44,16 +45,14 @@ export function calculateRlvApy({
 
 export async function getRLVTargetDuration(rlvAddress: string): Promise<BigNumber> {
   const provider = getProvider(getNetwork());
-  const targetDuration = new BigNumber(
-    await provider.getStorageAt(rlvAddress, RLV_TARGET_DURATION_SLOT_NUMBER)
-  );
-  return targetDuration;
+  const targetDuration = await provider.getStorageAt(rlvAddress, RLV_TARGET_DURATION_SLOT_NUMBER);
+  return new BigNumber(targetDuration);
 }
 
 // If `maturity` is type(uint32).max that means this is an rlv and we
 // are in its cooldown phase.
-export function isOnCooldown(rlvSeries: SeriesInitialized): boolean {
-  return rlvSeries.maturity.isSame(UNSET_MATURITY_IN_SECONDS);
+export function isOnCooldown(maturity: dayjs.Dayjs): boolean {
+  return maturity.isSame(UNSET_MATURITY_IN_SECONDS);
 }
 
 export function getRLVKind(targetDuration: BigNumber): RLVKind | null {

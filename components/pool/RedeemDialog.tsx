@@ -89,7 +89,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
   const [isEjecting, setIsEjecting] = useState(false);
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => setIsEjecting(e.target.checked);
 
-  const isCooldown = isOnCooldown(series);
+  const isCooldown = pool.rlv.maturity ? isOnCooldown(pool.rlv.maturity) : false;
   const redeemPreview = useRedeemLiquidityPreview(pool, series, arShareAmount);
   const ejectPreview = useEjectLiquidityPreview(isEjecting ? pool : null, series, arShareAmount);
   // If we are in the cooldown phase, eject doesn't make sense, because there is no

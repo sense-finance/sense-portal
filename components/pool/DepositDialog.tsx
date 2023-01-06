@@ -20,7 +20,6 @@ import * as PreviewTx from "@/components/PreviewTx";
 import { SettingsMenu } from "@/components/SettingsMenu";
 import { PoolStat, DialogProps, TokenIconWithName, Addresses } from "@/components/pool/Shared";
 import SlippageOptions from "@/components/SlippageOptions";
-import { dayjs } from "@/lib/dayjs";
 import {
   useAllowance,
   useBalance,
@@ -135,8 +134,6 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
       ];
 
   const issuanceFeeRate = series.issuanceFee.times(100).toFixed(2);
-  const now = dayjs();
-  const isMatured = now.unix() >= series.maturity.unix();
 
   const {
     targetBalance: poolTargetBalance,
@@ -163,9 +160,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
     targetForIssuance &&
     targetForIssuance.plus(adapterTargetBalance ?? new BigNumber(0)).gt(series.cap);
 
-  const buttonText = isMatured
-    ? "Series Past Maturity"
-    : exceedsIssuanceCap
+  const buttonText = exceedsIssuanceCap
     ? "Exceeds Issuance Cap"
     : notEnoughBalance
     ? "Not enough balance"

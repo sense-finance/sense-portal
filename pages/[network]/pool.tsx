@@ -14,7 +14,6 @@ import {
 } from "theme-ui";
 import Head from "next/head";
 import { useTable, useSortBy, usePagination } from "react-table";
-import { useBreakpointIndex } from "@theme-ui/match-media";
 import Link from "next/link";
 import Skeleton from "react-loading-skeleton";
 import { motion, AnimatePresence } from "framer-motion";
@@ -36,6 +35,7 @@ import { MATURITY_FORMAT, SHOW_POOL_STEPS_KEY } from "@/lib/constants";
 import { isOnCooldown } from "@/lib/api/chain";
 import { RLV } from "@/types/models";
 import Pagination from "@/components/Pagination";
+import dayjs from "dayjs";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "apy", desc: true }];
 const PAGE_SIZE = 12;
@@ -116,14 +116,26 @@ const columns = [
     ),
     accessor: "apy",
     sortType: sortBN,
-    Cell: ({ value }) =>
-      value === null ? (
+    Cell: ({ value, row }) => {
+      const { rlv, series } = row.original;
+      const isCooldown = rlv && rlv.maturity ? isOnCooldown(rlv.maturity) : false;
+      if (isCooldown)
+        return (
+          <WithTooltip
+            content={`The Rolling Liquidity Vault is currently in cooldown, which means all the assets held in the RLV are denominted in ${series.targetName}, so the APY reflected here is ${series.targetName}'s APY (not including rewards).`}
+          >
+            <Text sx={{ fontWeight: "normal" }}>{formatExtremeNumber(value)}%</Text>
+          </WithTooltip>
+        );
+
+      return value === null ? (
         "N/A"
       ) : value ? (
         <Text sx={{ fontWeight: "normal" }}>{formatExtremeNumber(value)}%</Text>
       ) : (
         <Skeleton width={80} />
-      ),
+      );
+    },
   },
   {
     Header: () => (
@@ -137,7 +149,7 @@ const columns = [
       if (!series) return <Skeleton width={120} height={23} />;
 
       const { rlv }: { rlv: RLV } = row.original;
-      const isCooldown = isOnCooldown(series);
+      const isCooldown = rlv && rlv.maturity ? isOnCooldown(rlv.maturity) : false;
       const date = isCooldown ? rlv.lastSettle?.add(rlv.cooldown) : series.maturity;
       return (
         <HighlightData
@@ -154,8 +166,11 @@ const columns = [
                   fontWeight: "body",
                 }}
               >
-                {isCooldown && "Cooldown: "}
-                {date.fromNow()}
+                {isCooldown
+                  ? date.isAfter(dayjs())
+                    ? `Cooldown ends ${date.fromNow()}`
+                    : "Awaiting next roll"
+                  : date.fromNow()}
               </Text>
             </div>
           }

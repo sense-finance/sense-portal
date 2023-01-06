@@ -644,7 +644,7 @@ export const ytColumns = [
 function RLVMaturityCell({ value: maturity, row }) {
   const pool = row.original;
 
-  const isCooldown = isOnCooldown(pool.series);
+  const isCooldown = pool.rlv.maturity ? isOnCooldown(pool.rlv.maturity) : false;
   const phaseEndDate = isCooldown ? pool.rlv.lastSettle?.add(pool.rlv.cooldown) : pool.series.maturity;
 
   return (
@@ -701,7 +701,7 @@ export const lpShareColumns = [
     accessor: "poolApy",
     Cell: ({ value: poolApy, row }) => {
       const pool = row.original;
-      const isCooldown = isOnCooldown(pool.series);
+      const isCooldown = pool.rlv && pool.rlv.maturity ? isOnCooldown(pool.rlv.maturity) : false;
 
       return isCooldown || poolApy === null ? (
         <>N/A</>

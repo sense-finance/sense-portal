@@ -75,6 +75,7 @@ export interface RLV {
   id: string;
   address: string;
   cooldown: Duration;
+  maturity: dayjs.Dayjs | null;
   lastSettle: dayjs.Dayjs | null;
   targetDuration: BigNumber | null;
 }
