@@ -273,6 +273,7 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
           variant="large"
           placeholder="0.0"
           disabled={isPending && needsApproval}
+          data-testid="mint-input"
           labelRight={
             <Flex sx={{ alignItems: "center" }}>
               {series && (
