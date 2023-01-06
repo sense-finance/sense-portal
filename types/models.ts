@@ -30,7 +30,7 @@ export interface AdapterMeta {
   tilt: BigNumber;
   level: number;
   deprecated: boolean;
-  autoRollers: Omit<AutoRoller, "targetDuration">[];
+  rlvs: Omit<RLV, "targetDuration">[];
 }
 
 export enum AdapterMode {
@@ -71,7 +71,7 @@ export interface Pool {
   ts: BigNumber;
 }
 
-export interface AutoRoller {
+export interface RLV {
   id: string;
   address: string;
   cooldown: Duration;
@@ -150,16 +150,31 @@ export interface LPShare extends FixedTermToken {
   avgProfit: BigNumber;
 }
 
-export interface ARShare extends FixedTermToken {
-  kind: "autoroller";
-  autoRoller: AutoRoller;
+export interface RLVShare extends FixedTermToken {
+  kind: "rlv";
+  rlv: RLV;
   share: BigNumber;
   poolApy: BigNumber | null;
   poolTvl: BigNumber;
   avgProfit: BigNumber;
 }
 
-export type Position = PT | YT | LPShare | ARShare;
+export type PortfolioSeries = Omit<SeriesInitialized, "adapterMeta"> & {
+  settler: string;
+  reward: BigNumber;
+  targetPrice: BigNumber;
+  adapterBalance: BigNumber;
+  adapterMeta: Pick<AdapterMeta, "verified" | "number" | "stakeSize" | "stakeSymbol">;
+};
+export interface Portfolio {
+  pt: PT[];
+  yt: YT[];
+  lpshare: LPShare[];
+  rlv: RLVShare[];
+  activeSeries: PortfolioSeries[];
+  settledSeries: PortfolioSeries[];
+}
+export type Position = PT | YT | LPShare | RLVShare;
 export type Kind = Position["kind"];
 
 export enum SwapKind {

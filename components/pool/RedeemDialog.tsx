@@ -35,7 +35,7 @@ import { bnToEthers } from "@/lib/bignumber";
 import { bigNumberKFormat } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, UNSET_MATURITY_IN_SECONDS } from "@/lib/constants";
-import { AutoRoller } from "@/types/models";
+import { RLV } from "@/types/models";
 import Icon from "@/components/Icon";
 import { getRLVKind, isOnCooldown } from "@/lib/api/chain";
 import IssuanceCap from "../IssuanceCap";
@@ -43,7 +43,7 @@ import IssuanceCap from "../IssuanceCap";
 const log = globalLog.getLogger("RedeemDialog.tsx");
 
 interface RedeemDialogProps extends Omit<DialogProps, "pool"> {
-  pool: DialogProps["pool"] & { autoRoller: AutoRoller };
+  pool: DialogProps["pool"] & { rlv: RLV };
 }
 
 export default function RedeemDialog({ pool, series, ...props }: RedeemDialogProps): JSX.Element {
@@ -59,12 +59,9 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
     allowance,
     approve: handleApprove,
     isPending: isApprovalPending,
-  } = useAllowance(
-    { address: pool.autoRoller.address, name: `${series.targetName}-sRLV` },
-    userAddress,
-    undefined,
-    { abi: "RollerPeriphery" }
-  );
+  } = useAllowance({ address: pool.rlv.address, name: `${series.targetName}-sRLV` }, userAddress, undefined, {
+    abi: "RollerPeriphery",
+  });
 
   const {
     balance: targetBalance,
@@ -86,10 +83,8 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
     balance: arShareBalance,
     decimals: arShareDecimals,
     mutate: mutateARShareBalance,
-  } = useBalance(pool.autoRoller.address, userAddress);
-  const { totalSupply: arShareTotalSupply, mutate: mutateTotalSupply } = useTotalSupply(
-    pool.autoRoller.address
-  );
+  } = useBalance(pool.rlv.address, userAddress);
+  const { totalSupply: arShareTotalSupply, mutate: mutateTotalSupply } = useTotalSupply(pool.rlv.address);
 
   const [isEjecting, setIsEjecting] = useState(false);
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => setIsEjecting(e.target.checked);
@@ -150,15 +145,14 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
     const rollerPeripheryContract = await getContract("RollerPeriphery", true);
     const shares = bnToEthers(arShareAmount, arShareDecimals);
     const fnName = isEjecting ? "eject" : "redeem";
-    const redeem = () =>
-      rollerPeripheryContract.redeem(pool.autoRoller.address, shares, userAddress, minAssetsOut);
+    const redeem = () => rollerPeripheryContract.redeem(pool.rlv.address, shares, userAddress, minAssetsOut);
     const eject = () =>
-      rollerPeripheryContract.eject(pool.autoRoller.address, shares, userAddress, minAssetsOut, minExcessOut);
+      rollerPeripheryContract.eject(pool.rlv.address, shares, userAddress, minAssetsOut, minExcessOut);
 
     log.debug(
       `Calling \`rollerPeriphery.${fnName}\` with:`,
       JSON.stringify({
-        autoRoller: pool.autoRoller.id,
+        rlv: pool.rlv.id,
         shares: bnToEthers(arShareAmount, arShareDecimals).toString(),
         receiver: userAddress,
       })
@@ -166,8 +160,8 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
 
     track(
       isEjecting ? eject : redeem,
-      `Remove liquidity from the autoRoller ${series.targetName}-sRLV.`,
-      `Sense was unable to remove liquidity from the autoRoller ${series.targetName}-sRLV.`,
+      `Remove liquidity from ${series.targetName}-sRLV.`,
+      `Sense was unable to remove liquidity from ${series.targetName}-sRLV.`,
       {
         mined: () => {
           mutate(`${userAddress}/positions/`);
@@ -209,7 +203,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
   const bpi = useBreakpointIndex();
   const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
   const handleMaxClick = () => setARShareAmount(arShareBalance);
-  const rlvKind = pool.autoRoller.targetDuration ? getRLVKind(pool.autoRoller?.targetDuration) : null;
+  const rlvKind = pool.rlv.targetDuration ? getRLVKind(pool.rlv?.targetDuration) : null;
 
   return (
     <Dialog.Content
@@ -221,7 +215,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
         title={
           <Flex sx={{ alignItems: "center" }}>
             <Tooltip flex content="Rolling Liquidity Vault (RLV)" side="top" sx={{ px: 3, py: 2 }}>
-              <Icon data-testid="auto-roller-icon" name="auto-roller" size="2.4rem" />
+              <Icon data-testid="rlv-icon" name="rlv" size="2.4rem" />
             </Tooltip>
             <span sx={{ pl: 2 }}>Remove Liquidity</span>
           </Flex>
@@ -457,7 +451,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
                     Cooldown
                   </WithTooltip>
                 }
-                value={pool.autoRoller.cooldown.humanize()}
+                value={pool.rlv.cooldown.humanize()}
               />
               <PoolStat
                 title={
@@ -509,7 +503,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
             <Grid sx={{ pt: 2, rowGap: 3 }}>
               <Addresses
                 addresses={[
-                  { address: pool.autoRoller.address, title: "Rolling Liquidity Vault" },
+                  { address: pool.rlv.address, title: "Rolling Liquidity Vault" },
                   { address: pool.address, title: "Space Pool" },
                   { address: series.target, title: "Target Token" },
                   { address: series.pt, title: "Principal Token" },

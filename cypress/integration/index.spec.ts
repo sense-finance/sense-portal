@@ -81,7 +81,7 @@ describe("Index Page", () => {
       });
   });
 
-  it("should show auto-roller positions", function () {
+  it("should show rlv positions", function () {
     cy.wrap(getSigner(ACCOUNTS.JEFF))
       .as("jeff")
       .then((jeff) => jeff.getAddress())
@@ -94,40 +94,40 @@ describe("Index Page", () => {
         });
       });
 
-    cy.task("deployAutoRoller", {
+    cy.task("deployRLV", {
       target: ACTIVE_SERIES.TARGET_ADDRESS,
       underlying: ACTIVE_SERIES.UNDERLYING_ADDRESS,
     }).then((deploymentData: any) => {
-      cy.task("mintARShares", {
-        autoRollerAddress: deploymentData.autoRoller.id,
+      cy.task("mintRLVShares", {
+        rlvAddress: deploymentData.rlv.id,
         recipient: this.jeffAddress,
         amount: "1",
       });
 
       cy.fixture("graph/positions.json").then((positionsData) => {
-        // Set relevant data depending on the auto-roller we just deployed.
-        const position = positionsData.data.autoRollerPositions[0];
-        position.autoRoller = {
-          ...position.autoRoller,
-          ...deploymentData.autoRoller,
+        // Set relevant data depending on the rlv we just deployed.
+        const position = positionsData.data.rlvPositions[0];
+        position.rlv = {
+          ...position.rlv,
+          ...deploymentData.rlv,
           pool: {
-            ...position.autoRoller.pool,
-            ...deploymentData.autoRoller.pool,
+            ...position.rlv.pool,
+            ...deploymentData.rlv.pool,
             series: {
-              ...position.autoRoller.pool.series,
-              ...deploymentData.autoRoller.pool.series,
+              ...position.rlv.pool.series,
+              ...deploymentData.rlv.pool.series,
             },
           },
         };
 
         cy.intercept("POST", `${GRAPH_API_MAINNET}*`, positionsData).as("positions");
-        cy.wrap(position).as("autoRollerPosition");
+        cy.wrap(position).as("rlvPosition");
       });
 
       visitPage("/", this.jeff);
-      cy.wait("@positions").its("request.body").should("contain", "autoRollerPositions");
+      cy.wait("@positions").its("request.body").should("contain", "rlvPositions");
       cy.findByRole("radio", { name: "LP Shares (1)" }).should("exist").click();
-      cy.findByTestId("auto-roller-icon").should("exist");
+      cy.findByTestId("rlv-icon").should("exist");
     });
   });
 });

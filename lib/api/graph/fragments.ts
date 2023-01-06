@@ -31,7 +31,7 @@ export const POOL_FRAGMENT = `fragment PoolData on Pool {
   ts
 }`;
 
-export const AUTOROLLER_FRAGMENT = `fragment AutoRollerData on AutoRoller {
+export const RLV_FRAGMENT = `fragment RLVData on AutoRoller {
   id
   cooldown
   lastSettle

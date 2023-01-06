@@ -25,7 +25,7 @@ import {
 } from "@/lib/utils";
 import { Timeseries } from "@/types/models";
 import { getNetwork } from "@/lib/network";
-import { usePositions, useRate, useTimeseries, useSenseSupported } from "@/lib/hooks";
+import { usePortfolio, useRate, useTimeseries, useSenseSupported } from "@/lib/hooks";
 import ProtocolStatsSection from "@/components/rates/ProtocolStatsSection";
 import TokenIcon from "@/components/TokenIcon";
 import { backendApi } from "@/lib/api";
@@ -139,7 +139,7 @@ export default function Asset(): JSX.Element | null {
 
   const ticker = query.ticker?.toString() ?? "";
   const target = tickerToTarget(ticker);
-  const { positions } = usePositions(userAccount?.address, target);
+  const { portfolio } = usePortfolio(userAccount?.address, target);
 
   const { rate: latestRate, error: rateError } = useRate(ticker);
   const rateIsPending = latestRate === undefined;
@@ -190,7 +190,7 @@ export default function Asset(): JSX.Element | null {
 
   useEffect(() => {
     if (
-      positions &&
+      portfolio &&
       !positionObserver &&
       typeof window !== "undefined" &&
       typeof IntersectionObserver !== "undefined"
@@ -209,7 +209,7 @@ export default function Asset(): JSX.Element | null {
       positionObserver?.disconnect();
       positionObserver = null;
     };
-  }, [positions]);
+  }, [portfolio]);
 
   const [timeframe, setTimeframe] = useState<typeof timeframes[number]["text"]>("7d");
 
@@ -402,7 +402,7 @@ export default function Asset(): JSX.Element | null {
                     />
                   </ErrorBoundary>
                 )}
-                {positions && positions.length > 0 && bpi > 2 && (
+                {portfolio && bpi > 2 && (
                   <Flex
                     py={3}
                     pl={3}
@@ -440,7 +440,7 @@ export default function Asset(): JSX.Element | null {
             </Box>
           </Flex>
 
-          {(isSupported || (positions && positions.length > 0)) && (
+          {(isSupported || portfolio) && (
             <Flex sx={{ flexDirection: "column" }}>
               <Box>
                 <Flex
@@ -465,7 +465,7 @@ export default function Asset(): JSX.Element | null {
                   </Link>
                 </Flex>
                 {isWalletConnected ? (
-                  <PositionsSection positions={positions} />
+                  <PositionsSection portfolio={portfolio} />
                 ) : (
                   <p>Connect a wallet to see your positions</p>
                 )}

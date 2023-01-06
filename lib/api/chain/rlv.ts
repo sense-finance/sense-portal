@@ -50,10 +50,10 @@ export async function getRLVTargetDuration(rlvAddress: string): Promise<BigNumbe
   return targetDuration;
 }
 
-// If `maturity` is type(uint32).max that means this is an auto-roller and we
+// If `maturity` is type(uint32).max that means this is an rlv and we
 // are in its cooldown phase.
-export function isOnCooldown(autoRollerSeries: SeriesInitialized): boolean {
-  return autoRollerSeries.maturity.isSame(UNSET_MATURITY_IN_SECONDS);
+export function isOnCooldown(rlvSeries: SeriesInitialized): boolean {
+  return rlvSeries.maturity.isSame(UNSET_MATURITY_IN_SECONDS);
 }
 
 export function getRLVKind(targetDuration: BigNumber): RLVKind | null {

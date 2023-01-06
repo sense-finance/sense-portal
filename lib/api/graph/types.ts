@@ -34,7 +34,7 @@ export interface AdapterMeta {
   tilt: string;
   level: string;
   mode: number;
-  autoRollers: AutoRoller[];
+  rlvs: RLV[];
 }
 
 export interface Pool {
@@ -49,17 +49,17 @@ export interface Pool {
   ts: string;
   lpShareTotalSupply: string;
   series: Series;
-  autoRoller?: AutoRoller;
+  rlv?: RLV;
 }
 
-export interface AutoRoller {
+export interface RLV {
   id: string;
   address: string;
   cooldown: number;
   lastSettle: number;
 }
 
-type PositionKind = "yt" | "pt" | "lpshare" | "autoroller";
+type PositionKind = "yt" | "pt" | "lpshare" | "rlv";
 
 export interface RawPosition {
   kind: PositionKind;
@@ -84,9 +84,9 @@ export interface RawLpSharePosition extends RawPosition {
   kind: "lpshare";
 }
 
-export interface RawAutoRollerPosition extends Omit<RawPosition, "series"> {
-  kind: "autoroller";
-  autoRoller: AutoRoller & { pool: Pool & { series: Series } };
+export interface RawRLVPosition extends Omit<RawPosition, "series"> {
+  kind: "rlv";
+  rlv: RLV & { pool: Pool & { series: Series } };
 }
 
 export interface Position {
@@ -108,18 +108,21 @@ export interface PTPosition extends Position {
   redeemed: BigNumber;
 }
 
-export interface AutoRollerPosition extends Position {
-  kind: "autoroller";
-  autoRoller: Models.AutoRoller;
+export interface RLVPosition extends Position {
+  kind: "rlv";
+  rlv: Models.RLV;
 }
 
 export interface LpSharePosition extends Position {
   kind: "lpshare";
 }
 
-export interface Positions {
+type PortfolioSeries = Omit<Models.PortfolioSeries, "targetPrice">;
+export interface Portfolio {
   ytpositions: YTPosition[];
   ptpositions: PTPosition[];
   lpsharePositions: LpSharePosition[];
-  autoRollerPositions: AutoRollerPosition[];
+  rlvPositions: RLVPosition[];
+  activeSeries: PortfolioSeries[];
+  settledSeries: PortfolioSeries[];
 }

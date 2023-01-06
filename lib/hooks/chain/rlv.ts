@@ -2,37 +2,41 @@ import type { SWRResponse } from "swr";
 import useSWR from "swr";
 import BigNumber from "bignumber.js";
 
-import { SeriesInitialized, Pool, AutoRoller } from "@/types/models";
+import { SeriesInitialized, Pool, RLV } from "@/types/models";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import useAccountsStore from "@/stores/accounts";
 import globalLog from "@/lib/logger";
 import { isOnCooldown } from "@/lib/api/chain";
 
-const log = globalLog.getLogger("hooks/chain/autoroller.ts");
+const log = globalLog.getLogger("hooks/chain/rlv.ts");
+
+interface DepsoitLiquidityPreviewResult {
+  shares?: BigNumber;
+}
 
 export function useDepositLiquidityPreview(
-  pool: Pool & { autoRoller: AutoRoller },
+  pool: Pool & { rlv: RLV },
   series: SeriesInitialized,
   assets: BigNumber
-) {
-  const key = `${pool.autoRoller.id}/deposit-liquidity/${assets.toFixed()}`;
+): ApiResponse<DepsoitLiquidityPreviewResult> {
+  const key = `${pool.rlv.id}/deposit-liquidity/${assets.toFixed()}`;
   const response = useSWR(key, async () => {
     if (assets.isZero()) return new BigNumber(0);
 
     log.debug(
-      "Calling `autoRoller.previewDeposit` with:",
+      "Calling `rlv.previewDeposit` with:",
       JSON.stringify({
-        autoRoller: pool.autoRoller.id,
+        rlv: pool.rlv.id,
         assets: bnToEthers(assets, series.decimals).toString(),
       })
     );
 
-    const autoRollerContract = await getContractByAddressAndAbi(pool.autoRoller.address, "AutoRoller", true);
-    const shares = await autoRollerContract.previewDeposit(bnToEthers(assets, series.decimals));
+    const rlvContract = await getContractByAddressAndAbi(pool.rlv.address, "RLV", true);
+    const shares = await rlvContract.previewDeposit(bnToEthers(assets, series.decimals));
 
     log.debug(
-      "`autoRoller.previewDeposit` returned:",
+      "`rlv.previewDeposit` returned:",
       JSON.stringify({
         shares,
       })
@@ -56,21 +60,21 @@ interface RedeemLiquidityPreviewResult {
 type ApiResponse<Result, Data = any, Error = any> = SWRResponse<Data, Error> & Result;
 
 export function useRedeemLiquidityPreview(
-  pool: Pool & { autoRoller: AutoRoller },
+  pool: Pool & { rlv: RLV },
   series: SeriesInitialized,
   shares: BigNumber
 ): ApiResponse<RedeemLiquidityPreviewResult> {
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
 
-  const key = userAddress ? `${userAddress}${pool.autoRoller.id}/redeem-liquidity/${shares.toFixed()}` : null;
+  const key = userAddress ? `${userAddress}${pool.rlv.id}/redeem-liquidity/${shares.toFixed()}` : null;
   const response = useSWR(key, async () => {
     if (shares.isZero()) return new BigNumber(0);
     if (!userAddress) throw new Error("Cannot preview redeem without a user address.");
 
     log.debug(
-      "Calling `autoRoller.previewRedeem` with:",
+      "Calling `rlv.previewRedeem` with:",
       JSON.stringify({
-        autoRoller: pool.autoRoller.id,
+        rlv: pool.rlv.id,
         shares: bnToEthers(shares, series.decimals).toString(),
       })
     );
@@ -78,14 +82,14 @@ export function useRedeemLiquidityPreview(
     const rollerPeripheryContract = await getContract("RollerPeriphery", true);
     // We don't use `previewRedeem` here because sometimes the preview succeeded, but the actual redeem failed.
     const assets = await rollerPeripheryContract.callStatic.redeem(
-      pool.autoRoller.address,
+      pool.rlv.address,
       bnToEthers(shares, series.decimals),
       userAddress,
       0
     );
 
     log.debug(
-      "`autoRoller.previewRedeem` returned:",
+      "`rlv.previewRedeem` returned:",
       JSON.stringify({
         assets,
       })
@@ -109,7 +113,7 @@ interface EjectLiquidityPreviewResult {
 }
 
 export function useEjectLiquidityPreview(
-  pool: (Pool & { autoRoller: AutoRoller }) | null,
+  pool: (Pool & { rlv: RLV }) | null,
   series: SeriesInitialized,
   shares: BigNumber
 ): ApiResponse<EjectLiquidityPreviewResult> {
@@ -120,7 +124,7 @@ export function useEjectLiquidityPreview(
   const key =
     isOnCooldown(series) || pool === null || !userAddress
       ? null
-      : `${pool.autoRoller.id}/eject-liquidity/${shares.toFixed()}`;
+      : `${pool.rlv.id}/eject-liquidity/${shares.toFixed()}`;
   const response = useSWR(key, async () => {
     if (shares.isZero() || pool === null)
       return {
@@ -131,9 +135,9 @@ export function useEjectLiquidityPreview(
     if (!userAddress) throw new Error("Cannot preview eject without a user address.");
 
     log.debug(
-      "Calling `autoRoller.eject` with:",
+      "Calling `rlv.eject` with:",
       JSON.stringify({
-        autoRoller: pool.autoRoller.id,
+        rlv: pool.rlv.id,
         shares: bnToEthers(shares, series.decimals).toString(),
         receiver: userAddress,
         owner: userAddress,
@@ -142,7 +146,7 @@ export function useEjectLiquidityPreview(
 
     const rollerPeripheryContract = await getContract("RollerPeriphery", true);
     const { assets, excessBal, isExcessPTs } = await rollerPeripheryContract.callStatic.eject(
-      pool.autoRoller.address,
+      pool.rlv.address,
       bnToEthers(shares, series.decimals),
       userAddress,
       0,
@@ -156,7 +160,7 @@ export function useEjectLiquidityPreview(
     };
 
     log.debug(
-      "`autoRoller.eject` returned:",
+      "`rlv.eject` returned:",
       JSON.stringify({
         assets: res.assets.toString(),
         excessPTsOrYTs: res.excessPTsOrYTs.toString(),

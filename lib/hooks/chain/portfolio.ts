@@ -1,26 +1,26 @@
 import useSWR, { SWRResponse } from "swr";
 
 import { chainApi } from "@/lib/api";
-import { Position } from "@/types/models";
+import { Portfolio } from "@/types/models";
 import globalLog from "@/lib/logger";
 import dayjs from "dayjs";
 
 const log = globalLog.getLogger("hooks/chain/positions.ts");
 
-export function usePositions(
+export function usePortfolio(
   address?: string,
   targetName?: string,
   maturity?: dayjs.Dayjs
-): SWRResponse<Position[]> & { positions?: Position[] } {
+): SWRResponse<Portfolio | undefined> & { portfolio?: Portfolio } {
   const key = address
     ? `${address}/positions/${targetName ? targetName : ""}${maturity ? `/${maturity.unix()}` : ""}`
     : null;
 
-  const response = useSWR<Position[]>(
+  const response = useSWR<Portfolio | undefined>(
     key,
     async () => {
-      if (!address) return [];
-      return chainApi.getAllPositions(address, targetName, maturity);
+      if (!address) return undefined;
+      return chainApi.getPortfolio(address, targetName, maturity);
     },
     { revalidateOnFocus: false }
   );
@@ -28,7 +28,7 @@ export function usePositions(
   if (response.error) log.error(response.error);
 
   return {
-    positions: response.data,
+    portfolio: response.data,
     ...response,
   };
 }

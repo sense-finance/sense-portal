@@ -119,13 +119,13 @@
         "purchasePriceInUnderlying": "0.994307290505050505050505050505051"
       }
     ],
-    "autoRollerPositions": [
+    "rlvPositions": [
       {
         "kind": "autoroller",
         "hasTransfers": true,
         "sellPriceInUnderlying": "0",
         "purchasePriceInUnderlying": "0",
-        "autoRoller": {
+        "rlv": {
           "id": "0x2abca66e5f60331d7682a3de419deccee0f4c456",
           "cooldown": "864000",
           "lastSettle": "0",

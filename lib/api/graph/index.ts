@@ -1,20 +1,20 @@
 import dayjs from "dayjs";
-import BigNumber from "bignumber.js";
 
 import { POSITIONS_QUERY, SERIES_QUERY, SERIES_TARGET_QUERY, POOL_QUERY, ADAPTERS_QUERY } from "./queries";
-import { Positions, Pool, AdapterMeta, RawPosition } from "./types";
+import { Portfolio, Pool, AdapterMeta, RawPosition } from "./types";
 import * as Model from "@/types/models";
 import { SupportedNetworks } from "@/lib/constants";
 import {
   toAdapterMeta,
-  toAutoRoller,
-  toAutoRollerPosition,
+  toRLV,
+  toRLVPosition,
   toPool,
   toPosition,
   toPTPosition,
   toSeries,
   toYTPosition,
 } from "./mappings";
+import BigNumber from "bignumber.js";
 
 export const GRAPH_API_MAINNET = "https://api.thegraph.com/subgraphs/name/sense-finance/sense-v1";
 export const GRAPH_API_GOERLI = "https://api.thegraph.com/subgraphs/name/sense-finance/sense-staging";
@@ -63,7 +63,7 @@ export async function getActiveSeries(
 
 export async function getPools(
   network: SupportedNetworks
-): Promise<(Model.Pool & { autoRoller?: Model.AutoRoller; series: Model.SeriesInitialized })[]> {
+): Promise<(Model.Pool & { rlv?: Model.RLV; series: Model.SeriesInitialized })[]> {
   return fetch(getApiEndpoint(network), {
     method: "post",
     body: JSON.stringify({ query: POOL_QUERY, variables: {} }),
@@ -76,7 +76,7 @@ export async function getPools(
         return res.data.pools.map((p: Pool) => ({
           ...toPool(p),
           series: toSeries(p.series),
-          autoRoller: p.autoRoller ? toAutoRoller(p.autoRoller) : undefined,
+          rlv: p.rlv ? toRLV(p.rlv) : undefined,
         }));
       }
     });
@@ -106,12 +106,12 @@ function positionFilter(targetName?: string, maturity?: number): (position: RawP
     (!maturity || position.series.maturity == maturity);
 }
 
-export async function getPositions(
+export async function getPortfolio(
   network: SupportedNetworks,
   accountAddr: string,
   targetName?: string,
   maturity?: number
-): Promise<Positions> {
+): Promise<Portfolio> {
   return fetch(getApiEndpoint(network), {
     method: "post",
     body: JSON.stringify({ query: POSITIONS_QUERY, variables: { owner: accountAddr } }),
@@ -127,7 +127,17 @@ export async function getPositions(
           ytpositions: res.data.ytpositions.filter(filterFn).map(toYTPosition),
           ptpositions: res.data.ptpositions.filter(filterFn).map(toPTPosition),
           lpsharePositions: res.data.lpsharePositions.filter(filterFn).map(toPosition),
-          autoRollerPositions: res.data.autoRollerPositions.filter(filterFn).map(toAutoRollerPosition),
+          rlvPositions: res.data.rlvPositions.filter(filterFn).map(toRLVPosition),
+          activeSeries: res.data.activeSeries.map((s) => ({
+            ...toSeries(s),
+            reward: new BigNumber(s.reward),
+            adapterMeta: { ...s.adapterMeta, stakeSize: new BigNumber(s.adapterMeta.stakeSize) },
+          })),
+          settledSeries: res.data.settledSeries.map((s) => ({
+            ...toSeries(s),
+            reward: new BigNumber(s.reward),
+            adapterMeta: { ...s.adapterMeta, stakeSize: new BigNumber(s.adapterMeta.stakeSize) },
+          })),
         };
       }
     });
@@ -145,7 +155,7 @@ export async function getAdapters(network: SupportedNetworks): Promise<Model.Ada
       } else {
         return res.data.adapterMetas.map((a: AdapterMeta) => ({
           ...toAdapterMeta(a),
-          autoRollers: a.autoRollers.map(toAutoRoller),
+          rlvs: a.rlvs.map(toRLV),
         }));
       }
     });

@@ -24,7 +24,7 @@ import { bigNumberKFormat, formatExtremeNumber, sortMaturity } from "@/lib/utils
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
 import Hero from "@/components/Hero";
-import { AutoRollerDropdown, HighlightData, PoolDropdown } from "@/components/portfolio/Shared";
+import { RLVDropdown, HighlightData, PoolDropdown } from "@/components/portfolio/Shared";
 import { default as CustomStep, StepProps } from "@/components/Step";
 import Tooltip from "@/components/Tooltip";
 import WithTooltip from "@/components/WithTooltip";
@@ -34,7 +34,7 @@ import useStickyState from "@/lib/hooks/useStickyState";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { MATURITY_FORMAT, SHOW_POOL_STEPS_KEY } from "@/lib/constants";
 import { isOnCooldown } from "@/lib/api/chain";
-import { AutoRoller } from "@/types/models";
+import { RLV } from "@/types/models";
 import Pagination from "@/components/Pagination";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "apy", desc: true }];
@@ -72,14 +72,9 @@ const columns = [
       value ? (
         <Flex sx={{ alignItems: "center" }}>
           <SpaceName targetName={value.targetName} />
-          {row.original.autoRoller && (
+          {row.original.rlv && (
             <Tooltip flex content="Rolling Liquidity Vault (RLV)" side="top" sx={{ px: 3, py: 2 }}>
-              <Icon
-                data-testid="auto-roller-icon"
-                name="auto-roller"
-                size="2.8rem"
-                sx={{ ml: 2, color: "text" }}
-              />
+              <Icon data-testid="rlv-icon" name="rlv" size="2.8rem" sx={{ ml: 2, color: "text" }} />
             </Tooltip>
           )}
         </Flex>
@@ -141,9 +136,9 @@ const columns = [
     Cell: ({ value: series, row }) => {
       if (!series) return <Skeleton width={120} height={23} />;
 
-      const { autoRoller }: { autoRoller: AutoRoller } = row.original;
+      const { rlv }: { rlv: RLV } = row.original;
       const isCooldown = isOnCooldown(series);
-      const date = isCooldown ? autoRoller.lastSettle?.add(autoRoller.cooldown) : series.maturity;
+      const date = isCooldown ? rlv.lastSettle?.add(rlv.cooldown) : series.maturity;
       return (
         <HighlightData
           body={<Text sx={{ fontWeight: "normal" }}>{date.format(MATURITY_FORMAT)}</Text>}
@@ -174,8 +169,8 @@ const columns = [
     disableSortBy: true,
     Cell: ({ row }) =>
       row.original.poolId !== undefined ? (
-        row.original.autoRoller ? (
-          <AutoRollerDropdown
+        row.original.rlv ? (
+          <RLVDropdown
             pool={row.original}
             series={row.original.series}
             sx={{ width: "fit-content", mx: "auto" }}
@@ -196,10 +191,9 @@ const columns = [
 ];
 
 export default function Pool(): JSX.Element {
-  const bpi = useBreakpointIndex();
   const { pools } = usePools();
   const [showSteps, setShowSteps] = useStickyState(true, SHOW_POOL_STEPS_KEY);
-  const [onlyAutoRollers, toggleOnlyAutoRollers] = useReducer((prev) => !prev, false);
+  const [onlyRLVs, toggleOnlyRLVs] = useReducer((prev) => !prev, false);
 
   function handleStepsToggle() {
     setShowSteps(!showSteps);
@@ -208,8 +202,8 @@ export default function Pool(): JSX.Element {
   const rows = useMemo(() => {
     if (pools === undefined) return PENDING_ROWS;
 
-    return onlyAutoRollers ? pools.filter((p) => p.autoRoller) : pools;
-  }, [onlyAutoRollers, pools]);
+    return onlyRLVs ? pools.filter((p) => p.rlv) : pools;
+  }, [onlyRLVs, pools]);
 
   const table = useTable(
     {
@@ -273,7 +267,7 @@ export default function Pool(): JSX.Element {
                   Learn More.
                 </ThemeUILink>
               </Box>
-              {!onlyAutoRollers && (
+              {!onlyRLVs && (
                 <Flex sx={{ alignItems: "center" }}>
                   <div>
                     <Switch
@@ -290,7 +284,7 @@ export default function Pool(): JSX.Element {
               )}
             </Flex>
             <AnimatePresence>
-              {showSteps && !onlyAutoRollers && (
+              {showSteps && !onlyRLVs && (
                 <motion.div
                   key="steps"
                   initial={{ opacity: 0, height: 0, marginTop: 0 }}
@@ -356,16 +350,16 @@ export default function Pool(): JSX.Element {
               }}
             >
               <Flex sx={{ alignItems: "center", justifyContent: "center" }}>
-                <Label htmlFor="only-auto-rollers" sx={{ fontSize: 2, flex: 1, mr: 2 }}>
+                <Label htmlFor="only-rlvs" sx={{ fontSize: 2, flex: 1, mr: 2 }}>
                   Rolling Liquidity
                 </Label>
                 <div>
                   <Switch
-                    id="only-auto-rollers"
-                    data-testid="only-auto-rollers-checkbox"
+                    id="only-rlvs"
+                    data-testid="only-rlvs-checkbox"
                     disabled={pools === undefined}
-                    checked={onlyAutoRollers}
-                    onChange={toggleOnlyAutoRollers}
+                    checked={onlyRLVs}
+                    onChange={toggleOnlyRLVs}
                   />
                 </div>
               </Flex>
@@ -430,6 +424,7 @@ export default function Pool(): JSX.Element {
                           "td:last-of-type": {
                             borderTopRightRadius: "medium",
                             borderBottomRightRadius: "medium",
+                            pl: [3, 3, 3, 4],
                           },
                         }}
                       >
@@ -438,7 +433,6 @@ export default function Pool(): JSX.Element {
                             {...cell.getCellProps()}
                             sx={{
                               py: [3, 3, 3, 4],
-                              pl: cidx === 0 ? [3, 3, 3, 4] : 0,
                               minWidth: "16rem",
                               overflow: "hidden",
                             }}

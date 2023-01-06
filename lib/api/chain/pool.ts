@@ -5,7 +5,7 @@ import memoize from "lodash/memoize";
 import { dayjs } from "@/lib/dayjs";
 import { getContract, getContractBuilder, getContractByAddressAndAbi } from "@/lib/contracts";
 import { graphApi, chainApi, yieldApi } from "@/lib/api";
-import { AutoRoller, Pool, SeriesInitialized, SeriesWithPool } from "@/types/models";
+import { RLV, Pool, SeriesInitialized, SeriesWithPool } from "@/types/models";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import {
   BASE_PRECISION,
@@ -30,7 +30,7 @@ interface GetPoolResult extends Pool {
   targetPerPT: BigNumber | null;
   targetBalance: BigNumber;
   pTBalance: BigNumber;
-  autoRoller?: AutoRoller;
+  rlv?: RLV;
 }
 
 export async function calculateImpliedRate(
@@ -125,9 +125,7 @@ type UnusedPoolProps =
   | "impliedRate"
   | "lpShareTotalSupply"
   | "initScale"
-  | "autoRoller";
-
-type UnusedSeriesProps = "targetBalance" | "issuanceFee" | "cap" | "maturity" | "issuance";
+  | "rlv";
 
 interface PoolWithData extends Omit<graphApi.Pool, UnusedPoolProps> {
   impliedRate: BigNumber;
@@ -143,7 +141,7 @@ interface PoolWithData extends Omit<graphApi.Pool, UnusedPoolProps> {
     targetBalance: BigNumber;
     cap: BigNumber;
   };
-  autoRoller?: AutoRoller & {
+  rlv?: RLV & {
     targetDuration: BigNumber;
     rlvYTBalance: BigNumber;
     rlvLPSharesBalance: BigNumber;
@@ -188,9 +186,9 @@ export async function getPools(): Promise<GetPoolResult[]> {
           tokenBuilder(pool.series.target).balanceOf(pool.series.adapter),
           chainApi.getAdapterCap(pool.series),
           tokenBuilder(pool.address).totalSupply(),
-          pool.autoRoller ? chainApi.getRLVTargetDuration(pool.autoRoller.address) : null,
-          pool.autoRoller ? tokenBuilder(pool.series.yt).balanceOf(pool.autoRoller.address) : null,
-          pool.autoRoller ? tokenBuilder(pool.address).balanceOf(pool.autoRoller.address) : null,
+          pool.rlv ? chainApi.getRLVTargetDuration(pool.rlv.address) : null,
+          pool.rlv ? tokenBuilder(pool.series.yt).balanceOf(pool.rlv.address) : null,
+          pool.rlv ? tokenBuilder(pool.address).balanceOf(pool.rlv.address) : null,
         ]);
 
       const scale = ethersToBn(_scale, BASE_PRECISION);
@@ -211,9 +209,9 @@ export async function getPools(): Promise<GetPoolResult[]> {
         targetPerPT,
         scale,
         totalSupply,
-        autoRoller: pool.autoRoller
+        rlv: pool.rlv
           ? {
-              ...pool.autoRoller,
+              ...pool.rlv,
               // We cast here since if the the pool is an RLV, then all of these are not null.
               targetDuration: targetDuration as BigNumber,
               rlvYTBalance: ethersToBn(rlvYTBalance, pool.series.decimals) as BigNumber,
@@ -250,11 +248,11 @@ export async function getPools(): Promise<GetPoolResult[]> {
       p.series.maturity.unix()
     );
     const rlvApy =
-      p.autoRoller && poolApy && targetData?.apyBase
+      p.rlv && poolApy && targetData?.apyBase
         ? calculateRlvApy({
             lpShareTotalSupply: p.lpShareTotalSupply,
-            rlvLPBalance: p.autoRoller.rlvLPSharesBalance,
-            rlvYTBalance: p.autoRoller.rlvYTBalance,
+            rlvLPBalance: p.rlv.rlvLPSharesBalance,
+            rlvYTBalance: p.rlv.rlvYTBalance,
             poolApy,
             scale: p.scale,
             poolTargetBalance: p.targetBalance,
