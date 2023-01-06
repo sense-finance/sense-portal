@@ -19,6 +19,7 @@ export interface AdapterMeta {
   number: number;
   verified: boolean;
   issuanceFee: BigNumber;
+  target: string;
   targetName: string;
   mode: AdapterMode;
   stake: string;
@@ -55,7 +56,7 @@ export type SeriesInitialized = {
   scaleAtMaturity?: BigNumber;
   cap?: BigNumber;
   guarded?: boolean;
-  adapterMeta: Pick<AdapterMeta, "deployer" | "number">;
+  adapterMeta: Pick<AdapterMeta, "id" | "target" | "deployer" | "number">;
 };
 
 export interface Pool {
@@ -165,7 +166,10 @@ export type PortfolioSeries = Omit<SeriesInitialized, "adapterMeta"> & {
   reward: BigNumber;
   targetPrice: BigNumber;
   adapterBalance: BigNumber;
-  adapterMeta: Pick<AdapterMeta, "verified" | "number" | "stakeSize" | "stakeSymbol">;
+  adapterMeta: Pick<
+    AdapterMeta,
+    "id" | "target" | "deployer" | "number" | "verified" | "stakeSize" | "stakeSymbol"
+  >;
 };
 export interface Portfolio {
   pt: PT[];

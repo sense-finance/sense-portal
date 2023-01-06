@@ -15,12 +15,13 @@ export interface Series {
   issuance: number;
   issuanceFee: string;
   mscale: string;
-  adapterMeta: Pick<AdapterMeta, "deployer" | "number">;
+  adapterMeta: Pick<AdapterMeta, "deployer" | "number" | "id" | "target">;
 }
 
 export interface AdapterMeta {
   id: string; // address
   deployer: string;
+  target: string;
   number: number;
   verified: boolean;
   issuanceFee: string;

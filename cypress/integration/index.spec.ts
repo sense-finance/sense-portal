@@ -130,4 +130,25 @@ describe("Index Page", () => {
       cy.findByTestId("rlv-icon").should("exist");
     });
   });
+
+  it("should show sponsored and settled series", function () {
+    cy.fixture("graph/positions.json").then((positionsData) => {
+      positionsData.data.rlvPositions = [];
+      positionsData.data.ytPositions = [];
+      positionsData.data.ptPositions = [];
+      cy.intercept("POST", `${GRAPH_API_MAINNET}*`, positionsData).as("positions");
+    });
+
+    visitPage("/", getSigner(ACCOUNTS.JEFF));
+
+    cy.findByRole("radio", { name: /your series/i })
+      .should("exist")
+      .click();
+    cy.get("table").findByText("maUSDC");
+
+    cy.findByRole("radio", { name: /settled/i })
+      .should("exist")
+      .click();
+    cy.get("table").findByText(/settler/i);
+  });
 });

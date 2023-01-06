@@ -132,6 +132,10 @@ settledSeries: series(where: { settler_not: null, sponsor: $owner }) {
 }
 }
 fragment MetaData on AdapterMeta {
+  id
+  deployer
+  number
+  target
   number
   verified
   stakeSize
@@ -148,6 +152,7 @@ export const ADAPTERS_QUERY = `query {
     deployer
     number
     verified
+    target
     targetName
     issuanceFee
     stake

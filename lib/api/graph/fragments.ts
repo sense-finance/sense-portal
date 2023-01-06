@@ -13,8 +13,10 @@ export const SERIES_FRAGMENT = `fragment SeriesData on Serie {
   mscale
   issuanceFee
   adapterMeta {
+    id
     deployer
     number
+    target
   }
 }`;
 
