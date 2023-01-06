@@ -27,9 +27,9 @@ import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE, MATURITY_FORMAT } from "@/lib/constants";
 import { Alert } from "@/components/Alert";
 import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
-import { getTargetForIssuance } from "@/lib/api/chain";
 import { getContract } from "@/lib/contracts";
-import { bnToEthers } from "../lib/bignumber";
+import { bnToEthers } from "@/lib/bignumber";
+import { useMintPreview } from "../lib/hooks/chain/divider";
 
 const log = globalLog.getLogger("MintDialog.tsx");
 
@@ -58,7 +58,8 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
     decimals: targetDecimals,
     mutate: mutateTargetBalance,
   } = useBalance(series?.target, userAddress);
-
+  const { balance: ptBalance, mutate: mutatePTBalance } = useBalance(series?.pt, userAddress);
+  const { balance: ytBalance, mutate: mutateYTBalance } = useBalance(series?.yt, userAddress);
   const {
     allowance,
     approve: handleApprove,
@@ -68,6 +69,12 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
   });
   const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const isPending = _isPending || isApprovalPending;
+
+  const preview = useMintPreview(
+    series?.adapter,
+    series?.maturity,
+    targetAmount && targetDecimals ? { amount: targetAmount, decimals: targetDecimals } : undefined
+  );
 
   const handleMaxClick = () => setTargetAmount(targetBalance);
   const handleDateChange = setSeriesIdx;
@@ -108,6 +115,10 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
           mutate(`${userAddress}/positions/${series.targetName}`);
           mutate(`${userAddress}/history/swaps`);
           mutateTargetBalance();
+          if (ptBalance && preview.uBal && targetDecimals)
+            mutatePTBalance([ptBalance.plus(preview.uBal), targetDecimals]);
+          if (ytBalance && preview.uBal && targetDecimals)
+            mutateYTBalance([ytBalance.plus(preview.uBal), targetDecimals]);
         },
         error: (error) => log.error(`Error on issue tx: ${JSON.stringify(error)}`),
         finally: toggleIsPending,
@@ -125,8 +136,6 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
         handleMint,
         targetAmount.isZero() || !targetBalance || notEnoughBalance || isPending,
       ];
-
-  const issuanceFeeRate = series?.issuanceFee.times(100).toFixed(2);
 
   const { balance: adapterTargetBalance } = useBalance(series?.target, series?.adapter);
   const exceedsIssuanceCap =
@@ -301,17 +310,53 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
           color: "mutedNeutral",
         }}
       >
+        Output
+      </Heading>
+      <Box mt={2}>
+        <Input
+          aria-label="PTs & YTs out"
+          id="pt-yt-out"
+          variant="large"
+          value={preview.uBal?.toFormat(4)}
+          readOnly
+          sx={{
+            pr: "16rem",
+            backgroundColor: "transparent",
+          }}
+          labelRight="PTs & YTs"
+        />
+      </Box>
+
+      <Heading
+        as="h3"
+        variant="styles.h3"
+        sx={{
+          mt: 3,
+          color: "mutedNeutral",
+        }}
+      >
         Transaction Review
       </Heading>
       {isWalletConnected && !needsApproval ? (
         <Flex sx={{ pt: 2, gap: 2, flexWrap: "wrap" }}>
           <PreviewTx.Root sx={{ gridTemplateColumns: "1fr 20rem auto auto" }}>
             <IssuanceCap series={series} sx={{ mt: 4 }} />
+            <PreviewTx.InfoRow title="Maturity" value={series?.maturity.format(MATURITY_FORMAT)} />
             <PreviewTx.Row
               title={`${series?.targetName} Balance`}
               unit={series?.targetName}
               oldValue={targetBalance}
               newValue={targetBalance?.minus(targetAmount) ?? new BigNumber(0)}
+            />
+            <PreviewTx.Row
+              title={`PT Balance`}
+              oldValue={ptBalance}
+              newValue={preview.uBal ? ptBalance?.plus(preview.uBal) : ptBalance}
+            />
+            <PreviewTx.Row
+              title={`YT Balance`}
+              oldValue={ytBalance}
+              newValue={preview.uBal ? ytBalance?.plus(preview.uBal) : ytBalance}
             />
           </PreviewTx.Root>
         </Flex>
