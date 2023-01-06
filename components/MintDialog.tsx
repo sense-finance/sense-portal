@@ -28,6 +28,8 @@ import { DEFAULT_SLIPPAGE, MATURITY_FORMAT } from "@/lib/constants";
 import { Alert } from "@/components/Alert";
 import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
 import { getTargetForIssuance } from "@/lib/api/chain";
+import { getContract } from "@/lib/contracts";
+import { bnToEthers } from "../lib/bignumber";
 
 const log = globalLog.getLogger("MintDialog.tsx");
 
@@ -62,7 +64,7 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
     approve: handleApprove,
     isPending: isApprovalPending,
   } = useAllowance({ address: series?.target, name: series?.targetName }, userAddress, undefined, {
-    abi: "RollerPeriphery",
+    abi: "Divider",
   });
   const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const isPending = _isPending || isApprovalPending;
@@ -77,12 +79,39 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
     toggleIsPending();
 
     log.debug(
-      "Calling `rollerPeriphery.deposit` with:",
+      "Calling `divider.issue` with:",
       JSON.stringify({
         adapter: series.adapter,
-        maturity: series.maturity,
+        maturity: series.maturity.unix(),
         tBal: targetAmount,
       })
+    );
+
+    const dividerContract = await getContract("Divider", true);
+
+    track(
+      () =>
+        dividerContract.issue(
+          series.adapter,
+          series.maturity.unix(),
+          bnToEthers(targetAmount, targetDecimals)
+        ),
+      `Mint PTs and YTs of adapter ${series.adapterMeta.number} and maturity ${series.maturity.format(
+        MATURITY_FORMAT
+      )}.`,
+      `Sense was unable to mint PTs and YTs of adapter ${
+        series.adapterMeta.number
+      } and maturity ${series.maturity.format(MATURITY_FORMAT)}.`,
+      {
+        mined: () => {
+          mutate(`${userAddress}/positions/`);
+          mutate(`${userAddress}/positions/${series.targetName}`);
+          mutate(`${userAddress}/history/swaps`);
+          mutateTargetBalance();
+        },
+        error: (error) => log.error(`Error on issue tx: ${JSON.stringify(error)}`),
+        finally: toggleIsPending,
+      }
     );
   };
 
