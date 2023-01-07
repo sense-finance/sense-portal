@@ -35,6 +35,7 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
   const bpi = useBreakpointIndex();
   // Right now assuming that we only have one autoroller per adapter.
   const rlv = selectedAdapter.autoRollers[selectedAdapter.autoRollers.length - 1];
+  const requiresInitialDeposit = rlv.lastSettle !== null && rlv.isOnCooldown;
 
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const paramsAccordionRef = useRef<HTMLButtonElement>(null);
@@ -59,10 +60,17 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
     allowance: targetAllowance,
     approve: approveTarget,
     isPending: isTargetApprovalPending,
-  } = useAllowance({ address: selectedAdapter.target }, currentAccount?.address, undefined, {
-    address: rlv.id,
-    abi: "AutoRoller",
-  });
+  } = useAllowance(
+    { address: selectedAdapter.target },
+    // Since it's rare that an autoroller will be brand new and require a target deposit,
+    // let's save ourselves a few calls by disabling this hook.
+    requiresInitialDeposit ? currentAccount?.address : undefined,
+    undefined,
+    {
+      address: rlv.id,
+      abi: "AutoRoller",
+    }
+  );
 
   async function rollSeries() {
     if (!rlv) return log.warn("Missing rlv address.");
@@ -84,7 +92,6 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
     );
   }
 
-  const requiresInitialDeposit = rlv.lastSettle !== null && rlv.isOnCooldown;
   const hasActiveSeries = !!rlv.pool && rlv.pool.series.maturity.isAfter(dayjs());
   const cooldownEndDate = rlv.lastSettle?.add(rlv.cooldown);
   const cooldownEnded = dayjs().isAfter(cooldownEndDate);
@@ -109,7 +116,6 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
   const buttonDisabled =
     currentAccount === undefined ||
     stakeAllowance === undefined ||
-    targetAllowance === undefined ||
     stakeBalance === undefined ||
     targetBalance === undefined ||
     isPending ||
@@ -118,7 +124,8 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
     !cooldownEnded ||
     hasActiveSeries ||
     (stakeAllowance.gt(0) && insufficientStakeBalance) ||
-    (targetAllowance.gt(0) && insufficientTargetBalance && requiresInitialDeposit);
+    (targetAllowance === undefined && requiresInitialDeposit) ||
+    (targetAllowance?.gt(0) && insufficientTargetBalance && requiresInitialDeposit);
 
   const isButtonLoading = isPending || isStakeApprovalPending || isTargetApprovalPending;
   const buttonAction =
