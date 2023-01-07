@@ -35,6 +35,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { MATURITY_FORMAT, SHOW_POOL_STEPS_KEY } from "@/lib/constants";
 import { AutoRoller } from "@/types/models";
 import Pagination from "@/components/Pagination";
+import dayjs from "dayjs";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "apy", desc: true }];
 const PAGE_SIZE = 12;
@@ -120,14 +121,25 @@ const columns = [
     ),
     accessor: "apy",
     sortType: sortBN,
-    Cell: ({ value }) =>
-      value === null ? (
+    Cell: ({ value, row }) => {
+      const { autoRoller, series } = row.original;
+      if (autoRoller.isInCooldown)
+        return (
+          <WithTooltip
+            content={`The Rolling Liquidity Vault is currently in cooldown, which means all the assets held in the RLV are denominted in ${series.targetName}, so the APY reflected here is ${series.targetName}'s APY (not including rewards).`}
+          >
+            <Text sx={{ fontWeight: "normal" }}>{formatExtremeNumber(value)}%</Text>
+          </WithTooltip>
+        );
+
+      return value === null ? (
         "N/A"
       ) : value ? (
         <Text sx={{ fontWeight: "normal" }}>{formatExtremeNumber(value)}%</Text>
       ) : (
         <Skeleton width={80} />
-      ),
+      );
+    },
   },
   {
     Header: () => (
@@ -159,8 +171,11 @@ const columns = [
                   fontWeight: "body",
                 }}
               >
-                {autoRoller?.isInCooldown && "Cooldown: "}
-                {date.fromNow()}
+                {autoRoller?.isInCooldown
+                  ? date.isAfter(dayjs())
+                    ? `Cooldown ends ${date.fromNow()}`
+                    : "Awaiting next roll"
+                  : date.fromNow()}
               </Text>
             </div>
           }

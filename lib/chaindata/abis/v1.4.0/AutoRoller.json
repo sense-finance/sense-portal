@@ -27,7 +27,7 @@
         "type": "address"
       },
       {
-        "internalType": "contract AdapterLike",
+        "internalType": "contract OwnedAdapterLike",
         "name": "_adapter",
         "type": "address"
       },
@@ -312,29 +312,13 @@
     "type": "function"
   },
   {
-    "inputs": [
-      {
-        "internalType": "uint256",
-        "name": "ptReserves",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint256",
-        "name": "targetReserves",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint256",
-        "name": "spaceSupply",
-        "type": "uint256"
-      }
-    ],
-    "name": "_maxPTSell",
+    "inputs": [],
+    "name": "adapter",
     "outputs": [
       {
-        "internalType": "uint256",
+        "internalType": "contract OwnedAdapterLike",
         "name": "",
-        "type": "uint256"
+        "type": "address"
       }
     ],
     "stateMutability": "view",
@@ -499,6 +483,19 @@
   },
   {
     "inputs": [],
+    "name": "cooldown",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
     "name": "decimals",
     "outputs": [
       {
@@ -527,7 +524,7 @@
     "outputs": [
       {
         "internalType": "uint256",
-        "name": "shares",
+        "name": "",
         "type": "uint256"
       }
     ],
@@ -571,6 +568,19 @@
       }
     ],
     "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "lastSettle",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
     "type": "function"
   },
   {
@@ -679,7 +689,7 @@
     "outputs": [
       {
         "internalType": "uint256",
-        "name": "assets",
+        "name": "",
         "type": "uint256"
       }
     ],
@@ -877,7 +887,7 @@
     "outputs": [
       {
         "internalType": "uint256",
-        "name": "assets",
+        "name": "",
         "type": "uint256"
       }
     ],
@@ -1055,7 +1065,7 @@
     "outputs": [
       {
         "internalType": "uint256",
-        "name": "shares",
+        "name": "",
         "type": "uint256"
       }
     ],
@@ -1063,3 +1073,4 @@
     "type": "function"
   }
 ]
+
