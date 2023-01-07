@@ -153,12 +153,12 @@ const columns = [
       if (!series) return <Skeleton width={120} height={23} />;
 
       const { autoRoller }: { autoRoller: AutoRoller } = row.original;
-      const date = autoRoller?.isOnCooldown
+      const phaseEndDate = autoRoller?.isOnCooldown
         ? autoRoller?.lastSettle?.add(autoRoller.cooldown)
         : series.maturity;
       return (
         <HighlightData
-          body={<Text sx={{ fontWeight: "normal" }}>{date.format(MATURITY_FORMAT)}</Text>}
+          body={<Text sx={{ fontWeight: "normal" }}>{phaseEndDate.format(MATURITY_FORMAT)}</Text>}
           info={
             <div>
               <Text
@@ -172,10 +172,10 @@ const columns = [
                 }}
               >
                 {autoRoller?.isOnCooldown
-                  ? date.isAfter(dayjs())
-                    ? `Cooldown ends ${date.fromNow()}`
+                  ? phaseEndDate.isAfter(dayjs())
+                    ? `Cooldown ends ${phaseEndDate.fromNow()}`
                     : "Awaiting next roll"
-                  : date.fromNow()}
+                  : phaseEndDate.fromNow()}
               </Text>
             </div>
           }

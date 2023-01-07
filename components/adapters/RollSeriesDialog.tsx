@@ -34,7 +34,7 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
   const { currentAccount } = useAccountsStore();
   const bpi = useBreakpointIndex();
   // Right now assuming that we only have one autoroller per adapter.
-  const rlv = selectedAdapter.autoRollers[0];
+  const rlv = selectedAdapter.autoRollers[selectedAdapter.autoRollers.length - 1];
 
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const paramsAccordionRef = useRef<HTMLButtonElement>(null);
@@ -85,15 +85,24 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
   }
 
   const requiresInitialDeposit = rlv.lastSettle !== null && rlv.isOnCooldown;
-  const alreadyHasSeries = rlv.pool?.series.maturity.isAfter(dayjs());
+  const hasActiveSeries = !!rlv.pool && rlv.pool.series.maturity.isAfter(dayjs());
   const cooldownEndDate = rlv.lastSettle?.add(rlv.cooldown);
-  const isInActiveCooldown = dayjs().isBefore(cooldownEndDate);
-  const nextMaturity = dayjs().add(rlv.targetDurationMonths, "month").date(1).startOf("day");
-  const phaseEndDate = alreadyHasSeries
+  const cooldownEnded = dayjs().isAfter(cooldownEndDate);
+  const nextMaturity = rlv.lastSettle
+    ?.add(rlv.cooldown)
+    .add(rlv.targetDurationMonths, "month")
+    .date(1)
+    .startOf("day");
+  const phaseEndDate = hasActiveSeries
     ? rlv.pool?.series.maturity
-    : isInActiveCooldown
-    ? cooldownEndDate
-    : nextMaturity;
+    : cooldownEnded
+    ? nextMaturity
+    : cooldownEndDate;
+  const maturityLabel = hasActiveSeries
+    ? "Current Series Matures"
+    : cooldownEnded
+    ? "Maturity"
+    : "Cooldown Ends";
 
   const insufficientStakeBalance = stakeBalance && selectedAdapter.stakeSize.gt(stakeBalance);
   const insufficientTargetBalance = targetBalance && new BigNumber("0.1").gt(targetBalance);
@@ -106,8 +115,8 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
     isPending ||
     isTargetApprovalPending ||
     isStakeApprovalPending ||
-    isInActiveCooldown ||
-    alreadyHasSeries ||
+    !cooldownEnded ||
+    hasActiveSeries ||
     (stakeAllowance.gt(0) && insufficientStakeBalance) ||
     (targetAllowance.gt(0) && insufficientTargetBalance && requiresInitialDeposit);
 
@@ -121,9 +130,9 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
   const buttonText =
     currentAccount === undefined
       ? "Connect your wallet"
-      : alreadyHasSeries
+      : hasActiveSeries
       ? "Series already exists"
-      : isInActiveCooldown
+      : !cooldownEnded
       ? "In cooldown"
       : stakeAllowance?.eq(0) && selectedAdapter.stakeSize.gt(0)
       ? `Approve spending your ${selectedAdapter.stakeSymbol}`
@@ -194,7 +203,7 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
           variant="text.default"
           sx={{ fontSize: 1, fontWeight: "light", color: "mutedNeutral", fontFamily: "heading", mt: 3 }}
         >
-          Maturity
+          {maturityLabel}
         </Label>
 
         <div

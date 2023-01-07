@@ -15,7 +15,6 @@ import {
 } from "../common/provider";
 import { modalAddressEquals } from "../common/account";
 import { GRAPH_API_MAINNET } from "@/lib/api/graph";
-import { Contract } from "ethers";
 
 describe("Index Page", () => {
   beforeEach(function () {

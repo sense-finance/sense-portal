@@ -64,12 +64,16 @@ const columns = [
     accessor: "mode",
     Cell: ({ value: mode, row }) => {
       if (mode === undefined) return <Skeleton width={110} height={34} />;
-      const hasAutoRoller = row.original.autoRollers.length > 0;
+      const autoRollers = row.original.autoRollers;
+      const hasAutoRoller = autoRollers.length > 0;
       const hasMoreThanOneAutoRoller = row.original.autoRollers.length > 1;
       const adapterMode = mode === AdapterMode.Monthly ? "Monthly" : "Weekly";
       const rlvPeriod =
         hasAutoRoller &&
-        (hasMoreThanOneAutoRoller ? "Monthly" : getRLVKind(row.original.autoRollers[0].targetDurationMonths));
+        getRLVKind(
+          (hasMoreThanOneAutoRoller ? autoRollers[autoRollers.length - 1] : autoRollers[0])
+            .targetDurationMonths
+        );
 
       return (
         <Text sx={{ fontWeight: "bold", textTransform: "capitalize" }}>
