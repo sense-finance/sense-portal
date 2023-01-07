@@ -254,7 +254,7 @@ export async function getPools(): Promise<GetPoolResult[]> {
           p.series.maturity.unix()
         );
 
-        const rlvOnCooldown = p.autoRoller?.isInCooldown;
+        const rlvOnCooldown = p.autoRoller?.isOnCooldown;
         const rlvApy =
           p.autoRoller && poolApy && targetData?.apyBase && !rlvOnCooldown
             ? calculateRlvApy({

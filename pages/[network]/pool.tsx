@@ -123,7 +123,7 @@ const columns = [
     sortType: sortBN,
     Cell: ({ value, row }) => {
       const { autoRoller, series } = row.original;
-      if (autoRoller.isInCooldown)
+      if (autoRoller.isOnCooldown)
         return (
           <WithTooltip
             content={`The Rolling Liquidity Vault is currently in cooldown, which means all the assets held in the RLV are denominted in ${series.targetName}, so the APY reflected here is ${series.targetName}'s APY (not including rewards).`}
@@ -153,7 +153,7 @@ const columns = [
       if (!series) return <Skeleton width={120} height={23} />;
 
       const { autoRoller }: { autoRoller: AutoRoller } = row.original;
-      const date = autoRoller?.isInCooldown
+      const date = autoRoller?.isOnCooldown
         ? autoRoller?.lastSettle?.add(autoRoller.cooldown)
         : series.maturity;
       return (
@@ -171,7 +171,7 @@ const columns = [
                   fontWeight: "body",
                 }}
               >
-                {autoRoller?.isInCooldown
+                {autoRoller?.isOnCooldown
                   ? date.isAfter(dayjs())
                     ? `Cooldown ends ${date.fromNow()}`
                     : "Awaiting next roll"

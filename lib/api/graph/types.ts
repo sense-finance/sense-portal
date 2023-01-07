@@ -57,7 +57,7 @@ export interface AutoRoller {
   id: string;
   address: string;
   cooldown: number;
-  isInCooldown: boolean;
+  isOnCooldown: boolean;
   lastSettle: number;
   targetDurationMonths: number;
   pool?: {

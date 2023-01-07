@@ -36,6 +36,6 @@ export const AUTOROLLER_FRAGMENT = `fragment AutoRollerData on AutoRoller {
   cooldown
   lastSettle
   targetDurationMonths
-  isInCooldown
+  isOnCooldown
 }
 `;

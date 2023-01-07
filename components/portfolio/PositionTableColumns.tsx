@@ -613,7 +613,7 @@ export const ytColumns = [
 
 function AutoRollerMaturityCell({ value: maturity, row }) {
   const pool = row.original;
-  const phaseEndDate = pool.autoRoller.isInCooldown
+  const phaseEndDate = pool.autoRoller.isOnCooldown
     ? pool.autoRoller.lastSettle?.add(pool.autoRoller.cooldown)
     : pool.series.maturity;
 
@@ -621,7 +621,7 @@ function AutoRollerMaturityCell({ value: maturity, row }) {
     <MaturityCell
       value={maturity}
       row={row}
-      info={<AutoRollerMaturityInfo isCooldown={pool.autoRoller.isInCooldown} phaseEndDate={phaseEndDate} />}
+      info={<AutoRollerMaturityInfo isCooldown={pool.autoRoller.isOnCooldown} phaseEndDate={phaseEndDate} />}
     />
   );
 }
@@ -662,7 +662,7 @@ export const lpShareColumns = [
     Cell: ({ value: poolApy, row }) => {
       const pool = row.original;
 
-      return pool.autoRoller?.isInCooldown || poolApy === null ? (
+      return pool.autoRoller?.isOnCooldown || poolApy === null ? (
         <>N/A</>
       ) : (
         <FullValueTooltip value={poolApy}>

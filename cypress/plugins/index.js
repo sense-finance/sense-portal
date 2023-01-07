@@ -195,7 +195,7 @@ module.exports = (on, config) => {
           id: autoRollerAddress,
           cooldown: cooldown.toString(),
           lastSettle: null,
-          isInCooldown: true,
+          isOnCooldown: true,
           targetDurationMonths: 10,
         },
       };

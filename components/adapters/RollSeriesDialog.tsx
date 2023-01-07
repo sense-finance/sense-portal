@@ -84,7 +84,7 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
     );
   }
 
-  const requiresInitialDeposit = rlv.lastSettle !== null && rlv.isInCooldown;
+  const requiresInitialDeposit = rlv.lastSettle !== null && rlv.isOnCooldown;
   const alreadyHasSeries = rlv.pool?.series.maturity.isAfter(dayjs());
   const cooldownEndDate = rlv.lastSettle?.add(rlv.cooldown);
   const isInActiveCooldown = dayjs().isBefore(cooldownEndDate);

@@ -62,7 +62,7 @@
             "cooldown": "864000",
             "lastSettle": "0",
             "targetDurationMonths": 3,
-            "isInCooldown": false,
+            "isOnCooldown": false,
             "pool": { "series": { "maturity": 1672531200 } }
           }
         ]
@@ -109,7 +109,7 @@
             "cooldown": "864000",
             "lastSettle": "0",
             "targetDurationMonths": 3,
-            "isInCooldown": false,
+            "isOnCooldown": false,
             "pool": { "series": { "maturity": 1672531200 } }
           }
         ]
@@ -232,7 +232,7 @@
             "cooldown": "864000",
             "lastSettle": "0",
             "targetDurationMonths": 3,
-            "isInCooldown": false,
+            "isOnCooldown": false,
             "pool": { "series": { "maturity": 1672531200 } }
           }
         ]

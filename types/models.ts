@@ -76,7 +76,7 @@ export interface AutoRoller {
   id: string;
   address: string;
   cooldown: Duration;
-  isInCooldown: boolean;
+  isOnCooldown: boolean;
   lastSettle: dayjs.Dayjs | null;
   targetDurationMonths: number;
   pool?: { series: { maturity: dayjs.Dayjs } };
