@@ -172,8 +172,11 @@ const columns = [
                   fontWeight: "body",
                 }}
               >
-                {isCooldown && (date.isBefore(dayjs()) ? "Cooldown ended " : "Cooldown ends ")}
-                {date.fromNow()}
+                {isCooldown
+                  ? date.isAfter(dayjs())
+                    ? `Cooldown ends ${date.fromNow()}`
+                    : "Awaiting next roll"
+                  : date.fromNow()}
               </Text>
             </div>
           }

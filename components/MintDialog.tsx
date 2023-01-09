@@ -36,6 +36,10 @@ interface MintDialogProps {
   sx?: ThemeUIStyleObject;
 }
 
+function getSeriesId(series: SeriesInitialized) {
+  return `${series?.adapter}-${series?.maturity.unix()}`;
+}
+
 export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.Element {
   const { series: allSeries } = useActiveSeries(tickerToTarget(ticker));
   const [seriesIdx, setSeriesIdx] = useState(0);
@@ -179,9 +183,9 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
         </Flex>
         <Select.Root
           defaultValue={series?.maturity.unix().toString()}
-          value={series?.maturity.unix().toString()}
-          onValueChange={(newMaturity: string) =>
-            handleDateChange(allSeries?.findIndex((s) => s.maturity.unix().toString() === newMaturity) ?? 0)
+          value={series ? getSeriesId(series) : undefined}
+          onValueChange={(newId) =>
+            handleDateChange(allSeries?.findIndex((s) => getSeriesId(s) === newId) ?? 0)
           }
           trigger={
             <Select.Trigger
@@ -202,17 +206,15 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
           }
         >
           <Select.Content>
-            <Select.Viewport>
-              {series ? (
-                allSeries.map((s: SeriesInitialized, idx: number) => (
-                  <Select.Item value={s.maturity.unix().toString()} key={`${s.maturity.unix()}-${idx}`}>
-                    {s.maturity.format(MATURITY_FORMAT)}
-                  </Select.Item>
-                ))
-              ) : (
-                <Skeleton width={80} />
-              )}
-            </Select.Viewport>
+            {allSeries ? (
+              allSeries.map((s: SeriesInitialized, idx: number) => (
+                <Select.Item value={getSeriesId(s)} key={`${s.maturity.unix()}-${idx}`}>
+                  {s.maturity.format(MATURITY_FORMAT)}
+                </Select.Item>
+              ))
+            ) : (
+              <Skeleton width={80} />
+            )}
           </Select.Content>
         </Select.Root>
       </Flex>
