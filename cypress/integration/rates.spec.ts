@@ -71,7 +71,7 @@ describe("Rates Page", () => {
           cy.waitForTxSuccess();
           cy.log("Mint PTs & YTs");
 
-          cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.5");
+          cy.findByRole("dialog").should("be.visible").findByTestId("mint-input").click().type("0.5");
           cy.findByRole("button", { name: /mint/i }).click();
           cy.waitForTxSuccess();
         });
