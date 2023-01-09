@@ -9,6 +9,7 @@ import { useReducer } from "react";
 import { findAddress, getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { getNetwork } from "@/lib/network";
+import { ethersToBn } from "@/lib/bignumber";
 
 const log = globalLog.getLogger("hooks/chain/wallet.ts");
 
@@ -101,13 +102,15 @@ export function useAllowance(
       contractInfo.address ?? findAddress(contractInfo.abi, getNetwork()),
     ]);
 
+    const tokenDecimals = await tokenContract.decimals();
+
     track(
       () => tokenContract.approve(contractInfo.address ?? contractAddress, ethers.constants.MaxUint256),
       `Authorize Sense to spend ${token.name}.`,
       `Unable to authorize Sense to spend ${token.name}.`,
       {
         mined: () => {
-          response.mutate();
+          response.mutate([ethersToBn(ethers.constants.MaxUint256, tokenDecimals), tokenDecimals]);
           if (onApproveCallback) onApproveCallback();
         },
         error: (error) => log.error(`Error on the approve tx: ${JSON.stringify(error)}`),

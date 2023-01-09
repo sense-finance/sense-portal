@@ -271,7 +271,7 @@ export default function SponsorSeriesDialog({
           variant="text.default"
           sx={{ fontSize: 1, fontWeight: "light", color: "mutedNeutral", fontFamily: "heading" }}
         >
-          Choose Adapter
+          Chosen Adapter
         </Label>
 
         <div sx={{ variant: "forms.large", display: "flex", alignItems: "center", mt: 2 }}>

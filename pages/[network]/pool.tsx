@@ -33,7 +33,6 @@ import { getNetwork } from "@/lib/network";
 import useStickyState from "@/lib/hooks/useStickyState";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { MATURITY_FORMAT, SHOW_POOL_STEPS_KEY } from "@/lib/constants";
-import { isOnCooldown } from "@/lib/api/chain";
 import { AutoRoller } from "@/types/models";
 import Pagination from "@/components/Pagination";
 import dayjs from "dayjs";
@@ -124,8 +123,7 @@ const columns = [
     sortType: sortBN,
     Cell: ({ value, row }) => {
       const { autoRoller, series } = row.original;
-      const isCooldown = autoRoller && autoRoller.maturity ? isOnCooldown(autoRoller.maturity) : false;
-      if (isCooldown)
+      if (autoRoller?.isOnCooldown)
         return (
           <WithTooltip
             content={`The Rolling Liquidity Vault is currently in cooldown, which means all the assets held in the RLV are denominted in ${series.targetName}, so the APY reflected here is ${series.targetName}'s APY (not including rewards).`}
@@ -155,11 +153,12 @@ const columns = [
       if (!series) return <Skeleton width={120} height={23} />;
 
       const { autoRoller }: { autoRoller: AutoRoller } = row.original;
-      const isCooldown = autoRoller && autoRoller.maturity ? isOnCooldown(autoRoller.maturity) : false;
-      const date = isCooldown ? autoRoller.lastSettle?.add(autoRoller.cooldown) : series.maturity;
+      const phaseEndDate = autoRoller?.isOnCooldown
+        ? autoRoller?.lastSettle?.add(autoRoller.cooldown)
+        : series.maturity;
       return (
         <HighlightData
-          body={<Text sx={{ fontWeight: "normal" }}>{date.format(MATURITY_FORMAT)}</Text>}
+          body={<Text sx={{ fontWeight: "normal" }}>{phaseEndDate.format(MATURITY_FORMAT)}</Text>}
           info={
             <div>
               <Text
@@ -172,11 +171,11 @@ const columns = [
                   fontWeight: "body",
                 }}
               >
-                {isCooldown
-                  ? date.isAfter(dayjs())
-                    ? `Cooldown ends ${date.fromNow()}`
+                {autoRoller?.isOnCooldown
+                  ? phaseEndDate.isAfter(dayjs())
+                    ? `Cooldown ends ${phaseEndDate.fromNow()}`
                     : "Awaiting next roll"
-                  : date.fromNow()}
+                  : phaseEndDate.fromNow()}
               </Text>
             </div>
           }

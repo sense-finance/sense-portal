@@ -1,7 +1,16 @@
-import { ACCOUNTS, CDAI, CFACTORY, INIT_BLOCK } from "../common/constants";
+import {
+  ACCOUNTS,
+  ACTIVE_SERIES,
+  CDAI,
+  CFACTORY,
+  INIT_BLOCK,
+  OWNABLE_WSTETH_ADAPTER,
+} from "../common/constants";
 import { visitPage } from "../common";
 import { forkNetwork, getSigner } from "../common/provider";
-import { WETH_ADDR } from "@/lib/constants";
+import { SupportedNetworks, WETH_ADDR } from "@/lib/constants";
+import { findAddress } from "@/lib/contracts";
+import { GRAPH_API_MAINNET } from "@/lib/api/graph";
 
 describe("Adapters Page", () => {
   beforeEach(function () {
@@ -70,5 +79,60 @@ describe("Adapters Page", () => {
     cy.findByRole("dialog")
       .findByRole("button", { name: /already exists/i })
       .should("be.disabled");
+  });
+
+  it("should be able to roll a series", function () {
+    cy.fixture("graph/adapters.json").then((adaptersData) => {
+      const adapter = adaptersData.data.adapterMetas.find((a) => a.id === OWNABLE_WSTETH_ADAPTER);
+
+      cy.mintTokens({
+        tokenAddress: adapter.stake,
+        recipient: this.jeffAddress,
+        amount: "1",
+      });
+
+      cy.mintTokens({
+        tokenAddress: adapter.target,
+        recipient: this.jeffAddress,
+        amount: "0.1",
+      });
+
+      cy.task("deployAutoRoller", OWNABLE_WSTETH_ADAPTER).then((autoRollerData: any) => {
+        adapter.autoRollers = [autoRollerData.autoRoller];
+        cy.intercept("POST", `${GRAPH_API_MAINNET}*`, adaptersData);
+      });
+
+      visitPage("/adapters", this.jeff);
+
+      cy.findAllByRole("row")
+        .contains(new RegExp(`#${adapter.number}`))
+        .closest("tr")
+        .findByRole("button", { name: /roll series/i })
+        .click();
+    });
+
+    // approve stake
+    cy.findByRole("dialog")
+      .should("be.visible")
+      .findByRole("button", { name: /approve/i })
+      .should("not.be.disabled")
+      .click();
+
+    cy.waitForTxSuccess();
+
+    // approve target for first deposit
+    cy.findByRole("dialog")
+      .should("be.visible")
+      .findByRole("button", { name: /approve/i })
+      .should("not.be.disabled")
+      .click();
+
+    cy.waitForTxSuccess();
+
+    cy.findByRole("button", { name: /roll series/i })
+      .should("not.be.disabled")
+      .click();
+
+    cy.waitForTxSuccess();
   });
 });
