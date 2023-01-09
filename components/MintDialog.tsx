@@ -15,21 +15,20 @@ import * as Accordion from "@/components/Accordion";
 import * as Dialog from "@/components/Dialog";
 import * as Select from "@/components/Select";
 import * as PreviewTx from "@/components/PreviewTx";
-import { SettingsMenu } from "@/components/SettingsMenu";
 import { TokenIconWithName, Addresses } from "@/components/pool/Shared";
-import SlippageOptions from "@/components/SlippageOptions";
 import { useAllowance, useBalance, useBigNumberInput, useActiveSeries } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { SeriesInitialized } from "@/types/models";
 import useTransactionsStore from "@/stores/transactions";
 import { tickerToTarget } from "@/lib/utils";
 import globalLog from "@/lib/logger";
-import { DEFAULT_SLIPPAGE, MATURITY_FORMAT } from "@/lib/constants";
+import { MATURITY_FORMAT } from "@/lib/constants";
 import { Alert } from "@/components/Alert";
 import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
 import { getContract } from "@/lib/contracts";
 import { bnToEthers } from "@/lib/bignumber";
-import { useMintPreview } from "../lib/hooks/chain/divider";
+import { useMintPreview } from "@/lib/hooks/chain/divider";
+import WithTooltip from "./WithTooltip";
 
 const log = globalLog.getLogger("MintDialog.tsx");
 
@@ -50,7 +49,6 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
   const series = allSeries?.[seriesIdx];
 
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
-  const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
   const [targetAmount, targetAmountStr, handleTargetAmountChange, setTargetAmount] = useBigNumberInput();
 
   const {
@@ -113,7 +111,6 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
         mined: () => {
           mutate(`${userAddress}/positions/`);
           mutate(`${userAddress}/positions/${series.targetName}`);
-          mutate(`${userAddress}/history/swaps`);
           mutateTargetBalance();
           if (ptBalance && preview.uBal && targetDecimals)
             mutatePTBalance([ptBalance.plus(preview.uBal), targetDecimals]);
@@ -153,6 +150,7 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
   const buttonDisabled = defaultButtonDisabled || isPending || notEnoughBalance || exceedsIssuanceCap;
 
   const bpi = useBreakpointIndex();
+  const issuanceFeeRate = series?.issuanceFee.times(100).toFixed(2);
 
   return (
     <Dialog.Content
@@ -182,17 +180,6 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
             />{" "}
             . Sell YTs to lock in a fixed rate, and sell PTs to long the variable rate.
           </p>
-        }
-        topLeftSlot={
-          <SettingsMenu
-            content={
-              <SlippageOptions
-                slippage={slippage}
-                onSlippageChange={setSlippage}
-                sx={{ justifyContent: "space-between" }}
-              />
-            }
-          />
         }
       />
       <Flex
@@ -341,8 +328,17 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
       {isWalletConnected && !needsApproval ? (
         <Flex sx={{ pt: 2, gap: 2, flexWrap: "wrap" }}>
           <PreviewTx.Root sx={{ gridTemplateColumns: "1fr 20rem auto auto" }}>
-            <IssuanceCap series={series} sx={{ mt: 4 }} />
+            <IssuanceCap series={series} />
             <PreviewTx.InfoRow title="Maturity" value={series?.maturity.format(MATURITY_FORMAT)} />
+            <PreviewTx.InfoRow
+              title={
+                <WithTooltip content="The issuance fee is the fee charged when users issue new PTs and YTs for a series, and they are awarded to whomever settles that series. The purpose of the issuance fee is to incentivize proactive series sponsorship.">
+                  Issuance Fee
+                </WithTooltip>
+              }
+              value={series ? issuanceFeeRate : <Skeleton width={65} />}
+              unit="%"
+            />
             <PreviewTx.Row
               title={`${series?.targetName} Balance`}
               unit={series?.targetName}
@@ -396,6 +392,7 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
                 addresses={
                   series
                     ? [
+                        { address: series.adapter, title: "Adapter" },
                         { address: series.target, title: "Target Token" },
                         { address: series.pt, title: "Principal Token" },
                         { address: series.yt, title: "Yield Token" },
