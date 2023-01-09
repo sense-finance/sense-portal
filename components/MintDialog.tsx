@@ -20,7 +20,7 @@ import { useAllowance, useBalance, useBigNumberInput, useActiveSeries, useScale 
 import useAccountsStore from "@/stores/accounts";
 import { SeriesInitialized } from "@/types/models";
 import useTransactionsStore from "@/stores/transactions";
-import { tickerToTarget } from "@/lib/utils";
+import { getSeriesId, tickerToTarget } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import { MATURITY_FORMAT } from "@/lib/constants";
 import { Alert } from "@/components/Alert";
@@ -35,10 +35,6 @@ const log = globalLog.getLogger("MintDialog.tsx");
 interface MintDialogProps {
   ticker: string;
   sx?: ThemeUIStyleObject;
-}
-
-function getSeriesId(series: SeriesInitialized) {
-  return `${series?.adapter}-${series?.maturity.unix()}`;
 }
 
 export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.Element {

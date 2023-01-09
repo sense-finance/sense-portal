@@ -15,6 +15,7 @@ export const SERIES_FRAGMENT = `fragment SeriesData on Serie {
   adapterMeta {
     deployer
     number
+    verified
   }
 }`;
 
