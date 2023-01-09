@@ -316,6 +316,7 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
           id="pt-yt-out"
           variant="large"
           value={underlyingOut?.toFormat(4)}
+          placeholder="0.0"
           readOnly
           sx={{
             pr: "16rem",
@@ -335,45 +336,41 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
       >
         Transaction Review
       </Heading>
-      {isWalletConnected ? (
-        <Flex sx={{ pt: 2, gap: 2, flexWrap: "wrap" }}>
-          <PreviewTx.Root sx={{ gridTemplateColumns: "1fr 20rem auto auto" }}>
-            <IssuanceCap series={series} />
-            <PreviewTx.InfoRow title="Maturity" value={series?.maturity.format(MATURITY_FORMAT)} />
-            <PreviewTx.InfoRow
-              title={
-                <WithTooltip content="The issuance fee is the fee charged when users issue new PTs and YTs for a series, and they are awarded to whomever settles that series. The purpose of the issuance fee is to incentivize proactive series sponsorship.">
-                  Issuance Fee
-                </WithTooltip>
-              }
-              value={series ? issuanceFeeRate : <Skeleton width={65} />}
-              unit="%"
-            />
-            <PreviewTx.Row
-              title={`${series?.targetName} Balance`}
-              unit={series?.targetName}
-              oldValue={targetBalance}
-              newValue={targetBalance?.minus(targetAmount) ?? new BigNumber(0)}
-            />
-            <PreviewTx.Row
-              title={`PT Balance`}
-              oldValue={ptBalance}
-              newValue={ptBalance && underlyingOut ? ptBalance.plus(underlyingOut) : undefined}
-            />
-            <PreviewTx.Row
-              title={`YT Balance`}
-              oldValue={ytBalance}
-              newValue={ytBalance && underlyingOut ? ytBalance.plus(underlyingOut) : undefined}
-            />
-          </PreviewTx.Root>
-        </Flex>
-      ) : (
-        <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100%" }}>
-          <Text sx={{ mt: 1, fontSize: 2, color: "neutral" }}>
-            {needsApproval ? `Authorize Sense to use your ${series?.targetName}` : "Connect your wallet"}
-          </Text>
-        </Flex>
-      )}
+      <Flex sx={{ pt: 2, gap: 2, flexWrap: "wrap" }}>
+        <PreviewTx.Root sx={{ gridTemplateColumns: "1fr 20rem auto auto", width: "100%" }}>
+          <IssuanceCap series={series} />
+          <PreviewTx.InfoRow title="Maturity" value={series?.maturity.format(MATURITY_FORMAT)} />
+          <PreviewTx.InfoRow
+            title={
+              <WithTooltip content="The issuance fee is the fee charged when users issue new PTs and YTs for a series, and they are awarded to whomever settles that series. The purpose of the issuance fee is to incentivize proactive series sponsorship.">
+                Issuance Fee
+              </WithTooltip>
+            }
+            value={series ? issuanceFeeRate : <Skeleton width={65} />}
+            unit="%"
+          />
+          {isWalletConnected ? (
+            <>
+              <PreviewTx.Row
+                title={`${series?.targetName} Balance`}
+                unit={series?.targetName}
+                oldValue={targetBalance}
+                newValue={targetBalance?.minus(targetAmount) ?? new BigNumber(0)}
+              />
+              <PreviewTx.Row
+                title={`PT Balance`}
+                oldValue={ptBalance}
+                newValue={ptBalance && underlyingOut ? ptBalance.plus(underlyingOut) : undefined}
+              />
+              <PreviewTx.Row
+                title={`YT Balance`}
+                oldValue={ytBalance}
+                newValue={ytBalance && underlyingOut ? ytBalance.plus(underlyingOut) : undefined}
+              />
+            </>
+          ) : null}
+        </PreviewTx.Root>
+      </Flex>
 
       {exceedsIssuanceCap && (
         <Alert title="Exceeds issuance cap" variant="error" sx={{ mt: 2 }}>
