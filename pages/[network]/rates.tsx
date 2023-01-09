@@ -171,10 +171,6 @@ function ExtraYieldCell({ symbol }): JSX.Element {
           p: 2,
           fontSize: 2,
         }}
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-        }}
       >
         <Icon name="threeDots" size="1.4rem" />
       </Menu.Trigger>
