@@ -16,7 +16,7 @@ import * as Dialog from "@/components/Dialog";
 import * as Select from "@/components/Select";
 import * as PreviewTx from "@/components/PreviewTx";
 import { TokenIconWithName, Addresses } from "@/components/pool/Shared";
-import { useAllowance, useBalance, useBigNumberInput, useActiveSeries } from "@/lib/hooks";
+import { useAllowance, useBalance, useBigNumberInput, useActiveSeries, useScale } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { SeriesInitialized } from "@/types/models";
 import useTransactionsStore from "@/stores/transactions";
@@ -68,6 +68,13 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
   const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const isPending = _isPending || isApprovalPending;
 
+  const { scale } = useScale(series);
+  const underlyingOut =
+    series && scale && targetAmount.times(new BigNumber(1).minus(series.issuanceFee)).times(scale);
+
+  // Even though we already compute the underlying out in the above lines,
+  // we still need to check if the preview fails so that the user doesn't
+  // trigger a tx that will revert.
   const preview = useMintPreview(
     series?.adapter,
     series?.maturity,
@@ -75,11 +82,13 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
   );
 
   const handleMaxClick = () => setTargetAmount(targetBalance);
-  const handleDateChange = setSeriesIdx;
+  const handleValueChange = (newId: string) =>
+    setSeriesIdx(allSeries?.findIndex((s) => getSeriesId(s) === newId) ?? 0);
 
   const { mutate } = useSWRConfig();
   const track = useTransactionsStore((state) => state.track);
   const handleMint = async () => {
+    if (preview.error) return log.warn("couldn't mint because the preview failed.");
     if (!series) return log.warn("couldn't mint because the series couldn't be found.");
     toggleIsPending();
 
@@ -131,7 +140,7 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
     : [
         "Mint YTs & PTs",
         handleMint,
-        targetAmount.isZero() || !targetBalance || notEnoughBalance || isPending,
+        targetAmount.isZero() || !targetBalance || notEnoughBalance || isPending || preview.error,
       ];
 
   const { balance: adapterTargetBalance } = useBalance(series?.target, series?.adapter);
@@ -143,6 +152,8 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
 
   const buttonText = exceedsIssuanceCap
     ? "Exceeds Issuance Cap"
+    : preview.error
+    ? "Preview Failed"
     : notEnoughBalance
     ? "Not enough balance"
     : defaultButtonText;
@@ -157,7 +168,8 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
       aria-label="Mint PTs & YTs"
       onClick={(e) => {
         // This onClick handler is important! It prevents click events from
-        // bubbling, which is needed in the rates page table.
+        // bubbling, which is needed in the rates page table since a click on the dialog
+        // would bubble up and reach the table row, which would then trigger a navigation.
         e.stopPropagation();
       }}
       sx={{
@@ -209,9 +221,7 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
         <Select.Root
           defaultValue={series?.maturity.unix().toString()}
           value={series ? getSeriesId(series) : undefined}
-          onValueChange={(newId) =>
-            handleDateChange(allSeries?.findIndex((s) => getSeriesId(s) === newId) ?? 0)
-          }
+          onValueChange={handleValueChange}
           trigger={
             <Select.Trigger
               disabled={series === undefined}
@@ -305,7 +315,7 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
           aria-label="PTs & YTs out"
           id="pt-yt-out"
           variant="large"
-          value={preview.uBal?.toFormat(4)}
+          value={underlyingOut?.toFormat(4)}
           readOnly
           sx={{
             pr: "16rem",
@@ -325,7 +335,7 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
       >
         Transaction Review
       </Heading>
-      {isWalletConnected && !needsApproval ? (
+      {isWalletConnected ? (
         <Flex sx={{ pt: 2, gap: 2, flexWrap: "wrap" }}>
           <PreviewTx.Root sx={{ gridTemplateColumns: "1fr 20rem auto auto" }}>
             <IssuanceCap series={series} />
@@ -348,12 +358,12 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
             <PreviewTx.Row
               title={`PT Balance`}
               oldValue={ptBalance}
-              newValue={preview.uBal ? ptBalance?.plus(preview.uBal) : ptBalance}
+              newValue={ptBalance && underlyingOut ? ptBalance.plus(underlyingOut) : undefined}
             />
             <PreviewTx.Row
               title={`YT Balance`}
               oldValue={ytBalance}
-              newValue={preview.uBal ? ytBalance?.plus(preview.uBal) : ytBalance}
+              newValue={ytBalance && underlyingOut ? ytBalance.plus(underlyingOut) : undefined}
             />
           </PreviewTx.Root>
         </Flex>
