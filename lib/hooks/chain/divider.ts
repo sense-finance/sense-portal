@@ -6,7 +6,6 @@ import { dayjs } from "@/lib/dayjs";
 import globalLog from "@/lib/logger";
 import { getContract } from "@/lib/contracts";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
-import { BASE_PRECISION } from "../../constants";
 
 const log = globalLog.getLogger("hooks/chain/divider.ts");
 
@@ -44,7 +43,7 @@ export function useMintPreview(
       })
     );
 
-    return ethersToBn(uBal, BASE_PRECISION);
+    return ethersToBn(uBal, target.decimals.toNumber());
   });
 
   if (response.error) log.error(response.error);
