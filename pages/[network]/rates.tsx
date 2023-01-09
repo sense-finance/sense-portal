@@ -40,7 +40,6 @@ import MintDialog from "@/components/MintDialog";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "current", desc: true }];
 const PAGE_SIZE = 10;
-const PENDING_ROWS = [...Array(PAGE_SIZE).keys()];
 
 type Row = {
   symbol: string;
@@ -418,20 +417,18 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                 }
               >
                 <Select.Content>
-                  <Select.Viewport>
-                    {protocols ? (
-                      <>
-                        <Select.Item value="default">Select</Select.Item>
-                        {protocols.map((protocol) => (
-                          <Select.Item value={protocol} key={protocol} sx={{ pr: 3 }}>
-                            {protocol}
-                          </Select.Item>
-                        ))}
-                      </>
-                    ) : (
-                      <Skeleton width={80} />
-                    )}
-                  </Select.Viewport>
+                  {protocols ? (
+                    <>
+                      <Select.Item value="default">Select</Select.Item>
+                      {protocols.map((protocol) => (
+                        <Select.Item value={protocol} key={protocol} sx={{ pr: 3 }}>
+                          {protocol}
+                        </Select.Item>
+                      ))}
+                    </>
+                  ) : (
+                    <Skeleton width={80} />
+                  )}
                 </Select.Content>
               </Select.Root>
 
@@ -450,31 +447,29 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                 }
               >
                 <Select.Content>
-                  <Select.Viewport sx={{ width: "fit-content" }}>
-                    {underlyings ? (
-                      <>
-                        <Select.Item value="default">Select</Select.Item>
-                        {underlyings.map((underlying) => (
-                          <Select.Item value={underlying} key={underlying}>
-                            <Flex sx={{ flex: 1, alignItems: "center", justifyContent: "space-between" }}>
-                              <Text sx={{ display: "inline-block", fontSize: 2, fontWeight: "body" }}>
-                                {underlying}
-                              </Text>
-                              <Text sx={{ pl: 3, pr: 2, display: "inline-block" }}>
-                                {underlyingBalances !== undefined ? (
-                                  underlyingBalances[underlying]?.balance.toFormat(2) ?? "0.00"
-                                ) : (
-                                  <Skeleton />
-                                )}
-                              </Text>
-                            </Flex>
-                          </Select.Item>
-                        ))}
-                      </>
-                    ) : (
-                      <Skeleton width={80} />
-                    )}
-                  </Select.Viewport>
+                  {underlyings ? (
+                    <>
+                      <Select.Item value="default">Select</Select.Item>
+                      {underlyings.map((underlying) => (
+                        <Select.Item value={underlying} key={underlying}>
+                          <Flex sx={{ flex: 1, alignItems: "center", justifyContent: "space-between" }}>
+                            <Text sx={{ display: "inline-block", fontSize: 2, fontWeight: "body" }}>
+                              {underlying}
+                            </Text>
+                            <Text sx={{ pl: 3, pr: 2, display: "inline-block" }}>
+                              {underlyingBalances !== undefined ? (
+                                underlyingBalances[underlying]?.balance.toFormat(2) ?? "0.00"
+                              ) : (
+                                <Skeleton />
+                              )}
+                            </Text>
+                          </Flex>
+                        </Select.Item>
+                      ))}
+                    </>
+                  ) : (
+                    <Skeleton width={80} />
+                  )}
                 </Select.Content>
               </Select.Root>
 
