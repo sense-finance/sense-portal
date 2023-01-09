@@ -35,7 +35,7 @@
     "@radix-ui/react-tooltip": "^0.1.0",
     "@theme-ui/color": "^0.10.0",
     "@theme-ui/match-media": "^0.10.1",
-    "@theme-ui/presets": "^0.10.0",
+    "@theme-ui/presets": "^0.15.4",
     "@types/theme-ui": "^0.6.0",
     "@visx/curve": "^1.7.0",
     "@visx/event": "^2.6.0",
