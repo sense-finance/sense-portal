@@ -18,7 +18,7 @@ import * as PreviewTx from "@/components/PreviewTx";
 import { TokenIconWithName, Addresses } from "@/components/pool/Shared";
 import { useAllowance, useBalance, useBigNumberInput, useActiveSeries, useScale } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
-import { SeriesInitialized } from "@/types/models";
+import { SeriesInitialized, SeriesWithPool } from "@/types/models";
 import useTransactionsStore from "@/stores/transactions";
 import { getSeriesId, tickerToTarget } from "@/lib/utils";
 import globalLog from "@/lib/logger";
@@ -29,6 +29,7 @@ import { getContract } from "@/lib/contracts";
 import { bnToEthers } from "@/lib/bignumber";
 import { useMintPreview } from "@/lib/hooks/chain/divider";
 import WithTooltip from "./WithTooltip";
+import { AdapterAndMaturityInfo } from "./rates/Shared";
 
 const log = globalLog.getLogger("MintDialog.tsx");
 
@@ -78,7 +79,7 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
   );
 
   const handleMaxClick = () => setTargetAmount(targetBalance);
-  const handleValueChange = (newId: string) =>
+  const handleDateChange = (newId: string) =>
     setSeriesIdx(allSeries?.findIndex((s) => getSeriesId(s) === newId) ?? 0);
 
   const { mutate } = useSWRConfig();
@@ -190,65 +191,49 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
           </p>
         }
       />
-      <Flex
+      <Heading
+        as="h3"
+        variant="styles.h3"
         sx={{
-          border: "0.1rem solid",
-          borderColor: "border",
-          borderRadius: "medium",
-          justifyContent: "space-between",
-          mt: 5,
-          py: 3,
+          mt: 3,
+          color: "mutedNeutral",
         }}
       >
-        <Flex
-          sx={{
-            alignItems: "center",
-            fontFamily: "body",
-            flex: "none",
-            fontSize: 0,
-            py: 2,
-            px: 3,
-            color: "mutedNeutral",
-          }}
-        >
-          <Icon name="calendar" sx={{ width: "coinSmall", height: "coinSmall" }} />
-          <span sx={{ pl: 2, fontSize: 1 }}>Select Term</span>
-        </Flex>
-        <Select.Root
-          defaultValue={series?.maturity.unix().toString()}
-          value={series ? getSeriesId(series) : undefined}
-          onValueChange={handleValueChange}
-          trigger={
-            <Select.Trigger
-              disabled={series === undefined}
-              sx={{
-                variant: "forms.select.filter",
-                pr: 3,
-                bg: "transparent",
-                "&:hover": { bg: "transparent" },
-              }}
-            >
-              {series === undefined ? (
-                <Skeleton width={80} />
-              ) : (
-                series?.maturity.format(MATURITY_FORMAT) ?? "---"
-              )}
-            </Select.Trigger>
-          }
-        >
-          <Select.Content>
-            {allSeries ? (
-              allSeries.map((s: SeriesInitialized, idx: number) => (
-                <Select.Item value={getSeriesId(s)} key={`${s.maturity.unix()}-${idx}`}>
-                  {s.maturity.format(MATURITY_FORMAT)}
-                </Select.Item>
-              ))
-            ) : (
-              <Skeleton width={80} />
-            )}
-          </Select.Content>
-        </Select.Root>
-      </Flex>
+        Select Term
+      </Heading>
+      <Select.Root
+        defaultValue={series ? getSeriesId(series) : undefined}
+        value={series ? getSeriesId(series) : undefined}
+        onValueChange={handleDateChange}
+        trigger={
+          <Select.Trigger
+            disabled={series === undefined}
+            sx={{
+              variant: "forms.large",
+              display: "flex",
+              alignItems: "center",
+              width: "100%",
+              mt: 2,
+              bg: "transparent",
+              "&:hover": { bg: "transparent" },
+            }}
+          >
+            <AdapterAndMaturityInfo series={series} />
+          </Select.Trigger>
+        }
+      >
+        <Select.Content>
+          {allSeries ? (
+            allSeries.map((s: SeriesWithPool) => (
+              <Select.Item value={getSeriesId(s)} key={getSeriesId(s)}>
+                <AdapterAndMaturityInfo series={s} />
+              </Select.Item>
+            ))
+          ) : (
+            <Skeleton width={80} />
+          )}
+        </Select.Content>
+      </Select.Root>
 
       <Heading
         as="h3"

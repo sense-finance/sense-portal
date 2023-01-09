@@ -57,7 +57,7 @@ import { PTsFaq, YTsFaq } from "@/components/Faqs";
 import { ApyBreakdown } from "@/components/ApyBreakdown";
 import TokenIcon from "@/components/TokenIcon";
 import { FullValueTooltip } from "@/components/portfolio/Shared";
-import AdapterInfo from "../AdapterInfo";
+import { AdapterAndMaturityInfo } from "./Shared";
 
 const log = globalLog.getLogger("TradeForm.tsx");
 
@@ -502,27 +502,6 @@ function ReviewTransactionSection({
         )}
       </PreviewTx.Root>
     </div>
-  );
-}
-
-function AdapterAndMaturityInfo({ series }) {
-  return (
-    <Flex sx={{ alignItems: "center" }}>
-      {series ? (
-        <AdapterInfo
-          targetName={series.targetName}
-          number={series.adapterMeta.number}
-          verified={series.adapterMeta.verified}
-        />
-      ) : (
-        <Skeleton />
-      )}
-
-      <Flex sx={{ flexDirection: "column", flexGrow: 1, textAlign: "right", mt: -1, lineHeight: 1 }}>
-        <Text sx={{ variant: "text.caps" }}>Maturity</Text>
-        <div sx={{ mt: 1 }}>{series ? series.maturity.format(MATURITY_FORMAT) : "---"}</div>
-      </Flex>
-    </Flex>
   );
 }
 
