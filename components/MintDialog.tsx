@@ -30,7 +30,6 @@ import { useMintPreview } from "@/lib/hooks/chain/divider";
 import WithTooltip from "./WithTooltip";
 import { AdapterAndMaturityInfo } from "./rates/Shared";
 import { MintFaq } from "./Faqs";
-import { FullValueTooltip } from "./portfolio/Shared";
 
 const log = globalLog.getLogger("MintDialog.tsx");
 
@@ -120,10 +119,10 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
           mutate(`${userAddress}/positions/`);
           mutate(`${userAddress}/positions/${series.targetName}`);
           mutateTargetBalance();
-          if (ptBalance && preview.uBal && targetDecimals)
-            mutatePTBalance([ptBalance.plus(preview.uBal), targetDecimals]);
-          if (ytBalance && preview.uBal && targetDecimals)
-            mutateYTBalance([ytBalance.plus(preview.uBal), targetDecimals]);
+          if (ptBalance && preview.issued && targetDecimals)
+            mutatePTBalance([ptBalance.plus(preview.issued), targetDecimals]);
+          if (ytBalance && preview.issued && targetDecimals)
+            mutateYTBalance([ytBalance.plus(preview.issued), targetDecimals]);
         },
         error: (error) => log.error(`Error on issue tx: ${JSON.stringify(error)}`),
         finally: toggleIsPending,

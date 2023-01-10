@@ -30,7 +30,7 @@ export function useMintPreview(
 
     const dividerContract = await getContract("Divider", true);
 
-    const uBal = await dividerContract.callStatic.issue(
+    const issued = await dividerContract.callStatic.issue(
       adapter,
       maturity.unix(),
       bnToEthers(target.amount, target.decimals)
@@ -39,17 +39,17 @@ export function useMintPreview(
     log.debug(
       "`divider.callStatic.issue` returned:",
       JSON.stringify({
-        uBal: uBal.toString(),
+        issued: issued.toString(),
       })
     );
 
-    return ethersToBn(uBal, target.decimals.toNumber());
+    return ethersToBn(issued, target.decimals.toNumber());
   });
 
   if (response.error) log.error(response.error);
 
   return {
-    uBal: response.data,
+    issued: response.data,
     ...response,
   };
 }
