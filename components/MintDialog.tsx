@@ -30,6 +30,7 @@ import { useMintPreview } from "@/lib/hooks/chain/divider";
 import WithTooltip from "./WithTooltip";
 import { AdapterAndMaturityInfo } from "./rates/Shared";
 import { MintFaq } from "./Faqs";
+import { FullValueTooltip } from "./portfolio/Shared";
 
 const log = globalLog.getLogger("MintDialog.tsx");
 
@@ -66,8 +67,9 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
   const isPending = _isPending || isApprovalPending;
 
   const { scale } = useScale(series);
-  const underlyingOut =
-    series && scale && targetAmount.times(new BigNumber(1).minus(series.issuanceFee)).times(scale);
+  const targetOut = series && scale && targetAmount.times(new BigNumber(1).minus(series.issuanceFee));
+  console.log("targetOut", targetOut?.toString());
+  const underlyingOut = targetOut && targetOut.times(scale);
 
   // Even though we already compute the underlying out in the above lines,
   // we still need to check if the preview fails so that the user doesn't
@@ -325,12 +327,16 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
           <PreviewTx.InfoRow title="Maturity" value={series?.maturity.format(MATURITY_FORMAT)} />
           <PreviewTx.InfoRow
             title={
-              <WithTooltip content="The issuance fee is the fee charged when users issue new PTs and YTs for a series, and they are awarded to whomever settles that series. The purpose of the issuance fee is to incentivize proactive series sponsorship.">
+              <WithTooltip
+                content={`The issuance fee is the fee charged when users issue new PTs and YTs for a series, and they are awarded to whomever settles that series. The purpose of the issuance fee is to incentivize proactive series sponsorship. The issuance fee rate for this series is ${
+                  series ? issuanceFeeRate : <Skeleton width={65} />
+                }%.`}
+              >
                 Issuance Fee
               </WithTooltip>
             }
-            value={series ? issuanceFeeRate : <Skeleton width={65} />}
-            unit="%"
+            value={targetOut ? targetOut.toFixed(3) : <Skeleton width={65} />}
+            unit={series?.targetName}
           />
           {isWalletConnected ? (
             <>
