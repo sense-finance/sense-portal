@@ -56,7 +56,7 @@ export type SeriesInitialized = {
   scaleAtMaturity?: BigNumber;
   cap?: BigNumber;
   guarded?: boolean;
-  adapterMeta: Pick<AdapterMeta, "deployer" | "number">;
+  adapterMeta: Pick<AdapterMeta, "deployer" | "number" | "verified">;
 };
 
 export interface Pool {

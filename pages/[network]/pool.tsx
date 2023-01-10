@@ -14,7 +14,6 @@ import {
 } from "theme-ui";
 import Head from "next/head";
 import { useTable, useSortBy, usePagination } from "react-table";
-import { useBreakpointIndex } from "@theme-ui/match-media";
 import Link from "next/link";
 import Skeleton from "react-loading-skeleton";
 import { motion, AnimatePresence } from "framer-motion";
@@ -211,7 +210,6 @@ const columns = [
 ];
 
 export default function Pool(): JSX.Element {
-  const bpi = useBreakpointIndex();
   const { pools } = usePools();
   const [showSteps, setShowSteps] = useStickyState(true, SHOW_POOL_STEPS_KEY);
   const [onlyAutoRollers, toggleOnlyAutoRollers] = useReducer((prev) => !prev, false);
