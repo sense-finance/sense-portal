@@ -1,7 +1,7 @@
 {
   "Yield source, risks, and FAQs": "Yield source, risks, and FAQs",
   "How does Sense work?": "How does Sense work?",
-  "Where is my fixed APY coming from?":  "Where is my fixed APY coming from?",
+  "Where is my fixed APY coming from?": "Where is my fixed APY coming from?",
   "Where do PTs trade?": "Where do PTs trade?",
   "Why is buying PTs equivalent to shorting the market fixed rate?": "Why is buying PTs equivalent to shorting the market fixed rate?",
   "How is yield accrued if I sell PTs before maturity?": "How is yield accrued if I sell PTs before maturity?",
@@ -38,5 +38,11 @@
   "faqs.lps.risks.0": "Because Sense only holds the Target, all of its users are exposed to the conversion risk between Target and Underlying. E.x. although small, there is risk that Compound cDAI or Aave aDAI can’t be converted to DAI when a user wants to exit to underlying.",
   "faqs.lps.risks.1": "If LP shares are held until maturity, LPs are only exposed to Sense & Balancer V2 smart contract risk.",
   "faqs.lps.risks.2": "If liquidity is removed before maturity, LPs are exposed to Sense & Balancer V2 smart contract risk and liquidity/price risk in Space pools (from selling PTs after removing liquidity).",
-  "faqs.lps.risks.3": "Note: One way to minimize liquidity/price risk in Space pools is to keep YTs while providing liquidity. <a href=\"https://docs.sense.finance/guides/guide-exit-early/#introduction\" target=\"_blank\" rel=\"noreferrer\">Here’s how it’s done</a> and here’s an <a href=\"https://medium.com/sensefinance/how-to-make-money-as-a-space-pool-lp-61b577d5ffc7\" target=\"_blank\" rel=\"noreferrer\">analysis showcasing why it’s financially superior to not holding YTs</a>."
+  "faqs.lps.risks.3": "Note: One way to minimize liquidity/price risk in Space pools is to keep YTs while providing liquidity. <a href=\"https://docs.sense.finance/guides/guide-exit-early/#introduction\" target=\"_blank\" rel=\"noreferrer\">Here’s how it’s done</a> and here’s an <a href=\"https://medium.com/sensefinance/how-to-make-money-as-a-space-pool-lp-61b577d5ffc7\" target=\"_blank\" rel=\"noreferrer\">analysis showcasing why it’s financially superior to not holding YTs</a>.",
+  "Can I reverse my mint if I made it by mistake?": "Can I reverse my mint if I made it by mistake?",
+  "faqs.mint.revert": "Yes, you're able to combine PTs & YTs to burn them and withdraw your underlying assets before maturity. <a href=\"https://docs.sense.finance/guides/guide-exit-early/#guide\" target=\"_blank\" rel=\"noreferrer\">Follow this guide</a>.",
+  "What are the risks to PT & YT holders?": "What are the risks to PT & YT holders?",
+  "faqs.mint.risks.0": "Because Sense only holds the Target, all of its users are exposed to the conversion risk between Target and Underlying. E.x. although small, there is risk that cDAI or aDAI can’t be converted to DAI when a user wants to exit to underlying.",
+  "faqs.mint.risks.1": "If PTs are held until maturity, PT holders are only exposed to Sense smart contract risk. If YTs are held until maturity, YT holders are additionally exposed to Target interest rate risk.",
+  "faqs.mint.risks.2": "If PTs & YTs are sold before maturity, PT & YT holders are exposed to Sense smart contract risk and liquidity/price risk in Space pools."
 }

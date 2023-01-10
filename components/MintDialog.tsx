@@ -29,6 +29,7 @@ import { bnToEthers } from "@/lib/bignumber";
 import { useMintPreview } from "@/lib/hooks/chain/divider";
 import WithTooltip from "./WithTooltip";
 import { AdapterAndMaturityInfo } from "./rates/Shared";
+import { MintFaq } from "./Faqs";
 
 const log = globalLog.getLogger("MintDialog.tsx");
 
@@ -375,6 +376,9 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
 
       <Box mt={4}>
         <Accordion.Root>
+          <Accordion.Item title="Yield source, risks, and FAQs" value="faqs">
+            <MintFaq />
+          </Accordion.Item>
           <Accordion.Item title="Addresses" value="addresses" sx={{ pt: 3 }}>
             <Grid sx={{ pt: 2, rowGap: 3 }}>
               <Addresses

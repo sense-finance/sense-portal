@@ -195,3 +195,63 @@ export function LPsFaq(): JSX.Element {
     </dl>
   );
 }
+
+export function MintFaq(): JSX.Element {
+  return (
+    <dl sx={{ variant: "definitionList.default" }}>
+      <dt>
+        <Trans>How does Sense work?</Trans>
+      </dt>
+      <dd>
+        <p>
+          <Trans id="faqs.how-sense" />
+        </p>
+      </dd>
+      <dt>
+        <Trans>Can I reverse my mint if I made it by mistake?</Trans>
+      </dt>
+      <dd>
+        <p>
+          <Trans id="faqs.mint.revert" />
+        </p>
+      </dd>
+
+      <dt>
+        <Trans>What is backing my PTs?</Trans>
+      </dt>
+      <dd>
+        <p>
+          <Trans id="faqs.pts.backing.0" />
+        </p>
+        <p>
+          <Trans id="faqs.pts.backing.1" />
+        </p>
+      </dd>
+      <dt>
+        <Trans>What is backing my YTs?</Trans>
+      </dt>
+      <dd>
+        <p>
+          <Trans id="faqs.yts.backing" />
+        </p>
+      </dd>
+      <dt>
+        <Trans>What are the risks to PT & YT holders?</Trans>
+      </dt>
+      <dd>
+        <p>
+          <Trans id="faqs.mint.risks.0" />
+        </p>
+        <p>
+          <Trans id="faqs.mint.risks.1" />
+        </p>
+        <p>
+          <Trans id="faqs.mint.risks.2" />
+        </p>
+        <p>
+          <Trans id="faqs.risks.audit" />
+        </p>
+      </dd>
+    </dl>
+  );
+}
