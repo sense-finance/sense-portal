@@ -24,7 +24,7 @@ describe("Rates Page", () => {
     });
   });
 
-  it("should allow minting PTs & YTs", function () {
+  it("should mint PTs & YTs", function () {
     cy.wrap(getSigner(ACCOUNTS.JEFF))
       .as("jeff")
       .then((jeff) => jeff.getAddress())
