@@ -7,7 +7,6 @@ import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
 
 import TokenIcon from "@/components/TokenIcon";
-import Icon from "@/components/Icon";
 import Input from "@/components/Input";
 import Button from "@/components/Button";
 import IssuanceCap from "@/components/IssuanceCap";
@@ -18,7 +17,7 @@ import * as PreviewTx from "@/components/PreviewTx";
 import { TokenIconWithName, Addresses } from "@/components/pool/Shared";
 import { useAllowance, useBalance, useBigNumberInput, useActiveSeries, useScale } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
-import { SeriesInitialized, SeriesWithPool } from "@/types/models";
+import { SeriesWithPool } from "@/types/models";
 import useTransactionsStore from "@/stores/transactions";
 import { getSeriesId, tickerToTarget } from "@/lib/utils";
 import globalLog from "@/lib/logger";
@@ -137,7 +136,7 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
     : [
         "Mint YTs & PTs",
         handleMint,
-        targetAmount.isZero() || !targetBalance || notEnoughBalance || isPending || preview.error,
+        targetAmount.isZero() || !targetBalance || notEnoughBalance || isPending,
       ];
 
   const { balance: adapterTargetBalance } = useBalance(series?.target, series?.adapter);
@@ -155,7 +154,9 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
     ? "Not enough balance"
     : defaultButtonText;
 
-  const buttonDisabled = defaultButtonDisabled || isPending || notEnoughBalance || exceedsIssuanceCap;
+  const buttonDisabled =
+    defaultButtonDisabled || isPending || notEnoughBalance || exceedsIssuanceCap || preview.error;
+  const buttonError = exceedsIssuanceCap || preview.error;
 
   const bpi = useBreakpointIndex();
   const issuanceFeeRate = series?.issuanceFee.times(100).toFixed(2);
@@ -366,7 +367,7 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
           onClick={buttonHandler}
           disabled={buttonDisabled}
           loading={isPending}
-          error={exceedsIssuanceCap}
+          error={buttonError}
         >
           {buttonText}
         </Button>
