@@ -7,7 +7,6 @@ import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import useAccountsStore from "@/stores/accounts";
 import globalLog from "@/lib/logger";
-import { isOnCooldown } from "@/lib/api/chain";
 
 const log = globalLog.getLogger("hooks/chain/autoroller.ts");
 
@@ -118,9 +117,9 @@ export function useEjectLiquidityPreview(
   // Don't attempt to callStatic if AR is on cooldown since eject will revert when not
   // in the active phase or we are not ejecting.
   const key =
-    pool && pool.autoRoller.maturity && !isOnCooldown(pool.autoRoller.maturity) && userAddress
-      ? `${pool.autoRoller.id}/eject-liquidity/${shares.toFixed()}`
-      : null;
+    pool === null || !userAddress || pool.autoRoller.isOnCooldown
+      ? null
+      : `${pool.autoRoller.id}/eject-liquidity/${shares.toFixed()}`;
   const response = useSWR(key, async () => {
     if (shares.isZero() || pool === null)
       return {

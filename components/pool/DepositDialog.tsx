@@ -189,7 +189,9 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
       : currentRelativeShare;
 
   const bpi = useBreakpointIndex();
-  const rlvKind = pool.autoRoller.targetDuration ? getRLVKind(pool.autoRoller?.targetDuration) : null;
+  const rlvKind = pool.autoRoller.targetDurationMonths
+    ? getRLVKind(pool.autoRoller?.targetDurationMonths)
+    : null;
 
   return (
     <Dialog.Content

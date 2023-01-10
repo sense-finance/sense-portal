@@ -143,10 +143,7 @@ export async function getAdapters(network: SupportedNetworks): Promise<Model.Ada
       if (res.errors) {
         throw new Error("Failed to fetch adapters");
       } else {
-        return res.data.adapterMetas.map((a: AdapterMeta) => ({
-          ...toAdapterMeta(a),
-          autoRollers: a.autoRollers.map(toAutoRoller),
-        }));
+        return res.data.adapterMetas.map(toAdapterMeta);
       }
     });
 }

@@ -19,6 +19,7 @@ export interface AdapterMeta {
   number: number;
   verified: boolean;
   issuanceFee: BigNumber;
+  target: string;
   targetName: string;
   mode: AdapterMode;
   stake: string;
@@ -30,7 +31,7 @@ export interface AdapterMeta {
   tilt: BigNumber;
   level: number;
   deprecated: boolean;
-  autoRollers: Omit<AutoRoller, "targetDuration">[];
+  autoRollers: AutoRoller[];
 }
 
 export enum AdapterMode {
@@ -75,9 +76,10 @@ export interface AutoRoller {
   id: string;
   address: string;
   cooldown: Duration;
-  maturity: dayjs.Dayjs | null;
+  isOnCooldown: boolean;
   lastSettle: dayjs.Dayjs | null;
-  targetDuration: BigNumber | null;
+  targetDurationMonths: number;
+  pool?: { series: { maturity: dayjs.Dayjs } };
 }
 
 export interface WithImpliedRate {
@@ -167,8 +169,6 @@ export enum SwapKind {
   GIVEN_IN = 0,
   GIVEN_OUT = 1,
 }
-
-export type RLVKind = "quarterly" | "annual";
 
 export type Address = string;
 

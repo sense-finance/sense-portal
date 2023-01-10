@@ -20,7 +20,7 @@ import {
 } from "@/lib/constants";
 import { getNetwork, getProvider } from "@/lib/network";
 import { SpaceFluxer } from "@/lib/space-fluxer";
-import { calculateRlvApy, getScale, isOnCooldown } from ".";
+import { calculateRlvApy, getScale } from ".";
 import Decimal from "decimal.js";
 
 interface GetPoolResult extends Pool {
@@ -142,8 +142,6 @@ interface PoolWithData extends Omit<graphApi.Pool, UnusedPoolProps> {
     cap: BigNumber;
   };
   autoRoller?: AutoRoller & {
-    targetDuration: BigNumber;
-    maturity: dayjs.Dayjs;
     rlvYTBalance: BigNumber;
     rlvLPSharesBalance: BigNumber;
     rlvTargetBalance: BigNumber;
@@ -183,35 +181,17 @@ export async function getPools(): Promise<GetPoolResult[]> {
 
   const _pools = Promise.all(
     validPools.map(async (pool) => {
-      const [
-        _scale,
-        _balance,
-        cap,
-        _totalSupply,
-        targetDuration,
-        rlvMaturity,
-        lastSettle,
-        cooldown,
-        rlvYTBalance,
-        rlvTargetBalance,
-        lpShareBalance,
-      ] = await Promise.all([
-        adapterBuilder(pool.series.adapter).callStatic.scale(),
-        tokenBuilder(pool.series.target).balanceOf(pool.series.adapter),
-        chainApi.getAdapterCap(pool.series),
-        tokenBuilder(pool.address).totalSupply(),
-        pool.autoRoller ? chainApi.getRLVTargetDuration(pool.autoRoller.address) : null,
-        // TODO: We should handle this properly in our subgraph. Since we don't have a
-        // Settled event, we need to explore using the SeriesSettled event of the divider instead.
-        pool.autoRoller ? rlvBuilder(pool.autoRoller.address).maturity() : null,
-        pool.autoRoller ? rlvBuilder(pool.autoRoller.address).lastSettle() : null,
-        // TODO: We should handle this properly in our subgraph. It seems our current handling of the
-        // ParamChanged event is not correct.
-        pool.autoRoller ? rlvBuilder(pool.autoRoller.address).cooldown() : null,
-        pool.autoRoller ? tokenBuilder(pool.series.yt).balanceOf(pool.autoRoller.address) : null,
-        pool.autoRoller ? tokenBuilder(pool.series.target).balanceOf(pool.autoRoller.address) : null,
-        pool.autoRoller ? tokenBuilder(pool.address).balanceOf(pool.autoRoller.address) : null,
-      ]);
+      const [_scale, _balance, cap, _totalSupply, cooldown, rlvYTBalance, rlvTargetBalance, lpShareBalance] =
+        await Promise.all([
+          adapterBuilder(pool.series.adapter).callStatic.scale(),
+          tokenBuilder(pool.series.target).balanceOf(pool.series.adapter),
+          chainApi.getAdapterCap(pool.series),
+          tokenBuilder(pool.address).totalSupply(),
+          pool.autoRoller ? rlvBuilder(pool.autoRoller.address).cooldown() : null,
+          pool.autoRoller ? tokenBuilder(pool.series.yt).balanceOf(pool.autoRoller.address) : null,
+          pool.autoRoller ? tokenBuilder(pool.series.target).balanceOf(pool.autoRoller.address) : null,
+          pool.autoRoller ? tokenBuilder(pool.address).balanceOf(pool.autoRoller.address) : null,
+        ]);
 
       const scale = ethersToBn(_scale, BASE_PRECISION);
       const totalSupply = ethersToBn(_totalSupply, pool.decimals);
@@ -234,11 +214,8 @@ export async function getPools(): Promise<GetPoolResult[]> {
         autoRoller: pool.autoRoller
           ? {
               ...pool.autoRoller,
-              // We cast here since if the the pool is an RLV, then all of these are not null.
-              targetDuration: targetDuration as BigNumber,
-              maturity: dayjs.unix(rlvMaturity.toNumber()).utc() as dayjs.Dayjs,
-              lastSettle: dayjs.unix(lastSettle.toNumber()).utc() as dayjs.Dayjs,
               cooldown: dayjs.duration(cooldown.toNumber(), "second") as ReturnType<typeof dayjs.duration>,
+              // We cast here since if the the pool is an RLV, then all of these are not null.
               rlvYTBalance: ethersToBn(rlvYTBalance, pool.series.decimals) as BigNumber,
               rlvLPSharesBalance: ethersToBn(lpShareBalance, pool.decimals) as BigNumber,
               rlvTargetBalance: ethersToBn(rlvTargetBalance, pool.decimals) as BigNumber,
@@ -279,7 +256,7 @@ export async function getPools(): Promise<GetPoolResult[]> {
           p.series.maturity.unix()
         );
 
-        const rlvOnCooldown = p.autoRoller ? isOnCooldown(p.autoRoller.maturity) : false;
+        const rlvOnCooldown = p.autoRoller?.isOnCooldown;
         const rlvApy =
           p.autoRoller && poolApy && targetData?.apyBase && !rlvOnCooldown
             ? calculateRlvApy({

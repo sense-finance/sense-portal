@@ -46,9 +46,11 @@ export function toAutoRoller(ar: AutoRoller): Models.AutoRoller {
     ...ar,
     address: ar.id,
     cooldown: dayjs.duration(ar.cooldown, "second"),
-    lastSettle: ar.lastSettle > 0 ? dayjs.unix(ar.lastSettle) : null,
-    maturity: null,
-    targetDuration: null,
+    lastSettle: ar.lastSettle === 0 ? null : dayjs.unix(ar.lastSettle),
+    pool: ar.pool && {
+      ...ar.pool,
+      series: { ...ar.pool.series, maturity: dayjs.unix(ar.pool.series.maturity) },
+    },
   };
 }
 
@@ -61,7 +63,7 @@ export function toAdapterMeta(adapter: AdapterMeta): Models.AdapterMeta {
     maxm: Number.parseInt(adapter.maxm),
     tilt: new BigNumber(adapter.tilt),
     level: Number.parseInt(adapter.level),
-    autoRollers: adapter.autoRollers?.map(toAutoRoller),
+    autoRollers: adapter.autoRollers.map(toAutoRoller),
     deprecated: DEPRECATED_ADAPTERS.includes(adapter.id),
   };
 }
