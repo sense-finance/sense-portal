@@ -59,7 +59,7 @@
     "framer-motion": "4.1.17",
     "gray-matter": "^4.0.2",
     "ioredis": "^4.28.0",
-    "knex": "^2.3.0",
+    "knex": "^2.4.0",
     "lightweight-charts": "^3.5.0",
     "lodash": "^4.17.21",
     "loglevel": "^1.8.0",
