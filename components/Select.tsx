@@ -112,18 +112,19 @@ export interface ViewportProps extends Select.SelectViewportProps {
 
 export const Viewport = Select.Viewport;
 export interface ItemProps extends PropsWithChildren<Select.SelectItemProps> {
+  smallPL?: boolean;
   sx?: ThemeUIStyleObject;
 }
 
 export const Item = forwardRef<HTMLDivElement, ItemProps>(
-  ({ children, ...props }: ItemProps, ref): JSX.Element => {
+  ({ children, smallPL, ...props }: ItemProps, ref): JSX.Element => {
     return (
       <Select.Item
         sx={{
           all: "unset",
           position: "relative",
           p: 2,
-          pl: 5,
+          pl: smallPL ? undefined : 5,
           display: "flex",
           alignItems: "center",
           color: "highlightNeutral",
