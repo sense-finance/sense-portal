@@ -36,7 +36,7 @@ import { AutoRoller } from "@/types/models";
 import Pagination from "@/components/Pagination";
 import dayjs from "dayjs";
 
-const DEFAULT_SORT_BY_CONFIG = [{ id: "apy", desc: true }];
+const DEFAULT_SORT_BY_CONFIG = [{ id: "tvl", desc: true }];
 const PAGE_SIZE = 12;
 const PENDING_ROWS = [...Array(PAGE_SIZE).keys()];
 
@@ -146,15 +146,15 @@ const columns = [
         Maturity
       </WithTooltip>
     ),
-    accessor: "series",
+    accessor: "series.maturity",
     sortType: sortMaturity,
-    Cell: ({ value: series, row }) => {
-      if (!series) return <Skeleton width={120} height={23} />;
+    Cell: ({ value: maturity, row }) => {
+      if (!row.original.series) return <Skeleton width={120} height={23} />;
 
       const { autoRoller }: { autoRoller: AutoRoller } = row.original;
       const phaseEndDate = autoRoller?.isOnCooldown
         ? autoRoller?.lastSettle?.add(autoRoller.cooldown)
-        : series.maturity;
+        : maturity;
       return (
         <HighlightData
           body={<Text sx={{ fontWeight: "normal" }}>{phaseEndDate.format(MATURITY_FORMAT)}</Text>}
