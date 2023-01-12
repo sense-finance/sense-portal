@@ -366,7 +366,7 @@ async function _getBuyYTTargetToBorrow(
     ifee: ifee.toString(),
     ptReserves: reserves.pTBalance.toString(),
     targetReserves: reserves.targetBalance.toString(),
-    supply: bnToEthers(series.pool.lpShareTotalSupply, series.pool.decimals).toString(),
+    supply: series.pool.lpShareTotalSupply.toString(),
   };
 
   const spaceFluxer = new SpaceFluxer(fluxerArgs);
