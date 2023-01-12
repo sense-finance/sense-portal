@@ -119,7 +119,7 @@ export const UNSET_MATURITY_IN_SECONDS = dayjs.unix(UINT32_MAX).utc();
 export const POOL_FEE_PCT = 0.05;
 
 // Our YT buying algo has trouble optimizing input balances smaller than this.
-export const MIN_YT_BUY_INPUT_AMOUNT = 1e-7;
+export const MIN_YT_BUY_INPUT_AMOUNT = 1e-5;
 
 export const TOS_MESSAGE = `Please sign this message to log in.
 This won't cost you any ETH!
