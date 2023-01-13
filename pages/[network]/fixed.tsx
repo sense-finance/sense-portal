@@ -15,15 +15,19 @@ import {
 } from "theme-ui";
 import Head from "next/head";
 import { useTable, useSortBy, usePagination } from "react-table";
-import { useHotkeys } from "react-hotkeys-hook";
 import { useBreakpointIndex } from "@theme-ui/match-media";
-import { Stack } from "raam";
 import Skeleton from "react-loading-skeleton";
 import Link from "next/link";
 import BigNumber from "bignumber.js";
 import { motion, AnimatePresence } from "framer-motion";
 
-import { formatExtremeNumber, getTargetUnderlying, getTickerMetadata, sortMaturity } from "@/lib/utils";
+import {
+  formatExtremeNumber,
+  formatTargetSymbol,
+  getTargetUnderlying,
+  getTickerMetadata,
+  sortMaturity,
+} from "@/lib/utils";
 import { useActiveSeries, useWalletBalances } from "@/lib/hooks";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
@@ -32,7 +36,6 @@ import Step from "@/components/Step";
 import { HighlightData } from "@/components/portfolio/Shared";
 import FixedDialog from "@/components/fixed/FixedDialog";
 import TokenIcon from "@/components/TokenIcon";
-import KeyboardKey from "@/components/KeyboardKey";
 import Tooltip from "@/components/Tooltip";
 import TokenSelector from "@/components/TokenSelector";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -44,6 +47,7 @@ import useStickyState from "@/lib/hooks/useStickyState";
 import { MATURITY_FORMAT, SHOW_FIXED_STEPS_KEY } from "@/lib/constants";
 import { getRatesDetailPath } from "@/lib/router";
 import { SeriesWithPool, WithImpliedRate } from "@/types/models";
+import Pagination from "@/components/Pagination";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "impliedRate", desc: true }];
 const PAGE_SIZE = 10;
@@ -78,7 +82,7 @@ const columns = [
                     },
                   }}
                 >
-                  {value}
+                  {formatTargetSymbol(value)}
                 </ThemeUILink>
               </Link>
               <Text sx={{ fontSize: 1, color: "neutral", lineHeight: 1 }}>
@@ -266,24 +270,6 @@ export default function Fixed(): JSX.Element {
     },
     useSortBy,
     usePagination
-  );
-
-  useHotkeys(
-    "right",
-    () => {
-      if (table.canNextPage) table.nextPage();
-    },
-    {},
-    [table.canNextPage, table.nextPage, table.pageIndex]
-  );
-
-  useHotkeys(
-    "left",
-    () => {
-      if (table.canPreviousPage) table.previousPage();
-    },
-    {},
-    [table.canNextPage, table.nextPage, table.pageIndex]
   );
 
   const [minAPY, maxAPY] = useMemo(
@@ -575,65 +561,15 @@ export default function Fixed(): JSX.Element {
                 There are no active series
               </Box>
             )}
-            <Flex sx={{ mx: 3, mt: 4, justifyContent: ["center", "flex-end"] }}>
-              <Box>
-                <Button
-                  variant="secondary"
-                  sx={{ border: "none", transition: "none" }}
-                  onClick={table.previousPage}
-                  disabled={!table.canPreviousPage}
-                >
-                  <Icon name="chevronLeft" size={["1.6rem", "1.2rem"]} />
-                </Button>{" "}
-                <Button
-                  variant="secondary"
-                  sx={{ border: "none", transition: "none" }}
-                  onClick={table.nextPage}
-                  disabled={!table.canNextPage}
-                >
-                  <Icon name="chevronRight" size={["1.6rem", "1.2rem"]} />
-                </Button>{" "}
-                <Flex
-                  sx={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    color: "text",
-                    fontSize: ["1.8rem", 2],
-                  }}
-                >
-                  <span sx={{ pl: 2 }}>
-                    Page <strong>{table.state.pageIndex + 1} </strong>of{" "}
-                    <strong>{Math.max(table.pageCount, 1)}</strong>{" "}
-                  </span>
-                  {bpi > 0 ? (
-                    <Flex sx={{ ml: 2 }}>
-                      <Tooltip
-                        sx={{ width: "18rem" }}
-                        content={
-                          <Stack gap={2}>
-                            <strong sx={{ fontSize: 2 }}>Shortcuts</strong>
-                            <Stack gap={2}>
-                              <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
-                                Next page
-                                <KeyboardKey>→</KeyboardKey>
-                              </Flex>
-                              <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
-                                Previous page
-                                <KeyboardKey>←</KeyboardKey>
-                              </Flex>
-                            </Stack>
-                          </Stack>
-                        }
-                      >
-                        <Flex sx={{ alignItems: "center" }}>
-                          <Icon name="info" sx={{ color: "text", opacity: 0.75 }} />
-                        </Flex>
-                      </Tooltip>
-                    </Flex>
-                  ) : null}
-                </Flex>
-              </Box>
-            </Flex>
+
+            <Pagination
+              canNextPage={table.canNextPage}
+              canPreviousPage={table.canPreviousPage}
+              page={table.state.pageIndex}
+              pageCount={table.pageCount}
+              onNextPage={table.nextPage}
+              onPreviousPage={table.previousPage}
+            />
           </Card>
         </Flex>
       </PrimaryLayout>

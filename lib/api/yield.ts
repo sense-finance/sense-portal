@@ -13,6 +13,9 @@ const DEFI_LLAMA_HISTORICAL_APY_ENDPOINT = (poolKey: string): string =>
 const DEFI_LLAMA_LATEST_PRCE_ENDPOINT = "https://coins.llama.fi/prices/current/";
 
 function getLlamaProjectIdBySymbol(symbol: string): string {
+  if (isMorphoToken(symbol)) {
+    return `morpho-${symbol[1] === "a" ? "aave" : "compound"}`;
+  }
   const meta = getTickerMetadata(symbol);
   if (meta) {
     return meta.project;
@@ -20,7 +23,7 @@ function getLlamaProjectIdBySymbol(symbol: string): string {
   return symbol;
 }
 
-interface ProtocolApyOverview {
+interface ApyOverview {
   chain: string;
   project: string;
   symbol: string;
@@ -56,18 +59,7 @@ export interface YieldData {
   }[];
 }
 
-interface Rate {
-  daily: [string, number][];
-  protocol: string;
-  underlying: string;
-  latest: number;
-}
-
-interface RatesResult {
-  [ticker: string]: Rate;
-}
-
-function getProtocolBySymbol(protocols: ProtocolApyOverview[], symbol: string): ProtocolApyOverview | null {
+function getProtocolBySymbol(protocols: ApyOverview[], symbol: string): ApyOverview | null {
   // We need to optimize here because we can't ask the the DeFi Llama API
   // to filter for us, so this is the bottleneck of this feature.
   for (const protocol of protocols) {
@@ -86,7 +78,7 @@ function getProtocolBySymbol(protocols: ProtocolApyOverview[], symbol: string): 
   return null;
 }
 
-let apyOverviewCache: ProtocolApyOverview[];
+let apyOverviewCache: ApyOverview[];
 export async function getYieldData(symbol: string): Promise<YieldData | null> {
   if (!apyOverviewCache) {
     const { data } = await fetchJson(DEFI_LLAMA_APY_OVERVIEW_ENDPOINT);
@@ -100,7 +92,7 @@ export async function getYieldData(symbol: string): Promise<YieldData | null> {
 
   const [tokenBuilder, morphoAddress] = await Promise.all([
     getContractBuilder("Token"),
-    findAddress("MORPHO", getNetwork()),
+    isMorphoToken(symbol) ? findAddress("MORPHO", getNetwork()) : null,
   ]);
 
   const _rewardTokens = yieldData.rewardTokens ?? [];
@@ -166,9 +158,14 @@ export async function getLatestRate(symbol: string): Promise<YieldData> {
 }
 
 export async function getLatestRates(symbols: string[]): Promise<{ [symbol: string]: YieldData }> {
-  return Promise.all(symbols.map(async (symbol) => ({ [symbol]: await getLatestRate(symbol) }))).then(
-    (detailsCollection) => detailsCollection.reduce((acc, rateDetail) => ({ ...acc, ...rateDetail }), {})
+  const ratesResponses = await Promise.allSettled(
+    symbols.map(async (symbol) => ({ [symbol]: await getLatestRate(symbol) }))
   );
+  const rates = ratesResponses.reduce(
+    (acc, rateDetail) => (rateDetail.status === "rejected" ? acc : { ...acc, ...rateDetail.value }),
+    {}
+  );
+  return rates;
 }
 
 export async function getLatestPrices(tokenAddresses: string[]): Promise<{ [ticker: string]: number }> {

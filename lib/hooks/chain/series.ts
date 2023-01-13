@@ -32,7 +32,7 @@ export function useActiveSeries(
             const totalSupply = await chainApi.getTotalSupply(series.pool.address);
             const impliedRate = await chainApi.calculateImpliedRate(
               series.pool,
-              series.pool.ptBalance,
+              series.pool.pTBalance,
               series.pool.targetBalance,
               totalSupply
             );
@@ -88,7 +88,7 @@ export function useScale(series?: SeriesInitialized) {
     series ? `/series/${series.adapter}/${series.maturity}/scale` : null,
     () => {
       if (!series) return new BigNumber(0);
-      return chainApi.getScale(series);
+      return chainApi.getScale(series.adapter);
     },
     { refreshInterval: TEN_SECONDS_MS }
   );

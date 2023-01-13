@@ -1,7 +1,6 @@
 /** @jsxImportSource theme-ui */
-import { useMemo } from "react";
-import { Text, Heading, Flex, useThemeUI, Card, Box } from "theme-ui";
-import { useHotkeys } from "react-hotkeys-hook";
+import { useMemo, useReducer } from "react";
+import { Text, Heading, Flex, Card, Box } from "theme-ui";
 import { useTable, useSortBy, usePagination } from "react-table";
 
 import PrimaryLayout from "@/components/Layouts/Primary";
@@ -10,18 +9,26 @@ import { useAdapters } from "@/lib/hooks/chain";
 import Skeleton from "react-loading-skeleton";
 import AdapterInfo from "@/components/AdapterInfo";
 import TokenIcon from "@/components/TokenIcon";
-import { formatAddress, getEtherscanLink, getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
+import { getEtherscanLink, getTargetUnderlying, getTickerMetadata, sortBN } from "@/lib/utils";
 import Icon from "@/components/Icon";
 import { getNetwork } from "@/lib/network";
-import ExternalLink from "@/components/ExternalLink";
+import Button from "@/components/Button";
+import AddAdapterDialog from "@/components/adapters/AddAdapterDialog";
+import SponsorSeriesDialog from "@/components/adapters/SponsorSeriesDialog";
+import * as Dialog from "@/components/Dialog";
+import { AdapterMeta, AdapterMode } from "@/types/models";
+import Pagination from "@/components/Pagination";
+import RollSeriesDialog from "@/components/adapters/RollSeriesDialog";
+import { getRLVKind } from "@/lib/api/chain";
 
-const DEFAULT_SORT_BY_CONFIG = [{ id: "apy", desc: true }];
+const DEFAULT_SORT_BY_CONFIG = [{ id: "adapter", desc: true }];
 const PAGE_SIZE = 12;
 
 const columns = [
   {
     Header: "Adapter",
-    id: "target",
+    id: "adapter",
+    accessor: "number",
     Cell: ({ row }) => {
       const { targetName } = row.original;
       return typeof row.original === "object" ? (
@@ -32,11 +39,19 @@ const columns = [
             scale={3.2}
             sx={{ mr: 3 }}
           />
-          <AdapterInfo
-            targetName={targetName}
-            number={row.original.number}
-            verified={row.original.verified}
-          />
+          <a
+            sx={{ variant: "links.nostyle" }}
+            href={getEtherscanLink(getNetwork(), row.original.id, "address")}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <AdapterInfo
+              targetName={targetName}
+              number={row.original.number}
+              verified={row.original.verified}
+            />
+          </a>
+          {row.original.autoRollers.length > 0 && <Icon name="auto-roller" sx={{ ml: 2 }} />}
         </Flex>
       ) : (
         <Skeleton width={110} height={34} />
@@ -44,14 +59,39 @@ const columns = [
     },
   },
   {
-    Header: "Deployer",
-    id: "deployer",
-    accessor: "deployer",
-    Cell: ({ value }) => {
+    Header: "Mode",
+    id: "mode",
+    accessor: "mode",
+    Cell: ({ value: mode, row }) => {
+      if (mode === undefined) return <Skeleton width={110} height={34} />;
+      const autoRollers = row.original.autoRollers;
+      const hasAutoRoller = autoRollers.length > 0;
+      const hasMoreThanOneAutoRoller = row.original.autoRollers.length > 1;
+      const adapterMode = mode === AdapterMode.Monthly ? "Monthly" : "Weekly";
+      const rlvPeriod =
+        hasAutoRoller &&
+        getRLVKind(
+          (hasMoreThanOneAutoRoller ? autoRollers[autoRollers.length - 1] : autoRollers[0])
+            .targetDurationMonths
+        );
+
+      return (
+        <Text sx={{ fontWeight: "bold", textTransform: "capitalize" }}>
+          {hasAutoRoller ? rlvPeriod : adapterMode}
+        </Text>
+      );
+    },
+  },
+  {
+    Header: "Stake",
+    id: "stakeSize",
+    accessor: "stakeSize",
+    sortType: sortBN,
+    Cell: ({ value, row }) => {
       return value ? (
-        <ExternalLink href={getEtherscanLink(getNetwork(), value, "address")}>
-          {formatAddress(value)}
-        </ExternalLink>
+        <Text sx={{ fontWeight: "bold" }}>
+          {value.toFormat(3)} {row.original.stakeSymbol}
+        </Text>
       ) : (
         <Skeleton width={110} height={34} />
       );
@@ -61,6 +101,7 @@ const columns = [
     Header: "Issuance Fee",
     id: "issuanceFee",
     accessor: "issuanceFee",
+    sortType: sortBN,
     Cell: ({ value }) => {
       return value ? (
         <Text sx={{ fontWeight: "bold" }}>{value.toFormat(3)}%</Text>
@@ -69,11 +110,51 @@ const columns = [
       );
     },
   },
+  {
+    Header: "Action",
+    id: "action",
+    accessor: "id",
+    disableSortBy: true,
+    Cell: ({ value, row }) => {
+      const [open, setOpen] = useReducer((prevIsOpen) => !prevIsOpen, false);
+
+      if (!value) return <Skeleton width={110} height={34} />;
+
+      const adapter: AdapterMeta = row.original;
+      const hasAutoRoller = adapter.autoRollers.length > 0;
+      const buttonText = hasAutoRoller ? "Roll Series" : "Sponsor Series";
+      return (
+        <Dialog.Root
+          open={open}
+          onOpenChange={setOpen}
+          trigger={
+            <Button
+              variant="primaryOutline"
+              sx={{
+                px: 3,
+                py: 1,
+                m: "0 auto",
+              }}
+            >
+              {buttonText}
+            </Button>
+          }
+        >
+          {open ? (
+            hasAutoRoller ? (
+              <RollSeriesDialog selectedAdapter={row.original} />
+            ) : (
+              <SponsorSeriesDialog defaultSelectedAdapter={row.original} />
+            )
+          ) : null}
+        </Dialog.Root>
+      );
+    },
+  },
 ];
 
 export default function Adapters(): JSX.Element {
-  const { theme } = useThemeUI();
-
+  const [open, setOpen] = useReducer((prevIsOpen) => !prevIsOpen, false);
   const { adapters, error: adaptersError, mutate: mutateAdapters } = useAdapters();
   const rows = useMemo(() => {
     return adapters ?? [...Array(PAGE_SIZE).keys()];
@@ -92,27 +173,9 @@ export default function Adapters(): JSX.Element {
     usePagination
   );
 
-  useHotkeys(
-    "right",
-    () => {
-      if (table.canNextPage) table.nextPage();
-    },
-    {},
-    [table.canNextPage, table.nextPage, table.pageIndex]
-  );
-
-  useHotkeys(
-    "left",
-    () => {
-      if (table.canPreviousPage) table.previousPage();
-    },
-    {},
-    [table.canNextPage, table.nextPage, table.pageIndex]
-  );
-
   return (
     <ErrorBoundary>
-      <PrimaryLayout pageBackground={theme?.rawColors?.gradientBackground as string | undefined}>
+      <PrimaryLayout>
         <Flex sx={{ mb: 8, pt: 5, zIndex: 1, justifyContent: "center" }}>
           <Card variant="cards.page">
             <Box sx={{ pt: 3 }}>
@@ -122,19 +185,29 @@ export default function Adapters(): JSX.Element {
               >
                 Adapters
               </Heading>
-              <Text
-                as="h2"
-                sx={{
-                  pt: 3,
-                  fontSize: 2,
-                  fontFamily: "heading",
-                  color: "highlightNeutral",
-                  fontWeight: "body",
-                }}
-              >
-                View all adapters on Sense. <br />
-                Deploy new adapters. <br />
-              </Text>
+              <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
+                <Text
+                  as="h2"
+                  sx={{
+                    pt: 3,
+                    fontSize: 2,
+                    fontFamily: "heading",
+                    color: "highlightNeutral",
+                    fontWeight: "body",
+                  }}
+                >
+                  View all adapters on Sense. <br />
+                  Deploy new adapters. <br />
+                </Text>
+
+                <Dialog.Root
+                  open={open}
+                  onOpenChange={setOpen}
+                  trigger={<Button variant="primaryOutline">Add New Adapter</Button>}
+                >
+                  {open && <AddAdapterDialog />}
+                </Dialog.Root>
+              </Flex>
             </Box>
 
             {adaptersError ? (
@@ -225,6 +298,14 @@ export default function Adapters(): JSX.Element {
                 </tbody>
               </table>
             )}
+            <Pagination
+              canNextPage={table.canNextPage}
+              canPreviousPage={table.canPreviousPage}
+              page={table.state.pageIndex}
+              pageCount={table.pageCount}
+              onNextPage={table.nextPage}
+              onPreviousPage={table.previousPage}
+            />
           </Card>
         </Flex>
       </PrimaryLayout>

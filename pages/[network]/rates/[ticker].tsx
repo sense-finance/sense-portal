@@ -21,6 +21,7 @@ import {
   exportAsJson,
   getTargetUnderlying,
   tickerToTarget,
+  formatTargetSymbol,
 } from "@/lib/utils";
 import { Timeseries } from "@/types/models";
 import { getNetwork } from "@/lib/network";
@@ -290,11 +291,11 @@ export default function Asset(): JSX.Element | null {
                   <Heading as="h4" sx={{ fontWeight: "body", fontSize: [3, 4, 5], cursor: "default" }}>
                     {latestRate
                       ? tickerHasMetadata
-                        ? `[${ticker}] ${heading}`
+                        ? `[${formatTargetSymbol(target)}] ${heading}`
                         : heading
                       : rateIsPending
                       ? ""
-                      : `[${ticker}]`}
+                      : `[${formatTargetSymbol(target)}]`}
                   </Heading>
                   <Text
                     className="add-token"
@@ -369,10 +370,11 @@ export default function Asset(): JSX.Element | null {
                       ))}
                     </Flex>
                   </Flex>
-                  {rateError || timeseriesError ? (
+                  {/* FIXME(Josh): to be resolved when we have DeFi Llama data coming in from ense-finance/sense-portal/pull/440 */}
+                  {true ? (
                     <Flex sx={{ justifyContent: "center", alignItems: "center", mt: 6 }}>
                       <Text sx={{ color: "mutedNeutral", textTransform: "uppercase", fontSize: 3 }}>
-                        Chart unavailable
+                        Chart temporarily unavailable
                       </Text>
                     </Flex>
                   ) : (

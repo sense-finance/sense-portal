@@ -20,7 +20,6 @@ import * as PreviewTx from "@/components/PreviewTx";
 import { SettingsMenu } from "@/components/SettingsMenu";
 import { PoolStat, DialogProps, TokenIconWithName, Addresses } from "@/components/pool/Shared";
 import SlippageOptions from "@/components/SlippageOptions";
-import { dayjs } from "@/lib/dayjs";
 import {
   useAllowance,
   useBalance,
@@ -36,7 +35,7 @@ import { AutoRoller } from "@/types/models";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers } from "@/lib/bignumber";
-import { bigNumberKFormat } from "@/lib/utils";
+import { bigNumberKFormat, isMorphoToken } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, UNSET_MATURITY_IN_SECONDS } from "@/lib/constants";
 import { Alert } from "@/components/Alert";
@@ -144,12 +143,10 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
       ];
 
   const issuanceFeeRate = series.issuanceFee.times(100).toFixed(2);
-  const now = dayjs();
-  const isMatured = now.unix() >= series.maturity.unix();
 
   const {
     targetBalance: poolTargetBalance,
-    ptBalance: poolPTBalance,
+    pTBalance: poolPTBalance,
     mutate: mutatePoolLiquidity,
   } = usePoolLiquidity(series, pool);
   const { scale } = useScale(series);
@@ -162,7 +159,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
       targetAmount,
       scale,
       targetBalance: poolTargetBalance,
-      ptBalance: poolPTBalance,
+      pTBalance: poolPTBalance,
     });
 
   const { balance: adapterTargetBalance } = useBalance(series.target, series.adapter);
@@ -172,9 +169,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
     targetForIssuance &&
     targetForIssuance.plus(adapterTargetBalance ?? new BigNumber(0)).gt(series.cap);
 
-  const buttonText = isMatured
-    ? "Series Past Maturity"
-    : exceedsIssuanceCap
+  const buttonText = exceedsIssuanceCap
     ? "Exceeds Issuance Cap"
     : notEnoughBalance
     ? "Not enough balance"
@@ -194,13 +189,15 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
       : currentRelativeShare;
 
   const bpi = useBreakpointIndex();
-  const rlvKind = pool.autoRoller.targetDuration ? getRLVKind(pool.autoRoller?.targetDuration) : null;
+  const rlvKind = pool.autoRoller.targetDurationMonths
+    ? getRLVKind(pool.autoRoller?.targetDurationMonths)
+    : null;
 
   return (
     <Dialog.Content
       aria-label="Add Liquidity"
       sx={{
-        ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", width: "41.4rem" }),
+        variant: bpi === 0 ? "dialog.mobile" : "dialog.desktop",
         p: 4,
       }}
       {...props}
@@ -235,6 +232,20 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
             >
               Read how
             </ExternalLink>
+            {isMorphoToken(series.targetName) ? (
+              <>
+                <p>
+                  For the moment, you must source the Morpho Target assets yourself before depositing. Click
+                  the following link for more on how to do that.
+                </p>
+                <ExternalLink
+                  href="https://developers.morpho.xyz/interact-with-morpho/erc-4626-vaults/how-to-get-ma-mctoken"
+                  sx={{ color: "primary", fontFamily: "body" }}
+                >
+                  How to get ma/mcTokens
+                </ExternalLink>
+              </>
+            ) : null}
           </>
         }
         topLeftSlot={
@@ -386,7 +397,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
                     Cooldown
                   </WithTooltip>
                 }
-                value={dayjs.duration(pool.autoRoller.cooldown.valueOf()).humanize()}
+                value={pool.autoRoller.cooldown.humanize()}
               />
               <PoolStat
                 title={

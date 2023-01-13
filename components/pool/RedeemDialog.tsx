@@ -37,7 +37,7 @@ import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, UNSET_MATURITY_IN_SECONDS } from "@/lib/constants";
 import { AutoRoller } from "@/types/models";
 import Icon from "@/components/Icon";
-import { getRLVKind, isOnCooldown } from "@/lib/api/chain";
+import { getRLVKind } from "@/lib/api/chain";
 import IssuanceCap from "../IssuanceCap";
 
 const log = globalLog.getLogger("RedeemDialog.tsx");
@@ -73,7 +73,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
   } = useBalance(series.target, userAddress);
 
   const {
-    balance: ptBalance,
+    balance: pTBalance,
     decimals: ptDecimals,
     mutate: mutatePTBalance,
   } = useBalance(series.pt, userAddress);
@@ -94,7 +94,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
   const [isEjecting, setIsEjecting] = useState(false);
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => setIsEjecting(e.target.checked);
 
-  const isCooldown = isOnCooldown(series);
+  const isCooldown = pool.autoRoller.isOnCooldown;
   const redeemPreview = useRedeemLiquidityPreview(pool, series, arShareAmount);
   const ejectPreview = useEjectLiquidityPreview(isEjecting ? pool : null, series, arShareAmount);
   // If we are in the cooldown phase, eject doesn't make sense, because there is no
@@ -178,8 +178,8 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
           if (newTargetBalance && targetDecimals) mutateTargetBalance([newTargetBalance, targetDecimals]);
           if (arShareAmount && arShareTotalSupply) mutateTotalSupply(arShareTotalSupply.minus(arShareAmount));
           if (isEjecting && ejectPreview.excessPTsOrYTs) {
-            if (ejectPreview.isExcessPTs && ptBalance && ptDecimals)
-              mutatePTBalance([ptBalance?.plus(ejectPreview.excessPTsOrYTs), ptDecimals]);
+            if (ejectPreview.isExcessPTs && pTBalance && ptDecimals)
+              mutatePTBalance([pTBalance?.plus(ejectPreview.excessPTsOrYTs), ptDecimals]);
             else if (ytBalance && ytDecimals)
               mutateYTBalance([ytBalance?.plus(ejectPreview.excessPTsOrYTs), ytDecimals]);
           }
@@ -209,14 +209,14 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
   const bpi = useBreakpointIndex();
   const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
   const handleMaxClick = () => setARShareAmount(arShareBalance);
-  const rlvKind = pool.autoRoller.targetDuration ? getRLVKind(pool.autoRoller?.targetDuration) : null;
+  const rlvKind = pool.autoRoller.targetDurationMonths
+    ? getRLVKind(pool.autoRoller?.targetDurationMonths)
+    : null;
 
   return (
     <Dialog.Content
       aria-label="Remove Liquidity"
-      sx={{
-        ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", width: "41.4rem" }),
-      }}
+      sx={{ variant: bpi === 0 ? "dialog.mobile" : "dialog.desktop" }}
       {...props}
     >
       <Dialog.Header
@@ -375,8 +375,8 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
                     </WithTooltip>
                   }
                   unit={`sP-${series.targetName}`}
-                  oldValue={ptBalance}
-                  newValue={ptBalance?.plus(ejectPreview.excessPTsOrYTs ?? new BigNumber(0))}
+                  oldValue={pTBalance}
+                  newValue={pTBalance?.plus(ejectPreview.excessPTsOrYTs ?? new BigNumber(0))}
                 />
               ) : (
                 <PreviewTx.Row
@@ -459,7 +459,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
                     Cooldown
                   </WithTooltip>
                 }
-                value={dayjs.duration(pool.autoRoller.cooldown.valueOf()).humanize()}
+                value={pool.autoRoller.cooldown.humanize()}
               />
               <PoolStat
                 title={

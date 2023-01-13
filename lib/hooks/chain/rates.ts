@@ -30,10 +30,13 @@ export function useTimeseries(
   };
 }
 
-export function useRate(target: string) {
-  const response = useSWR<YieldData>(
+export function useRate(target?: string) {
+  const response = useSWR<YieldData | undefined>(
     `/api/v0.1/rates/${target}/latest`,
-    () => yieldApi.getLatestRate(target),
+    () => {
+      if (!target) return;
+      return yieldApi.getLatestRate(target);
+    },
     {
       refreshInterval: TICKER_REFRESH_RATE_MS,
     }

@@ -75,7 +75,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
   } = useBalance(series.target, userAddress);
   const isPending = _isPending || isApprovalPending;
 
-  const { balance: ptBalance, mutate: mutatePTBalance } = useBalance(series.pt, userAddress);
+  const { balance: pTBalance, mutate: mutatePTBalance } = useBalance(series.pt, userAddress);
   const {
     balance: underlyingBalance,
     decimals: underlyingDecimals,
@@ -115,7 +115,10 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
   } = useImpliedRateChange(series, pool, tExpected?.negated(), new BigNumber(0), lpShareDelta);
   const relativePriceImpact =
     impliedRateBefore && impliedRateAfter && percentageDiff(impliedRateBefore, impliedRateAfter);
-  const showImpactWarning = relativePriceImpact?.gt(PRICE_IMPACT_LIMIT_PC);
+  // FIXME: We currently have a patch here so that the warning is shown only if the sellPTs toggle
+  // is on. However, the property here is that the implied rate should stay the same if the user is
+  // removing liquidity into target and not selling PTs. This is not the case now.
+  const showImpactWarning = sellPTs && relativePriceImpact?.gt(PRICE_IMPACT_LIMIT_PC);
 
   const handleMaxClick = () => setLPShareAmount(lpShareBalance);
   const handleCheckLiquidityToTarget = (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -134,11 +137,11 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
     const vault = await getContract("Vault");
     const { balances, tokens } = await vault.getPoolTokens(pool.poolId);
     const ptIndex = tokens.findIndex((t: string) => t.toLowerCase() === series.pt.toLowerCase());
-    const ptBalance = ethersToBn(balances[ptIndex], series.decimals);
+    const pTBalance = ethersToBn(balances[ptIndex], series.decimals);
     const tBalance = ethersToBn(balances[1 - ptIndex], series.decimals);
     const shareRemoved = lpShareAmount.div(lpShareTotalSupply);
     const tExpectedFromRemove = shareRemoved.times(tBalance);
-    const ptExpectedFromRemove = shareRemoved.times(ptBalance);
+    const ptExpectedFromRemove = shareRemoved.times(pTBalance);
 
     const minAmountsOut: ethers.BigNumber[] = [];
     minAmountsOut[ptIndex] = bnToEthers(ptExpectedFromRemove.times(1 - slippage / 100), series.decimals);
@@ -276,9 +279,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
   return (
     <Dialog.Content
       aria-label="Remove Liquidity"
-      sx={{
-        ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop", width: "41.4rem" }),
-      }}
+      sx={{ variant: bpi === 0 ? "dialog.mobile" : "dialog.desktop" }}
       {...props}
     >
       <Dialog.Header
@@ -322,7 +323,12 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
                         </WithTooltip>
                       </Label>
                       <div>
-                        <Switch id="sell-pts" onChange={handleCheckSellPTs} defaultChecked={sellPTs} />
+                        <Switch
+                          id="sell-pts"
+                          data-testid="sell-pts"
+                          onChange={handleCheckSellPTs}
+                          defaultChecked={sellPTs}
+                        />
                       </div>
                     </Flex>
                   ) : undefined}
@@ -400,7 +406,6 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
               newValue={
                 !liquidityPreviewError ? (liquidityToTarget ? newTargetBalance : newUnderlyingBalance) : null
               }
-              unit={liquidityToTarget ? series.targetName : series.underlyingName}
             />
             {sellPTs && series.maturity.diff() > 0 ? (
               <PreviewTx.Row
@@ -423,9 +428,8 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
                     PT Balance
                   </WithTooltip>
                 }
-                oldValue={ptBalance}
-                newValue={!liquidityPreviewError ? ptAmount && ptBalance?.plus(ptAmount) : null}
-                unit={`sP-${series.targetName}`}
+                oldValue={pTBalance}
+                newValue={!liquidityPreviewError ? ptAmount && pTBalance?.plus(ptAmount) : null}
               />
             ) : undefined}
           </PreviewTx.Root>

@@ -127,7 +127,7 @@ export function PTPositionAction({ pt, hideBuy, ...props }: PTPositionActionProp
       {...props}
     >
       <ManageDropdown>
-        {!isMatured && !hideBuy && (
+        {!isMatured && !hideBuy ? (
           <Link
             href={getRatesDetailPath(pt.series.targetName, {
               action: "short",
@@ -136,8 +136,10 @@ export function PTPositionAction({ pt, hideBuy, ...props }: PTPositionActionProp
           >
             <ManageDropdownItem onSelect={doNothing}>Buy</ManageDropdownItem>
           </Link>
-        )}
-        <ManageDropdownItem onSelect={() => setDialogAction("exit")}>Exit Now</ManageDropdownItem>
+        ) : null}
+        {!isMatured ? (
+          <ManageDropdownItem onSelect={() => setDialogAction("exit")}>Exit Now</ManageDropdownItem>
+        ) : null}
 
         {!isRedeemable ? (
           <Tooltip
@@ -375,8 +377,11 @@ export function AutoRollerMaturityInfo({
           fontWeight: "body",
         }}
       >
-        {isCooldown && "Cooldown: "}
-        {phaseEndDate.fromNow()}
+        {isCooldown
+          ? phaseEndDate.isAfter(dayjs())
+            ? `Cooldown ends ${phaseEndDate.fromNow()}`
+            : "Awaiting next roll"
+          : phaseEndDate.fromNow()}
       </Text>
     </div>
   );

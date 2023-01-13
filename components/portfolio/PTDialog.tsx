@@ -68,7 +68,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
 
   const [ptAmount, ptAmountStr, onPTAmountChange, setPTAmount] = useBigNumberInput(new BigNumber(0.0));
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
-  const { balance: ptBalance, mutate: mutatePTBalance } = useBalance(address, userAddress);
+  const { balance: pTBalance, mutate: mutatePTBalance } = useBalance(address, userAddress);
   const { balance: targetBalance, mutate: mutateTargetBalance } = useBalance(series.target, userAddress);
   const {
     allowance,
@@ -177,7 +177,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
     );
   };
 
-  const handleMaxClick = () => setPTAmount(ptBalance);
+  const handleMaxClick = () => setPTAmount(pTBalance);
   const handleMaxYTClick = () => setPTAmount(yt.balance);
   const handleCheckCombine = (e: React.ChangeEvent<HTMLInputElement>) => setIsCombine(e.target.checked);
 
@@ -186,7 +186,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
 
   const isWalletConnected = !!userAddress;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected && !isCombine;
-  const enoughBalance = ptBalance && !ptAmount.isZero() && ptBalance.isGreaterThanOrEqualTo(ptAmount);
+  const enoughBalance = pTBalance && !ptAmount.isZero() && pTBalance.isGreaterThanOrEqualTo(ptAmount);
   const canDoAction = isWalletConnected && !showApprovalButton && enoughBalance && !isPending && targetAmount;
   const exceedsYTBalance = action === "exit" && isCombine && ptAmount.gt(yt.balance);
 
@@ -308,8 +308,8 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
           after={
             isWalletConnected ? (
               <div>
-                Balance: {ptBalance?.toFormat(6) ?? <Skeleton width={65} />}{" "}
-                <Button variant="link" disabled={!ptBalance} onClick={handleMaxClick}>
+                Balance: {pTBalance?.toFormat(6) ?? <Skeleton width={65} />}{" "}
+                <Button variant="link" disabled={!pTBalance} onClick={handleMaxClick}>
                   MAX
                 </Button>
               </div>
@@ -338,8 +338,8 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
             <PreviewTx.InfoRow title="Maturity" value={series.maturity.format(MATURITY_FORMAT)} />
             <PreviewTx.Row
               title="PT Balance"
-              oldValue={ptBalance}
-              newValue={ptBalance?.minus(ptAmount)}
+              oldValue={pTBalance}
+              newValue={pTBalance?.minus(ptAmount)}
               unit={ptTokenName}
             />
             {action === "exit" && isCombine && (

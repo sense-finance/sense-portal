@@ -32,6 +32,12 @@ export const POOL_QUERY = `query {
     }
     autoRoller {
       ...AutoRollerData
+      pool {
+        ...PoolData
+        series {
+          ...SeriesData
+        }
+      }
     }
   }
 }
@@ -100,19 +106,47 @@ autoRollerPositions(where: {owner: $owner}) {
   purchasePriceInUnderlying
   autoRoller {
     ...AutoRollerData
+    pool {
+      ...PoolData
+      series {
+        ...SeriesData
+      }
+    }
   }
 }
 }
 ${AUTOROLLER_FRAGMENT}
+${SERIES_FRAGMENT}
+${POOL_FRAGMENT}
 `;
 
 export const ADAPTERS_QUERY = `query {
   adapterMetas {
+    id
     deployer
     number
     verified
+    target
     targetName
     issuanceFee
+    stake
+    stakeSize
+    stakeSymbol
+    oracle
+    minm
+    maxm
+    tilt
+    level
+    mode
+    autoRollers {
+      ...AutoRollerData
+      pool {
+        series {
+          maturity
+        }
+      }
+    }
   }
 }
+${AUTOROLLER_FRAGMENT}
 `;

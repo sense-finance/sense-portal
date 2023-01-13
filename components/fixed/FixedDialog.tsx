@@ -57,7 +57,7 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
   const underlyingName = series.underlyingName;
   const { price: ptPerTarget } = usePTPrice({ series: series, direction: SwapDirection.FromTarget });
   const { price: targetPerPT } = usePTPrice({ series: series, direction: SwapDirection.ToTarget });
-  const { balance: ptBalance, isValidating: ptBalanceIsValidating } = useBalance(series.pt, userAddress);
+  const { balance: pTBalance, isValidating: pTBalanceIsValidating } = useBalance(series.pt, userAddress);
 
   const { scale } = useScale(series);
   const {
@@ -65,7 +65,7 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
     mutate: mutatePositions,
     isValidating: positionIsValidating,
   } = usePositions(userAddress, targetName, series.maturity);
-  const hidePreview = positionIsValidating || ptBalanceIsValidating;
+  const hidePreview = positionIsValidating || pTBalanceIsValidating;
   const ptPosition = positions?.find((p) => p.kind === "pt");
 
   const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
@@ -116,7 +116,7 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
       ? "---"
       : effectiveImpreciseRate && formatExtremeNumber(effectiveImpreciseRate);
   const newPTBalance =
-    ptBalance && ptsToPurchase && ptsToPurchase !== null ? ptBalance.plus(ptsToPurchase) : undefined;
+    pTBalance && ptsToPurchase && ptsToPurchase !== null ? pTBalance.plus(ptsToPurchase) : undefined;
 
   const spentAmount = scale && (isSwappingTarget ? amount.times(scale) : amount);
   const costBasis =
@@ -136,12 +136,12 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
 
   const oldProfit = costBasis?.isZero()
     ? new BigNumber(0)
-    : costBasis && ptBalance?.div(costBasis).minus(1).times(100);
+    : costBasis && pTBalance?.div(costBasis).minus(1).times(100);
   const newProfit = newCostBasis?.isZero()
     ? new BigNumber(0)
     : newCostBasis && newPTBalance?.div(newCostBasis).minus(1).times(100);
 
-  const oldYield = costBasis && ptBalance?.minus(costBasis);
+  const oldYield = costBasis && pTBalance?.minus(costBasis);
   const newYield = costBasis && newCostBasis && newPTBalance?.minus(newCostBasis);
 
   const handleMaxClick = () => {
@@ -369,14 +369,8 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
                 title={`${selectedToken.name} Balance`}
                 oldValue={selectedToken.balance}
                 newValue={selectedToken.balance?.minus(amount)}
-                unit={selectedToken.name}
               />
-              <PreviewTx.Row
-                title="PT Balance"
-                unit={`sP-${targetName}`}
-                oldValue={ptBalance}
-                newValue={newPTBalance}
-              />
+              <PreviewTx.Row title="PT Balance" oldValue={pTBalance} newValue={newPTBalance} />
               <PreviewTx.InfoRow
                 title={
                   <WithTooltip
@@ -417,7 +411,7 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
                   </WithTooltip>
                 }
                 unit={underlyingName}
-                oldValue={ptBalance}
+                oldValue={pTBalance}
                 newValue={newPTBalance}
               />
               <PreviewTx.Row

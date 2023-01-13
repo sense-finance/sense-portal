@@ -3,7 +3,6 @@ import { useMemo, PropsWithChildren, useReducer } from "react";
 import {
   Box,
   Text,
-  Button,
   Flex,
   Heading,
   Card,
@@ -15,10 +14,7 @@ import {
 } from "theme-ui";
 import Head from "next/head";
 import { useTable, useSortBy, usePagination } from "react-table";
-import { useHotkeys } from "react-hotkeys-hook";
-import { useBreakpointIndex } from "@theme-ui/match-media";
 import Link from "next/link";
-import { Stack } from "raam";
 import Skeleton from "react-loading-skeleton";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -29,7 +25,6 @@ import Icon from "@/components/Icon";
 import Hero from "@/components/Hero";
 import { AutoRollerDropdown, HighlightData, PoolDropdown } from "@/components/portfolio/Shared";
 import { default as CustomStep, StepProps } from "@/components/Step";
-import KeyboardKey from "@/components/KeyboardKey";
 import Tooltip from "@/components/Tooltip";
 import WithTooltip from "@/components/WithTooltip";
 import { SpaceName } from "@/components/pool/Shared";
@@ -37,7 +32,9 @@ import { getNetwork } from "@/lib/network";
 import useStickyState from "@/lib/hooks/useStickyState";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { MATURITY_FORMAT, SHOW_POOL_STEPS_KEY } from "@/lib/constants";
-import { isOnCooldown } from "@/lib/api/chain";
+import { AutoRoller } from "@/types/models";
+import Pagination from "@/components/Pagination";
+import dayjs from "dayjs";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "apy", desc: true }];
 const PAGE_SIZE = 12;
@@ -123,14 +120,25 @@ const columns = [
     ),
     accessor: "apy",
     sortType: sortBN,
-    Cell: ({ value }) =>
-      value === null ? (
+    Cell: ({ value, row }) => {
+      const { autoRoller, series } = row.original;
+      if (autoRoller?.isOnCooldown)
+        return (
+          <WithTooltip
+            content={`The Rolling Liquidity Vault is currently in cooldown, which means all the assets held in the RLV are denominted in ${series.targetName}, so the APY reflected here is ${series.targetName}'s APY (not including rewards).`}
+          >
+            <Text sx={{ fontWeight: "normal" }}>{formatExtremeNumber(value)}%</Text>
+          </WithTooltip>
+        );
+
+      return value === null ? (
         "N/A"
       ) : value ? (
         <Text sx={{ fontWeight: "normal" }}>{formatExtremeNumber(value)}%</Text>
       ) : (
         <Skeleton width={80} />
-      ),
+      );
+    },
   },
   {
     Header: () => (
@@ -143,12 +151,13 @@ const columns = [
     Cell: ({ value: series, row }) => {
       if (!series) return <Skeleton width={120} height={23} />;
 
-      const { autoRoller } = row.original;
-      const isCooldown = isOnCooldown(series);
-      const date = isCooldown ? autoRoller.lastSettle.add(autoRoller.cooldown.unix(), "s") : series.maturity;
+      const { autoRoller }: { autoRoller: AutoRoller } = row.original;
+      const phaseEndDate = autoRoller?.isOnCooldown
+        ? autoRoller?.lastSettle?.add(autoRoller.cooldown)
+        : series.maturity;
       return (
         <HighlightData
-          body={<Text sx={{ fontWeight: "normal" }}>{date.format(MATURITY_FORMAT)}</Text>}
+          body={<Text sx={{ fontWeight: "normal" }}>{phaseEndDate.format(MATURITY_FORMAT)}</Text>}
           info={
             <div>
               <Text
@@ -161,8 +170,11 @@ const columns = [
                   fontWeight: "body",
                 }}
               >
-                {isCooldown && "Cooldown: "}
-                {date.fromNow()}
+                {autoRoller?.isOnCooldown
+                  ? phaseEndDate.isAfter(dayjs())
+                    ? `Cooldown ends ${phaseEndDate.fromNow()}`
+                    : "Awaiting next roll"
+                  : phaseEndDate.fromNow()}
               </Text>
             </div>
           }
@@ -198,10 +210,9 @@ const columns = [
 ];
 
 export default function Pool(): JSX.Element {
-  const bpi = useBreakpointIndex();
   const { pools } = usePools();
   const [showSteps, setShowSteps] = useStickyState(true, SHOW_POOL_STEPS_KEY);
-  const [onlyAutoRollers, toggleOnlyAutoRollers] = useReducer((prev) => !prev, true);
+  const [onlyAutoRollers, toggleOnlyAutoRollers] = useReducer((prev) => !prev, false);
 
   function handleStepsToggle() {
     setShowSteps(!showSteps);
@@ -224,24 +235,6 @@ export default function Pool(): JSX.Element {
     },
     useSortBy,
     usePagination
-  );
-
-  useHotkeys(
-    "right",
-    () => {
-      if (table.canNextPage) table.nextPage();
-    },
-    {},
-    [table.canNextPage, table.nextPage, table.pageIndex]
-  );
-
-  useHotkeys(
-    "left",
-    () => {
-      if (table.canPreviousPage) table.previousPage();
-    },
-    {},
-    [table.canNextPage, table.nextPage, table.pageIndex]
   );
 
   return (
@@ -480,65 +473,14 @@ export default function Pool(): JSX.Element {
               </Box>
             ) : null}
 
-            <Flex sx={{ mx: 3, mt: 4, justifyContent: ["center", "flex-end"] }}>
-              <Box>
-                <Button
-                  variant="secondary"
-                  sx={{ border: "none" }}
-                  onClick={table.previousPage}
-                  disabled={!table.canPreviousPage}
-                >
-                  <Icon name="chevronLeft" size={["1.6rem", "1.2rem"]} />
-                </Button>{" "}
-                <Button
-                  variant="secondary"
-                  sx={{ border: "none" }}
-                  onClick={table.nextPage}
-                  disabled={!table.canNextPage}
-                >
-                  <Icon name="chevronRight" size={["1.6rem", "1.2rem"]} />
-                </Button>{" "}
-                <Flex
-                  sx={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    color: "text",
-                    fontSize: ["1.8rem", 2],
-                  }}
-                >
-                  <span sx={{ pl: 2 }}>
-                    Page <strong>{table.state.pageIndex + 1} </strong>of{" "}
-                    <strong>{Math.max(table.pageCount, 1)}</strong>{" "}
-                  </span>
-                  {bpi > 0 ? (
-                    <Flex sx={{ ml: 2 }}>
-                      <Tooltip
-                        sx={{ width: "18rem" }}
-                        content={
-                          <Stack gap={2}>
-                            <strong sx={{ fontSize: 2 }}>Shortcuts</strong>
-                            <Stack gap={2}>
-                              <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
-                                Next page
-                                <KeyboardKey>→</KeyboardKey>
-                              </Flex>
-                              <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
-                                Previous page
-                                <KeyboardKey>←</KeyboardKey>
-                              </Flex>
-                            </Stack>
-                          </Stack>
-                        }
-                      >
-                        <Flex sx={{ alignItems: "center" }}>
-                          <Icon name="info" sx={{ color: "text", opacity: 0.75 }} />
-                        </Flex>
-                      </Tooltip>
-                    </Flex>
-                  ) : null}
-                </Flex>
-              </Box>
-            </Flex>
+            <Pagination
+              canNextPage={table.canNextPage}
+              canPreviousPage={table.canPreviousPage}
+              page={table.state.pageIndex}
+              pageCount={table.pageCount}
+              onNextPage={table.nextPage}
+              onPreviousPage={table.previousPage}
+            />
           </Card>
         </Flex>
       </PrimaryLayout>

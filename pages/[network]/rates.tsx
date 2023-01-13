@@ -10,7 +10,6 @@ import { Area } from "@visx/shape";
 import { curveMonotoneX } from "@visx/curve";
 import { max, extent, min } from "d3-array";
 import { scaleTime, scaleLinear } from "@visx/scale";
-import { useHotkeys } from "react-hotkeys-hook";
 import Skeleton from "react-loading-skeleton";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import { Stack } from "raam";
@@ -33,10 +32,11 @@ import * as Menu from "@radix-ui/react-dropdown-menu";
 import Hero from "@/components/Hero";
 import { getRatesDetailPath } from "@/lib/router";
 import { yieldApi } from "@/lib/api";
+import * as Dialog from "@/components/Dialog";
+import MintDialog from "@/components/MintDialog";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "current", desc: true }];
 const PAGE_SIZE = 10;
-const PENDING_ROWS = [...Array(PAGE_SIZE).keys()];
 
 type Row = {
   symbol: string;
@@ -157,6 +157,7 @@ function HistoricalGraphCell({ value }): JSX.Element | null {
 }
 
 function ExtraYieldCell({ symbol }): JSX.Element {
+  const [open, setOpen] = useState(false);
   return (
     <Menu.Root>
       <Menu.Trigger
@@ -166,11 +167,18 @@ function ExtraYieldCell({ symbol }): JSX.Element {
           p: 2,
           fontSize: 2,
         }}
-        onClick={(e) => e.preventDefault()}
+        onClick={(e) => {
+          e.preventDefault();
+        }}
       >
         <Icon name="threeDots" size="1.4rem" />
       </Menu.Trigger>
-      <Menu.Content sx={{ variant: "popover.primary", minWidth: "23rem" }}>
+      <Menu.Content
+        sx={{ variant: "popover.primary", minWidth: "23rem" }}
+        onClick={(e) => {
+          e.stopPropagation();
+        }}
+      >
         <Menu.Item tabIndex={0} onSelect={doNothing} sx={{ variant: "popover.item.primary" }}>
           <Link href={getRatesDetailPath(symbol, { action: "short" })}>
             <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
@@ -180,14 +188,31 @@ function ExtraYieldCell({ symbol }): JSX.Element {
           </Link>
         </Menu.Item>
         <Menu.Item tabIndex={0} onSelect={doNothing} sx={{ variant: "popover.item.primary" }}>
-          <Link href={getRatesDetailPath(symbol, { action: "short" })}>
+          <Link href={getRatesDetailPath(symbol, { action: "long" })}>
             <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
               Go Long
               <Icon size="0.8rem" name="chevronRight" />
             </Flex>
           </Link>
         </Menu.Item>
+        {process.env.NEXT_PUBLIC_FEAT_MINT && (
+          <Menu.Item
+            onSelect={() => {
+              setOpen(true);
+            }}
+            sx={{ variant: "popover.item.primary" }}
+          >
+            <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
+              Mint PTs & YTs
+              <Icon size="0.8rem" name="chevronRight" />
+            </Flex>
+          </Menu.Item>
+        )}
       </Menu.Content>
+
+      <Dialog.Root open={open} onOpenChange={setOpen}>
+        {open && <MintDialog ticker={symbol} />}
+      </Dialog.Root>
     </Menu.Root>
   );
 }
@@ -323,24 +348,6 @@ export default function Rates(): JSX.Element {
     usePagination
   );
 
-  useHotkeys(
-    "right",
-    () => {
-      if (table.canNextPage) table.nextPage();
-    },
-    {},
-    [table.canNextPage, table.nextPage]
-  );
-
-  useHotkeys(
-    "left",
-    () => {
-      if (table.canPreviousPage) table.previousPage();
-    },
-    {},
-    [table.canNextPage, table.nextPage]
-  );
-
   const protocols = useMemo(
     () => (overview ? [...new Set(Object.values(overview).map((d: any) => d.protocol))].sort() : undefined),
     [overview]
@@ -435,20 +442,18 @@ export default function Rates(): JSX.Element {
                 }
               >
                 <Select.Content>
-                  <Select.Viewport>
-                    {protocols ? (
-                      <>
-                        <Select.Item value="default">Select</Select.Item>
-                        {protocols.map((protocol) => (
-                          <Select.Item value={protocol} key={protocol} sx={{ pr: 3 }}>
-                            {protocol}
-                          </Select.Item>
-                        ))}
-                      </>
-                    ) : (
-                      <Skeleton width={80} />
-                    )}
-                  </Select.Viewport>
+                  {protocols ? (
+                    <>
+                      <Select.Item value="default">Select</Select.Item>
+                      {protocols.map((protocol) => (
+                        <Select.Item value={protocol} key={protocol} sx={{ pr: 3 }}>
+                          {protocol}
+                        </Select.Item>
+                      ))}
+                    </>
+                  ) : (
+                    <Skeleton width={80} />
+                  )}
                 </Select.Content>
               </Select.Root>
 
@@ -467,31 +472,29 @@ export default function Rates(): JSX.Element {
                 }
               >
                 <Select.Content>
-                  <Select.Viewport sx={{ width: "fit-content" }}>
-                    {underlyings ? (
-                      <>
-                        <Select.Item value="default">Select</Select.Item>
-                        {underlyings.map((underlying) => (
-                          <Select.Item value={underlying} key={underlying}>
-                            <Flex sx={{ flex: 1, alignItems: "center", justifyContent: "space-between" }}>
-                              <Text sx={{ display: "inline-block", fontSize: 2, fontWeight: "body" }}>
-                                {underlying}
-                              </Text>
-                              <Text sx={{ pl: 3, pr: 2, display: "inline-block" }}>
-                                {underlyingBalances !== undefined ? (
-                                  underlyingBalances[underlying]?.balance.toFormat(2) ?? "0.00"
-                                ) : (
-                                  <Skeleton />
-                                )}
-                              </Text>
-                            </Flex>
-                          </Select.Item>
-                        ))}
-                      </>
-                    ) : (
-                      <Skeleton width={80} />
-                    )}
-                  </Select.Viewport>
+                  {underlyings ? (
+                    <>
+                      <Select.Item value="default">Select</Select.Item>
+                      {underlyings.map((underlying) => (
+                        <Select.Item value={underlying} key={underlying}>
+                          <Flex sx={{ flex: 1, alignItems: "center", justifyContent: "space-between" }}>
+                            <Text sx={{ display: "inline-block", fontSize: 2, fontWeight: "body" }}>
+                              {underlying}
+                            </Text>
+                            <Text sx={{ pl: 3, pr: 2, display: "inline-block" }}>
+                              {underlyingBalances !== undefined ? (
+                                underlyingBalances[underlying]?.balance.toFormat(2) ?? "0.00"
+                              ) : (
+                                <Skeleton />
+                              )}
+                            </Text>
+                          </Flex>
+                        </Select.Item>
+                      ))}
+                    </>
+                  ) : (
+                    <Skeleton width={80} />
+                  )}
                 </Select.Content>
               </Select.Root>
 

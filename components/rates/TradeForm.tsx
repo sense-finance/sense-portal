@@ -1,7 +1,7 @@
 /** @jsxImportSource theme-ui */
 import { useEffect, useReducer, useState, ReactElement } from "react";
 import { useSWRConfig } from "swr";
-import { Box, Flex, Spinner, ThemeUIStyleObject, Text, Link } from "theme-ui";
+import { Box, Flex, Spinner, ThemeUIStyleObject, Text } from "theme-ui";
 import * as RadioGroup from "@radix-ui/react-radio-group";
 import Skeleton from "react-loading-skeleton";
 import BigNumber from "bignumber.js";
@@ -25,6 +25,7 @@ import {
   useValidTokenTender,
   useImpliedRateChange,
   useRate,
+  useProjectedRewards,
 } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { getContract } from "@/lib/contracts";
@@ -33,6 +34,7 @@ import globalLog from "@/lib/logger";
 import * as PreviewTx from "@/components/PreviewTx";
 import * as Select from "@/components/Select";
 import WithTooltip from "@/components/WithTooltip";
+import Tooltip from "@/components/Tooltip";
 import IssuanceCap from "@/components/IssuanceCap";
 import SlippageOptions from "@/components/SlippageOptions";
 import { SettingsMenu } from "@/components/SettingsMenu";
@@ -46,12 +48,16 @@ import {
   WETH_ADDR,
 } from "@/lib/constants";
 import { SeriesWithPool } from "@/types/models";
-import { formatExtremeNumber, targetToTicker } from "@/lib/utils";
+import { formatExtremeNumber, getSeriesId, targetToTicker } from "@/lib/utils";
 import { Alert } from "@/components/Alert";
 import * as Accordion from "@/components/Accordion";
 import { calculateYieldUntilMaturity, getImpreciseImpliedRate } from "@/lib/api/chain";
 import { chainApi } from "@/lib/api";
 import { PTsFaq, YTsFaq } from "@/components/Faqs";
+import { ApyBreakdown } from "@/components/ApyBreakdown";
+import TokenIcon from "@/components/TokenIcon";
+import { FullValueTooltip } from "@/components/portfolio/Shared";
+import { AdapterAndMaturityInfo } from "./Shared";
 
 const log = globalLog.getLogger("TradeForm.tsx");
 
@@ -200,13 +206,18 @@ function ReviewTransactionSection({
   const userAddress = useAccountsStore(accountStoreSelector);
 
   const { rate: latestRate, error: rateError } = useRate(targetToTicker(series.targetName));
-  const { balance: ptBalance } = useBalance(series?.pt, userAddress);
+  const { balance: pTBalance } = useBalance(series?.pt, userAddress);
   const { balance: ytBalance } = useBalance(series?.yt, userAddress);
   const { balance: targetBalance } = useBalance(series?.target, userAddress);
   const { balance: underlyingBalance } = useBalance(series?.underlying, userAddress);
   const { positions } = usePositions(userAddress, series?.targetName);
   const { scale } = useScale(series);
-  const tokenBalance = wantsYTs ? ytBalance : ptBalance;
+  const { projectedRewards, error: projectedRewardsError } = useProjectedRewards(
+    ytBalance ? ytBalance.plus(amount) : null,
+    series
+  );
+
+  const tokenBalance = wantsYTs ? ytBalance : pTBalance;
   const isSwappingTarget = selectedToken.name === series.targetName;
   const underlyingRefunded = scale && targetRefunded?.times(scale);
   const underlyingAmount = isSwappingTarget ? scale && amount.times(scale) : amount;
@@ -230,6 +241,12 @@ function ReviewTransactionSection({
     gainedAmount &&
     underlyingSpent &&
     (relevantPosition?.balance).minus(relevantPosition?.costBasis).plus(gainedAmount).minus(underlyingSpent);
+
+  const apy = latestRate
+    ? latestRate.apyDetails
+      ? latestRate.apyDetails.apyBase + latestRate.apyDetails.apyReward
+      : latestRate.apyBase ?? latestRate.apy
+    : undefined;
 
   return (
     <div
@@ -321,15 +338,27 @@ function ReviewTransactionSection({
         />
 
         <PreviewTx.InfoRow
-          title={`${series.targetName} APY`}
-          value={
-            latestRate && latestRate.apyBase
-              ? latestRate.apyBase.toPrecision(3)
-              : rateError
-              ? "---"
-              : undefined
+          title={
+            <WithTooltip content="Current APY of the YT’s yield-bearing asset. Includes the reward APY from token incentives, which is sourced from the DeFiLlama API (24 hr).">
+              {series.targetName} APY
+            </WithTooltip>
           }
-          unit="%"
+          value={
+            latestRate ? (
+              wantsYTs && latestRate.apyDetails ? (
+                <ApyBreakdown
+                  apyDetails={latestRate.apyDetails}
+                  rewardTokens={latestRate.rewardTokens}
+                  token={series.targetName}
+                />
+              ) : (
+                apy?.toPrecision(3)
+              )
+            ) : rateError ? (
+              "---"
+            ) : undefined
+          }
+          unit={wantsYTs && latestRate?.apyDetails ? undefined : "%"}
         />
 
         {wantsYTs ? (
@@ -337,7 +366,7 @@ function ReviewTransactionSection({
             <PreviewTx.Row
               title={
                 <WithTooltip
-                  content={`Your estimated yield if your YTs are held until maturity. Assumes the ${series.targetName} APY and any token emissions and price are held constant.`}
+                  content={`Your estimated yield if your YTs are held until maturity. Assumes the ${series.targetName} APY and any token emissions and price are held constant. Token reward data sourced from DeFi Llama API (24 hr).`}
                 >
                   Est. Yield at Maturity
                 </WithTooltip>
@@ -347,10 +376,29 @@ function ReviewTransactionSection({
               newValue={newYTYieldAtMaturity}
             />
 
+            {projectedRewards && projectedRewards.length > 0 && !projectedRewardsError ? (
+              <PreviewTx.InfoRow
+                title=""
+                value={projectedRewards.map((reward) => (
+                  <Flex key={reward.token} sx={{ pt: 1, alignItems: "center" }}>
+                    <Tooltip
+                      side="bottom"
+                      content={`The annualized projected ${reward.symbol} rewards for this position.`}
+                      sx={{ p: "0.6rem" }}
+                    >
+                      <TokenIcon token={reward.symbol} scale={1.2} sx={{ mr: 1 }} />
+                    </Tooltip>
+                    <FullValueTooltip value={reward.amount}>
+                      {reward.amount.toFormat(3)} {reward.symbol}
+                    </FullValueTooltip>
+                  </Flex>
+                ))}
+              />
+            ) : null}
             <PreviewTx.NumberRow
               title={
                 <WithTooltip
-                  content={`Your estimated PnL if your YTs are held until maturity. Assumes the ${series.targetName} APY and any token emissions and price are held constant.`}
+                  content={`Your estimated PnL if your YTs are held until maturity. Assumes the ${series.targetName} APY and any token emissions and price are held constant. Token reward data sourced from DeFi Llama API (24 hr).`}
                 >
                   Est. PnL at Maturity
                 </WithTooltip>
@@ -369,7 +417,7 @@ function ReviewTransactionSection({
             <PreviewTx.NumberRow
               title={
                 <WithTooltip
-                  content={`Your estimated PnL if all of your YTs are held until maturity. Assumes the ${series.targetName} APY and any token emissions + price are held constant.`}
+                  content={`Your estimated PnL if all of your YTs are held until maturity. Assumes the ${series.targetName} APY and any token emissions + price are held constant. Token reward data sourced from DeFi Llama API (24 hr).`}
                 >
                   Est. Total PnL at Maturity
                 </WithTooltip>
@@ -578,7 +626,8 @@ export default function TradeForm({
     impliedRateBefore && impliedRateAfter && percentageDiff(impliedRateBefore, impliedRateAfter);
   const showImpactWarning = priceImpact?.gt(PRICE_IMPACT_LIMIT_PC);
 
-  const handleDateChange = setSelectedSeriesIndex;
+  const handleDateChange = (newId: string) =>
+    setSelectedSeriesIndex(series?.findIndex((s) => getSeriesId(s) === newId) ?? 0);
   const handleTradeTypeChange = (newType: TradeType) => setTradeType(newType);
   const handleMaxClick = () => setAmount(selectedToken.balance);
 
@@ -772,65 +821,50 @@ export default function TradeForm({
 
       <Flex
         sx={{
-          border: "0.1rem solid",
-          borderColor: "border",
-          borderRadius: "small",
-          justifyContent: "space-between",
-          my: 5,
+          alignItems: "center",
+          fontFamily: "body",
+          flex: "none",
+          fontSize: 0,
+          py: 2,
+          mt: 3,
         }}
       >
-        <Flex
-          sx={{
-            alignItems: "center",
-            fontFamily: "body",
-            flex: "none",
-            fontSize: 0,
-            py: 2,
-            px: 3,
-          }}
-        >
-          <Icon name="calendar" sx={{ width: "coinSmall", height: "coinSmall" }} />
-          <span sx={{ pl: 2, fontSize: 1 }}>Select Term</span>
-        </Flex>
-        <Select.Root
-          defaultValue={selectedSeries?.maturity.unix().toString()}
-          value={selectedSeries?.maturity.unix().toString()}
-          onValueChange={(newMaturity: string) =>
-            handleDateChange(series?.findIndex((s) => s.maturity.unix().toString() === newMaturity) ?? 0)
-          }
-          trigger={
-            <Select.Trigger
-              disabled={series === undefined}
-              sx={{
-                variant: "forms.select.filter",
-                pr: 2,
-                bg: "transparent",
-                "&:hover": { bg: "transparent" },
-              }}
-            >
-              {series === undefined ? (
-                <Skeleton width={80} />
-              ) : (
-                selectedSeries?.maturity.format(MATURITY_FORMAT) ?? "---"
-              )}
-            </Select.Trigger>
-          }
-        >
-          <Select.Content>
-            <Select.Viewport>
-              {series ? (
-                series.map((s: SeriesWithPool, idx: number) => (
-                  <Select.Item value={s.maturity.unix().toString()} key={`${s.maturity.unix()}-${idx}`}>
-                    {s.maturity.format(MATURITY_FORMAT)}
-                  </Select.Item>
-                ))
-              ) : (
-                <Skeleton width={80} />
-              )}
-            </Select.Viewport>
-          </Select.Content>
-        </Select.Root>
+        <Icon name="calendar" sx={{ width: "coinSmall", height: "coinSmall" }} />
+        <span sx={{ pl: 2, fontSize: 1 }}>Select Term</span>
       </Flex>
+      <Select.Root
+        defaultValue={selectedSeries ? getSeriesId(selectedSeries) : undefined}
+        value={selectedSeries ? getSeriesId(selectedSeries) : undefined}
+        onValueChange={handleDateChange}
+        trigger={
+          <Select.Trigger
+            disabled={series === undefined}
+            sx={{
+              variant: "forms.large",
+              display: "flex",
+              alignItems: "center",
+              width: "100%",
+              mt: 2,
+              bg: "transparent",
+              "&:hover": { bg: "transparent" },
+            }}
+          >
+            <AdapterAndMaturityInfo series={selectedSeries} />
+          </Select.Trigger>
+        }
+      >
+        <Select.Content>
+          {series ? (
+            series.map((s: SeriesWithPool) => (
+              <Select.Item value={getSeriesId(s)} key={getSeriesId(s)}>
+                <AdapterAndMaturityInfo series={s} />
+              </Select.Item>
+            ))
+          ) : (
+            <Skeleton width={80} />
+          )}
+        </Select.Content>
+      </Select.Root>
       {formCopy}
       <Input
         aria-label="amount token in"

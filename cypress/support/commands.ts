@@ -3,7 +3,7 @@ import { ethers } from "ethers";
 import "@testing-library/cypress/add-commands";
 import "cypress-wait-until";
 
-import { SENSE_FIXED_PRECISION } from "@/lib/constants";
+import { BASE_PRECISION } from "@/lib/constants";
 import CustomizedEIP1193Bridge from "../common/support/eip1193";
 
 // Sets injected provider up to be a mock ethereum provider with the given signer
@@ -38,7 +38,7 @@ export interface MintTokensParams {
 
 Cypress.Commands.add(
   "mintTokens",
-  ({ tokenAddress, recipient, amount, decimals = SENSE_FIXED_PRECISION }: MintTokensParams) => {
+  ({ tokenAddress, recipient, amount, decimals = BASE_PRECISION }: MintTokensParams) => {
     return cy.task("mintTokens", {
       tokenAddress,
       recipient,

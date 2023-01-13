@@ -15,6 +15,7 @@ export const SERIES_FRAGMENT = `fragment SeriesData on Serie {
   adapterMeta {
     deployer
     number
+    verified
   }
 }`;
 
@@ -35,13 +36,7 @@ export const AUTOROLLER_FRAGMENT = `fragment AutoRollerData on AutoRoller {
   id
   cooldown
   lastSettle
-  pool {
-    ...PoolData
-    series {
-      ...SeriesData
-    }
-  }
+  targetDurationMonths
+  isOnCooldown
 }
-${SERIES_FRAGMENT}
-${POOL_FRAGMENT}
 `;

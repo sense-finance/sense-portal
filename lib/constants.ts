@@ -70,7 +70,7 @@ export const TX_SLIPPAGES = [0.5, 1.0, 1.5];
 export const DEFAULT_SLIPPAGE = TX_SLIPPAGES[1];
 
 export const FALLBACK_DECIMALS = 18;
-export const SENSE_FIXED_PRECISION = 18;
+export const BASE_PRECISION = 18;
 
 export const VERSIONING_CONTRACT = "0xB6D6dD95cFcA9FFeA2E7a56b758543343958b49b";
 
@@ -94,7 +94,6 @@ export const DISPLAY_NUMBER_THRESHOLD = 100_000;
 
 export const WETH_ADDR = "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2";
 export const SPACE_INIT_SCALE_SLOT_NUMBER = 8;
-export const RLV_TARGET_DURATION_SLOT_NUMBER = 20;
 
 export const PRICE_IMPACT_LIMIT_PC = 10;
 
@@ -115,7 +114,7 @@ export const UNSET_MATURITY_IN_SECONDS = dayjs.unix(UINT32_MAX).utc();
 export const POOL_FEE_PCT = 0.05;
 
 // Our YT buying algo has trouble optimizing input balances smaller than this.
-export const MIN_YT_BUY_INPUT_AMOUNT = 1e-7;
+export const MIN_YT_BUY_INPUT_AMOUNT = 1e-5;
 
 export const TOS_MESSAGE = `Please sign this message to log in.
 This won't cost you any ETH!

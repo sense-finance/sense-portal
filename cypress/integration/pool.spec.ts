@@ -169,6 +169,7 @@ describe("Pool Page", () => {
     cy.log("Set PT selling toggle in the settings menu");
     cy.findByTestId("settings-menu-icon").should("be.visible").click();
     cy.findByTestId("get-liquidity-in-target-checkbox").check({ force: true }).should("be.checked");
+    cy.findByTestId("sell-pts").check({ force: true }).should("be.checked");
     cy.get("body").type("{esc}");
     cy.findByTestId("get-liquidity-in-target-checkbox").should("not.exist");
 
@@ -252,14 +253,20 @@ describe("Pool Page", () => {
       });
   });
 
-  it("should allow to deposit, redeem and eject in auto-roller pools", function () {
+  // FIXME: This test expects a toggle to appear that enables ejecting. Since we are on
+  // cooldown, ejecting doesn't make sense. We should use proper fixtures for this test
+  // and create a separate test for when RLVs are on cooldown.
+  it.skip("should allow to deposit, redeem and eject in auto-roller pools", function () {
     cy.mintTokens({
       tokenAddress: ACTIVE_SERIES.TARGET_ADDRESS,
       recipient: this.jeffAddress,
-      amount: "1000",
+      amount: "1",
     });
     visitPage("/pool", this.jeff);
-    cy.findByTestId("only-auto-rollers-checkbox").should("not.be.disabled");
+    cy.findByTestId("only-auto-rollers-checkbox")
+      .should("not.be.disabled")
+      .check({ force: true })
+      .should("be.checked");
 
     cy.findAllByTestId("auto-roller-icon").should("be.visible");
     cy.findAllByRole("row").should("have.lengthOf.at.least", 2); // 1 for the header, 1 for the AR

@@ -10,7 +10,7 @@ import {
 } from "@/lib/constants";
 import { tickerMeta, TickerMetadata } from "@/lib/meta/ticker";
 import { dayjs } from "@/lib/dayjs";
-import { Kind, Position } from "@/types/models";
+import { Kind, Position, SeriesInitialized } from "@/types/models";
 
 export function formatAddress(address: string): string {
   return address.slice(0, 7) + "..." + address.slice(-4);
@@ -151,6 +151,24 @@ export function timeTil(timeFrom: dayjs.Dayjs, timeTo: dayjs.Dayjs): string {
 }
 
 /**
+ * Given a date, generates the dates of all Mondays after the supplied param, `after`.
+ * This function is useful for calculating valid weekly series maturities.
+ *
+ * @param after
+ * @returns A list of dayjs.Dayjs of all Mondays after `after`
+ */
+export function getMondaysInMonthAfter(after: dayjs.Dayjs): dayjs.Dayjs[] {
+  const mondays: dayjs.Dayjs[] = [];
+  const currentMonth = after.month();
+  let nextMonday = after.day(8);
+  while (nextMonday.month() === currentMonth) {
+    mondays.push(nextMonday);
+    nextMonday = nextMonday.day(8);
+  }
+  return mondays;
+}
+
+/**
  * Given lower and upper bounds, return a random number within the interval.
  * @param min - The inclusive lower bound.
  * @param max - The exclusive upper bound.
@@ -247,7 +265,7 @@ export function capitalizeFirst(str: string): string {
 export function doNothing(): void {}
 
 export function isNotNullable<TValue>(p: TValue | undefined | null): p is TValue {
-  return !!p;
+  return p !== undefined && p !== null;
 }
 
 /**
@@ -308,6 +326,14 @@ export function targetToTicker(target: string): string {
   }
 }
 
+export function formatTargetSymbol(symbol: string): string {
+  if (symbol === "BB_wstETH4626") {
+    return "Junior_wstETH";
+  } else {
+    return symbol;
+  }
+}
+
 // Possible morpho target token (vaults) names are:
 // * Morpho-Aave -> `ma` prefix
 // * Morpho-Compound -> `mc` prefix
@@ -354,4 +380,14 @@ export function sortMaturity(
   columnId: string | number
 ): number {
   return rowA.values[columnId].unix() - rowB.values[columnId].unix();
+}
+
+export function sortBN(valA: BigNumber, valB: BigNumber): -1 | 0 | 1 {
+  if (!valA) return -1;
+  if (!valB) return 1;
+  return valA.isGreaterThan(valB) ? 1 : -1;
+}
+
+export function getSeriesId(series: SeriesInitialized): string {
+  return `${series?.adapter}-${series?.maturity.unix()}`;
 }

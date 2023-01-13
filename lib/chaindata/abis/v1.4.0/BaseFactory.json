@@ -111,11 +111,6 @@
         "type": "address"
       },
       {
-        "internalType": "uint256",
-        "name": "ifee",
-        "type": "uint256"
-      },
-      {
         "internalType": "address",
         "name": "stake",
         "type": "address"
@@ -136,6 +131,11 @@
         "type": "uint256"
       },
       {
+        "internalType": "uint128",
+        "name": "ifee",
+        "type": "uint128"
+      },
+      {
         "internalType": "uint16",
         "name": "mode",
         "type": "uint16"
@@ -144,6 +144,11 @@
         "internalType": "uint64",
         "name": "tilt",
         "type": "uint64"
+      },
+      {
+        "internalType": "uint256",
+        "name": "guard",
+        "type": "uint256"
       }
     ],
     "stateMutability": "view",
