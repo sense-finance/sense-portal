@@ -332,7 +332,7 @@ export function getTargetForIssuance({
   return targetAmount.times(pTBalance.div(scale.times(fee).times(targetBalance).plus(pTBalance)));
 }
 
-async function _getBuyYTTargetToBorrow(
+export async function getBuyYTTargetToBorrow(
   targetInForYTs: string,
   series: SeriesWithPool
 ): Promise<BigNumber | null> {
@@ -384,5 +384,3 @@ async function _getBuyYTTargetToBorrow(
     ? null
     : new BigNumber(buyYTTargetToBorrow);
 }
-
-export const getBuyYTTargetToBorrow = memoize(_getBuyYTTargetToBorrow);
