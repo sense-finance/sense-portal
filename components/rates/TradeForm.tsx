@@ -856,7 +856,7 @@ export default function TradeForm({
         <Select.Content>
           {series ? (
             series.map((s: SeriesWithPool) => (
-              <Select.Item value={getSeriesId(s)} key={getSeriesId(s)} smallPL>
+              <Select.Item value={getSeriesId(s)} key={getSeriesId(s)} sx={{ pl: 2 }}>
                 <AdapterAndMaturityInfo series={s} sx={{ pl: 3 }} />
               </Select.Item>
             ))
