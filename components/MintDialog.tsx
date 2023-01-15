@@ -228,8 +228,8 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
         <Select.Content>
           {allSeries ? (
             allSeries.map((s: SeriesWithPool) => (
-              <Select.Item value={getSeriesId(s)} key={getSeriesId(s)}>
-                <AdapterAndMaturityInfo series={s} />
+              <Select.Item value={getSeriesId(s)} key={getSeriesId(s)} sx={{ pl: 2 }}>
+                <AdapterAndMaturityInfo series={s} sx={{ pl: 3 }} />
               </Select.Item>
             ))
           ) : (
