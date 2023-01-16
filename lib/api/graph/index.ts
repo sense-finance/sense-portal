@@ -71,7 +71,9 @@ export async function getPools(
     .then((res) => res.json())
     .then((res) => {
       if (res.errors) {
-        throw new Error("Failed to fetch pools");
+        throw new Error(
+          "Failed to fetch pools with errors: " + res.errors.map((e: { message: string }) => e.message)
+        );
       } else {
         return res.data.pools.map((p: Pool) => ({
           ...toPool(p),
