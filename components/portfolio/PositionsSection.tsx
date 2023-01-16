@@ -14,6 +14,7 @@ import useAccountsStore from "../../stores/accounts";
 import Tooltip from "../Tooltip";
 import Button from "../Button";
 import TokenIcon from "../TokenIcon";
+import { getNumPositions } from "@/lib/api/chain";
 
 const DEFAULT_KIND: Kind = "yt";
 
@@ -30,7 +31,7 @@ function PositionCards({ portfolio }: PositionCardsProps): JSX.Element {
             <Skeleton key={i} width="100%" height="44rem" sx={{ minWidth: "25rem" }} />
           ))}
         </Flex>
-      ) : portfolio.yt.length + portfolio.pt.length + portfolio.lpshare.length === 0 ? (
+      ) : getNumPositions(portfolio) === 0 ? (
         <div>You have no portfolio</div>
       ) : (
         <Flex sx={{ justifyContent: "center", flexWrap: "wrap", gap: "5rem" }}>
@@ -105,8 +106,7 @@ export default function PositionsSection({ portfolio, showName }: PositionsSecti
 
   const handleKindChange = (newKind: Kind) => setKind(newKind);
 
-  const portfolioLength =
-    portfolio && portfolio.yt.length + portfolio.pt.length + portfolio.lpshare.length + portfolio.rlv.length;
+  const portfolioLength = portfolio && getNumPositions(portfolio);
 
   return (
     <ErrorBoundary>

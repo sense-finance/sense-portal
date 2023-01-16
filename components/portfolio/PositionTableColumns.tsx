@@ -147,7 +147,7 @@ export function MaturityCell({
     <HighlightData
       sx={{ "&:hover a": { opacity: 1 } }}
       body={
-        <Flex sx={{ alignItems: "center", fontSize: 1, maxHeight: "calc(1em * 1.2)" }}>
+        <Flex sx={{ alignItems: "center", fontSize: 1, maxHeight: "1.2em" }}>
           <Text sx={cellText}>{maturity.format(MATURITY_FORMAT)}</Text>
           <CalendarLink kind={kind} targetName={targetName} maturity={maturity} disabled={isMatured} />
         </Flex>

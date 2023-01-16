@@ -17,23 +17,19 @@ import {
 } from "@/types/models";
 import { ONE_YEAR_SECONDS, BASE_PRECISION } from "@/lib/constants";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
-import {
-  Position as GraphPosition,
-  PTPosition,
-  YTPosition,
-  LpSharePosition,
-  RLVPosition,
-  AdapterMeta,
-} from "@/lib/api/graph";
+import { PTPosition, YTPosition, LpSharePosition, RLVPosition } from "@/lib/api/graph";
 import { graphApi, yieldApi, chainApi } from "@/lib/api";
 import { getNetwork } from "@/lib/network";
 import { calculatePoolApy } from "./pool";
 import { calculateRlvApy } from "./rlv";
 import globalLog from "@/lib/logger";
 import type { ProjectedReward, RewardToken } from "@/types/models";
-import series from "@/pages/api/v0.1/rates/[symbol]/series";
 
 const log = globalLog.getLogger("api/chain/position.ts");
+
+export function getNumPositions(portfolio: Portfolio): number {
+  return portfolio.lpshare.length + portfolio.pt.length + portfolio.yt.length + portfolio.rlv.length;
+}
 
 export function calculateYieldUntilMaturity(apy: number, maturity: dayjs.Dayjs): number {
   const timeToMaturity = maturity.diff(dayjs(), "s");
@@ -151,19 +147,14 @@ export function getImpreciseImpliedRate(pv: BigNumber, fv: BigNumber, maturity: 
   ).times(100);
 }
 
-interface SeriesWithData extends SeriesWithPool {
-  scale: BigNumber;
-  pool: {
-    targetPerPT: BigNumber;
-  } & SeriesWithPool["pool"];
-}
-
 interface PoolData {
   targetPerPT: BigNumber;
   impliedRate: BigNumber;
 }
 
 interface AdapterData {
+  id: string;
+  balance: BigNumber;
   scale: BigNumber;
 }
 
@@ -191,7 +182,7 @@ export async function getPortfolio(
   const _poolData = Promise.all(
     _series.map(async (series) => {
       const pool = series.pool;
-      const impliedRate = await pool.pTBalance
+      const impliedRate = pool.pTBalance
         .plus(pool.lpShareTotalSupply)
         .div(pool.targetBalance.times(pool.initScale))
         .minus(1);

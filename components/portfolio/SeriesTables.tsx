@@ -311,7 +311,7 @@ export default function SeriesTable({ activeSeries, settledSeries }: SeriesTable
           <tbody {...table.getTableBodyProps()}>
             {table.rows.map((row: any) => {
               table.prepareRow(row);
-              const isMatured = dayjs().unix() >= row.original.maturity.unix();
+              const isMatured = row.original.maturity.isBefore();
 
               return (
                 <tr
