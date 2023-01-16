@@ -16,10 +16,12 @@ import Button from "@/components/Button";
 import AddAdapterDialog from "@/components/adapters/AddAdapterDialog";
 import SponsorSeriesDialog from "@/components/adapters/SponsorSeriesDialog";
 import * as Dialog from "@/components/Dialog";
-import { AdapterMode } from "@/types/models";
+import { AdapterMeta, AdapterMode } from "@/types/models";
 import Pagination from "@/components/Pagination";
+import RollSeriesDialog from "@/components/adapters/RollSeriesDialog";
+import { getRLVKind } from "@/lib/api/chain";
 
-const DEFAULT_SORT_BY_CONFIG = [{ id: "apy", desc: true }];
+const DEFAULT_SORT_BY_CONFIG = [{ id: "adapter", desc: true }];
 const PAGE_SIZE = 12;
 
 const columns = [
@@ -49,6 +51,7 @@ const columns = [
               verified={row.original.verified}
             />
           </a>
+          {row.original.rlvs.length > 0 && <Icon name="auto-roller" sx={{ ml: 2 }} />}
         </Flex>
       ) : (
         <Skeleton width={110} height={34} />
@@ -59,12 +62,13 @@ const columns = [
     Header: "Mode",
     id: "mode",
     accessor: "mode",
-    Cell: ({ value }) => {
-      return value !== undefined ? (
-        <Text sx={{ fontWeight: "bold" }}>{value === AdapterMode.Monthly ? "Monthly" : "Weekly"}</Text>
-      ) : (
-        <Skeleton width={110} height={34} />
-      );
+    Cell: ({ value: mode, row }) => {
+      if (mode === undefined) return <Skeleton width={110} height={34} />;
+      const rlvs = row.original.rlvs;
+      const adapterMode = mode === AdapterMode.Monthly ? "Monthly" : "Weekly";
+      const period = rlvs.length > 0 ? getRLVKind(rlvs[rlvs.length - 1].targetDurationMonths) : adapterMode;
+
+      return <Text sx={{ fontWeight: "bold", textTransform: "capitalize" }}>{period}</Text>;
     },
   },
   {
@@ -98,9 +102,16 @@ const columns = [
   {
     Header: "Action",
     id: "action",
-    Cell: ({ row }) => {
+    accessor: "id",
+    disableSortBy: true,
+    Cell: ({ value, row }) => {
       const [open, setOpen] = useReducer((prevIsOpen) => !prevIsOpen, false);
 
+      if (!value) return <Skeleton width={110} height={34} />;
+
+      const adapter: AdapterMeta = row.original;
+      const hasRLV = adapter.rlvs.length > 0;
+      const buttonText = hasRLV ? "Roll Series" : "Sponsor Series";
       return (
         <Dialog.Root
           open={open}
@@ -114,11 +125,17 @@ const columns = [
                 m: "0 auto",
               }}
             >
-              Sponsor Series
+              {buttonText}
             </Button>
           }
         >
-          {open && <SponsorSeriesDialog defaultSelectedAdapter={row.original} />}
+          {open ? (
+            hasRLV ? (
+              <RollSeriesDialog selectedAdapter={row.original} />
+            ) : (
+              <SponsorSeriesDialog defaultSelectedAdapter={row.original} />
+            )
+          ) : null}
         </Dialog.Root>
       );
     },

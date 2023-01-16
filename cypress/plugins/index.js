@@ -17,7 +17,13 @@ import { ethers } from "ethers";
 import Dotenv from "dotenv-webpack";
 import webpackPreprocessor from "@cypress/webpack-batteries-included-preprocessor";
 
-import { findAddress, findAbi, getContract, test__setAddressOverride } from "@/lib/contracts";
+import {
+  findAddress,
+  findAbi,
+  getContract,
+  getContractByAddressAndAbi,
+  test__setAddressOverride,
+} from "@/lib/contracts";
 import { SupportedNetworks } from "@/lib/constants";
 import { getVersion } from "@/lib/network";
 import { dayjs } from "@/lib/dayjs";
@@ -156,139 +162,103 @@ module.exports = (on, config) => {
       return null;
     },
 
-    async deployRLV({ target, underlying }) {
+    async deployRLV(adapterAddress) {
       const provider = getTestnetProvider();
 
       // Fund the sense admin with enough tokens to be able to pay gas fees.
       await startImpersonation(ETH_WHALE);
       const whale = provider.getSigner(ETH_WHALE);
-      await sendETH(whale, SENSE_ADMIN, "40");
+      await sendETH(whale, SENSE_ADMIN, "1");
       await stopImpersonation(ETH_WHALE);
 
       await startImpersonation(SENSE_ADMIN);
       const signer = provider.getSigner(SENSE_ADMIN);
 
-      const {
-        abi: mockAdapterAbi,
-        bytecode: { object: mockAdapterBytes },
-      } = await import("../fixtures/MockAdapter.json").then((module) => module.default);
-
-      const {
-        abi: rlvAbi,
-        bytecode: { object: rlvBytes },
-      } = await import("../fixtures/AutoRoller.json").then((module) => module.default);
-
-      const {
-        abi: utilsAbi,
-        bytecode: { object: utilsBytes },
-      } = await import("../fixtures/RollerUtils.json").then((module) => module.default);
-
-      const {
-        abi: rollerPeripheryAbi,
-        bytecode: { object: rollerPeripheryBytes },
-      } = await import("../fixtures/RollerPeriphery.json").then((module) => module.default);
-
-      const divider = (await getContract("Divider")).connect(signer);
-      const periphery = (await getContract("Periphery")).connect(signer);
-      const vault = await getContract("Vault");
-
-      // Space factory that'll deploy space pools compliant with the Auto Roller
-      // (as of writing this it hasn't yet been added to the Periphery via admin action)
-      const newSpaceFactoryAddress = SPACE_FACTORY_1_5_0;
-      await periphery.setSpaceFactory(newSpaceFactoryAddress).then((tx) => tx.wait());
-      test__setAddressOverride("SpaceFactory", newSpaceFactoryAddress);
-
-      const mockAdapterFactory = new ethers.ContractFactory(mockAdapterAbi, mockAdapterBytes, signer);
-      const utilsFactory = new ethers.ContractFactory(utilsAbi, utilsBytes, signer);
-      const rollerPeripheryFactory = new ethers.ContractFactory(
-        rollerPeripheryAbi,
-        rollerPeripheryBytes,
-        signer
-      );
-      const rlvFactory = new ethers.ContractFactory(rlvAbi, rlvBytes, signer);
-
-      const mockAdapter = await mockAdapterFactory.deploy(divider.address, target, underlying, {
-        oracle: ethers.constants.AddressZero,
-        stake: underlying, // While stake is the underlying, b/c we set stakeSize to 0, no underlying is actually needed to sponsor
-        stakeSize: 0,
-        minm: 0,
-        maxm: 999999999,
-        mode: 0,
-        tilt: 0,
-        level: 31,
-      });
-
-      await mockAdapter.deployTransaction.wait();
-      const utils = await utilsFactory.deploy();
-      await utils.deployTransaction.wait();
-      const rollerPeriphery = await rollerPeripheryFactory.deploy();
-      await rollerPeriphery.deployTransaction.wait();
-
-      const rlv = await rlvFactory.deploy(
-        target,
-        divider.address,
-        periphery.address,
-        newSpaceFactoryAddress,
-        vault.address,
-        mockAdapter.address,
-        utils.address,
-        mockAdapter.address
-      );
-      await rlv.deployTransaction.wait();
-
-      test__setAddressOverride("RLV", rlv.address);
-      await mockAdapter.setIsTrusted(rlv.address, true).then((tx) => tx.wait());
-      await periphery.onboardAdapter(mockAdapter.address, true).then((tx) => tx.wait());
-      await divider.setGuard(mockAdapter.address, ethers.constants.MaxUint256).then((tx) => tx.wait());
-
-      await mintTokens(provider, target, SENSE_ADMIN, ethers.utils.parseEther("1000000"));
       const version = await getVersion(SupportedNetworks.ETH_MAINNET);
-      const tokenAbi = await findAbi("Token", version);
-      const wstETHContract = new ethers.Contract(target, tokenAbi, signer);
-      await wstETHContract.approve(rlv.address, ethers.constants.MaxUint256).then((tx) => tx.wait());
-      await rollerPeriphery
-        .approve(wstETHContract.address, rlv.address, ethers.constants.MaxUint256)
+
+      const rlvFactory = (await getContract("RLVFactory")).connect(signer);
+      await rlvFactory
+        .create(adapterAddress, signer._address, ethers.BigNumber.from(10))
         .then((tx) => tx.wait());
-
-      await rlv.roll();
-
-      const [cooldown, lastSettle, maturity, spaceFactoryAbi, spaceAbi] = await Promise.all([
-        rlv.cooldown(),
-        rlv.lastSettle(),
-        rlv.maturity(),
-        findAbi("SpaceFactory", version),
-        findAbi("Space", version),
-      ]);
-
-      const spaceFactory = new ethers.Contract(newSpaceFactoryAddress, spaceFactoryAbi, signer);
-      const [spaceAddress, series] = await Promise.all([
-        spaceFactory.pools(mockAdapter.address, maturity),
-        divider.series(mockAdapter.address, maturity),
-      ]);
-      const spaceContract = new ethers.Contract(spaceAddress, spaceAbi, signer);
-      const poolId = await spaceContract.getPoolId();
+      const evts = await rlvFactory.queryFilter(rlvFactory.filters.RollerCreated(adapterAddress, null));
+      const rlvAddress = await evts[evts.length - 1].args.rlv;
+      const rlvAbi = await findAbi("RLV", version);
+      const rlv = new ethers.Contract(rlvAddress, rlvAbi, signer);
+      const cooldown = await rlv.cooldown();
 
       await stopImpersonation(SENSE_ADMIN);
 
       return {
-        rollerPeriphery: {
-          id: rollerPeriphery.address,
-        },
         rlv: {
-          id: rlv.address,
+          id: rlvAddress,
           cooldown: cooldown.toString(),
-          lastSettle: lastSettle.toString(),
-          pool: {
-            poolId: poolId.toString(),
-            address: spaceAddress,
-            series: {
-              id: `${mockAdapter.address}-${maturity}`,
-              yt: series.yt,
-              pt: series.pt,
-              adapter: mockAdapter.address,
-              target,
-              underlying,
-            },
+          lastSettle: null,
+          isOnCooldown: true,
+          targetDurationMonths: 10,
+        },
+      };
+    },
+
+    async roll(rlvAddress) {
+      await startImpersonation(SENSE_ADMIN);
+      const provider = getTestnetProvider();
+      const signer = provider.getSigner(SENSE_ADMIN);
+      const version = await getVersion(SupportedNetworks.ETH_MAINNET);
+
+      const [rlvAbi, adapterAbi, tokenAbi, spaceAbi] = await Promise.all([
+        findAbi("RLV", version),
+        findAbi("BaseAdapter", version),
+        findAbi("Token", version),
+        findAbi("Space", version),
+      ]);
+
+      const rlvContract = new ethers.Contract(rlvAddress, rlvAbi, signer);
+      const [adapterAddress, targetAddress] = await Promise.all([rlvContract.adapter(), rlvContract.asset()]);
+      const adapterContract = new ethers.Contract(adapterAddress, adapterAbi, signer);
+      const [adapterParams, underlying] = await Promise.all([
+        adapterContract.adapterParams(),
+        adapterContract.underlying(),
+      ]);
+
+      const targetContract = new ethers.Contract(targetAddress, tokenAbi, signer);
+      const stakeContract = new ethers.Contract(adapterParams.stake, tokenAbi, signer);
+
+      await Promise.all([
+        mintTokens(provider, targetAddress, SENSE_ADMIN, ethers.utils.parseEther("0.1")),
+        mintTokens(provider, adapterParams.stake, SENSE_ADMIN, ethers.utils.parseEther("1")),
+      ]);
+
+      await Promise.all([
+        targetContract.approve(rlvAddress, ethers.constants.MaxUint256).then((tx) => tx.wait()),
+        stakeContract.approve(rlvAddress, ethers.constants.MaxUint256).then((tx) => tx.wait()),
+      ]);
+
+      await rlvContract.roll().then((tx) => tx.wait());
+      const rolledEvts = await rlvContract.queryFilter(
+        rlvContract.filters.Rolled(null, null, null, null),
+        -10,
+        "latest"
+      );
+      const { nextMaturity, space: spaceAddress } = rolledEvts[rolledEvts.length - 1].args;
+
+      const spaceContract = new ethers.Contract(spaceAddress, spaceAbi, signer);
+      const divider = (await getContract("Divider")).connect(signer);
+
+      const series = await divider.series(adapterAddress, nextMaturity);
+      const poolId = await spaceContract.getPoolId();
+      await stopImpersonation(SENSE_ADMIN);
+
+      return {
+        pool: {
+          poolId: poolId.toString(),
+          address: spaceAddress,
+          series: {
+            id: `${adapterAddress}-${nextMaturity}`,
+            yt: series.yt,
+            pt: series.pt,
+            adapter: adapterAddress,
+            target: series.target,
+            underlying,
           },
         },
       };
@@ -298,11 +268,15 @@ module.exports = (on, config) => {
       await startImpersonation(SENSE_ADMIN);
       const provider = getTestnetProvider();
       const signer = provider.getSigner(SENSE_ADMIN);
+      const version = await getVersion(SupportedNetworks.ETH_MAINNET);
 
-      const { abi: rlvAbi } = await import("../fixtures/AutoRoller.json").then((module) => module.default);
-
+      const rlvAbi = await findAbi("RLV", version);
       const rlvContract = new ethers.Contract(rlvAddress, rlvAbi, signer);
-      await rlvContract.mint(ethers.utils.parseEther(amount.toString()), recipient).then((tx) => tx.wait());
+
+      const targetAddress = await rlvContract.asset();
+      const amount = ethers.utils.parseEther("0.1");
+      await mintTokens(provider, targetAddress, SENSE_ADMIN, amount);
+      await rlvContract.deposit(amount, recipient).then((tx) => tx.wait());
 
       await stopImpersonation(SENSE_ADMIN);
 

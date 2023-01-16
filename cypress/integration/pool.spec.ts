@@ -260,7 +260,7 @@ describe("Pool Page", () => {
     cy.mintTokens({
       tokenAddress: ACTIVE_SERIES.TARGET_ADDRESS,
       recipient: this.jeffAddress,
-      amount: "1000",
+      amount: "1",
     });
     visitPage("/pool", this.jeff);
     cy.findByTestId("only-rlvs-checkbox")

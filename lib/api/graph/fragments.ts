@@ -17,6 +17,7 @@ export const SERIES_FRAGMENT = `fragment SeriesData on Serie {
     deployer
     number
     target
+    verified
   }
 }`;
 
@@ -37,5 +38,7 @@ export const RLV_FRAGMENT = `fragment RLVData on AutoRoller {
   id
   cooldown
   lastSettle
+  targetDurationMonths
+  isOnCooldown
 }
 `;

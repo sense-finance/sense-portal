@@ -20,7 +20,7 @@ import {
 } from "@/lib/constants";
 import { getNetwork, getProvider } from "@/lib/network";
 import { SpaceFluxer } from "@/lib/space-fluxer";
-import { calculateRlvApy, getScale, isOnCooldown } from ".";
+import { calculateRlvApy, getScale } from ".";
 import Decimal from "decimal.js";
 
 interface GetPoolResult extends Pool {
@@ -142,8 +142,6 @@ interface PoolWithData extends Omit<graphApi.Pool, UnusedPoolProps> {
     cap: BigNumber;
   };
   rlv?: RLV & {
-    targetDuration: BigNumber;
-    maturity: dayjs.Dayjs;
     rlvYTBalance: BigNumber;
     rlvLPSharesBalance: BigNumber;
     rlvTargetBalance: BigNumber;
@@ -183,35 +181,17 @@ export async function getPools(): Promise<GetPoolResult[]> {
 
   const _pools = Promise.all(
     validPools.map(async (pool) => {
-      const [
-        _scale,
-        _balance,
-        cap,
-        _totalSupply,
-        targetDuration,
-        rlvMaturity,
-        lastSettle,
-        cooldown,
-        rlvYTBalance,
-        rlvTargetBalance,
-        lpShareBalance,
-      ] = await Promise.all([
-        adapterBuilder(pool.series.adapter).callStatic.scale(),
-        tokenBuilder(pool.series.target).balanceOf(pool.series.adapter),
-        chainApi.getAdapterCap(pool.series),
-        tokenBuilder(pool.address).totalSupply(),
-        pool.rlv ? chainApi.getRLVTargetDuration(pool.rlv.address) : null,
-        // TODO: We should handle this properly in our subgraph. Since we don't have a
-        // Settled event, we need to explore using the SeriesSettled event of the divider instead.
-        pool.rlv ? rlvBuilder(pool.rlv.address).maturity() : null,
-        pool.rlv ? rlvBuilder(pool.rlv.address).lastSettle() : null,
-        // TODO: We should handle this properly in our subgraph. It seems our current handling of the
-        // ParamChanged event is not correct.
-        pool.rlv ? rlvBuilder(pool.rlv.address).cooldown() : null,
-        pool.rlv ? tokenBuilder(pool.series.yt).balanceOf(pool.rlv.address) : null,
-        pool.rlv ? tokenBuilder(pool.series.target).balanceOf(pool.rlv.address) : null,
-        pool.rlv ? tokenBuilder(pool.address).balanceOf(pool.rlv.address) : null,
-      ]);
+      const [_scale, _balance, cap, _totalSupply, cooldown, rlvYTBalance, rlvTargetBalance, lpShareBalance] =
+        await Promise.all([
+          adapterBuilder(pool.series.adapter).callStatic.scale(),
+          tokenBuilder(pool.series.target).balanceOf(pool.series.adapter),
+          chainApi.getAdapterCap(pool.series),
+          tokenBuilder(pool.address).totalSupply(),
+          pool.rlv ? rlvBuilder(pool.rlv.address).cooldown() : null,
+          pool.rlv ? tokenBuilder(pool.series.yt).balanceOf(pool.rlv.address) : null,
+          pool.rlv ? tokenBuilder(pool.series.target).balanceOf(pool.rlv.address) : null,
+          pool.rlv ? tokenBuilder(pool.address).balanceOf(pool.rlv.address) : null,
+        ]);
 
       const scale = ethersToBn(_scale, BASE_PRECISION);
       const totalSupply = ethersToBn(_totalSupply, pool.decimals);
@@ -234,11 +214,8 @@ export async function getPools(): Promise<GetPoolResult[]> {
         rlv: pool.rlv
           ? {
               ...pool.rlv,
-              // We cast here since if the the pool is an RLV, then all of these are not null.
-              targetDuration: targetDuration as BigNumber,
-              maturity: dayjs.unix(rlvMaturity.toNumber()).utc() as dayjs.Dayjs,
-              lastSettle: dayjs.unix(lastSettle.toNumber()).utc() as dayjs.Dayjs,
               cooldown: dayjs.duration(cooldown.toNumber(), "second") as ReturnType<typeof dayjs.duration>,
+              // We cast here since if the the pool is an RLV, then all of these are not null.
               rlvYTBalance: ethersToBn(rlvYTBalance, pool.series.decimals) as BigNumber,
               rlvLPSharesBalance: ethersToBn(lpShareBalance, pool.decimals) as BigNumber,
               rlvTargetBalance: ethersToBn(rlvTargetBalance, pool.decimals) as BigNumber,
@@ -279,7 +256,7 @@ export async function getPools(): Promise<GetPoolResult[]> {
           p.series.maturity.unix()
         );
 
-        const rlvOnCooldown = p.rlv ? isOnCooldown(p.rlv.maturity) : false;
+        const rlvOnCooldown = p.rlv?.isOnCooldown;
         const rlvApy =
           p.rlv && poolApy && targetData?.apyBase && !rlvOnCooldown
             ? calculateRlvApy({
@@ -355,7 +332,7 @@ export function getTargetForIssuance({
   return targetAmount.times(pTBalance.div(scale.times(fee).times(targetBalance).plus(pTBalance)));
 }
 
-async function _getBuyYTTargetToBorrow(
+export async function getBuyYTTargetToBorrow(
   targetInForYTs: string,
   series: SeriesWithPool
 ): Promise<BigNumber | null> {
@@ -389,7 +366,7 @@ async function _getBuyYTTargetToBorrow(
     ifee: ifee.toString(),
     ptReserves: reserves.pTBalance.toString(),
     targetReserves: reserves.targetBalance.toString(),
-    supply: bnToEthers(series.pool.lpShareTotalSupply, series.pool.decimals).toString(),
+    supply: series.pool.lpShareTotalSupply.toString(),
   };
 
   const spaceFluxer = new SpaceFluxer(fluxerArgs);
@@ -407,5 +384,3 @@ async function _getBuyYTTargetToBorrow(
     ? null
     : new BigNumber(buyYTTargetToBorrow);
 }
-
-export const getBuyYTTargetToBorrow = memoize(_getBuyYTTargetToBorrow);

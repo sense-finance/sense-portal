@@ -31,7 +31,6 @@ import { DEPRECATED_ADAPTERS, MATURITY_FORMAT } from "@/lib/constants";
 import { Kind, Position, YT } from "@/types/models";
 import Obfuscate from "@/components/Obfuscate";
 import Icon from "@/components/Icon";
-import { isOnCooldown } from "@/lib/api/chain";
 import { TokenList } from "@/components/TokenList";
 import { ApyBreakdown } from "@/components/ApyBreakdown";
 import { ReactNode } from "react";
@@ -644,15 +643,16 @@ export const ytColumns = [
 function RLVMaturityCell({ value: maturity, row }) {
   const pool = row.original;
 
-  const isCooldown = pool.rlv.maturity ? isOnCooldown(pool.rlv.maturity) : false;
-  const phaseEndDate = isCooldown ? pool.rlv.lastSettle?.add(pool.rlv.cooldown) : pool.series.maturity;
+  const phaseEndDate = pool.rlv?.isOnCooldown
+    ? pool.rlv.lastSettle?.add(pool.rlv.cooldown)
+    : pool.series.maturity;
 
   return (
     <MaturityCell
       kind="rlv"
       maturity={maturity}
       targetName={row}
-      info={<RLVMaturityInfo isCooldown={isCooldown} phaseEndDate={phaseEndDate} />}
+      info={<RLVMaturityInfo isCooldown={pool.rlv.isOnCooldown} phaseEndDate={phaseEndDate} />}
     />
   );
 }
@@ -701,9 +701,8 @@ export const lpShareColumns = [
     accessor: "poolApy",
     Cell: ({ value: poolApy, row }) => {
       const pool = row.original;
-      const isCooldown = pool.rlv && pool.rlv.maturity ? isOnCooldown(pool.rlv.maturity) : false;
 
-      return isCooldown || poolApy === null ? (
+      return pool.rlv?.isOnCooldown || poolApy === null ? (
         <>N/A</>
       ) : (
         <FullValueTooltip value={poolApy}>

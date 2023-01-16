@@ -166,6 +166,11 @@ export const ADAPTERS_QUERY = `query {
     mode
     rlvs: autoRollers {
       ...RLVData
+      pool {
+        series {
+          maturity
+        }
+      }
     }
   }
 }

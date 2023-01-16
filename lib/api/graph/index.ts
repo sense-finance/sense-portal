@@ -1,7 +1,7 @@
 import dayjs from "dayjs";
 
 import { POSITIONS_QUERY, SERIES_QUERY, SERIES_TARGET_QUERY, POOL_QUERY, ADAPTERS_QUERY } from "./queries";
-import { Portfolio, Pool, AdapterMeta, RawPosition } from "./types";
+import { Portfolio, Pool, RawPosition } from "./types";
 import * as Model from "@/types/models";
 import { SupportedNetworks } from "@/lib/constants";
 import {
@@ -153,10 +153,7 @@ export async function getAdapters(network: SupportedNetworks): Promise<Model.Ada
       if (res.errors) {
         throw new Error("Failed to fetch adapters");
       } else {
-        return res.data.adapterMetas.map((a: AdapterMeta) => ({
-          ...toAdapterMeta(a),
-          rlvs: a.rlvs.map(toRLV),
-        }));
+        return res.data.adapterMetas.map(toAdapterMeta);
       }
     });
 }

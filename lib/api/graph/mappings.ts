@@ -41,14 +41,16 @@ export function toSeries(series: Series): Models.SeriesInitialized {
   };
 }
 
-export function toRLV(ar: RLV): Models.RLV {
+export function toRLV(rlv: RLV): Models.RLV {
   return {
-    ...ar,
-    address: ar.id,
-    cooldown: dayjs.duration(ar.cooldown, "second"),
-    lastSettle: ar.lastSettle > 0 ? dayjs.unix(ar.lastSettle) : null,
-    maturity: null,
-    targetDuration: null,
+    ...rlv,
+    address: rlv.id,
+    cooldown: dayjs.duration(rlv.cooldown, "second"),
+    lastSettle: rlv.lastSettle === 0 ? null : dayjs.unix(rlv.lastSettle),
+    pool: rlv.pool && {
+      ...rlv.pool,
+      series: { ...rlv.pool.series, maturity: dayjs.unix(rlv.pool.series.maturity) },
+    },
   };
 }
 
@@ -61,7 +63,7 @@ export function toAdapterMeta(adapter: AdapterMeta): Models.AdapterMeta {
     maxm: Number.parseInt(adapter.maxm),
     tilt: new BigNumber(adapter.tilt),
     level: Number.parseInt(adapter.level),
-    rlvs: adapter.rlvs?.map(toRLV),
+    rlvs: adapter.rlvs.map(toRLV),
     deprecated: DEPRECATED_ADAPTERS.includes(adapter.id),
   };
 }

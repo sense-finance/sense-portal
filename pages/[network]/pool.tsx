@@ -32,12 +32,11 @@ import { getNetwork } from "@/lib/network";
 import useStickyState from "@/lib/hooks/useStickyState";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { MATURITY_FORMAT, SHOW_POOL_STEPS_KEY } from "@/lib/constants";
-import { isOnCooldown } from "@/lib/api/chain";
 import { RLV } from "@/types/models";
 import Pagination from "@/components/Pagination";
 import dayjs from "dayjs";
 
-const DEFAULT_SORT_BY_CONFIG = [{ id: "apy", desc: true }];
+const DEFAULT_SORT_BY_CONFIG = [{ id: "tvl", desc: true }];
 const PAGE_SIZE = 12;
 const PENDING_ROWS = [...Array(PAGE_SIZE).keys()];
 
@@ -118,8 +117,7 @@ const columns = [
     sortType: sortBN,
     Cell: ({ value, row }) => {
       const { rlv, series } = row.original;
-      const isCooldown = rlv && rlv.maturity ? isOnCooldown(rlv.maturity) : false;
-      if (isCooldown)
+      if (rlv?.isOnCooldown)
         return (
           <WithTooltip
             content={`The Rolling Liquidity Vault is currently in cooldown, which means all the assets held in the RLV are denominted in ${series.targetName}, so the APY reflected here is ${series.targetName}'s APY (not including rewards).`}
@@ -143,17 +141,16 @@ const columns = [
         Maturity
       </WithTooltip>
     ),
-    accessor: "series",
+    accessor: "series.maturity",
     sortType: sortMaturity,
-    Cell: ({ value: series, row }) => {
-      if (!series) return <Skeleton width={120} height={23} />;
+    Cell: ({ value: maturity, row }) => {
+      if (!row.original.series) return <Skeleton width={120} height={23} />;
 
       const { rlv }: { rlv: RLV } = row.original;
-      const isCooldown = rlv && rlv.maturity ? isOnCooldown(rlv.maturity) : false;
-      const date = isCooldown ? rlv.lastSettle?.add(rlv.cooldown) : series.maturity;
+      const phaseEndDate = rlv?.isOnCooldown ? rlv?.lastSettle?.add(rlv.cooldown) : maturity;
       return (
         <HighlightData
-          body={<Text sx={{ fontWeight: "normal" }}>{date.format(MATURITY_FORMAT)}</Text>}
+          body={<Text sx={{ fontWeight: "normal" }}>{phaseEndDate.format(MATURITY_FORMAT)}</Text>}
           info={
             <div>
               <Text
@@ -166,11 +163,11 @@ const columns = [
                   fontWeight: "body",
                 }}
               >
-                {isCooldown
-                  ? date.isAfter(dayjs())
-                    ? `Cooldown ends ${date.fromNow()}`
+                {rlv?.isOnCooldown
+                  ? phaseEndDate.isAfter(dayjs())
+                    ? `Cooldown ends ${phaseEndDate.fromNow()}`
                     : "Awaiting next roll"
-                  : date.fromNow()}
+                  : phaseEndDate.fromNow()}
               </Text>
             </div>
           }

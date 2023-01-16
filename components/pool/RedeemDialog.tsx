@@ -37,7 +37,7 @@ import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, UNSET_MATURITY_IN_SECONDS } from "@/lib/constants";
 import { RLV } from "@/types/models";
 import Icon from "@/components/Icon";
-import { getRLVKind, isOnCooldown } from "@/lib/api/chain";
+import { getRLVKind } from "@/lib/api/chain";
 import IssuanceCap from "../IssuanceCap";
 
 const log = globalLog.getLogger("RedeemDialog.tsx");
@@ -89,7 +89,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
   const [isEjecting, setIsEjecting] = useState(false);
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => setIsEjecting(e.target.checked);
 
-  const isCooldown = pool.rlv.maturity ? isOnCooldown(pool.rlv.maturity) : false;
+  const isCooldown = pool.rlv.isOnCooldown;
   const redeemPreview = useRedeemLiquidityPreview(pool, series, arShareAmount);
   const ejectPreview = useEjectLiquidityPreview(isEjecting ? pool : null, series, arShareAmount);
   // If we are in the cooldown phase, eject doesn't make sense, because there is no
@@ -203,7 +203,8 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
   const bpi = useBreakpointIndex();
   const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
   const handleMaxClick = () => setARShareAmount(arShareBalance);
-  const rlvKind = pool.rlv.targetDuration ? getRLVKind(pool.rlv?.targetDuration) : null;
+  const rlvKind =
+    pool.rlv?.targetDurationMonths !== undefined ? getRLVKind(pool.rlv.targetDurationMonths) : null;
 
   return (
     <Dialog.Content

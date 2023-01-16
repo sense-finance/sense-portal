@@ -31,7 +31,7 @@ export interface AdapterMeta {
   tilt: BigNumber;
   level: number;
   deprecated: boolean;
-  rlvs: Omit<RLV, "targetDuration">[];
+  rlvs: RLV[];
 }
 
 export enum AdapterMode {
@@ -56,7 +56,7 @@ export type SeriesInitialized = {
   scaleAtMaturity?: BigNumber;
   cap?: BigNumber;
   guarded?: boolean;
-  adapterMeta: Pick<AdapterMeta, "id" | "target" | "deployer" | "number">;
+  adapterMeta: Pick<AdapterMeta, "id" | "target" | "deployer" | "number" | "verified">;
 };
 
 export interface Pool {
@@ -76,9 +76,10 @@ export interface RLV {
   id: string;
   address: string;
   cooldown: Duration;
-  maturity: dayjs.Dayjs | null;
+  isOnCooldown: boolean;
   lastSettle: dayjs.Dayjs | null;
-  targetDuration: BigNumber | null;
+  targetDurationMonths: number;
+  pool?: { series: { maturity: dayjs.Dayjs } };
 }
 
 export interface WithImpliedRate {
@@ -186,8 +187,6 @@ export enum SwapKind {
   GIVEN_IN = 0,
   GIVEN_OUT = 1,
 }
-
-export type RLVKind = "quarterly" | "annual";
 
 export type Address = string;
 

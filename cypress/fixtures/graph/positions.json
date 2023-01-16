@@ -121,7 +121,7 @@
     ],
     "rlvPositions": [
       {
-        "kind": "autoroller",
+        "kind": "rlv",
         "hasTransfers": true,
         "sellPriceInUnderlying": "0",
         "purchasePriceInUnderlying": "0",

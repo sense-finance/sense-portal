@@ -29,7 +29,7 @@ export const mockPools = [
       issuanceFee: "0.0025",
       adapterMeta: { deployer: "0x59a181710f926eae6fddfbf27a14259e8dd00ca2", number: "3" },
     },
-    autoRoller: null,
+    rlv: null,
   },
 ].map((pool) => ({
   ...pool,

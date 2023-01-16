@@ -15,16 +15,16 @@ export interface Series {
   issuance: number;
   issuanceFee: string;
   mscale: string;
-  adapterMeta: Pick<AdapterMeta, "deployer" | "number" | "id" | "target">;
+  adapterMeta: Pick<AdapterMeta, "deployer" | "number" | "id" | "target" | "verified">;
 }
 
 export interface AdapterMeta {
   id: string; // address
   deployer: string;
-  target: string;
   number: number;
   verified: boolean;
   issuanceFee: string;
+  target: string;
   targetName: string;
   stake: string;
   stakeSize: string;
@@ -57,7 +57,14 @@ export interface RLV {
   id: string;
   address: string;
   cooldown: number;
+  isOnCooldown: boolean;
   lastSettle: number;
+  targetDurationMonths: number;
+  pool?: {
+    series: {
+      maturity: number;
+    };
+  };
 }
 
 type PositionKind = "yt" | "pt" | "lpshare" | "rlv";

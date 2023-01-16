@@ -3,7 +3,7 @@ export const SENSE_ADMIN = "0xDd76360C26Eaf63AFCF3a8d2c0121F13AE864D57";
 
 // Mainnet block to fork from.
 // NOTE: this should be updated periodically as we deploy new contracts.
-export const INIT_BLOCK = 16343505; // Jan-05-2023 10:15:35 PM +UTC
+export const INIT_BLOCK = 16396434; // Jan-13-2023 07:38:59 AM +UTC
 
 // The following constants are relevant given the current INIT_BLOCK,
 // don't change that without re-checking and expect good things.
@@ -23,6 +23,8 @@ export const MATURED_PT_HOLDER = "0xf8f6b70a36f4398f0853a311dc6699aba8333cc1";
 export const WHALE_BY_TOKEN = {
   // stETH
   "0xae7ab96520de3a18e5e111b5eaab095312d7fe84": "0x41318419CFa25396b47A94896FfA2C77c6434040",
+  // wstETH
+  "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0": "0x188C30E9A6527F5F0c3f7fe59B72ac7253C62F28",
 };
 
 export const ETH_WHALE = "0x00000000219ab540356cbb839cbe05303d7705fa";
@@ -31,3 +33,5 @@ export const SPACE_FACTORY_1_5_0 = "0xB247AA546d2F54aFD7EbB5fAa07B6C58827CE236";
 
 export const CFACTORY = "0x3Aee253FB4B21aD4f42c05414E05Aa04238Df372";
 export const CDAI = "0x5d3a536E4D6DbD6114cc1Ead35777bAB948E3643";
+
+export const OWNABLE_WSTETH_ADAPTER = "0x66e1ad7cda66a0b291aec63f3dbd8cb9eaf76680";

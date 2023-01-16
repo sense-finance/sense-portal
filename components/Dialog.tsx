@@ -12,6 +12,11 @@ const Content = forwardRef<HTMLDivElement, ContentProps>(
     return (
       <RadixDialog.Portal>
         <RadixDialog.Overlay
+          onClick={(e) => {
+            // This stopPropagtion is necessary to prevent the overlay event from
+            // bubbling up to the parent elements and triggering their onClick events.
+            e.stopPropagation();
+          }}
           sx={{
             display: "grid",
             placeItems: "center",

@@ -1,4 +1,10 @@
-import { INIT_BLOCK, ACCOUNTS, MATURED_PT_HOLDER, ACTIVE_SERIES } from "../common/constants";
+import {
+  INIT_BLOCK,
+  ACCOUNTS,
+  MATURED_PT_HOLDER,
+  ACTIVE_SERIES,
+  OWNABLE_WSTETH_ADAPTER,
+} from "../common/constants";
 import { visitPage } from "../common";
 import {
   forkNetwork,
@@ -94,34 +100,33 @@ describe("Index Page", () => {
         });
       });
 
-    cy.task("deployRLV", {
-      target: ACTIVE_SERIES.TARGET_ADDRESS,
-      underlying: ACTIVE_SERIES.UNDERLYING_ADDRESS,
-    }).then((deploymentData: any) => {
-      cy.task("mintRLVShares", {
-        rlvAddress: deploymentData.rlv.id,
-        recipient: this.jeffAddress,
-        amount: "1",
-      });
+    cy.task("deployRLV", OWNABLE_WSTETH_ADAPTER).then((deploymentData: any) => {
+      cy.task("roll", deploymentData.rlv.id).then((poolData: any) => {
+        cy.task("mintRLVShares", {
+          rlvAddress: deploymentData.rlv.id,
+          recipient: this.jeffAddress,
+          amount: "1",
+        });
 
-      cy.fixture("graph/positions.json").then((positionsData) => {
-        // Set relevant data depending on the rlv we just deployed.
-        const position = positionsData.data.rlvPositions[0];
-        position.rlv = {
-          ...position.rlv,
-          ...deploymentData.rlv,
-          pool: {
-            ...position.rlv.pool,
-            ...deploymentData.rlv.pool,
-            series: {
-              ...position.rlv.pool.series,
-              ...deploymentData.rlv.pool.series,
+        cy.fixture("graph/positions.json").then((positionsData) => {
+          // Set relevant data depending on the auto-roller we just deployed.
+          const position = positionsData.data.rlvPositions[0];
+          position.rlv = {
+            ...position.rlv,
+            ...deploymentData.rlv,
+            pool: {
+              ...position.rlv.pool,
+              ...poolData.pool,
+              series: {
+                ...position.rlv.pool.series,
+                ...poolData.pool.series,
+              },
             },
-          },
-        };
+          };
 
-        cy.intercept("POST", `${GRAPH_API_MAINNET}*`, positionsData).as("positions");
-        cy.wrap(position).as("rlvPosition");
+          cy.intercept("POST", `${GRAPH_API_MAINNET}*`, positionsData).as("positions");
+          cy.wrap(position).as("rlvPosition");
+        });
       });
 
       visitPage("/", this.jeff);

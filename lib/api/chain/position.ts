@@ -28,7 +28,7 @@ import {
 import { graphApi, yieldApi, chainApi } from "@/lib/api";
 import { getNetwork } from "@/lib/network";
 import { calculatePoolApy } from "./pool";
-import { calculateRlvApy, getRLVTargetDuration } from "./rlv";
+import { calculateRlvApy } from "./rlv";
 import globalLog from "@/lib/logger";
 import type { ProjectedReward, RewardToken } from "@/types/models";
 import series from "@/pages/api/v0.1/rates/[symbol]/series";
@@ -290,19 +290,17 @@ export async function getPortfolio(
         return position;
       })
       .map(async (position) => {
-        const [balance, lpShareBalance, ytBalance, totalSupply, targetDuration] = await Promise.all([
+        const [balance, lpShareBalance, ytBalance, totalSupply] = await Promise.all([
           tokenBuilder(position.rlv.id).balanceOf(address),
           tokenBuilder(position.series.pool.address).balanceOf(position.rlv.id),
           tokenBuilder(position.series.yt).balanceOf(position.rlv.id),
           tokenBuilder(position.rlv.id).totalSupply(),
-          getRLVTargetDuration(position.rlv.id),
         ]);
 
         return {
           id: position.rlv.id,
           balance: ethersToBn(balance, position.series.decimals),
           totalSupply: ethersToBn(totalSupply, position.series.decimals),
-          targetDuration,
           rlvYTBalance: ethersToBn(ytBalance, position.series.decimals),
           rlvLPSharesBalance: ethersToBn(lpShareBalance, position.series.pool.decimals),
         };
@@ -543,7 +541,6 @@ function toRLVShare(
     targetPrice: number;
     underlyingPriceUSD?: number;
     totalSupply: BigNumber;
-    targetDuration: BigNumber | null;
     rlvYTBalance: BigNumber;
     rlvLPSharesBalance: BigNumber;
   },
@@ -593,10 +590,7 @@ function toRLVShare(
   const avgProfit = position.div(costBasis).minus(1).times(100);
   return {
     kind: "rlv",
-    rlv: {
-      ...rlvShare.rlv,
-      targetDuration: rlvShare.targetDuration,
-    },
+    rlv: rlvShare.rlv,
     share: share.times(100),
     series,
     address: series.pool.address,
