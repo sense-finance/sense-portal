@@ -181,7 +181,7 @@ module.exports = (on, config) => {
         .create(adapterAddress, signer._address, ethers.BigNumber.from(10))
         .then((tx) => tx.wait());
       const evts = await rlvFactory.queryFilter(rlvFactory.filters.RollerCreated(adapterAddress, null));
-      const rlvAddress = await evts[evts.length - 1].args.rlv;
+      const rlvAddress = await evts[evts.length - 1].args.autoRoller;
       const rlvAbi = await findAbi("AutoRoller", version);
       const rlv = new ethers.Contract(rlvAddress, rlvAbi, signer);
       const cooldown = await rlv.cooldown();
