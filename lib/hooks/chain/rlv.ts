@@ -31,7 +31,7 @@ export function useDepositLiquidityPreview(
       })
     );
 
-    const rlvContract = await getContractByAddressAndAbi(pool.rlv.address, "RLV", true);
+    const rlvContract = await getContractByAddressAndAbi(pool.rlv.address, "AutoRoller", true);
     const shares = await rlvContract.previewDeposit(bnToEthers(assets, series.decimals));
 
     log.debug(

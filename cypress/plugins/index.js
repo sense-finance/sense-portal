@@ -182,7 +182,7 @@ module.exports = (on, config) => {
         .then((tx) => tx.wait());
       const evts = await rlvFactory.queryFilter(rlvFactory.filters.RollerCreated(adapterAddress, null));
       const rlvAddress = await evts[evts.length - 1].args.rlv;
-      const rlvAbi = await findAbi("RLV", version);
+      const rlvAbi = await findAbi("AutoRoller", version);
       const rlv = new ethers.Contract(rlvAddress, rlvAbi, signer);
       const cooldown = await rlv.cooldown();
 
@@ -206,7 +206,7 @@ module.exports = (on, config) => {
       const version = await getVersion(SupportedNetworks.ETH_MAINNET);
 
       const [rlvAbi, adapterAbi, tokenAbi, spaceAbi] = await Promise.all([
-        findAbi("RLV", version),
+        findAbi("AutoRoller", version),
         findAbi("BaseAdapter", version),
         findAbi("Token", version),
         findAbi("Space", version),
@@ -270,7 +270,7 @@ module.exports = (on, config) => {
       const signer = provider.getSigner(SENSE_ADMIN);
       const version = await getVersion(SupportedNetworks.ETH_MAINNET);
 
-      const rlvAbi = await findAbi("RLV", version);
+      const rlvAbi = await findAbi("AutoRoller", version);
       const rlvContract = new ethers.Contract(rlvAddress, rlvAbi, signer);
 
       const targetAddress = await rlvContract.asset();

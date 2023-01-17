@@ -91,7 +91,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
       })
     );
 
-    const rollingLiquidityVault = await getContractByAddressAndAbi(pool.rlv.address, "RLV", true);
+    const rollingLiquidityVault = await getContractByAddressAndAbi(pool.rlv.address, "AutoRoller", true);
     const rollerPeripheryContract = await getContract("RollerPeriphery", true);
 
     const minSharesOut = bnToEthers(preview.shares.times(1 - slippage / 100), pool.decimals);
