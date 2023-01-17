@@ -55,10 +55,14 @@ export default function TokenSelector({
     >
       <Select.Content {...props}>
         <Select.Viewport>
-          {hasDefault && <Select.Item value="default">Select</Select.Item>}
+          {hasDefault && (
+            <Select.Item value="default" sx={{ pl: 5 }}>
+              Select
+            </Select.Item>
+          )}
           {tokens.map((token) => (
             <Select.Item key={token.value} value={token.value} sx={{ p: 2 }}>
-              <Flex sx={{ pl: 4, flex: 1, alignItems: "center", justifyContent: "space-between" }}>
+              <Flex sx={{ pl: 3, flex: 1, alignItems: "center", justifyContent: "space-between" }}>
                 <Flex sx={{ alignItems: "center" }}>
                   <TokenIcon
                     token={getTargetUnderlying(token.name) || token.name}

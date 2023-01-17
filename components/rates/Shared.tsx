@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import Skeleton from "react-loading-skeleton";
-import { Flex, Text } from "theme-ui";
+import { Flex, Text, ThemeUIStyleObject } from "theme-ui";
 
 import { MATURITY_FORMAT } from "@/lib/constants";
 import AdapterInfo from "../AdapterInfo";
@@ -8,11 +8,12 @@ import { SeriesInitialized } from "@/types/models";
 
 interface AdapterAndMaturityInfoProps {
   series: SeriesInitialized | undefined;
+  sx?: ThemeUIStyleObject;
 }
 
-export function AdapterAndMaturityInfo({ series }: AdapterAndMaturityInfoProps): JSX.Element {
+export function AdapterAndMaturityInfo({ series, ...props }: AdapterAndMaturityInfoProps): JSX.Element {
   return (
-    <Flex sx={{ alignItems: "center" }}>
+    <Flex sx={{ alignItems: "center", justifyContent: "space-between" }} {...props}>
       {series ? (
         <AdapterInfo
           targetName={series.targetName}
@@ -23,7 +24,7 @@ export function AdapterAndMaturityInfo({ series }: AdapterAndMaturityInfoProps):
         <Skeleton />
       )}
 
-      <Flex sx={{ flexDirection: "column", flexGrow: 1, textAlign: "right", mt: -1, lineHeight: 1 }}>
+      <Flex sx={{ flexDirection: "column", textAlign: "right", lineHeight: 1 }}>
         <Text sx={{ variant: "text.caps" }}>Maturity</Text>
         <div sx={{ mt: 1 }}>
           {series === undefined ? <Skeleton width={80} /> : series?.maturity.format(MATURITY_FORMAT) ?? "---"}
