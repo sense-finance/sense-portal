@@ -36,5 +36,7 @@ export const AUTOROLLER_FRAGMENT = `fragment AutoRollerData on AutoRoller {
   id
   cooldown
   lastSettle
+  targetDurationMonths
+  isOnCooldown
 }
 `;

@@ -10,7 +10,7 @@ import {
 } from "@/lib/constants";
 import { tickerMeta, TickerMetadata } from "@/lib/meta/ticker";
 import { dayjs } from "@/lib/dayjs";
-import { Kind, Position } from "@/types/models";
+import { Kind, Position, SeriesInitialized } from "@/types/models";
 
 export function formatAddress(address: string): string {
   return address.slice(0, 7) + "..." + address.slice(-4);
@@ -386,4 +386,8 @@ export function sortBN(valA: BigNumber, valB: BigNumber): -1 | 0 | 1 {
   if (!valA) return -1;
   if (!valB) return 1;
   return valA.isGreaterThan(valB) ? 1 : -1;
+}
+
+export function getSeriesId(series: SeriesInitialized): string {
+  return `${series?.adapter}-${series?.maturity.unix()}`;
 }

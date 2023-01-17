@@ -126,6 +126,7 @@ export const ADAPTERS_QUERY = `query {
     deployer
     number
     verified
+    target
     targetName
     issuanceFee
     stake
@@ -139,6 +140,11 @@ export const ADAPTERS_QUERY = `query {
     mode
     autoRollers {
       ...AutoRollerData
+      pool {
+        series {
+          maturity
+        }
+      }
     }
   }
 }

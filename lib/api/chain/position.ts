@@ -27,7 +27,7 @@ import {
 import { graphApi, yieldApi, chainApi } from "@/lib/api";
 import { getNetwork } from "@/lib/network";
 import { calculatePoolApy } from "./pool";
-import { calculateRlvApy, getRLVTargetDuration } from "./rlv";
+import { calculateRlvApy } from "./rlv";
 import globalLog from "@/lib/logger";
 import type { ProjectedReward, RewardToken } from "@/types/models";
 
@@ -270,19 +270,17 @@ export async function getAllPositions(
         return position;
       })
       .map(async (position) => {
-        const [balance, lpShareBalance, ytBalance, totalSupply, targetDuration] = await Promise.all([
+        const [balance, lpShareBalance, ytBalance, totalSupply] = await Promise.all([
           tokenBuilder(position.autoRoller.id).balanceOf(address),
           tokenBuilder(position.series.pool.address).balanceOf(position.autoRoller.id),
           tokenBuilder(position.series.yt).balanceOf(position.autoRoller.id),
           tokenBuilder(position.autoRoller.id).totalSupply(),
-          getRLVTargetDuration(position.autoRoller.id),
         ]);
 
         return {
           id: position.autoRoller.id,
           balance: ethersToBn(balance, position.series.decimals),
           totalSupply: ethersToBn(totalSupply, position.series.decimals),
-          targetDuration,
           rlvYTBalance: ethersToBn(ytBalance, position.series.decimals),
           rlvLPSharesBalance: ethersToBn(lpShareBalance, position.series.pool.decimals),
         };
@@ -497,7 +495,6 @@ function toARShare(
     targetPrice: number;
     underlyingPriceUSD?: number;
     totalSupply: BigNumber;
-    targetDuration: BigNumber | null;
     rlvYTBalance: BigNumber;
     rlvLPSharesBalance: BigNumber;
   },
@@ -546,10 +543,7 @@ function toARShare(
   const avgProfit = position.div(costBasis).minus(1).times(100);
   return {
     kind: "autoroller",
-    autoRoller: {
-      ...arShare.autoRoller,
-      targetDuration: arShare.targetDuration,
-    },
+    autoRoller: arShare.autoRoller,
     share: share.times(100),
     series,
     address: _series.pool.address,

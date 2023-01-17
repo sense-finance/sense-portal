@@ -17,6 +17,7 @@ import { useTable, useSortBy, usePagination } from "react-table";
 import Link from "next/link";
 import Skeleton from "react-loading-skeleton";
 import { motion, AnimatePresence } from "framer-motion";
+import dayjs from "dayjs";
 
 import { usePools } from "@/lib/hooks";
 import { bigNumberKFormat, formatExtremeNumber, sortMaturity } from "@/lib/utils";
@@ -32,12 +33,11 @@ import { getNetwork } from "@/lib/network";
 import useStickyState from "@/lib/hooks/useStickyState";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { MATURITY_FORMAT, SHOW_POOL_STEPS_KEY } from "@/lib/constants";
-import { isOnCooldown } from "@/lib/api/chain";
 import { AutoRoller } from "@/types/models";
 import Pagination from "@/components/Pagination";
-import { useSenseState } from "../../lib/hooks/chain/protocol";
+import { useSenseState } from "@/lib/hooks/chain/protocol";
 
-const DEFAULT_SORT_BY_CONFIG = [{ id: "apy", desc: true }];
+const DEFAULT_SORT_BY_CONFIG = [{ id: "tvl", desc: true }];
 const PAGE_SIZE = 12;
 const PENDING_ROWS = [...Array(PAGE_SIZE).keys()];
 
@@ -141,14 +141,25 @@ const columns = [
     ),
     accessor: "apy",
     sortType: sortBN,
-    Cell: ({ value }) =>
-      value === null ? (
+    Cell: ({ value, row }) => {
+      const { autoRoller, series } = row.original;
+      if (autoRoller?.isOnCooldown)
+        return (
+          <WithTooltip
+            content={`The Rolling Liquidity Vault is currently in cooldown, which means all the assets held in the RLV are denominted in ${series.targetName}, so the APY reflected here is ${series.targetName}'s APY (not including rewards).`}
+          >
+            <Text sx={{ fontWeight: "normal" }}>{formatExtremeNumber(value)}%</Text>
+          </WithTooltip>
+        );
+
+      return value === null ? (
         "N/A"
       ) : value ? (
         <Text sx={{ fontWeight: "normal" }}>{formatExtremeNumber(value)}%</Text>
       ) : (
         <Skeleton width={80} />
-      ),
+      );
+    },
   },
   {
     Header: () => (
@@ -156,17 +167,18 @@ const columns = [
         Maturity
       </WithTooltip>
     ),
-    accessor: "series",
+    accessor: "series.maturity",
     sortType: sortMaturity,
-    Cell: ({ value: series, row }) => {
-      if (!series) return <Skeleton width={120} height={23} />;
+    Cell: ({ value: maturity, row }) => {
+      if (!row.original.series) return <Skeleton width={120} height={23} />;
 
       const { autoRoller }: { autoRoller: AutoRoller } = row.original;
-      const isCooldown = isOnCooldown(series);
-      const date = isCooldown ? autoRoller.lastSettle?.add(autoRoller.cooldown) : series.maturity;
+      const phaseEndDate = autoRoller?.isOnCooldown
+        ? autoRoller?.lastSettle?.add(autoRoller.cooldown)
+        : maturity;
       return (
         <HighlightData
-          body={<Text sx={{ fontWeight: "normal" }}>{date.format(MATURITY_FORMAT)}</Text>}
+          body={<Text sx={{ fontWeight: "normal" }}>{phaseEndDate.format(MATURITY_FORMAT)}</Text>}
           info={
             <div>
               <Text
@@ -179,8 +191,11 @@ const columns = [
                   fontWeight: "body",
                 }}
               >
-                {isCooldown && "Cooldown: "}
-                {date.fromNow()}
+                {autoRoller?.isOnCooldown
+                  ? phaseEndDate.isAfter(dayjs())
+                    ? `Cooldown ends ${phaseEndDate.fromNow()}`
+                    : "Awaiting next roll"
+                  : phaseEndDate.fromNow()}
               </Text>
             </div>
           }

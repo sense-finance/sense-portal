@@ -48,7 +48,7 @@ import {
   WETH_ADDR,
 } from "@/lib/constants";
 import { SeriesWithPool } from "@/types/models";
-import { formatExtremeNumber, targetToTicker } from "@/lib/utils";
+import { formatExtremeNumber, getSeriesId, targetToTicker } from "@/lib/utils";
 import { Alert } from "@/components/Alert";
 import * as Accordion from "@/components/Accordion";
 import { calculateYieldUntilMaturity, getImpreciseImpliedRate } from "@/lib/api/chain";
@@ -57,6 +57,7 @@ import { PTsFaq, YTsFaq } from "@/components/Faqs";
 import { ApyBreakdown } from "@/components/ApyBreakdown";
 import TokenIcon from "@/components/TokenIcon";
 import { FullValueTooltip } from "@/components/portfolio/Shared";
+import { AdapterAndMaturityInfo } from "./Shared";
 
 const log = globalLog.getLogger("TradeForm.tsx");
 
@@ -625,7 +626,8 @@ export default function TradeForm({
     impliedRateBefore && impliedRateAfter && percentageDiff(impliedRateBefore, impliedRateAfter);
   const showImpactWarning = priceImpact?.gt(PRICE_IMPACT_LIMIT_PC);
 
-  const handleDateChange = setSelectedSeriesIndex;
+  const handleDateChange = (newId: string) =>
+    setSelectedSeriesIndex(series?.findIndex((s) => getSeriesId(s) === newId) ?? 0);
   const handleTradeTypeChange = (newType: TradeType) => setTradeType(newType);
   const handleMaxClick = () => setAmount(selectedToken.balance);
 
@@ -819,65 +821,50 @@ export default function TradeForm({
 
       <Flex
         sx={{
-          border: "0.1rem solid",
-          borderColor: "border",
-          borderRadius: "small",
-          justifyContent: "space-between",
-          my: 5,
+          alignItems: "center",
+          fontFamily: "body",
+          flex: "none",
+          fontSize: 0,
+          py: 2,
+          mt: 3,
         }}
       >
-        <Flex
-          sx={{
-            alignItems: "center",
-            fontFamily: "body",
-            flex: "none",
-            fontSize: 0,
-            py: 2,
-            px: 3,
-          }}
-        >
-          <Icon name="calendar" sx={{ width: "coinSmall", height: "coinSmall" }} />
-          <span sx={{ pl: 2, fontSize: 1 }}>Select Term</span>
-        </Flex>
-        <Select.Root
-          defaultValue={selectedSeries?.maturity.unix().toString()}
-          value={selectedSeries?.maturity.unix().toString()}
-          onValueChange={(newMaturity: string) =>
-            handleDateChange(series?.findIndex((s) => s.maturity.unix().toString() === newMaturity) ?? 0)
-          }
-          trigger={
-            <Select.Trigger
-              disabled={series === undefined}
-              sx={{
-                variant: "forms.select.filter",
-                pr: 2,
-                bg: "transparent",
-                "&:hover": { bg: "transparent" },
-              }}
-            >
-              {series === undefined ? (
-                <Skeleton width={80} />
-              ) : (
-                selectedSeries?.maturity.format(MATURITY_FORMAT) ?? "---"
-              )}
-            </Select.Trigger>
-          }
-        >
-          <Select.Content>
-            <Select.Viewport>
-              {series ? (
-                series.map((s: SeriesWithPool, idx: number) => (
-                  <Select.Item value={s.maturity.unix().toString()} key={`${s.maturity.unix()}-${idx}`}>
-                    {s.maturity.format(MATURITY_FORMAT)}
-                  </Select.Item>
-                ))
-              ) : (
-                <Skeleton width={80} />
-              )}
-            </Select.Viewport>
-          </Select.Content>
-        </Select.Root>
+        <Icon name="calendar" sx={{ width: "coinSmall", height: "coinSmall" }} />
+        <span sx={{ pl: 2, fontSize: 1 }}>Select Term</span>
       </Flex>
+      <Select.Root
+        defaultValue={selectedSeries ? getSeriesId(selectedSeries) : undefined}
+        value={selectedSeries ? getSeriesId(selectedSeries) : undefined}
+        onValueChange={handleDateChange}
+        trigger={
+          <Select.Trigger
+            disabled={series === undefined}
+            sx={{
+              variant: "forms.large",
+              display: "flex",
+              alignItems: "center",
+              width: "100%",
+              mt: 2,
+              bg: "transparent",
+              "&:hover": { bg: "transparent" },
+            }}
+          >
+            <AdapterAndMaturityInfo series={selectedSeries} />
+          </Select.Trigger>
+        }
+      >
+        <Select.Content>
+          {series ? (
+            series.map((s: SeriesWithPool) => (
+              <Select.Item value={getSeriesId(s)} key={getSeriesId(s)} sx={{ pl: 2 }}>
+                <AdapterAndMaturityInfo series={s} sx={{ pl: 3 }} />
+              </Select.Item>
+            ))
+          ) : (
+            <Skeleton width={80} />
+          )}
+        </Select.Content>
+      </Select.Root>
       {formCopy}
       <Input
         aria-label="amount token in"

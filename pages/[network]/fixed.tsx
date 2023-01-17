@@ -460,9 +460,15 @@ export default function Fixed(): JSX.Element {
                   <Select.Viewport>
                     {maturities ? (
                       <>
-                        <Select.Item value="default">Select</Select.Item>
+                        <Select.Item value="default" sx={{ pl: 5 }}>
+                          Select
+                        </Select.Item>
                         {Array.from(maturities).map((maturity, idx: number) => (
-                          <Select.Item value={maturity} key={`${maturity}-${idx}`} sx={{ color: "text" }}>
+                          <Select.Item
+                            value={maturity}
+                            key={`${maturity}-${idx}`}
+                            sx={{ color: "text", pl: 5 }}
+                          >
                             {`${maturity} (${frequency.get(maturity)})`}
                           </Select.Item>
                         ))}
