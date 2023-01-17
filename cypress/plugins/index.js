@@ -176,7 +176,7 @@ module.exports = (on, config) => {
 
       const version = await getVersion(SupportedNetworks.ETH_MAINNET);
 
-      const rlvFactory = (await getContract("RLVFactory")).connect(signer);
+      const rlvFactory = (await getContract("AutoRollerFactory")).connect(signer);
       await rlvFactory
         .create(adapterAddress, signer._address, ethers.BigNumber.from(10))
         .then((tx) => tx.wait());
