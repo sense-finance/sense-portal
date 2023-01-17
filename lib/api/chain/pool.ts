@@ -166,7 +166,7 @@ export async function getPools(): Promise<GetPoolResult[]> {
     .filter((p) => p.autoRoller || p.series.maturity.isAfter(now))
     // Filter out pools from test adapters
     .filter((p) => !TEST_ADAPTER_ADDRESSES.includes(ethers.utils.getAddress(p.series.adapter)))
-    // Filter out rlv pools that are no longer owned
+    // Filter out rlv pools that are no longer active and past cooldown
     .filter((p) => !p.autoRoller || p.series.maturity.add(p.autoRoller.cooldown).isAfter(now))
     // Filter out deprecated adapters
     .filter((p) => !DEPRECATED_ADAPTERS.includes(p.series.adapter.toLowerCase()));
