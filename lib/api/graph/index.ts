@@ -129,7 +129,9 @@ export async function getPositions(
           ytpositions: res.data.ytpositions.filter(filterFn).map(toYTPosition),
           ptpositions: res.data.ptpositions.filter(filterFn).map(toPTPosition),
           lpsharePositions: res.data.lpsharePositions.filter(filterFn).map(toPosition),
-          autoRollerPositions: res.data.autoRollerPositions.filter(filterFn).map(toAutoRollerPosition),
+          autoRollerPositions: res.data.autoRollerPositions
+            .filter((p) => filterFn({ ...p, series: p.autoRoller.pool.series }))
+            .map(toAutoRollerPosition),
         };
       }
     });
