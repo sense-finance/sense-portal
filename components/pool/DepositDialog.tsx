@@ -103,7 +103,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
     );
     const rollerPeripheryContract = await getContract("RollerPeriphery", true);
 
-    const minSharesOut = bnToEthers(preview.shares.times(1 - slippage / 100), pool.decimals);
+    const minSharesOut = bnToEthers(preview.shares.times(1 - slippage / 100), targetDecimals);
 
     track(
       () =>
