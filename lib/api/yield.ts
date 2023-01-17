@@ -64,7 +64,7 @@ function getProtocolBySymbol(protocols: ApyOverview[], symbol: string): ApyOverv
     // The only way we can filter IDLE tranches is by pool meta.
     // If the field is not present, we can omit it from the filter.
     const poolMeta = getTickerMetadata(symbol)?.poolMeta;
-    const matchesPoolMeta = poolMeta ? poolMeta === protocol.poolMeta : true;
+    const matchesPoolMeta = !poolMeta || protocol.poolMeta === poolMeta;
 
     if (isOnEthereum && matchesUnderlying && isSupportedProject && matchesPoolMeta) {
       // Stop if we find a perfect match since we know this is
