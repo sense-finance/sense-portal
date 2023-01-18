@@ -17,6 +17,7 @@ import { useTable, useSortBy, usePagination } from "react-table";
 import Link from "next/link";
 import Skeleton from "react-loading-skeleton";
 import { motion, AnimatePresence } from "framer-motion";
+import dayjs from "dayjs";
 
 import { usePools } from "@/lib/hooks";
 import { bigNumberKFormat, formatExtremeNumber, sortMaturity } from "@/lib/utils";
@@ -34,7 +35,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { MATURITY_FORMAT, SHOW_POOL_STEPS_KEY } from "@/lib/constants";
 import { RLV } from "@/types/models";
 import Pagination from "@/components/Pagination";
-import dayjs from "dayjs";
+import { useSenseState } from "@/lib/hooks/chain/protocol";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "tvl", desc: true }];
 const PAGE_SIZE = 12;
@@ -67,10 +68,29 @@ const columns = [
     ),
     id: "space",
     accessor: "series",
-    Cell: ({ value, row }) =>
-      value ? (
+    Cell: ({ value, row }) => {
+      const verified = row.original?.adapterMeta?.verified;
+      const { permissionless } = useSenseState();
+      return value ? (
         <Flex sx={{ alignItems: "center" }}>
-          <SpaceName targetName={value.targetName} />
+          {permissionless && (
+            <Tooltip
+              content={
+                verified
+                  ? "This adapter has been verified by the Sense team."
+                  : "This adapter has not been verified by the Sense team. Use with caution!"
+              }
+              side="top"
+              sx={{ py: 2, px: 3 }}
+            >
+              <Icon
+                data-testid="verification-status-icon"
+                name={verified ? "circleCheck" : "warning"}
+                sx={{ color: verified ? "success" : "warning" }}
+              />
+            </Tooltip>
+          )}
+          <SpaceName targetName={value.targetName} sx={{ ml: 2 }} />
           {row.original.rlv && (
             <Tooltip flex content="Rolling Liquidity Vault (RLV)" side="top" sx={{ px: 3, py: 2 }}>
               <Icon data-testid="rlv-icon" name="rlv" size="2.8rem" sx={{ ml: 2, color: "text" }} />
@@ -82,7 +102,8 @@ const columns = [
           <Skeleton width={33} height={33} circle />
           <Skeleton width={90} sx={{ ml: 3 }} />
         </Flex>
-      ),
+      );
+    },
   },
   {
     Header: "TVL",
@@ -210,7 +231,6 @@ export default function Pool(): JSX.Element {
   function handleStepsToggle() {
     setShowSteps(!showSteps);
   }
-
   const rows = useMemo(() => {
     if (pools === undefined) return PENDING_ROWS;
 
