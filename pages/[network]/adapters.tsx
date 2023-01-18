@@ -51,7 +51,7 @@ const columns = [
               verified={row.original.verified}
             />
           </a>
-          {row.original.autoRollers.length > 0 && <Icon name="auto-roller" sx={{ ml: 2 }} />}
+          {row.original.rlvs.length > 0 && <Icon name="auto-roller" sx={{ ml: 2 }} />}
         </Flex>
       ) : (
         <Skeleton width={110} height={34} />
@@ -64,22 +64,11 @@ const columns = [
     accessor: "mode",
     Cell: ({ value: mode, row }) => {
       if (mode === undefined) return <Skeleton width={110} height={34} />;
-      const autoRollers = row.original.autoRollers;
-      const hasAutoRoller = autoRollers.length > 0;
-      const hasMoreThanOneAutoRoller = row.original.autoRollers.length > 1;
+      const rlvs = row.original.rlvs;
       const adapterMode = mode === AdapterMode.Monthly ? "Monthly" : "Weekly";
-      const rlvPeriod =
-        hasAutoRoller &&
-        getRLVKind(
-          (hasMoreThanOneAutoRoller ? autoRollers[autoRollers.length - 1] : autoRollers[0])
-            .targetDurationMonths
-        );
+      const period = rlvs.length > 0 ? getRLVKind(rlvs[rlvs.length - 1].targetDurationMonths) : adapterMode;
 
-      return (
-        <Text sx={{ fontWeight: "bold", textTransform: "capitalize" }}>
-          {hasAutoRoller ? rlvPeriod : adapterMode}
-        </Text>
-      );
+      return <Text sx={{ fontWeight: "bold", textTransform: "capitalize" }}>{period}</Text>;
     },
   },
   {
@@ -121,8 +110,8 @@ const columns = [
       if (!value) return <Skeleton width={110} height={34} />;
 
       const adapter: AdapterMeta = row.original;
-      const hasAutoRoller = adapter.autoRollers.length > 0;
-      const buttonText = hasAutoRoller ? "Roll Series" : "Sponsor Series";
+      const hasRLV = adapter.rlvs.length > 0;
+      const buttonText = hasRLV ? "Roll Series" : "Sponsor Series";
       return (
         <Dialog.Root
           open={open}
@@ -141,7 +130,7 @@ const columns = [
           }
         >
           {open ? (
-            hasAutoRoller ? (
+            hasRLV ? (
               <RollSeriesDialog selectedAdapter={row.original} />
             ) : (
               <SponsorSeriesDialog defaultSelectedAdapter={row.original} />

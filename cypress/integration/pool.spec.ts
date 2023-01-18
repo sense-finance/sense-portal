@@ -72,7 +72,7 @@ describe("Pool Page", () => {
 
   it("should be able to add and remove liqudity from a series", function () {
     visitPage("/pool", this.jeff);
-    cy.findByTestId("only-auto-rollers-checkbox")
+    cy.findByTestId("only-rlvs-checkbox")
       .should("not.be.disabled")
       .uncheck({ force: true })
       .should("not.be.checked");
@@ -82,7 +82,7 @@ describe("Pool Page", () => {
 
   it("should maintain settings toggle state", function () {
     visitPage("/pool", this.jeff);
-    cy.findByTestId("only-auto-rollers-checkbox")
+    cy.findByTestId("only-rlvs-checkbox")
       .should("not.be.disabled")
       .uncheck({ force: true })
       .should("not.be.checked");
@@ -117,7 +117,7 @@ describe("Pool Page", () => {
 
   it("should not show guarded launch info when divider is not guarded and cap is MaxUint256", function () {
     visitPage("/pool", this.jeff);
-    cy.findByTestId("only-auto-rollers-checkbox")
+    cy.findByTestId("only-rlvs-checkbox")
       .should("not.be.disabled")
       .uncheck({ force: true })
       .should("not.be.checked");
@@ -140,7 +140,7 @@ describe("Pool Page", () => {
     cy.task("setGuarded", { guarded: true });
     cy.task("setGuard", { adapter: ACTIVE_SERIES.ADAPTER_ADDRESS, cap: "10" });
     visitPage("/pool", this.jeff);
-    cy.findByTestId("only-auto-rollers-checkbox")
+    cy.findByTestId("only-rlvs-checkbox")
       .should("not.be.disabled")
       .uncheck({ force: true })
       .should("not.be.checked");
@@ -156,7 +156,7 @@ describe("Pool Page", () => {
 
   it("should show price impact warning", function () {
     visitPage("/pool", this.jeff);
-    cy.findByTestId("only-auto-rollers-checkbox")
+    cy.findByTestId("only-rlvs-checkbox")
       .should("not.be.disabled")
       .uncheck({ force: true })
       .should("not.be.checked");
@@ -180,7 +180,7 @@ describe("Pool Page", () => {
 
   it("should allow combining PTs and YTs after adding and removing liquidity", function () {
     visitPage("/pool", this.jeff);
-    cy.findByTestId("only-auto-rollers-checkbox")
+    cy.findByTestId("only-rlvs-checkbox")
       .should("not.be.disabled")
       .uncheck({ force: true })
       .should("not.be.checked");
@@ -190,7 +190,7 @@ describe("Pool Page", () => {
     cy.log("Navigate to the portfolio and check positions");
     cy.fixture("graph/positions.json")
       .then((positions) => {
-        positions.data.autoRollerPositions = [];
+        positions.data.rlvPositions = [];
         positions.data.lpsharePositions = [];
         const activeSeriesData = {
           target: ACTIVE_SERIES.TARGET_ADDRESS,
@@ -256,19 +256,19 @@ describe("Pool Page", () => {
   // FIXME: This test expects a toggle to appear that enables ejecting. Since we are on
   // cooldown, ejecting doesn't make sense. We should use proper fixtures for this test
   // and create a separate test for when RLVs are on cooldown.
-  it.skip("should allow to deposit, redeem and eject in auto-roller pools", function () {
+  it.skip("should allow to deposit, redeem and eject in RLV pools", function () {
     cy.mintTokens({
       tokenAddress: ACTIVE_SERIES.TARGET_ADDRESS,
       recipient: this.jeffAddress,
       amount: "1",
     });
     visitPage("/pool", this.jeff);
-    cy.findByTestId("only-auto-rollers-checkbox")
+    cy.findByTestId("only-rlvs-checkbox")
       .should("not.be.disabled")
       .check({ force: true })
       .should("be.checked");
 
-    cy.findAllByTestId("auto-roller-icon").should("be.visible");
+    cy.findAllByTestId("rlv-icon").should("be.visible");
     cy.findAllByRole("row").should("have.lengthOf.at.least", 2); // 1 for the header, 1 for the AR
 
     cy.log("Open Deposit liquidity dialog");
@@ -286,7 +286,7 @@ describe("Pool Page", () => {
     cy.findByRole("button", { name: /approve/i }).click();
     cy.waitForTxSuccess();
 
-    cy.log("Deposit target into auto-roller");
+    cy.log("Deposit target into rlv");
     cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.1");
     cy.findByRole("button", { name: /add liquidity/i }).click();
     cy.waitForTxSuccess();

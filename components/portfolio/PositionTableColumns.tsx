@@ -12,8 +12,8 @@ import {
   PTPositionAction,
   FullValueTooltip,
   PoolDropdown,
-  AutoRollerDropdown,
-  AutoRollerMaturityInfo,
+  RLVDropdown,
+  RLVMaturityInfo,
 } from "@/components/portfolio/Shared";
 import {
   smallValueFormat,
@@ -28,11 +28,12 @@ import {
 import { dayjs } from "@/lib/dayjs";
 import { getRatesDetailPath } from "@/lib/router";
 import { DEPRECATED_ADAPTERS, MATURITY_FORMAT } from "@/lib/constants";
-import { Position, YT } from "@/types/models";
+import { Kind, Position, YT } from "@/types/models";
 import Obfuscate from "@/components/Obfuscate";
 import Icon from "@/components/Icon";
 import { TokenList } from "@/components/TokenList";
 import { ApyBreakdown } from "@/components/ApyBreakdown";
+import { ReactNode } from "react";
 
 const cellText: ThemeUIStyleObject = {
   fontSize: 1,
@@ -60,14 +61,9 @@ export const nameColumn = {
             <Text sx={{ fontSize: 2, ml: 2, fontWeight: "bold" }}>
               {formatTargetSymbol(series.targetName)}
             </Text>
-            {kind === "autoroller" && (
+            {kind === "rlv" && (
               <Tooltip flex content="Rolling Liquidity Vault (RLV)" side="top" sx={{ px: 3, py: 2 }}>
-                <Icon
-                  data-testid="auto-roller-icon"
-                  name="auto-roller"
-                  size="2.8rem"
-                  sx={{ ml: 2, color: "text" }}
-                />
+                <Icon data-testid="rlv-icon" name="rlv" size="2.8rem" sx={{ ml: 2, color: "text" }} />
               </Tooltip>
             )}
           </Flex>
@@ -89,18 +85,34 @@ export const nameColumn = {
   },
 };
 
-function CalendarLink({ row }) {
+interface MaturityProps {
+  kind: Kind | "series";
+  targetName: string;
+  maturity: dayjs.Dayjs;
+}
+
+interface CalendarLinkProps extends MaturityProps {
+  disabled?: boolean;
+}
+
+function CalendarLink({ kind, targetName, maturity, disabled }: CalendarLinkProps) {
   return (
-    <Tooltip side="top" content="Add to calendar">
+    <Tooltip side="top" content="Add to calendar" hidden={disabled}>
       <ThemeUILink
-        href={createCalendarLink(row.original)}
+        href={disabled ? undefined : createCalendarLink(kind, targetName, maturity)}
         target="_blank"
         rel="noreferrer"
+        hidden={disabled}
         sx={{
+          "&[hidden]": {
+            visibility: "hidden",
+          },
+          "&:hover:not([hidden])": {
+            opacity: 1,
+          },
           variant: "links.nostyle",
           color: "primary",
           display: "inline-block",
-          visibility: "hidden",
           opacity: 0,
           transition: "opacity 0.2s ease-in-out",
         }}
@@ -123,18 +135,21 @@ function MaturityInfo({ maturity }) {
   );
 }
 
-function MaturityCell({ value: maturity, row, info }): JSX.Element {
+export function MaturityCell({
+  maturity,
+  kind,
+  targetName,
+  info,
+}: MaturityProps & { info?: ReactNode }): JSX.Element {
   const isMatured = maturity.isBefore(dayjs());
 
   return (
     <HighlightData
-      sx={{
-        "&:hover a": { visibility: "visible", opacity: 1 },
-      }}
+      sx={{ "&:hover a": { opacity: 1 } }}
       body={
-        <Flex sx={{ alignItems: "center" }}>
+        <Flex sx={{ alignItems: "center", fontSize: 1, maxHeight: "1.2em" }}>
           <Text sx={cellText}>{maturity.format(MATURITY_FORMAT)}</Text>
-          {!isMatured && <CalendarLink row={row} />}
+          <CalendarLink kind={kind} targetName={targetName} maturity={maturity} disabled={isMatured} />
         </Flex>
       }
       info={info ?? <MaturityInfo maturity={maturity} />}
@@ -154,7 +169,14 @@ export const ptColumns = [
     ),
     accessor: "series.maturity",
     sortType: sortMaturity,
-    Cell: MaturityCell,
+    Cell: ({ value, row, info }) => (
+      <MaturityCell
+        maturity={value}
+        targetName={row.original.series.targetName}
+        kind={row.original.kind}
+        info={info}
+      />
+    ),
   },
   {
     Header: () => (
@@ -317,7 +339,14 @@ export const ytColumns = [
     ),
     accessor: "series.maturity",
     sortType: sortMaturity,
-    Cell: MaturityCell,
+    Cell: ({ value, row, info }) => (
+      <MaturityCell
+        maturity={value}
+        targetName={row.original.series.targetName}
+        kind={row.original.kind}
+        info={info}
+      />
+    ),
   },
   {
     Header: () => (
@@ -611,17 +640,19 @@ export const ytColumns = [
   },
 ];
 
-function AutoRollerMaturityCell({ value: maturity, row }) {
+function RLVMaturityCell({ value: maturity, row }) {
   const pool = row.original;
-  const phaseEndDate = pool.autoRoller.isOnCooldown
-    ? pool.autoRoller.lastSettle?.add(pool.autoRoller.cooldown)
+
+  const phaseEndDate = pool.rlv?.isOnCooldown
+    ? pool.rlv.lastSettle?.add(pool.rlv.cooldown)
     : pool.series.maturity;
 
   return (
     <MaturityCell
-      value={maturity}
-      row={row}
-      info={<AutoRollerMaturityInfo isCooldown={pool.autoRoller.isOnCooldown} phaseEndDate={phaseEndDate} />}
+      kind="rlv"
+      maturity={maturity}
+      targetName={row}
+      info={<RLVMaturityInfo isCooldown={pool.rlv.isOnCooldown} phaseEndDate={phaseEndDate} />}
     />
   );
 }
@@ -639,7 +670,16 @@ export const lpShareColumns = [
     accessor: "series.maturity",
     sortType: sortMaturity,
     Cell: (props) =>
-      props.row.original.autoRoller ? <AutoRollerMaturityCell {...props} /> : <MaturityCell {...props} />,
+      props.row.original.rlv ? (
+        <RLVMaturityCell {...props} />
+      ) : (
+        <MaturityCell
+          {...props}
+          maturity={props.value}
+          targetName={props.row.original.series.targetName}
+          kind={props.row.original.kind}
+        />
+      ),
   },
   {
     Header: () => (
@@ -662,7 +702,7 @@ export const lpShareColumns = [
     Cell: ({ value: poolApy, row }) => {
       const pool = row.original;
 
-      return pool.autoRoller?.isOnCooldown || poolApy === null ? (
+      return pool.rlv?.isOnCooldown || poolApy === null ? (
         <>N/A</>
       ) : (
         <FullValueTooltip value={poolApy}>
@@ -777,10 +817,10 @@ function getActionElement(position: Position): JSX.Element {
       return (
         <PoolDropdown pool={{ ...position.series.pool, tvl: position.poolTvl }} series={position.series} />
       );
-    case "autoroller":
+    case "rlv":
       return (
-        <AutoRollerDropdown
-          pool={{ ...position.series.pool, autoRoller: position.autoRoller, tvl: position.poolTvl }}
+        <RLVDropdown
+          pool={{ ...position.series.pool, rlv: position.rlv, tvl: position.poolTvl }}
           series={position.series}
         />
       );

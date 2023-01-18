@@ -1,12 +1,12 @@
 import BigNumber from "bignumber.js";
 import {
   AdapterMeta,
-  AutoRoller,
-  AutoRollerPosition,
+  RLV,
+  RLVPosition,
   Pool,
   Position,
   PTPosition,
-  RawAutoRollerPosition,
+  RawRLVPosition,
   RawPosition,
   RawPTPosition,
   RawYTPosition,
@@ -41,15 +41,15 @@ export function toSeries(series: Series): Models.SeriesInitialized {
   };
 }
 
-export function toAutoRoller(ar: AutoRoller): Models.AutoRoller {
+export function toRLV(rlv: RLV): Models.RLV {
   return {
-    ...ar,
-    address: ar.id,
-    cooldown: dayjs.duration(ar.cooldown, "second"),
-    lastSettle: ar.lastSettle === 0 ? null : dayjs.unix(ar.lastSettle),
-    pool: ar.pool && {
-      ...ar.pool,
-      series: { ...ar.pool.series, maturity: dayjs.unix(ar.pool.series.maturity) },
+    ...rlv,
+    address: rlv.id,
+    cooldown: dayjs.duration(rlv.cooldown, "second"),
+    lastSettle: rlv.lastSettle === 0 ? null : dayjs.unix(rlv.lastSettle),
+    pool: rlv.pool && {
+      ...rlv.pool,
+      series: { ...rlv.pool.series, maturity: dayjs.unix(rlv.pool.series.maturity) },
     },
   };
 }
@@ -63,7 +63,7 @@ export function toAdapterMeta(adapter: AdapterMeta): Models.AdapterMeta {
     maxm: Number.parseInt(adapter.maxm),
     tilt: new BigNumber(adapter.tilt),
     level: Number.parseInt(adapter.level),
-    autoRollers: adapter.autoRollers.map(toAutoRoller),
+    rlvs: adapter.rlvs.map(toRLV),
     deprecated: DEPRECATED_ADAPTERS.includes(adapter.id),
   };
 }
@@ -94,10 +94,10 @@ export function toPTPosition(p: RawPTPosition): PTPosition {
   };
 }
 
-export function toAutoRollerPosition(p: RawAutoRollerPosition): AutoRollerPosition {
+export function toRLVPosition(p: RawRLVPosition): RLVPosition {
   return {
-    ...toPosition({ ...p, series: { ...p.autoRoller.pool.series, pool: p.autoRoller.pool } }),
-    kind: "autoroller",
-    autoRoller: toAutoRoller(p.autoRoller),
+    ...toPosition({ ...p, series: { ...p.rlv.pool.series, pool: p.rlv.pool } }),
+    kind: "rlv",
+    rlv: toRLV(p.rlv),
   };
 }

@@ -24,7 +24,7 @@ import { bigNumberKFormat, formatExtremeNumber, sortMaturity } from "@/lib/utils
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
 import Hero from "@/components/Hero";
-import { AutoRollerDropdown, HighlightData, PoolDropdown } from "@/components/portfolio/Shared";
+import { RLVDropdown, HighlightData, PoolDropdown } from "@/components/portfolio/Shared";
 import { default as CustomStep, StepProps } from "@/components/Step";
 import Tooltip from "@/components/Tooltip";
 import WithTooltip from "@/components/WithTooltip";
@@ -33,7 +33,7 @@ import { getNetwork } from "@/lib/network";
 import useStickyState from "@/lib/hooks/useStickyState";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { MATURITY_FORMAT, SHOW_POOL_STEPS_KEY } from "@/lib/constants";
-import { AutoRoller } from "@/types/models";
+import { RLV } from "@/types/models";
 import Pagination from "@/components/Pagination";
 import { useSenseState } from "@/lib/hooks/chain/protocol";
 
@@ -91,14 +91,9 @@ const columns = [
             </Tooltip>
           )}
           <SpaceName targetName={value.targetName} sx={{ ml: 2 }} />
-          {row.original.autoRoller && (
+          {row.original.rlv && (
             <Tooltip flex content="Rolling Liquidity Vault (RLV)" side="top" sx={{ px: 3, py: 2 }}>
-              <Icon
-                data-testid="auto-roller-icon"
-                name="auto-roller"
-                size="2.8rem"
-                sx={{ ml: 2, color: "text" }}
-              />
+              <Icon data-testid="rlv-icon" name="rlv" size="2.8rem" sx={{ ml: 2, color: "text" }} />
             </Tooltip>
           )}
         </Flex>
@@ -142,8 +137,8 @@ const columns = [
     accessor: "apy",
     sortType: sortBN,
     Cell: ({ value, row }) => {
-      const { autoRoller, series } = row.original;
-      if (autoRoller?.isOnCooldown)
+      const { rlv, series } = row.original;
+      if (rlv?.isOnCooldown)
         return (
           <WithTooltip
             content={`The Rolling Liquidity Vault is currently in cooldown, which means all the assets held in the RLV are denominted in ${series.targetName}, so the APY reflected here is ${series.targetName}'s APY (not including rewards).`}
@@ -172,10 +167,8 @@ const columns = [
     Cell: ({ value: maturity, row }) => {
       if (!row.original.series) return <Skeleton width={120} height={23} />;
 
-      const { autoRoller }: { autoRoller: AutoRoller } = row.original;
-      const phaseEndDate = autoRoller?.isOnCooldown
-        ? autoRoller?.lastSettle?.add(autoRoller.cooldown)
-        : maturity;
+      const { rlv }: { rlv: RLV } = row.original;
+      const phaseEndDate = rlv?.isOnCooldown ? rlv?.lastSettle?.add(rlv.cooldown) : maturity;
       return (
         <HighlightData
           body={<Text sx={{ fontWeight: "normal" }}>{phaseEndDate.format(MATURITY_FORMAT)}</Text>}
@@ -191,7 +184,7 @@ const columns = [
                   fontWeight: "body",
                 }}
               >
-                {autoRoller?.isOnCooldown
+                {rlv?.isOnCooldown
                   ? phaseEndDate.isAfter(dayjs())
                     ? `Cooldown ends ${phaseEndDate.fromNow()}`
                     : "Awaiting next roll"
@@ -209,8 +202,8 @@ const columns = [
     disableSortBy: true,
     Cell: ({ row }) =>
       row.original.poolId !== undefined ? (
-        row.original.autoRoller ? (
-          <AutoRollerDropdown
+        row.original.rlv ? (
+          <RLVDropdown
             pool={row.original}
             series={row.original.series}
             sx={{ width: "fit-content", mx: "auto" }}
@@ -233,7 +226,7 @@ const columns = [
 export default function Pool(): JSX.Element {
   const { pools } = usePools();
   const [showSteps, setShowSteps] = useStickyState(true, SHOW_POOL_STEPS_KEY);
-  const [onlyAutoRollers, toggleOnlyAutoRollers] = useReducer((prev) => !prev, false);
+  const [onlyRLVs, toggleOnlyRLVs] = useReducer((prev) => !prev, false);
 
   function handleStepsToggle() {
     setShowSteps(!showSteps);
@@ -241,8 +234,8 @@ export default function Pool(): JSX.Element {
   const rows = useMemo(() => {
     if (pools === undefined) return PENDING_ROWS;
 
-    return onlyAutoRollers ? pools.filter((p) => p.autoRoller) : pools;
-  }, [onlyAutoRollers, pools]);
+    return onlyRLVs ? pools.filter((p) => p.rlv) : pools;
+  }, [onlyRLVs, pools]);
 
   const table = useTable(
     {
@@ -306,7 +299,7 @@ export default function Pool(): JSX.Element {
                   Learn More.
                 </ThemeUILink>
               </Box>
-              {!onlyAutoRollers && (
+              {!onlyRLVs && (
                 <Flex sx={{ alignItems: "center" }}>
                   <div>
                     <Switch
@@ -323,7 +316,7 @@ export default function Pool(): JSX.Element {
               )}
             </Flex>
             <AnimatePresence>
-              {showSteps && !onlyAutoRollers && (
+              {showSteps && !onlyRLVs && (
                 <motion.div
                   key="steps"
                   initial={{ opacity: 0, height: 0, marginTop: 0 }}
@@ -389,16 +382,16 @@ export default function Pool(): JSX.Element {
               }}
             >
               <Flex sx={{ alignItems: "center", justifyContent: "center" }}>
-                <Label htmlFor="only-auto-rollers" sx={{ fontSize: 2, flex: 1, mr: 2 }}>
+                <Label htmlFor="only-rlvs" sx={{ fontSize: 2, flex: 1, mr: 2 }}>
                   Rolling Liquidity
                 </Label>
                 <div>
                   <Switch
-                    id="only-auto-rollers"
-                    data-testid="only-auto-rollers-checkbox"
+                    id="only-rlvs"
+                    data-testid="only-rlvs-checkbox"
                     disabled={pools === undefined}
-                    checked={onlyAutoRollers}
-                    onChange={toggleOnlyAutoRollers}
+                    checked={onlyRLVs}
+                    onChange={toggleOnlyRLVs}
                   />
                 </div>
               </Flex>
@@ -463,6 +456,7 @@ export default function Pool(): JSX.Element {
                           "td:last-of-type": {
                             borderTopRightRadius: "medium",
                             borderBottomRightRadius: "medium",
+                            pl: [3, 3, 3, 4],
                           },
                         }}
                       >
@@ -471,7 +465,6 @@ export default function Pool(): JSX.Element {
                             {...cell.getCellProps()}
                             sx={{
                               py: [3, 3, 3, 4],
-                              pl: cidx === 0 ? [3, 3, 3, 4] : 0,
                               minWidth: "16rem",
                               overflow: "hidden",
                             }}

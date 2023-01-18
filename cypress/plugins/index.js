@@ -162,7 +162,7 @@ module.exports = (on, config) => {
       return null;
     },
 
-    async deployAutoRoller(adapterAddress) {
+    async deployRLV(adapterAddress) {
       const provider = getTestnetProvider();
 
       // Fund the sense admin with enough tokens to be able to pay gas fees.
@@ -176,23 +176,21 @@ module.exports = (on, config) => {
 
       const version = await getVersion(SupportedNetworks.ETH_MAINNET);
 
-      const autoRollerFactory = (await getContract("AutoRollerFactory")).connect(signer);
-      await autoRollerFactory
+      const rlvFactory = (await getContract("AutoRollerFactory")).connect(signer);
+      await rlvFactory
         .create(adapterAddress, signer._address, ethers.BigNumber.from(10))
         .then((tx) => tx.wait());
-      const evts = await autoRollerFactory.queryFilter(
-        autoRollerFactory.filters.RollerCreated(adapterAddress, null)
-      );
-      const autoRollerAddress = await evts[evts.length - 1].args.autoRoller;
-      const autoRollerAbi = await findAbi("AutoRoller", version);
-      const autoRoller = new ethers.Contract(autoRollerAddress, autoRollerAbi, signer);
-      const cooldown = await autoRoller.cooldown();
+      const evts = await rlvFactory.queryFilter(rlvFactory.filters.RollerCreated(adapterAddress, null));
+      const rlvAddress = await evts[evts.length - 1].args.autoRoller;
+      const rlvAbi = await findAbi("AutoRoller", version);
+      const rlv = new ethers.Contract(rlvAddress, rlvAbi, signer);
+      const cooldown = await rlv.cooldown();
 
       await stopImpersonation(SENSE_ADMIN);
 
       return {
-        autoRoller: {
-          id: autoRollerAddress,
+        rlv: {
+          id: rlvAddress,
           cooldown: cooldown.toString(),
           lastSettle: null,
           isOnCooldown: true,
@@ -201,24 +199,21 @@ module.exports = (on, config) => {
       };
     },
 
-    async roll(autoRollerAddress) {
+    async roll(rlvAddress) {
       await startImpersonation(SENSE_ADMIN);
       const provider = getTestnetProvider();
       const signer = provider.getSigner(SENSE_ADMIN);
       const version = await getVersion(SupportedNetworks.ETH_MAINNET);
 
-      const [autoRollerAbi, adapterAbi, tokenAbi, spaceAbi] = await Promise.all([
+      const [rlvAbi, adapterAbi, tokenAbi, spaceAbi] = await Promise.all([
         findAbi("AutoRoller", version),
         findAbi("BaseAdapter", version),
         findAbi("Token", version),
         findAbi("Space", version),
       ]);
 
-      const autoRollerContract = new ethers.Contract(autoRollerAddress, autoRollerAbi, signer);
-      const [adapterAddress, targetAddress] = await Promise.all([
-        autoRollerContract.adapter(),
-        autoRollerContract.asset(),
-      ]);
+      const rlvContract = new ethers.Contract(rlvAddress, rlvAbi, signer);
+      const [adapterAddress, targetAddress] = await Promise.all([rlvContract.adapter(), rlvContract.asset()]);
       const adapterContract = new ethers.Contract(adapterAddress, adapterAbi, signer);
       const [adapterParams, underlying] = await Promise.all([
         adapterContract.adapterParams(),
@@ -234,13 +229,13 @@ module.exports = (on, config) => {
       ]);
 
       await Promise.all([
-        targetContract.approve(autoRollerAddress, ethers.constants.MaxUint256).then((tx) => tx.wait()),
-        stakeContract.approve(autoRollerAddress, ethers.constants.MaxUint256).then((tx) => tx.wait()),
+        targetContract.approve(rlvAddress, ethers.constants.MaxUint256).then((tx) => tx.wait()),
+        stakeContract.approve(rlvAddress, ethers.constants.MaxUint256).then((tx) => tx.wait()),
       ]);
 
-      await autoRollerContract.roll().then((tx) => tx.wait());
-      const rolledEvts = await autoRollerContract.queryFilter(
-        autoRollerContract.filters.Rolled(null, null, null, null),
+      await rlvContract.roll().then((tx) => tx.wait());
+      const rolledEvts = await rlvContract.queryFilter(
+        rlvContract.filters.Rolled(null, null, null, null),
         -10,
         "latest"
       );
@@ -262,26 +257,26 @@ module.exports = (on, config) => {
             yt: series.yt,
             pt: series.pt,
             adapter: adapterAddress,
-            target: series.target,
+            target: targetAddress,
             underlying,
           },
         },
       };
     },
 
-    async mintARShares({ autoRollerAddress, recipient, amount }) {
+    async mintRLVShares({ rlvAddress, recipient, amount }) {
       await startImpersonation(SENSE_ADMIN);
       const provider = getTestnetProvider();
       const signer = provider.getSigner(SENSE_ADMIN);
       const version = await getVersion(SupportedNetworks.ETH_MAINNET);
 
-      const autoRollerAbi = await findAbi("AutoRoller", version);
-      const autoRollerContract = new ethers.Contract(autoRollerAddress, autoRollerAbi, signer);
+      const rlvAbi = await findAbi("AutoRoller", version);
+      const rlvContract = new ethers.Contract(rlvAddress, rlvAbi, signer);
 
-      const targetAddress = await autoRollerContract.asset();
+      const targetAddress = await rlvContract.asset();
       const amount = ethers.utils.parseEther("0.1");
       await mintTokens(provider, targetAddress, SENSE_ADMIN, amount);
-      await autoRollerContract.deposit(amount, recipient).then((tx) => tx.wait());
+      await rlvContract.deposit(amount, recipient).then((tx) => tx.wait());
 
       await stopImpersonation(SENSE_ADMIN);
 
