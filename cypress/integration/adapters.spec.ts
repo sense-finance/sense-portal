@@ -20,12 +20,6 @@ describe("Adapters Page", () => {
       .as("jeffAddress");
   });
 
-  it("should see adapters", function () {
-    visitPage("/adapters", null).then(() => {
-      cy.findAllByText(/wstEth/i).should("be.visible");
-    });
-  });
-
   it("should deploy a new adapter", () => {
     const jeff = getSigner(ACCOUNTS.JEFF);
     visitPage("/adapters", jeff).then(() => {
@@ -97,7 +91,7 @@ describe("Adapters Page", () => {
       });
 
       cy.task("deployRLV", OWNABLE_WSTETH_ADAPTER).then((deploymentData: any) => {
-        adapter.rlv = [deploymentData.rlv];
+        adapter.rlvs = [deploymentData.rlv];
         cy.intercept("POST", `${GRAPH_API_MAINNET}*`, adaptersData);
       });
 

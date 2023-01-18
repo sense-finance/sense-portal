@@ -123,6 +123,11 @@ describe("Index Page", () => {
               },
             },
           };
+          positionsData.data.ytpositions = [];
+          positionsData.data.ptpositions = [];
+          positionsData.data.lpsharePositions = [];
+          positionsData.data.activeSeries = [];
+          positionsData.data.settledSeries = [];
 
           cy.intercept("POST", `${GRAPH_API_MAINNET}*`, positionsData).as("positions");
           cy.wrap(position).as("rlvPosition");

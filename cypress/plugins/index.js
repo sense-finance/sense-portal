@@ -257,7 +257,7 @@ module.exports = (on, config) => {
             yt: series.yt,
             pt: series.pt,
             adapter: adapterAddress,
-            target: series.target,
+            target: targetAddress,
             underlying,
           },
         },

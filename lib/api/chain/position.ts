@@ -270,7 +270,7 @@ export async function getPortfolio(
     })
   );
 
-  const uniqueRlvs = [...new Set(rlvPositions.map((p) => p.rlv.id))] as const;
+  const uniqueRlvs = [...new Set(rlvPositions.map((p) => p.rlv.id))];
   const _rlvs = Promise.all(
     uniqueRlvs
       .map((rlv) => {
