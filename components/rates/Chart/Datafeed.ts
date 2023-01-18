@@ -4,7 +4,7 @@ import { ChartSubscriptionNotifier } from "./Subscriptions";
 import { Timeseries } from "@/types/models";
 import { SupportedResolutions } from "@/lib/constants";
 import { resolutionToMins } from "@/lib/utils";
-import { backendApi, yieldApi } from "@/lib/api";
+import { yieldApi } from "@/lib/api";
 import { dayjs } from "@/lib/dayjs";
 
 import {
@@ -97,7 +97,7 @@ class TraderatorDataFeed implements IDatafeedChartApi, IExternalDatafeed {
     resolution: ResolutionString,
     periodParams: PeriodParams,
     onResult: HistoryCallback,
-    onError: ErrorCallback
+    _: ErrorCallback
   ) {
     if (symbolInfo.ticker === "LOADING") return onResult([], { noData: true });
 

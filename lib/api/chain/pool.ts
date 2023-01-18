@@ -278,7 +278,7 @@ export async function getPools(): Promise<GetPoolResult[]> {
             : getPoolTVL(p, underlyingPrice ?? 0);
         return {
           ...p,
-          apy: rlvOnCooldown ? new BigNumber(targetData.apyBase) : rlvApy ?? poolApy,
+          apy: rlvOnCooldown ? (targetData ? new BigNumber(targetData.apyBase) : null) : rlvApy ?? poolApy,
           tvl,
         };
       })

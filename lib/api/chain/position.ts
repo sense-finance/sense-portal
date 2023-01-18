@@ -332,7 +332,7 @@ function toYT(
   yt: YTPosition & {
     accruedYield: BigNumber;
     balance: BigNumber;
-    apy: number;
+    apy: number | null;
     underlyingPriceUSD?: number;
     rewardTokens: RewardToken[] | null;
     projectedRewards: ProjectedReward[] | null;
@@ -365,7 +365,7 @@ function toYT(
       : null;
 
   const position = positionWithRewards ?? positionInUnderlying;
-  const futurePosition = position.times(calculateYieldUntilMaturity(apy, series.maturity));
+  const futurePosition = apy ? position.times(calculateYieldUntilMaturity(apy, series.maturity)) : null;
 
   const avgProfit = position
     .div(balance)
@@ -373,10 +373,8 @@ function toYT(
     .minus(1)
     .times(100);
   const futureAvgProfit = futurePosition
-    .div(balance)
-    .div(purchasePriceInUnderlying.div(yt.totalAmount))
-    .minus(1)
-    .times(100);
+    ? futurePosition.div(balance).div(purchasePriceInUnderlying.div(yt.totalAmount)).minus(1).times(100)
+    : null;
 
   return {
     kind: "yt",
@@ -404,7 +402,7 @@ function toYT(
 }
 
 function toPT(
-  pt: PTPosition & { balance: BigNumber; apy: number; underlyingPriceUSD?: number },
+  pt: PTPosition & { balance: BigNumber; apy: number | null; underlyingPriceUSD?: number },
   series: SeriesWithData
 ): PT {
   const { balance, apy, underlyingPriceUSD } = pt;
@@ -444,7 +442,7 @@ function toPT(
 function toLPShare(
   lpShare: LpSharePosition & {
     balance: BigNumber;
-    apy: number;
+    apy: number | null;
     targetPrice: number;
     underlyingPriceUSD?: number;
   },
@@ -491,7 +489,7 @@ function toLPShare(
 function toARShare(
   arShare: AutoRollerPosition & {
     balance: BigNumber;
-    apy: number;
+    apy: number | null;
     targetPrice: number;
     underlyingPriceUSD?: number;
     totalSupply: BigNumber;

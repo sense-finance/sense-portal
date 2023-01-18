@@ -128,7 +128,7 @@ export async function getTimeseries(
   symbol: string,
   startTime: dayjs.Dayjs = dayjs().subtract(1, "years"),
   endTime: dayjs.Dayjs = dayjs()
-): Promise<Timeseries | null> {
+): Promise<Timeseries> {
   if (!apyOverviewCache) {
     const { data } = await fetchJson(DEFI_LLAMA_APY_OVERVIEW_ENDPOINT);
     apyOverviewCache = data;
@@ -137,7 +137,7 @@ export async function getTimeseries(
   const yieldData = getProtocolBySymbol(apyOverviewCache, symbol);
 
   // We couldn't find yield information for this symbol.
-  if (!yieldData) return null;
+  if (!yieldData) return [];
 
   const { pool: poolId } = yieldData;
 
@@ -147,17 +147,16 @@ export async function getTimeseries(
   }
 
   return historicalApyCache[symbol]
-    .filter(({ timestamp }) => dayjs(timestamp).isAfter(startTime) && dayjs(timestamp).isBefore(endTime))
-    .map(({ timestamp, apyBase, apy, tvlUsd }) => [timestamp, apyBase || apy, tvlUsd]);
+    .filter(({ timestamp: isoDate }) => dayjs(isoDate).isAfter(startTime) && dayjs(isoDate).isBefore(endTime))
+    .map(({ timestamp: isoDate, apyBase, apy, tvlUsd }) => [isoDate, apyBase ?? apy, tvlUsd]);
 }
 
-export async function getLatestRate(symbol: string): Promise<YieldData> {
+export async function getLatestRate(symbol: string): Promise<YieldData | null> {
   const rateDetails = await getYieldData(symbol);
-  if (!rateDetails) throw new Error(`Unable to fetch latest rate for ${symbol}`);
   return rateDetails;
 }
 
-export async function getLatestRates(symbols: string[]): Promise<{ [symbol: string]: YieldData }> {
+export async function getLatestRates(symbols: string[]): Promise<{ [symbol: string]: YieldData | null }> {
   const ratesResponses = await Promise.allSettled(
     symbols.map(async (symbol) => ({ [symbol]: await getLatestRate(symbol) }))
   );

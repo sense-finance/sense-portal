@@ -14,7 +14,7 @@ import PrimaryLayout from "@/components/Layouts/Primary";
 import TabHeader from "@/components/TabHeader";
 import ChartSubscriptions from "@/components/rates/Chart/Subscriptions";
 import { bounce, fadeIn } from "@/lib/animation/keyframes";
-import { SupportedResolutions, timeframes } from "@/lib/constants";
+import { timeframes } from "@/lib/constants";
 import {
   getTickerMetadata,
   exportAsCsv,
@@ -28,7 +28,7 @@ import { getNetwork } from "@/lib/network";
 import { usePositions, useRate, useTimeseries, useSenseSupported } from "@/lib/hooks";
 import ProtocolStatsSection from "@/components/rates/ProtocolStatsSection";
 import TokenIcon from "@/components/TokenIcon";
-import { backendApi, yieldApi } from "@/lib/api";
+import { yieldApi } from "@/lib/api";
 import useAccountsStore from "@/stores/accounts";
 import TradeForm, { isValidTradeType, TradeType } from "@/components/rates/TradeForm";
 import PositionsSection from "@/components/portfolio/PositionsSection";
@@ -96,23 +96,21 @@ const endOfToday = dayjs().add(1, "day").startOf("day");
 const useRatesExporter = (ticker: string) =>
   useCallback(
     (type: "JSON" | "CSV") => {
-      yieldApi
-        .getTimeseries(ticker, dayjs().subtract(1, "year"), dayjs(), SupportedResolutions.DAILY)
-        .then((rates: Timeseries) => {
-          const data = rates
-            .map(([date, rate]) => ({
-              date,
-              rate,
-            }))
-            .filter((d) => d.rate !== null);
+      yieldApi.getTimeseries(ticker, dayjs().subtract(1, "year"), dayjs()).then((rates: Timeseries) => {
+        const data = rates
+          .map(([date, rate]) => ({
+            date,
+            rate,
+          }))
+          .filter((d) => d.rate !== null);
 
-          const name = `${ticker}-daily-rates-${new Date().toISOString()}`;
-          if (type === "JSON") {
-            exportAsJson(data, name);
-          } else {
-            exportAsCsv(data, name);
-          }
-        });
+        const name = `${ticker}-daily-rates-${new Date().toISOString()}`;
+        if (type === "JSON") {
+          exportAsJson(data, name);
+        } else {
+          exportAsCsv(data, name);
+        }
+      });
     },
     [ticker]
   );
@@ -147,12 +145,7 @@ export default function Asset(): JSX.Element | null {
   const isSupported = supportedTargets?.has(target);
   const [showScrollIndicator, setShowScrollIndicator] = useState(false);
 
-  const { data: lastMonthDaily, error: timeseriesError } = useTimeseries(
-    ticker,
-    monthAgo,
-    endOfToday,
-    SupportedResolutions.DAILY
-  );
+  const { data: lastMonthDaily, error: timeseriesError } = useTimeseries(ticker, monthAgo, endOfToday);
 
   useEffect(() => {
     if (
@@ -318,7 +311,7 @@ export default function Asset(): JSX.Element | null {
 
               {rateError ? null : (
                 <ErrorBoundary>
-                  <ProtocolStatsSection rate={latestRate} />
+                  <ProtocolStatsSection rate={latestRate} target={target} />
                 </ErrorBoundary>
               )}
 
@@ -370,11 +363,10 @@ export default function Asset(): JSX.Element | null {
                       ))}
                     </Flex>
                   </Flex>
-                  {/* FIXME(Josh): to be resolved when we have DeFi Llama data coming in from ense-finance/sense-portal/pull/440 */}
-                  {true ? (
+                  {latestRate === null ? (
                     <Flex sx={{ justifyContent: "center", alignItems: "center", mt: 6 }}>
                       <Text sx={{ color: "mutedNeutral", textTransform: "uppercase", fontSize: 3 }}>
-                        Chart temporarily unavailable
+                        Chart unavailable
                       </Text>
                     </Flex>
                   ) : (

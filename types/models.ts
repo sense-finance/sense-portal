@@ -99,7 +99,7 @@ export interface Token {
 
 export interface FixedTermToken extends Token {
   series: SeriesWithPool;
-  apy?: number;
+  apy?: number | null;
   costBasis: BigNumber;
   // The current worth of FixedTermToken in underlying
   position: BigNumber;
@@ -133,8 +133,8 @@ export interface YT extends FixedTermToken {
   kind: "yt";
   impliedApy: BigNumber;
   avgProfit: BigNumber;
-  futurePosition: BigNumber;
-  futureAvgProfit: BigNumber;
+  futurePosition: BigNumber | null;
+  futureAvgProfit: BigNumber | null;
   accruedYieldInTarget?: BigNumber;
   accruedYieldInUnderlying?: BigNumber;
   purchasePriceInUnderlying: BigNumber;

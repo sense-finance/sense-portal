@@ -37,6 +37,7 @@ import MintDialog from "@/components/MintDialog";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "current", desc: true }];
 const PAGE_SIZE = 10;
+const PENDING_ROWS = [...Array(PAGE_SIZE).keys()];
 
 type Row = {
   symbol: string;
@@ -243,8 +244,10 @@ export default function Rates(): JSX.Element {
           }))
         );
 
-        const overview = overviewArr.reduce(
-          (acc, { daily, symbol, yieldData: { apyBase, project, underlyingSymbol } }) => ({
+        const overview = overviewArr.reduce((acc, { daily, symbol, yieldData }) => {
+          if (!yieldData) return acc;
+          const { apyBase, project, underlyingSymbol } = yieldData;
+          return {
             ...acc,
             [symbol]: {
               daily,
@@ -252,9 +255,8 @@ export default function Rates(): JSX.Element {
               protocol: project,
               underlying: underlyingSymbol,
             },
-          }),
-          {}
-        );
+          };
+        }, {});
 
         setOverview(overview);
       })();
@@ -270,8 +272,6 @@ export default function Rates(): JSX.Element {
       (underlying === "default" || data.underlying === underlying) &&
       (!senseOnly || supportedTargets?.has(tickerToTarget(data.symbol))) &&
       (!inWalletOnly || !balances?.[data.symbol]?.balance.eq(0));
-
-    console.log(overview, supportedTargets, "overview");
 
     return Object.entries(overview)
       .map((entry) => getRow(entry, supportedTargets, balances))
@@ -357,6 +357,7 @@ export default function Rates(): JSX.Element {
     () => (overview ? [...new Set(Object.values(overview).map((d: any) => d.underlying))].sort() : undefined),
     [overview]
   );
+
   const { balances: underlyingBalances } = useWalletBalances(underlyings ?? [], userAddress);
 
   const isPending = Object.keys(overview).length === 0 || balances === undefined; // todo block on loaded
