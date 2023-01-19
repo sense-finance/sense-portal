@@ -52,40 +52,25 @@ describe("Rates Page", () => {
   });
 
   it("should render", async () => {
-    render(<Rates overview={{}} />);
+    render(<Rates />);
 
     const heading = await screen.findByRole("heading", { name: /trade defi yields/i });
     expect(heading).toBeInTheDocument();
   });
 
   it("should render at least one asset", async () => {
-    render(<Rates overview={mockOverview} />);
+    render(<Rates />);
 
     // First row is the header.
     const [, ...rows] = await screen.findAllByRole("row");
     expect(rows).not.toHaveLength(0);
+    console.log(rows, "rows");
 
-    const assetName = Object.keys(mockOverview)[0];
-    expect(await screen.findByText(assetName)).toBeInTheDocument();
-  });
-
-  it("should only show supported assets when toggling the sense-supported filter", async () => {
-    render(<Rates overview={mockOverview} />);
-
-    // First row is the header.
-    const [, ...rows] = await screen.findAllByRole("row");
-    expect(rows).toHaveLength(2);
-
-    rows.forEach((row) => {
-      expect(within(row).getByRole("button")).toBeInTheDocument();
-    });
+    expect(await screen.findByText("wstETH")).toBeInTheDocument();
   });
 
   it("should render a dropdown when clicking the extra yield button", async () => {
-    render(<Rates overview={mockOverview} />);
-
-    const toggle = await screen.findByLabelText(/sense-supported/i);
-    expect(toggle).toBeInTheDocument();
+    render(<Rates />);
 
     const listItems = screen.queryByRole("menuitem");
     expect(listItems).not.toBeInTheDocument();

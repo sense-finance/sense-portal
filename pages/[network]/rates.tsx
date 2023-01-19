@@ -87,6 +87,13 @@ function getRow(
 }
 
 function SymbolCell({ value }): JSX.Element {
+  if (!value)
+    return (
+      <Flex sx={{ alignItems: "center" }}>
+        <Skeleton width={33} height={33} circle />
+        <Skeleton width={90} sx={{ ml: 3 }} />
+      </Flex>
+    );
   const title = getTickerMetadata(value)?.title;
 
   return title ? (
@@ -102,10 +109,12 @@ function SymbolCell({ value }): JSX.Element {
 }
 
 function PercentageCell({ value }): JSX.Element {
+  if (!value) return <Skeleton width={80} />;
   return <Text>{value}%</Text>;
 }
 
 function SuspenseCell({ value }): JSX.Element {
+  if (!value) return <Skeleton width={80} />;
   return value ? <Text>{value}</Text> : <Skeleton width={35} />;
 }
 
@@ -114,13 +123,12 @@ function HistoricalGraphCell({ value }): JSX.Element | null {
   const { theme } = useThemeUI();
   const medScreen = bpi == 2;
   const smallScreen = bpi <= 1;
-
-  if (!value) return null;
-
-  const rawDaily: [string, number][] = value.map(([date, value]) => [date, round(value, 3)]);
   const width = smallScreen ? 60 : medScreen ? 100 : 136;
   const height = 40;
   const margin = { top: 5, right: 5, bottom: 5, left: 5 };
+  if (!value) return <Skeleton width={120} />;
+
+  const rawDaily: [string, number][] = value.map(([date, value]) => [date, round(value, 3)]);
 
   const innerWidth = width - margin.left - margin.right;
   const innerHeight = height - margin.top - margin.bottom;
@@ -235,7 +243,7 @@ export default function Rates(): JSX.Element {
 
   useEffect(() => {
     if (supportedTargets) {
-      (async () => {
+      async function getAndSetOverview() {
         const overviewArr = await Promise.all(
           [...supportedTargets].map(async (symbol) => ({
             symbol,
@@ -259,7 +267,9 @@ export default function Rates(): JSX.Element {
         }, {});
 
         setOverview(overview);
-      })();
+      }
+
+      getAndSetOverview();
     }
   }, [supportedTargets]);
 
