@@ -129,7 +129,9 @@ export async function getPortfolio(
           ytpositions: res.data.ytpositions.filter(filterFn).map(toYTPosition),
           ptpositions: res.data.ptpositions.filter(filterFn).map(toPTPosition),
           lpsharePositions: res.data.lpsharePositions.filter(filterFn).map(toPosition),
-          rlvPositions: res.data.rlvPositions.filter(filterFn).map(toRLVPosition),
+          rlvPositions: res.data.rlvPositions
+            .filter((p) => filterFn({ ...p, series: p.rlv.pool.series }))
+            .map(toRLVPosition),
           activeSeries: res.data.activeSeries.map((s) => ({
             ...toSeries(s),
             reward: new BigNumber(s.reward),
