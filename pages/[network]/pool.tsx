@@ -69,7 +69,7 @@ const columns = [
     id: "space",
     accessor: "series",
     Cell: ({ value, row }) => {
-      const verified = row.original?.adapterMeta?.verified;
+      const verified = value?.adapterMeta?.verified;
       const { permissionless } = useSenseState();
       return value ? (
         <Flex sx={{ alignItems: "center" }}>
