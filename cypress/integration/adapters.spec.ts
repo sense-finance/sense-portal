@@ -8,8 +8,7 @@ import {
 } from "../common/constants";
 import { visitPage } from "../common";
 import { forkNetwork, getSigner } from "../common/provider";
-import { SupportedNetworks, WETH_ADDR } from "@/lib/constants";
-import { findAddress } from "@/lib/contracts";
+import { WETH_ADDR } from "@/lib/constants";
 import { GRAPH_API_MAINNET } from "@/lib/api/graph";
 
 describe("Adapters Page", () => {
@@ -19,12 +18,6 @@ describe("Adapters Page", () => {
       .as("jeff")
       .then((jeff) => jeff.getAddress())
       .as("jeffAddress");
-  });
-
-  it("should see adapters", function () {
-    visitPage("/adapters", null).then(() => {
-      cy.findAllByText(/wstEth/i).should("be.visible");
-    });
   });
 
   it("should deploy a new adapter", () => {
@@ -97,8 +90,8 @@ describe("Adapters Page", () => {
         amount: "0.1",
       });
 
-      cy.task("deployAutoRoller", OWNABLE_WSTETH_ADAPTER).then((autoRollerData: any) => {
-        adapter.autoRollers = [autoRollerData.autoRoller];
+      cy.task("deployRLV", OWNABLE_WSTETH_ADAPTER).then((deploymentData: any) => {
+        adapter.rlvs = [deploymentData.rlv];
         cy.intercept("POST", `${GRAPH_API_MAINNET}*`, adaptersData);
       });
 

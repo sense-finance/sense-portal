@@ -31,7 +31,7 @@ import {
   useTotalSupply,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
-import { AutoRoller } from "@/types/models";
+import { RLV } from "@/types/models";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers } from "@/lib/bignumber";
@@ -45,7 +45,7 @@ import { getRLVKind, getTargetForIssuance } from "@/lib/api/chain";
 const log = globalLog.getLogger("DepositDialog.tsx");
 
 interface DepositDialogProps extends Omit<DialogProps, "pool"> {
-  pool: DialogProps["pool"] & { autoRoller: AutoRoller };
+  pool: DialogProps["pool"] & { rlv: RLV };
 }
 
 export default function DepositDialog({ pool, series, ...props }: DepositDialogProps): JSX.Element {
@@ -69,14 +69,9 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
   const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const isPending = _isPending || isApprovalPending;
 
-  const { totalSupply: arShareTotalSupply, mutate: mutateTotalSupply } = useTotalSupply(
-    pool.autoRoller.address
-  );
+  const { totalSupply: arShareTotalSupply, mutate: mutateTotalSupply } = useTotalSupply(pool.rlv.address);
   const preview = useDepositLiquidityPreview(pool, series, targetAmount);
-  const { balance: arShareBalance, mutate: mutateARShareBalance } = useBalance(
-    pool.autoRoller.address,
-    userAddress
-  );
+  const { balance: arShareBalance, mutate: mutateARShareBalance } = useBalance(pool.rlv.address, userAddress);
   const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
 
   const handleMaxClick = () => setTargetAmount(targetBalance);
@@ -90,17 +85,13 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
     log.debug(
       "Calling `rollerPeriphery.deposit` with:",
       JSON.stringify({
-        autoRoller: pool.autoRoller.address,
+        rlv: pool.rlv.address,
         assets: bnToEthers(targetAmount, targetDecimals).toString(),
         receiver: userAddress,
       })
     );
 
-    const rollingLiquidityVault = await getContractByAddressAndAbi(
-      pool.autoRoller.address,
-      "AutoRoller",
-      true
-    );
+    const rollingLiquidityVault = await getContractByAddressAndAbi(pool.rlv.address, "AutoRoller", true);
     const rollerPeripheryContract = await getContract("RollerPeriphery", true);
 
     const minSharesOut = bnToEthers(preview.shares.times(1 - slippage / 100), pool.decimals);
@@ -189,9 +180,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
       : currentRelativeShare;
 
   const bpi = useBreakpointIndex();
-  const rlvKind = pool.autoRoller.targetDurationMonths
-    ? getRLVKind(pool.autoRoller?.targetDurationMonths)
-    : null;
+  const rlvKind = pool.rlv.targetDurationMonths ? getRLVKind(pool.rlv.targetDurationMonths) : null;
 
   return (
     <Dialog.Content
@@ -206,7 +195,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
         title={
           <Flex sx={{ alignItems: "center" }}>
             <Tooltip flex content="Rolling Liquidity Vault (RLV)" side="top" sx={{ px: 3, py: 2 }}>
-              <Icon data-testid="auto-roller-icon" name="auto-roller" size="2.4rem" />
+              <Icon data-testid="rlv-icon" name="rlv" size="2.4rem" />
             </Tooltip>
             <span sx={{ pl: 2 }}>Add liquidity</span>
           </Flex>
@@ -397,7 +386,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
                     Cooldown
                   </WithTooltip>
                 }
-                value={pool.autoRoller.cooldown.humanize()}
+                value={pool.rlv.cooldown.humanize()}
               />
               <PoolStat
                 title={
@@ -449,7 +438,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
             <Grid sx={{ pt: 2, rowGap: 3 }}>
               <Addresses
                 addresses={[
-                  { address: pool.autoRoller.address, title: "Rolling Liquidity Vault" },
+                  { address: pool.rlv.address, title: "Rolling Liquidity Vault" },
                   { address: pool.address, title: "Space Pool" },
                   { address: series.target, title: "Target Token" },
                   { address: series.pt, title: "Principal Token" },

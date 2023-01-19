@@ -23,7 +23,7 @@ import {
   useSwapToPTorYTPreview,
   useValidTokenTender,
   useImpliedRateChange,
-  usePositions,
+  usePortfolio,
   useBalance,
 } from "@/lib/hooks";
 import { bnToEthers, percentageDiff } from "@/lib/bignumber";
@@ -61,12 +61,12 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
 
   const { scale } = useScale(series);
   const {
-    positions,
-    mutate: mutatePositions,
-    isValidating: positionIsValidating,
-  } = usePositions(userAddress, targetName, series.maturity);
-  const hidePreview = positionIsValidating || pTBalanceIsValidating;
-  const ptPosition = positions?.find((p) => p.kind === "pt");
+    portfolio,
+    mutate: mutatePortfolio,
+    isValidating: portfolioIsValidating,
+  } = usePortfolio(userAddress, targetName, series.maturity);
+  const hidePreview = portfolioIsValidating || pTBalanceIsValidating;
+  const ptPosition = portfolio?.pt[0];
 
   const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const [amount, amountStr, onAmountChange, setAmount] = useBigNumberInput(new BigNumber(0));
@@ -120,7 +120,7 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
 
   const spentAmount = scale && (isSwappingTarget ? amount.times(scale) : amount);
   const costBasis =
-    positions && !ptPosition ? new BigNumber(0) : hidePreview ? undefined : ptPosition?.costBasis;
+    portfolio && !ptPosition ? new BigNumber(0) : hidePreview ? undefined : ptPosition?.costBasis;
   const newCostBasis = costBasis?.plus(spentAmount ?? new BigNumber(0));
   const formattedPTAmount = ptsToPurchase && !ptsToPurchase.isZero() ? ptsToPurchase.toFormat(6) : "0.0";
 
@@ -180,7 +180,7 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
       {
         mined: () => {
           mutateBalances();
-          mutatePositions();
+          mutatePortfolio();
           mutateImpliedRate();
           mutate(`${userAddress}/positions/`);
           mutate(`${userAddress}/positions/${targetName}`);

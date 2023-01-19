@@ -19,7 +19,7 @@ import * as Dialog from "@/components/Dialog";
 import { DialogProps } from "@/components/pool/Shared";
 import { useIsSeriesSettled } from "@/lib/hooks";
 import { dayjs } from "@/lib/dayjs";
-import { AutoRoller, Pool, PT, SeriesInitialized, YT } from "@/types/models";
+import { RLV, Pool, PT, SeriesInitialized, YT } from "@/types/models";
 import { doNothing } from "@/lib/utils";
 import { getRatesDetailPath } from "@/lib/router";
 import { DEPRECATED_ADAPTERS } from "@/lib/constants";
@@ -289,8 +289,8 @@ export function PoolDropdown({ pool, series, ...props }: Omit<DialogProps, "onDi
   );
 }
 
-type AutoRollerAction = "deposit" | "redeem";
-function getDialogByARAction(action: AutoRollerAction): FC<DialogProps & Dialog.ContentProps> {
+type RLVAction = "deposit" | "redeem";
+function getDialogByARAction(action: RLVAction): FC<DialogProps & Dialog.ContentProps> {
   switch (action) {
     case "deposit":
       return DepositDialog;
@@ -299,19 +299,19 @@ function getDialogByARAction(action: AutoRollerAction): FC<DialogProps & Dialog.
   }
 }
 
-interface AutoRollerDropdownProps {
-  pool: Pool & { tvl?: BigNumber; autoRoller: AutoRoller };
+interface RLVDropdownProps {
+  pool: Pool & { tvl?: BigNumber; rlv: RLV };
   series: SeriesInitialized;
   sx?: ThemeUIStyleObject;
 }
 
-export function AutoRollerDropdown({ pool, series, ...props }: AutoRollerDropdownProps): JSX.Element {
-  const [openDialog, setOpenDialog] = useState<AutoRollerAction | null>(null);
+export function RLVDropdown({ pool, series, ...props }: RLVDropdownProps): JSX.Element {
+  const [openDialog, setOpenDialog] = useState<RLVAction | null>(null);
 
   const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(series.adapter.toLowerCase());
 
   const handleOpenChange = () => setOpenDialog(null);
-  const handleSelect = (action: AutoRollerAction | null) => setOpenDialog(action);
+  const handleSelect = (action: RLVAction | null) => setOpenDialog(action);
 
   const DialogContent = openDialog && getDialogByARAction(openDialog);
 
@@ -356,15 +356,12 @@ export function FullValueTooltip({
   );
 }
 
-interface AutoRollerMaturityInfoProps {
+interface RLVMaturityInfoProps {
   isCooldown: boolean;
   phaseEndDate: dayjs.Dayjs;
 }
 
-export function AutoRollerMaturityInfo({
-  isCooldown,
-  phaseEndDate,
-}: AutoRollerMaturityInfoProps): JSX.Element {
+export function RLVMaturityInfo({ isCooldown, phaseEndDate }: RLVMaturityInfoProps): JSX.Element {
   return (
     <div>
       <Text

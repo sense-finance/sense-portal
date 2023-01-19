@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useMemo, ReactNode } from "react";
+import { useMemo, ReactNode, useState, useEffect } from "react";
 import {
   Box,
   Grid,
@@ -10,6 +10,7 @@ import {
   Link as ThemeUILink,
   Label,
   ThemeUIStyleObject,
+  useThemeUI,
 } from "theme-ui";
 import BigNumber from "bignumber.js";
 import Head from "next/head";
@@ -19,16 +20,18 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 
 import PrimaryLayout from "@/components/Layouts/Primary";
-import { usePositions } from "@/lib/hooks";
+import { usePortfolio } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import PositionsSection from "@/components/portfolio/PositionsSection";
-import { Position } from "@/types/models";
+import { Portfolio, Position } from "@/types/models";
 import { bigNumberKFormat } from "@/lib/utils";
 import { getNetwork } from "@/lib/network";
 import Icon from "@/components/Icon";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import useStickyState from "@/lib/hooks/useStickyState";
 import { SHOW_USECASES_KEY } from "@/lib/constants";
+import SeriesTable from "@/components/portfolio/SeriesTables";
+import * as Radio from "@/components/RadioGroup";
 
 interface SummaryCardProps {
   name: string;
@@ -89,34 +92,30 @@ interface PortfolioSummary {
   pt: BigNumber;
   yt: BigNumber;
   lpshare: BigNumber;
-  autoroller: BigNumber;
 }
 
 const defaultSummary: PortfolioSummary = {
   pt: new BigNumber(0),
   yt: new BigNumber(0),
   lpshare: new BigNumber(0),
-  autoroller: new BigNumber(0),
 };
 
-function getPortfolioSummary(positions: Position[] = []): PortfolioSummary {
-  const summary = positions.reduce(
-    (acc, position) => {
-      const price = position.underlyingPriceUSD;
-      if (!price || acc[position.kind].isNaN()) {
-        acc[position.kind] = new BigNumber(NaN);
-      } else {
-        acc[position.kind] = acc[position.kind].plus(position.position.times(price));
-      }
-
-      return acc;
-    },
-    { ...defaultSummary }
+function summarize<P extends Position>(positions: P[]): BigNumber {
+  return positions.reduce(
+    (acc, p) => acc.plus(p.position.times(p.underlyingPriceUSD ?? new BigNumber(NaN))),
+    new BigNumber(0)
   );
+}
 
-  // AutoRoller positions are considered lpshare positions
-  summary.lpshare = summary.lpshare.plus(summary.autoroller);
-  return summary;
+function getPortfolioSummary(portfolio?: Portfolio): PortfolioSummary {
+  if (!portfolio) return defaultSummary;
+
+  return {
+    pt: summarize(portfolio.pt),
+    yt: summarize(portfolio.yt),
+    // RLV positions are considered lpshare positions
+    lpshare: summarize(portfolio.lpshare).plus(summarize(portfolio.rlv)),
+  };
 }
 
 function UseCase({
@@ -165,17 +164,26 @@ function UseCase({
 
 export default function Home(): JSX.Element {
   const bpi = useBreakpointIndex();
+  const { theme } = useThemeUI();
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
-  const { positions } = usePositions(userAddress);
-  const summary = useMemo(() => getPortfolioSummary(positions), [positions]);
+  const { portfolio } = usePortfolio(userAddress);
+  const summary = useMemo(() => getPortfolioSummary(portfolio), [portfolio]);
   const [showUseCases, setShowUseCases] = useStickyState(true, SHOW_USECASES_KEY);
   function handleUseCasesToggle() {
     setShowUseCases(!showUseCases);
   }
+  const hasSeries = portfolio && (portfolio.activeSeries.length > 0 || portfolio.settledSeries.length > 0);
+  const [selected, setSelected] = useState<"positions" | "series">("positions");
+  const handleSelectedChanged = (newState) => setSelected(newState);
+
+  useEffect(() => {
+    if (!portfolio) return;
+    if (!hasSeries) setSelected("positions");
+  }, [portfolio, hasSeries]);
 
   return (
     <ErrorBoundary>
-      <PrimaryLayout>
+      <PrimaryLayout pageBackground={theme?.rawColors?.gradientBackground as string | undefined}>
         <Head>
           <title>Portfolio</title>
         </Head>
@@ -351,34 +359,83 @@ export default function Home(): JSX.Element {
                 ></SummaryCard>
               </Grid>
             </ErrorBoundary>
-            <Flex sx={{ alignItems: "center", mt: 8, mb: 5 }}>
-              <Heading
-                sx={{
-                  textAlign: ["center", "center", "left"],
-                  fontSize: [5, 6],
-                  fontWeight: "normal",
-                  color: "text",
-                  flexGrow: 1,
-                }}
-              >
-                Your Positions
-              </Heading>
-              <Flex sx={{ alignItems: "center" }}>
-                <div>
-                  <Switch
-                    id="show-use-cases"
-                    variant="small"
-                    checked={showUseCases}
-                    onChange={handleUseCasesToggle}
-                  />
-                </div>
-                <Label htmlFor="show-use-cases" sx={{ fontSize: 1 }}>
-                  Use cases
-                </Label>
+            <Flex sx={{ alignItems: "center", mt: 8, mb: 5, justifyContent: "space-between" }}>
+              <AnimatePresence initial={false}>
+                {!hasSeries && (
+                  <motion.div
+                    initial={{ opacity: 0, position: "absolute", transform: "translateX(-1.2rem)" }}
+                    animate={{ opacity: 1, transform: "translateX(0rem)" }}
+                    exit={{ opacity: 0, position: "absolute", transform: "translateX(-1.2rem)" }}
+                    transition={{ duration: 0.3, ease: "easeInOut" }}
+                  >
+                    <Text as="h1" sx={{ fontSize: 3, fontWeight: "semiBold" }}>
+                      Your Positions
+                    </Text>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+              <AnimatePresence>
+                {hasSeries && (
+                  <motion.div
+                    initial={{ opacity: 0, transform: "translateX(1.2rem)" }}
+                    animate={{ opacity: 1, transform: "translateX(0rem)" }}
+                    exit={{ opacity: 0, position: "absolute", transform: "translateX(1.2rem)" }}
+                    transition={{ duration: 0.3, delay: 0.3, ease: "easeInOut" }}
+                    aria-hidden={!hasSeries}
+                  >
+                    <Radio.Root
+                      value={selected}
+                      onValueChange={handleSelectedChanged}
+                      defaultValue={"positions"}
+                      aria-label="select position kind"
+                      sx={{ variant: "tab.group", borderBottom: "none" }}
+                    >
+                      <Radio.Item
+                        value="positions"
+                        selected={selected === "positions"}
+                        sx={{ variant: "radio.large" }}
+                      >
+                        Your Positions
+                      </Radio.Item>
+                      <Radio.Item
+                        value="series"
+                        selected={selected === "series"}
+                        sx={{
+                          variant: "radio.large",
+                        }}
+                        disabled={!hasSeries}
+                      >
+                        Your Series
+                      </Radio.Item>
+                    </Radio.Root>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+              <Flex sx={{ flexGrow: 1, justifyContent: "flex-end" }}>
+                <Flex sx={{ alignItems: "center" }}>
+                  <div>
+                    <Switch
+                      id="show-use-cases"
+                      variant="small"
+                      checked={showUseCases}
+                      onChange={handleUseCasesToggle}
+                    />
+                  </div>
+                  <Label htmlFor="show-use-cases" sx={{ fontSize: 1 }}>
+                    Use cases
+                  </Label>
+                </Flex>
               </Flex>
             </Flex>
             {userAddress ? (
-              <PositionsSection positions={positions} showName />
+              selected === "positions" ? (
+                <PositionsSection portfolio={portfolio} showName />
+              ) : (
+                <SeriesTable
+                  activeSeries={portfolio?.activeSeries}
+                  settledSeries={portfolio?.settledSeries}
+                />
+              )
             ) : (
               <Flex sx={{ m: 5, justifyContent: "center", px: [2, 4, 7] }}>
                 Connect your wallet to get started

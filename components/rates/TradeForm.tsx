@@ -18,7 +18,6 @@ import {
   useActiveSeries,
   useBigNumberInput,
   useScale,
-  usePositions,
   useBalance,
   useTokenPrices,
   useSwapToPTorYTPreview,
@@ -26,6 +25,7 @@ import {
   useImpliedRateChange,
   useRate,
   useProjectedRewards,
+  usePortfolio,
 } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { getContract } from "@/lib/contracts";
@@ -47,7 +47,7 @@ import {
   PRICE_IMPACT_LIMIT_PC,
   WETH_ADDR,
 } from "@/lib/constants";
-import { SeriesWithPool } from "@/types/models";
+import { FixedTermToken, SeriesWithPool } from "@/types/models";
 import { formatExtremeNumber, getSeriesId, targetToTicker } from "@/lib/utils";
 import { Alert } from "@/components/Alert";
 import * as Accordion from "@/components/Accordion";
@@ -72,22 +72,8 @@ const getFormCopy = (
   impliedRate?: BigNumber | null,
   series?: SeriesWithPool
 ): ReactElement => {
-  const maturity = series?.maturity ? series.maturity.format("MMM Do") : <Skeleton width={30} height={14} />;
-  const target = series?.targetName ? series.targetName : <Skeleton width={30} height={14} />;
   const underlying = series?.underlyingName ? series.underlyingName : <Skeleton width={30} height={14} />;
-
   const formattedImpliedRate = formatExtremeNumber(impliedRate ?? new BigNumber(0));
-
-  const date = (
-    <span
-      sx={{
-        color: "primary",
-      }}
-    >
-      {maturity}
-    </span>
-  );
-
   const impliedRateElement = (
     <span
       sx={{
@@ -210,7 +196,7 @@ function ReviewTransactionSection({
   const { balance: ytBalance } = useBalance(series?.yt, userAddress);
   const { balance: targetBalance } = useBalance(series?.target, userAddress);
   const { balance: underlyingBalance } = useBalance(series?.underlying, userAddress);
-  const { positions } = usePositions(userAddress, series?.targetName);
+  const { portfolio } = usePortfolio(userAddress, series?.targetName);
   const { scale } = useScale(series);
   const { projectedRewards, error: projectedRewardsError } = useProjectedRewards(
     ytBalance ? ytBalance.plus(amount) : null,
@@ -222,10 +208,9 @@ function ReviewTransactionSection({
   const underlyingRefunded = scale && targetRefunded?.times(scale);
   const underlyingAmount = isSwappingTarget ? scale && amount.times(scale) : amount;
   const underlyingSpent = underlyingRefunded && underlyingAmount?.minus(underlyingRefunded);
+  const positions: FixedTermToken[] = portfolio?.[wantsYTs ? "yt" : "pt"] ?? [];
   const relevantPosition =
-    positions?.find(
-      (p) => p.kind === (wantsYTs ? "yt" : "pt") && p.series.maturity.isSame(series?.maturity)
-    ) ?? DEFAULT_POSITION;
+    positions.find((p) => p.series.maturity.isSame(series?.maturity)) ?? DEFAULT_POSITION;
 
   const yieldUntilMaturity =
     (latestRate && latestRate.apyBase && calculateYieldUntilMaturity(latestRate.apyBase, series.maturity)) ??

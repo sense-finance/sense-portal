@@ -4,7 +4,7 @@ import { ethers } from "ethers";
 import { dayjs } from "@/lib/dayjs";
 import { getContract, getContractBuilder, getContractByAddressAndAbi } from "@/lib/contracts";
 import { graphApi, chainApi, yieldApi } from "@/lib/api";
-import { AutoRoller, Pool, SeriesInitialized, SeriesWithPool } from "@/types/models";
+import { RLV, Pool, SeriesInitialized, SeriesWithPool } from "@/types/models";
 import { ethersToBn } from "@/lib/bignumber";
 import {
   BASE_PRECISION,
@@ -29,7 +29,7 @@ interface GetPoolResult extends Pool {
   targetPerPT: BigNumber | null;
   targetBalance: BigNumber;
   pTBalance: BigNumber;
-  autoRoller?: AutoRoller;
+  rlv?: RLV;
 }
 
 export async function calculateImpliedRate(
@@ -124,7 +124,7 @@ type UnusedPoolProps =
   | "impliedRate"
   | "lpShareTotalSupply"
   | "initScale"
-  | "autoRoller";
+  | "rlv";
 
 interface PoolWithData extends Omit<graphApi.Pool, UnusedPoolProps> {
   impliedRate: BigNumber;
@@ -140,7 +140,7 @@ interface PoolWithData extends Omit<graphApi.Pool, UnusedPoolProps> {
     targetBalance: BigNumber;
     cap: BigNumber;
   };
-  autoRoller?: AutoRoller & {
+  rlv?: RLV & {
     rlvYTBalance: BigNumber;
     rlvLPSharesBalance: BigNumber;
     rlvTargetBalance: BigNumber;
@@ -163,11 +163,11 @@ export async function getPools(): Promise<GetPoolResult[]> {
 
   // TODO(andrea): filter by active series on the backend
   const validPools = pools
-    .filter((p) => p.autoRoller || p.series.maturity.isAfter(now))
+    .filter((p) => p.rlv || p.series.maturity.isAfter(now))
     // Filter out pools from test adapters
     .filter((p) => !TEST_ADAPTER_ADDRESSES.includes(ethers.utils.getAddress(p.series.adapter)))
     // Filter out rlv pools that are no longer active and past cooldown
-    .filter((p) => !p.autoRoller || p.series.maturity.add(p.autoRoller.cooldown).isAfter(now))
+    .filter((p) => !p.rlv || p.series.maturity.add(p.rlv.cooldown).isAfter(now))
     // Filter out deprecated adapters
     .filter((p) => !DEPRECATED_ADAPTERS.includes(p.series.adapter.toLowerCase()));
 
@@ -184,9 +184,9 @@ export async function getPools(): Promise<GetPoolResult[]> {
           tokenBuilder(pool.series.target).balanceOf(pool.series.adapter),
           chainApi.getAdapterCap(pool.series),
           tokenBuilder(pool.address).totalSupply(),
-          pool.autoRoller ? tokenBuilder(pool.series.yt).balanceOf(pool.autoRoller.address) : null,
-          pool.autoRoller ? tokenBuilder(pool.series.target).balanceOf(pool.autoRoller.address) : null,
-          pool.autoRoller ? tokenBuilder(pool.address).balanceOf(pool.autoRoller.address) : null,
+          pool.rlv ? tokenBuilder(pool.series.yt).balanceOf(pool.rlv.address) : null,
+          pool.rlv ? tokenBuilder(pool.series.target).balanceOf(pool.rlv.address) : null,
+          pool.rlv ? tokenBuilder(pool.address).balanceOf(pool.rlv.address) : null,
         ]);
 
       const scale = ethersToBn(_scale, BASE_PRECISION);
@@ -207,10 +207,9 @@ export async function getPools(): Promise<GetPoolResult[]> {
         targetPerPT,
         scale,
         totalSupply,
-        autoRoller: pool.autoRoller
+        rlv: pool.rlv
           ? {
-              ...pool.autoRoller,
-              // We cast here since if the pool is an RLV, then all of these are not null.
+              ...pool.rlv,
               rlvYTBalance: ethersToBn(rlvYTBalance, pool.series.decimals) as BigNumber,
               rlvLPSharesBalance: ethersToBn(lpShareBalance, pool.decimals) as BigNumber,
               rlvTargetBalance: ethersToBn(rlvTargetBalance, pool.decimals) as BigNumber,
@@ -246,13 +245,13 @@ export async function getPools(): Promise<GetPoolResult[]> {
       p.series.maturity.unix()
     );
 
-    const rlvOnCooldown = p.autoRoller?.isOnCooldown;
+    const rlvOnCooldown = p.rlv?.isOnCooldown;
     const rlvApy =
-      p.autoRoller && poolApy && targetData?.apyBase && !rlvOnCooldown
+      p.rlv && poolApy && targetData?.apyBase && !rlvOnCooldown
         ? calculateRlvApy({
             lpShareTotalSupply: p.lpShareTotalSupply,
-            rlvLPBalance: p.autoRoller.rlvLPSharesBalance,
-            rlvYTBalance: p.autoRoller.rlvYTBalance,
+            rlvLPBalance: p.rlv.rlvLPSharesBalance,
+            rlvYTBalance: p.rlv.rlvYTBalance,
             poolApy,
             scale: p.scale,
             poolTargetBalance: p.targetBalance,
@@ -263,8 +262,8 @@ export async function getPools(): Promise<GetPoolResult[]> {
         : null;
 
     const tvl =
-      p.autoRoller && rlvOnCooldown
-        ? p.autoRoller.rlvTargetBalance.times(underlyingPrice ?? 0)
+      p.rlv && rlvOnCooldown
+        ? p.rlv.rlvTargetBalance.times(underlyingPrice ?? 0)
         : getPoolTVL(p, underlyingPrice ?? 0);
     return {
       ...p,
