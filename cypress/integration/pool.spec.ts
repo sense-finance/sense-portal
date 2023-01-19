@@ -178,7 +178,7 @@ describe("Pool Page", () => {
     cy.findByRole("heading", { name: /price impact/i }).should("be.visible");
   });
 
-  it.only("should combine PTs and YTs after adding and removing liquidity", function () {
+  it("should combine PTs and YTs after adding and removing liquidity", function () {
     visitPage("/pool", this.jeff);
     cy.findByTestId("only-rlvs-checkbox")
       .should("not.be.disabled")
