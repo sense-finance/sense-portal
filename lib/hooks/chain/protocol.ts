@@ -16,7 +16,7 @@ export function useSenseState(): SWRResponse<SenseState> & Partial<SenseState> {
       ]);
       return {
         guarded,
-        permissionless,
+        permissionless: true,
       };
     },
     { revalidateOnFocus: false }

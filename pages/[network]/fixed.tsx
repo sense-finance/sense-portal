@@ -47,7 +47,7 @@ import { MATURITY_FORMAT, SHOW_FIXED_STEPS_KEY } from "@/lib/constants";
 import { getRatesDetailPath } from "@/lib/router";
 import { SeriesWithPool, WithImpliedRate } from "@/types/models";
 import Pagination from "@/components/Pagination";
-import { useSenseState } from "../../lib/hooks/chain/protocol";
+import { useSenseState } from "@/lib/hooks/chain/protocol";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "impliedRate", desc: true }];
 const PAGE_SIZE = 10;

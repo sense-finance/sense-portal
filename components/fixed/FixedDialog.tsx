@@ -40,6 +40,9 @@ import SlippageOptions from "@/components/SlippageOptions";
 import * as Accordion from "@/components/Accordion";
 import { SeriesWithPool, WithImpliedRate } from "@/types/models";
 import { PTsFaq } from "@/components/Faqs";
+import { useSenseState } from "@/lib/hooks/chain/protocol";
+import * as Checkbox from "@/components/Checkbox";
+import Icon from "@/components/Icon";
 
 const log = globalLog.getLogger("FixedDialog.tsx");
 
@@ -68,10 +71,12 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
   const hidePreview = portfolioIsValidating || pTBalanceIsValidating;
   const ptPosition = portfolio?.pt[0];
 
-  const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
+  const [_isPending, toggleIsPending] = useReducer((prev) => !prev, false);
+  const [allowUnverified, toggleAllowUnverified] = useReducer((prev) => !prev, false);
   const [amount, amountStr, onAmountChange, setAmount] = useBigNumberInput(new BigNumber(0));
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
 
+  const { permissionless } = useSenseState();
   const { tokens, mutate: mutateBalances } = useValidTokenTender(series, userAddress);
   function onTokenChange(val: string) {
     const idx = tokens.findIndex((t) => t.name === val);
@@ -193,15 +198,18 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
   };
 
   const isWalletConnected = !!userAddress;
+  const isApproved = isWalletConnected && allowance && allowance.gt(0);
+  const unverifiedAdapter = !series.adapterMeta.verified;
+  const showUnverifiedWarning = isWalletConnected && isApproved && permissionless && unverifiedAdapter;
   const canBuy =
     !isPending &&
-    allowance &&
-    allowance.gt(0) &&
+    isApproved &&
     amount.gt(0) &&
     selectedToken.balance &&
     amount.lte(selectedToken.balance) &&
     enoughLiquidity &&
     ptsToPurchase;
+  const buttonDisabled = !canBuy || (unverifiedAdapter && !allowUnverified);
 
   return (
     <Dialog.Content
@@ -448,6 +456,36 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
           </div>
         )}
 
+        {showUnverifiedWarning && (
+          <Alert title="Trade at your own risk!" variant="warning" sx={{ mt: 2 }}>
+            This is an unverified adapter. Anyone can create an adapter, including fake versions of existing
+            adapters that claim to represent projects.
+            <Flex sx={{ mt: 1, alignItems: "center" }}>
+              <Checkbox.Root
+                id="unverified-checkbox"
+                onCheckedChange={toggleAllowUnverified}
+                checked={allowUnverified}
+                sx={{
+                  width: "2.0rem",
+                  height: "2.0rem",
+                  border: "solid 0.1rem transparent",
+                  "&:hover": {
+                    border: (theme) => `solid 0.1rem ${theme?.colors?.warning}`,
+                    boxShadow: "none",
+                  },
+                }}
+              >
+                <Checkbox.Indicator asChild>
+                  <Icon name="check" sx={{ color: "warning" }} />
+                </Checkbox.Indicator>
+              </Checkbox.Root>
+              <label htmlFor="unverified-checkbox" sx={{ pl: 2, lineHeight: 2 }}>
+                I understand the risks.
+              </label>
+            </Flex>
+          </Alert>
+        )}
+
         {showImpactWarning && (
           <Alert title="High price impact" variant="warning" sx={{ mt: 2 }}>
             Your transaction will impact the implied rate by {priceImpact?.toFormat(2)}%. Consider trading
@@ -458,13 +496,17 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
         <Button
           variant="primaryLarge"
           onClick={handleBuy}
-          disabled={!canBuy}
-          loading={allowance && allowance.gt(0) && isPending}
-          sx={{ mt: 4 }}
+          disabled={buttonDisabled}
+          loading={isApproved && isPending}
+          sx={{
+            mt: 4,
+            backgroundColor: unverifiedAdapter && !buttonDisabled ? "warning" : undefined,
+            "&:hover": unverifiedAdapter && !buttonDisabled ? { backgroundColor: "mutedWarning" } : undefined,
+          }}
         >
           {enoughLiquidity ? "Buy" : "Not enough liquidity"}
         </Button>
-        {allowance && allowance.eq(0) ? (
+        {isApproved ? (
           <Button
             variant="primaryLarge"
             onClick={handleApprove}
