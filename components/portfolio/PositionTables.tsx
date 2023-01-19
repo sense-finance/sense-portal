@@ -2,10 +2,10 @@
 import { Fragment, useMemo } from "react";
 import Link from "next/link";
 import { useTable, useSortBy } from "react-table";
-import { Spinner, Text, Flex } from "theme-ui";
+import { Text, Flex, Spinner } from "theme-ui";
 
 import Icon from "@/components/Icon";
-import { Kind, Position } from "@/types/models";
+import { Kind, Portfolio, Position } from "@/types/models";
 import { getNetwork } from "@/lib/network";
 import { dayjs } from "@/lib/dayjs";
 import Button from "@/components/Button";
@@ -56,10 +56,10 @@ function getEmptyCopy(kind: Kind): EmptyCopy {
           },
         ],
       };
-    case "autoroller":
+    case "rlv":
       return {
         title: "You don't have any Rolling Liquidity Vault (RLV) Shares",
-        body: "RLV shares represent a share of an auto-roller pool where Principal Tokens and Yield Tokens of a particular series trade. When the currently owned series matures, liquidity automatically rolls into the next series without RLV holders having to take an action. RLV liquidity providers are principally protected and earn a variable yield.",
+        body: "RLV shares represent a share of a pool where Principal Tokens and Yield Tokens of a particular series trade. When the currently owned series matures, liquidity automatically rolls into the next series without RLV holders having to take an action. RLV liquidity providers are principally protected and earn a variable yield.",
         buttons: [
           {
             text: "Add liquidity to a Rolling Liquidity Vault",
@@ -78,13 +78,13 @@ function getColumns(kind: Kind): any[] {
       return ptColumns;
     case "lpshare":
       return lpShareColumns;
-    case "autoroller":
+    case "rlv":
       return lpShareColumns;
   }
 }
 
 interface PositionTablesProps {
-  positions?: Position[];
+  portfolio?: Portfolio;
   kind: Kind;
   showName?: boolean;
 }
@@ -92,20 +92,18 @@ interface PositionTablesProps {
 const DEFAULT_ROWS = [];
 
 export default function PositionTables({
-  positions,
+  portfolio,
   kind,
   showName,
 }: PositionTablesProps): JSX.Element | null {
   const rows = useMemo(
     (): Position[] =>
-      positions?.filter((p) => {
-        if (kind === "lpshare") {
-          return ["lpshare", "autoroller"].includes(p.kind);
-        }
-
-        return p.kind === kind;
-      }) ?? DEFAULT_ROWS,
-    [positions, kind]
+      portfolio
+        ? kind === "lpshare"
+          ? (portfolio.lpshare as Position[]).concat(portfolio.rlv)
+          : portfolio[kind]
+        : DEFAULT_ROWS,
+    [portfolio, kind]
   );
   const emptyCopy = getEmptyCopy(kind);
 
@@ -124,7 +122,7 @@ export default function PositionTables({
     useSortBy
   );
 
-  if (!positions) {
+  if (!portfolio) {
     return <Spinner />;
   }
 
@@ -136,14 +134,21 @@ export default function PositionTables({
       <thead>
         {table.headerGroups.map((headerGroup: any, i: number) => (
           <tr {...headerGroup.getHeaderGroupProps()} key={i}>
-            {headerGroup.headers.map((column: any, ci: number) => (
+            {headerGroup.headers.map((column: any) => (
               <th
                 {...column.getHeaderProps(column.getSortByToggleProps())}
                 sx={{
-                  pl: ci === 0 ? 0 : [1, 2, 3],
-                  pr: ci === headerGroup.headers.length - 1 ? [1, 2, 3] : 0,
+                  pl: [1, 2, 3],
+                  pr: [1, 2, 3],
+                  "&:first-of-type": {
+                    pl: 0,
+                  },
+                  "&:last-of-type": {
+                    pr: 0,
+                    textAlign: "center",
+                  },
                   pb: 4,
-                  textAlign: ci === headerGroup.headers.length - 1 ? "center" : "left",
+                  textAlign: "left",
                   cursor: "default",
                 }}
                 key={column.Header}
@@ -181,18 +186,25 @@ export default function PositionTables({
             <tr
               {...row.getRowProps()}
               key={`${row.original.series.adapter}-${row.original.series.maturity}-${row.original.kind}`}
+              data-matured={isMatured}
               sx={{
-                backgroundColor: isMatured ? "backgroundHighlight" : "transparent",
+                "&[data-matured=true]": {
+                  backgroundColor: "backgroundHighlight",
+                },
               }}
             >
               {row.cells.map((cell: any, i: number) => (
                 <td
                   {...cell.getCellProps()}
                   sx={{
-                    borderTopLeftRadius: i === 0 ? "medium" : 0,
-                    borderBottomLeftRadius: i === 0 ? "medium" : 0,
-                    borderTopRightRadius: i === row.cells.length - 1 ? "medium" : 0,
-                    borderBottomRightRadius: i === row.cells.length - 1 ? "medium" : 0,
+                    "&:first-of-type": {
+                      borderTopLeftRadius: "medium",
+                      borderTopRightRadius: "medium",
+                    },
+                    "&:last-of-type": {
+                      borderTopRightRadius: "medium",
+                      borderBottomRightRadius: "medium",
+                    },
                     py: 3,
                     px: [1, 2, 3],
                     whiteSpace: "nowrap",

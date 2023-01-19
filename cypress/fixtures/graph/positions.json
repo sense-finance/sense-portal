@@ -25,12 +25,12 @@
             "address": "0x5ad5f864b346445a16fc95c59174269ed288e640",
             "decimals": 18,
             "underlyingVolume": "10",
-            "impliedRate" : "1.656572562146641",
-            "initScale" : "1.064371540176967435",
-            "pTBalance" : "0.011395375354179152",
-            "targetBalance" : "0.119343224015811406",
+            "impliedRate": "1.656572562146641",
+            "initScale": "1.064371540176967435",
+            "pTBalance": "0.011395375354179152",
+            "targetBalance": "0.119343224015811406",
             "lpShareTotalSupply": "402.00729604338648671",
-            "ts" : "0.00000000316231532"
+            "ts": "0.00000000316231532"
           }
         },
         "kind": "yt",
@@ -65,11 +65,11 @@
             "address": "0x9f41a3d1ec37090e52a9102b24bc6921a813925f",
             "decimals": 18,
             "underlyingVolume": "10",
-            "impliedRate" : "1.656572562146641",
-            "initScale" : "1.064371540176967435",
-            "pTBalance" : "0.011395375354179152",
-            "targetBalance" : "0.119343224015811406",
-            "ts" : "0.00000000316231532",
+            "impliedRate": "1.656572562146641",
+            "initScale": "1.064371540176967435",
+            "pTBalance": "0.011395375354179152",
+            "targetBalance": "0.119343224015811406",
+            "ts": "0.00000000316231532",
             "lpShareTotalSupply": "402.00729604338648671"
           }
         },
@@ -105,11 +105,11 @@
             "address": "0xb7dff8b71e62bff9f850795bcea61ffbca7c87a3",
             "decimals": 18,
             "underlyingVolume": "10",
-            "impliedRate" : "1.656572562146641",
-            "initScale" : "1.064371540176967435",
-            "pTBalance" : "0.011395375354179152",
-            "targetBalance" : "0.119343224015811406",
-            "ts" : "0.00000000316231532",
+            "impliedRate": "1.656572562146641",
+            "initScale": "1.064371540176967435",
+            "pTBalance": "0.011395375354179152",
+            "targetBalance": "0.119343224015811406",
+            "ts": "0.00000000316231532",
             "lpShareTotalSupply": "402.00729604338648671"
           }
         },
@@ -119,13 +119,13 @@
         "purchasePriceInUnderlying": "0.994307290505050505050505050505051"
       }
     ],
-    "autoRollerPositions": [
+    "rlvPositions": [
       {
-        "kind": "autoroller",
+        "kind": "rlv",
         "hasTransfers": true,
         "sellPriceInUnderlying": "0",
         "purchasePriceInUnderlying": "0",
-        "autoRoller": {
+        "rlv": {
           "id": "0x2abca66e5f60331d7682a3de419deccee0f4c456",
           "cooldown": "864000",
           "lastSettle": "0",
@@ -161,6 +161,58 @@
             }
           }
         }
+      }
+    ],
+    "activeSeries": [
+      {
+        "id": "0x529c90e6d3a1aedab9b3011196c495439d23b893-1680307200",
+        "target": "0xa5269a8e31b93ff27b887b56720a25f844db0529",
+        "pt": "0x4db9bf0fb5055377f698e2c11fff939b342348a1",
+        "yt": "0x6dfc1d627e8a785cc56cc4c7d108f55f7db0982e",
+        "targetName": "maUSDC",
+        "underlying": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "underlyingName": "USDC",
+        "adapter": "0x529c90e6d3a1aedab9b3011196c495439d23b893",
+        "maturity": 1680307200,
+        "issuance": 0,
+        "decimals": 18,
+        "mscale": null,
+        "issuanceFee": "0.0005",
+        "adapterMeta": {
+          "deployer": "0xe09fe5acb74c1d98507f87494cf6adebd3b26b1e",
+          "number": "13",
+          "verified": true,
+          "stakeSize": "0.25",
+          "stakeSymbol": "WETH"
+        },
+        "settler": null,
+        "reward": "0.527277553047017092"
+      }
+    ],
+    "settledSeries": [
+      {
+        "id": "0x529c90e6d3a1aedab9b3011196c495439d23b893-1672531200",
+        "target": "0xa5269a8e31b93ff27b887b56720a25f844db0529",
+        "pt": "0x2f8678e40f27b7d54f2e37f670d1911dfd55725e",
+        "yt": "0x651108b661d4e146554c0840debec9d625cc59f9",
+        "targetName": "maUSDC",
+        "underlying": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "underlyingName": "USDC",
+        "adapter": "0x529c90e6d3a1aedab9b3011196c495439d23b893",
+        "maturity": 1672531200,
+        "issuance": 0,
+        "decimals": 18,
+        "mscale": "907321976768965672",
+        "issuanceFee": "0.0005",
+        "adapterMeta": {
+          "deployer": "0xe09fe5acb74c1d98507f87494cf6adebd3b26b1e",
+          "number": "13",
+          "verified": true,
+          "stakeSize": "0.25",
+          "stakeSymbol": "WETH"
+        },
+        "settler": "0x5a41f64eaf49d1582a289b197a4c5d64b2342aae",
+        "reward": "0.907321976768965672"
       }
     ]
   }
