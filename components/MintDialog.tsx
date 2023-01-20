@@ -142,10 +142,10 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
 
   const buttonTextAfterApproval = exceedsIssuanceCap
     ? "Exceeds Issuance Cap"
-    : preview.error
-    ? "Preview Failed"
     : notEnoughBalance
     ? "Not enough balance"
+    : preview.error
+    ? "Preview Failed"
     : "Mint YTs & PTs";
   const buttonDisabledAfterApproval =
     isPending ||
@@ -160,7 +160,7 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
     ? [`Approve spending your ${series?.targetName}`, handleApprove, isApprovalPending]
     : [buttonTextAfterApproval, handleMint, buttonDisabledAfterApproval];
 
-  const buttonError = !needsApproval && (exceedsIssuanceCap || preview.error);
+  const buttonError = !needsApproval && !notEnoughBalance && (exceedsIssuanceCap || preview.error);
 
   const bpi = useBreakpointIndex();
   const issuanceFeeRate = series?.issuanceFee.times(100).toFixed(2);
