@@ -273,7 +273,7 @@ export default function Rates({ overview }): JSX.Element {
         Cell: SuspenseCell,
       },
       {
-        Header: "APY",
+        Header: "Base APY",
         accessor: "current",
         Cell: PercentageCell,
       },
