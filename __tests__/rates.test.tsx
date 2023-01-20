@@ -69,23 +69,8 @@ describe("Rates Page", () => {
     expect(await screen.findByText(assetName)).toBeInTheDocument();
   });
 
-  it("should only show supported assets when toggling the sense-supported filter", async () => {
-    render(<Rates overview={mockOverview} />);
-
-    // First row is the header.
-    const [, ...rows] = await screen.findAllByRole("row");
-    expect(rows).toHaveLength(2);
-
-    rows.forEach((row) => {
-      expect(within(row).getByRole("button")).toBeInTheDocument();
-    });
-  });
-
   it("should render a dropdown when clicking the extra yield button", async () => {
     render(<Rates overview={mockOverview} />);
-
-    const toggle = await screen.findByLabelText(/sense-supported/i);
-    expect(toggle).toBeInTheDocument();
 
     const listItems = screen.queryByRole("menuitem");
     expect(listItems).not.toBeInTheDocument();

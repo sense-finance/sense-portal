@@ -67,7 +67,6 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
 
   const { scale } = useScale(series);
   const targetOut = series && scale && targetAmount.times(new BigNumber(1).minus(series.issuanceFee));
-  console.log("targetOut", targetOut?.toString());
   const underlyingOut = targetOut && targetOut.times(scale);
 
   // Even though we already compute the underlying out in the above lines,

@@ -19,13 +19,10 @@ export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) 
   const to = req.query.to ? (req.query.to as string) : new Date().toISOString();
 
   invariant(symbol && from && resolution, "Missing query param(s)");
-  invariant(
-    resolution === SupportedResolutions.HOURLY || resolution === SupportedResolutions.DAILY,
-    "Invalid resolution"
-  );
+  invariant(resolution === SupportedResolutions.DAILY, "Invalid resolution");
 
   const db = getRatesDb();
-  const bucket = resolution === SupportedResolutions.HOURLY ? "1 hours" : "1 days";
+  const bucket = "1 days";
   const subqueryPrices = db("prices")
     .select(
       db.raw(`time_bucket_gapfill('${bucket}', timestamp) as date`),

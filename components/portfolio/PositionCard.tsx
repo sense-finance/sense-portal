@@ -436,14 +436,16 @@ export function YTCard({ yt, hideBuy, ...props }: PropsWithChildren<YTCardProps>
             </WithTooltip>
           }
           body={
-            <FullValueTooltip value={yt.futurePosition}>
-              <span>
-                {yt.futurePosition.toFormat(4)} {underlyingName}
-              </span>
-            </FullValueTooltip>
+            yt.futurePosition ? (
+              <FullValueTooltip value={yt.futurePosition}>
+                <span>
+                  {yt.futurePosition.toFormat(4)} {underlyingName}
+                </span>
+              </FullValueTooltip>
+            ) : null
           }
           info={
-            !yt.hasTransfers ? (
+            !yt.hasTransfers && yt.futureAvgProfit ? (
               <>
                 Avg PnL:{" "}
                 <Text sx={{ color: "text", pl: 1 }}>
