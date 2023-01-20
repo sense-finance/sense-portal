@@ -1,7 +1,7 @@
 import dayjs from "dayjs";
 
 import { POSITIONS_QUERY, SERIES_QUERY, SERIES_TARGET_QUERY, POOL_QUERY, ADAPTERS_QUERY } from "./queries";
-import { Portfolio, Pool, RawPosition } from "./types";
+import { Portfolio, Pool, RawPosition, RawRLVPosition } from "./types";
 import * as Model from "@/types/models";
 import { SupportedNetworks } from "@/lib/constants";
 import {
@@ -100,10 +100,14 @@ export async function getPoolsById(
     });
 }
 
-function positionFilter(targetName?: string, maturity?: number): (position: RawPosition) => boolean {
-  return (position: RawPosition) =>
-    (!targetName || position.series.targetName == targetName) &&
-    (!maturity || position.series.maturity == maturity);
+function positionFilter(
+  targetName?: string,
+  maturity?: number
+): (position: RawPosition | RawRLVPosition) => boolean {
+  return (position: RawPosition | RawRLVPosition) => {
+    const series = "series" in position ? position.series : position.rlv.pool.series;
+    return (!targetName || series.targetName == targetName) && (!maturity || series.maturity == maturity);
+  };
 }
 
 export async function getPortfolio(
