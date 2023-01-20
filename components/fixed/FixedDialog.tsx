@@ -506,7 +506,7 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
         >
           {enoughLiquidity ? "Buy" : "Not enough liquidity"}
         </Button>
-        {isApproved ? (
+        {!isApproved ? (
           <Button
             variant="primaryLarge"
             onClick={handleApprove}
