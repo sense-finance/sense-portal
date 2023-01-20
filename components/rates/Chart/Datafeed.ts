@@ -128,13 +128,6 @@ class TraderatorDataFeed implements IDatafeedChartApi, IExternalDatafeed {
       // startTime = new Date(startTimeSeconds * 1000);
     }
 
-    const resolutionStrings = {
-      86400: SupportedResolutions.DAILY,
-    };
-
-    const formattedResolutionStr = resolutionStrings[candleSeconds];
-    invariant(formattedResolutionStr !== undefined, "Unsupported resolution");
-
     const rates: Timeseries = await yieldApi.getTimeseries(symbolInfo.name, startTime, endTime);
 
     if (symbolInfo.ticker!.match(/MKT-CAP/gi)) {

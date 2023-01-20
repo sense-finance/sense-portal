@@ -244,7 +244,7 @@ export default function Rates({ overview }): JSX.Element {
   const { balances } = useWalletBalances(tokens, userAddress);
 
   const rows = useMemo(() => {
-    if (Object.keys(overview).length === 0) return PENDING_ROWS;
+    if (overview === undefined) return PENDING_ROWS;
 
     const { protocol, underlying, senseOnly, inWalletOnly } = ratesTableFilters;
     const filter = (data: any) =>
@@ -340,7 +340,7 @@ export default function Rates({ overview }): JSX.Element {
 
   const { balances: underlyingBalances } = useWalletBalances(underlyings ?? [], userAddress);
 
-  const isPending = Object.keys(overview).length === 0 || balances === undefined; // todo block on loaded
+  const isPending = overview === undefined || balances === undefined;
 
   return (
     <ErrorBoundary>

@@ -23,7 +23,7 @@ function getLlamaProjectIdBySymbol(symbol: string): string {
   return symbol;
 }
 
-interface LlamaProjectOverview {
+interface LlamaYieldsItem {
   chain: string;
   project: string;
   symbol: string;
@@ -36,12 +36,21 @@ interface LlamaProjectOverview {
   pool: string;
 }
 
-interface ProtocolApyHistoricalItem {
+interface LlamaHistoricalItem {
   apy: number;
   apyBase: number | null;
   apyReward: number | null;
   timestamp: string;
   tvlUsd: number;
+}
+
+interface RatesOverview {
+  [symbol: string]: {
+    daily: Timeseries;
+    latest: number;
+    protocol: number;
+    underlying: number;
+  };
 }
 
 export interface YieldData {
@@ -59,16 +68,7 @@ export interface YieldData {
   }[];
 }
 
-export interface RatesOverview {
-  [symbol: string]: {
-    daily: Timeseries;
-    latest: number;
-    protocol: number;
-    underlying: number;
-  };
-}
-
-function getProtocolBySymbol(protocols: LlamaProjectOverview[], symbol: string): LlamaProjectOverview | null {
+function getProtocolBySymbol(protocols: LlamaYieldsItem[], symbol: string): LlamaYieldsItem | null {
   // We need to optimize here because we can't ask the the DeFi Llama API
   // to filter for us, so this is the bottleneck of this feature.
   for (const protocol of protocols) {
@@ -87,7 +87,7 @@ function getProtocolBySymbol(protocols: LlamaProjectOverview[], symbol: string):
   return null;
 }
 
-let apyOverviewCache: LlamaProjectOverview[];
+let apyOverviewCache: LlamaYieldsItem[];
 export async function getYieldData(symbol: string): Promise<YieldData | null> {
   if (!apyOverviewCache) {
     const { data } = await fetchJson(DEFI_LLAMA_APY_OVERVIEW_ENDPOINT);
@@ -132,7 +132,7 @@ export async function getYieldData(symbol: string): Promise<YieldData | null> {
   };
 }
 
-const historicalApyCache: { [key: string]: ProtocolApyHistoricalItem[] } = {};
+const historicalApyCache: { [key: string]: LlamaHistoricalItem[] } = {};
 export async function getTimeseries(
   symbol: string,
   startTime: dayjs.Dayjs = dayjs().subtract(1, "years"),
