@@ -40,7 +40,6 @@ import cache from "@/lib/api/cache";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "current", desc: true }];
 const PAGE_SIZE = 10;
-const PENDING_ROWS = [...Array(PAGE_SIZE).keys()];
 
 type Row = {
   symbol: string;
@@ -244,13 +243,10 @@ export default function Rates({ overview }): JSX.Element {
   const { balances } = useWalletBalances(tokens, userAddress);
 
   const rows = useMemo(() => {
-    if (overview === undefined) return PENDING_ROWS;
-
-    const { protocol, underlying, senseOnly, inWalletOnly } = ratesTableFilters;
+    const { protocol, underlying, inWalletOnly } = ratesTableFilters;
     const filter = (data: any) =>
       (protocol === "default" || data.protocol === protocol) &&
       (underlying === "default" || data.underlying === underlying) &&
-      (!senseOnly || supportedTargets?.has(tickerToTarget(data.symbol))) &&
       (!inWalletOnly || !balances?.[data.symbol]?.balance.eq(0));
 
     return Object.entries(overview)
@@ -672,11 +668,15 @@ export async function getStaticProps(): Promise<GetStaticPropsResult<any>> {
 
   async function getActiveSeriesOverview() {
     const series = await chainApi.getActiveSeries();
-    const _targets = series.map((s) => s.targetName);
-    return yieldApi.getRatesOverview([...new Set(_targets)]);
+    const targets = series.map((s) => s.targetName);
+    return yieldApi.getRatesOverview([...new Set(targets)]);
   }
 
-  const overview = await cache("overview", getActiveSeriesOverview, now.endOf("hour").diff(now, "seconds"));
+  const overview = await cache(
+    "defillama-overview",
+    getActiveSeriesOverview,
+    now.endOf("hour").diff(now, "seconds")
+  );
 
   if (!overview) {
     return {

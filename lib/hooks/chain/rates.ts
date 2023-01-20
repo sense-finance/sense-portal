@@ -14,7 +14,12 @@ export function useTimeseries(ticker: string | undefined, from: dayjs.Dayjs, to:
     ticker ? `/timeseries/${ticker}/${from.toISOString()}/${to.toISOString()}` : null,
     async () => {
       const timeseries = await yieldApi.getTimeseries(ticker as string, from, to);
-      if (timeseries.length === 0) throw new Error("Unable to find rates for ticker");
+      if (timeseries.length === 0) {
+        log.warn(
+          `Unable to find rates for ticker ${ticker} fetching the time period from ${from.toISOString()} to ${to.toISOString()}`
+        );
+        throw new Error(`Unable to find rates for ticker ${ticker}`);
+      }
       return timeseries;
     }
   );
@@ -28,10 +33,7 @@ export function useTimeseries(ticker: string | undefined, from: dayjs.Dayjs, to:
 export function useRate(target: string) {
   const response = useSWR<YieldData | null>(
     `/api/v0.1/rates/${target}/latest`,
-    () => {
-      if (!target) return null;
-      return yieldApi.getLatestRate(target);
-    },
+    () => yieldApi.getLatestRate(target),
     {
       refreshInterval: TICKER_REFRESH_RATE_MS,
     }

@@ -1,18 +1,13 @@
 import create from "zustand";
 
 type Store = {
-  ratesTableFilters: { protocol: string; underlying: string; senseOnly: boolean; inWalletOnly: boolean };
-  setSenseOnly: (value: boolean) => void;
+  ratesTableFilters: { protocol: string; underlying: string; inWalletOnly: boolean };
   setInWalletOnly: (value: boolean) => void;
   setRatesTableFilter: (name: string, value: string) => void;
 };
 
 const useUIStore = create<Store>((set, get) => ({
-  ratesTableFilters: { protocol: "default", underlying: "default", senseOnly: true, inWalletOnly: false },
-
-  setSenseOnly: (value: boolean) => {
-    set({ ratesTableFilters: { ...get().ratesTableFilters, senseOnly: value } });
-  },
+  ratesTableFilters: { protocol: "default", underlying: "default", inWalletOnly: false },
 
   setInWalletOnly: (value: boolean) => {
     set({ ratesTableFilters: { ...get().ratesTableFilters, inWalletOnly: value } });
