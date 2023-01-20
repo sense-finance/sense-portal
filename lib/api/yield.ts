@@ -23,7 +23,8 @@ function getLlamaProjectIdBySymbol(symbol: string): string {
   return symbol;
 }
 
-interface LlamaYieldsItem {
+// Raw response from the Defi Llama pools API
+interface RawLlamaPoolsItem {
   chain: string;
   project: string;
   symbol: string;
@@ -37,7 +38,8 @@ interface LlamaYieldsItem {
   pool: string;
 }
 
-interface LlamaHistoricalItem {
+// Raw response from the Defi Llama chart API
+interface RawLlamaChartItem {
   apy: number;
   apyBase: number | null;
   apyReward: number | null;
@@ -69,7 +71,7 @@ export interface YieldData {
   }[];
 }
 
-function getProtocolBySymbol(protocols: LlamaYieldsItem[], symbol: string): LlamaYieldsItem | null {
+function getProtocolBySymbol(protocols: RawLlamaPoolsItem[], symbol: string): RawLlamaPoolsItem | null {
   // We need to optimize here because we can't ask the the DeFi Llama API
   // to filter for us, so this is the bottleneck of this feature.
   for (const protocol of protocols) {
@@ -80,20 +82,21 @@ function getProtocolBySymbol(protocols: LlamaYieldsItem[], symbol: string): Llam
 
     // The only way we can filter IDLE tranches is by pool meta.
     // If the field is not present, we can omit it from the filter.
-    const poolMeta = getTickerMetadata(symbol)?.poolMeta;
+    const tickerMeta = getTickerMetadata(symbol);
+    const poolMeta = tickerMeta?.poolMeta;
     const matchesPoolMeta = !poolMeta || protocol.poolMeta === poolMeta;
 
     if (isOnEthereum && matchesUnderlying && isSupportedProject && matchesPoolMeta) {
       // Stop if we find a perfect match since we know this is
       // the protocol we care about. Ex: stETH -> Lido, maDAI -> Morpho-Aave.
-      return protocol;
+      return { ...protocol, project: tickerMeta?.title ?? protocol.project };
     }
   }
 
   return null;
 }
 
-let apyOverviewCache: LlamaYieldsItem[];
+let apyOverviewCache: RawLlamaPoolsItem[];
 export async function getYieldData(symbol: string): Promise<YieldData | null> {
   if (!apyOverviewCache) {
     const { data } = await fetchJson(DEFI_LLAMA_APY_OVERVIEW_ENDPOINT);
@@ -138,7 +141,7 @@ export async function getYieldData(symbol: string): Promise<YieldData | null> {
   };
 }
 
-const historicalApyCache: { [key: string]: LlamaHistoricalItem[] } = {};
+const historicalApyCache: { [key: string]: RawLlamaChartItem[] } = {};
 export async function getTimeseries(
   symbol: string,
   startTime: dayjs.Dayjs = dayjs().subtract(1, "years"),
