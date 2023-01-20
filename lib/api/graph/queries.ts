@@ -1,4 +1,4 @@
-import { SERIES_FRAGMENT, POOL_FRAGMENT, AUTOROLLER_FRAGMENT } from "./fragments";
+import { SERIES_FRAGMENT, POOL_FRAGMENT, RLV_FRAGMENT } from "./fragments";
 
 export const SERIES_QUERY = `query($maturity: Int) {
   series(where: { maturity_gt: $maturity }) {
@@ -30,8 +30,8 @@ export const POOL_QUERY = `query {
     series {
       ...SeriesData
     }
-    autoRoller {
-      ...AutoRollerData
+    rlv: autoRoller {
+      ...RLVData
       pool {
         ...PoolData
         series {
@@ -43,7 +43,7 @@ export const POOL_QUERY = `query {
 }
 ${SERIES_FRAGMENT}
 ${POOL_FRAGMENT}
-${AUTOROLLER_FRAGMENT}
+${RLV_FRAGMENT}
 `;
 
 export const POOL_BY_IDS_QUERY = `query($poolIds: String[]) {
@@ -99,13 +99,13 @@ lpsharePositions(where: {owner: $owner}) {
   purchasePriceInUnderlying
   totalAmount
 }
-autoRollerPositions(where: {owner: $owner}) {
+rlvPositions: autoRollerPositions(where: {owner: $owner}) {
   kind
   hasTransfers
   sellPriceInUnderlying
   purchasePriceInUnderlying
-  autoRoller {
-    ...AutoRollerData
+  rlv: autoRoller {
+    ...RLVData
     pool {
       ...PoolData
       series {
@@ -114,8 +114,34 @@ autoRollerPositions(where: {owner: $owner}) {
     }
   }
 }
+activeSeries: series(where: { settler: null, sponsor: $owner }) {
+  ...SeriesData
+  settler
+  reward
+  adapterMeta {
+    ...MetaData
+  }
 }
-${AUTOROLLER_FRAGMENT}
+settledSeries: series(where: { settler_not: null, sponsor: $owner }) {
+  ...SeriesData
+  settler
+  reward
+  adapterMeta {
+    ...MetaData
+  }
+}
+}
+fragment MetaData on AdapterMeta {
+  id
+  deployer
+  number
+  target
+  number
+  verified
+  stakeSize
+  stakeSymbol
+}
+${RLV_FRAGMENT}
 ${SERIES_FRAGMENT}
 ${POOL_FRAGMENT}
 `;
@@ -138,8 +164,8 @@ export const ADAPTERS_QUERY = `query {
     tilt
     level
     mode
-    autoRollers {
-      ...AutoRollerData
+    rlvs: autoRollers {
+      ...RLVData
       pool {
         series {
           maturity
@@ -148,5 +174,5 @@ export const ADAPTERS_QUERY = `query {
     }
   }
 }
-${AUTOROLLER_FRAGMENT}
+${RLV_FRAGMENT}
 `;

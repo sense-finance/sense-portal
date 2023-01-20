@@ -5,7 +5,7 @@ import { Flex } from "theme-ui";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 
 import { PTCard, YTCard, PoolPositionCard } from "@/components/portfolio/PositionCard";
-import { Kind, Position } from "@/types/models";
+import { Kind, Portfolio } from "@/types/models";
 import * as Radio from "@/components/RadioGroup";
 import PositionTables from "@/components/portfolio/PositionTables";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -14,36 +14,35 @@ import useAccountsStore from "../../stores/accounts";
 import Tooltip from "../Tooltip";
 import Button from "../Button";
 import TokenIcon from "../TokenIcon";
+import { getNumPositions } from "@/lib/api/chain";
 
 const DEFAULT_KIND: Kind = "yt";
 
 interface PositionCardsProps {
-  positions?: Position[];
+  portfolio?: Portfolio;
 }
 
-function PositionCards({ positions }: PositionCardsProps): JSX.Element {
+function PositionCards({ portfolio }: PositionCardsProps): JSX.Element {
   return (
     <ErrorBoundary>
-      {!positions ? (
+      {!portfolio ? (
         <Flex sx={{ flexWrap: "wrap", gap: "5rem" }}>
           {[...new Array(4)].map((_, i) => (
             <Skeleton key={i} width="100%" height="44rem" sx={{ minWidth: "25rem" }} />
           ))}
         </Flex>
-      ) : positions.length === 0 ? (
-        <div>You have no positions</div>
+      ) : getNumPositions(portfolio) === 0 ? (
+        <div>You have no portfolio</div>
       ) : (
         <Flex sx={{ justifyContent: "center", flexWrap: "wrap", gap: "5rem" }}>
-          {positions.map((p) => {
-            const props = { key: `${p.series.adapter}-${p.series.maturity.unix()}-${p.kind}` };
-            switch (p.kind) {
-              case "yt":
-                return <YTCard yt={p} {...props} hideBuy />;
-              case "pt":
-                return <PTCard pt={p} {...props} hideBuy />;
-              case "lpshare":
-                return <PoolPositionCard position={p} key={p.address} />;
-            }
+          {portfolio.yt.map((p) => {
+            return <YTCard yt={p} key={`${p.series.adapter}-${p.series.maturity.unix()}`} hideBuy />;
+          })}
+          {portfolio.pt.map((p) => {
+            return <PTCard pt={p} key={`${p.series.adapter}-${p.series.maturity.unix()}`} hideBuy />;
+          })}
+          {portfolio.lpshare.map((p) => {
+            return <PoolPositionCard position={p} key={p.address} />;
           })}
         </Flex>
       )}
@@ -97,59 +96,49 @@ function KindRadioItem({ kind, children, ...props }: Omit<RadioItem, "value">): 
 
 interface PositionsSectionProps {
   showName?: boolean;
-  positions?: Position[];
+  portfolio?: Portfolio;
 }
 
-export default function PositionsSection({ positions, showName }: PositionsSectionProps): JSX.Element {
+export default function PositionsSection({ portfolio, showName }: PositionsSectionProps): JSX.Element {
   const bpi = useBreakpointIndex();
   const isTableView = bpi > 3;
   const [kind, setKind] = useState<Kind>(DEFAULT_KIND);
 
   const handleKindChange = (newKind: Kind) => setKind(newKind);
 
-  const showOverflow = positions && positions?.filter((p) => p.kind === kind).length > 0;
+  const portfolioLength = portfolio && getNumPositions(portfolio);
 
   return (
     <ErrorBoundary>
       <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
-        {isTableView || positions?.length === 0 ? (
-          <Flex
-            sx={{
-              border: "0.1rem solid",
-              borderColor: "border",
-              borderRadius: "small",
-              justifyContent: "space-between",
-            }}
+        {isTableView || portfolioLength === 0 ? (
+          <Radio.Root
+            value={kind}
+            onValueChange={handleKindChange}
+            defaultValue={DEFAULT_KIND}
+            aria-label="select position kind"
+            sx={{ variant: "tab.group", borderBottom: "none" }}
           >
-            <Radio.Root
-              value={kind}
-              onValueChange={handleKindChange}
-              defaultValue={DEFAULT_KIND}
-              aria-label="select position kind"
-              sx={{ variant: "tab.group", borderBottom: "none" }}
-            >
-              <KindRadioItem kind="yt" selected={kind === "yt"}>
-                Yield Tokens ({positions?.filter((p) => p.kind === "yt").length ?? 0})
-              </KindRadioItem>
-              <KindRadioItem kind="pt" selected={kind === "pt"}>
-                Principal Tokens ({positions?.filter((p) => p.kind === "pt").length ?? 0})
-              </KindRadioItem>
-              <KindRadioItem kind="lpshare" selected={kind === "lpshare" || kind === "autoroller"}>
-                LP Shares (
-                {positions?.filter((p) => p.kind === "lpshare" || p.kind === "autoroller").length ?? 0})
-              </KindRadioItem>
-            </Radio.Root>
-          </Flex>
+            <KindRadioItem kind="yt" selected={kind === "yt"}>
+              Yield Tokens ({portfolio?.yt.length ?? 0})
+            </KindRadioItem>
+            <KindRadioItem kind="pt" selected={kind === "pt"}>
+              Principal Tokens ({portfolio?.pt.length ?? 0})
+            </KindRadioItem>
+            <KindRadioItem kind="lpshare" selected={kind === "lpshare" || kind === "rlv"}>
+              LP Shares ({(portfolio && portfolio.rlv.length + portfolio.lpshare.length) ?? 0})
+            </KindRadioItem>
+          </Radio.Root>
         ) : (
           <div />
         )}
         <ClaimMorphoButton />
       </Flex>
-      <div sx={{ mt: 4, overflowX: showOverflow ? "auto" : "unset" }}>
+      <div sx={{ mt: 4, overflowX: "auto" }}>
         {isTableView ? (
-          <PositionTables positions={positions} kind={kind} showName={showName} />
+          <PositionTables portfolio={portfolio} kind={kind} showName={showName} />
         ) : (
-          <PositionCards positions={positions} />
+          <PositionCards portfolio={portfolio} />
         )}
       </div>
     </ErrorBoundary>

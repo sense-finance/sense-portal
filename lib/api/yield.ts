@@ -28,6 +28,7 @@ interface LlamaYieldsItem {
   project: string;
   symbol: string;
   tvlUsd: number;
+  poolMeta: string;
   apyBase: number | null;
   apyReward: number | null;
   apy: number;
@@ -77,7 +78,12 @@ function getProtocolBySymbol(protocols: LlamaYieldsItem[], symbol: string): Llam
     const matchesUnderlying = protocol.symbol.toUpperCase() === underlying?.toUpperCase();
     const isSupportedProject = getLlamaProjectIdBySymbol(symbol) === protocol.project;
 
-    if (isOnEthereum && matchesUnderlying && isSupportedProject) {
+    // The only way we can filter IDLE tranches is by pool meta.
+    // If the field is not present, we can omit it from the filter.
+    const poolMeta = getTickerMetadata(symbol)?.poolMeta;
+    const matchesPoolMeta = !poolMeta || protocol.poolMeta === poolMeta;
+
+    if (isOnEthereum && matchesUnderlying && isSupportedProject && matchesPoolMeta) {
       // Stop if we find a perfect match since we know this is
       // the protocol we care about. Ex: stETH -> Lido, maDAI -> Morpho-Aave.
       return protocol;

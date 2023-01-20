@@ -87,7 +87,7 @@ describe("Index Page", () => {
       });
   });
 
-  it("should show auto-roller positions", function () {
+  it("should show rlv positions", function () {
     cy.wrap(getSigner(ACCOUNTS.JEFF))
       .as("jeff")
       .then((jeff) => jeff.getAddress())
@@ -100,39 +100,65 @@ describe("Index Page", () => {
         });
       });
 
-    cy.task("deployAutoRoller", OWNABLE_WSTETH_ADAPTER).then((rollerData: any) => {
-      cy.task("roll", rollerData.autoRoller.id).then((poolData: any) => {
-        cy.task("mintARShares", {
-          autoRollerAddress: rollerData.autoRoller.id,
+    cy.task("deployRLV", OWNABLE_WSTETH_ADAPTER).then((deploymentData: any) => {
+      cy.task("roll", deploymentData.rlv.id).then((poolData: any) => {
+        cy.task("mintRLVShares", {
+          rlvAddress: deploymentData.rlv.id,
           recipient: this.jeffAddress,
           amount: "1",
         });
 
         cy.fixture("graph/positions.json").then((positionsData) => {
           // Set relevant data depending on the auto-roller we just deployed.
-          const position = positionsData.data.autoRollerPositions[0];
-          position.autoRoller = {
-            ...position.autoRoller,
-            ...rollerData.autoRoller,
+          const position = positionsData.data.rlvPositions[0];
+          position.rlv = {
+            ...position.rlv,
+            ...deploymentData.rlv,
             pool: {
-              ...position.autoRoller.pool,
+              ...position.rlv.pool,
               ...poolData.pool,
               series: {
-                ...position.autoRoller.pool.series,
+                ...position.rlv.pool.series,
                 ...poolData.pool.series,
               },
             },
           };
+          positionsData.data.ytpositions = [];
+          positionsData.data.ptpositions = [];
+          positionsData.data.lpsharePositions = [];
+          positionsData.data.activeSeries = [];
+          positionsData.data.settledSeries = [];
 
           cy.intercept("POST", `${GRAPH_API_MAINNET}*`, positionsData).as("positions");
-          cy.wrap(position).as("autoRollerPosition");
+          cy.wrap(position).as("rlvPosition");
         });
       });
 
       visitPage("/", this.jeff);
-      cy.wait("@positions").its("request.body").should("contain", "autoRollerPositions");
+      cy.wait("@positions").its("request.body").should("contain", "rlvPositions");
       cy.findByRole("radio", { name: "LP Shares (1)" }).should("exist").click();
-      cy.findByTestId("auto-roller-icon").should("exist");
+      cy.findByTestId("rlv-icon").should("exist");
     });
+  });
+
+  it("should show sponsored and settled series", function () {
+    cy.fixture("graph/positions.json").then((positionsData) => {
+      positionsData.data.rlvPositions = [];
+      positionsData.data.ytPositions = [];
+      positionsData.data.ptPositions = [];
+      cy.intercept("POST", `${GRAPH_API_MAINNET}*`, positionsData).as("positions");
+    });
+
+    visitPage("/", getSigner(ACCOUNTS.JEFF));
+
+    cy.findByRole("radio", { name: /your series/i })
+      .should("exist")
+      .click();
+    cy.get("table").findByText("maUSDC");
+
+    cy.findByRole("radio", { name: /settled/i })
+      .should("exist")
+      .click();
+    cy.get("table").findByText(/settler/i);
   });
 });

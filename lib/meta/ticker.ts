@@ -6,6 +6,8 @@ export interface TickerMetadata {
   // The name of the project – MUST match the project's name on Defi Llama in order for rate fetching to work.
   project: string;
   yieldSource: string;
+  // If used, then it must match the pool meta field on Defi Llama in order for rate fetching to work.
+  poolMeta?: string;
 }
 
 export const tickerMeta: TickerMetadata[] = [
@@ -15,6 +17,7 @@ export const tickerMeta: TickerMetadata[] = [
     icon: "idle",
     project: "idle-finance",
     yieldSource: "Tranches",
+    poolMeta: "Junior Tranche",
   },
   {
     title: "Morpho-Aave",

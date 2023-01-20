@@ -1,20 +1,20 @@
 import dayjs from "dayjs";
-import BigNumber from "bignumber.js";
 
 import { POSITIONS_QUERY, SERIES_QUERY, SERIES_TARGET_QUERY, POOL_QUERY, ADAPTERS_QUERY } from "./queries";
-import { Positions, Pool, AdapterMeta, RawPosition } from "./types";
+import { Portfolio, Pool, RawPosition, RawRLVPosition } from "./types";
 import * as Model from "@/types/models";
 import { SupportedNetworks } from "@/lib/constants";
 import {
   toAdapterMeta,
-  toAutoRoller,
-  toAutoRollerPosition,
+  toRLV,
+  toRLVPosition,
   toPool,
   toPosition,
   toPTPosition,
   toSeries,
   toYTPosition,
 } from "./mappings";
+import BigNumber from "bignumber.js";
 
 export const GRAPH_API_MAINNET = "https://api.thegraph.com/subgraphs/name/sense-finance/sense-v1";
 export const GRAPH_API_GOERLI = "https://api.thegraph.com/subgraphs/name/sense-finance/sense-staging";
@@ -63,7 +63,7 @@ export async function getActiveSeries(
 
 export async function getPools(
   network: SupportedNetworks
-): Promise<(Model.Pool & { autoRoller?: Model.AutoRoller; series: Model.SeriesInitialized })[]> {
+): Promise<(Model.Pool & { rlv?: Model.RLV; series: Model.SeriesInitialized })[]> {
   return fetch(getApiEndpoint(network), {
     method: "post",
     body: JSON.stringify({ query: POOL_QUERY, variables: {} }),
@@ -71,12 +71,14 @@ export async function getPools(
     .then((res) => res.json())
     .then((res) => {
       if (res.errors) {
-        throw new Error("Failed to fetch pools");
+        throw new Error(
+          "Failed to fetch pools with errors: " + res.errors.map((e: { message: string }) => e.message)
+        );
       } else {
         return res.data.pools.map((p: Pool) => ({
           ...toPool(p),
           series: toSeries(p.series),
-          autoRoller: p.autoRoller ? toAutoRoller(p.autoRoller) : undefined,
+          rlv: p.rlv ? toRLV(p.rlv) : undefined,
         }));
       }
     });
@@ -100,18 +102,22 @@ export async function getPoolsById(
     });
 }
 
-function positionFilter(targetName?: string, maturity?: number): (position: RawPosition) => boolean {
-  return (position: RawPosition) =>
-    (!targetName || position.series.targetName == targetName) &&
-    (!maturity || position.series.maturity == maturity);
+function positionFilter(
+  targetName?: string,
+  maturity?: number
+): (position: RawPosition | RawRLVPosition) => boolean {
+  return (position: RawPosition | RawRLVPosition) => {
+    const series = "series" in position ? position.series : position.rlv.pool.series;
+    return (!targetName || series.targetName == targetName) && (!maturity || series.maturity == maturity);
+  };
 }
 
-export async function getPositions(
+export async function getPortfolio(
   network: SupportedNetworks,
   accountAddr: string,
   targetName?: string,
   maturity?: number
-): Promise<Positions> {
+): Promise<Portfolio> {
   return fetch(getApiEndpoint(network), {
     method: "post",
     body: JSON.stringify({ query: POSITIONS_QUERY, variables: { owner: accountAddr } }),
@@ -127,7 +133,19 @@ export async function getPositions(
           ytpositions: res.data.ytpositions.filter(filterFn).map(toYTPosition),
           ptpositions: res.data.ptpositions.filter(filterFn).map(toPTPosition),
           lpsharePositions: res.data.lpsharePositions.filter(filterFn).map(toPosition),
-          autoRollerPositions: res.data.autoRollerPositions.filter(filterFn).map(toAutoRollerPosition),
+          rlvPositions: res.data.rlvPositions
+            .filter((p) => filterFn({ ...p, series: p.rlv.pool.series }))
+            .map(toRLVPosition),
+          activeSeries: res.data.activeSeries.map((s) => ({
+            ...toSeries(s),
+            reward: new BigNumber(s.reward),
+            adapterMeta: { ...s.adapterMeta, stakeSize: new BigNumber(s.adapterMeta.stakeSize) },
+          })),
+          settledSeries: res.data.settledSeries.map((s) => ({
+            ...toSeries(s),
+            reward: new BigNumber(s.reward),
+            adapterMeta: { ...s.adapterMeta, stakeSize: new BigNumber(s.adapterMeta.stakeSize) },
+          })),
         };
       }
     });

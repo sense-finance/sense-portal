@@ -18,7 +18,7 @@
         "tilt": "0",
         "level": "31",
         "mode": 0,
-        "autoRollers": []
+        "rlvs": []
       },
       {
         "id": "0x36c744dd2916e9e04173bee9d93d554f955a999d",
@@ -37,7 +37,7 @@
         "tilt": "0",
         "level": "31",
         "mode": 0,
-        "autoRollers": []
+        "rlvs": []
       },
       {
         "id": "0x529c90e6d3a1aedab9b3011196c495439d23b893",
@@ -56,7 +56,7 @@
         "tilt": "0",
         "level": "31",
         "mode": 0,
-        "autoRollers": [
+        "rlvs": [
           {
             "id": "0x5a41f64eaf49d1582a289b197a4c5d64b2342aae",
             "cooldown": "864000",
@@ -84,7 +84,7 @@
         "tilt": "0",
         "level": "31",
         "mode": 0,
-        "autoRollers": []
+        "rlvs": []
       },
       {
         "id": "0x66e1ad7cda66a0b291aec63f3dbd8cb9eaf76680",
@@ -103,7 +103,7 @@
         "tilt": "0",
         "level": "31",
         "mode": 0,
-        "autoRollers": [
+        "rlvs": [
           {
             "id": "0xeb9e7e1f892bb2931e8c319d6f10fdf147090818",
             "cooldown": "864000",
@@ -131,7 +131,7 @@
         "tilt": "0",
         "level": "31",
         "mode": 0,
-        "autoRollers": []
+        "rlvs": []
       },
       {
         "id": "0x76702d538cda84592eb00f95e1c0fbad3ee8645a",
@@ -150,7 +150,7 @@
         "tilt": "0",
         "level": "31",
         "mode": 1,
-        "autoRollers": []
+        "rlvs": []
       },
       {
         "id": "0x7923c555df05c284916d20dd6a73e721cd010053",
@@ -169,7 +169,7 @@
         "tilt": "0",
         "level": "31",
         "mode": 0,
-        "autoRollers": []
+        "rlvs": []
       },
       {
         "id": "0x86c55bffb64f8fcc8bea33f3176950fdd0fb160d",
@@ -188,7 +188,7 @@
         "tilt": "0",
         "level": "31",
         "mode": 0,
-        "autoRollers": []
+        "rlvs": []
       },
       {
         "id": "0x880e5cabb22d24f3e278c4c760e763f239acca95",
@@ -207,7 +207,7 @@
         "tilt": "0",
         "level": "31",
         "mode": 0,
-        "autoRollers": []
+        "rlvs": []
       },
       {
         "id": "0x8c5e7301a012dc677dd7dad97ae44032febcd0fd",
@@ -226,7 +226,7 @@
         "tilt": "0",
         "level": "31",
         "mode": 0,
-        "autoRollers": [
+        "rlvs": [
           {
             "id": "0x321dfb34851e1663c91d07cb5496e55a70ade253",
             "cooldown": "864000",
@@ -254,7 +254,7 @@
         "tilt": "0",
         "level": "31",
         "mode": 0,
-        "autoRollers": []
+        "rlvs": []
       },
       {
         "id": "0x9f1e828ebca376fdb613aa513308769c83c451bc",
@@ -273,7 +273,7 @@
         "tilt": "0",
         "level": "31",
         "mode": 0,
-        "autoRollers": []
+        "rlvs": []
       },
       {
         "id": "0xe917edbbd4abcb9d995ce2126e93a02ca144f3b4",
@@ -292,7 +292,7 @@
         "tilt": "0",
         "level": "31",
         "mode": 0,
-        "autoRollers": []
+        "rlvs": []
       },
       {
         "id": "0xec30feac79898ac5ffe055bd128bbba9584080ec",
@@ -311,7 +311,7 @@
         "tilt": "0",
         "level": "31",
         "mode": 0,
-        "autoRollers": []
+        "rlvs": []
       }
     ]
   }

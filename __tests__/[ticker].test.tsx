@@ -2,7 +2,7 @@ import { render, screen } from "@/test/test-utils";
 import Asset from "@/pages/[network]/rates/[ticker]";
 import { mockRate } from "@/test/__fixtures__/ticker";
 import { mockSeries } from "@/test/__fixtures__/series";
-import { mockPositions } from "@/test/__fixtures__/positions";
+import { mockPortfolio } from "@/test/__fixtures__/portfolio";
 import { mockPools } from "@/test/__fixtures__/pools";
 
 const TICKER = "cUSDC";
@@ -53,9 +53,9 @@ jest.mock("@/lib/hooks", () => {
 
   return {
     ...originalHooks,
-    usePositions() {
+    usePortfolio() {
       return {
-        positions: mockPositions,
+        portfolio: mockPortfolio,
       };
     },
     useRate() {

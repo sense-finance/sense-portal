@@ -33,8 +33,8 @@ interface RollSeriesDialogProps {
 export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogProps): JSX.Element {
   const { currentAccount } = useAccountsStore();
   const bpi = useBreakpointIndex();
-  // Right now assuming that we only have one autoroller per adapter.
-  const rlv = selectedAdapter.autoRollers[selectedAdapter.autoRollers.length - 1];
+  // Right now assuming that we only have one RLV per adapter.
+  const rlv = selectedAdapter.rlvs[selectedAdapter.rlvs.length - 1];
   const requiresInitialDeposit = rlv.lastSettle !== null && rlv.isOnCooldown;
 
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);

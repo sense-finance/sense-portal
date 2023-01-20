@@ -30,7 +30,7 @@ import {
   useIsSeriesSettled,
   useSwapFromPTorYTPreview,
   useImpliedRateChange,
-  usePositions,
+  usePortfolio,
 } from "@/lib/hooks";
 import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
 import SlippageOptions from "@/components/SlippageOptions";
@@ -42,12 +42,9 @@ const log = globalLog.getLogger("PTDialog.tsx");
 
 function useMatchingYTPos(pt: PT): Pick<YT, "kind" | "balance"> {
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
-  const { positions } = usePositions(userAddress);
-  const matchingYT = positions?.find(
-    (p): p is YT =>
-      p.kind === "yt" &&
-      p.series.adapter === pt.series.adapter &&
-      p.series.maturity.isSame(pt.series.maturity)
+  const { portfolio } = usePortfolio(userAddress);
+  const matchingYT = portfolio?.yt.find(
+    (p) => p.series.adapter === pt.series.adapter && p.series.maturity.isSame(pt.series.maturity)
   );
   return matchingYT ?? { kind: "yt", balance: new BigNumber(0) };
 }
