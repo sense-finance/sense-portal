@@ -40,7 +40,7 @@ describe("Rates Page", () => {
         visitPage(`/rates`, this.jeff).then(() => {
           cy.findAllByRole("row")
             .should("have.length.at.least", 2)
-            .contains(targetToTicker(ACTIVE_SERIES.TARGET_NAME))
+            .contains(new RegExp(`^${ACTIVE_SERIES.TARGET_NAME}$`, "g")) // Avoid matching e.g. BB_wstETH if the target is wstETH
             .closest("tr")
             .findByRole("button")
             .click();
