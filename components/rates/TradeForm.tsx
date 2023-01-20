@@ -199,7 +199,7 @@ function ReviewTransactionSection({
   const { portfolio } = usePortfolio(userAddress, series?.targetName);
   const { scale } = useScale(series);
   const { projectedRewards, error: projectedRewardsError } = useProjectedRewards(
-    ytBalance ? ytBalance.plus(amount) : null,
+    ytBalance ? ytBalance.plus(gainedAmount ?? new BigNumber(0)) : null,
     series
   );
 
