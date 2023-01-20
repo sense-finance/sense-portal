@@ -99,7 +99,7 @@ export interface Token {
 
 export interface FixedTermToken extends Token {
   series: SeriesWithPool;
-  apy?: number | null;
+  apy: number | null;
   costBasis: BigNumber;
   // The current worth of FixedTermToken in underlying
   position: BigNumber;

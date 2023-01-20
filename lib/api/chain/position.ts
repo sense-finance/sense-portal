@@ -504,6 +504,7 @@ function toLPShare(
   const avgProfit = position.div(costBasis).minus(1).times(100);
   return {
     kind: "lpshare",
+    apy: lpShare.apy,
     share: share.times(100),
     series: lpShare.series,
     address: series.pool.address,
@@ -575,6 +576,7 @@ function toRLVShare(
   const avgProfit = position.div(costBasis).minus(1).times(100);
   return {
     kind: "rlv",
+    apy: rlvShare.apy,
     rlv: rlvShare.rlv,
     share: share.times(100),
     series,

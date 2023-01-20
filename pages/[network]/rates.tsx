@@ -111,12 +111,10 @@ function SymbolCell({ value }): JSX.Element {
 }
 
 function PercentageCell({ value }): JSX.Element {
-  if (!value) return <Skeleton width={80} />;
   return <Text>{value}%</Text>;
 }
 
 function SuspenseCell({ value }): JSX.Element {
-  if (!value) return <Skeleton width={80} />;
   return value ? <Text>{value}</Text> : <Skeleton width={35} />;
 }
 
@@ -128,7 +126,6 @@ function HistoricalGraphCell({ value }): JSX.Element | null {
   const width = smallScreen ? 60 : medScreen ? 100 : 136;
   const height = 40;
   const margin = { top: 5, right: 5, bottom: 5, left: 5 };
-  if (!value) return <Skeleton width={120} />;
 
   const rawDaily: [string, number][] = value.map(([date, value]) => [date, round(value, 3)]);
 

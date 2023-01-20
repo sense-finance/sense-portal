@@ -144,8 +144,8 @@ export async function getYieldData(symbol: string): Promise<YieldData | null> {
 const historicalApyCache: { [key: string]: RawLlamaChartItem[] } = {};
 export async function getTimeseries(
   symbol: string,
-  startTime: dayjs.Dayjs = dayjs().subtract(1, "years"),
-  endTime: dayjs.Dayjs = dayjs()
+  startTime: dayjs.Dayjs,
+  endTime: dayjs.Dayjs
 ): Promise<Timeseries> {
   if (!apyOverviewCache) {
     const { data } = await fetchJson(DEFI_LLAMA_APY_OVERVIEW_ENDPOINT);
@@ -174,7 +174,7 @@ export async function getRatesOverview(targetSymbols: string[]): Promise<RatesOv
     targetSymbols.map(async (symbol) => ({
       symbol,
       yieldData: await getYieldData(symbol),
-      daily: await getTimeseries(symbol, dayjs().subtract(1, "months")),
+      daily: await getTimeseries(symbol, dayjs().subtract(1, "months"), dayjs()),
     }))
   );
 
