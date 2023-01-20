@@ -23,7 +23,7 @@ function getLlamaProjectIdBySymbol(symbol: string): string {
   return symbol;
 }
 
-interface ApyOverview {
+interface LlamaProjectOverview {
   chain: string;
   project: string;
   symbol: string;
@@ -59,7 +59,16 @@ export interface YieldData {
   }[];
 }
 
-function getProtocolBySymbol(protocols: ApyOverview[], symbol: string): ApyOverview | null {
+export interface RatesOverview {
+  [symbol: string]: {
+    daily: Timeseries;
+    latest: number;
+    protocol: number;
+    underlying: number;
+  };
+}
+
+function getProtocolBySymbol(protocols: LlamaProjectOverview[], symbol: string): LlamaProjectOverview | null {
   // We need to optimize here because we can't ask the the DeFi Llama API
   // to filter for us, so this is the bottleneck of this feature.
   for (const protocol of protocols) {
@@ -78,7 +87,7 @@ function getProtocolBySymbol(protocols: ApyOverview[], symbol: string): ApyOverv
   return null;
 }
 
-let apyOverviewCache: ApyOverview[];
+let apyOverviewCache: LlamaProjectOverview[];
 export async function getYieldData(symbol: string): Promise<YieldData | null> {
   if (!apyOverviewCache) {
     const { data } = await fetchJson(DEFI_LLAMA_APY_OVERVIEW_ENDPOINT);
@@ -149,6 +158,30 @@ export async function getTimeseries(
   return historicalApyCache[symbol]
     .filter(({ timestamp: isoDate }) => dayjs(isoDate).isAfter(startTime) && dayjs(isoDate).isBefore(endTime))
     .map(({ timestamp: isoDate, apyBase, apy, tvlUsd }) => [isoDate, apyBase ?? apy, tvlUsd]);
+}
+
+export async function getRatesOverview(targetSymbols: string[]): Promise<RatesOverview> {
+  const overviewArr = await Promise.all(
+    targetSymbols.map(async (symbol) => ({
+      symbol,
+      yieldData: await getYieldData(symbol),
+      daily: await getTimeseries(symbol, dayjs().subtract(1, "months")),
+    }))
+  );
+
+  return overviewArr.reduce((acc, { daily, symbol, yieldData }) => {
+    if (!yieldData) return acc;
+    const { apyBase, project, underlyingSymbol } = yieldData;
+    return {
+      ...acc,
+      [symbol]: {
+        daily,
+        latest: apyBase,
+        protocol: project,
+        underlying: underlyingSymbol,
+      },
+    };
+  }, {});
 }
 
 export async function getLatestRate(symbol: string): Promise<YieldData | null> {

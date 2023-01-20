@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Box, Text, Button, Flex, Heading, Card, Switch, Label, useThemeUI } from "theme-ui";
 import Link from "next/link";
 import Head from "next/head";
@@ -31,9 +31,12 @@ import * as Select from "@/components/Select";
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import Hero from "@/components/Hero";
 import { getRatesDetailPath } from "@/lib/router";
-import { yieldApi } from "@/lib/api";
+import { chainApi, yieldApi } from "@/lib/api";
 import * as Dialog from "@/components/Dialog";
 import MintDialog from "@/components/MintDialog";
+import { GetStaticPathsResult, GetStaticPropsResult } from "next";
+import { SupportedNetworks } from "@/lib/constants";
+import cache from "@/lib/api/cache";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "current", desc: true }];
 const PAGE_SIZE = 10;
@@ -230,48 +233,15 @@ function uiStoreSelector(state: { ratesTableFilters: any; setRatesTableFilter: a
   return [state.ratesTableFilters, state.setRatesTableFilter, state.setInWalletOnly];
 }
 
-export default function Rates(): JSX.Element {
+export default function Rates({ overview }): JSX.Element {
   const [ratesTableFilters, setRatesTableFilter, setInWalletOnly] = useUiStore(uiStoreSelector);
 
   const bpi = useBreakpointIndex();
   const { supportedTargets } = useSenseSupported();
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
-  const [overview, setOverview] = useState({});
 
   const tokens = useMemo(() => Object.keys(overview), [overview]);
   const { balances } = useWalletBalances(tokens, userAddress);
-
-  useEffect(() => {
-    if (supportedTargets) {
-      async function getAndSetOverview() {
-        const overviewArr = await Promise.all(
-          [...supportedTargets].map(async (symbol) => ({
-            symbol,
-            yieldData: await yieldApi.getYieldData(symbol),
-            daily: await yieldApi.getTimeseries(symbol, dayjs().subtract(1, "months")),
-          }))
-        );
-
-        const overview = overviewArr.reduce((acc, { daily, symbol, yieldData }) => {
-          if (!yieldData) return acc;
-          const { apyBase, project, underlyingSymbol } = yieldData;
-          return {
-            ...acc,
-            [symbol]: {
-              daily,
-              latest: apyBase,
-              protocol: project,
-              underlying: underlyingSymbol,
-            },
-          };
-        }, {});
-
-        setOverview(overview);
-      }
-
-      getAndSetOverview();
-    }
-  }, [supportedTargets]);
 
   const rows = useMemo(() => {
     if (Object.keys(overview).length === 0) return PENDING_ROWS;
@@ -695,4 +665,33 @@ export default function Rates(): JSX.Element {
       </PrimaryLayout>
     </ErrorBoundary>
   );
+}
+
+export async function getStaticProps(): Promise<GetStaticPropsResult<any>> {
+  const now = dayjs();
+
+  async function getActiveSeriesOverview() {
+    const series = await chainApi.getActiveSeries();
+    const _targets = series.map((s) => s.targetName);
+    return yieldApi.getRatesOverview([...new Set(_targets)]);
+  }
+
+  const overview = await cache("overview", getActiveSeriesOverview, now.endOf("hour").diff(now, "seconds"));
+
+  if (!overview) {
+    return {
+      notFound: true,
+    };
+  }
+
+  return {
+    props: {
+      overview,
+    },
+    revalidate: 60,
+  };
+}
+
+export async function getStaticPaths(): Promise<GetStaticPathsResult<any>> {
+  return { paths: [{ params: { network: SupportedNetworks.ETH_MAINNET } }], fallback: "blocking" };
 }

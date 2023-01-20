@@ -52,25 +52,25 @@ describe("Rates Page", () => {
   });
 
   it("should render", async () => {
-    render(<Rates />);
+    render(<Rates overview={{}} />);
 
     const heading = await screen.findByRole("heading", { name: /trade defi yields/i });
     expect(heading).toBeInTheDocument();
   });
 
   it("should render at least one asset", async () => {
-    render(<Rates />);
+    render(<Rates overview={mockOverview} />);
 
     // First row is the header.
     const [, ...rows] = await screen.findAllByRole("row");
     expect(rows).not.toHaveLength(0);
-    console.log(rows, "rows");
 
-    expect(await screen.findByText("wstETH")).toBeInTheDocument();
+    const assetName = Object.keys(mockOverview)[0];
+    expect(await screen.findByText(assetName)).toBeInTheDocument();
   });
 
   it("should render a dropdown when clicking the extra yield button", async () => {
-    render(<Rates />);
+    render(<Rates overview={mockOverview} />);
 
     const listItems = screen.queryByRole("menuitem");
     expect(listItems).not.toBeInTheDocument();
