@@ -71,7 +71,9 @@ export async function getPools(
     .then((res) => res.json())
     .then((res) => {
       if (res.errors) {
-        throw new Error("Failed to fetch pools");
+        throw new Error(
+          "Failed to fetch pools with errors: " + res.errors.map((e: { message: string }) => e.message)
+        );
       } else {
         return res.data.pools.map((p: Pool) => ({
           ...toPool(p),
@@ -131,7 +133,9 @@ export async function getPortfolio(
           ytpositions: res.data.ytpositions.filter(filterFn).map(toYTPosition),
           ptpositions: res.data.ptpositions.filter(filterFn).map(toPTPosition),
           lpsharePositions: res.data.lpsharePositions.filter(filterFn).map(toPosition),
-          rlvPositions: res.data.rlvPositions.filter(filterFn).map(toRLVPosition),
+          rlvPositions: res.data.rlvPositions
+            .filter((p) => filterFn({ ...p, series: p.rlv.pool.series }))
+            .map(toRLVPosition),
           activeSeries: res.data.activeSeries.map((s) => ({
             ...toSeries(s),
             reward: new BigNumber(s.reward),
