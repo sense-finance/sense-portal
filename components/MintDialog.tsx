@@ -129,35 +129,38 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
     );
   };
 
+  const { balance: adapterTargetBalance } = useBalance(series?.target, series?.adapter);
+
   const isWalletConnected = !!userAddress;
   const needsApproval = allowance?.isEqualTo(0) && isWalletConnected;
   const notEnoughBalance = !!targetBalance?.lt(targetAmount);
-  const [defaultButtonText, buttonHandler, defaultButtonDisabled] = needsApproval
-    ? [`Approve spending your ${series?.targetName}`, handleApprove, false]
-    : [
-        "Mint YTs & PTs",
-        handleMint,
-        targetAmount.isZero() || !targetBalance || notEnoughBalance || isPending,
-      ];
-
-  const { balance: adapterTargetBalance } = useBalance(series?.target, series?.adapter);
   const exceedsIssuanceCap =
     series?.guarded &&
     series?.cap &&
     targetAmount &&
     targetAmount.plus(adapterTargetBalance ?? new BigNumber(0)).gt(series?.cap);
 
-  const buttonText = exceedsIssuanceCap
+  const buttonTextAfterApproval = exceedsIssuanceCap
     ? "Exceeds Issuance Cap"
-    : preview.error
-    ? "Preview Failed"
     : notEnoughBalance
     ? "Not enough balance"
-    : defaultButtonText;
+    : preview.error
+    ? "Preview Failed"
+    : "Mint YTs & PTs";
+  const buttonDisabledAfterApproval =
+    isPending ||
+    exceedsIssuanceCap ||
+    preview.error ||
+    targetAmount.isZero() ||
+    !targetBalance ||
+    notEnoughBalance ||
+    isPending;
 
-  const buttonDisabled =
-    defaultButtonDisabled || isPending || notEnoughBalance || exceedsIssuanceCap || preview.error;
-  const buttonError = exceedsIssuanceCap || preview.error;
+  const [buttonText, buttonHandler, buttonDisabled] = needsApproval
+    ? [`Approve spending your ${series?.targetName}`, handleApprove, isApprovalPending]
+    : [buttonTextAfterApproval, handleMint, buttonDisabledAfterApproval];
+
+  const buttonError = !needsApproval && !notEnoughBalance && (exceedsIssuanceCap || preview.error);
 
   const bpi = useBreakpointIndex();
   const issuanceFeeRate = series?.issuanceFee.times(100).toFixed(2);
