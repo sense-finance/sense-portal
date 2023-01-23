@@ -91,9 +91,13 @@ function determineNetwork(): SupportedNetworks {
     // if the testhchain global is set, connect to the testchain
     return SupportedNetworks.ETH_LOCALHOST;
   } else if (typeof window === "undefined") {
-    // if not on the browser, connect to the default network
+    // if not on the browser, use the global network preference if one exists, and use the default network if not
     // (eg when generating static pages at build-time)
-    return DEFAULT_NETWORK;
+    if ("network" in globalThis && isNetworkSupported(globalThis.network)) {
+      return globalThis.network;
+    } else {
+      return DEFAULT_NETWORK;
+    }
   } else {
     // otherwise, to determine the network...
     // 1) check the URL
