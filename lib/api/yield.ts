@@ -214,7 +214,7 @@ export async function getLatestPrices(tokenAddresses: string[]): Promise<{ [tick
   const uniqueTokenAddresses = [...new Set(tokenAddresses)];
 
   const { coins } = await fetchJson(
-    `${DEFI_LLAMA_LATEST_PRCE_ENDPOINT}${uniqueTokenAddresses.map((t) => `ethereum:${t},`)}`
+    `${DEFI_LLAMA_LATEST_PRCE_ENDPOINT}${uniqueTokenAddresses.map((t) => `ethereum:${t}`)}`
   );
 
   const coinsObjs: { symbol: string; price: number }[] = Object.values(coins);
