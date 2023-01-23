@@ -203,19 +203,17 @@ function ExtraYieldCell({ symbol }): JSX.Element {
             </Flex>
           </Link>
         </Menu.Item>
-        {process.env.NEXT_PUBLIC_FEAT_MINT && (
-          <Menu.Item
-            onSelect={() => {
-              setOpen(true);
-            }}
-            sx={{ variant: "popover.item.primary" }}
-          >
-            <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-              Mint PTs & YTs
-              <Icon size="0.8rem" name="chevronRight" />
-            </Flex>
-          </Menu.Item>
-        )}
+        <Menu.Item
+          onSelect={() => {
+            setOpen(true);
+          }}
+          sx={{ variant: "popover.item.primary" }}
+        >
+          <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
+            Mint PTs & YTs
+            <Icon size="0.8rem" name="chevronRight" />
+          </Flex>
+        </Menu.Item>
       </Menu.Content>
 
       <Dialog.Root open={open} onOpenChange={setOpen}>
