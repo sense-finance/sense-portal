@@ -61,20 +61,23 @@ type ApiResponse<Result, Data = any, Error = any> = SWRResponse<Data, Error> & R
 export function useRedeemLiquidityPreview(
   pool: Pool & { rlv: RLV },
   series: SeriesInitialized,
-  shares: BigNumber
+  shares: { amount: BigNumber; decimals?: BigNumber }
 ): ApiResponse<RedeemLiquidityPreviewResult> {
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
 
-  const key = userAddress ? `${userAddress}${pool.rlv.id}/redeem-liquidity/${shares.toFixed()}` : null;
+  const key =
+    userAddress && shares.decimals
+      ? `${userAddress}${pool.rlv.id}/redeem-liquidity/${shares.amount.toFixed()}`
+      : null;
   const response = useSWR(key, async () => {
-    if (shares.isZero()) return new BigNumber(0);
+    if (shares.amount.isZero()) return new BigNumber(0);
     if (!userAddress) throw new Error("Cannot preview redeem without a user address.");
 
     log.debug(
-      "Calling `rlv.previewRedeem` with:",
+      "Calling `rlv.callStatic.redeem` with:",
       JSON.stringify({
         rlv: pool.rlv.id,
-        shares: bnToEthers(shares, series.decimals).toString(),
+        shares: bnToEthers(shares.amount, shares.decimals).toString(),
       })
     );
 
@@ -82,7 +85,7 @@ export function useRedeemLiquidityPreview(
     // We don't use `previewRedeem` here because sometimes the preview succeeded, but the actual redeem failed.
     const assets = await rollerPeripheryContract.callStatic.redeem(
       pool.rlv.address,
-      bnToEthers(shares, series.decimals),
+      bnToEthers(shares.amount, shares.decimals),
       userAddress,
       0
     );
@@ -114,18 +117,18 @@ interface EjectLiquidityPreviewResult {
 export function useEjectLiquidityPreview(
   pool: (Pool & { rlv: RLV }) | null,
   series: SeriesInitialized,
-  shares: BigNumber
+  shares: { amount: BigNumber; decimals?: BigNumber }
 ): ApiResponse<EjectLiquidityPreviewResult> {
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
 
   // Don't attempt to callStatic if AR is on cooldown since eject will revert when not
   // in the active phase or we are not ejecting.
   const key =
-    pool === null || !userAddress || pool.rlv.isOnCooldown
+    pool === null || !userAddress || pool.rlv.isOnCooldown || !shares.decimals
       ? null
-      : `${pool.rlv.id}/eject-liquidity/${shares.toFixed()}`;
+      : `${pool.rlv.id}/eject-liquidity/${shares.amount.toFixed()}`;
   const response = useSWR(key, async () => {
-    if (shares.isZero() || pool === null)
+    if (shares.amount.isZero() || pool === null)
       return {
         assets: new BigNumber(0),
         excessPTsOrYTs: new BigNumber(0),
@@ -137,7 +140,7 @@ export function useEjectLiquidityPreview(
       "Calling `rlv.eject` with:",
       JSON.stringify({
         rlv: pool.rlv.id,
-        shares: bnToEthers(shares, series.decimals).toString(),
+        shares: bnToEthers(shares.amount, shares.decimals).toString(),
         receiver: userAddress,
         owner: userAddress,
       })
@@ -146,7 +149,7 @@ export function useEjectLiquidityPreview(
     const rollerPeripheryContract = await getContract("RollerPeriphery", true);
     const { assets, excessBal, isExcessPTs } = await rollerPeripheryContract.callStatic.eject(
       pool.rlv.address,
-      bnToEthers(shares, series.decimals),
+      bnToEthers(shares.amount, shares.decimals),
       userAddress,
       0,
       0
