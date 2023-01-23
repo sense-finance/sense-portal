@@ -39,6 +39,8 @@ import { RLV } from "@/types/models";
 import Icon from "@/components/Icon";
 import { getRLVKind } from "@/lib/api/chain";
 import IssuanceCap from "../IssuanceCap";
+import { PromptCheckbox } from "../PromptCheckbox";
+import { useSenseState } from "../../lib/hooks/chain/protocol";
 
 const log = globalLog.getLogger("RedeemDialog.tsx");
 
@@ -49,6 +51,7 @@ interface RedeemDialogProps extends Omit<DialogProps, "pool"> {
 export default function RedeemDialog({ pool, series, ...props }: RedeemDialogProps): JSX.Element {
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
+  const [allowUnverified, toggleAllowUnverified] = useReducer((prev) => !prev, false);
   const [arShareAmount, arShareAmountStr, handleARShareAmountShare, setARShareAmount] = useBigNumberInput(
     new BigNumber(0)
   );
@@ -205,6 +208,11 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
   const handleMaxClick = () => setARShareAmount(arShareBalance);
   const rlvKind =
     pool.rlv?.targetDurationMonths !== undefined ? getRLVKind(pool.rlv.targetDurationMonths) : null;
+
+  const unverifiedAdapter = !series.adapterMeta.verified;
+  const { permissionless } = useSenseState();
+  const showUnverifiedWarning =
+    isWalletConnected && !showApprovalButton && permissionless && unverifiedAdapter;
 
   return (
     <Dialog.Content
@@ -394,6 +402,16 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
             {showApprovalButton ? "Authorize Sense to use your RLV Shares" : "Connect your wallet"}
           </Text>
         </Flex>
+      )}
+
+      {showUnverifiedWarning && (
+        <PromptCheckbox
+          checked={allowUnverified}
+          onCheckedChange={toggleAllowUnverified}
+          title="Trade at your own risk!"
+          body="This is an unverified adapter. Anyone can create an adapter, including fake versions of existing adapters that claim to represent projects."
+          label="I understand the risks."
+        />
       )}
 
       <Box mt={4}>
