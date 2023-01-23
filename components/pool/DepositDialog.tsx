@@ -42,7 +42,7 @@ import { Alert } from "@/components/Alert";
 import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
 import { getRLVKind, getTargetForIssuance } from "@/lib/api/chain";
 import { useSenseState } from "@/lib/hooks/chain/protocol";
-import { PromptCheckbox } from "../PromptCheckbox";
+import { PromptCheckbox } from "@/components/PromptCheckbox";
 
 const log = globalLog.getLogger("DepositDialog.tsx");
 

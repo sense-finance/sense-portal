@@ -38,9 +38,9 @@ import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, UNSET_MATURITY_IN_SECONDS } from "@/
 import { RLV } from "@/types/models";
 import Icon from "@/components/Icon";
 import { getRLVKind } from "@/lib/api/chain";
-import IssuanceCap from "../IssuanceCap";
-import { PromptCheckbox } from "../PromptCheckbox";
-import { useSenseState } from "../../lib/hooks/chain/protocol";
+import IssuanceCap from "@/components/IssuanceCap";
+import { PromptCheckbox } from "@/components/PromptCheckbox";
+import { useSenseState } from "@/lib/hooks/chain/protocol";
 
 const log = globalLog.getLogger("RedeemDialog.tsx");
 
