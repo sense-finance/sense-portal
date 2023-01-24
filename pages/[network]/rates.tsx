@@ -203,19 +203,17 @@ function ExtraYieldCell({ symbol }): JSX.Element {
             </Flex>
           </Link>
         </Menu.Item>
-        {process.env.NEXT_PUBLIC_FEAT_MINT && (
-          <Menu.Item
-            onSelect={() => {
-              setOpen(true);
-            }}
-            sx={{ variant: "popover.item.primary" }}
-          >
-            <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-              Mint PTs & YTs
-              <Icon size="0.8rem" name="chevronRight" />
-            </Flex>
-          </Menu.Item>
-        )}
+        <Menu.Item
+          onSelect={() => {
+            setOpen(true);
+          }}
+          sx={{ variant: "popover.item.primary" }}
+        >
+          <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
+            Mint PTs & YTs
+            <Icon size="0.8rem" name="chevronRight" />
+          </Flex>
+        </Menu.Item>
       </Menu.Content>
 
       <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -660,8 +658,8 @@ export default function Rates({ overview }): JSX.Element {
   );
 }
 
-export async function getStaticProps(): Promise<GetStaticPropsResult<any>> {
-  const now = dayjs();
+export async function getStaticProps({ params }): Promise<GetStaticPropsResult<any>> {
+  globalThis.network = params.network;
 
   async function getActiveSeriesOverview() {
     const series = await chainApi.getActiveSeries();
@@ -669,8 +667,9 @@ export async function getStaticProps(): Promise<GetStaticPropsResult<any>> {
     return yieldApi.getRatesOverview([...new Set(targets)]);
   }
 
+  const now = dayjs();
   const overview = await cache(
-    "defillama-overview",
+    `defillama-overview-${params.network}`,
     getActiveSeriesOverview,
     now.endOf("hour").diff(now, "seconds")
   );
@@ -690,5 +689,11 @@ export async function getStaticProps(): Promise<GetStaticPropsResult<any>> {
 }
 
 export async function getStaticPaths(): Promise<GetStaticPathsResult<any>> {
-  return { paths: [{ params: { network: SupportedNetworks.ETH_MAINNET } }], fallback: "blocking" };
+  return {
+    paths: [
+      { params: { network: SupportedNetworks.ETH_MAINNET } },
+      { params: { network: SupportedNetworks.ETH_GOERLI } },
+    ],
+    fallback: "blocking",
+  };
 }
