@@ -4,7 +4,6 @@ import { ethers } from "ethers";
 import { dayjs } from "@/lib/dayjs";
 import { getContract, getContractByAddressAndAbi, getContractBuilder } from "@/lib/contracts";
 import {
-  SeriesWithPool,
   SeriesInitialized,
   YT,
   PT,
@@ -318,10 +317,10 @@ export async function getPortfolio(
 
   function augmentPosition<
     P extends { series: { targetName: string; underlyingName: string; adapter: string } }
-  >(p: P): P & { apy?: number; targetPrice: number; underlyingPriceUSD: number } {
+  >(p: P): P & { apy: number | null; targetPrice: number; underlyingPriceUSD: number } {
     return {
       ...p,
-      apy: latestRates[p.series.targetName]?.apyBase,
+      apy: latestRates[p.series.targetName]?.apyBase || null,
       targetPrice: new BigNumber(latestPrices[p.series.underlyingName])
         .times(adapterData[p.series.adapter].scale)
         .toNumber(),
@@ -363,7 +362,7 @@ function toYT(
   yt: YTPosition & {
     accruedYield: BigNumber;
     balance: BigNumber;
-    apy?: number;
+    apy: number | null;
     underlyingPriceUSD?: number;
     rewardTokens: RewardToken[] | null;
     projectedRewards: ProjectedReward[] | null;
@@ -397,10 +396,7 @@ function toYT(
       : null;
 
   const position = positionWithRewards ?? positionInUnderlying;
-  const futurePosition =
-    apy !== undefined
-      ? position.times(calculateYieldUntilMaturity(apy, yt.series.maturity))
-      : new BigNumber(NaN);
+  const futurePosition = apy ? position.times(calculateYieldUntilMaturity(apy, yt.series.maturity)) : null;
 
   const avgProfit = position
     .div(balance)
@@ -408,10 +404,8 @@ function toYT(
     .minus(1)
     .times(100);
   const futureAvgProfit = futurePosition
-    .div(balance)
-    .div(purchasePriceInUnderlying.div(yt.totalAmount))
-    .minus(1)
-    .times(100);
+    ? futurePosition.div(balance).div(purchasePriceInUnderlying.div(yt.totalAmount)).minus(1).times(100)
+    : null;
 
   return {
     kind: "yt",
@@ -439,7 +433,7 @@ function toYT(
 }
 
 function toPT(
-  pt: PTPosition & { balance: BigNumber; apy?: number; underlyingPriceUSD?: number },
+  pt: PTPosition & { balance: BigNumber; apy: number | null; underlyingPriceUSD?: number },
   pool: PoolData,
   adapter: AdapterData
 ): PT {
@@ -480,7 +474,7 @@ function toPT(
 function toLPShare(
   lpShare: LpSharePosition & {
     balance: BigNumber;
-    apy?: number;
+    apy: number | null;
     targetPrice: number;
     underlyingPriceUSD?: number;
   },
@@ -510,6 +504,7 @@ function toLPShare(
   const avgProfit = position.div(costBasis).minus(1).times(100);
   return {
     kind: "lpshare",
+    apy: lpShare.apy,
     share: share.times(100),
     series: lpShare.series,
     address: series.pool.address,
@@ -528,7 +523,7 @@ function toLPShare(
 function toRLVShare(
   rlvShare: RLVPosition & {
     balance: BigNumber;
-    apy?: number;
+    apy: number | null;
     targetPrice: number;
     underlyingPriceUSD?: number;
     totalSupply: BigNumber;
@@ -581,6 +576,7 @@ function toRLVShare(
   const avgProfit = position.div(costBasis).minus(1).times(100);
   return {
     kind: "rlv",
+    apy: rlvShare.apy,
     rlv: rlvShare.rlv,
     share: share.times(100),
     series,

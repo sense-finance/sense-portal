@@ -1,7 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useMemo, useState } from "react";
 import { Box, Text, Button, Flex, Heading, Card, Switch, Label, useThemeUI } from "theme-ui";
-import { GetStaticPathsResult, GetStaticPropsResult, InferGetStaticPropsType } from "next";
 import Link from "next/link";
 import Head from "next/head";
 import dayjs from "dayjs";
@@ -17,17 +16,14 @@ import { Stack } from "raam";
 import BigNumber from "bignumber.js";
 import { Link as ThemeUILink } from "theme-ui";
 
-import cache from "@/lib/api/cache";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { getNetwork } from "@/lib/network";
 import Icon from "@/components/Icon";
-import { getSymbolOverview } from "@/lib/db";
 import { doNothing, getTickerMetadata, tickerToTarget } from "@/lib/utils";
 import useUiStore from "@/stores/ui";
 import Tooltip from "@/components/Tooltip";
 import KeyboardKey from "@/components/KeyboardKey";
-import { SupportedNetworks } from "@/lib/constants";
 import { useWalletBalances, useSenseSupported } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import GMTelescope from "@/components/rates/GMTelescope";
@@ -35,8 +31,12 @@ import * as Select from "@/components/Select";
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import Hero from "@/components/Hero";
 import { getRatesDetailPath } from "@/lib/router";
+import { chainApi, yieldApi } from "@/lib/api";
 import * as Dialog from "@/components/Dialog";
 import MintDialog from "@/components/MintDialog";
+import { GetStaticPathsResult, GetStaticPropsResult } from "next";
+import { SupportedNetworks } from "@/lib/constants";
+import cache from "@/lib/api/cache";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "current", desc: true }];
 const PAGE_SIZE = 10;
@@ -89,6 +89,13 @@ function getRow(
 }
 
 function SymbolCell({ value }): JSX.Element {
+  if (!value)
+    return (
+      <Flex sx={{ alignItems: "center" }}>
+        <Skeleton width={33} height={33} circle />
+        <Skeleton width={90} sx={{ ml: 3 }} />
+      </Flex>
+    );
   const title = getTickerMetadata(value)?.title;
 
   return title ? (
@@ -116,13 +123,11 @@ function HistoricalGraphCell({ value }): JSX.Element | null {
   const { theme } = useThemeUI();
   const medScreen = bpi == 2;
   const smallScreen = bpi <= 1;
-
-  if (!value) return null;
-
-  const rawDaily: [string, number][] = value.map(([date, value]) => [date, round(value, 3)]);
   const width = smallScreen ? 60 : medScreen ? 100 : 136;
   const height = 40;
   const margin = { top: 5, right: 5, bottom: 5, left: 5 };
+
+  const rawDaily: [string, number][] = value.map(([date, value]) => [date, round(value, 3)]);
 
   const innerWidth = width - margin.left - margin.right;
   const innerHeight = height - margin.top - margin.bottom;
@@ -198,19 +203,17 @@ function ExtraYieldCell({ symbol }): JSX.Element {
             </Flex>
           </Link>
         </Menu.Item>
-        {process.env.NEXT_PUBLIC_FEAT_MINT && (
-          <Menu.Item
-            onSelect={() => {
-              setOpen(true);
-            }}
-            sx={{ variant: "popover.item.primary" }}
-          >
-            <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
-              Mint PTs & YTs
-              <Icon size="0.8rem" name="chevronRight" />
-            </Flex>
-          </Menu.Item>
-        )}
+        <Menu.Item
+          onSelect={() => {
+            setOpen(true);
+          }}
+          sx={{ variant: "popover.item.primary" }}
+        >
+          <Flex sx={{ alignItems: "center", justifyContent: "space-between" }}>
+            Mint PTs & YTs
+            <Icon size="0.8rem" name="chevronRight" />
+          </Flex>
+        </Menu.Item>
       </Menu.Content>
 
       <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -220,32 +223,25 @@ function ExtraYieldCell({ symbol }): JSX.Element {
   );
 }
 
-function uiStoreSelector(state: {
-  ratesTableFilters: any;
-  setRatesTableFilter: any;
-  setSenseOnly: any;
-  setInWalletOnly: any;
-}) {
-  return [state.ratesTableFilters, state.setRatesTableFilter, state.setSenseOnly, state.setInWalletOnly];
+function uiStoreSelector(state: { ratesTableFilters: any; setRatesTableFilter: any; setInWalletOnly: any }) {
+  return [state.ratesTableFilters, state.setRatesTableFilter, state.setInWalletOnly];
 }
 
-export default function Rates({ overview }: InferGetStaticPropsType<typeof getStaticProps>): JSX.Element {
-  const [ratesTableFilters, setRatesTableFilter, setSenseOnly, setInWalletOnly] = useUiStore(uiStoreSelector);
+export default function Rates({ overview }): JSX.Element {
+  const [ratesTableFilters, setRatesTableFilter, setInWalletOnly] = useUiStore(uiStoreSelector);
 
   const bpi = useBreakpointIndex();
   const { supportedTargets } = useSenseSupported();
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
+
   const tokens = useMemo(() => Object.keys(overview), [overview]);
   const { balances } = useWalletBalances(tokens, userAddress);
 
   const rows = useMemo(() => {
-    if (overview === undefined) return [];
-
-    const { protocol, underlying, senseOnly, inWalletOnly } = ratesTableFilters;
+    const { protocol, underlying, inWalletOnly } = ratesTableFilters;
     const filter = (data: any) =>
       (protocol === "default" || data.protocol === protocol) &&
       (underlying === "default" || data.underlying === underlying) &&
-      (!senseOnly || supportedTargets?.has(tickerToTarget(data.symbol))) &&
       (!inWalletOnly || !balances?.[data.symbol]?.balance.eq(0));
 
     return Object.entries(overview)
@@ -275,7 +271,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
         Cell: SuspenseCell,
       },
       {
-        Header: "APY",
+        Header: "Base APY",
         accessor: "current",
         Cell: PercentageCell,
       },
@@ -299,10 +295,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
         Header: "Extra Yield",
         accessor: "extraYield",
         disableSortBy: true,
-        Cell: ({ row }) =>
-          supportedTargets && supportedTargets.has(tickerToTarget(row.values.symbol)) ? (
-            <ExtraYieldCell symbol={row.values.symbol} />
-          ) : null,
+        Cell: ({ row }) => <ExtraYieldCell symbol={row.values.symbol} />,
       },
     ];
 
@@ -311,7 +304,7 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
       : unfiltered.filter((column) => column.Header !== "30d APY");
 
     return userAddress ? bigScreenColumns : bigScreenColumns.filter((column) => column.Header !== "Balance");
-  }, [bpi, userAddress, supportedTargets]);
+  }, [bpi, userAddress]);
 
   const table = useTable(
     {
@@ -335,9 +328,10 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
     () => (overview ? [...new Set(Object.values(overview).map((d: any) => d.underlying))].sort() : undefined),
     [overview]
   );
+
   const { balances: underlyingBalances } = useWalletBalances(underlyings ?? [], userAddress);
 
-  const isPending = overview === undefined || supportedTargets === undefined || balances === undefined;
+  const isPending = overview === undefined || balances === undefined;
 
   return (
     <ErrorBoundary>
@@ -475,22 +469,6 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
                   )}
                 </Select.Content>
               </Select.Root>
-
-              <Flex sx={{ alignItems: "center", justifyContent: "center", ml: 3 }}>
-                <Label htmlFor="sense-supported" sx={{ fontSize: 2, flex: 1, mr: 2 }}>
-                  Sense-supported
-                </Label>
-                <div>
-                  <Switch
-                    id="sense-supported"
-                    disabled={!supportedTargets}
-                    checked={ratesTableFilters.senseOnly}
-                    onChange={(e) => {
-                      setSenseOnly(e.target.checked);
-                    }}
-                  />
-                </div>
-              </Flex>
 
               {userAddress && (
                 <Flex sx={{ alignItems: "center", justifyContent: "center", ml: 3 }}>
@@ -679,9 +657,22 @@ export default function Rates({ overview }: InferGetStaticPropsType<typeof getSt
     </ErrorBoundary>
   );
 }
-export async function getStaticProps(): Promise<GetStaticPropsResult<any>> {
+
+export async function getStaticProps({ params }): Promise<GetStaticPropsResult<any>> {
+  globalThis.network = params.network;
+
+  async function getActiveSeriesOverview() {
+    const series = await chainApi.getActiveSeries();
+    const targets = series.map((s) => s.targetName);
+    return yieldApi.getRatesOverview([...new Set(targets)]);
+  }
+
   const now = dayjs();
-  const overview = await cache("overview", getSymbolOverview, now.endOf("hour").diff(now, "seconds"));
+  const overview = await cache(
+    `defillama-overview-${params.network}`,
+    getActiveSeriesOverview,
+    now.endOf("hour").diff(now, "seconds")
+  );
 
   if (!overview) {
     return {
@@ -698,5 +689,11 @@ export async function getStaticProps(): Promise<GetStaticPropsResult<any>> {
 }
 
 export async function getStaticPaths(): Promise<GetStaticPathsResult<any>> {
-  return { paths: [{ params: { network: SupportedNetworks.ETH_MAINNET } }], fallback: "blocking" };
+  return {
+    paths: [
+      { params: { network: SupportedNetworks.ETH_MAINNET } },
+      { params: { network: SupportedNetworks.ETH_GOERLI } },
+    ],
+    fallback: "blocking",
+  };
 }

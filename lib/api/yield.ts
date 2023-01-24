@@ -1,16 +1,15 @@
-import { ApyDetails } from "@/types/models";
+import { ApyDetails, Timeseries } from "@/types/models";
 import { fetchJson } from ".";
 import { findAddress, getContractBuilder } from "../contracts";
 import { getTargetUnderlying, getTickerMetadata, isNotNullable, targetToTicker } from "../utils";
 import { isMorphoToken } from "@/lib/utils";
 import { getNetwork } from "../network";
+import dayjs from "dayjs";
 
 const DEFI_LLAMA_APY_OVERVIEW_ENDPOINT = `https://yields.llama.fi/pools`;
 const DEFI_LLAMA_HISTORICAL_APY_ENDPOINT = (poolKey: string): string =>
   `https://yields.llama.fi/chart/${poolKey}`;
 
-const DEFI_LLAMA_MORPHO_POOL_KEY = `1e6a12f5-687c-4ce6-8416-af38f17954ea`;
-const DEFI_LLAMA_MORPHO_APY_ENDPOINT = DEFI_LLAMA_HISTORICAL_APY_ENDPOINT(DEFI_LLAMA_MORPHO_POOL_KEY);
 const DEFI_LLAMA_LATEST_PRCE_ENDPOINT = "https://coins.llama.fi/prices/current/";
 
 function getLlamaProjectIdBySymbol(symbol: string): string {
@@ -24,7 +23,8 @@ function getLlamaProjectIdBySymbol(symbol: string): string {
   return symbol;
 }
 
-interface ApyOverview {
+// Raw response from the Defi Llama pools API
+interface RawLlamaPoolsItem {
   chain: string;
   project: string;
   symbol: string;
@@ -35,6 +35,25 @@ interface ApyOverview {
   apy: number;
   rewardTokens: string[] | null;
   underlyingTokens: string[] | null;
+  pool: string;
+}
+
+// Raw response from the Defi Llama chart API
+interface RawLlamaChartItem {
+  apy: number;
+  apyBase: number | null;
+  apyReward: number | null;
+  timestamp: string;
+  tvlUsd: number;
+}
+
+interface RatesOverview {
+  [symbol: string]: {
+    daily: Timeseries;
+    latest: number;
+    protocol: number;
+    underlying: number;
+  };
 }
 
 export interface YieldData {
@@ -52,7 +71,7 @@ export interface YieldData {
   }[];
 }
 
-function getProtocolBySymbol(protocols: ApyOverview[], symbol: string): ApyOverview | null {
+function getProtocolBySymbol(protocols: RawLlamaPoolsItem[], symbol: string): RawLlamaPoolsItem | null {
   // We need to optimize here because we can't ask the the DeFi Llama API
   // to filter for us, so this is the bottleneck of this feature.
   for (const protocol of protocols) {
@@ -63,20 +82,21 @@ function getProtocolBySymbol(protocols: ApyOverview[], symbol: string): ApyOverv
 
     // The only way we can filter IDLE tranches is by pool meta.
     // If the field is not present, we can omit it from the filter.
-    const poolMeta = getTickerMetadata(symbol)?.poolMeta;
+    const tickerMeta = getTickerMetadata(symbol);
+    const poolMeta = tickerMeta?.poolMeta;
     const matchesPoolMeta = !poolMeta || protocol.poolMeta === poolMeta;
 
     if (isOnEthereum && matchesUnderlying && isSupportedProject && matchesPoolMeta) {
       // Stop if we find a perfect match since we know this is
       // the protocol we care about. Ex: stETH -> Lido, maDAI -> Morpho-Aave.
-      return protocol;
+      return { ...protocol, project: tickerMeta?.title ?? protocol.project };
     }
   }
 
   return null;
 }
 
-let apyOverviewCache: ApyOverview[];
+let apyOverviewCache: RawLlamaPoolsItem[];
 export async function getYieldData(symbol: string): Promise<YieldData | null> {
   if (!apyOverviewCache) {
     const { data } = await fetchJson(DEFI_LLAMA_APY_OVERVIEW_ENDPOINT);
@@ -121,13 +141,64 @@ export async function getYieldData(symbol: string): Promise<YieldData | null> {
   };
 }
 
-export async function getLatestRate(symbol: string): Promise<YieldData> {
+const historicalApyCache: { [key: string]: RawLlamaChartItem[] } = {};
+export async function getTimeseries(
+  symbol: string,
+  startTime: dayjs.Dayjs,
+  endTime: dayjs.Dayjs
+): Promise<Timeseries> {
+  if (!apyOverviewCache) {
+    const { data } = await fetchJson(DEFI_LLAMA_APY_OVERVIEW_ENDPOINT);
+    apyOverviewCache = data;
+  }
+
+  const yieldData = getProtocolBySymbol(apyOverviewCache, symbol);
+
+  // We couldn't find yield information for this symbol.
+  if (!yieldData) return [];
+
+  const { pool: poolId } = yieldData;
+
+  if (!historicalApyCache[symbol]) {
+    const { data } = await fetchJson(DEFI_LLAMA_HISTORICAL_APY_ENDPOINT(poolId));
+    historicalApyCache[symbol] = data;
+  }
+
+  return historicalApyCache[symbol]
+    .filter(({ timestamp: isoDate }) => dayjs(isoDate).isAfter(startTime) && dayjs(isoDate).isBefore(endTime))
+    .map(({ timestamp: isoDate, apyBase, apy, tvlUsd }) => [isoDate, apyBase ?? apy, tvlUsd]);
+}
+
+export async function getRatesOverview(targetSymbols: string[]): Promise<RatesOverview> {
+  const overviewArr = await Promise.all(
+    targetSymbols.map(async (symbol) => ({
+      symbol,
+      yieldData: await getYieldData(symbol),
+      daily: await getTimeseries(symbol, dayjs().subtract(1, "months"), dayjs()),
+    }))
+  );
+
+  return overviewArr.reduce((acc, { daily, symbol, yieldData }) => {
+    if (!yieldData) return acc;
+    const { apyBase, project, underlyingSymbol } = yieldData;
+    return {
+      ...acc,
+      [symbol]: {
+        daily,
+        latest: apyBase,
+        protocol: project,
+        underlying: underlyingSymbol,
+      },
+    };
+  }, {});
+}
+
+export async function getLatestRate(symbol: string): Promise<YieldData | null> {
   const rateDetails = await getYieldData(symbol);
-  if (!rateDetails) throw new Error(`Unable to fetch latest rate for ${symbol}`);
   return rateDetails;
 }
 
-export async function getLatestRates(symbols: string[]): Promise<{ [symbol: string]: YieldData }> {
+export async function getLatestRates(symbols: string[]): Promise<{ [symbol: string]: YieldData | null }> {
   const ratesResponses = await Promise.allSettled(
     symbols.map(async (symbol) => ({ [symbol]: await getLatestRate(symbol) }))
   );
@@ -143,7 +214,7 @@ export async function getLatestPrices(tokenAddresses: string[]): Promise<{ [tick
   const uniqueTokenAddresses = [...new Set(tokenAddresses)];
 
   const { coins } = await fetchJson(
-    `${DEFI_LLAMA_LATEST_PRCE_ENDPOINT}${uniqueTokenAddresses.map((t) => `ethereum:${t},`)}`
+    `${DEFI_LLAMA_LATEST_PRCE_ENDPOINT}${uniqueTokenAddresses.map((t) => `ethereum:${t}`)}`
   );
 
   const coinsObjs: { symbol: string; price: number }[] = Object.values(coins);
