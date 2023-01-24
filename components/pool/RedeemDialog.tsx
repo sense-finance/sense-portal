@@ -193,9 +193,11 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
     );
   };
 
+  const unverifiedAdapter = !series.adapterMeta.verified;
+  const unverifiedNotAllowed = unverifiedAdapter && !allowUnverified;
   const buttonTextWhenEjecting = isEjecting ? "Eject Liquidity" : "Remove Liquidity";
   const [buttonText, buttonHandler, buttonDisabled] = showApprovalButton
-    ? ["Approve", handleApprove, isPending]
+    ? ["Approve", handleApprove, isPending || unverifiedNotAllowed]
     : [
         enoughBalance ? buttonTextWhenEjecting : "Not enough balance",
         handleRemovingLiquidity,
@@ -215,7 +217,6 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
   const rlvKind =
     pool.rlv?.targetDurationMonths !== undefined ? getRLVKind(pool.rlv.targetDurationMonths) : null;
 
-  const unverifiedAdapter = !series.adapterMeta.verified;
   const { permissionless } = useSenseState();
   const showUnverifiedWarning =
     isWalletConnected && !showApprovalButton && permissionless && unverifiedAdapter;

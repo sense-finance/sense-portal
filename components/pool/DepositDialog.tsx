@@ -131,10 +131,12 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
   };
 
   const isWalletConnected = !!userAddress;
+  const unverifiedAdapter = !series.adapterMeta.verified;
+  const unverifiedNotAllowed = unverifiedAdapter && !allowUnverified;
   const needsApproval = allowance?.isEqualTo(0) && isWalletConnected;
   const notEnoughBalance = !!targetBalance?.lt(targetAmount);
   const [defaultButtonText, buttonHandler, defaultButtonDisabled] = needsApproval
-    ? [`Approve spending your ${series.targetName}`, handleApprove, false]
+    ? [`Approve spending your ${series.targetName}`, handleApprove, unverifiedNotAllowed]
     : [
         "Add Liquidity",
         handleAddingLiquidity,
@@ -187,8 +189,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
 
   const bpi = useBreakpointIndex();
   const rlvKind = pool.rlv.targetDurationMonths ? getRLVKind(pool.rlv.targetDurationMonths) : null;
-  const unverifiedAdapter = !series.adapterMeta.verified;
-  const showUnverifiedWarning = isWalletConnected && !needsApproval && permissionless && unverifiedAdapter;
+  const showUnverifiedWarning = isWalletConnected && permissionless && unverifiedAdapter;
   const buttonDisabled =
     defaultButtonDisabled ||
     isPending ||

@@ -197,9 +197,9 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
   };
 
   const isWalletConnected = !!userAddress;
-  const isApproved = isWalletConnected && allowance && allowance.gt(0);
   const unverifiedAdapter = !series.adapterMeta.verified;
-  const showUnverifiedWarning = isWalletConnected && isApproved && permissionless && unverifiedAdapter;
+  const showUnverifiedWarning = isWalletConnected && permissionless && unverifiedAdapter;
+  const isApproved = isWalletConnected && allowance && allowance.gt(0);
   const canBuy =
     !isPending &&
     isApproved &&
@@ -208,7 +208,8 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
     amount.lte(selectedToken.balance) &&
     enoughLiquidity &&
     ptsToPurchase;
-  const buttonDisabled = !canBuy || (unverifiedAdapter && !allowUnverified);
+  const unverifiedNotAllowed = unverifiedAdapter && !allowUnverified;
+  const buttonDisabled = !canBuy || unverifiedNotAllowed;
 
   return (
     <Dialog.Content
@@ -483,7 +484,7 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
           <Button
             variant="primaryLarge"
             onClick={handleApprove}
-            disabled={isPending}
+            disabled={isPending || unverifiedNotAllowed}
             loading={isPending}
             sx={{
               mt: 2,
