@@ -7,7 +7,6 @@ import {
   Heading,
   Text,
   Switch,
-  Spinner,
   Link as ThemeUILink,
   Label,
   ThemeUIStyleObject,
@@ -34,6 +33,7 @@ import { SHOW_USECASES_KEY } from "@/lib/constants";
 import SeriesTable from "@/components/portfolio/SeriesTables";
 import * as Radio from "@/components/RadioGroup";
 import { useRouter } from "next/router";
+import { PageLoader } from "@/components/PageLoader";
 
 interface SummaryCardProps {
   name: string;
@@ -185,17 +185,7 @@ export default function Home(): JSX.Element {
   }, [portfolio, hasSeries]);
 
   if (!router.isReady) {
-    return (
-      <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100vh" }}>
-        <Spinner
-          size={80}
-          sx={{
-            alignSelf: "center",
-            mr: 2,
-          }}
-        />
-      </Flex>
-    );
+    return <PageLoader />;
   }
 
   return (
