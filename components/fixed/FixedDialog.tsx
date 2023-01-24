@@ -41,7 +41,7 @@ import * as Accordion from "@/components/Accordion";
 import { SeriesWithPool, WithImpliedRate } from "@/types/models";
 import { PTsFaq } from "@/components/Faqs";
 import { useSenseState } from "@/lib/hooks/chain/protocol";
-import { PromptCheckbox } from "@/components/PromptCheckbox";
+import { UnverifiedWarning } from "@/components/UnverifiedWarning";
 
 const log = globalLog.getLogger("FixedDialog.tsx");
 
@@ -456,14 +456,7 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
         )}
 
         {showUnverifiedWarning && (
-          <PromptCheckbox
-            checked={allowUnverified}
-            onCheckedChange={toggleAllowUnverified}
-            title="Trade at your own risk!"
-            body="This is an unverified adapter. Anyone can create an adapter, including fake versions of existing
-            adapters that claim to represent projects."
-            label="I understand the risks."
-          />
+          <UnverifiedWarning checked={allowUnverified} onCheckedChange={toggleAllowUnverified} />
         )}
 
         {showImpactWarning && (

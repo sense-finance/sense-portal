@@ -39,7 +39,7 @@ import { RLV } from "@/types/models";
 import Icon from "@/components/Icon";
 import { getRLVKind } from "@/lib/api/chain";
 import IssuanceCap from "@/components/IssuanceCap";
-import { PromptCheckbox } from "@/components/PromptCheckbox";
+import { UnverifiedWarning } from "@/components/UnverifiedWarning";
 import { useSenseState } from "@/lib/hooks/chain/protocol";
 
 const log = globalLog.getLogger("RedeemDialog.tsx");
@@ -405,13 +405,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
       )}
 
       {showUnverifiedWarning && (
-        <PromptCheckbox
-          checked={allowUnverified}
-          onCheckedChange={toggleAllowUnverified}
-          title="Trade at your own risk!"
-          body="This is an unverified adapter. Anyone can create an adapter, including fake versions of existing adapters that claim to represent projects."
-          label="I understand the risks."
-        />
+        <UnverifiedWarning checked={allowUnverified} onCheckedChange={toggleAllowUnverified} />
       )}
 
       <Box mt={4}>

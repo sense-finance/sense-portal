@@ -42,7 +42,7 @@ import { Alert } from "@/components/Alert";
 import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
 import { getRLVKind, getTargetForIssuance } from "@/lib/api/chain";
 import { useSenseState } from "@/lib/hooks/chain/protocol";
-import { PromptCheckbox } from "@/components/PromptCheckbox";
+import { UnverifiedWarning } from "@/components/UnverifiedWarning";
 
 const log = globalLog.getLogger("DepositDialog.tsx");
 
@@ -346,13 +346,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
       )}
 
       {showUnverifiedWarning && (
-        <PromptCheckbox
-          checked={allowUnverified}
-          onCheckedChange={toggleAllowUnverified}
-          title="Trade at your own risk!"
-          body="This is an unverified adapter. Anyone can create an adapter, including fake versions of existing adapters that claim to represent projects."
-          label="I understand the risks."
-        />
+        <UnverifiedWarning checked={allowUnverified} onCheckedChange={toggleAllowUnverified} />
       )}
 
       {exceedsIssuanceCap && (
