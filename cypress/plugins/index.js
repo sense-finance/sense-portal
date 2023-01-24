@@ -17,26 +17,14 @@ import { ethers } from "ethers";
 import Dotenv from "dotenv-webpack";
 import webpackPreprocessor from "@cypress/webpack-batteries-included-preprocessor";
 
-import {
-  findAddress,
-  findAbi,
-  getContract,
-  getContractByAddressAndAbi,
-  test__setAddressOverride,
-} from "@/lib/contracts";
+import { findAddress, findAbi, getContract } from "@/lib/contracts";
 import { SupportedNetworks } from "@/lib/constants";
 import { getVersion } from "@/lib/network";
 import { dayjs } from "@/lib/dayjs";
 
 import { getTestnetProvider, startImpersonation, stopImpersonation } from "../common/provider";
 import { mintTokens, sendETH } from "../common/token";
-import {
-  ACTIVE_SERIES,
-  ETH_WHALE,
-  SENSE_ADMIN,
-  WHALE_BY_TOKEN,
-  SPACE_FACTORY_1_5_0,
-} from "../common/constants";
+import { ACTIVE_SERIES, ETH_WHALE, SENSE_ADMIN, WHALE_BY_TOKEN } from "../common/constants";
 
 dotenv.config();
 

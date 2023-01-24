@@ -74,7 +74,11 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
 
   const { totalSupply: arShareTotalSupply, mutate: mutateTotalSupply } = useTotalSupply(pool.rlv.address);
   const preview = useDepositLiquidityPreview(pool, series, targetAmount);
-  const { balance: arShareBalance, mutate: mutateARShareBalance } = useBalance(pool.rlv.address, userAddress);
+  const {
+    balance: arShareBalance,
+    decimals: arShareDecimals,
+    mutate: mutateARShareBalance,
+  } = useBalance(pool.rlv.address, userAddress);
   const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
   const { permissionless } = useSenseState();
 
@@ -98,7 +102,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
     const rollingLiquidityVault = await getContractByAddressAndAbi(pool.rlv.address, "AutoRoller", true);
     const rollerPeripheryContract = await getContract("RollerPeriphery", true);
 
-    const minSharesOut = bnToEthers(preview.shares.times(1 - slippage / 100), pool.decimals);
+    const minSharesOut = bnToEthers(preview.shares.times(1 - slippage / 100), arShareDecimals);
 
     track(
       () =>

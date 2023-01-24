@@ -8,7 +8,6 @@ import dayjs from "dayjs";
 
 import { Timeseries } from "@/types/models";
 import { useTimeseries } from "@/lib/hooks";
-import { SupportedResolutions } from "@/lib/constants";
 import { bigNumberKFormat } from "@/lib/utils";
 import WithTooltip from "@/components/WithTooltip";
 import { FullValueTooltip } from "@/components/portfolio/Shared";
@@ -61,19 +60,21 @@ function useTimeframeDiff(timeframe?: Timeseries | { error: unknown }, daysBack 
   }, [daysBack, timeframe]);
 }
 type ProtocolStatsSectionProps = {
-  rate?: YieldData;
+  rate?: YieldData | null;
+  target: string;
 };
 
 const twoMonthsAgo = dayjs().subtract(2, "months").startOf("day");
 const endOfToday = dayjs().add(1, "day").startOf("day");
 
-export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps): JSX.Element | null {
-  const ticker = rate?.targetSymbol;
+export default function ProtocolStatsSection({
+  rate,
+  target,
+}: ProtocolStatsSectionProps): JSX.Element | null {
   const { timeseries: lastTwoMonthsDaily, error: timeseriesError } = useTimeseries(
-    ticker,
+    target,
     twoMonthsAgo,
-    endOfToday,
-    SupportedResolutions.DAILY
+    endOfToday
   );
 
   const [avg1D, diff1D] = useTimeframeDiff(lastTwoMonthsDaily);
@@ -87,12 +88,8 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
 
   const marketCapDiff =
     yesterday && today ? (today === 0 ? 0.0 : round((today - yesterday) / yesterday, 2)) : undefined;
+
   const mktCap = rate && rate.tvlUsd !== null && new BigNumber(rate.tvlUsd);
-  const mktCapComponent = mktCap ? (
-    <FullValueTooltip value={mktCap}>${bigNumberKFormat(mktCap)}</FullValueTooltip>
-  ) : (
-    "N/A"
-  );
 
   return (
     <Grid columns={[2, 2, 4, 4]} gap={4} sx={{ maxWidth: "70.8rem" }}>
@@ -106,7 +103,7 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
         title={
           <WithTooltip
             side="top"
-            content={`USD Market Cap of ${ticker}`}
+            content={`USD Market Cap of ${target}`}
             sx={{ width: "fit-content", color: "text" }}
           >
             Market Cap ($)
@@ -115,7 +112,13 @@ export default function ProtocolStatsSection({ rate }: ProtocolStatsSectionProps
       >
         <>
           <Box sx={{ overflow: "hidden", textOverflow: "ellipsis" }}>
-            {rate ? mktCapComponent : <Skeleton width={60} />}
+            {!!mktCap ? (
+              <FullValueTooltip value={mktCap}>${bigNumberKFormat(mktCap)}</FullValueTooltip>
+            ) : timeseriesError ? (
+              "---"
+            ) : (
+              <Skeleton width={60} />
+            )}
           </Box>
           <Box sx={{ color: statColor(marketCapDiff), ml: 4 }}>
             {marketCapDiff !== undefined ? (

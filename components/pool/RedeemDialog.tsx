@@ -93,8 +93,14 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => setIsEjecting(e.target.checked);
 
   const isCooldown = pool.rlv.isOnCooldown;
-  const redeemPreview = useRedeemLiquidityPreview(pool, series, arShareAmount);
-  const ejectPreview = useEjectLiquidityPreview(isEjecting ? pool : null, series, arShareAmount);
+  const redeemPreview = useRedeemLiquidityPreview(pool, series, {
+    amount: arShareAmount,
+    decimals: arShareDecimals,
+  });
+  const ejectPreview = useEjectLiquidityPreview(isEjecting ? pool : null, series, {
+    amount: arShareAmount,
+    decimals: arShareDecimals,
+  });
   // If we are in the cooldown phase, eject doesn't make sense, because there is no
   // work to be done: the assets are denominated in target. Therefore, hide the eject toggle.
   const showEjectToggle = !isCooldown;
@@ -140,10 +146,10 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
 
     toggleIsRemovingLiquidity();
 
-    const minAssetsOut = bnToEthers(preview.assets.times(1 - slippage / 100), pool.decimals);
+    const minAssetsOut = bnToEthers(preview.assets.times(1 - slippage / 100), series.decimals);
     const minExcessOut =
       isEjecting && ejectPreview.excessPTsOrYTs
-        ? bnToEthers(ejectPreview?.excessPTsOrYTs?.times(1 - slippage / 100), pool.decimals)
+        ? bnToEthers(ejectPreview?.excessPTsOrYTs?.times(1 - slippage / 100), series.decimals)
         : null;
     const rollerPeripheryContract = await getContract("RollerPeriphery", true);
     const shares = bnToEthers(arShareAmount, arShareDecimals);

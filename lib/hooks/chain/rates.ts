@@ -1,8 +1,7 @@
 import useSWR from "swr";
 
 import { dayjs } from "@/lib/dayjs";
-import { backendApi, yieldApi } from "@/lib/api";
-import { SupportedResolutions } from "@/lib/constants";
+import { yieldApi } from "@/lib/api";
 import { Timeseries } from "@/types/models";
 import { TICKER_REFRESH_RATE_MS } from "@/lib/constants";
 import globalLog from "@/lib/logger";
@@ -10,17 +9,18 @@ import { YieldData } from "@/lib/api/yield";
 
 const log = globalLog.getLogger("hooks/chain/rates.ts");
 
-export function useTimeseries(
-  ticker: string | undefined,
-  from: dayjs.Dayjs,
-  to: dayjs.Dayjs,
-  resolution: SupportedResolutions
-) {
+export function useTimeseries(ticker: string | undefined, from: dayjs.Dayjs, to: dayjs.Dayjs) {
   const response = useSWR<Timeseries | undefined>(
     ticker ? `/timeseries/${ticker}/${from.toISOString()}/${to.toISOString()}` : null,
-    () => {
-      if (!ticker) return;
-      return backendApi.getTimeseries(ticker, from, to, resolution);
+    async () => {
+      const timeseries = await yieldApi.getTimeseries(ticker as string, from, to);
+      if (timeseries.length === 0) {
+        log.warn(
+          `Unable to find rates for ticker ${ticker} fetching the time period from ${from.toISOString()} to ${to.toISOString()}`
+        );
+        throw new Error(`Unable to find rates for ticker ${ticker}`);
+      }
+      return timeseries;
     }
   );
 
@@ -30,13 +30,10 @@ export function useTimeseries(
   };
 }
 
-export function useRate(target?: string) {
-  const response = useSWR<YieldData | undefined>(
+export function useRate(target: string) {
+  const response = useSWR<YieldData | null>(
     `/api/v0.1/rates/${target}/latest`,
-    () => {
-      if (!target) return;
-      return yieldApi.getLatestRate(target);
-    },
+    () => yieldApi.getLatestRate(target),
     {
       refreshInterval: TICKER_REFRESH_RATE_MS,
     }

@@ -4,7 +4,7 @@ import { ChartSubscriptionNotifier } from "./Subscriptions";
 import { Timeseries } from "@/types/models";
 import { SupportedResolutions } from "@/lib/constants";
 import { resolutionToMins } from "@/lib/utils";
-import { backendApi } from "@/lib/api";
+import { yieldApi } from "@/lib/api";
 import { dayjs } from "@/lib/dayjs";
 
 import {
@@ -84,7 +84,7 @@ class TraderatorDataFeed implements IDatafeedChartApi, IExternalDatafeed {
           currency_code: extension.currencyCode ?? "Native",
           format: "price",
           minmov: 1,
-          pricescale: 1000,
+          pricescale: 100,
           minmove2: 0,
           fractional: false,
         }),
@@ -97,7 +97,7 @@ class TraderatorDataFeed implements IDatafeedChartApi, IExternalDatafeed {
     resolution: ResolutionString,
     periodParams: PeriodParams,
     onResult: HistoryCallback,
-    onError: ErrorCallback
+    _: ErrorCallback
   ) {
     if (symbolInfo.ticker === "LOADING") return onResult([], { noData: true });
 
@@ -128,20 +128,7 @@ class TraderatorDataFeed implements IDatafeedChartApi, IExternalDatafeed {
       // startTime = new Date(startTimeSeconds * 1000);
     }
 
-    const resolutionStrings = {
-      3600: SupportedResolutions.HOURLY,
-      86400: SupportedResolutions.DAILY,
-    };
-
-    const formattedResolutionStr = resolutionStrings[candleSeconds];
-    invariant(formattedResolutionStr !== undefined, "Unsupported resolution");
-
-    const rates: Timeseries = await backendApi.getTimeseries(
-      symbolInfo.name,
-      startTime,
-      endTime,
-      formattedResolutionStr
-    );
+    const rates: Timeseries = await yieldApi.getTimeseries(symbolInfo.name, startTime, endTime);
 
     if (symbolInfo.ticker!.match(/MKT-CAP/gi)) {
       const datum: Bar[] = rates.map(([date, _, value]) => ({
