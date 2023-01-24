@@ -41,6 +41,8 @@ import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, UNSET_MATURITY_IN_SECONDS } from "@/
 import { Alert } from "@/components/Alert";
 import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
 import { getRLVKind, getTargetForIssuance } from "@/lib/api/chain";
+import { useSenseState } from "@/lib/hooks/chain/protocol";
+import { PromptCheckbox } from "@/components/PromptCheckbox";
 
 const log = globalLog.getLogger("DepositDialog.tsx");
 
@@ -66,13 +68,15 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
   } = useAllowance({ address: series.target, name: series.targetName }, userAddress, undefined, {
     abi: "RollerPeriphery",
   });
-  const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
+  const [_isPending, toggleIsPending] = useReducer((prev) => !prev, false);
+  const [allowUnverified, toggleAllowUnverified] = useReducer((prev) => !prev, false);
   const isPending = _isPending || isApprovalPending;
 
   const { totalSupply: arShareTotalSupply, mutate: mutateTotalSupply } = useTotalSupply(pool.rlv.address);
   const preview = useDepositLiquidityPreview(pool, series, targetAmount);
   const { balance: arShareBalance, mutate: mutateARShareBalance } = useBalance(pool.rlv.address, userAddress);
   const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
+  const { permissionless } = useSenseState();
 
   const handleMaxClick = () => setTargetAmount(targetBalance);
 
@@ -166,8 +170,6 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
     ? "Not enough balance"
     : defaultButtonText;
 
-  const buttonDisabled = defaultButtonDisabled || isPending || notEnoughBalance || exceedsIssuanceCap;
-
   const newARShareBalance = preview.shares && arShareBalance?.plus(preview.shares);
   const currentRelativeShare =
     arShareBalance && arShareTotalSupply && !arShareTotalSupply.isZero()
@@ -181,6 +183,14 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
 
   const bpi = useBreakpointIndex();
   const rlvKind = pool.rlv.targetDurationMonths ? getRLVKind(pool.rlv.targetDurationMonths) : null;
+  const unverifiedAdapter = !series.adapterMeta.verified;
+  const showUnverifiedWarning = isWalletConnected && !needsApproval && permissionless && unverifiedAdapter;
+  const buttonDisabled =
+    defaultButtonDisabled ||
+    isPending ||
+    notEnoughBalance ||
+    exceedsIssuanceCap ||
+    (unverifiedAdapter && !allowUnverified);
 
   return (
     <Dialog.Content
@@ -333,6 +343,16 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
             {needsApproval ? `Authorize Sense to use your ${series.targetName}` : "Connect your wallet"}
           </Text>
         </Flex>
+      )}
+
+      {showUnverifiedWarning && (
+        <PromptCheckbox
+          checked={allowUnverified}
+          onCheckedChange={toggleAllowUnverified}
+          title="Trade at your own risk!"
+          body="This is an unverified adapter. Anyone can create an adapter, including fake versions of existing adapters that claim to represent projects."
+          label="I understand the risks."
+        />
       )}
 
       {exceedsIssuanceCap && (

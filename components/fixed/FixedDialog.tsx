@@ -41,8 +41,7 @@ import * as Accordion from "@/components/Accordion";
 import { SeriesWithPool, WithImpliedRate } from "@/types/models";
 import { PTsFaq } from "@/components/Faqs";
 import { useSenseState } from "@/lib/hooks/chain/protocol";
-import * as Checkbox from "@/components/Checkbox";
-import Icon from "@/components/Icon";
+import { PromptCheckbox } from "@/components/PromptCheckbox";
 
 const log = globalLog.getLogger("FixedDialog.tsx");
 
@@ -457,33 +456,14 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
         )}
 
         {showUnverifiedWarning && (
-          <Alert title="Trade at your own risk!" variant="warning" sx={{ mt: 2 }}>
-            This is an unverified adapter. Anyone can create an adapter, including fake versions of existing
-            adapters that claim to represent projects.
-            <Flex sx={{ mt: 1, alignItems: "center" }}>
-              <Checkbox.Root
-                id="unverified-checkbox"
-                onCheckedChange={toggleAllowUnverified}
-                checked={allowUnverified}
-                sx={{
-                  width: "2.0rem",
-                  height: "2.0rem",
-                  border: "solid 0.1rem transparent",
-                  "&:hover": {
-                    border: (theme) => `solid 0.1rem ${theme?.colors?.warning}`,
-                    boxShadow: "none",
-                  },
-                }}
-              >
-                <Checkbox.Indicator asChild>
-                  <Icon name="check" sx={{ color: "warning" }} />
-                </Checkbox.Indicator>
-              </Checkbox.Root>
-              <label htmlFor="unverified-checkbox" sx={{ pl: 2, lineHeight: 2 }}>
-                I understand the risks.
-              </label>
-            </Flex>
-          </Alert>
+          <PromptCheckbox
+            checked={allowUnverified}
+            onCheckedChange={toggleAllowUnverified}
+            title="Trade at your own risk!"
+            body="This is an unverified adapter. Anyone can create an adapter, including fake versions of existing
+            adapters that claim to represent projects."
+            label="I understand the risks."
+          />
         )}
 
         {showImpactWarning && (
