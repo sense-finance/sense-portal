@@ -1,9 +1,8 @@
 /** @jsxImportSource theme-ui */
 import { useMemo } from "react";
-import { Box, Text, Button, Flex, Heading, Spinner, useThemeUI } from "theme-ui";
+import { Box, Text, Flex, Heading, useThemeUI } from "theme-ui";
 import Head from "next/head";
 import { useTable, useSortBy, usePagination } from "react-table";
-import { useBreakpointIndex } from "@theme-ui/match-media";
 import { useRouter } from "next/router";
 import Skeleton from "react-loading-skeleton";
 
@@ -17,6 +16,7 @@ import {
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
 import TokenIcon from "@/components/TokenIcon";
+import { PageLoader } from "@/components/PageLoader";
 import { getNetwork } from "@/lib/network";
 import useAccountsStore from "@/stores/accounts";
 import useSWR from "swr";
@@ -145,7 +145,6 @@ const columns = [
 ];
 
 export default function History(): JSX.Element {
-  const bpi = useBreakpointIndex();
   const { theme } = useThemeUI();
   const { currentAccount } = useAccountsStore();
   const { data: swaps } = useSWR(
@@ -183,17 +182,7 @@ export default function History(): JSX.Element {
 
   const router = useRouter();
   if (!router.isReady) {
-    return (
-      <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100vh" }}>
-        <Spinner
-          size={80}
-          sx={{
-            alignSelf: "center",
-            mr: 2,
-          }}
-        />
-      </Flex>
-    );
+    return <PageLoader />;
   }
 
   return (
