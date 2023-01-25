@@ -26,6 +26,7 @@ import {
   useRate,
   useProjectedRewards,
   usePortfolio,
+  useSenseState,
 } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { getContract } from "@/lib/contracts";
@@ -58,6 +59,7 @@ import { ApyBreakdown } from "@/components/ApyBreakdown";
 import TokenIcon from "@/components/TokenIcon";
 import { FullValueTooltip } from "@/components/portfolio/Shared";
 import { AdapterAndMaturityInfo } from "./Shared";
+import { UnverifiedWarning } from "@/components/UnverifiedWarning";
 
 const log = globalLog.getLogger("TradeForm.tsx");
 
@@ -521,6 +523,7 @@ export default function TradeForm({
     }
   }, [defaultMaturity, series]);
 
+  const [allowUnverified, toggleAllowUnverified] = useReducer((prev) => !prev, false);
   const [isPurchasePending, toggleIsPurchasePending] = useReducer((prevPending) => !prevPending, false);
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
   const { balance: adapterTargetBalance } = useBalance(selectedSeries?.target, selectedSeries?.adapter);
@@ -720,6 +723,10 @@ export default function TradeForm({
   const formCopy = getFormCopy(tradeType, effectiveImpreciseRate, selectedSeries);
 
   const isWalletConnected = !!userAddress;
+  const { permissionless } = useSenseState();
+  const unverifiedAdapter = !selectedSeries?.adapterMeta.verified;
+  const unverifiedNotAllowed = unverifiedAdapter && !allowUnverified;
+  const showUnverifiedWarning = isWalletConnected && permissionless && unverifiedAdapter;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
   const enoughBalance =
     selectedToken.balance && !amount.isZero() && selectedToken.balance.isGreaterThanOrEqualTo(amount);
@@ -782,7 +789,7 @@ export default function TradeForm({
     }
   }
 
-  const buyButtonDisabled = !canBuy;
+  const buyButtonDisabled = !canBuy || unverifiedNotAllowed;
   const buyButtonHandler = wantsYTs ? handleBuyingYTs : handleBuyingPTs;
 
   return (
@@ -953,6 +960,10 @@ export default function TradeForm({
         </div>
       )}
 
+      {showUnverifiedWarning && (
+        <UnverifiedWarning checked={allowUnverified} onCheckedChange={toggleAllowUnverified} />
+      )}
+
       {showImpactWarning && (
         <Alert title="High price impact" variant="warning" sx={{ mt: 2 }}>
           Your transaction will impact the implied rate by {priceImpact?.toFormat(2)}%. Consider trading with
@@ -972,7 +983,7 @@ export default function TradeForm({
         {showApprovalButton && (
           <Button
             variant="primaryLarge"
-            disabled={isApprovalPending}
+            disabled={isApprovalPending || unverifiedNotAllowed}
             loading={isApprovalPending}
             onClick={handleApprove}
             sx={{ mt: 3 }}
