@@ -8,6 +8,7 @@ jest.mock("next/router", () => ({
       pathname: "/eth-goerli/",
       query: { network: "eth-goerli" },
       asPath: "",
+      isReady: true,
     };
   },
 }));

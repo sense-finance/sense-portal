@@ -32,6 +32,8 @@ import useStickyState from "@/lib/hooks/useStickyState";
 import { SHOW_USECASES_KEY } from "@/lib/constants";
 import SeriesTable from "@/components/portfolio/SeriesTables";
 import * as Radio from "@/components/RadioGroup";
+import { useRouter } from "next/router";
+import { PageLoader } from "@/components/PageLoader";
 
 interface SummaryCardProps {
   name: string;
@@ -164,6 +166,7 @@ function UseCase({
 
 export default function Home(): JSX.Element {
   const bpi = useBreakpointIndex();
+  const router = useRouter();
   const { theme } = useThemeUI();
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
   const { portfolio } = usePortfolio(userAddress);
@@ -180,6 +183,10 @@ export default function Home(): JSX.Element {
     if (!portfolio) return;
     if (!hasSeries) setSelected("positions");
   }, [portfolio, hasSeries]);
+
+  if (!router.isReady) {
+    return <PageLoader />;
+  }
 
   return (
     <ErrorBoundary>

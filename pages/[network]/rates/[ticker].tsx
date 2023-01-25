@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Box, Flex, Heading, Text, Link as InternalLink, Spinner, useThemeUI } from "theme-ui";
+import { Box, Flex, Heading, Text, Link as InternalLink, useThemeUI } from "theme-ui";
 import Head from "next/head";
 import dayjs from "dayjs";
 import { useRouter } from "next/router";
@@ -12,6 +12,7 @@ import Skeleton from "react-loading-skeleton";
 import projectMeta from "@/lib/meta/project";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import TabHeader from "@/components/TabHeader";
+import { PageLoader } from "@/components/PageLoader";
 import ChartSubscriptions from "@/components/rates/Chart/Subscriptions";
 import { bounce, fadeIn } from "@/lib/animation/keyframes";
 import { timeframes } from "@/lib/constants";
@@ -219,17 +220,7 @@ export default function Asset(): JSX.Element | null {
   const { theme } = useThemeUI();
 
   if (!router.isReady) {
-    return (
-      <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100vh" }}>
-        <Spinner
-          size={80}
-          sx={{
-            alignSelf: "center",
-            mr: 2,
-          }}
-        />
-      </Flex>
-    );
+    return <PageLoader />;
   }
 
   return (

@@ -1,6 +1,6 @@
 import { useReducer } from "react";
 import { toast } from "react-hot-toast";
-import { Link, Text, Heading, Flex, Spinner, useThemeUI } from "theme-ui";
+import { Link, Text, Heading, Flex } from "theme-ui";
 import { useRouter } from "next/router";
 
 import useAccountsStore from "@/stores/accounts";
@@ -11,6 +11,7 @@ import PrimaryLayout from "@/components/Layouts/Primary";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import Custom404 from "@/pages/404";
 import { renderMsgWithTooltip } from "@/lib/notification-utils";
+import { PageLoader } from "@/components/PageLoader";
 
 const FAUCET_NETWORKS = ["eth-localhost", "eth-goerli"];
 
@@ -41,17 +42,7 @@ export default function Faucet(): JSX.Element {
   }
 
   if (!router.isReady) {
-    return (
-      <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100vh" }}>
-        <Spinner
-          size={80}
-          sx={{
-            alignSelf: "center",
-            mr: 2,
-          }}
-        />
-      </Flex>
-    );
+    return <PageLoader />;
   }
 
   return typeof network === "string" && FAUCET_NETWORKS.includes(network) ? (
