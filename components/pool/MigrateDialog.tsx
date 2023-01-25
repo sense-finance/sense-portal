@@ -31,6 +31,7 @@ import {
   usePTPrice,
   useRate,
   SwapDirection,
+  useSenseState,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { getContract } from "@/lib/contracts";
@@ -45,6 +46,7 @@ import * as SeriesSelector from "@/components/SeriesSelector";
 import { calculatePoolApy } from "@/lib/api/chain";
 import IssuanceCap from "@/components/IssuanceCap";
 import { LPsFaq } from "@/components/Faqs";
+import { UnverifiedWarning } from "@/components/UnverifiedWarning";
 
 const log = globalLog.getLogger("MigrateDialog.tsx");
 
@@ -64,6 +66,7 @@ function SectionLabel({ children, ...props }: PropsWithChildren<{ sx?: ThemeUISt
 export default function MigrateDialog({ pool, series, ...props }: DialogProps): JSX.Element {
   const bpi = useBreakpointIndex();
   const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
+  const [allowUnverified, toggleAllowUnverified] = useReducer((prev) => !prev, false);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
 
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
@@ -375,6 +378,11 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
     );
   };
 
+  const { permissionless } = useSenseState();
+  const unverifiedAdapter = !series.adapterMeta.verified;
+  const unverifiedNotAllowed = unverifiedAdapter && !allowUnverified;
+  const showUnverifiedWarning = isWalletConnected && permissionless && unverifiedAdapter;
+
   const buttonText = showApprovalButton
     ? "Approve"
     : exceedsIssuanceCap
@@ -384,7 +392,7 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
     : "Not enough balance";
   const buttonHandler = showApprovalButton ? handleApprove : handleMigratingLiquidity;
   const buttonDisabled = showApprovalButton
-    ? isPending
+    ? isPending || unverifiedNotAllowed
     : seriesMatureButUnsettled ||
       liquidityPreviewError ||
       lpShareAmount.isZero() ||
@@ -392,6 +400,7 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
       exceedsIssuanceCap ||
       !dstSeries ||
       !enoughBalance ||
+      unverifiedNotAllowed ||
       isPending;
   return (
     <Dialog.Content
@@ -646,6 +655,10 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
               : "Select a series"}
           </Text>
         </Flex>
+      )}
+
+      {showUnverifiedWarning && (
+        <UnverifiedWarning checked={allowUnverified} onCheckedChange={toggleAllowUnverified} />
       )}
 
       <Box mt={4}>

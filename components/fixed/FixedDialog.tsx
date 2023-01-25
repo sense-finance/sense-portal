@@ -25,6 +25,7 @@ import {
   useImpliedRateChange,
   usePortfolio,
   useBalance,
+  useSenseState,
 } from "@/lib/hooks";
 import { bnToEthers, percentageDiff } from "@/lib/bignumber";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
@@ -40,7 +41,6 @@ import SlippageOptions from "@/components/SlippageOptions";
 import * as Accordion from "@/components/Accordion";
 import { SeriesWithPool, WithImpliedRate } from "@/types/models";
 import { PTsFaq } from "@/components/Faqs";
-import { useSenseState } from "@/lib/hooks/chain/protocol";
 import { UnverifiedWarning } from "@/components/UnverifiedWarning";
 
 const log = globalLog.getLogger("FixedDialog.tsx");

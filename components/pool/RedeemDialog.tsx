@@ -27,6 +27,7 @@ import {
   useIsSeriesSettled,
   useRedeemLiquidityPreview,
   useEjectLiquidityPreview,
+  useSenseState,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { getContract } from "@/lib/contracts";
@@ -40,7 +41,6 @@ import Icon from "@/components/Icon";
 import { getRLVKind } from "@/lib/api/chain";
 import IssuanceCap from "@/components/IssuanceCap";
 import { UnverifiedWarning } from "@/components/UnverifiedWarning";
-import { useSenseState } from "@/lib/hooks/chain/protocol";
 
 const log = globalLog.getLogger("RedeemDialog.tsx");
 

@@ -29,6 +29,7 @@ import {
   usePoolLiquidity,
   useDepositLiquidityPreview,
   useTotalSupply,
+  useSenseState,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { RLV } from "@/types/models";
@@ -41,7 +42,6 @@ import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, UNSET_MATURITY_IN_SECONDS } from "@/
 import { Alert } from "@/components/Alert";
 import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
 import { getRLVKind, getTargetForIssuance } from "@/lib/api/chain";
-import { useSenseState } from "@/lib/hooks/chain/protocol";
 import { UnverifiedWarning } from "@/components/UnverifiedWarning";
 
 const log = globalLog.getLogger("DepositDialog.tsx");

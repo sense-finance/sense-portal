@@ -46,11 +46,14 @@ import { Alert } from "@/components/Alert";
 import SlippageOptions from "@/components/SlippageOptions";
 import { calculatePoolApy, getTargetForIssuance } from "@/lib/api/chain";
 import { LPsFaq } from "@/components/Faqs";
+import { UnverifiedWarning } from "@/components/UnverifiedWarning";
+import { useSenseState } from "@/lib/hooks/chain/protocol";
 
 const log = globalLog.getLogger("AddDialog.tsx");
 
 export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.Element {
   const [sellYTs, setSellYTs] = useState(false);
+  const [allowUnverified, toggleAllowUnverified] = useReducer((prev) => !prev, false);
   const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
 
@@ -251,9 +254,14 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
   };
 
   const isWalletConnected = !!userAddress;
+  const { permissionless } = useSenseState();
+  const unverifiedAdapter = !series.adapterMeta.verified;
+  const unverifiedNotAllowed = unverifiedAdapter && !allowUnverified;
+  const showUnverifiedWarning = isWalletConnected && permissionless && unverifiedAdapter;
+
   const needsApproval = allowance?.isEqualTo(0) && isWalletConnected;
   const [buttonTextBeforeMaturity, buttonHandler, buttonDisabledBeforeMaturity] = needsApproval
-    ? [`Approve spending your ${selectedToken.name}`, handleApprove, false]
+    ? [`Approve spending your ${selectedToken.name}`, handleApprove, allowUnverified]
     : [
         "Add Liquidity",
         handleAddingLiquidity,
@@ -290,7 +298,8 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
     previewIsPending ||
     previewFailed ||
     notEnoughBalance ||
-    exceedsIssuanceCap;
+    exceedsIssuanceCap ||
+    unverifiedNotAllowed;
 
   const bpi = useBreakpointIndex();
 
@@ -487,6 +496,10 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
             {needsApproval ? `Authorize Sense to use your ${selectedToken.name}` : "Connect your wallet"}
           </Text>
         </Flex>
+      )}
+
+      {showUnverifiedWarning && (
+        <UnverifiedWarning checked={allowUnverified} onCheckedChange={toggleAllowUnverified} />
       )}
 
       {showImpactWarning && (

@@ -28,6 +28,7 @@ import {
   useTotalSupply,
   useImpliedRateChange,
   useIsSeriesSettled,
+  useSenseState,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { getContract } from "@/lib/contracts";
@@ -45,6 +46,7 @@ import { Alert } from "@/components/Alert";
 import SlippageOptions from "@/components/SlippageOptions";
 import Icon from "@/components/Icon";
 import { LPsFaq } from "@/components/Faqs";
+import { UnverifiedWarning } from "@/components/UnverifiedWarning";
 
 const log = globalLog.getLogger("RemoveDialog.tsx");
 
@@ -52,6 +54,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
   const [liquidityToTarget, setLiquidityToTarget] = useState(true);
   const [sellPTs, setSellPTs] = useState(false);
   const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
+  const [allowUnverified, toggleAllowUnverified] = useReducer((prev) => !prev, false);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
 
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
@@ -232,13 +235,19 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
   const enoughBalance = lpShareBalance && lpShareAmount.lte(lpShareBalance);
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
 
+  const { permissionless } = useSenseState();
+  const unverifiedAdapter = !series.adapterMeta.verified;
+  const unverifiedNotAllowed = unverifiedAdapter && !allowUnverified;
+  const showUnverifiedWarning = isWalletConnected && permissionless && unverifiedAdapter;
+
   const [buttonText, buttonHandler, buttonDisabled] = showApprovalButton
-    ? ["Approve", handleApprove, isPending]
+    ? ["Approve", handleApprove, isPending || unverifiedNotAllowed]
     : [
         enoughBalance ? "Remove Liquidity" : "Not enough balance",
         handleRemovingLiquidity,
         seriesMatureButUnsettled ||
           liquidityPreviewError ||
+          unverifiedNotAllowed ||
           previewIsPending ||
           (!scale && !liquidityToTarget) ||
           lpShareAmount.isZero() ||
@@ -440,6 +449,10 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
             {showApprovalButton ? "Authorize Sense to use your LP Shares" : "Connect your wallet"}
           </Text>
         </Flex>
+      )}
+
+      {showUnverifiedWarning && (
+        <UnverifiedWarning checked={allowUnverified} onCheckedChange={toggleAllowUnverified} />
       )}
 
       {showImpactWarning && !seriesMatured && (
