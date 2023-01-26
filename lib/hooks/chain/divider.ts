@@ -12,19 +12,21 @@ const log = globalLog.getLogger("hooks/chain/divider.ts");
 export function useMintPreview(
   adapter: Address | undefined,
   maturity: dayjs.Dayjs | undefined,
-  target: { amount: BigNumber; decimals: BigNumber } | undefined
+  token: { amount: BigNumber; decimals: number } | undefined
 ) {
-  const key =
-    adapter && maturity && target ? `${adapter}-${maturity.unix()}/mint/${target.amount.toString()}` : null;
+  // FIXME: Change this back when we know the new signature and args.
+  // const key =
+  // adapter && maturity && token ? `${adapter}-${maturity.unix()}/mint/${token.amount.toString()}` : null;
+  const key = null;
   const response = useSWR(key, async () => {
-    if (!adapter || !maturity || !target || target.amount.isZero()) return new BigNumber(0);
+    if (!adapter || !maturity || !token || token.amount.isZero()) return new BigNumber(0);
 
     log.debug(
       "Calling `divider.callStatic.issue` with:",
       JSON.stringify({
         adapter,
         maturity: maturity.unix(),
-        tBal: target.amount,
+        tBal: token.amount,
       })
     );
 
@@ -33,7 +35,7 @@ export function useMintPreview(
     const issued = await dividerContract.callStatic.issue(
       adapter,
       maturity.unix(),
-      bnToEthers(target.amount, target.decimals)
+      bnToEthers(token.amount, token.decimals)
     );
 
     log.debug(
@@ -43,7 +45,7 @@ export function useMintPreview(
       })
     );
 
-    return ethersToBn(issued, target.decimals.toNumber());
+    return ethersToBn(issued, token.decimals);
   });
 
   if (response.error) log.error(response.error);
