@@ -6,7 +6,7 @@ import Tooltip from "@/components/Tooltip";
 type AdapterInfoProps = {
   targetName: string;
   number: number;
-  deployer?: string;
+  deployer?: string | React.ReactElement;
   verified: boolean;
   sx?: ThemeUIStyleObject;
 };

@@ -36,13 +36,15 @@ import { RLV } from "@/types/models";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers } from "@/lib/bignumber";
-import { bigNumberKFormat, isMorphoToken } from "@/lib/utils";
+import { bigNumberKFormat, formatAddress, getEtherscanLink, isMorphoToken } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, UNSET_MATURITY_IN_SECONDS } from "@/lib/constants";
 import { Alert } from "@/components/Alert";
 import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
 import { getRLVKind, getTargetForIssuance } from "@/lib/api/chain";
 import { UnverifiedWarning } from "@/components/UnverifiedWarning";
+import AdapterInfo from "@/components/AdapterInfo";
+import { getNetwork } from "@/lib/network";
 
 const log = globalLog.getLogger("DepositDialog.tsx");
 
@@ -341,6 +343,21 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
               newValue={targetBalance?.minus(targetAmount) ?? new BigNumber(0)}
             />
           </PreviewTx.Root>
+          <PreviewTx.InfoRow
+            title="Adapter"
+            value={
+              <AdapterInfo
+                targetName={series.targetName}
+                number={series.adapterMeta.number}
+                verified={series.adapterMeta.verified}
+                deployer={
+                  <ExternalLink href={getEtherscanLink(getNetwork(), series.adapterMeta.deployer, "address")}>
+                    {formatAddress(series.adapterMeta.deployer)}
+                  </ExternalLink>
+                }
+              />
+            }
+          />
         </Flex>
       ) : (
         <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100%" }}>

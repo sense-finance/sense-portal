@@ -35,13 +35,16 @@ import globalLog from "@/lib/logger";
 import * as PreviewTx from "@/components/PreviewTx";
 import { SettingsMenu } from "@/components/SettingsMenu";
 import { DEFAULT_SLIPPAGE, PRICE_IMPACT_LIMIT_PC, MATURITY_FORMAT } from "@/lib/constants";
-import { formatExtremeNumber } from "@/lib/utils";
+import { formatAddress, formatExtremeNumber, getEtherscanLink } from "@/lib/utils";
 import { Alert } from "@/components/Alert";
 import SlippageOptions from "@/components/SlippageOptions";
 import * as Accordion from "@/components/Accordion";
 import { SeriesWithPool, WithImpliedRate } from "@/types/models";
 import { PTsFaq } from "@/components/Faqs";
 import { UnverifiedWarning } from "@/components/UnverifiedWarning";
+import AdapterInfo from "@/components/AdapterInfo";
+import { getNetwork } from "@/lib/network";
+import ExternalLink from "@/components/ExternalLink";
 
 const log = globalLog.getLogger("FixedDialog.tsx");
 
@@ -453,6 +456,23 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
                 obfuscate={ptPosition?.hasTransfers}
               />
             </PreviewTx.Root>
+            <PreviewTx.InfoRow
+              title="Adapter"
+              value={
+                <AdapterInfo
+                  targetName={series.targetName}
+                  number={series.adapterMeta.number}
+                  verified={series.adapterMeta.verified}
+                  deployer={
+                    <ExternalLink
+                      href={getEtherscanLink(getNetwork(), series.adapterMeta.deployer, "address")}
+                    >
+                      {formatAddress(series.adapterMeta.deployer)}
+                    </ExternalLink>
+                  }
+                />
+              }
+            />
           </div>
         )}
 

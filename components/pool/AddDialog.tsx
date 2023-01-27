@@ -39,7 +39,7 @@ import { SwapKind } from "@/types/models";
 import { getContract } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers, percentageDiff } from "@/lib/bignumber";
-import { bigNumberKFormat, targetToTicker } from "@/lib/utils";
+import { bigNumberKFormat, formatAddress, getEtherscanLink, targetToTicker } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
 import { Alert } from "@/components/Alert";
@@ -48,6 +48,9 @@ import { calculatePoolApy, getTargetForIssuance } from "@/lib/api/chain";
 import { LPsFaq } from "@/components/Faqs";
 import { UnverifiedWarning } from "@/components/UnverifiedWarning";
 import { useSenseState } from "@/lib/hooks/chain/protocol";
+import AdapterInfo from "@/components/AdapterInfo";
+import { getNetwork } from "@/lib/network";
+import ExternalLink from "@/components/ExternalLink";
 
 const log = globalLog.getLogger("AddDialog.tsx");
 
@@ -488,6 +491,23 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
               />
             )}
             <PreviewTx.InfoRow title="LP APY" value={poolApy?.toFormat(3)} unit="%" />
+            <PreviewTx.InfoRow
+              title="Adapter"
+              value={
+                <AdapterInfo
+                  targetName={series.targetName}
+                  number={series.adapterMeta.number}
+                  verified={series.adapterMeta.verified}
+                  deployer={
+                    <ExternalLink
+                      href={getEtherscanLink(getNetwork(), series.adapterMeta.deployer, "address")}
+                    >
+                      {formatAddress(series.adapterMeta.deployer)}
+                    </ExternalLink>
+                  }
+                />
+              }
+            />
           </PreviewTx.Root>
         </Flex>
       ) : (
