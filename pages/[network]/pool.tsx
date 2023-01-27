@@ -20,7 +20,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import dayjs from "dayjs";
 
 import { usePools } from "@/lib/hooks";
-import { bigNumberKFormat, formatExtremeNumber, sortMaturity } from "@/lib/utils";
+import { bigNumberKFormat, formatExtremeNumber, sortBN, sortMaturity } from "@/lib/utils";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
 import Hero from "@/components/Hero";
@@ -49,14 +49,6 @@ function Divider(props: DividerProps): JSX.Element {
   return (
     <ThemeUIDivider {...props} aria-hidden="true" sx={{ borderColor: "primary", mx: 1, width: "5.1rem" }} />
   );
-}
-
-function sortBN(rowA: any, rowB: any, columnId: string | number) {
-  const valA = rowA.values[columnId];
-  const valB = rowB.values[columnId];
-  if (!valA) return -1;
-  if (!valB) return 1;
-  return valA.isGreaterThan(valB) ? 1 : -1;
 }
 
 const columns = [
