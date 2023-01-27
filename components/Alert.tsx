@@ -5,7 +5,7 @@ import { PropsWithChildren } from "react";
 
 interface AlertProps {
   title: string;
-  variant?: "warning" | "error";
+  variant?: "info" | "warning" | "error";
   sx?: ThemeUIStyleObject;
 }
 
@@ -19,7 +19,7 @@ export function Alert({
     <div sx={{ variant: `alert.${variant}` }} role="alert" {...props}>
       <Flex sx={{ alignItems: "center", fontSize: 1 }}>
         <Icon name="info" size="2.4rem" />
-        <Text role="heading" sx={{ color: "coolGray6", fontFamily: "heading", pl: 3, lineHeight: 1 }}>
+        <Text role="heading" sx={{ color: "inherit", fontFamily: "heading", pl: 3, lineHeight: 1 }}>
           {title}
         </Text>
       </Flex>

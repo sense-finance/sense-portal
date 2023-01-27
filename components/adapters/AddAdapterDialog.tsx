@@ -4,6 +4,7 @@ import { ethers } from "ethers";
 import { Flex, Grid, Label } from "theme-ui";
 import BigNumber from "bignumber.js";
 import { useBreakpointIndex } from "@theme-ui/match-media";
+import { isAddress } from "ethers/lib/utils";
 
 import * as Dialog from "@/components/Dialog";
 import * as Accordion from "@/components/Accordion";
@@ -16,20 +17,27 @@ import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { ethersToBn } from "@/lib/bignumber";
 import { BASE_PRECISION } from "@/lib/constants";
 import { dayjs } from "@/lib/dayjs";
-import { getTargetUnderlying, getTickerMetadata, targetToTicker } from "@/lib/utils";
-import { motion } from "framer-motion";
+import { doNothing, getTargetUnderlying, getTickerMetadata, targetToTicker } from "@/lib/utils";
+import { AnimatePresence, motion } from "framer-motion";
 import TokenIcon from "../TokenIcon";
 import WithTooltip from "../WithTooltip";
 import { useSenseState } from "@/lib/hooks/chain/protocol";
 import log from "@/lib/logger";
 import useAccountsStore from "@/stores/accounts";
 import useTransactionsStore from "@/stores/transactions";
+import { AdapterMode } from "@/types/models";
+import { Alert } from "../Alert";
 
+const DEFAULT_TARGET_DURATION = 3;
+const MIN_TARGET_DURATION = 1;
+const MAX_TARGET_DURATION_WEEKS = 52 * 2;
+const MAX_TARGET_DURATION_MONTHS = 24;
 const INVALID_ADDRESS_ERROR = "Please enter a valid address.";
 const INVALID_FACTORY_ERROR = "Please enter a valid factory.";
 const FACTORY_NOT_SUPPORTED_ERROR = "Factory is not supported. Please choose another factory.";
-const UNSUPPORTED_TARGET_ERROR = "This target is not supported. Please try another target.";
-
+const UNSUPPORTED_TARGET_ERROR =
+  "This target is not supported or adapter already exists. Please try another target.";
+const INVALID_TARGET_DURATION = "Please enter a valid duration, between";
 interface FactoryParams {
   oracle: string;
   stake: string;
@@ -38,7 +46,7 @@ interface FactoryParams {
   minm: number;
   maxm: number;
   ifee: BigNumber;
-  mode: number;
+  mode: "Monthly" | "Weekly";
   tilt: BigNumber;
   guard: BigNumber;
 }
@@ -49,13 +57,25 @@ export default function AddAdapterDialog(): JSX.Element {
 
   const [factoryAddressInputError, setFactoryAddressInputError] = useState<string | undefined>();
   const [targetAddressInputError, setTargetAddressInputError] = useState<string | undefined>();
+  const [rewardRecipientInputError, setRewardRecipientInputError] = useState<string | undefined>();
+  const [targetDurationInputError, setTargetDurationInputError] = useState<string | undefined>();
   const [factoryParams, setFactoryParams] = useState<FactoryParams | undefined>();
 
-  const [factory, setFactory] = useState<string | undefined>();
-  const [target, setTarget] = useState<string | undefined>();
+  const [factory, setFactory] = useState("");
+  const [target, setTarget] = useState("");
   const [targetSymbol, setTargetSymbol] = useState<string | undefined>();
+  const [rewardRecipient, setRewardRecipient] = useState("");
+  const [targetDuration, setTargetDuration] = useState(DEFAULT_TARGET_DURATION.toString());
+  const [isOwnableFactory, setIsOwnableFactory] = useState(false);
+  const invalidRLVParams =
+    rewardRecipient === "" ||
+    !!rewardRecipientInputError ||
+    !isAddress(rewardRecipient) ||
+    targetDuration === "" ||
+    !!targetDurationInputError ||
+    isNaN(parseInt(targetDuration));
 
-  const [loading, setLoading] = useState<boolean>(false); // whether we are currently doing some background fetches
+  const [loading, setLoading] = useState(false); // whether we are currently doing some background fetches
   const [isDeployPending, toggleIsDeployPending] = useReducer((prevPending) => !prevPending, false);
 
   const [accordionState, setAccordionState] = useState<{ addresses: boolean; params: boolean }>({
@@ -74,13 +94,15 @@ export default function AddAdapterDialog(): JSX.Element {
 
   const { guarded } = useSenseState();
 
-  const validateFactory = async (event: ChangeEvent<HTMLInputElement>) => {
+  const onFactoryChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const address = event.target.value;
     setFactoryParams(undefined);
     setFactory(address);
     setLoading(true);
     setFactoryAddressInputError(undefined);
-    const isValid = ethers.utils.isAddress(address);
+    setTargetAddressInputError(undefined);
+    setIsOwnableFactory(false);
+    const isValid = isAddress(address);
 
     if (isValid) {
       const [factoryContract, peripheryContract] = await Promise.all([
@@ -102,7 +124,7 @@ export default function AddAdapterDialog(): JSX.Element {
           ...params,
           minm: params.minm.toNumber() * 1000,
           maxm: params.maxm.toNumber() * 1000,
-          mode: params.mode === 0 ? "Monthly" : "Weekly",
+          mode: params.mode === AdapterMode.Monthly ? "Monthly" : "Weekly",
           stakeSymbol,
           stakeSize: ethersToBn(params.stakeSize, stakeDecimals),
           ifee: ethersToBn(params.ifee, BASE_PRECISION).times(100),
@@ -110,6 +132,21 @@ export default function AddAdapterDialog(): JSX.Element {
           guard: params.guard && ethersToBn(params.guard, BASE_PRECISION),
         };
         setFactoryParams(factoryParams);
+
+        // Check whether the factory follows the Ownable*Factory interface
+        const factory = new ethers.Contract(
+          address,
+          ["function rlvFactory() returns (address)"],
+          factoryContract.provider
+        );
+        try {
+          await factory.callStatic.rlvFactory();
+          setIsOwnableFactory(true);
+          previewAdapterAndRollerDeploy(target, address, targetDuration, rewardRecipient);
+        } catch (_e) {
+          setIsOwnableFactory(false);
+          previewAdapterDeploy(target, address);
+        }
       } else if (params && !factorySupported) {
         setFactoryAddressInputError(FACTORY_NOT_SUPPORTED_ERROR);
       } else {
@@ -125,7 +162,6 @@ export default function AddAdapterDialog(): JSX.Element {
   useEffect(() => {
     if (factoryParams) {
       setAccordionState({ params: true, addresses: wasAddressesOpen });
-      target && validateTarget(target);
     } else {
       setWasAddressesOpen(accordionState.addresses);
       setAccordionState({ params: false, addresses: false });
@@ -135,48 +171,117 @@ export default function AddAdapterDialog(): JSX.Element {
   const onTargetChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const newTarget = event.target.value;
     setTarget(newTarget);
-    if (!factory) return;
-    validateTarget(newTarget);
-  };
-
-  const validateTarget = async (target: string) => {
-    setLoading(true);
     setTargetAddressInputError(undefined);
-    const isValid = ethers.utils.isAddress(target);
-    const periphery = await getContract("Periphery");
 
-    if (isValid) {
-      try {
-        const targetContract = await getContractByAddressAndAbi(target, "Token");
-        const targetSymbol = await targetContract.symbol();
-        setTargetSymbol(targetSymbol);
-        await periphery.callStatic.deployAdapter(factory, target, "0x");
-      } catch (e) {
-        setTargetAddressInputError(UNSUPPORTED_TARGET_ERROR);
-      }
-    } else if (!isValid && target.length > 0) {
+    const isValid = isAddress(newTarget);
+    if (!isValid && newTarget.length > 0) {
       setTargetAddressInputError(INVALID_ADDRESS_ERROR);
+    } else if (isValid) {
+      isOwnableFactory
+        ? previewAdapterAndRollerDeploy(factory, newTarget, rewardRecipient, targetDuration)
+        : previewAdapterDeploy(factory, newTarget);
     }
-
-    if (!isValid || target.length === 0) {
-      setTargetSymbol(undefined);
-    }
-
-    setLoading(false);
   };
 
-  const deployAdapter = async () => {
+  const onTargetDurationChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    setTargetDurationInputError(undefined);
+    const newTargetDuration = event.target.value;
+    setTargetDuration(newTargetDuration);
+    const monthly = factoryParams?.mode === "Monthly";
+    const maxDuration = monthly ? MAX_TARGET_DURATION_MONTHS : MAX_TARGET_DURATION_WEEKS;
+    const error = ` ${MIN_TARGET_DURATION} - ${maxDuration} ${monthly ? "months" : "weeks"}`;
+    const duration = parseInt(newTargetDuration);
+
+    if (isNaN(duration) || duration < MIN_TARGET_DURATION || duration > maxDuration) {
+      setTargetDurationInputError(INVALID_TARGET_DURATION + error);
+    } else {
+      previewAdapterAndRollerDeploy(factory, target, rewardRecipient, newTargetDuration);
+    }
+  };
+
+  const onRewardRecipientChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const newRecipient = event.target.value;
+    setRewardRecipientInputError(undefined);
+    setRewardRecipient(newRecipient);
+    const isValid = isAddress(newRecipient);
+    if (!isValid && newRecipient.length > 0) {
+      setRewardRecipientInputError(INVALID_ADDRESS_ERROR);
+    } else if (isValid) {
+      previewAdapterAndRollerDeploy(factory, target, newRecipient, targetDuration);
+    }
+  };
+
+  async function previewAdapterDeploy(factory: string, target: string): Promise<void> {
+    if (!isAddress(factory) || !isAddress(target)) return;
+    setLoading(true);
+    const periphery = await getContract("Periphery");
+    try {
+      await periphery.callStatic.deployAdapter(factory, target, "0x");
+    } catch (e) {
+      console.error(`Couldn't preview deploying adapter: ${e}`);
+      setTargetAddressInputError(UNSUPPORTED_TARGET_ERROR);
+    }
+    setLoading(false);
+  }
+
+  async function previewAdapterAndRollerDeploy(
+    factory: string,
+    target: string,
+    rewardRecipient: string,
+    targetDuration: string
+  ): Promise<void> {
+    if (
+      !isAddress(factory) ||
+      !isAddress(target) ||
+      !isAddress(rewardRecipient) ||
+      isNaN(parseInt(targetDuration))
+    )
+      return;
+    setLoading(true);
+    const deployer = await getContract("RollerAdapterDeployer");
+    try {
+      await deployer.callStatic.deploy(factory, target, "0x", rewardRecipient, parseInt(targetDuration));
+    } catch (e) {
+      console.error(`Couldn't preview deploying adapter and RLV: ${e}`);
+      setTargetAddressInputError(UNSUPPORTED_TARGET_ERROR);
+    }
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    setTargetSymbol(undefined);
+    if (!target) return;
+    const isValid = isAddress(target);
+    if (isValid) {
+      getContractByAddressAndAbi(target, "Token")
+        .then((t) => t.symbol())
+        .then(setTargetSymbol)
+        .catch(doNothing);
+    }
+  }, [target]);
+
+  const deploy = async () => {
+    if (isOwnableFactory && invalidRLVParams)
+      return log.warn(
+        `Invalid RLV params target duration (got: ${targetDuration}) or reward recipient (got: ${rewardRecipient})`
+      );
     toggleIsDeployPending();
-    const periphery = await getContract("Periphery", true);
+    const deployFunc = isOwnableFactory
+      ? () =>
+          getContract("RollerAdapterDeployer", true).then((d) =>
+            d.deploy(factory, target, "0x", rewardRecipient, parseInt(targetDuration))
+          )
+      : () => getContract("Periphery", true).then((p) => p.deployAdapter(factory, target, "0x"));
     track(
-      () => periphery.deployAdapter(factory, target, "0x"),
-      `Deploy ${targetSymbol} adapter.`,
-      `Sense was unable to deploy ${targetSymbol} adapter.`,
+      deployFunc,
+      `Deploy ${targetSymbol} adapter${isOwnableFactory ? " and RLV" : ""}.`,
+      `Sense was unable to deploy ${targetSymbol} adapter${isOwnableFactory ? " and RLV" : ""}.`,
       {
         mined: () => {
-          setTarget(undefined);
+          setTarget("");
         },
-        error: (error) => log.error(`Error deploying adapter: ${JSON.stringify(error)}`),
+        error: (error) =>
+          log.error(`Error deploying adapter${isOwnableFactory ? " and RLV" : ""}: ${JSON.stringify(error)}`),
         finally: toggleIsDeployPending,
       }
     );
@@ -189,7 +294,8 @@ export default function AddAdapterDialog(): JSX.Element {
     !!targetAddressInputError ||
     !!factoryAddressInputError ||
     !target ||
-    !factory;
+    !factory ||
+    (isOwnableFactory && invalidRLVParams);
   const isButtonLoading = isDeployPending;
   const buttonText = !currentAccount ? "Connect your wallet" : "Deploy Adapter";
   return (
@@ -223,7 +329,8 @@ export default function AddAdapterDialog(): JSX.Element {
           sx={{ mt: 2 }}
           error={!!factoryAddressInputError}
           message={factoryAddressInputError}
-          onChange={validateFactory}
+          value={factory}
+          onChange={onFactoryChange}
         />
 
         <Label
@@ -239,6 +346,8 @@ export default function AddAdapterDialog(): JSX.Element {
           placeholder="0xcafe...b0ba"
           spellCheck={false}
           error={!!targetAddressInputError}
+          message={targetAddressInputError}
+          value={target}
           onChange={onTargetChange}
           sx={{ mt: 2 }}
           labelRight={
@@ -268,14 +377,99 @@ export default function AddAdapterDialog(): JSX.Element {
             </motion.div>
           }
         />
-        <motion.div
-          initial={{ opacity: 0, height: 0 }}
-          animate={{ opacity: 1, height: "auto" }}
-          exit={{ opacity: 0, height: 0 }}
-          sx={{ mt: 2, fontSize: 1, color: "error" }}
-        >
-          {targetAddressInputError}
-        </motion.div>
+
+        <AnimatePresence>
+          {isOwnableFactory && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+            >
+              <Alert title="Rolling Liquidity Vault-Compatible" variant="info" sx={{ mt: 3 }}>
+                This transaction will also deploy a RLV, which will allow LPs to take a passive position
+                providing liquidity for all future Series sponsored using this adapter.
+              </Alert>
+              <Grid
+                sx={{
+                  gridTemplateRows: "auto 1fr",
+                  gridTemplateColumns: "40% 1fr",
+                  gridAutoFlow: "column",
+                  gridColumnGap: 2,
+                  gridRowGap: 2,
+                }}
+              >
+                <Label
+                  htmlFor="target-duration"
+                  variant="text.default"
+                  sx={{
+                    fontSize: 1,
+                    fontWeight: "light",
+                    color: "mutedNeutral",
+                    mt: 3,
+                    fontFamily: "heading",
+                  }}
+                >
+                  <WithTooltip content="Series sponsored by this adapter will mature after this amount of time.">
+                    Target Duration
+                  </WithTooltip>
+                </Label>
+                <div sx={{ position: "relative" }}>
+                  <Input
+                    id="target-duration"
+                    type="number"
+                    variant="large"
+                    error={!!targetDurationInputError}
+                    message={targetDurationInputError}
+                    min={1}
+                    value={targetDuration}
+                    onChange={onTargetDurationChange}
+                    sx={{ pr: "7rem" }}
+                  />
+                  <Flex
+                    sx={{
+                      fontSize: 1,
+                      position: "absolute",
+                      pointerEvents: "none",
+                      height: "100%",
+                      top: "2rem",
+                      right: "1rem",
+                    }}
+                  >
+                    {factoryParams?.mode === "Monthly" ? "months" : "weeks"}
+                  </Flex>
+                </div>
+
+                <Label
+                  htmlFor="reward-recipient"
+                  variant="text.default"
+                  sx={{
+                    fontSize: 1,
+                    fontWeight: "light",
+                    color: "mutedNeutral",
+                    mt: 3,
+                    fontFamily: "heading",
+                  }}
+                >
+                  <WithTooltip content="Rewards accumulated on the YTs held in the RLV will be sent to this address.">
+                    Reward Recipient
+                  </WithTooltip>
+                </Label>
+                <div>
+                  <Input
+                    id="reward-recipient"
+                    variant="large"
+                    placeholder="0xfeed...f00d"
+                    spellCheck={false}
+                    error={!!rewardRecipientInputError}
+                    message={rewardRecipientInputError}
+                    value={rewardRecipient}
+                    onChange={onRewardRecipientChange}
+                  />
+                </div>
+              </Grid>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <Accordion.Root sx={{ mt: 3 }} value={accordionState.params ? ["params"] : []}>
           <Accordion.Item
@@ -337,7 +531,7 @@ export default function AddAdapterDialog(): JSX.Element {
 
         <Button
           variant="primaryLarge"
-          onClick={deployAdapter}
+          onClick={deploy}
           disabled={buttonDisabled}
           loading={isButtonLoading}
           sx={{ mt: 3 }}

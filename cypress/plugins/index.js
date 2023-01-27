@@ -12,19 +12,20 @@
 // This function is called when a project is opened or re-opened (e.g. due to
 // the project's config changing)
 
+import fs from "fs/promises";
 import dotenv from "dotenv";
 import { ethers } from "ethers";
 import Dotenv from "dotenv-webpack";
 import webpackPreprocessor from "@cypress/webpack-batteries-included-preprocessor";
 
-import { findAddress, findAbi, getContract } from "@/lib/contracts";
+import { findAddress, findAbi, getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { SupportedNetworks } from "@/lib/constants";
 import { getVersion } from "@/lib/network";
 import { dayjs } from "@/lib/dayjs";
 
 import { getTestnetProvider, startImpersonation, stopImpersonation } from "../common/provider";
 import { mintTokens, sendETH } from "../common/token";
-import { ACTIVE_SERIES, ETH_WHALE, SENSE_ADMIN, WHALE_BY_TOKEN } from "../common/constants";
+import { ACTIVE_SERIES, CDAI, ETH_WHALE, SENSE_ADMIN, WHALE_BY_TOKEN } from "../common/constants";
 
 dotenv.config();
 
@@ -93,6 +94,33 @@ module.exports = (on, config) => {
       await stopImpersonation(SENSE_ADMIN);
       // Cypress expects the return value for tasks to be null rather than undefined if there's nothing to return
       return null;
+    },
+
+    async supportMockERC4626(factoryAddress) {
+      await startImpersonation(ETH_WHALE);
+      const whale = getTestnetProvider().getSigner(ETH_WHALE);
+      await sendETH(whale, SENSE_ADMIN, "100");
+      await stopImpersonation(ETH_WHALE);
+
+      await startImpersonation(SENSE_ADMIN);
+      const provider = getTestnetProvider();
+      const signer = provider.getSigner(SENSE_ADMIN);
+      const version = await getVersion(SupportedNetworks.ETH_MAINNET);
+
+      const abi = await fs.readFile(`${__dirname}/../fixtures/contracts/MockERC4626.abi`);
+      const initcode = await fs.readFile(`${__dirname}/../fixtures/contracts/MockERC4626.bin`);
+
+      const targetFactory = new ethers.ContractFactory(JSON.parse(abi), initcode.toString(), signer);
+      const target = await targetFactory.deploy(CDAI, "MockERC4626", "MockERC4626");
+      await target.deployed();
+
+      const factoryAbi = await findAbi("OwnableERC4626Factory", version);
+      const factory = new ethers.Contract(factoryAddress, factoryAbi, signer);
+      await factory.supportTarget(target.address, true);
+
+      await stopImpersonation(SENSE_ADMIN);
+
+      return target.address;
     },
 
     async deployPool() {

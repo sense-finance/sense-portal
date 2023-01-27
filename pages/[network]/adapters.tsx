@@ -51,7 +51,7 @@ const columns = [
               verified={row.original.verified}
             />
           </a>
-          {row.original.rlvs.length > 0 && <Icon name="auto-roller" sx={{ ml: 2 }} />}
+          {row.original.rlvs.length > 0 && <Icon name="rlv" sx={{ ml: 2 }} />}
         </Flex>
       ) : (
         <Skeleton width={110} height={34} />
