@@ -38,6 +38,14 @@ const FACTORY_NOT_SUPPORTED_ERROR = "Factory is not supported. Please choose ano
 const UNSUPPORTED_TARGET_ERROR =
   "This target is not supported or adapter already exists. Please try another target.";
 const INVALID_TARGET_DURATION = "Please enter a valid duration, between";
+const INVALID_DATA_ERROR = "Please enter a valid even-length hexstring.";
+
+const labelStyle = {
+  fontSize: 1,
+  fontWeight: "light",
+  color: "mutedNeutral",
+  fontFamily: "heading",
+};
 interface FactoryParams {
   oracle: string;
   stake: string;
@@ -59,10 +67,12 @@ export default function AddAdapterDialog(): JSX.Element {
   const [targetAddressInputError, setTargetAddressInputError] = useState<string | undefined>();
   const [rewardRecipientInputError, setRewardRecipientInputError] = useState<string | undefined>();
   const [targetDurationInputError, setTargetDurationInputError] = useState<string | undefined>();
+  const [dataInputError, setDataInputError] = useState<string | undefined>();
   const [factoryParams, setFactoryParams] = useState<FactoryParams | undefined>();
 
   const [factory, setFactory] = useState("");
   const [target, setTarget] = useState("");
+  const [data, setData] = useState("");
   const [targetSymbol, setTargetSymbol] = useState<string | undefined>();
   const [rewardRecipient, setRewardRecipient] = useState("");
   const [targetDuration, setTargetDuration] = useState(DEFAULT_TARGET_DURATION.toString());
@@ -142,10 +152,10 @@ export default function AddAdapterDialog(): JSX.Element {
         try {
           await factory.callStatic.rlvFactory();
           setIsOwnableFactory(true);
-          previewAdapterAndRollerDeploy(target, address, targetDuration, rewardRecipient);
+          previewAdapterAndRollerDeploy(target, address, targetDuration, rewardRecipient, data);
         } catch (_e) {
           setIsOwnableFactory(false);
-          previewAdapterDeploy(target, address);
+          previewAdapterDeploy(target, address, data);
         }
       } else if (params && !factorySupported) {
         setFactoryAddressInputError(FACTORY_NOT_SUPPORTED_ERROR);
@@ -178,8 +188,8 @@ export default function AddAdapterDialog(): JSX.Element {
       setTargetAddressInputError(INVALID_ADDRESS_ERROR);
     } else if (isValid) {
       isOwnableFactory
-        ? previewAdapterAndRollerDeploy(factory, newTarget, rewardRecipient, targetDuration)
-        : previewAdapterDeploy(factory, newTarget);
+        ? previewAdapterAndRollerDeploy(factory, newTarget, rewardRecipient, targetDuration, data)
+        : previewAdapterDeploy(factory, newTarget, data);
     }
   };
 
@@ -195,7 +205,7 @@ export default function AddAdapterDialog(): JSX.Element {
     if (isNaN(duration) || duration < MIN_TARGET_DURATION || duration > maxDuration) {
       setTargetDurationInputError(INVALID_TARGET_DURATION + error);
     } else {
-      previewAdapterAndRollerDeploy(factory, target, rewardRecipient, newTargetDuration);
+      previewAdapterAndRollerDeploy(factory, target, rewardRecipient, newTargetDuration, data);
     }
   };
 
@@ -207,16 +217,30 @@ export default function AddAdapterDialog(): JSX.Element {
     if (!isValid && newRecipient.length > 0) {
       setRewardRecipientInputError(INVALID_ADDRESS_ERROR);
     } else if (isValid) {
-      previewAdapterAndRollerDeploy(factory, target, newRecipient, targetDuration);
+      previewAdapterAndRollerDeploy(factory, target, newRecipient, targetDuration, data);
     }
   };
 
-  async function previewAdapterDeploy(factory: string, target: string): Promise<void> {
-    if (!isAddress(factory) || !isAddress(target)) return;
+  const onDataChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const newData = event.target.value;
+    setDataInputError(undefined);
+    setData(newData);
+    if (newData.length === 0 || (ethers.utils.isHexString(newData) && newData.length % 2 === 0)) {
+      isOwnableFactory
+        ? previewAdapterAndRollerDeploy(factory, target, rewardRecipient, targetDuration, newData)
+        : previewAdapterDeploy(factory, target, newData);
+    } else {
+      setDataInputError(INVALID_DATA_ERROR);
+    }
+  };
+
+  async function previewAdapterDeploy(factory: string, target: string, data: string): Promise<void> {
+    if (!isAddress(factory) || !isAddress(target) || !ethers.utils.isHexString(data) || data.length % 2 === 0)
+      return;
     setLoading(true);
     const periphery = await getContract("Periphery");
     try {
-      await periphery.callStatic.deployAdapter(factory, target, "0x");
+      await periphery.callStatic.deployAdapter(factory, target, data.length === 0 ? "0x" : data);
     } catch (e) {
       console.error(`Couldn't preview deploying adapter: ${e}`);
       setTargetAddressInputError(UNSUPPORTED_TARGET_ERROR);
@@ -228,19 +252,28 @@ export default function AddAdapterDialog(): JSX.Element {
     factory: string,
     target: string,
     rewardRecipient: string,
-    targetDuration: string
+    targetDuration: string,
+    data: string
   ): Promise<void> {
     if (
       !isAddress(factory) ||
       !isAddress(target) ||
       !isAddress(rewardRecipient) ||
-      isNaN(parseInt(targetDuration))
+      isNaN(parseInt(targetDuration)) ||
+      (data !== "" && !ethers.utils.isHexString(data)) ||
+      data.length % 2 === 0
     )
       return;
     setLoading(true);
     const deployer = await getContract("RollerAdapterDeployer");
     try {
-      await deployer.callStatic.deploy(factory, target, "0x", rewardRecipient, parseInt(targetDuration));
+      await deployer.callStatic.deploy(
+        factory,
+        target,
+        data.length === 0 ? "0x" : data,
+        rewardRecipient,
+        parseInt(targetDuration)
+      );
     } catch (e) {
       console.error(`Couldn't preview deploying adapter and RLV: ${e}`);
       setTargetAddressInputError(UNSUPPORTED_TARGET_ERROR);
@@ -266,12 +299,13 @@ export default function AddAdapterDialog(): JSX.Element {
         `Invalid RLV params target duration (got: ${targetDuration}) or reward recipient (got: ${rewardRecipient})`
       );
     toggleIsDeployPending();
+    const _data = data.length === 0 ? "0x" : data;
     const deployFunc = isOwnableFactory
       ? () =>
           getContract("RollerAdapterDeployer", true).then((d) =>
-            d.deploy(factory, target, "0x", rewardRecipient, parseInt(targetDuration))
+            d.deploy(factory, target, _data, rewardRecipient, parseInt(targetDuration))
           )
-      : () => getContract("Periphery", true).then((p) => p.deployAdapter(factory, target, "0x"));
+      : () => getContract("Periphery", true).then((p) => p.deployAdapter(factory, target, _data));
     track(
       deployFunc,
       `Deploy ${targetSymbol} adapter${isOwnableFactory ? " and RLV" : ""}.`,
@@ -293,6 +327,7 @@ export default function AddAdapterDialog(): JSX.Element {
     !currentAccount ||
     !!targetAddressInputError ||
     !!factoryAddressInputError ||
+    !!dataInputError ||
     !target ||
     !factory ||
     (isOwnableFactory && invalidRLVParams);
@@ -314,11 +349,7 @@ export default function AddAdapterDialog(): JSX.Element {
       />
 
       <Flex sx={{ flexDirection: "column", px: 3, pb: 3, mt: 3 }}>
-        <Label
-          htmlFor="factory"
-          variant="text.default"
-          sx={{ fontSize: 1, fontWeight: "light", color: "mutedNeutral", fontFamily: "heading" }}
-        >
+        <Label htmlFor="factory" variant="text.default" sx={labelStyle}>
           Choose Factory
         </Label>
         <Input
@@ -333,11 +364,7 @@ export default function AddAdapterDialog(): JSX.Element {
           onChange={onFactoryChange}
         />
 
-        <Label
-          htmlFor="target"
-          variant="text.default"
-          sx={{ fontSize: 1, fontWeight: "light", color: "mutedNeutral", mt: 3, fontFamily: "heading" }}
-        >
+        <Label htmlFor="target" variant="text.default" sx={{ mt: 3, ...labelStyle }}>
           Choose Target
         </Label>
         <Input
@@ -398,17 +425,7 @@ export default function AddAdapterDialog(): JSX.Element {
                   gridRowGap: 2,
                 }}
               >
-                <Label
-                  htmlFor="target-duration"
-                  variant="text.default"
-                  sx={{
-                    fontSize: 1,
-                    fontWeight: "light",
-                    color: "mutedNeutral",
-                    mt: 3,
-                    fontFamily: "heading",
-                  }}
-                >
+                <Label htmlFor="target-duration" variant="text.default" sx={{ mt: 3, ...labelStyle }}>
                   <WithTooltip content="Series sponsored by this adapter will mature after this amount of time.">
                     Target Duration
                   </WithTooltip>
@@ -439,17 +456,7 @@ export default function AddAdapterDialog(): JSX.Element {
                   </Flex>
                 </div>
 
-                <Label
-                  htmlFor="reward-recipient"
-                  variant="text.default"
-                  sx={{
-                    fontSize: 1,
-                    fontWeight: "light",
-                    color: "mutedNeutral",
-                    mt: 3,
-                    fontFamily: "heading",
-                  }}
-                >
+                <Label htmlFor="reward-recipient" variant="text.default" sx={{ mt: 3, ...labelStyle }}>
                   <WithTooltip content="Rewards accumulated on the YTs held in the RLV will be sent to this address.">
                     Reward Recipient
                   </WithTooltip>
@@ -470,6 +477,28 @@ export default function AddAdapterDialog(): JSX.Element {
             </motion.div>
           )}
         </AnimatePresence>
+
+        <Accordion.Root sx={{ mt: 3 }}>
+          <Accordion.Item title="Advanced" value="advanced">
+            <Label htmlFor="data" variant="text.default" sx={labelStyle}>
+              <WithTooltip content="Additional data to be passed to the adapter constructor.">
+                Data
+              </WithTooltip>
+            </Label>
+            <div sx={{ pb: 5 }}>
+              <Input
+                id="data"
+                variant="large"
+                placeholder="0x"
+                spellCheck={false}
+                value={data}
+                onChange={onDataChange}
+                error={!!dataInputError}
+                message={dataInputError}
+              />
+            </div>
+          </Accordion.Item>
+        </Accordion.Root>
 
         <Accordion.Root sx={{ mt: 3 }} value={accordionState.params ? ["params"] : []}>
           <Accordion.Item

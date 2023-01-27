@@ -20,7 +20,7 @@ describe("Adapters Page", () => {
       .as("jeffAddress");
   });
 
-  it("should deploy a new adapter", () => {
+  it.only("should deploy a new adapter", () => {
     const jeff = getSigner(ACCOUNTS.JEFF);
     visitPage("/adapters", jeff).then(() => {
       cy.findByRole("button", { name: /add new adapter/i }).click();
@@ -29,13 +29,24 @@ describe("Adapters Page", () => {
         .should("be.visible")
         .findByRole("button", { name: /deploy adapter/i })
         .should("be.disabled");
+
       cy.findByRole("textbox", { name: /factory/i })
         .click()
         .type(CFACTORY);
+
       cy.findByRole("textbox", { name: /target/i })
         .click()
         .type(CDAI);
+
+      cy.findByRole("button", { name: /advanced/i }).click();
+      cy.findByRole("textbox", { name: /data/i }).click().clear().type("0xTotallyInvalid");
+
+      cy.findByRole("button", { name: /deploy adapter/i }).should("be.disabled");
+
+      cy.findByRole("textbox", { name: /data/i }).click().clear().type(CDAI);
+
       cy.findByRole("button", { name: /deploy adapter/i }).click();
+
       cy.waitForTxSuccess();
     });
   });
