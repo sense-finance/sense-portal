@@ -1,10 +1,10 @@
 import {
   ACCOUNTS,
-  ACTIVE_SERIES,
   CDAI,
   CFACTORY,
   INIT_BLOCK,
   OWNABLE_WSTETH_ADAPTER,
+  OWNABLE_ERC4626_FACTORY,
 } from "../common/constants";
 import { visitPage } from "../common";
 import { forkNetwork, getSigner } from "../common/provider";
@@ -35,6 +35,54 @@ describe("Adapters Page", () => {
       cy.findByRole("textbox", { name: /target/i })
         .click()
         .type(CDAI);
+      cy.findByRole("button", { name: /deploy adapter/i }).click();
+      cy.waitForTxSuccess();
+    });
+  });
+
+  it("should deploy a new adapter and roller for ownable factories", () => {
+    cy.task("supportMockERC4626", OWNABLE_ERC4626_FACTORY).then((targetAddress) => {
+      cy.wrap(targetAddress).as("targetAddress");
+    });
+
+    const jeff = getSigner(ACCOUNTS.JEFF);
+    visitPage("/adapters", jeff).then(function () {
+      cy.findByRole("button", { name: /add new adapter/i }).click();
+
+      cy.findByRole("dialog")
+        .should("be.visible")
+        .findByRole("button", { name: /deploy adapter/i })
+        .should("be.disabled");
+
+      cy.findByRole("textbox", { name: /factory/i })
+        .click()
+        .type(OWNABLE_ERC4626_FACTORY);
+
+      cy.findByRole("textbox", { name: /target/i })
+        .click()
+        .type(this.targetAddress);
+
+      cy.findByRole("textbox", { name: /reward/i })
+        .click()
+        .type(this.jeffAddress);
+
+      cy.findByLabelText(/target duration/i)
+        .click()
+        .clear()
+        .type("10000");
+      cy.findByRole("button", { name: /deploy adapter/i }).should("be.disabled");
+
+      cy.findByLabelText(/target duration/i)
+        .click()
+        .clear()
+        .type("0");
+      cy.findByRole("button", { name: /deploy adapter/i }).should("be.disabled");
+
+      cy.findByLabelText(/target duration/i)
+        .click()
+        .clear()
+        .type("3");
+
       cy.findByRole("button", { name: /deploy adapter/i }).click();
       cy.waitForTxSuccess();
     });
