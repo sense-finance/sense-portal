@@ -23,6 +23,7 @@ import { useAllowance, useBalance } from "@/lib/hooks";
 import BigNumber from "bignumber.js";
 import { Alert } from "../Alert";
 import { getRLVKind } from "@/lib/api/chain";
+import { UnverifiedWarning } from "@/components/UnverifiedWarning";
 
 const log = globalLog.getLogger("RollSeriesDialog.tsx");
 
@@ -38,6 +39,7 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
   const requiresInitialDeposit = rlv.lastSettle !== null && rlv.isOnCooldown;
 
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
+  const [allowUnverified, toggleAllowUnverified] = useReducer((prev) => !prev, false);
   const paramsAccordionRef = useRef<HTMLButtonElement>(null);
   const track = useTransactionsStore((state) => state.track);
   const { balance: stakeBalance, mutate: mutateStakeBalance } = useBalance(
@@ -111,6 +113,10 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
     ? "Maturity"
     : "Cooldown Ends";
 
+  const unverifiedAdapter = !selectedAdapter.verified;
+  const showUnverifiedWarning = currentAccount !== undefined && unverifiedAdapter;
+  const unverifiedNotAllowed = unverifiedAdapter && !allowUnverified;
+
   const insufficientStakeBalance = stakeBalance && selectedAdapter.stakeSize.gt(stakeBalance);
   const insufficientTargetBalance = targetBalance && new BigNumber("0.1").gt(targetBalance);
   const buttonDisabled =
@@ -123,6 +129,7 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
     isStakeApprovalPending ||
     !cooldownEnded ||
     hasActiveSeries ||
+    unverifiedNotAllowed ||
     (stakeAllowance.gt(0) && insufficientStakeBalance) ||
     (targetAllowance === undefined && requiresInitialDeposit) ||
     (targetAllowance?.gt(0) && insufficientTargetBalance && requiresInitialDeposit);
@@ -264,6 +271,10 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
             </PreviewTx.Root>
           </Accordion.Item>
         </Accordion.Root>
+
+        {showUnverifiedWarning && (
+          <UnverifiedWarning checked={allowUnverified} onCheckedChange={toggleAllowUnverified} />
+        )}
 
         {requiresInitialDeposit && currentAccount ? (
           <Alert title="Initial deposit required" variant="warning" sx={{ mt: 3 }}>
