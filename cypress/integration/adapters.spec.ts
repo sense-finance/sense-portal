@@ -20,7 +20,7 @@ describe("Adapters Page", () => {
       .as("jeffAddress");
   });
 
-  it.only("should deploy a new adapter", () => {
+  it("should deploy a new adapter", () => {
     const jeff = getSigner(ACCOUNTS.JEFF);
     visitPage("/adapters", jeff).then(() => {
       cy.findByRole("button", { name: /add new adapter/i }).click();
