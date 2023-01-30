@@ -25,7 +25,7 @@ import {
   useImpliedRateChange,
   usePortfolio,
   useBalance,
-  useSenseState,
+  useUnverifiedWarning,
 } from "@/lib/hooks";
 import { bnToEthers, percentageDiff } from "@/lib/bignumber";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
@@ -64,6 +64,9 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
   const { price: targetPerPT } = usePTPrice({ series: series, direction: SwapDirection.ToTarget });
   const { balance: pTBalance, isValidating: pTBalanceIsValidating } = useBalance(series.pt, userAddress);
 
+  const { isAllowed, toggleIsAllowed, showWarning, disableActions } = useUnverifiedWarning(
+    series.adapterMeta.verified
+  );
   const { scale } = useScale(series);
   const {
     portfolio,
@@ -74,11 +77,9 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
   const ptPosition = portfolio?.pt[0];
 
   const [_isPending, toggleIsPending] = useReducer((prev) => !prev, false);
-  const [allowUnverified, toggleAllowUnverified] = useReducer((prev) => !prev, false);
   const [amount, amountStr, onAmountChange, setAmount] = useBigNumberInput(new BigNumber(0));
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
 
-  const { permissionless } = useSenseState();
   const { tokens, mutate: mutateBalances } = useValidTokenTender(series, userAddress);
   function onTokenChange(val: string) {
     const idx = tokens.findIndex((t) => t.name === val);
@@ -200,8 +201,6 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
   };
 
   const isWalletConnected = !!userAddress;
-  const unverifiedAdapter = !series.adapterMeta.verified;
-  const showUnverifiedWarning = isWalletConnected && permissionless && unverifiedAdapter;
   const isApproved = isWalletConnected && allowance && allowance.gt(0);
   const canBuy =
     !isPending &&
@@ -211,8 +210,7 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
     amount.lte(selectedToken.balance) &&
     enoughLiquidity &&
     ptsToPurchase;
-  const unverifiedNotAllowed = unverifiedAdapter && !allowUnverified;
-  const buttonDisabled = !canBuy || unverifiedNotAllowed;
+  const buttonDisabled = !canBuy || disableActions;
 
   return (
     <Dialog.Content
@@ -455,30 +453,28 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
                 newValue={newProfit}
                 obfuscate={ptPosition?.hasTransfers}
               />
+              <PreviewTx.InfoRow
+                title="Adapter"
+                value={
+                  <AdapterInfo
+                    targetName={series.targetName}
+                    number={series.adapterMeta.number}
+                    verified={series.adapterMeta.verified}
+                    deployer={
+                      <ExternalLink
+                        href={getEtherscanLink(getNetwork(), series.adapterMeta.deployer, "address")}
+                      >
+                        {formatAddress(series.adapterMeta.deployer)}
+                      </ExternalLink>
+                    }
+                  />
+                }
+              />
             </PreviewTx.Root>
-            <PreviewTx.InfoRow
-              title="Adapter"
-              value={
-                <AdapterInfo
-                  targetName={series.targetName}
-                  number={series.adapterMeta.number}
-                  verified={series.adapterMeta.verified}
-                  deployer={
-                    <ExternalLink
-                      href={getEtherscanLink(getNetwork(), series.adapterMeta.deployer, "address")}
-                    >
-                      {formatAddress(series.adapterMeta.deployer)}
-                    </ExternalLink>
-                  }
-                />
-              }
-            />
           </div>
         )}
 
-        {showUnverifiedWarning && (
-          <UnverifiedWarning checked={allowUnverified} onCheckedChange={toggleAllowUnverified} />
-        )}
+        {showWarning && <UnverifiedWarning checked={isAllowed} onCheckedChange={toggleIsAllowed} />}
 
         {showImpactWarning && (
           <Alert title="High price impact" variant="warning" sx={{ mt: 2 }}>
@@ -494,8 +490,11 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
           loading={isApproved && isPending}
           sx={{
             mt: 4,
-            backgroundColor: unverifiedAdapter && !buttonDisabled ? "warning" : undefined,
-            "&:hover": unverifiedAdapter && !buttonDisabled ? { backgroundColor: "mutedWarning" } : undefined,
+            backgroundColor: !series.adapterMeta.verified && !buttonDisabled ? "warning" : undefined,
+            "&:hover":
+              !series.adapterMeta.verified && !buttonDisabled
+                ? { backgroundColor: "mutedWarning" }
+                : undefined,
           }}
         >
           {enoughLiquidity ? "Buy" : "Not enough liquidity"}
@@ -504,7 +503,7 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
           <Button
             variant="primaryLarge"
             onClick={handleApprove}
-            disabled={isPending || unverifiedNotAllowed}
+            disabled={isPending || disableActions}
             loading={isPending}
             sx={{
               mt: 2,

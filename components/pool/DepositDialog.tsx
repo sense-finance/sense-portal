@@ -29,7 +29,7 @@ import {
   usePoolLiquidity,
   useDepositLiquidityPreview,
   useTotalSupply,
-  useSenseState,
+  useUnverifiedWarning,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { RLV } from "@/types/models";
@@ -62,7 +62,9 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
     decimals: targetDecimals,
     mutate: mutateTargetBalance,
   } = useBalance(series.target, userAddress);
-
+  const { isAllowed, toggleIsAllowed, showWarning, disableActions } = useUnverifiedWarning(
+    series.adapterMeta.verified
+  );
   const {
     allowance,
     approve: handleApprove,
@@ -71,7 +73,6 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
     abi: "RollerPeriphery",
   });
   const [_isPending, toggleIsPending] = useReducer((prev) => !prev, false);
-  const [allowUnverified, toggleAllowUnverified] = useReducer((prev) => !prev, false);
   const isPending = _isPending || isApprovalPending;
 
   const { totalSupply: arShareTotalSupply, mutate: mutateTotalSupply } = useTotalSupply(pool.rlv.address);
@@ -82,7 +83,6 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
     mutate: mutateARShareBalance,
   } = useBalance(pool.rlv.address, userAddress);
   const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
-  const { permissionless } = useSenseState();
 
   const handleMaxClick = () => setTargetAmount(targetBalance);
 
@@ -133,12 +133,10 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
   };
 
   const isWalletConnected = !!userAddress;
-  const unverifiedAdapter = !series.adapterMeta.verified;
-  const unverifiedNotAllowed = unverifiedAdapter && !allowUnverified;
   const needsApproval = allowance?.isEqualTo(0) && isWalletConnected;
   const notEnoughBalance = !!targetBalance?.lt(targetAmount);
   const [defaultButtonText, buttonHandler, defaultButtonDisabled] = needsApproval
-    ? [`Approve spending your ${series.targetName}`, handleApprove, unverifiedNotAllowed]
+    ? [`Approve spending your ${series.targetName}`, handleApprove, false]
     : [
         "Add Liquidity",
         handleAddingLiquidity,
@@ -191,13 +189,8 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
 
   const bpi = useBreakpointIndex();
   const rlvKind = pool.rlv.targetDurationMonths ? getRLVKind(pool.rlv.targetDurationMonths) : null;
-  const showUnverifiedWarning = isWalletConnected && permissionless && unverifiedAdapter;
   const buttonDisabled =
-    defaultButtonDisabled ||
-    isPending ||
-    notEnoughBalance ||
-    exceedsIssuanceCap ||
-    (unverifiedAdapter && !allowUnverified);
+    defaultButtonDisabled || isPending || notEnoughBalance || exceedsIssuanceCap || disableActions;
 
   return (
     <Dialog.Content
@@ -342,22 +335,24 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
               oldValue={targetBalance}
               newValue={targetBalance?.minus(targetAmount) ?? new BigNumber(0)}
             />
+            <PreviewTx.InfoRow
+              title="Adapter"
+              value={
+                <AdapterInfo
+                  targetName={series.targetName}
+                  number={series.adapterMeta.number}
+                  verified={series.adapterMeta.verified}
+                  deployer={
+                    <ExternalLink
+                      href={getEtherscanLink(getNetwork(), series.adapterMeta.deployer, "address")}
+                    >
+                      {formatAddress(series.adapterMeta.deployer)}
+                    </ExternalLink>
+                  }
+                />
+              }
+            />
           </PreviewTx.Root>
-          <PreviewTx.InfoRow
-            title="Adapter"
-            value={
-              <AdapterInfo
-                targetName={series.targetName}
-                number={series.adapterMeta.number}
-                verified={series.adapterMeta.verified}
-                deployer={
-                  <ExternalLink href={getEtherscanLink(getNetwork(), series.adapterMeta.deployer, "address")}>
-                    {formatAddress(series.adapterMeta.deployer)}
-                  </ExternalLink>
-                }
-              />
-            }
-          />
         </Flex>
       ) : (
         <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100%" }}>
@@ -367,9 +362,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
         </Flex>
       )}
 
-      {showUnverifiedWarning && (
-        <UnverifiedWarning checked={allowUnverified} onCheckedChange={toggleAllowUnverified} />
-      )}
+      {showWarning && <UnverifiedWarning checked={isAllowed} onCheckedChange={toggleIsAllowed} />}
 
       {exceedsIssuanceCap && (
         <Alert title="Exceeds issuance cap" variant="error" sx={{ mt: 2 }}>

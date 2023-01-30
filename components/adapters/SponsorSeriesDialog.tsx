@@ -20,7 +20,7 @@ import useAccountsStore from "@/stores/accounts";
 import { Addresses } from "@/components/pool/Shared";
 import useTransactionsStore from "@/stores/transactions";
 import Skeleton from "react-loading-skeleton";
-import { useAllowance, useBalance } from "@/lib/hooks";
+import { useAllowance, useBalance, useUnverifiedWarning } from "@/lib/hooks";
 import { UnverifiedWarning } from "@/components/UnverifiedWarning";
 
 const log = globalLog.getLogger("SponsorSeriesDialog.tsx");
@@ -161,11 +161,14 @@ export default function SponsorSeriesDialog({
   const bpi = useBreakpointIndex();
   const { currentAccount } = useAccountsStore();
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
-  const [allowUnverified, toggleAllowUnverified] = useReducer((prev) => !prev, false);
   const [hasDuplicateSeries, setSeriesAlreadyExists] = useState(false);
   const selectedAdapter = defaultSelectedAdapter;
   const paramsAccordionRef = useRef<HTMLButtonElement>(null);
   const track = useTransactionsStore((state) => state.track);
+
+  const { isAllowed, toggleIsAllowed, showWarning, disableActions } = useUnverifiedWarning(
+    selectedAdapter.verified
+  );
   const { balance: stakeBalance } = useBalance(selectedAdapter.stake, currentAccount?.address);
   const {
     allowance,
@@ -230,17 +233,13 @@ export default function SponsorSeriesDialog({
     );
   }
 
-  const unverifiedAdapter = !selectedAdapter.verified;
-  const showUnverifiedWarning = currentAccount !== undefined && unverifiedAdapter;
-  const unverifiedNotAllowed = unverifiedAdapter && !allowUnverified;
-
   const insufficientBalance = stakeBalance && selectedAdapter.stakeSize.gt(stakeBalance);
   const buttonDisabled =
     currentAccount === undefined ||
     allowance === undefined ||
     isPending ||
     isApprovalPending ||
-    unverifiedNotAllowed ||
+    disableActions ||
     (allowance.gt(0) && hasDuplicateSeries) ||
     (allowance.gt(0) && insufficientBalance) ||
     !stakeBalance;
@@ -456,9 +455,7 @@ export default function SponsorSeriesDialog({
           </Accordion.Item>
         </Accordion.Root>
 
-        {showUnverifiedWarning && (
-          <UnverifiedWarning checked={allowUnverified} onCheckedChange={toggleAllowUnverified} />
-        )}
+        {showWarning && <UnverifiedWarning checked={isAllowed} onCheckedChange={toggleIsAllowed} />}
 
         <Button
           variant="primaryLarge"

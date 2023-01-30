@@ -19,7 +19,7 @@ import useAccountsStore from "@/stores/accounts";
 import { Addresses } from "@/components/pool/Shared";
 import useTransactionsStore from "@/stores/transactions";
 import Skeleton from "react-loading-skeleton";
-import { useAllowance, useBalance } from "@/lib/hooks";
+import { useAllowance, useBalance, useUnverifiedWarning } from "@/lib/hooks";
 import BigNumber from "bignumber.js";
 import { Alert } from "../Alert";
 import { getRLVKind } from "@/lib/api/chain";
@@ -39,8 +39,10 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
   const requiresInitialDeposit = rlv.lastSettle !== null && rlv.isOnCooldown;
 
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
-  const [allowUnverified, toggleAllowUnverified] = useReducer((prev) => !prev, false);
   const paramsAccordionRef = useRef<HTMLButtonElement>(null);
+  const { isAllowed, toggleIsAllowed, showWarning, disableActions } = useUnverifiedWarning(
+    selectedAdapter.verified
+  );
   const track = useTransactionsStore((state) => state.track);
   const { balance: stakeBalance, mutate: mutateStakeBalance } = useBalance(
     selectedAdapter.stake,
@@ -113,10 +115,6 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
     ? "Maturity"
     : "Cooldown Ends";
 
-  const unverifiedAdapter = !selectedAdapter.verified;
-  const showUnverifiedWarning = currentAccount !== undefined && unverifiedAdapter;
-  const unverifiedNotAllowed = unverifiedAdapter && !allowUnverified;
-
   const insufficientStakeBalance = stakeBalance && selectedAdapter.stakeSize.gt(stakeBalance);
   const insufficientTargetBalance = targetBalance && new BigNumber("0.1").gt(targetBalance);
   const buttonDisabled =
@@ -129,7 +127,7 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
     isStakeApprovalPending ||
     !cooldownEnded ||
     hasActiveSeries ||
-    unverifiedNotAllowed ||
+    disableActions ||
     (stakeAllowance.gt(0) && insufficientStakeBalance) ||
     (targetAllowance === undefined && requiresInitialDeposit) ||
     (targetAllowance?.gt(0) && insufficientTargetBalance && requiresInitialDeposit);
@@ -272,9 +270,7 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
           </Accordion.Item>
         </Accordion.Root>
 
-        {showUnverifiedWarning && (
-          <UnverifiedWarning checked={allowUnverified} onCheckedChange={toggleAllowUnverified} />
-        )}
+        {showWarning && <UnverifiedWarning checked={isAllowed} onCheckedChange={toggleIsAllowed} />}
 
         {requiresInitialDeposit && currentAccount ? (
           <Alert title="Initial deposit required" variant="warning" sx={{ mt: 3 }}>

@@ -27,7 +27,7 @@ import {
   useIsSeriesSettled,
   useRedeemLiquidityPreview,
   useEjectLiquidityPreview,
-  useSenseState,
+  useUnverifiedWarning,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { getContract } from "@/lib/contracts";
@@ -53,13 +53,14 @@ interface RedeemDialogProps extends Omit<DialogProps, "pool"> {
 export default function RedeemDialog({ pool, series, ...props }: RedeemDialogProps): JSX.Element {
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
-  const [allowUnverified, toggleAllowUnverified] = useReducer((prev) => !prev, false);
   const [arShareAmount, arShareAmountStr, handleARShareAmountShare, setARShareAmount] = useBigNumberInput(
     new BigNumber(0)
   );
 
   const [isRemovingLiquidity, toggleIsRemovingLiquidity] = useReducer((prevPending) => !prevPending, false);
-
+  const { isAllowed, toggleIsAllowed, showWarning, disableActions } = useUnverifiedWarning(
+    series.adapterMeta.verified
+  );
   const {
     allowance,
     approve: handleApprove,
@@ -195,11 +196,9 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
     );
   };
 
-  const unverifiedAdapter = !series.adapterMeta.verified;
-  const unverifiedNotAllowed = unverifiedAdapter && !allowUnverified;
   const buttonTextWhenEjecting = isEjecting ? "Eject Liquidity" : "Remove Liquidity";
   const [buttonText, buttonHandler, buttonDisabled] = showApprovalButton
-    ? ["Approve", handleApprove, isPending || unverifiedNotAllowed]
+    ? ["Approve", handleApprove, isPending]
     : [
         enoughBalance ? buttonTextWhenEjecting : "Not enough balance",
         handleRemovingLiquidity,
@@ -218,10 +217,6 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
   const handleMaxClick = () => setARShareAmount(arShareBalance);
   const rlvKind =
     pool.rlv?.targetDurationMonths !== undefined ? getRLVKind(pool.rlv.targetDurationMonths) : null;
-
-  const { permissionless } = useSenseState();
-  const showUnverifiedWarning =
-    isWalletConnected && !showApprovalButton && permissionless && unverifiedAdapter;
 
   return (
     <Dialog.Content
@@ -430,9 +425,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
         </Flex>
       )}
 
-      {showUnverifiedWarning && (
-        <UnverifiedWarning checked={allowUnverified} onCheckedChange={toggleAllowUnverified} />
-      )}
+      {showWarning && <UnverifiedWarning checked={isAllowed} onCheckedChange={toggleIsAllowed} />}
 
       <Box mt={4}>
         <Tooltip
@@ -443,7 +436,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
           <Button
             variant="primaryLarge"
             onClick={buttonHandler}
-            disabled={buttonDisabled}
+            disabled={buttonDisabled || disableActions}
             loading={isPending}
             error={buttonError}
             sx={{

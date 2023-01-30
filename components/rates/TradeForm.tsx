@@ -26,7 +26,7 @@ import {
   useRate,
   useProjectedRewards,
   usePortfolio,
-  useSenseState,
+  useUnverifiedWarning,
 } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { getContract } from "@/lib/contracts";
@@ -523,7 +523,6 @@ export default function TradeForm({
     }
   }, [defaultMaturity, series]);
 
-  const [allowUnverified, toggleAllowUnverified] = useReducer((prev) => !prev, false);
   const [isPurchasePending, toggleIsPurchasePending] = useReducer((prevPending) => !prevPending, false);
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
   const { balance: adapterTargetBalance } = useBalance(selectedSeries?.target, selectedSeries?.adapter);
@@ -547,7 +546,9 @@ export default function TradeForm({
   const [amount, amountStr, onAmountChange, setAmount] = useBigNumberInput(new BigNumber(0));
 
   const formattedMaturity = selectedSeries && selectedSeries.maturity.format("MMM Do, YY");
-
+  const { isAllowed, toggleIsAllowed, showWarning, disableActions } = useUnverifiedWarning(
+    !!selectedSeries?.adapterMeta.verified
+  );
   const { scale } = useScale(selectedSeries);
   const wantsYTs = tradeType === "long";
   const { tokenOut: gainedAmount, targetOut: targetRefunded } = useSwapToPTorYTPreview(
@@ -723,10 +724,6 @@ export default function TradeForm({
   const formCopy = getFormCopy(tradeType, effectiveImpreciseRate, selectedSeries);
 
   const isWalletConnected = !!userAddress;
-  const { permissionless } = useSenseState();
-  const unverifiedAdapter = !selectedSeries?.adapterMeta.verified;
-  const unverifiedNotAllowed = unverifiedAdapter && !allowUnverified;
-  const showUnverifiedWarning = isWalletConnected && permissionless && unverifiedAdapter;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
   const enoughBalance =
     selectedToken.balance && !amount.isZero() && selectedToken.balance.isGreaterThanOrEqualTo(amount);
@@ -789,7 +786,7 @@ export default function TradeForm({
     }
   }
 
-  const buyButtonDisabled = !canBuy || unverifiedNotAllowed;
+  const buyButtonDisabled = !canBuy || disableActions;
   const buyButtonHandler = wantsYTs ? handleBuyingYTs : handleBuyingPTs;
 
   return (
@@ -960,9 +957,7 @@ export default function TradeForm({
         </div>
       )}
 
-      {showUnverifiedWarning && (
-        <UnverifiedWarning checked={allowUnverified} onCheckedChange={toggleAllowUnverified} />
-      )}
+      {showWarning && <UnverifiedWarning checked={isAllowed} onCheckedChange={toggleIsAllowed} />}
 
       {showImpactWarning && (
         <Alert title="High price impact" variant="warning" sx={{ mt: 2 }}>
@@ -983,7 +978,7 @@ export default function TradeForm({
         {showApprovalButton && (
           <Button
             variant="primaryLarge"
-            disabled={isApprovalPending || unverifiedNotAllowed}
+            disabled={isApprovalPending || disableActions}
             loading={isApprovalPending}
             onClick={handleApprove}
             sx={{ mt: 3 }}

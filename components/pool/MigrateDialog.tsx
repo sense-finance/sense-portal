@@ -31,7 +31,7 @@ import {
   usePTPrice,
   useRate,
   SwapDirection,
-  useSenseState,
+  useUnverifiedWarning,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { getContract } from "@/lib/contracts";
@@ -66,7 +66,6 @@ function SectionLabel({ children, ...props }: PropsWithChildren<{ sx?: ThemeUISt
 export default function MigrateDialog({ pool, series, ...props }: DialogProps): JSX.Element {
   const bpi = useBreakpointIndex();
   const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
-  const [allowUnverified, toggleAllowUnverified] = useReducer((prev) => !prev, false);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
 
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
@@ -78,6 +77,9 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
   const [sellPTs, toggleSellPTs] = useReducer((sell) => !sell, false);
   const [selectedSeries, setSelectedSeries] = useState<string | undefined>();
 
+  const { isAllowed, toggleIsAllowed, showWarning, disableActions } = useUnverifiedWarning(
+    series.adapterMeta.verified
+  );
   const { series: _activeSeries } = useActiveSeries(series.targetName, { withApy: true });
 
   const otherSeries = useMemo(
@@ -378,11 +380,6 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
     );
   };
 
-  const { permissionless } = useSenseState();
-  const unverifiedAdapter = !series.adapterMeta.verified;
-  const unverifiedNotAllowed = unverifiedAdapter && !allowUnverified;
-  const showUnverifiedWarning = isWalletConnected && permissionless && unverifiedAdapter;
-
   const buttonText = showApprovalButton
     ? "Approve"
     : exceedsIssuanceCap
@@ -392,7 +389,7 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
     : "Not enough balance";
   const buttonHandler = showApprovalButton ? handleApprove : handleMigratingLiquidity;
   const buttonDisabled = showApprovalButton
-    ? isPending || unverifiedNotAllowed
+    ? isPending
     : seriesMatureButUnsettled ||
       liquidityPreviewError ||
       lpShareAmount.isZero() ||
@@ -400,7 +397,6 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
       exceedsIssuanceCap ||
       !dstSeries ||
       !enoughBalance ||
-      unverifiedNotAllowed ||
       isPending;
   return (
     <Dialog.Content
@@ -657,9 +653,7 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
         </Flex>
       )}
 
-      {showUnverifiedWarning && (
-        <UnverifiedWarning checked={allowUnverified} onCheckedChange={toggleAllowUnverified} />
-      )}
+      {showWarning && <UnverifiedWarning checked={isAllowed} onCheckedChange={toggleIsAllowed} />}
 
       <Box mt={4}>
         <Tooltip
@@ -670,7 +664,7 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
           <Button
             variant="primaryLarge"
             onClick={buttonHandler}
-            disabled={buttonDisabled}
+            disabled={buttonDisabled || disableActions}
             loading={isPending}
           >
             {buttonText}

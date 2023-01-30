@@ -28,7 +28,7 @@ import {
   useTotalSupply,
   useImpliedRateChange,
   useIsSeriesSettled,
-  useSenseState,
+  useUnverifiedWarning,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { getContract } from "@/lib/contracts";
@@ -57,7 +57,6 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
   const [liquidityToTarget, setLiquidityToTarget] = useState(true);
   const [sellPTs, setSellPTs] = useState(false);
   const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
-  const [allowUnverified, toggleAllowUnverified] = useReducer((prev) => !prev, false);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
 
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
@@ -65,6 +64,9 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
     new BigNumber(0)
   );
 
+  const { isAllowed, toggleIsAllowed, showWarning, disableActions } = useUnverifiedWarning(
+    series.adapterMeta.verified
+  );
   const { scale } = useScale(series);
   const {
     allowance,
@@ -238,19 +240,13 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
   const enoughBalance = lpShareBalance && lpShareAmount.lte(lpShareBalance);
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
 
-  const { permissionless } = useSenseState();
-  const unverifiedAdapter = !series.adapterMeta.verified;
-  const unverifiedNotAllowed = unverifiedAdapter && !allowUnverified;
-  const showUnverifiedWarning = isWalletConnected && permissionless && unverifiedAdapter;
-
   const [buttonText, buttonHandler, buttonDisabled] = showApprovalButton
-    ? ["Approve", handleApprove, isPending || unverifiedNotAllowed]
+    ? ["Approve", handleApprove, isPending]
     : [
         enoughBalance ? "Remove Liquidity" : "Not enough balance",
         handleRemovingLiquidity,
         seriesMatureButUnsettled ||
           liquidityPreviewError ||
-          unverifiedNotAllowed ||
           previewIsPending ||
           (!scale && !liquidityToTarget) ||
           lpShareAmount.isZero() ||
@@ -471,9 +467,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
         </Flex>
       )}
 
-      {showUnverifiedWarning && (
-        <UnverifiedWarning checked={allowUnverified} onCheckedChange={toggleAllowUnverified} />
-      )}
+      {showWarning && <UnverifiedWarning checked={isAllowed} onCheckedChange={toggleIsAllowed} />}
 
       {showImpactWarning && !seriesMatured && (
         <Alert title="High price impact" variant="warning" sx={{ mt: 2 }}>
@@ -509,7 +503,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
           <Button
             variant="primaryLarge"
             onClick={buttonHandler}
-            disabled={buttonDisabled}
+            disabled={buttonDisabled || disableActions}
             loading={isPending || previewIsPending}
             error={liquidityPreviewError}
           >

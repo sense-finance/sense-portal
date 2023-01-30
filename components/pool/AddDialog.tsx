@@ -33,6 +33,7 @@ import {
   usePTPrice,
   SwapDirection,
   useRate,
+  useUnverifiedWarning,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { SwapKind } from "@/types/models";
@@ -47,7 +48,6 @@ import SlippageOptions from "@/components/SlippageOptions";
 import { calculatePoolApy, getTargetForIssuance } from "@/lib/api/chain";
 import { LPsFaq } from "@/components/Faqs";
 import { UnverifiedWarning } from "@/components/UnverifiedWarning";
-import { useSenseState } from "@/lib/hooks/chain/protocol";
 import AdapterInfo from "@/components/AdapterInfo";
 import { getNetwork } from "@/lib/network";
 import ExternalLink from "@/components/ExternalLink";
@@ -56,7 +56,6 @@ const log = globalLog.getLogger("AddDialog.tsx");
 
 export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.Element {
   const [sellYTs, setSellYTs] = useState(false);
-  const [allowUnverified, toggleAllowUnverified] = useReducer((prev) => !prev, false);
   const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
 
@@ -130,6 +129,9 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
     SwapKind.GIVEN_OUT
   );
 
+  const { isAllowed, toggleIsAllowed, showWarning, disableActions } = useUnverifiedWarning(
+    series.adapterMeta.verified
+  );
   const { scale } = useScale(series);
   const isSwappingTarget = selectedToken.address.toLowerCase() === series.target.toLowerCase();
   const targetAmountIn = scale && (isSwappingTarget ? selectedTokenAmount : selectedTokenAmount.div(scale));
@@ -257,14 +259,10 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
   };
 
   const isWalletConnected = !!userAddress;
-  const { permissionless } = useSenseState();
-  const unverifiedAdapter = !series.adapterMeta.verified;
-  const unverifiedNotAllowed = unverifiedAdapter && !allowUnverified;
-  const showUnverifiedWarning = isWalletConnected && permissionless && unverifiedAdapter;
 
   const needsApproval = allowance?.isEqualTo(0) && isWalletConnected;
   const [buttonTextBeforeMaturity, buttonHandler, buttonDisabledBeforeMaturity] = needsApproval
-    ? [`Approve spending your ${selectedToken.name}`, handleApprove, allowUnverified]
+    ? [`Approve spending your ${selectedToken.name}`, handleApprove, false]
     : [
         "Add Liquidity",
         handleAddingLiquidity,
@@ -302,7 +300,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
     previewFailed ||
     notEnoughBalance ||
     exceedsIssuanceCap ||
-    unverifiedNotAllowed;
+    disableActions;
 
   const bpi = useBreakpointIndex();
 
@@ -518,9 +516,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
         </Flex>
       )}
 
-      {showUnverifiedWarning && (
-        <UnverifiedWarning checked={allowUnverified} onCheckedChange={toggleAllowUnverified} />
-      )}
+      {showWarning && <UnverifiedWarning checked={isAllowed} onCheckedChange={toggleIsAllowed} />}
 
       {showImpactWarning && (
         <Alert title="High price impact" variant="warning" sx={{ mt: 2 }}>
