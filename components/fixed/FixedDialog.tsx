@@ -25,12 +25,10 @@ import {
   useImpliedRateChange,
   usePortfolio,
   useBalance,
-  useUnverifiedWarning,
 } from "@/lib/hooks";
 import { bnToEthers, percentageDiff } from "@/lib/bignumber";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { chainApi } from "@/lib/api";
-
 import globalLog from "@/lib/logger";
 import * as PreviewTx from "@/components/PreviewTx";
 import { SettingsMenu } from "@/components/SettingsMenu";
@@ -45,6 +43,7 @@ import { UnverifiedWarning } from "@/components/UnverifiedWarning";
 import AdapterInfo from "@/components/AdapterInfo";
 import { getNetwork } from "@/lib/network";
 import ExternalLink from "@/components/ExternalLink";
+import { useUnverifiedWarning } from "@/lib/hooks/useUnverifiedWarning";
 
 const log = globalLog.getLogger("FixedDialog.tsx");
 

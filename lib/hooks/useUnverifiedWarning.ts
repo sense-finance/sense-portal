@@ -10,7 +10,7 @@ interface UnverifiedWarningReturn {
   disableActions: boolean;
 }
 
-export default function useUnverifiedWarning(isVerifiedAdapter: boolean): UnverifiedWarningReturn {
+export function useUnverifiedWarning(isVerifiedAdapter: boolean): UnverifiedWarningReturn {
   const { permissionless } = useSenseState();
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
   const [isAllowed, toggleIsAllowed] = useReducer((prev) => !prev, false);

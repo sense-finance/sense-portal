@@ -26,7 +26,6 @@ import {
   useRate,
   useProjectedRewards,
   usePortfolio,
-  useUnverifiedWarning,
 } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { getContract } from "@/lib/contracts";
@@ -60,6 +59,7 @@ import TokenIcon from "@/components/TokenIcon";
 import { FullValueTooltip } from "@/components/portfolio/Shared";
 import { AdapterAndMaturityInfo } from "./Shared";
 import { UnverifiedWarning } from "@/components/UnverifiedWarning";
+import { useUnverifiedWarning } from "@/lib/hooks/useUnverifiedWarning";
 
 const log = globalLog.getLogger("TradeForm.tsx");
 

@@ -27,7 +27,6 @@ import {
   useIsSeriesSettled,
   useRedeemLiquidityPreview,
   useEjectLiquidityPreview,
-  useUnverifiedWarning,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { getContract } from "@/lib/contracts";
@@ -43,6 +42,7 @@ import IssuanceCap from "@/components/IssuanceCap";
 import { UnverifiedWarning } from "@/components/UnverifiedWarning";
 import AdapterInfo from "@/components/AdapterInfo";
 import { getNetwork } from "@/lib/network";
+import { useUnverifiedWarning } from "@/lib/hooks/useUnverifiedWarning";
 
 const log = globalLog.getLogger("RedeemDialog.tsx");
 

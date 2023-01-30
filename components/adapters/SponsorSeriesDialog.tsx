@@ -20,8 +20,9 @@ import useAccountsStore from "@/stores/accounts";
 import { Addresses } from "@/components/pool/Shared";
 import useTransactionsStore from "@/stores/transactions";
 import Skeleton from "react-loading-skeleton";
-import { useAllowance, useBalance, useUnverifiedWarning } from "@/lib/hooks";
+import { useAllowance, useBalance } from "@/lib/hooks";
 import { UnverifiedWarning } from "@/components/UnverifiedWarning";
+import { useUnverifiedWarning } from "@/lib/hooks/useUnverifiedWarning";
 
 const log = globalLog.getLogger("SponsorSeriesDialog.tsx");
 

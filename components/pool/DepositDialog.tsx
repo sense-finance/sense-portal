@@ -29,7 +29,6 @@ import {
   usePoolLiquidity,
   useDepositLiquidityPreview,
   useTotalSupply,
-  useUnverifiedWarning,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { RLV } from "@/types/models";
@@ -45,6 +44,7 @@ import { getRLVKind, getTargetForIssuance } from "@/lib/api/chain";
 import { UnverifiedWarning } from "@/components/UnverifiedWarning";
 import AdapterInfo from "@/components/AdapterInfo";
 import { getNetwork } from "@/lib/network";
+import { useUnverifiedWarning } from "@/lib/hooks/useUnverifiedWarning";
 
 const log = globalLog.getLogger("DepositDialog.tsx");
 

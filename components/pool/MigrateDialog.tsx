@@ -31,7 +31,6 @@ import {
   usePTPrice,
   useRate,
   SwapDirection,
-  useUnverifiedWarning,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { getContract } from "@/lib/contracts";
@@ -47,6 +46,7 @@ import { calculatePoolApy } from "@/lib/api/chain";
 import IssuanceCap from "@/components/IssuanceCap";
 import { LPsFaq } from "@/components/Faqs";
 import { UnverifiedWarning } from "@/components/UnverifiedWarning";
+import { useUnverifiedWarning } from "@/lib/hooks/useUnverifiedWarning";
 
 const log = globalLog.getLogger("MigrateDialog.tsx");
 
