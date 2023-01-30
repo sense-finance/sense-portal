@@ -29,13 +29,24 @@ describe("Adapters Page", () => {
         .should("be.visible")
         .findByRole("button", { name: /deploy adapter/i })
         .should("be.disabled");
+
       cy.findByRole("textbox", { name: /factory/i })
         .click()
         .type(CFACTORY);
+
       cy.findByRole("textbox", { name: /target/i })
         .click()
         .type(CDAI);
+
+      cy.findByRole("button", { name: /advanced/i }).click();
+      cy.findByRole("textbox", { name: /data/i }).click().clear().type("0xTotallyInvalid");
+
+      cy.findByRole("button", { name: /deploy adapter/i }).should("be.disabled");
+
+      cy.findByRole("textbox", { name: /data/i }).click().clear().type(CDAI);
+
       cy.findByRole("button", { name: /deploy adapter/i }).click();
+
       cy.waitForTxSuccess();
     });
   });
