@@ -23,6 +23,8 @@ import { useAllowance, useBalance } from "@/lib/hooks";
 import BigNumber from "bignumber.js";
 import { Alert } from "../Alert";
 import { getRLVKind } from "@/lib/api/chain";
+import { UnverifiedWarning } from "@/components/UnverifiedWarning";
+import { useUnverifiedWarning } from "@/lib/hooks/useUnverifiedWarning";
 
 const log = globalLog.getLogger("RollSeriesDialog.tsx");
 
@@ -39,6 +41,9 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
 
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const paramsAccordionRef = useRef<HTMLButtonElement>(null);
+  const { isAllowed, toggleIsAllowed, showWarning, disableActions } = useUnverifiedWarning(
+    selectedAdapter.verified
+  );
   const track = useTransactionsStore((state) => state.track);
   const { balance: stakeBalance, mutate: mutateStakeBalance } = useBalance(
     selectedAdapter.stake,
@@ -123,6 +128,7 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
     isStakeApprovalPending ||
     !cooldownEnded ||
     hasActiveSeries ||
+    disableActions ||
     (stakeAllowance.gt(0) && insufficientStakeBalance) ||
     (targetAllowance === undefined && requiresInitialDeposit) ||
     (targetAllowance?.gt(0) && insufficientTargetBalance && requiresInitialDeposit);
@@ -264,6 +270,8 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
             </PreviewTx.Root>
           </Accordion.Item>
         </Accordion.Root>
+
+        {showWarning && <UnverifiedWarning checked={isAllowed} onCheckedChange={toggleIsAllowed} />}
 
         {requiresInitialDeposit && currentAccount ? (
           <Alert title="Initial deposit required" variant="warning" sx={{ mt: 3 }}>

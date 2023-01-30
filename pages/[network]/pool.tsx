@@ -20,7 +20,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import dayjs from "dayjs";
 
 import { usePools } from "@/lib/hooks";
-import { bigNumberKFormat, formatExtremeNumber, sortMaturity } from "@/lib/utils";
+import { bigNumberKFormat, formatExtremeNumber, sortBN, sortMaturity } from "@/lib/utils";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
 import Hero from "@/components/Hero";
@@ -51,14 +51,6 @@ function Divider(props: DividerProps): JSX.Element {
   );
 }
 
-function sortBN(rowA: any, rowB: any, columnId: string | number) {
-  const valA = rowA.values[columnId];
-  const valB = rowB.values[columnId];
-  if (!valA) return -1;
-  if (!valB) return 1;
-  return valA.isGreaterThan(valB) ? 1 : -1;
-}
-
 const columns = [
   {
     Header: () => (
@@ -69,7 +61,7 @@ const columns = [
     id: "space",
     accessor: "series",
     Cell: ({ value, row }) => {
-      const verified = row.original?.adapterMeta?.verified;
+      const verified = value?.adapterMeta?.verified;
       const { permissionless } = useSenseState();
       return value ? (
         <Flex sx={{ alignItems: "center" }}>

@@ -45,6 +45,8 @@ import * as SeriesSelector from "@/components/SeriesSelector";
 import { calculatePoolApy } from "@/lib/api/chain";
 import IssuanceCap from "@/components/IssuanceCap";
 import { LPsFaq } from "@/components/Faqs";
+import { UnverifiedWarning } from "@/components/UnverifiedWarning";
+import { useUnverifiedWarning } from "@/lib/hooks/useUnverifiedWarning";
 
 const log = globalLog.getLogger("MigrateDialog.tsx");
 
@@ -75,6 +77,9 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
   const [sellPTs, toggleSellPTs] = useReducer((sell) => !sell, false);
   const [selectedSeries, setSelectedSeries] = useState<string | undefined>();
 
+  const { isAllowed, toggleIsAllowed, showWarning, disableActions } = useUnverifiedWarning(
+    series.adapterMeta.verified
+  );
   const { series: _activeSeries } = useActiveSeries(series.targetName, { withApy: true });
 
   const otherSeries = useMemo(
@@ -648,6 +653,8 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
         </Flex>
       )}
 
+      {showWarning && <UnverifiedWarning checked={isAllowed} onCheckedChange={toggleIsAllowed} />}
+
       <Box mt={4}>
         <Tooltip
           fullWidth
@@ -657,7 +664,7 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
           <Button
             variant="primaryLarge"
             onClick={buttonHandler}
-            disabled={buttonDisabled}
+            disabled={buttonDisabled || disableActions}
             loading={isPending}
           >
             {buttonText}

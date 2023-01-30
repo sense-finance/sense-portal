@@ -58,6 +58,8 @@ import { ApyBreakdown } from "@/components/ApyBreakdown";
 import TokenIcon from "@/components/TokenIcon";
 import { FullValueTooltip } from "@/components/portfolio/Shared";
 import { AdapterAndMaturityInfo } from "./Shared";
+import { UnverifiedWarning } from "@/components/UnverifiedWarning";
+import { useUnverifiedWarning } from "@/lib/hooks/useUnverifiedWarning";
 
 const log = globalLog.getLogger("TradeForm.tsx");
 
@@ -544,7 +546,9 @@ export default function TradeForm({
   const [amount, amountStr, onAmountChange, setAmount] = useBigNumberInput(new BigNumber(0));
 
   const formattedMaturity = selectedSeries && selectedSeries.maturity.format("MMM Do, YY");
-
+  const { isAllowed, toggleIsAllowed, showWarning, disableActions } = useUnverifiedWarning(
+    !!selectedSeries?.adapterMeta.verified
+  );
   const { scale } = useScale(selectedSeries);
   const wantsYTs = tradeType === "long";
   const { tokenOut: gainedAmount, targetOut: targetRefunded } = useSwapToPTorYTPreview(
@@ -782,7 +786,7 @@ export default function TradeForm({
     }
   }
 
-  const buyButtonDisabled = !canBuy;
+  const buyButtonDisabled = !canBuy || disableActions;
   const buyButtonHandler = wantsYTs ? handleBuyingYTs : handleBuyingPTs;
 
   return (
@@ -953,6 +957,8 @@ export default function TradeForm({
         </div>
       )}
 
+      {showWarning && <UnverifiedWarning checked={isAllowed} onCheckedChange={toggleIsAllowed} />}
+
       {showImpactWarning && (
         <Alert title="High price impact" variant="warning" sx={{ mt: 2 }}>
           Your transaction will impact the implied rate by {priceImpact?.toFormat(2)}%. Consider trading with
@@ -972,7 +978,7 @@ export default function TradeForm({
         {showApprovalButton && (
           <Button
             variant="primaryLarge"
-            disabled={isApprovalPending}
+            disabled={isApprovalPending || disableActions}
             loading={isApprovalPending}
             onClick={handleApprove}
             sx={{ mt: 3 }}

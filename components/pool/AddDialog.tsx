@@ -39,13 +39,18 @@ import { SwapKind } from "@/types/models";
 import { getContract } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers, percentageDiff } from "@/lib/bignumber";
-import { bigNumberKFormat, targetToTicker } from "@/lib/utils";
+import { bigNumberKFormat, formatAddress, getEtherscanLink, targetToTicker } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
 import { Alert } from "@/components/Alert";
 import SlippageOptions from "@/components/SlippageOptions";
 import { calculatePoolApy, getTargetForIssuance } from "@/lib/api/chain";
 import { LPsFaq } from "@/components/Faqs";
+import { UnverifiedWarning } from "@/components/UnverifiedWarning";
+import AdapterInfo from "@/components/AdapterInfo";
+import { getNetwork } from "@/lib/network";
+import ExternalLink from "@/components/ExternalLink";
+import { useUnverifiedWarning } from "@/lib/hooks/useUnverifiedWarning";
 
 const log = globalLog.getLogger("AddDialog.tsx");
 
@@ -124,6 +129,9 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
     SwapKind.GIVEN_OUT
   );
 
+  const { isAllowed, toggleIsAllowed, showWarning, disableActions } = useUnverifiedWarning(
+    series.adapterMeta.verified
+  );
   const { scale } = useScale(series);
   const isSwappingTarget = selectedToken.address.toLowerCase() === series.target.toLowerCase();
   const targetAmountIn = scale && (isSwappingTarget ? selectedTokenAmount : selectedTokenAmount.div(scale));
@@ -251,6 +259,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
   };
 
   const isWalletConnected = !!userAddress;
+
   const needsApproval = allowance?.isEqualTo(0) && isWalletConnected;
   const [buttonTextBeforeMaturity, buttonHandler, buttonDisabledBeforeMaturity] = needsApproval
     ? [`Approve spending your ${selectedToken.name}`, handleApprove, false]
@@ -290,7 +299,8 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
     previewIsPending ||
     previewFailed ||
     notEnoughBalance ||
-    exceedsIssuanceCap;
+    exceedsIssuanceCap ||
+    disableActions;
 
   const bpi = useBreakpointIndex();
 
@@ -479,6 +489,23 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
               />
             )}
             <PreviewTx.InfoRow title="LP APY" value={poolApy?.toFormat(3)} unit="%" />
+            <PreviewTx.InfoRow
+              title="Adapter"
+              value={
+                <AdapterInfo
+                  targetName={series.targetName}
+                  number={series.adapterMeta.number}
+                  verified={series.adapterMeta.verified}
+                  deployer={
+                    <ExternalLink
+                      href={getEtherscanLink(getNetwork(), series.adapterMeta.deployer, "address")}
+                    >
+                      {formatAddress(series.adapterMeta.deployer)}
+                    </ExternalLink>
+                  }
+                />
+              }
+            />
           </PreviewTx.Root>
         </Flex>
       ) : (
@@ -488,6 +515,8 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
           </Text>
         </Flex>
       )}
+
+      {showWarning && <UnverifiedWarning checked={isAllowed} onCheckedChange={toggleIsAllowed} />}
 
       {showImpactWarning && (
         <Alert title="High price impact" variant="warning" sx={{ mt: 2 }}>

@@ -29,17 +29,21 @@ import {
 import { bnToEthers, percentageDiff } from "@/lib/bignumber";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { chainApi } from "@/lib/api";
-
 import globalLog from "@/lib/logger";
 import * as PreviewTx from "@/components/PreviewTx";
 import { SettingsMenu } from "@/components/SettingsMenu";
 import { DEFAULT_SLIPPAGE, PRICE_IMPACT_LIMIT_PC, MATURITY_FORMAT } from "@/lib/constants";
-import { formatExtremeNumber } from "@/lib/utils";
+import { formatAddress, formatExtremeNumber, getEtherscanLink } from "@/lib/utils";
 import { Alert } from "@/components/Alert";
 import SlippageOptions from "@/components/SlippageOptions";
 import * as Accordion from "@/components/Accordion";
 import { SeriesWithPool, WithImpliedRate } from "@/types/models";
 import { PTsFaq } from "@/components/Faqs";
+import { UnverifiedWarning } from "@/components/UnverifiedWarning";
+import AdapterInfo from "@/components/AdapterInfo";
+import { getNetwork } from "@/lib/network";
+import ExternalLink from "@/components/ExternalLink";
+import { useUnverifiedWarning } from "@/lib/hooks/useUnverifiedWarning";
 
 const log = globalLog.getLogger("FixedDialog.tsx");
 
@@ -59,6 +63,9 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
   const { price: targetPerPT } = usePTPrice({ series: series, direction: SwapDirection.ToTarget });
   const { balance: pTBalance, isValidating: pTBalanceIsValidating } = useBalance(series.pt, userAddress);
 
+  const { isAllowed, toggleIsAllowed, showWarning, disableActions } = useUnverifiedWarning(
+    series.adapterMeta.verified
+  );
   const { scale } = useScale(series);
   const {
     portfolio,
@@ -68,7 +75,7 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
   const hidePreview = portfolioIsValidating || pTBalanceIsValidating;
   const ptPosition = portfolio?.pt[0];
 
-  const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
+  const [_isPending, toggleIsPending] = useReducer((prev) => !prev, false);
   const [amount, amountStr, onAmountChange, setAmount] = useBigNumberInput(new BigNumber(0));
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
 
@@ -193,15 +200,16 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
   };
 
   const isWalletConnected = !!userAddress;
+  const isApproved = isWalletConnected && allowance && allowance.gt(0);
   const canBuy =
     !isPending &&
-    allowance &&
-    allowance.gt(0) &&
+    isApproved &&
     amount.gt(0) &&
     selectedToken.balance &&
     amount.lte(selectedToken.balance) &&
     enoughLiquidity &&
     ptsToPurchase;
+  const buttonDisabled = !canBuy || disableActions;
 
   return (
     <Dialog.Content
@@ -444,9 +452,28 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
                 newValue={newProfit}
                 obfuscate={ptPosition?.hasTransfers}
               />
+              <PreviewTx.InfoRow
+                title="Adapter"
+                value={
+                  <AdapterInfo
+                    targetName={series.targetName}
+                    number={series.adapterMeta.number}
+                    verified={series.adapterMeta.verified}
+                    deployer={
+                      <ExternalLink
+                        href={getEtherscanLink(getNetwork(), series.adapterMeta.deployer, "address")}
+                      >
+                        {formatAddress(series.adapterMeta.deployer)}
+                      </ExternalLink>
+                    }
+                  />
+                }
+              />
             </PreviewTx.Root>
           </div>
         )}
+
+        {showWarning && <UnverifiedWarning checked={isAllowed} onCheckedChange={toggleIsAllowed} />}
 
         {showImpactWarning && (
           <Alert title="High price impact" variant="warning" sx={{ mt: 2 }}>
@@ -458,17 +485,24 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
         <Button
           variant="primaryLarge"
           onClick={handleBuy}
-          disabled={!canBuy}
-          loading={allowance && allowance.gt(0) && isPending}
-          sx={{ mt: 4 }}
+          disabled={buttonDisabled}
+          loading={isApproved && isPending}
+          sx={{
+            mt: 4,
+            backgroundColor: !series.adapterMeta.verified && !buttonDisabled ? "warning" : undefined,
+            "&:hover":
+              !series.adapterMeta.verified && !buttonDisabled
+                ? { backgroundColor: "mutedWarning" }
+                : undefined,
+          }}
         >
           {enoughLiquidity ? "Buy" : "Not enough liquidity"}
         </Button>
-        {allowance && allowance.eq(0) ? (
+        {!isApproved ? (
           <Button
             variant="primaryLarge"
             onClick={handleApprove}
-            disabled={isPending}
+            disabled={isPending || disableActions}
             loading={isPending}
             sx={{
               mt: 2,

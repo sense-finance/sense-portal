@@ -35,12 +35,16 @@ import { RLV } from "@/types/models";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers } from "@/lib/bignumber";
-import { bigNumberKFormat, isMorphoToken } from "@/lib/utils";
+import { bigNumberKFormat, formatAddress, getEtherscanLink, isMorphoToken } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, UNSET_MATURITY_IN_SECONDS } from "@/lib/constants";
 import { Alert } from "@/components/Alert";
 import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
 import { getRLVKind, getTargetForIssuance } from "@/lib/api/chain";
+import { UnverifiedWarning } from "@/components/UnverifiedWarning";
+import AdapterInfo from "@/components/AdapterInfo";
+import { getNetwork } from "@/lib/network";
+import { useUnverifiedWarning } from "@/lib/hooks/useUnverifiedWarning";
 
 const log = globalLog.getLogger("DepositDialog.tsx");
 
@@ -58,7 +62,9 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
     decimals: targetDecimals,
     mutate: mutateTargetBalance,
   } = useBalance(series.target, userAddress);
-
+  const { isAllowed, toggleIsAllowed, showWarning, disableActions } = useUnverifiedWarning(
+    series.adapterMeta.verified
+  );
   const {
     allowance,
     approve: handleApprove,
@@ -66,7 +72,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
   } = useAllowance({ address: series.target, name: series.targetName }, userAddress, undefined, {
     abi: "RollerPeriphery",
   });
-  const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
+  const [_isPending, toggleIsPending] = useReducer((prev) => !prev, false);
   const isPending = _isPending || isApprovalPending;
 
   const { totalSupply: arShareTotalSupply, mutate: mutateTotalSupply } = useTotalSupply(pool.rlv.address);
@@ -170,8 +176,6 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
     ? "Not enough balance"
     : defaultButtonText;
 
-  const buttonDisabled = defaultButtonDisabled || isPending || notEnoughBalance || exceedsIssuanceCap;
-
   const newARShareBalance = preview.shares && arShareBalance?.plus(preview.shares);
   const currentRelativeShare =
     arShareBalance && arShareTotalSupply && !arShareTotalSupply.isZero()
@@ -185,6 +189,8 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
 
   const bpi = useBreakpointIndex();
   const rlvKind = pool.rlv.targetDurationMonths ? getRLVKind(pool.rlv.targetDurationMonths) : null;
+  const buttonDisabled =
+    defaultButtonDisabled || isPending || notEnoughBalance || exceedsIssuanceCap || disableActions;
 
   return (
     <Dialog.Content
@@ -329,6 +335,23 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
               oldValue={targetBalance}
               newValue={targetBalance?.minus(targetAmount) ?? new BigNumber(0)}
             />
+            <PreviewTx.InfoRow
+              title="Adapter"
+              value={
+                <AdapterInfo
+                  targetName={series.targetName}
+                  number={series.adapterMeta.number}
+                  verified={series.adapterMeta.verified}
+                  deployer={
+                    <ExternalLink
+                      href={getEtherscanLink(getNetwork(), series.adapterMeta.deployer, "address")}
+                    >
+                      {formatAddress(series.adapterMeta.deployer)}
+                    </ExternalLink>
+                  }
+                />
+              }
+            />
           </PreviewTx.Root>
         </Flex>
       ) : (
@@ -338,6 +361,8 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
           </Text>
         </Flex>
       )}
+
+      {showWarning && <UnverifiedWarning checked={isAllowed} onCheckedChange={toggleIsAllowed} />}
 
       {exceedsIssuanceCap && (
         <Alert title="Exceeds issuance cap" variant="error" sx={{ mt: 2 }}>

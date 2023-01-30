@@ -381,7 +381,9 @@ export function sortMaturity(
   return rowA.values[columnId].unix() - rowB.values[columnId].unix();
 }
 
-export function sortBN(valA: BigNumber, valB: BigNumber): -1 | 0 | 1 {
+export function sortBN(rowA: any, rowB: any, columnId: string | number): -1 | 1 {
+  const valA = rowA.values[columnId];
+  const valB = rowB.values[columnId];
   if (!valA) return -1;
   if (!valB) return 1;
   return valA.isGreaterThan(valB) ? 1 : -1;

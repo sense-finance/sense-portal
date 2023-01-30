@@ -21,6 +21,8 @@ import { Addresses } from "@/components/pool/Shared";
 import useTransactionsStore from "@/stores/transactions";
 import Skeleton from "react-loading-skeleton";
 import { useAllowance, useBalance } from "@/lib/hooks";
+import { UnverifiedWarning } from "@/components/UnverifiedWarning";
+import { useUnverifiedWarning } from "@/lib/hooks/useUnverifiedWarning";
 
 const log = globalLog.getLogger("SponsorSeriesDialog.tsx");
 
@@ -164,6 +166,10 @@ export default function SponsorSeriesDialog({
   const selectedAdapter = defaultSelectedAdapter;
   const paramsAccordionRef = useRef<HTMLButtonElement>(null);
   const track = useTransactionsStore((state) => state.track);
+
+  const { isAllowed, toggleIsAllowed, showWarning, disableActions } = useUnverifiedWarning(
+    selectedAdapter.verified
+  );
   const { balance: stakeBalance } = useBalance(selectedAdapter.stake, currentAccount?.address);
   const {
     allowance,
@@ -234,6 +240,7 @@ export default function SponsorSeriesDialog({
     allowance === undefined ||
     isPending ||
     isApprovalPending ||
+    disableActions ||
     (allowance.gt(0) && hasDuplicateSeries) ||
     (allowance.gt(0) && insufficientBalance) ||
     !stakeBalance;
@@ -448,6 +455,8 @@ export default function SponsorSeriesDialog({
             </PreviewTx.Root>
           </Accordion.Item>
         </Accordion.Root>
+
+        {showWarning && <UnverifiedWarning checked={isAllowed} onCheckedChange={toggleIsAllowed} />}
 
         <Button
           variant="primaryLarge"

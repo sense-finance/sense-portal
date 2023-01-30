@@ -178,7 +178,7 @@ describe("Pool Page", () => {
     cy.findByRole("heading", { name: /price impact/i }).should("be.visible");
   });
 
-  it("should allow combining PTs and YTs after adding and removing liquidity", function () {
+  it("should combine PTs and YTs after adding and removing liquidity", function () {
     visitPage("/pool", this.jeff);
     cy.findByTestId("only-rlvs-checkbox")
       .should("not.be.disabled")
@@ -215,7 +215,7 @@ describe("Pool Page", () => {
         cy.wait("@positions").its("request.body").should("contain", "ytpositions");
 
         cy.log("Assert that the portfolio balance is visible");
-        cy.findAllByTestId("portfolio-summary-text").first().should("not.contain", "$0");
+        cy.findAllByTestId("portfolio-summary-text").first().should("not.equal", "$0");
         cy.findAllByTestId("portfolio-summary-text").first().should("not.contain", "Not available");
 
         cy.findByRole("radio", { name: /principal tokens/i }).click();

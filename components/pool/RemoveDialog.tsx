@@ -33,7 +33,7 @@ import useAccountsStore from "@/stores/accounts";
 import { getContract } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { ethersToBn, bnToEthers, percentageDiff } from "@/lib/bignumber";
-import { bigNumberKFormat } from "@/lib/utils";
+import { bigNumberKFormat, formatAddress, getEtherscanLink } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import {
   DEFAULT_SLIPPAGE,
@@ -45,6 +45,11 @@ import { Alert } from "@/components/Alert";
 import SlippageOptions from "@/components/SlippageOptions";
 import Icon from "@/components/Icon";
 import { LPsFaq } from "@/components/Faqs";
+import { UnverifiedWarning } from "@/components/UnverifiedWarning";
+import AdapterInfo from "@/components/AdapterInfo";
+import { getNetwork } from "@/lib/network";
+import ExternalLink from "@/components/ExternalLink";
+import { useUnverifiedWarning } from "@/lib/hooks/useUnverifiedWarning";
 
 const log = globalLog.getLogger("RemoveDialog.tsx");
 
@@ -59,6 +64,9 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
     new BigNumber(0)
   );
 
+  const { isAllowed, toggleIsAllowed, showWarning, disableActions } = useUnverifiedWarning(
+    series.adapterMeta.verified
+  );
   const { scale } = useScale(series);
   const {
     allowance,
@@ -432,6 +440,23 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
                 newValue={!liquidityPreviewError ? ptAmount && pTBalance?.plus(ptAmount) : null}
               />
             ) : undefined}
+            <PreviewTx.InfoRow
+              title="Adapter"
+              value={
+                <AdapterInfo
+                  targetName={series.targetName}
+                  number={series.adapterMeta.number}
+                  verified={series.adapterMeta.verified}
+                  deployer={
+                    <ExternalLink
+                      href={getEtherscanLink(getNetwork(), series.adapterMeta.deployer, "address")}
+                    >
+                      {formatAddress(series.adapterMeta.deployer)}
+                    </ExternalLink>
+                  }
+                />
+              }
+            />
           </PreviewTx.Root>
         </Flex>
       ) : (
@@ -441,6 +466,8 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
           </Text>
         </Flex>
       )}
+
+      {showWarning && <UnverifiedWarning checked={isAllowed} onCheckedChange={toggleIsAllowed} />}
 
       {showImpactWarning && !seriesMatured && (
         <Alert title="High price impact" variant="warning" sx={{ mt: 2 }}>
@@ -476,7 +503,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
           <Button
             variant="primaryLarge"
             onClick={buttonHandler}
-            disabled={buttonDisabled}
+            disabled={buttonDisabled || disableActions}
             loading={isPending || previewIsPending}
             error={liquidityPreviewError}
           >
