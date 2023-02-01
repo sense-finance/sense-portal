@@ -93,7 +93,7 @@ const columns = [
     sortType: sortBN,
     Cell: ({ value }) => {
       return value ? (
-        <Text sx={{ fontWeight: "bold" }}>{value.toFormat(3)}%</Text>
+        <Text sx={{ fontWeight: "bold" }}>{value.toFormat(2)}%</Text>
       ) : (
         <Skeleton width={110} height={34} />
       );
@@ -192,7 +192,7 @@ export default function Adapters(): JSX.Element {
                 <Dialog.Root
                   open={open}
                   onOpenChange={setOpen}
-                  trigger={<Button variant="primaryOutline">Add New Adapter</Button>}
+                  trigger={<Button variant="primaryOutline">Deploy New Adapter</Button>}
                 >
                   {open && <AddAdapterDialog />}
                 </Dialog.Root>

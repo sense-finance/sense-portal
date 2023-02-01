@@ -426,8 +426,8 @@ export default function AddAdapterDialog(): JSX.Element {
                 }}
               >
                 <Label htmlFor="target-duration" variant="text.default" sx={{ mt: 3, ...labelStyle }}>
-                  <WithTooltip content="Series sponsored by this adapter will mature after this amount of time.">
-                    Target Duration
+                  <WithTooltip content="The rolling duration becomes the permanent term size in future RLV rolls.">
+                    Rolling Duration
                   </WithTooltip>
                 </Label>
                 <div sx={{ position: "relative" }}>
