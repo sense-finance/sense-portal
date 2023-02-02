@@ -248,12 +248,15 @@ function Wrapper() {
     toggleIsPending();
     toggleOpen();
   };
+
   return (
     <>
       <CustomButton onClick={handleClick} disabled={isPending} loading={isPending}>
         Abrete sesamo
       </CustomButton>
-      <CurrencySelectorDialog open={open} onOpenChange={toggleOpen} tokenByAddress={tokens} />
+      {open && tokens && (
+        <CurrencySelectorDialog open={open} onOpenChange={toggleOpen} tokenByAddress={tokens} />
+      )}
     </>
   );
 }

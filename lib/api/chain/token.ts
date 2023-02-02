@@ -102,7 +102,7 @@ let tokens: UniToken[];
 export async function getAllTokens(): Promise<Record<string, Token>> {
   if (!tokens) {
     const response = await fetchJson(UNI_TOKENS_URL);
-    tokens = response.tokens;
+    tokens = response.tokens.filter((t: UniToken) => t.chainId === 1); // Only mainnet tokens.
   }
   return toTokenMap(tokens);
 }
