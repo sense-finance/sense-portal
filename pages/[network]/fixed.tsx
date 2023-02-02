@@ -32,6 +32,7 @@ import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
 import Hero from "@/components/Hero";
 import Step from "@/components/Step";
+import { default as CustomButton } from "@/components/Button";
 import { HighlightData } from "@/components/portfolio/Shared";
 import FixedDialog from "@/components/fixed/FixedDialog";
 import TokenIcon from "@/components/TokenIcon";
@@ -48,6 +49,8 @@ import { getRatesDetailPath } from "@/lib/router";
 import { SeriesWithPool, WithImpliedRate } from "@/types/models";
 import Pagination from "@/components/Pagination";
 import { useSenseState } from "@/lib/hooks/chain/protocol";
+import { CurrencySelectorDialog } from "@/components/CurrencySelectorDialog";
+import { getAllTokens, Token } from "@/lib/api/chain";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "impliedRate", desc: true }];
 const PAGE_SIZE = 10;
@@ -233,6 +236,28 @@ function getAPYRange(series?: WithImpliedRate[]): [BigNumber, BigNumber] {
   return [min.impliedRate, max.impliedRate];
 }
 
+function Wrapper() {
+  const [open, toggleOpen] = useReducer((prev) => !prev, false);
+  const [isPending, toggleIsPending] = useReducer((prev) => !prev, false);
+  const [tokens, setTokens] = useState<Record<string, Token>>();
+
+  const handleClick = async () => {
+    toggleIsPending();
+    const tokens = await getAllTokens();
+    setTokens(tokens);
+    toggleIsPending();
+    toggleOpen();
+  };
+  return (
+    <>
+      <CustomButton onClick={handleClick} disabled={isPending} loading={isPending}>
+        Abrete sesamo
+      </CustomButton>
+      <CurrencySelectorDialog open={open} onOpenChange={toggleOpen} tokenByAddress={tokens} />
+    </>
+  );
+}
+
 export default function Fixed(): JSX.Element {
   const { series } = useActiveSeries(undefined, { withApy: true });
   const isPending = series === undefined;
@@ -321,6 +346,7 @@ export default function Fixed(): JSX.Element {
                 >
                   Fixed Rates
                 </Heading>
+                <Wrapper />
                 <Text
                   as="h2"
                   sx={{

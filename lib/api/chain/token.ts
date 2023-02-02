@@ -6,6 +6,7 @@ import { getContract, getContractByAddressAndAbi, findAddress } from "@/lib/cont
 import { getNetwork } from "@/lib/network";
 import { FALLBACK_DECIMALS } from "@/lib/constants";
 import { ethersToBn } from "@/lib/bignumber";
+import { fetchJson } from "..";
 
 export async function getWalletBalance(
   tokens: string[],
@@ -67,4 +68,41 @@ export async function approveAllowance(tokenAddress: string): Promise<any> {
   const token = await getContractByAddressAndAbi(tokenAddress, "Token", true);
 
   return token.approve(periphery.address, ethers.constants.MaxUint256);
+}
+
+export interface Token {
+  address: string;
+  name: string;
+  symbol: string;
+  decimals: number;
+  logoURI: string;
+}
+
+type ChainId = number;
+interface UniToken {
+  chainId: ChainId;
+  address: string;
+  name: string;
+  symbol: string;
+  decimals: number;
+  logoURI: string;
+}
+
+function toTokenMap(tokens: UniToken[]): Record<string, Token> {
+  return tokens.reduce((acc, token) => {
+    return {
+      ...acc,
+      [token.address]: token,
+    };
+  }, {});
+}
+
+const UNI_TOKENS_URL = "https://tokens.uniswap.org/";
+let tokens: UniToken[];
+export async function getAllTokens(): Promise<Record<string, Token>> {
+  if (!tokens) {
+    const response = await fetchJson(UNI_TOKENS_URL);
+    tokens = response.tokens;
+  }
+  return toTokenMap(tokens);
 }
