@@ -99,12 +99,8 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
 
   const hasActiveSeries = !!rlv.pool && rlv.pool.series.maturity.isAfter(dayjs());
   const cooldownEndDate = rlv.lastSettle?.add(rlv.cooldown);
-  const cooldownEnded = dayjs().isAfter(cooldownEndDate);
-  const nextMaturity = rlv.lastSettle
-    ?.add(rlv.cooldown)
-    .add(rlv.targetDurationMonths, "month")
-    .date(1)
-    .startOf("day");
+  const cooldownEnded = !cooldownEndDate || dayjs().isAfter(cooldownEndDate);
+  const nextMaturity = dayjs().add(rlv.targetDurationMonths, "month").date(1).startOf("day");
   const phaseEndDate = hasActiveSeries
     ? rlv.pool?.series.maturity
     : cooldownEnded

@@ -56,9 +56,9 @@ export interface Pool {
 export interface RLV {
   id: string;
   address: string;
-  cooldown: number;
+  cooldown: string;
   isOnCooldown: boolean;
-  lastSettle: number;
+  lastSettle: string;
   targetDurationMonths: number;
   pool?: {
     series: {
