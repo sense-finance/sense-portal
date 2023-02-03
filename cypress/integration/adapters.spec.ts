@@ -23,7 +23,7 @@ describe("Adapters Page", () => {
   it("should deploy a new adapter", () => {
     const jeff = getSigner(ACCOUNTS.JEFF);
     visitPage("/adapters", jeff).then(() => {
-      cy.findByRole("button", { name: /add new adapter/i }).click();
+      cy.findByRole("button", { name: /deploy new adapter/i }).click();
 
       cy.findByRole("dialog")
         .should("be.visible")
@@ -58,7 +58,7 @@ describe("Adapters Page", () => {
 
     const jeff = getSigner(ACCOUNTS.JEFF);
     visitPage("/adapters", jeff).then(function () {
-      cy.findByRole("button", { name: /add new adapter/i }).click();
+      cy.findByRole("button", { name: /Deploy new adapter/i }).click();
 
       cy.findByRole("dialog")
         .should("be.visible")
@@ -77,19 +77,19 @@ describe("Adapters Page", () => {
         .click()
         .type(this.jeffAddress);
 
-      cy.findByLabelText(/target duration/i)
+      cy.findByLabelText(/rolling duration/i)
         .click()
         .clear()
         .type("10000");
       cy.findByRole("button", { name: /deploy adapter/i }).should("be.disabled");
 
-      cy.findByLabelText(/target duration/i)
+      cy.findByLabelText(/rolling duration/i)
         .click()
         .clear()
         .type("0");
       cy.findByRole("button", { name: /deploy adapter/i }).should("be.disabled");
 
-      cy.findByLabelText(/target duration/i)
+      cy.findByLabelText(/rolling duration/i)
         .click()
         .clear()
         .type("3");
