@@ -483,7 +483,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
                     Cooldown
                   </WithTooltip>
                 }
-                value={pool.rlv.cooldown.humanize()}
+                value={`${pool.rlv.cooldown.humanize()} after maturity`}
               />
               <PoolStat
                 title={
