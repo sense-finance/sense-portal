@@ -415,7 +415,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
                     Cooldown
                   </WithTooltip>
                 }
-                value={pool.rlv.cooldown.humanize()}
+                value={`${pool.rlv.cooldown.humanize()} after maturity`}
               />
               <PoolStat
                 title={
