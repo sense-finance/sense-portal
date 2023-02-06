@@ -4,38 +4,14 @@ import { useCallback, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import { FixedSizeList as List } from "react-window";
 import { useBreakpointIndex } from "@theme-ui/match-media";
-import { isAddress } from "ethers/lib/utils";
+import { getAddress, isAddress } from "ethers/lib/utils";
 
 import * as Dialog from "@/components/Dialog";
 import { Token } from "@/lib/api/chain";
 import { doNothing } from "@/lib/utils";
 import Icon from "./Icon";
 import Input from "./Input";
-import { useDebounce } from "@/lib/hooks";
-
-const lcsCreator = (pattern: string) => (word: string) => {
-  const s = word.toLowerCase();
-  const p = pattern.toLowerCase();
-
-  const m = s.length;
-  const n = p.length;
-
-  const dp: number[][] = [];
-  let result = 0;
-  for (let i = 0; i < m + 1; i++) dp.push(Array(n + 1));
-
-  for (let i = 0; i < m + 1; i++) {
-    for (let j = 0; j < n + 1; j++) {
-      if (i === 0 || j === 0) dp[i][j] = 0;
-      else if (s[i - 1] === p[j - 1]) {
-        dp[i][j] = dp[i - 1][j - 1] + 1;
-        result = Math.max(result, dp[i][j]);
-      } else dp[i][j] = 0;
-    }
-  }
-
-  return result;
-};
+import { useDebounce, useSearch } from "@/lib/hooks";
 
 interface TokenRowProps {
   data: Token[];
@@ -100,17 +76,13 @@ export function CurrencySelectorDialog({
   const [search, setSearch] = useState("");
 
   const debouncedQuery = useDebounce(search, 200);
-  // const isAddressSearch = isAddress(debouncedQuery);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const lcsScoreOf = useCallback(lcsCreator(debouncedQuery), [debouncedQuery]);
-  const filteredTokens = useMemo(
-    () =>
-      tokenList
-        .map((t) => ({ ...t, score: lcsScoreOf(t.symbol) }))
-        .filter((t) => t.score >= debouncedQuery.length / 2)
-        .sort((a, b) => b.score - a.score),
-    [tokenList, lcsScoreOf, debouncedQuery]
-  );
+  const isAddressSearch = isAddress(debouncedQuery);
+  const filteredTokens = useSearch({
+    query: debouncedQuery,
+    collection: tokenList,
+    disable: isAddressSearch,
+  });
+  const tokens = isAddressSearch ? [tokenByAddress[getAddress(debouncedQuery)]] : filteredTokens;
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearch(e.currentTarget.value);
@@ -164,7 +136,7 @@ export function CurrencySelectorDialog({
             borderColor: "border",
           }}
         >
-          <TokenList tokens={filteredTokens} onClick={doNothing} />
+          <TokenList tokens={tokens} onClick={doNothing} />
         </Box>
       </Dialog.Content>
     </Dialog.Root>
