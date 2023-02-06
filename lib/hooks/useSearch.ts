@@ -1,5 +1,13 @@
 import { useMemo } from "react";
 
+// Longest Common Subsequence
+// https://en.wikipedia.org/wiki/Longest_common_subsequence
+// This algorithm is commonly used as an implementation of fuzzy search.
+// It takes two strings and returns the length of the longest common subsequence.
+// It could be extended to return one of the longest common subsequences,
+// to support highlighting the matched characters. We could also probably
+// improve performance because we know that the token symbols won't change
+// frequently.
 function lcs(pattern: string, word: string) {
   const s = word.toLowerCase();
   const p = pattern.toLowerCase();
@@ -37,9 +45,11 @@ export function useSearch<T extends { symbol: string }>({
 }: SearchParams<T>): T[] {
   return useMemo(() => {
     if (disable) return [];
+
+    const score_threshold = query.length / 2;
     return collection
       .map((t) => ({ ...t, score: lcs(query, t.symbol) }))
-      .filter((t) => t.score >= query.length / 2)
+      .filter((t) => t.score >= score_threshold)
       .sort((a, b) => b.score - a.score);
   }, [disable, collection, query]);
 }
