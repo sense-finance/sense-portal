@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useMemo, useState, useReducer } from "react";
+import { useMemo, useState, useReducer, useCallback } from "react";
 import {
   Box,
   Text,
@@ -44,13 +44,14 @@ import useAccountsStore from "@/stores/accounts";
 import * as Select from "@/components/Select";
 import * as Dialog from "@/components/Dialog";
 import useStickyState from "@/lib/hooks/useStickyState";
-import { MATURITY_FORMAT, SHOW_FIXED_STEPS_KEY } from "@/lib/constants";
+import { DEFAULT_SELECTED_ZAP_TOKEN_ADDR, MATURITY_FORMAT, SHOW_FIXED_STEPS_KEY } from "@/lib/constants";
 import { getRatesDetailPath } from "@/lib/router";
 import { SeriesWithPool, WithImpliedRate } from "@/types/models";
 import Pagination from "@/components/Pagination";
 import { useSenseState } from "@/lib/hooks/chain/protocol";
 import { CurrencySelectorDialog } from "@/components/CurrencySelectorDialog";
 import { getAllTokens, Token } from "@/lib/api/chain";
+import { getAddress } from "ethers/lib/utils";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "impliedRate", desc: true }];
 const PAGE_SIZE = 10;
@@ -240,6 +241,7 @@ function Wrapper() {
   const [open, toggleOpen] = useReducer((prev) => !prev, false);
   const [isPending, toggleIsPending] = useReducer((prev) => !prev, false);
   const [tokens, setTokens] = useState<Record<string, Token>>();
+  const [selected, setSelected] = useState<string>(getAddress(DEFAULT_SELECTED_ZAP_TOKEN_ADDR));
 
   const handleClick = async () => {
     toggleIsPending();
@@ -249,13 +251,23 @@ function Wrapper() {
     toggleOpen();
   };
 
+  const handleCurrencySelect = useCallback((token: Token) => {
+    setSelected(getAddress(token.address));
+  }, []);
+
   return (
     <>
       <CustomButton onClick={handleClick} disabled={isPending} loading={isPending}>
-        Abrete sesamo
+        Abrete sesamo {selected}
       </CustomButton>
       {open && tokens && (
-        <CurrencySelectorDialog open={open} onOpenChange={toggleOpen} tokenByAddress={tokens} />
+        <CurrencySelectorDialog
+          open={open}
+          onOpenChange={toggleOpen}
+          onCurrencySelect={handleCurrencySelect}
+          tokenByAddress={tokens}
+          selected={selected}
+        />
       )}
     </>
   );

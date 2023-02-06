@@ -8,10 +8,16 @@ import { getAddress, isAddress } from "ethers/lib/utils";
 
 import * as Dialog from "@/components/Dialog";
 import { Token } from "@/lib/api/chain";
-import { doNothing } from "@/lib/utils";
 import Icon from "./Icon";
 import Input from "./Input";
 import { useDebounce, useSearch } from "@/lib/hooks";
+import { Address } from "@/types/models";
+
+interface TokenListProps {
+  tokens: Token[];
+  onCurrencySelect: (token: Token) => void;
+  selected: Address;
+}
 
 interface TokenRowProps {
   data: Token[];
@@ -19,32 +25,56 @@ interface TokenRowProps {
   style: CSSProperties;
 }
 
-function TokenList({ tokens, onClick }): JSX.Element {
+function TokenList({ tokens, onCurrencySelect, selected }: TokenListProps): JSX.Element {
   const itemKey = useCallback((idx: number, data: typeof tokens) => {
     const token = data[idx];
     return token.address;
   }, []);
 
-  const Row = useCallback(function TokenRow({ data, index, style }: TokenRowProps) {
-    const token = data[index];
-    return (
-      <Flex sx={{ px: 3, justifyContent: "space-between", alignItems: "center" }} style={style}>
-        <Flex sx={{ justifyContent: "space-between", alignItems: "center" }}>
-          <img
-            src={token.logoURI}
-            alt={token.symbol}
-            style={{ height: "2.8rem", width: "2.8rem", borderRadius: "99rem" }}
-          />
-          <Flex sx={{ ml: "1rem", flexDirection: "column" }}>
-            <Text sx={{ fontSize: 2 }}>{token.name}</Text>
-            <Text sx={{ fontSize: 0, color: "mutedNeutral" }}>{token.symbol}</Text>
-          </Flex>
-        </Flex>
+  const Row = useCallback(
+    function TokenRow({ data, index, style }: TokenRowProps) {
+      const token = data[index];
+      const isSelected = token.address === selected;
+      return (
+        <Flex
+          sx={{
+            px: 3,
+            justifyContent: "space-between",
+            alignItems: "center",
+            opacity: isSelected ? 0.5 : 1,
+            cursor: isSelected ? "default" : "pointer",
+            "&:hover": isSelected ? {} : { bg: "muted" },
+          }}
+          style={style}
+        >
+          <div
+            onClick={() => (isSelected ? null : onCurrencySelect(token))}
+            sx={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+            }}
+          >
+            <img
+              src={token.logoURI}
+              alt={token.symbol}
+              style={{ height: "2.8rem", width: "2.8rem", borderRadius: "99rem" }}
+            />
+            <Flex sx={{ ml: "1rem", flexDirection: "column" }}>
+              <Text sx={{ fontSize: 2 }}>{token.name}</Text>
+              <Text sx={{ fontSize: 0, color: "mutedNeutral" }}>{token.symbol}</Text>
+            </Flex>
+          </div>
 
-        <Text sx={{ fontSize: 2 }}>0</Text>
-      </Flex>
-    );
-  }, []);
+          <div sx={{ display: "flex", alignItems: "center" }}>
+            <Text sx={{ fontSize: 2 }}>0</Text>
+            {token.address === selected && <Icon name="check" size={20} sx={{ ml: 2, color: "primary" }} />}
+          </div>
+        </Flex>
+      );
+    },
+    [onCurrencySelect, selected]
+  );
 
   return (
     <List
@@ -63,23 +93,32 @@ function TokenList({ tokens, onClick }): JSX.Element {
 interface CurrencySelectorDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  tokenByAddress: Record<string, Token>;
+  onCurrencySelect: (token: Token) => void;
+  tokenByAddress: Record<Address, Token>;
+  selected: Address;
 }
 
 export function CurrencySelectorDialog({
   open,
   onOpenChange,
+  onCurrencySelect,
   tokenByAddress,
+  selected,
 }: CurrencySelectorDialogProps): JSX.Element {
   const bpi = useBreakpointIndex();
   const tokenList = useMemo(() => Object.values(tokenByAddress), [tokenByAddress]);
+  const sortedTokens = useMemo(() => {
+    const selectedToken = tokenByAddress[selected];
+    const sorted = [selectedToken, ...tokenList.filter((t) => t.address !== selectedToken.address)];
+    return sorted;
+  }, [selected, tokenByAddress, tokenList]);
   const [search, setSearch] = useState("");
 
   const debouncedQuery = useDebounce(search, 200);
   const isAddressSearch = isAddress(debouncedQuery);
   const filteredTokens = useSearch({
     query: debouncedQuery,
-    collection: tokenList,
+    collection: sortedTokens,
     disable: isAddressSearch,
   });
   const tokens = isAddressSearch ? [tokenByAddress[getAddress(debouncedQuery)]] : filteredTokens;
@@ -136,7 +175,7 @@ export function CurrencySelectorDialog({
             borderColor: "border",
           }}
         >
-          <TokenList tokens={tokens} onClick={doNothing} />
+          <TokenList tokens={tokens} onCurrencySelect={onCurrencySelect} selected={selected} />
         </Box>
       </Dialog.Content>
     </Dialog.Root>
