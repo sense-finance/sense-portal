@@ -46,8 +46,16 @@ function TokenList({ tokens, onCurrencySelect, selectedCurrency }: TokenListProp
             opacity: isSelected ? 0.5 : 1,
             cursor: isSelected ? "default" : "pointer",
             "&:hover": isSelected ? {} : { bg: "muted" },
+            "&:focus": { outlineWidth: 1, outlineStyle: "solid", outlineColor: "neutral", bg: "muted" },
           }}
+          role="option"
           onClick={() => (isSelected ? null : onCurrencySelect(token))}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              onCurrencySelect(token);
+            }
+          }}
+          tabIndex={isSelected ? -1 : 0}
           style={style}
         >
           <div
@@ -147,6 +155,7 @@ export function CurrencySelectorDialog({
           onChange={handleSearchChange}
           sx={{
             fontSize: 2,
+            pr: 6,
             "&::placeholder": {
               color: "gray3",
             },
