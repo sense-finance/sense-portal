@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { Box, Text, Button, Flex } from "theme-ui";
+import { Box, Text, Flex } from "theme-ui";
 import { useCallback, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import { FixedSizeList as List } from "react-window";
@@ -16,7 +16,7 @@ import { Address } from "@/types/models";
 interface TokenListProps {
   tokens: Token[];
   onCurrencySelect: (token: Token) => void;
-  selected: Address;
+  selectedCurrency: Address;
 }
 
 interface TokenRowProps {
@@ -25,16 +25,18 @@ interface TokenRowProps {
   style: CSSProperties;
 }
 
-function TokenList({ tokens, onCurrencySelect, selected }: TokenListProps): JSX.Element {
+function TokenList({ tokens, onCurrencySelect, selectedCurrency }: TokenListProps): JSX.Element {
   const itemKey = useCallback((idx: number, data: typeof tokens) => {
     const token = data[idx];
     return token.address;
   }, []);
 
+  // This component has to be defined here because `react-window` needs the
+  // React element. In order to extends the props this is the alternative.
   const Row = useCallback(
     function TokenRow({ data, index, style }: TokenRowProps) {
       const token = data[index];
-      const isSelected = token.address === selected;
+      const isSelected = token.address === selectedCurrency;
       return (
         <Flex
           sx={{
@@ -45,10 +47,10 @@ function TokenList({ tokens, onCurrencySelect, selected }: TokenListProps): JSX.
             cursor: isSelected ? "default" : "pointer",
             "&:hover": isSelected ? {} : { bg: "muted" },
           }}
+          onClick={() => (isSelected ? null : onCurrencySelect(token))}
           style={style}
         >
           <div
-            onClick={() => (isSelected ? null : onCurrencySelect(token))}
             sx={{
               display: "flex",
               justifyContent: "space-between",
@@ -68,12 +70,14 @@ function TokenList({ tokens, onCurrencySelect, selected }: TokenListProps): JSX.
 
           <div sx={{ display: "flex", alignItems: "center" }}>
             <Text sx={{ fontSize: 2 }}>0</Text>
-            {token.address === selected && <Icon name="check" size={20} sx={{ ml: 2, color: "primary" }} />}
+            {token.address === selectedCurrency && (
+              <Icon name="check" size={20} sx={{ ml: 2, color: "primary" }} />
+            )}
           </div>
         </Flex>
       );
     },
-    [onCurrencySelect, selected]
+    [onCurrencySelect, selectedCurrency]
   );
 
   return (
@@ -91,31 +95,27 @@ function TokenList({ tokens, onCurrencySelect, selected }: TokenListProps): JSX.
 }
 
 interface CurrencySelectorDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
   onCurrencySelect: (token: Token) => void;
   tokenByAddress: Record<Address, Token>;
-  selected: Address;
+  selectedCurrency: Address;
 }
 
 export function CurrencySelectorDialog({
-  open,
-  onOpenChange,
   onCurrencySelect,
   tokenByAddress,
-  selected,
+  selectedCurrency,
 }: CurrencySelectorDialogProps): JSX.Element {
   const bpi = useBreakpointIndex();
-  const tokenList = useMemo(() => Object.values(tokenByAddress), [tokenByAddress]);
-  const sortedTokens = useMemo(() => {
-    const selectedToken = tokenByAddress[selected];
-    const sorted = [selectedToken, ...tokenList.filter((t) => t.address !== selectedToken.address)];
-    return sorted;
-  }, [selected, tokenByAddress, tokenList]);
   const [search, setSearch] = useState("");
-
   const debouncedQuery = useDebounce(search, 200);
   const isAddressSearch = isAddress(debouncedQuery);
+
+  const tokenList = useMemo(() => Object.values(tokenByAddress), [tokenByAddress]);
+  const sortedTokens = useMemo(() => {
+    const selectedToken = tokenByAddress[selectedCurrency];
+    const sorted = [selectedToken, ...tokenList.filter((t) => t.address !== selectedToken.address)];
+    return sorted;
+  }, [selectedCurrency, tokenByAddress, tokenList]);
   const filteredTokens = useSearch({
     query: debouncedQuery,
     collection: sortedTokens,
@@ -128,56 +128,40 @@ export function CurrencySelectorDialog({
   };
 
   return (
-    <Dialog.Root
-      open={open}
-      onOpenChange={onOpenChange}
-      trigger={
-        <Button
-          variant="primaryOutline"
-          sx={{
-            py: 1,
-            m: "0 auto",
-          }}
-        >
-          Fix Rate
-        </Button>
-      }
+    <Dialog.Content
+      aria-label="Select a currency"
+      sx={{
+        ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop" }),
+        p: 0,
+        borderRadius: "medium",
+        overflow: "hidden",
+      }}
     >
-      <Dialog.Content
-        aria-label="open fixed rate"
+      <Dialog.Header sx={{ p: 3 }} title="Select a token" />{" "}
+      <Box px={3}>
+        <Input
+          variant="large"
+          placeholder="Search name or paste address"
+          labelRight={<Icon name="search" sx={{ color: "gray3" }} />}
+          value={search}
+          onChange={handleSearchChange}
+          sx={{
+            fontSize: 2,
+            "&::placeholder": {
+              color: "gray3",
+            },
+          }}
+        />
+      </Box>
+      <Box
+        mt={3}
         sx={{
-          ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop" }),
-          p: 0,
-          borderRadius: "medium",
-          overflow: "hidden",
+          borderTop: "1px solid",
+          borderColor: "border",
         }}
       >
-        <Dialog.Header sx={{ p: 3 }} title="Select a token" />{" "}
-        <Box px={3}>
-          <Input
-            variant="large"
-            placeholder="Search name or paste address"
-            labelRight={<Icon name="search" sx={{ color: "gray3" }} />}
-            value={search}
-            onChange={handleSearchChange}
-            sx={{
-              fontSize: 2,
-              "&::placeholder": {
-                color: "gray3",
-              },
-            }}
-          />
-        </Box>
-        <Box
-          mt={3}
-          sx={{
-            borderTop: "1px solid",
-            borderColor: "border",
-          }}
-        >
-          <TokenList tokens={tokens} onCurrencySelect={onCurrencySelect} selected={selected} />
-        </Box>
-      </Dialog.Content>
-    </Dialog.Root>
+        <TokenList tokens={tokens} onCurrencySelect={onCurrencySelect} selectedCurrency={selectedCurrency} />
+      </Box>
+    </Dialog.Content>
   );
 }

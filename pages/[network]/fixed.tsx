@@ -241,35 +241,40 @@ function Wrapper() {
   const [open, toggleOpen] = useReducer((prev) => !prev, false);
   const [isPending, toggleIsPending] = useReducer((prev) => !prev, false);
   const [tokens, setTokens] = useState<Record<string, Token>>();
-  const [selected, setSelected] = useState<string>(getAddress(DEFAULT_SELECTED_ZAP_TOKEN_ADDR));
+  const [selectedCurrency, setSelectedCurrency] = useState<string>(
+    getAddress(DEFAULT_SELECTED_ZAP_TOKEN_ADDR)
+  );
 
   const handleClick = async () => {
     toggleIsPending();
     const tokens = await getAllTokens();
     setTokens(tokens);
     toggleIsPending();
-    toggleOpen();
   };
 
   const handleCurrencySelect = useCallback((token: Token) => {
-    setSelected(getAddress(token.address));
+    setSelectedCurrency(getAddress(token.address));
+    toggleOpen();
   }, []);
 
   return (
-    <>
-      <CustomButton onClick={handleClick} disabled={isPending} loading={isPending}>
-        Abrete sesamo {selected}
-      </CustomButton>
-      {open && tokens && (
+    <Dialog.Root
+      open={open}
+      onOpenChange={toggleOpen}
+      trigger={
+        <CustomButton onClick={handleClick} disabled={isPending} loading={isPending}>
+          Abrete sesamo {selectedCurrency}
+        </CustomButton>
+      }
+    >
+      {tokens && (
         <CurrencySelectorDialog
-          open={open}
-          onOpenChange={toggleOpen}
           onCurrencySelect={handleCurrencySelect}
           tokenByAddress={tokens}
-          selected={selected}
+          selectedCurrency={selectedCurrency}
         />
       )}
-    </>
+    </Dialog.Root>
   );
 }
 
