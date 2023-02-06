@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { Box, Text, Flex } from "theme-ui";
+import { Box, Text, Flex, Button } from "theme-ui";
 import { useCallback, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import { FixedSizeList as List } from "react-window";
@@ -58,9 +58,8 @@ function TokenList({ tokens, onCurrencySelect, selectedCurrency }: TokenListProp
           tabIndex={isSelected ? -1 : 0}
           style={style}
         >
-          <div
+          <Flex
             sx={{
-              display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
             }}
@@ -74,7 +73,7 @@ function TokenList({ tokens, onCurrencySelect, selectedCurrency }: TokenListProp
               <Text sx={{ fontSize: 2 }}>{token.name}</Text>
               <Text sx={{ fontSize: 0, color: "mutedNeutral" }}>{token.symbol}</Text>
             </Flex>
-          </div>
+          </Flex>
 
           <div sx={{ display: "flex", alignItems: "center" }}>
             <Text sx={{ fontSize: 2 }}>0</Text>
@@ -99,6 +98,57 @@ function TokenList({ tokens, onCurrencySelect, selectedCurrency }: TokenListProp
     >
       {Row}
     </List>
+  );
+}
+
+// TODO: The selection criteria for the featured token is yet to be determined.
+// For now we just choose `count` random tokens.
+function choose(_tokens: Token[], count: number): Token[] {
+  const chosen: Token[] = [];
+  const tokens = [..._tokens];
+  for (let i = 0; i < count; i++) {
+    const index = Math.floor(Math.random() * tokens.length);
+    chosen.push(tokens[index]);
+    tokens.splice(index, 1);
+  }
+  return chosen;
+}
+
+interface TokenPillProps {
+  token: Token;
+  onClick: (token: Token) => void;
+  selected: boolean;
+}
+
+function TokenPill({ token, onClick, selected }: TokenPillProps): JSX.Element {
+  return (
+    <Button
+      onClick={() => (selected ? null : onClick(token))}
+      sx={{
+        px: 2,
+        py: 1,
+        display: "inline-flex",
+        bg: selected ? "highlightPrimary" : "transparent",
+        justifyContent: "space-between",
+        alignItems: "center",
+        width: "fit-content",
+        border: "1px solid",
+        borderColor: selected ? "primary" : "border",
+        color: selected ? "primary" : "text",
+        borderRadius: "round",
+        "&:hover": {
+          bg: "highlightPrimary",
+          borderColor: "primary",
+        },
+      }}
+    >
+      <img
+        src={token.logoURI}
+        alt={token.symbol}
+        style={{ height: "2.4rem", width: "2.4rem", borderRadius: "99rem" }}
+      />
+      <Text sx={{ ml: 2, fontSize: 0, color: "mutedNeutral" }}>{token.symbol}</Text>
+    </Button>
   );
 }
 
@@ -135,6 +185,7 @@ export function CurrencySelectorDialog({
     setSearch(e.currentTarget.value);
   };
 
+  const chosen = useMemo(() => choose(tokenList, 7), [tokenList]);
   return (
     <Dialog.Content
       aria-label="Select a currency"
@@ -162,6 +213,16 @@ export function CurrencySelectorDialog({
           }}
         />
       </Box>
+      <Flex px={3} mt={3} sx={{ flexWrap: "wrap", columnGap: 3, rowGap: 2 }}>
+        {chosen.map((token) => (
+          <TokenPill
+            key={token.address}
+            token={token}
+            selected={token.address === selectedCurrency}
+            onClick={onCurrencySelect}
+          />
+        ))}
+      </Flex>
       <Box
         mt={3}
         sx={{

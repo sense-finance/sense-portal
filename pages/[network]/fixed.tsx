@@ -263,7 +263,7 @@ function Wrapper() {
       onOpenChange={toggleOpen}
       trigger={
         <CustomButton onClick={handleClick} disabled={isPending} loading={isPending}>
-          Abrete sesamo {selectedCurrency}
+          Currency Selector {selectedCurrency}
         </CustomButton>
       }
     >
