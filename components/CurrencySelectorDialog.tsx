@@ -168,18 +168,27 @@ export function CurrencySelectorDialog({
   const debouncedQuery = useDebounce(search, 200);
   const isAddressSearch = isAddress(debouncedQuery);
 
-  const tokenList = useMemo(() => Object.values(tokenByAddress), [tokenByAddress]);
+  const tokenList = useMemo(
+    () => Object.values(tokenByAddress).sort((a, b) => a.symbol.localeCompare(b.symbol)),
+    [tokenByAddress]
+  );
+  const scoredTokens = useSearch({
+    query: debouncedQuery,
+    collection: tokenList,
+    disable: isAddressSearch || debouncedQuery.length === 0,
+  });
   const sortedTokens = useMemo(() => {
     const selectedToken = tokenByAddress[selectedCurrency];
-    const sorted = [selectedToken, ...tokenList.filter((t) => t.address !== selectedToken.address)];
-    return sorted;
-  }, [selectedCurrency, tokenByAddress, tokenList]);
-  const filteredTokens = useSearch({
-    query: debouncedQuery,
-    collection: sortedTokens,
-    disable: isAddressSearch,
-  });
-  const tokens = isAddressSearch ? [tokenByAddress[getAddress(debouncedQuery)]] : filteredTokens;
+    const _scoredTokens =
+      debouncedQuery.length === 0
+        ? scoredTokens
+        : scoredTokens.sort((a, b) =>
+            // Sort by symbol length, so that when the query is 'WETH', 'WETH' is the first result.
+            debouncedQuery.length === a.score && a.score === b.score ? a.symbol.length - b.symbol.length : 0
+          );
+    return [selectedToken, ..._scoredTokens.filter((t) => t.address !== selectedToken.address)];
+  }, [debouncedQuery.length, scoredTokens, selectedCurrency, tokenByAddress]);
+  const tokens = isAddressSearch ? [tokenByAddress[getAddress(debouncedQuery)]] : sortedTokens;
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearch(e.currentTarget.value);

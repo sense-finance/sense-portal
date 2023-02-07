@@ -38,15 +38,19 @@ interface SearchParams<T extends { symbol: string }> {
   disable?: boolean;
 }
 
+function getScoreThreshold(query: string): number {
+  return query.length <= 1 ? query.length : 1 + Math.floor(query.length / 2);
+}
+
 export function useSearch<T extends { symbol: string }>({
   query,
   collection,
   disable = true,
-}: SearchParams<T>): T[] {
+}: SearchParams<T>): (T & { score: number })[] {
   return useMemo(() => {
-    if (disable) return [];
+    if (disable) return collection.map((item) => ({ ...item, score: 0 }));
 
-    const score_threshold = query.length / 2;
+    const score_threshold = getScoreThreshold(query);
     return collection
       .map((t) => ({ ...t, score: lcs(query, t.symbol) }))
       .filter((t) => t.score >= score_threshold)
