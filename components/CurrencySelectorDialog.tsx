@@ -5,13 +5,15 @@ import type { CSSProperties } from "react";
 import { FixedSizeList as List } from "react-window";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import { getAddress, isAddress } from "ethers/lib/utils";
+import Skeleton from "react-loading-skeleton";
 
 import * as Dialog from "@/components/Dialog";
 import { Token } from "@/lib/api/chain";
 import Icon from "./Icon";
 import Input from "./Input";
-import { useDebounce, useSearch } from "@/lib/hooks";
+import { useBalance, useDebounce, useSearch } from "@/lib/hooks";
 import { Address } from "@/types/models";
+import useAccountsStore from "@/stores/accounts";
 
 interface TokenListProps {
   tokens: Token[];
@@ -30,12 +32,14 @@ function TokenList({ tokens, onCurrencySelect, selectedCurrency }: TokenListProp
     const token = data[idx];
     return token.address;
   }, []);
+  const userAddress = useAccountsStore((state) => state.currentAccount?.address);
 
   // This component has to be defined here because `react-window` needs the
   // React element. In order to extends the props this is the alternative.
   const Row = useCallback(
     function TokenRow({ data, index, style }: TokenRowProps) {
       const token = data[index];
+      const { balance } = useBalance(token.address, userAddress);
       const isSelected = token.address === selectedCurrency;
       return (
         <Flex
@@ -76,7 +80,9 @@ function TokenList({ tokens, onCurrencySelect, selectedCurrency }: TokenListProp
           </Flex>
 
           <div sx={{ display: "flex", alignItems: "center" }}>
-            <Text sx={{ fontSize: 2 }}>0</Text>
+            <Text sx={{ fontSize: 2 }}>
+              {balance ? balance.isZero() ? 0 : balance.toFixed(2) : <Skeleton width={30} />}
+            </Text>
             {token.address === selectedCurrency && (
               <Icon name="check" size={20} sx={{ ml: 2, color: "primary" }} />
             )}
@@ -84,7 +90,7 @@ function TokenList({ tokens, onCurrencySelect, selectedCurrency }: TokenListProp
         </Flex>
       );
     },
-    [onCurrencySelect, selectedCurrency]
+    [onCurrencySelect, selectedCurrency, userAddress]
   );
 
   return (
@@ -172,6 +178,7 @@ export function CurrencySelectorDialog({
     () => Object.values(tokenByAddress).sort((a, b) => a.symbol.localeCompare(b.symbol)),
     [tokenByAddress]
   );
+
   const scoredTokens = useSearch({
     query: debouncedQuery,
     collection: tokenList,
@@ -186,7 +193,8 @@ export function CurrencySelectorDialog({
             // Sort by symbol length, so that when the query is 'WETH', 'WETH' is the first result.
             debouncedQuery.length === a.score && a.score === b.score ? a.symbol.length - b.symbol.length : 0
           );
-    return [selectedToken, ..._scoredTokens.filter((t) => t.address !== selectedToken.address)];
+    const nonSelectedTokens = _scoredTokens.filter((t) => t.address !== selectedToken.address);
+    return [selectedToken, ...nonSelectedTokens];
   }, [debouncedQuery.length, scoredTokens, selectedCurrency, tokenByAddress]);
   const tokens = isAddressSearch ? [tokenByAddress[getAddress(debouncedQuery)]] : sortedTokens;
 

@@ -96,16 +96,23 @@ function toTokenMap(tokens: RawToken[]): Record<string, Token> {
 }
 
 const RAW_TOKENS_URL = "https://tokens.coingecko.com/uniswap/all.json";
+const UNSUPPORTED_TOKEN_ADDRESSES = [
+  "0xc19b6a4ac7c7cc24459f08984bbd09664af17bd1",
+  "0x84119cb33e8f590d75c2d6ea4e6b0741a7494eda",
+  "0x23581767a106ae21c074b2276d25e5c3e136a68b",
+  "0x1da4858ad385cc377165a298cc2ce3fce0c5fd31",
+];
 let tokens: RawToken[];
 export async function getAllTokens(): Promise<Record<string, Token>> {
   if (!tokens) {
     const response = await fetchJson(RAW_TOKENS_URL);
     tokens = response.tokens
       .filter((t: RawToken) => t.chainId === 1) // Only mainnet tokens.
+      .filter((t: RawToken) => !UNSUPPORTED_TOKEN_ADDRESSES.includes(t.address.toLowerCase()))
       .map((t: RawToken) => ({
         ...t,
         address: getAddress(t.address),
-        // Thumb is too low quality. There are some tokens without a logoURI.
+        // Thumb is too low quality.
         logoURI: t.logoURI ? t.logoURI.replace("thumb", "small") : undefined,
       }));
   }
