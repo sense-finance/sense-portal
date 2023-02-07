@@ -1,6 +1,6 @@
 import BigNumber from "bignumber.js";
 import { ethers } from "ethers";
-import { isAddress } from "ethers/lib/utils";
+import { getAddress, isAddress } from "ethers/lib/utils";
 
 import { getContract, getContractByAddressAndAbi, findAddress } from "@/lib/contracts";
 import { getNetwork } from "@/lib/network";
@@ -70,16 +70,8 @@ export async function approveAllowance(tokenAddress: string): Promise<any> {
   return token.approve(periphery.address, ethers.constants.MaxUint256);
 }
 
-export interface Token {
-  address: string;
-  name: string;
-  symbol: string;
-  decimals: number;
-  logoURI: string;
-}
-
 type ChainId = number;
-interface UniToken {
+interface RawToken {
   chainId: ChainId;
   address: string;
   name: string;
@@ -88,21 +80,34 @@ interface UniToken {
   logoURI: string;
 }
 
-function toTokenMap(tokens: UniToken[]): Record<string, Token> {
-  return tokens.reduce((acc, token) => {
-    return {
-      ...acc,
-      [token.address]: token,
-    };
-  }, {});
+export type Token = Omit<RawToken, "chainId">;
+
+let tokenMap: Record<string, Token>;
+function toTokenMap(tokens: RawToken[]): Record<string, Token> {
+  if (!tokenMap) {
+    tokenMap = tokens.reduce((acc, token) => {
+      return {
+        ...acc,
+        [token.address]: token,
+      };
+    }, {});
+  }
+  return tokenMap;
 }
 
-const UNI_TOKENS_URL = "https://tokens.uniswap.org/";
-let tokens: UniToken[];
+const RAW_TOKENS_URL = "https://tokens.coingecko.com/uniswap/all.json";
+let tokens: RawToken[];
 export async function getAllTokens(): Promise<Record<string, Token>> {
   if (!tokens) {
-    const response = await fetchJson(UNI_TOKENS_URL);
-    tokens = response.tokens.filter((t: UniToken) => t.chainId === 1); // Only mainnet tokens.
+    const response = await fetchJson(RAW_TOKENS_URL);
+    tokens = response.tokens
+      .filter((t: RawToken) => t.chainId === 1) // Only mainnet tokens.
+      .map((t: RawToken) => ({
+        ...t,
+        address: getAddress(t.address),
+        // Thumb is too low quality. There are some tokens without a logoURI.
+        logoURI: t.logoURI ? t.logoURI.replace("thumb", "small") : undefined,
+      }));
   }
   return toTokenMap(tokens);
 }

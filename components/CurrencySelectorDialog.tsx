@@ -67,7 +67,7 @@ function TokenList({ tokens, onCurrencySelect, selectedCurrency }: TokenListProp
             <img
               src={token.logoURI}
               alt={token.symbol}
-              style={{ height: "2.8rem", width: "2.8rem", borderRadius: "99rem" }}
+              style={{ height: "3.6rem", width: "3.6rem", borderRadius: "99rem" }}
             />
             <Flex sx={{ ml: "1rem", flexDirection: "column" }}>
               <Text sx={{ fontSize: 2 }}>{token.name}</Text>

@@ -253,7 +253,7 @@ function Wrapper() {
   };
 
   const handleCurrencySelect = useCallback((token: Token) => {
-    setSelectedCurrency(getAddress(token.address));
+    setSelectedCurrency(token.address);
     toggleOpen();
   }, []);
 
