@@ -35,7 +35,7 @@ function TokenList({ tokens, onCurrencySelect, selectedCurrency }: TokenListProp
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
 
   // This component has to be defined here because `react-window` needs the
-  // React element. In order to extends the props this is the alternative.
+  // React element. In order to extend the props this is the alternative.
   const Row = useCallback(
     function TokenRow({ data, index, style }: TokenRowProps) {
       const token = data[index];
@@ -109,7 +109,7 @@ function TokenList({ tokens, onCurrencySelect, selectedCurrency }: TokenListProp
 
 // TODO: The selection criteria for the featured token is yet to be determined.
 // For now we just choose `count` random tokens.
-function choose(_tokens: Token[], count: number): Token[] {
+function selectFeaturedTokens(_tokens: Token[], count: number): Token[] {
   const chosen: Token[] = [];
   const tokens = [..._tokens];
   for (let i = 0; i < count; i++) {
@@ -202,7 +202,7 @@ export function CurrencySelectorDialog({
     setSearch(e.currentTarget.value);
   };
 
-  const chosen = useMemo(() => choose(tokenList, 7), [tokenList]);
+  const chosen = useMemo(() => selectFeaturedTokens(tokenList, 7), [tokenList]);
   return (
     <Dialog.Content
       aria-label="Select a currency"

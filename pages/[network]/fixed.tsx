@@ -237,13 +237,11 @@ function getAPYRange(series?: WithImpliedRate[]): [BigNumber, BigNumber] {
   return [min.impliedRate, max.impliedRate];
 }
 
-function Wrapper() {
+function Wrapper({ defaultSelectedCurrency = DEFAULT_SELECTED_ZAP_TOKEN_ADDR }) {
   const [open, toggleOpen] = useReducer((prev) => !prev, false);
   const [isPending, toggleIsPending] = useReducer((prev) => !prev, false);
   const [tokens, setTokens] = useState<Record<string, Token>>();
-  const [selectedCurrency, setSelectedCurrency] = useState<string>(
-    getAddress(DEFAULT_SELECTED_ZAP_TOKEN_ADDR)
-  );
+  const [selectedCurrency, setSelectedCurrency] = useState<string>(getAddress(defaultSelectedCurrency));
 
   const handleClick = async () => {
     toggleIsPending();
