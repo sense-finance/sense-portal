@@ -32,7 +32,6 @@ import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
 import Hero from "@/components/Hero";
 import Step from "@/components/Step";
-import { default as CustomButton } from "@/components/Button";
 import { HighlightData } from "@/components/portfolio/Shared";
 import FixedDialog from "@/components/fixed/FixedDialog";
 import TokenIcon from "@/components/TokenIcon";
@@ -44,14 +43,12 @@ import useAccountsStore from "@/stores/accounts";
 import * as Select from "@/components/Select";
 import * as Dialog from "@/components/Dialog";
 import useStickyState from "@/lib/hooks/useStickyState";
-import { DEFAULT_SELECTED_ZAP_TOKEN_ADDR, MATURITY_FORMAT, SHOW_FIXED_STEPS_KEY } from "@/lib/constants";
+import { MATURITY_FORMAT, SHOW_FIXED_STEPS_KEY } from "@/lib/constants";
 import { getRatesDetailPath } from "@/lib/router";
 import { SeriesWithPool, WithImpliedRate } from "@/types/models";
 import Pagination from "@/components/Pagination";
 import { useSenseState } from "@/lib/hooks/chain/protocol";
-import { CurrencySelectorDialog } from "@/components/CurrencySelectorDialog";
-import { getAllTokens, Token } from "@/lib/api/chain";
-import { getAddress } from "ethers/lib/utils";
+import { CurrencySelector } from "@/components/CurrencySelectorDialog";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "impliedRate", desc: true }];
 const PAGE_SIZE = 10;
@@ -237,45 +234,6 @@ function getAPYRange(series?: WithImpliedRate[]): [BigNumber, BigNumber] {
   return [min.impliedRate, max.impliedRate];
 }
 
-function Wrapper({ defaultSelectedCurrency = DEFAULT_SELECTED_ZAP_TOKEN_ADDR }) {
-  const [open, toggleOpen] = useReducer((prev) => !prev, false);
-  const [isPending, toggleIsPending] = useReducer((prev) => !prev, false);
-  const [tokens, setTokens] = useState<Record<string, Token>>();
-  const [selectedCurrency, setSelectedCurrency] = useState<string>(getAddress(defaultSelectedCurrency));
-
-  const handleClick = async () => {
-    toggleIsPending();
-    const tokens = await getAllTokens();
-    setTokens(tokens);
-    toggleIsPending();
-  };
-
-  const handleCurrencySelect = useCallback((token: Token) => {
-    setSelectedCurrency(token.address);
-    toggleOpen();
-  }, []);
-
-  return (
-    <Dialog.Root
-      open={open}
-      onOpenChange={toggleOpen}
-      trigger={
-        <CustomButton onClick={handleClick} disabled={isPending} loading={isPending}>
-          Currency Selector {selectedCurrency}
-        </CustomButton>
-      }
-    >
-      {tokens && (
-        <CurrencySelectorDialog
-          onCurrencySelect={handleCurrencySelect}
-          tokenByAddress={tokens}
-          selectedCurrency={selectedCurrency}
-        />
-      )}
-    </Dialog.Root>
-  );
-}
-
 export default function Fixed(): JSX.Element {
   const { series } = useActiveSeries(undefined, { withApy: true });
   const isPending = series === undefined;
@@ -364,7 +322,8 @@ export default function Fixed(): JSX.Element {
                 >
                   Fixed Rates
                 </Heading>
-                <Wrapper />
+
+                <CurrencySelector onCurrencySelect={(token) => console.log(`Heyo! Token: ${token}`)} />
                 <Text
                   as="h2"
                   sx={{

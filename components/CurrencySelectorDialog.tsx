@@ -312,13 +312,17 @@ const CurrencySelectorTrigger = forwardRef<HTMLButtonElement, CurrencySelectorTr
         <Flex sx={{ alignItems: "center" }}>
           {!hideIcon ? (
             selected ? (
-              <Image
-                src={selected.logoURI}
-                alt={selected.symbol}
-                height={20}
-                width={20}
-                sx={{ borderRadius: "99rem" }}
-              />
+              <span
+                sx={{
+                  display: "inline-flex",
+                  borderRadius: "circle",
+                  border: "1px solid",
+                  borderColor: "border",
+                  overflow: "hidden",
+                }}
+              >
+                <Image src={selected.logoURI} alt={selected.symbol} height={20} width={20} />
+              </span>
             ) : (
               <TokenIcon token={defaultSelected} scale={2} />
             )
