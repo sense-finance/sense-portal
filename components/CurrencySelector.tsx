@@ -16,7 +16,7 @@ import Input from "./Input";
 import { useBalance, useDebounce, useSearch } from "@/lib/hooks";
 import type { Address } from "@/types/models";
 import useAccountsStore from "@/stores/accounts";
-import { WETH_ADDR } from "../lib/constants";
+import { WETH_ADDR } from "@/lib/constants";
 import TokenIcon from "./TokenIcon";
 
 interface TokenListProps {
@@ -46,18 +46,27 @@ function TokenList({ tokens, onCurrencySelect, selectedCurrency }: TokenListProp
       const { balance } = useBalance(token.address, userAddress);
       const isSelected = token.address === selectedCurrency;
       return (
-        <Flex
+        <ThemeUIButton
           sx={{
+            display: "flex",
+            backgroundColor: "transparent",
+            borderRadius: "unset",
             px: 3,
             justifyContent: "space-between",
             alignItems: "center",
-            opacity: isSelected ? 0.5 : 1,
-            cursor: isSelected ? "default" : "pointer",
+            textAlign: "start",
             "&:hover": isSelected ? {} : { bg: "muted" },
             "&:focus": { outlineWidth: 1, outlineStyle: "solid", outlineColor: "neutral", bg: "muted" },
+            "&:disabled": {
+              opacity: 0.6,
+              backgroundColor: "muted",
+              border: "unset",
+              cursor: "default",
+            },
           }}
           role="option"
-          onClick={() => (isSelected ? null : onCurrencySelect(token))}
+          disabled={isSelected}
+          onClick={() => onCurrencySelect(token)}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               onCurrencySelect(token);
@@ -78,7 +87,7 @@ function TokenList({ tokens, onCurrencySelect, selectedCurrency }: TokenListProp
               style={{ height: "3.6rem", width: "3.6rem", borderRadius: "99rem" }}
             />
             <Flex sx={{ ml: "1rem", flexDirection: "column" }}>
-              <Text sx={{ fontSize: 2 }}>{token.name}</Text>
+              <Text sx={{ fontSize: 2, color: isSelected ? "primary" : "text" }}>{token.name}</Text>
               <Text sx={{ fontSize: 0, color: "mutedNeutral" }}>{token.symbol}</Text>
             </Flex>
           </Flex>
@@ -91,7 +100,7 @@ function TokenList({ tokens, onCurrencySelect, selectedCurrency }: TokenListProp
               <Icon name="check" size={20} sx={{ ml: 2, color: "primary" }} />
             )}
           </div>
-        </Flex>
+        </ThemeUIButton>
       );
     },
     [onCurrencySelect, selectedCurrency, userAddress]
@@ -129,7 +138,8 @@ interface TokenPillProps {
 function TokenPill({ token, onClick, selected }: TokenPillProps): JSX.Element {
   return (
     <ThemeUIButton
-      onClick={() => (selected ? null : onClick(token))}
+      onClick={() => onClick(token)}
+      disabled={selected}
       sx={{
         px: 2,
         py: 1,

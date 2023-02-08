@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useMemo, useState, useReducer, useCallback } from "react";
+import { useMemo, useState, useReducer } from "react";
 import {
   Box,
   Text,
@@ -48,7 +48,7 @@ import { getRatesDetailPath } from "@/lib/router";
 import { SeriesWithPool, WithImpliedRate } from "@/types/models";
 import Pagination from "@/components/Pagination";
 import { useSenseState } from "@/lib/hooks/chain/protocol";
-import { CurrencySelector } from "@/components/CurrencySelectorDialog";
+import { CurrencySelector } from "@/components/CurrencySelector";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "impliedRate", desc: true }];
 const PAGE_SIZE = 10;
