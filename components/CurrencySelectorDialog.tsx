@@ -1,13 +1,15 @@
 /** @jsxImportSource theme-ui */
-import { Box, Text, Flex, Button } from "theme-ui";
-import { useCallback, useMemo, useReducer, useState } from "react";
+import { Box, Text, Flex, Button as ThemeUIButton } from "theme-ui";
+import { forwardRef, useCallback, useMemo, useReducer, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { FixedSizeList as List } from "react-window";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import { getAddress, isAddress } from "ethers/lib/utils";
 import Skeleton from "react-loading-skeleton";
+import Image from "next/image";
 
 import * as Dialog from "@/components/Dialog";
+import Button from "@/components/Button";
 import { getAllTokens, Token } from "@/lib/api/chain";
 import Icon from "./Icon";
 import Input from "./Input";
@@ -15,6 +17,7 @@ import { useBalance, useDebounce, useSearch } from "@/lib/hooks";
 import type { Address } from "@/types/models";
 import useAccountsStore from "@/stores/accounts";
 import { WETH_ADDR } from "../lib/constants";
+import TokenIcon from "./TokenIcon";
 
 interface TokenListProps {
   tokens: Token[];
@@ -125,7 +128,7 @@ interface TokenPillProps {
 
 function TokenPill({ token, onClick, selected }: TokenPillProps): JSX.Element {
   return (
-    <Button
+    <ThemeUIButton
       onClick={() => (selected ? null : onClick(token))}
       sx={{
         px: 2,
@@ -145,27 +148,23 @@ function TokenPill({ token, onClick, selected }: TokenPillProps): JSX.Element {
         },
       }}
     >
-      <img
-        src={token.logoURI}
-        alt={token.symbol}
-        style={{ height: "2.4rem", width: "2.4rem", borderRadius: "99rem" }}
-      />
+      <Image src={token.logoURI} alt={token.symbol} height={24} width={24} sx={{ borderRadius: "99rem" }} />
       <Text sx={{ ml: 2, fontSize: 0, color: "mutedNeutral" }}>{token.symbol}</Text>
-    </Button>
+    </ThemeUIButton>
   );
 }
 
-interface CurrencySelectorProps {
+interface CurrencySearchProps {
   onCurrencySelect: (token: Token) => void;
   tokenByAddress: Record<Address, Token>;
   selectedCurrency: Address;
 }
 
-function CurrencySelector({
+function CurrencySearch({
   onCurrencySelect,
   tokenByAddress,
   selectedCurrency,
-}: CurrencySelectorProps): JSX.Element {
+}: CurrencySearchProps): JSX.Element {
   const bpi = useBreakpointIndex();
   const [search, setSearch] = useState("");
   const debouncedQuery = useDebounce(search, 200);
@@ -250,17 +249,16 @@ function CurrencySelector({
   );
 }
 
-export const DEFAULT_SELECTED_ZAP_TOKEN_ADDR = WETH_ADDR;
 interface CurrencySelectorDialogProps {
   selectedCurrency: Address;
   onCurrencySelect: (token: Token) => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   trigger: ReactNode;
-  tokens: Record<Address, Token>;
+  tokens: Record<Address, Token> | undefined;
 }
 
-export function CurrencySelectorDialog({
+function CurrencySelectorDialog({
   open,
   onOpenChange,
   trigger,
@@ -271,12 +269,126 @@ export function CurrencySelectorDialog({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange} trigger={trigger}>
       {tokens && (
-        <CurrencySelector
+        <CurrencySearch
           onCurrencySelect={onCurrencySelect}
           tokenByAddress={tokens}
           selectedCurrency={selectedCurrency}
         />
       )}
     </Dialog.Root>
+  );
+}
+
+interface CurrencySelectorTriggerProps {
+  selected: Token | undefined;
+  defaultSelected: Address;
+  loading: boolean;
+  onClick: () => void;
+  hideIcon?: boolean;
+}
+
+const CurrencySelectorTrigger = forwardRef<HTMLButtonElement, CurrencySelectorTriggerProps>(
+  (
+    { selected, loading, defaultSelected, onClick, hideIcon = false }: CurrencySelectorTriggerProps,
+    ref
+  ): JSX.Element => {
+    return (
+      <Button
+        ref={ref}
+        loading={loading}
+        disabled={loading}
+        onClick={onClick}
+        sx={{
+          px: 2,
+          py: 1,
+          bg: "muted",
+          border: "1px solid",
+          borderColor: "border",
+          borderRadius: "round",
+          "&:hover": { backgroundColor: "highlightPrimary" },
+          "&[data-disabled]": { cursor: "default" },
+        }}
+      >
+        <Flex sx={{ alignItems: "center" }}>
+          {!hideIcon ? (
+            selected ? (
+              <Image
+                src={selected.logoURI}
+                alt={selected.symbol}
+                height={20}
+                width={20}
+                sx={{ borderRadius: "99rem" }}
+              />
+            ) : (
+              <TokenIcon token={defaultSelected} scale={2} />
+            )
+          ) : null}
+          <Text sx={{ pl: hideIcon ? 0 : 2, fontSize: 2, fontWeight: "body" }}>
+            {selected?.symbol ?? defaultSelected}
+          </Text>
+        </Flex>
+        <Icon
+          name="chevronDown"
+          size="1.2rem"
+          sx={{
+            ml: 2,
+            color: "text",
+            "[disabled] &": { opacity: 0.7 },
+            transition: "transform 0.2s, opacity 0.1s",
+            '[aria-expanded="true"] &': { transform: "rotate(180deg)" },
+          }}
+        />
+      </Button>
+    );
+  }
+);
+
+export const DEFAULT_SELECTED_ZAP_TOKEN = { address: getAddress(WETH_ADDR), symbol: "WETH" };
+interface CurrencySelectorProps {
+  defaultSelectedCurrency?: { address: Address; symbol: string };
+  onCurrencySelect: (token: Token) => void;
+}
+
+export function CurrencySelector({
+  defaultSelectedCurrency = DEFAULT_SELECTED_ZAP_TOKEN,
+  onCurrencySelect,
+}: CurrencySelectorProps): JSX.Element {
+  const [open, toggleOpen] = useReducer((prev) => !prev, false);
+  const [loading, toggleLoading] = useReducer((prev) => !prev, false);
+  const [tokens, setTokens] = useState<Record<Address, Token>>();
+  const [selectedCurrency, setSelectedCurrency] = useState<Address>(defaultSelectedCurrency.address);
+
+  const handleClick = async () => {
+    toggleLoading();
+    const tokens = await getAllTokens();
+    setTokens(tokens);
+    toggleLoading();
+  };
+
+  const handleCurrencySelect = useCallback(
+    (token: Token) => {
+      setSelectedCurrency(token.address);
+      onCurrencySelect(token);
+      toggleOpen();
+    },
+    [onCurrencySelect]
+  );
+
+  return (
+    <CurrencySelectorDialog
+      open={open}
+      onOpenChange={toggleOpen}
+      selectedCurrency={selectedCurrency}
+      onCurrencySelect={handleCurrencySelect}
+      tokens={tokens}
+      trigger={
+        <CurrencySelectorTrigger
+          selected={tokens?.[selectedCurrency]}
+          defaultSelected={defaultSelectedCurrency.symbol}
+          loading={loading}
+          onClick={handleClick}
+        />
+      }
+    />
   );
 }
