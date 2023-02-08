@@ -81,7 +81,7 @@ function TokenList({ tokens, onCurrencySelect, selectedCurrency }: TokenListProp
 
           <div sx={{ display: "flex", alignItems: "center" }}>
             <Text sx={{ fontSize: 2 }}>
-              {balance ? balance.isZero() ? 0 : balance.toFixed(2) : <Skeleton width={30} />}
+              {balance ? balance.isZero() ? 0 : balance.toFixed(2) : userAddress ? <Skeleton /> : 0}
             </Text>
             {token.address === selectedCurrency && (
               <Icon name="check" size={20} sx={{ ml: 2, color: "primary" }} />
@@ -93,7 +93,7 @@ function TokenList({ tokens, onCurrencySelect, selectedCurrency }: TokenListProp
     [onCurrencySelect, selectedCurrency, userAddress]
   );
 
-  return (
+  return tokens.length > 1 ? (
     <List
       height={300}
       itemData={tokens}
@@ -104,20 +104,16 @@ function TokenList({ tokens, onCurrencySelect, selectedCurrency }: TokenListProp
     >
       {Row}
     </List>
+  ) : (
+    <Flex sx={{ height: 300, alignItems: "center", justifyContent: "center" }}>No results found.</Flex>
   );
 }
 
-// TODO: The selection criteria for the featured token is yet to be determined.
-// For now we just choose `count` random tokens.
-function selectFeaturedTokens(_tokens: Token[], count: number): Token[] {
-  const chosen: Token[] = [];
-  const tokens = [..._tokens];
-  for (let i = 0; i < count; i++) {
-    const index = Math.floor(Math.random() * tokens.length);
-    chosen.push(tokens[index]);
-    tokens.splice(index, 1);
-  }
-  return chosen;
+// We are currently choosing the tokens we think are the most
+// popular.
+const MOST_POPULAR_TOKENS = ["WETH", "DAI", "USDC", "USDT", "WBTC", "FRAX"];
+function chooseFeaturedTokens(tokens: Token[]): Token[] {
+  return tokens.filter((t) => MOST_POPULAR_TOKENS.includes(t.symbol));
 }
 
 interface TokenPillProps {
@@ -202,7 +198,7 @@ export function CurrencySelectorDialog({
     setSearch(e.currentTarget.value);
   };
 
-  const chosen = useMemo(() => selectFeaturedTokens(tokenList, 7), [tokenList]);
+  const featuredTokens = useMemo(() => chooseFeaturedTokens(tokenList), [tokenList]);
   return (
     <Dialog.Content
       aria-label="Select a currency"
@@ -231,7 +227,7 @@ export function CurrencySelectorDialog({
         />
       </Box>
       <Flex px={3} mt={3} sx={{ flexWrap: "wrap", columnGap: 3, rowGap: 2 }}>
-        {chosen.map((token) => (
+        {featuredTokens.map((token) => (
           <TokenPill
             key={token.address}
             token={token}
