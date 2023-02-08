@@ -1,19 +1,20 @@
 /** @jsxImportSource theme-ui */
 import { Box, Text, Flex, Button } from "theme-ui";
-import { useCallback, useMemo, useState } from "react";
-import type { CSSProperties } from "react";
+import { useCallback, useMemo, useReducer, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { FixedSizeList as List } from "react-window";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import { getAddress, isAddress } from "ethers/lib/utils";
 import Skeleton from "react-loading-skeleton";
 
 import * as Dialog from "@/components/Dialog";
-import { Token } from "@/lib/api/chain";
+import { getAllTokens, Token } from "@/lib/api/chain";
 import Icon from "./Icon";
 import Input from "./Input";
 import { useBalance, useDebounce, useSearch } from "@/lib/hooks";
-import { Address } from "@/types/models";
+import type { Address } from "@/types/models";
 import useAccountsStore from "@/stores/accounts";
+import { WETH_ADDR } from "../lib/constants";
 
 interface TokenListProps {
   tokens: Token[];
@@ -154,17 +155,17 @@ function TokenPill({ token, onClick, selected }: TokenPillProps): JSX.Element {
   );
 }
 
-interface CurrencySelectorDialogProps {
+interface CurrencySelectorProps {
   onCurrencySelect: (token: Token) => void;
   tokenByAddress: Record<Address, Token>;
   selectedCurrency: Address;
 }
 
-export function CurrencySelectorDialog({
+function CurrencySelector({
   onCurrencySelect,
   tokenByAddress,
   selectedCurrency,
-}: CurrencySelectorDialogProps): JSX.Element {
+}: CurrencySelectorProps): JSX.Element {
   const bpi = useBreakpointIndex();
   const [search, setSearch] = useState("");
   const debouncedQuery = useDebounce(search, 200);
@@ -246,5 +247,36 @@ export function CurrencySelectorDialog({
         <TokenList tokens={tokens} onCurrencySelect={onCurrencySelect} selectedCurrency={selectedCurrency} />
       </Box>
     </Dialog.Content>
+  );
+}
+
+export const DEFAULT_SELECTED_ZAP_TOKEN_ADDR = WETH_ADDR;
+interface CurrencySelectorDialogProps {
+  selectedCurrency: Address;
+  onCurrencySelect: (token: Token) => void;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  trigger: ReactNode;
+  tokens: Record<Address, Token>;
+}
+
+export function CurrencySelectorDialog({
+  open,
+  onOpenChange,
+  trigger,
+  tokens,
+  selectedCurrency,
+  onCurrencySelect,
+}: CurrencySelectorDialogProps): JSX.Element {
+  return (
+    <Dialog.Root open={open} onOpenChange={onOpenChange} trigger={trigger}>
+      {tokens && (
+        <CurrencySelector
+          onCurrencySelect={onCurrencySelect}
+          tokenByAddress={tokens}
+          selectedCurrency={selectedCurrency}
+        />
+      )}
+    </Dialog.Root>
   );
 }
