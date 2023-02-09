@@ -114,6 +114,7 @@ describe("Index Page", () => {
           position.rlv = {
             ...position.rlv,
             ...deploymentData.rlv,
+            isOnCooldown: false,
             pool: {
               ...position.rlv.pool,
               ...poolData.pool,
