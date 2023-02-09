@@ -56,6 +56,7 @@ export type SeriesInitialized = {
   scaleAtMaturity?: BigNumber;
   cap?: BigNumber;
   guarded?: boolean;
+  deprecated: boolean;
   adapterMeta: Pick<AdapterMeta, "id" | "target" | "deployer" | "number" | "verified">;
 };
 

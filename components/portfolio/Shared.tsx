@@ -20,9 +20,9 @@ import { DialogProps } from "@/components/pool/Shared";
 import { useIsSeriesSettled } from "@/lib/hooks";
 import { dayjs } from "@/lib/dayjs";
 import { RLV, Pool, PT, SeriesInitialized, YT } from "@/types/models";
-import { doNothing } from "@/lib/utils";
+import { doNothing, getSeriesId } from "@/lib/utils";
 import { getRatesDetailPath } from "@/lib/router";
-import { DEPRECATED_ADAPTERS } from "@/lib/constants";
+import { DEPRECATED_ADAPTERS, DEPRECATED_SERIES } from "@/lib/constants";
 
 interface HighlightDataProps {
   title?: ReactNode;
@@ -188,7 +188,8 @@ export function YTPositionAction({ yt, hideBuy, ...props }: YTPositionActionProp
   }
 
   const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(yt.series.adapter.toLowerCase());
-
+  const isDeprecatedSeries = DEPRECATED_SERIES.includes(getSeriesId(yt.series));
+  const isDeprecated = isDeprecatedAdapter || isDeprecatedSeries;
   return (
     <Flex
       sx={{
@@ -198,7 +199,7 @@ export function YTPositionAction({ yt, hideBuy, ...props }: YTPositionActionProp
       {...props}
     >
       <ManageDropdown>
-        {!isMatured && !hideBuy && !isDeprecatedAdapter && (
+        {!isMatured && !hideBuy && !isDeprecated && (
           <Link
             href={getRatesDetailPath(yt.series.targetName, {
               action: "long",
@@ -257,7 +258,9 @@ export function PoolDropdown({ pool, series, ...props }: Omit<DialogProps, "onDi
 
   const isMatured = series.maturity.isBefore(dayjs());
   const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(series.adapter.toLowerCase());
-  const canAddLiquidity = !isMatured && !isDeprecatedAdapter;
+  const isDeprecatedSeries = DEPRECATED_SERIES.includes(getSeriesId(series));
+  const isDeprecated = isDeprecatedAdapter || isDeprecatedSeries;
+  const canAddLiquidity = !isMatured && !isDeprecated;
 
   const handleOpenChange = () => setOpenDialog(null);
   const handleSelect = (action: PoolAction | null) => setOpenDialog(action);
@@ -309,6 +312,8 @@ export function RLVDropdown({ pool, series, ...props }: RLVDropdownProps): JSX.E
   const [openDialog, setOpenDialog] = useState<RLVAction | null>(null);
 
   const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(series.adapter.toLowerCase());
+  const isDeprecatedSeries = DEPRECATED_SERIES.includes(getSeriesId(series));
+  const isDeprecated = isDeprecatedAdapter || isDeprecatedSeries;
 
   const handleOpenChange = () => setOpenDialog(null);
   const handleSelect = (action: RLVAction | null) => setOpenDialog(action);
@@ -324,7 +329,7 @@ export function RLVDropdown({ pool, series, ...props }: RLVDropdownProps): JSX.E
       {...props}
     >
       <ManageDropdown>
-        {!isDeprecatedAdapter && (
+        {!isDeprecated && (
           <ManageDropdownItem onSelect={() => handleSelect("deposit")}>Add Liquidity</ManageDropdownItem>
         )}
 
