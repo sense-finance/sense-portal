@@ -37,7 +37,7 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
   const bpi = useBreakpointIndex();
   // Right now assuming that we only have one RLV per adapter.
   const rlv = selectedAdapter.rlvs[selectedAdapter.rlvs.length - 1];
-  const requiresInitialDeposit = rlv.lastSettle !== null && rlv.isOnCooldown;
+  const requiresInitialDeposit = rlv.lastSettle === null && rlv.isOnCooldown;
 
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const paramsAccordionRef = useRef<HTMLButtonElement>(null);
