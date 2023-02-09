@@ -243,7 +243,7 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
                     Cooldown
                   </WithTooltip>
                 }
-                value={rlv.cooldown.humanize()}
+                value={`${rlv.cooldown.humanize()} after maturity`}
               />
               <PreviewTx.InfoRow
                 title={
