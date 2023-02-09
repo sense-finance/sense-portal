@@ -3,7 +3,7 @@ import useSWR, { mutate } from "swr";
 import BigNumber from "bignumber.js";
 
 import { chainApi } from "@/lib/api";
-import { FIVE_SECONDS_MS, ONE_HOUR_MS } from "@/lib/constants";
+import { TEN_SECONDS_MS, FIVE_SECONDS_MS } from "@/lib/constants";
 import globalLog from "@/lib/logger";
 import { useReducer } from "react";
 import { findAddress, getContractByAddressAndAbi } from "@/lib/contracts";
@@ -20,7 +20,7 @@ export function useWalletBalances(tokens: string[], address?: string) {
       if (!address) return {};
       return chainApi.getWalletBalance(tokens, address);
     },
-    { refreshInterval: ONE_HOUR_MS }
+    { refreshInterval: TEN_SECONDS_MS }
   );
 
   function mutateBalances(...args: Parameters<typeof response.mutate>) {
