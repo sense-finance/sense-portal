@@ -45,8 +45,8 @@ export function toRLV(rlv: RLV): Models.RLV {
   return {
     ...rlv,
     address: rlv.id,
-    cooldown: dayjs.duration(rlv.cooldown, "second"),
-    lastSettle: rlv.lastSettle === 0 ? null : dayjs.unix(rlv.lastSettle),
+    cooldown: dayjs.duration(parseInt(rlv.cooldown), "second"),
+    lastSettle: rlv.lastSettle === "0" ? null : dayjs.unix(parseInt(rlv.lastSettle)),
     pool: rlv.pool && {
       ...rlv.pool,
       series: { ...rlv.pool.series, maturity: dayjs.unix(rlv.pool.series.maturity) },

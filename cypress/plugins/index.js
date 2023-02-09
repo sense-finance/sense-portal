@@ -208,7 +208,7 @@ module.exports = (on, config) => {
         rlv: {
           id: rlvAddress,
           cooldown: cooldown.toString(),
-          lastSettle: null,
+          lastSettle: "0",
           isOnCooldown: true,
           targetDurationMonths: 10,
         },

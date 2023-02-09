@@ -37,7 +37,7 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
   const bpi = useBreakpointIndex();
   // Right now assuming that we only have one RLV per adapter.
   const rlv = selectedAdapter.rlvs[selectedAdapter.rlvs.length - 1];
-  const requiresInitialDeposit = rlv.lastSettle !== null && rlv.isOnCooldown;
+  const requiresInitialDeposit = rlv.lastSettle === null && rlv.isOnCooldown;
 
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const paramsAccordionRef = useRef<HTMLButtonElement>(null);
@@ -99,12 +99,8 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
 
   const hasActiveSeries = !!rlv.pool && rlv.pool.series.maturity.isAfter(dayjs());
   const cooldownEndDate = rlv.lastSettle?.add(rlv.cooldown);
-  const cooldownEnded = dayjs().isAfter(cooldownEndDate);
-  const nextMaturity = rlv.lastSettle
-    ?.add(rlv.cooldown)
-    .add(rlv.targetDurationMonths, "month")
-    .date(1)
-    .startOf("day");
+  const cooldownEnded = !cooldownEndDate || dayjs().isAfter(cooldownEndDate);
+  const nextMaturity = dayjs().add(rlv.targetDurationMonths, "month").date(1).startOf("day");
   const phaseEndDate = hasActiveSeries
     ? rlv.pool?.series.maturity
     : cooldownEnded
