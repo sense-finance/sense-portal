@@ -38,7 +38,7 @@ export function toSeries(series: Series): Models.SeriesInitialized {
     maturity: dayjs.unix(series.maturity),
     issuanceFee: new BigNumber(series.issuanceFee),
     scaleAtMaturity: new BigNumber(series.mscale),
-    deprecated: DEPRECATED_SERIES.includes(`${series.adapter}-${series.maturity}`),
+    deprecated: DEPRECATED_SERIES.includes(`${series.adapter.toLowerCase()}-${series.maturity}`),
   };
 }
 
