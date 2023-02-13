@@ -16,6 +16,7 @@ jest.mock("@/stores/accounts", () => {
 });
 
 // Avoids jest's "Invalid variable access" error.
+const mockDai = getAddress("0x6b175474e89094c44da98b954eedeac495271d0f");
 const mockAddresses = {
   [getAddress("0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2")]: {
     chainId: 1,
@@ -25,9 +26,9 @@ const mockAddresses = {
     decimals: 18,
     logoURI: "https://assets.coingecko.com/coins/images/2518/thumb/weth.png?1628852295",
   },
-  [getAddress("0x6b175474e89094c44da98b954eedeac495271d0f")]: {
+  [mockDai]: {
     chainId: 1,
-    address: getAddress("0x6b175474e89094c44da98b954eedeac495271d0f"),
+    address: mockDai,
     name: "Dai",
     symbol: "DAI",
     decimals: 18,
@@ -81,7 +82,8 @@ jest.mock("@/lib/hooks", () => {
 
   return {
     ...originalHooks,
-    useBalance() {
+    useBalance(tokenAddress) {
+      if (tokenAddress === mockDai) return { balance: mockBN(1) };
       return {
         balance: mockBN(0),
       };
@@ -120,6 +122,8 @@ describe("Currency Selector component", () => {
 
     const daiOption = within(dialog).getByRole("option", { name: /DAI/ });
     expect(daiOption).toBeInTheDocument();
+    expect(within(dialog).getByText("1.00")).toBeInTheDocument();
+
     expect(mockCurrencySelectHandler).not.toHaveBeenCalled();
     userEvent.click(daiOption);
     expect(mockCurrencySelectHandler).toHaveBeenCalled();
