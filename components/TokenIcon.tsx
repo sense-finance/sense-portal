@@ -5,7 +5,7 @@ import Image from "next/image";
 interface TokenIconProps {
   token: string;
   protocol?: string;
-  assetType?: "pt" | "yt";
+  assetType?: string;
 
   // Multiplier to control the size of the icon.
   // Base is 1rem, i.e. 10px, so to make the
@@ -27,7 +27,6 @@ export default function TokenIcon({
   scale = 6.7,
   ...props
 }: TokenIconProps): JSX.Element {
-  const isValidAssetType = assetType === "pt" || assetType === "yt";
   return (
     <Flex sx={{ justifyContent: "center" }} {...props}>
       <Box
@@ -35,7 +34,7 @@ export default function TokenIcon({
           display: "inline-flex",
           position: "relative",
           m: "auto",
-          pr: isValidAssetType ? toRem(4 * scale) : 0,
+          pr: assetType ? toRem(4 * scale) : 0,
         }}
       >
         {protocol && (
@@ -76,7 +75,7 @@ export default function TokenIcon({
           />
         </div>
 
-        {isValidAssetType && (
+        {assetType && (
           <div
             sx={{
               position: "absolute",
