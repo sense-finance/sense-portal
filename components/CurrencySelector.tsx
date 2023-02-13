@@ -18,6 +18,7 @@ import type { Address } from "@/types/models";
 import useAccountsStore from "@/stores/accounts";
 import { WETH_ADDR } from "@/lib/constants";
 import TokenIcon from "./TokenIcon";
+import { ErrorBoundary } from "./ErrorBoundary";
 
 interface TokenListProps {
   tokens: Token[];
@@ -116,7 +117,7 @@ function TokenList({ tokens, onCurrencySelect, selectedCurrency }: TokenListProp
     [onCurrencySelect, selectedCurrency, userAddress]
   );
 
-  return tokens.length > 1 ? (
+  return tokens.length > 0 ? (
     <List
       height={300}
       itemData={tokens}
@@ -226,52 +227,60 @@ function CurrencySearch({
 
   const featuredTokens = useMemo(() => chooseFeaturedTokens(tokenList), [tokenList]);
   return (
-    <Dialog.Content
-      aria-label="Select a currency"
-      sx={{
-        ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop" }),
-        p: 0,
-        borderRadius: "medium",
-        overflow: "hidden",
-      }}
-    >
-      <Dialog.Header sx={{ p: 3 }} title="Select a token" />{" "}
-      <Box px={3}>
-        <Input
-          variant="large"
-          placeholder="Search name or paste address"
-          labelRight={<Icon name="search" sx={{ color: "gray3" }} />}
-          value={search}
-          onChange={handleSearchChange}
-          sx={{
-            fontSize: 2,
-            pr: 6,
-            "&::placeholder": {
-              color: "gray3",
-            },
-          }}
-        />
-      </Box>
-      <Flex px={3} mt={3} sx={{ flexWrap: "wrap", columnGap: 3, rowGap: 2 }}>
-        {featuredTokens.map((token) => (
-          <TokenPill
-            key={token.address}
-            token={token}
-            selected={token.address === selectedCurrency}
-            onClick={onCurrencySelect}
-          />
-        ))}
-      </Flex>
-      <Box
-        mt={3}
+    <ErrorBoundary>
+      <Dialog.Content
+        aria-label="Select a currency"
         sx={{
-          borderTop: "1px solid",
-          borderColor: "border",
+          ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop" }),
+          p: 0,
+          borderRadius: "medium",
+          overflow: "hidden",
         }}
       >
-        <TokenList tokens={tokens} onCurrencySelect={onCurrencySelect} selectedCurrency={selectedCurrency} />
-      </Box>
-    </Dialog.Content>
+        <Dialog.Header sx={{ p: 3 }} title="Select a token" />{" "}
+        <Box px={3}>
+          <Input
+            variant="large"
+            placeholder="Search name or paste address"
+            labelRight={<Icon name="search" sx={{ color: "gray3" }} />}
+            value={search}
+            onChange={handleSearchChange}
+            sx={{
+              fontSize: 2,
+              pr: 6,
+              "&::placeholder": {
+                color: "gray3",
+              },
+            }}
+          />
+        </Box>
+        <Flex px={3} mt={3} sx={{ flexWrap: "wrap", columnGap: 3, rowGap: 2 }}>
+          {featuredTokens.map((token) => (
+            <TokenPill
+              key={token.address}
+              token={token}
+              selected={token.address === selectedCurrency}
+              onClick={onCurrencySelect}
+            />
+          ))}
+        </Flex>
+        <Box
+          mt={3}
+          sx={{
+            borderTop: "1px solid",
+            borderColor: "border",
+          }}
+        >
+          <ErrorBoundary>
+            <TokenList
+              tokens={tokens}
+              onCurrencySelect={onCurrencySelect}
+              selectedCurrency={selectedCurrency}
+            />
+          </ErrorBoundary>
+        </Box>
+      </Dialog.Content>
+    </ErrorBoundary>
   );
 }
 
