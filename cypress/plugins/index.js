@@ -73,6 +73,42 @@ module.exports = (on, config) => {
       return null;
     },
 
+    async startCooldown(rlvAddress) {
+      await startImpersonation(ETH_WHALE);
+      const whale = getTestnetProvider().getSigner(ETH_WHALE);
+      await sendETH(whale, SENSE_ADMIN, "1");
+      await stopImpersonation(ETH_WHALE);
+
+      await startImpersonation(SENSE_ADMIN);
+      const signer = getTestnetProvider().getSigner(SENSE_ADMIN);
+
+      const version = await getVersion(SupportedNetworks.ETH_LOCALHOST);
+      const rlvAbi = await findAbi("AutoRoller", version);
+      const rlv = new ethers.Contract(rlvAddress, rlvAbi, signer);
+
+      const maturity = await rlv.maturity();
+      console.log("--------------------------------------------------");
+      const logs = await rlv
+        .queryFilter(rlv.filters.Rolled(null, null, null, null))
+        .then((logs) => logs.map((log) => rlv.interface.parseLog(log).args));
+      const lastRoll = logs.find((log) => log.nextMaturity.eq(maturity));
+      console.log(lastRoll.roller);
+      await startImpersonation(lastRoll.roller);
+
+      console.log("--------------------------------------------------");
+      console.log((await rlv.maturity()).toString());
+      console.log(lastRoll.nextMaturity.toString());
+
+      await rlv.settle().then((tx) => tx.wait());
+
+      console.log("--------------------------------------------------");
+      console.log((await rlv.maturity()).toString());
+      await stopImpersonation(lastRoll.roller);
+      await stopImpersonation(SENSE_ADMIN);
+      // Cypress expects the return value for tasks to be null rather than undefined if there's nothing to return
+      return null;
+    },
+
     async setGuard({ adapter, cap }) {
       await startImpersonation(SENSE_ADMIN);
       const signer = getTestnetProvider().getSigner(SENSE_ADMIN);
