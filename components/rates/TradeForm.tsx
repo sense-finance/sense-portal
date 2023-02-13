@@ -42,6 +42,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import {
   DEFAULT_SLIPPAGE,
   DEPRECATED_ADAPTERS,
+  DEPRECATED_SERIES,
   MATURITY_FORMAT,
   MIN_YT_BUY_INPUT_AMOUNT,
   PRICE_IMPACT_LIMIT_PC,
@@ -747,6 +748,8 @@ export default function TradeForm({
   const enoughLiquidityButtonText = !enoughLiquidity ? `Not enough liquidity` : ptAmountButtonText;
 
   const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(selectedSeries?.adapter.toLowerCase() ?? "");
+  const isDeprecatedSeries = DEPRECATED_SERIES.includes(selectedSeries ? getSeriesId(selectedSeries) : "");
+  const isDeprecated = isDeprecatedAdapter || isDeprecatedSeries;
 
   let canBuy =
     isWalletConnected &&
@@ -754,7 +757,7 @@ export default function TradeForm({
     enoughLiquidity &&
     enoughBalance &&
     !isPurchasePending &&
-    !isDeprecatedAdapter &&
+    !isDeprecated &&
     !!scale;
 
   let buyButtonText = !isWalletConnected

@@ -4,11 +4,17 @@ import { ethers } from "ethers";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { SeriesWithPool, SeriesInitialized } from "@/types/models";
 import { Series } from "@/lib/api/graph";
-import { DEPRECATED_ADAPTERS, BASE_PRECISION, TEST_ADAPTER_ADDRESSES } from "@/lib/constants";
+import {
+  DEPRECATED_ADAPTERS,
+  BASE_PRECISION,
+  TEST_ADAPTER_ADDRESSES,
+  DEPRECATED_SERIES,
+} from "@/lib/constants";
 import { ethersToBn } from "@/lib/bignumber";
 import { graphApi } from "@/lib/api";
 import { getNetwork } from "@/lib/network";
 import { getTotalSupply } from "./token";
+import { getSeriesId } from "@/lib/utils";
 
 // Function to get all active series
 // @param target - the name of the target token, or leave empty for all series
@@ -25,6 +31,8 @@ export async function getActiveSeries(target?: string): Promise<SeriesWithPool[]
       .filter((s) => !TEST_ADAPTER_ADDRESSES.includes(ethers.utils.getAddress(s.adapter)))
       // Filter out series from deprecated adapters.
       .filter((s) => !DEPRECATED_ADAPTERS.includes(s.adapter.toLowerCase()))
+      // Filter out deprecated series
+      .filter((s) => !DEPRECATED_SERIES.includes(getSeriesId(s)))
       .map(async (s) => {
         const [cap, guarded, totalSupply] = await Promise.all([
           getAdapterCap(s),

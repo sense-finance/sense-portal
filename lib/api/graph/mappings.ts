@@ -16,7 +16,7 @@ import {
 
 import * as Models from "@/types/models";
 import { dayjs } from "@/lib/dayjs";
-import { DEPRECATED_ADAPTERS } from "@/lib/constants";
+import { DEPRECATED_ADAPTERS, DEPRECATED_SERIES } from "@/lib/constants";
 
 export function toPool(pool: Pool): Models.Pool {
   return {
@@ -38,6 +38,7 @@ export function toSeries(series: Series): Models.SeriesInitialized {
     maturity: dayjs.unix(series.maturity),
     issuanceFee: new BigNumber(series.issuanceFee),
     scaleAtMaturity: new BigNumber(series.mscale),
+    deprecated: DEPRECATED_SERIES.includes(`${series.adapter.toLowerCase()}-${series.maturity}`),
   };
 }
 

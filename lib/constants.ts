@@ -51,6 +51,10 @@ export const DEPRECATED_ADAPTERS = [
   "0x880e5cabb22d24f3e278c4c760e763f239acca95",
 ].map((addr) => addr.toLowerCase());
 
+export const DEPRECATED_SERIES = ["0x6fc4843aac4786b4420e954a2271be16f225a482-1680307200"].map((id) =>
+  id.toLowerCase()
+);
+
 export const timeframes: readonly {
   text: "1m" | "3m" | "ytd" | "1y";
   resolution: SupportedResolutions;

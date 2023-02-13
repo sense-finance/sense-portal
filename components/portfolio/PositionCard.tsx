@@ -18,13 +18,14 @@ import { dayjs } from "@/lib/dayjs";
 import {
   bigNumberKFormat,
   formatExtremeNumber,
+  getSeriesId,
   getTargetUnderlying,
   getTickerMetadata,
   smallValueFormat,
   timeTil,
 } from "@/lib/utils";
 import { getRatesDetailPath } from "@/lib/router";
-import { DEPRECATED_ADAPTERS, MATURITY_FORMAT } from "@/lib/constants";
+import { DEPRECATED_ADAPTERS, DEPRECATED_SERIES, MATURITY_FORMAT } from "@/lib/constants";
 import Obfuscate from "@/components/Obfuscate";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 
@@ -99,7 +100,8 @@ function PositionCardLayout({
 
   const target = series.targetName;
   const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(series.adapter.toLowerCase());
-
+  const isDeprecatedSeries = DEPRECATED_SERIES.includes(getSeriesId(series));
+  const isDeprecated = isDeprecatedAdapter || isDeprecatedSeries;
   return (
     <ErrorBoundary>
       <Flex sx={{ flexDirection: "column", flexBasis: ["32rem", "34rem"] }} {...props}>
@@ -164,7 +166,7 @@ function PositionCardLayout({
             </Flex>
           </Link>
 
-          {isDeprecatedAdapter && (
+          {isDeprecated && (
             <Text
               sx={{
                 mt: 2,
