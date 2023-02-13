@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useMemo, useState, useReducer } from "react";
+import { useMemo, useState, useReducer, useCallback } from "react";
 import {
   Box,
   Text,
@@ -300,6 +300,8 @@ export default function Fixed(): JSX.Element {
     [isPending, rows]
   );
 
+  const handleCurrencySelect = useCallback((token) => console.log(`Heyo! Token: ${token}`), []);
+
   return (
     <ErrorBoundary>
       <PrimaryLayout showFooter={false} showHeader={false}>
@@ -323,7 +325,7 @@ export default function Fixed(): JSX.Element {
                   Fixed Rates
                 </Heading>
 
-                <CurrencySelector onCurrencySelect={(token) => console.log(`Heyo! Token: ${token}`)} />
+                <CurrencySelector onCurrencySelect={handleCurrencySelect} />
                 <Text
                   as="h2"
                   sx={{

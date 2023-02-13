@@ -3,8 +3,8 @@ import { ethers } from "ethers";
 import { getAddress, isAddress } from "ethers/lib/utils";
 
 import { getContract, getContractByAddressAndAbi, findAddress } from "@/lib/contracts";
-import { getNetwork } from "@/lib/network";
-import { FALLBACK_DECIMALS } from "@/lib/constants";
+import { getNetwork, getProvider } from "@/lib/network";
+import { ETH_ADDR, FALLBACK_DECIMALS } from "@/lib/constants";
 import { ethersToBn } from "@/lib/bignumber";
 import { fetchJson } from "..";
 
@@ -35,6 +35,15 @@ export async function getTotalSupply(tokenAddress: string): Promise<BigNumber> {
 }
 
 export async function getBalance(tokenAddress: string, address: string): Promise<[BigNumber, BigNumber]> {
+  // If the token is ETH, then we just ask the provider for the balance.
+  if (tokenAddress === ETH_ADDR) {
+    const provider = getProvider(getNetwork());
+    const balance = await provider.getBalance(address);
+    const bnBalance = ethersToBn(balance);
+    const bnDec = new BigNumber(18);
+    return [bnBalance.div(new BigNumber(10).pow(bnDec)), bnDec];
+  }
+
   const contract = await getContractByAddressAndAbi(tokenAddress, "Token");
   const [balance, decimals] = await Promise.all([contract.balanceOf(address), contract.decimals()]);
   const bnBalance = ethersToBn(balance);
@@ -115,6 +124,16 @@ export async function getAllTokens(): Promise<Record<string, Token>> {
         // Thumb is too low quality.
         logoURI: t.logoURI ? t.logoURI.replace("thumb", "small") : undefined,
       }));
+
+    // Add ETH.
+    tokens.push({
+      chainId: 1,
+      address: ETH_ADDR,
+      name: "Ether",
+      symbol: "ETH",
+      decimals: 18,
+      logoURI: "https://tokens.1inch.io/0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.png",
+    });
   }
   return toTokenMap(tokens);
 }

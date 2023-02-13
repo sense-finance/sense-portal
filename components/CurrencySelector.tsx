@@ -84,7 +84,14 @@ function TokenList({ tokens, onCurrencySelect, selectedCurrency }: TokenListProp
             <img
               src={token.logoURI}
               alt={token.symbol}
-              style={{ height: "3.6rem", width: "3.6rem", borderRadius: "99rem" }}
+              sx={{
+                display: "inline-block",
+                height: "3.6rem",
+                width: "3.6rem",
+                borderRadius: "circle",
+                border: "1px solid",
+                borderColor: "border",
+              }}
             />
             <Flex sx={{ ml: "1rem", flexDirection: "column" }}>
               <Text sx={{ fontSize: 2, color: isSelected ? "primary" : "text" }}>{token.name}</Text>
@@ -124,7 +131,7 @@ function TokenList({ tokens, onCurrencySelect, selectedCurrency }: TokenListProp
 
 // We are currently choosing the tokens we think are the most
 // popular.
-const MOST_POPULAR_TOKENS = ["WETH", "DAI", "USDC", "USDT", "WBTC", "FRAX"];
+const MOST_POPULAR_TOKENS = ["WETH", "DAI", "USDC", "USDT", "WBTC", "FRAX", "ETH"];
 function chooseFeaturedTokens(tokens: Token[]): Token[] {
   return tokens.filter((t) => MOST_POPULAR_TOKENS.includes(t.symbol));
 }
@@ -144,7 +151,7 @@ function TokenPill({ token, onClick, selected }: TokenPillProps): JSX.Element {
         px: 2,
         py: 1,
         display: "inline-flex",
-        bg: selected ? "highlightPrimary" : "transparent",
+        bg: selected ? "highlightPrimary" : "muted",
         justifyContent: "space-between",
         alignItems: "center",
         width: "fit-content",
@@ -158,7 +165,7 @@ function TokenPill({ token, onClick, selected }: TokenPillProps): JSX.Element {
         },
       }}
     >
-      <Image src={token.logoURI} alt={token.symbol} height={24} width={24} sx={{ borderRadius: "99rem" }} />
+      <Image src={token.logoURI} alt={token.symbol} height={24} width={24} sx={{ borderRadius: "circle" }} />
       <Text sx={{ ml: 2, fontSize: 0, color: "mutedNeutral" }}>{token.symbol}</Text>
     </ThemeUIButton>
   );
