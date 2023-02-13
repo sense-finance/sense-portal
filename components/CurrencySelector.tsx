@@ -38,8 +38,11 @@ function TokenList({ tokens, onCurrencySelect, selectedCurrency }: TokenListProp
   }, []);
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
 
-  // This component has to be defined here because `react-window` needs the
-  // React element. In order to extend the props this is the alternative.
+  // `react-window` expects us to pass the component as a child of `FixedSizeList`
+  // without instantiating it as a React Element. However, we still
+  // need a way to pass data (props) to `TokenRow` (the child). We do this by
+  // capturing the parents component scope, which means the `Row` component
+  // has to be defined inside its parent component's scope.
   const Row = useCallback(
     function TokenRow({ data, index, style }: TokenRowProps) {
       const token = data[index];
