@@ -150,21 +150,27 @@ function TokenPill({ token, onClick, selected }: TokenPillProps): JSX.Element {
     <ThemeUIButton
       onClick={() => onClick(token)}
       disabled={selected}
+      data-selected={selected}
       sx={{
         px: 2,
         py: 1,
         display: "inline-flex",
-        bg: selected ? "highlightPrimary" : "muted",
+        bg: "muted",
         justifyContent: "space-between",
         alignItems: "center",
         width: "fit-content",
         border: "1px solid",
-        borderColor: selected ? "primary" : "border",
-        color: selected ? "primary" : "text",
+        borderColor: "border",
+        color: "text",
         borderRadius: "round",
         "&:hover": {
           bg: "highlightPrimary",
           borderColor: "primary",
+        },
+        "&[data-selected=true]": {
+          bg: "highlightPrimary",
+          borderColor: "primary",
+          color: "primary",
         },
       }}
     >
