@@ -203,9 +203,8 @@ function CurrencySearch({
   );
 
   const scoredTokens = useSearch({
-    query: debouncedQuery,
+    query: isAddressSearch ? "" : debouncedQuery,
     collection: tokenList,
-    disable: isAddressSearch || debouncedQuery.length === 0,
   });
   const sortedTokens = useMemo(() => {
     const selectedToken = tokenByAddress[selectedCurrency];

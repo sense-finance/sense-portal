@@ -45,15 +45,14 @@ function getScoreThreshold(query: string): number {
 export function useSearch<T extends { symbol: string }>({
   query,
   collection,
-  disable = true,
 }: SearchParams<T>): (T & { score: number })[] {
   return useMemo(() => {
-    if (disable) return collection.map((item) => ({ ...item, score: 0 }));
+    if (query === "") return collection.map((item) => ({ ...item, score: 0 }));
 
     const score_threshold = getScoreThreshold(query);
     return collection
       .map((t) => ({ ...t, score: lcs(query, t.symbol) }))
       .filter((t) => t.score >= score_threshold)
       .sort((a, b) => b.score - a.score);
-  }, [disable, collection, query]);
+  }, [collection, query]);
 }
