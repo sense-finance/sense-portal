@@ -18,7 +18,7 @@ import useAccountsStore from "@/stores/accounts";
 import { WETH_ADDR } from "@/lib/constants";
 import TokenIcon from "./TokenIcon";
 import { ErrorBoundary } from "./ErrorBoundary";
-import { useTokens } from "@/lib/hooks/useTokens";
+import { useTokens } from "@/lib/hooks";
 
 interface TokenListProps {
   tokens: Token[];

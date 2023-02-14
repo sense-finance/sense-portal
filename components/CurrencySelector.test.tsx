@@ -89,6 +89,12 @@ jest.mock("@/lib/hooks", () => {
         balance: mockBN(0),
       };
     },
+
+    useTokens() {
+      return {
+        tokens: mockAddresses,
+      };
+    },
   };
 });
 
@@ -102,7 +108,7 @@ describe("Currency Selector component", () => {
       />
     );
 
-    const button = await screen.findByRole("button", { name: DEFAULT_SELECTED_ZAP_TOKEN.symbol });
+    const button = await screen.findByRole("button", { name: new RegExp(DEFAULT_SELECTED_ZAP_TOKEN.symbol) });
     expect(button).toBeInTheDocument();
 
     userEvent.click(button);
@@ -137,7 +143,7 @@ describe("Currency Selector component", () => {
       <CurrencySelector onCurrencySelect={jest.fn()} defaultSelectedCurrency={DEFAULT_SELECTED_ZAP_TOKEN} />
     );
 
-    const button = await screen.findByRole("button", { name: DEFAULT_SELECTED_ZAP_TOKEN.symbol });
+    const button = await screen.findByRole("button", { name: new RegExp(DEFAULT_SELECTED_ZAP_TOKEN.symbol) });
     expect(button).toBeInTheDocument();
 
     userEvent.click(button);
@@ -160,7 +166,7 @@ describe("Currency Selector component", () => {
       <CurrencySelector onCurrencySelect={jest.fn()} defaultSelectedCurrency={DEFAULT_SELECTED_ZAP_TOKEN} />
     );
 
-    const button = await screen.findByRole("button", { name: DEFAULT_SELECTED_ZAP_TOKEN.symbol });
+    const button = await screen.findByRole("button", { name: new RegExp(DEFAULT_SELECTED_ZAP_TOKEN.symbol) });
     expect(button).toBeInTheDocument();
 
     userEvent.click(button);

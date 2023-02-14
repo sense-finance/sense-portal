@@ -8,3 +8,4 @@ export { default as useRandomInterval } from "./useRandomInterval";
 export { default as usePrefersReducedMotion } from "./usePrefersReducedMotion";
 export { useDebounce } from "./useDebounce";
 export { useSearch } from "./useSearch";
+export { useTokens } from "./useTokens";
