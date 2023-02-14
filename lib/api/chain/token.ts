@@ -105,6 +105,7 @@ function toTokenMap(tokens: RawToken[]): Record<string, Token> {
 }
 
 const RAW_TOKENS_URL = "https://tokens.coingecko.com/uniswap/all.json";
+// Contracts that are not ERC20 compliant, but are exposed by the coingecko API.
 const UNSUPPORTED_TOKEN_ADDRESSES = [
   "0xc19b6a4ac7c7cc24459f08984bbd09664af17bd1",
   "0x84119cb33e8f590d75c2d6ea4e6b0741a7494eda",
