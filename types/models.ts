@@ -92,16 +92,13 @@ export type SeriesWithPool = SeriesInitialized & {
 
 export type Timeseries = [string, number, number | null][]; // [ISO date string, rate, market cap][]
 
-export interface Token {
+interface BasePosition {
   balance: BigNumber;
   address: string;
-}
-
-export interface FixedTermToken extends Token {
   series: SeriesWithPool;
   apy: number | null;
   costBasis: BigNumber;
-  // The current worth of FixedTermToken in underlying
+  // The current worth of BasePosition in underlying
   position: BigNumber;
   // The current price of underlying in USD
   underlyingPriceUSD?: number;
@@ -109,7 +106,7 @@ export interface FixedTermToken extends Token {
   hasTransfers: boolean;
 }
 
-export interface PT extends FixedTermToken {
+export interface PT extends BasePosition {
   kind: "pt";
   impliedApy: BigNumber;
   futurePosition: BigNumber;
@@ -129,7 +126,7 @@ export interface ApyDetails {
   projectedRewards?: ProjectedReward[];
 }
 
-export interface YT extends FixedTermToken {
+export interface YT extends BasePosition {
   kind: "yt";
   impliedApy: BigNumber;
   avgProfit: BigNumber;
@@ -144,7 +141,7 @@ export interface YT extends FixedTermToken {
   apyDetails: ApyDetails | null;
 }
 
-export interface LPShare extends FixedTermToken {
+export interface LPShare extends BasePosition {
   kind: "lpshare";
   // Relative contribution to Space liquidity
   share: BigNumber;
@@ -153,7 +150,7 @@ export interface LPShare extends FixedTermToken {
   avgProfit: BigNumber;
 }
 
-export interface RLVShare extends FixedTermToken {
+export interface RLVShare extends BasePosition {
   kind: "rlv";
   rlv: RLV;
   share: BigNumber;
@@ -201,4 +198,12 @@ export interface RewardToken {
   symbol: string;
   accrued?: BigNumber;
   priceUsd?: BigNumber;
+}
+
+export interface Token {
+  address: string;
+  name: string;
+  symbol: string;
+  decimals: number;
+  logoURI: string;
 }

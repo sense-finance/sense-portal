@@ -1,12 +1,11 @@
 import BigNumber from "bignumber.js";
 import { ethers } from "ethers";
-import { getAddress, isAddress } from "ethers/lib/utils";
+import { isAddress } from "ethers/lib/utils";
 
 import { getContract, getContractByAddressAndAbi, findAddress } from "@/lib/contracts";
 import { getNetwork, getProvider } from "@/lib/network";
 import { ETH_ADDR, FALLBACK_DECIMALS } from "@/lib/constants";
 import { ethersToBn } from "@/lib/bignumber";
-import { fetchJson } from "..";
 
 export async function getWalletBalance(
   tokens: string[],
@@ -77,64 +76,4 @@ export async function approveAllowance(tokenAddress: string): Promise<any> {
   const token = await getContractByAddressAndAbi(tokenAddress, "Token", true);
 
   return token.approve(periphery.address, ethers.constants.MaxUint256);
-}
-
-type ChainId = number;
-interface RawToken {
-  chainId: ChainId;
-  address: string;
-  name: string;
-  symbol: string;
-  decimals: number;
-  logoURI: string;
-}
-
-export type Token = Omit<RawToken, "chainId">;
-
-let tokenMap: Record<string, Token>;
-function toTokenMap(tokens: RawToken[]): Record<string, Token> {
-  if (!tokenMap) {
-    tokenMap = tokens.reduce((acc, token) => {
-      return {
-        ...acc,
-        [token.address]: token,
-      };
-    }, {});
-  }
-  return tokenMap;
-}
-
-const RAW_TOKENS_URL = "https://tokens.coingecko.com/uniswap/all.json";
-// Contracts that are not ERC20 compliant, but are exposed by the coingecko API.
-const UNSUPPORTED_TOKEN_ADDRESSES = [
-  "0xc19b6a4ac7c7cc24459f08984bbd09664af17bd1",
-  "0x84119cb33e8f590d75c2d6ea4e6b0741a7494eda",
-  "0x23581767a106ae21c074b2276d25e5c3e136a68b",
-  "0x1da4858ad385cc377165a298cc2ce3fce0c5fd31",
-];
-let tokens: RawToken[];
-export async function getAllTokens(): Promise<Record<string, Token>> {
-  if (!tokens) {
-    const response = await fetchJson(RAW_TOKENS_URL);
-    tokens = response.tokens
-      .filter((t: RawToken) => t.chainId === 1) // Only mainnet tokens.
-      .filter((t: RawToken) => !UNSUPPORTED_TOKEN_ADDRESSES.includes(t.address.toLowerCase()))
-      .map((t: RawToken) => ({
-        ...t,
-        address: getAddress(t.address),
-        // Thumb is too low quality.
-        logoURI: t.logoURI ? t.logoURI.replace("thumb", "small") : undefined,
-      }));
-
-    // Add ETH.
-    tokens.push({
-      chainId: 1,
-      address: ETH_ADDR,
-      name: "Ether",
-      symbol: "ETH",
-      decimals: 18,
-      logoURI: "https://tokens.1inch.io/0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.png",
-    });
-  }
-  return toTokenMap(tokens);
 }

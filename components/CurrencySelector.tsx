@@ -10,15 +10,15 @@ import Image from "next/image";
 
 import * as Dialog from "@/components/Dialog";
 import Button from "@/components/Button";
-import { getAllTokens, Token } from "@/lib/api/chain";
 import Icon from "./Icon";
 import Input from "./Input";
 import { useBalance, useDebounce, useSearch } from "@/lib/hooks";
-import type { Address } from "@/types/models";
+import type { Address, Token } from "@/types/models";
 import useAccountsStore from "@/stores/accounts";
 import { WETH_ADDR } from "@/lib/constants";
 import TokenIcon from "./TokenIcon";
 import { ErrorBoundary } from "./ErrorBoundary";
+import { getAllTokens } from "@/lib/api/token";
 
 interface TokenListProps {
   tokens: Token[];
@@ -42,8 +42,8 @@ function TokenList({ tokens, onCurrencySelect, selectedCurrency }: TokenListProp
   // `react-window` expects us to pass the component as a child of `FixedSizeList`
   // without instantiating it as a React Element. However, we still
   // need a way to pass data (props) to `TokenRow` (the child). We do this by
-  // capturing the parents component scope, which means the `Row` component
-  // has to be defined inside its parent component's scope.
+  // capturing the parent's component scope, which means the `Row` component
+  // has to be defined inside its parent's component scope.
   const Row = useCallback(
     function TokenRow({ data, index, style }: TokenRowProps) {
       const token = data[index];

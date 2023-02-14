@@ -47,7 +47,7 @@ import {
   PRICE_IMPACT_LIMIT_PC,
   WETH_ADDR,
 } from "@/lib/constants";
-import { FixedTermToken, SeriesWithPool } from "@/types/models";
+import { Position, SeriesWithPool } from "@/types/models";
 import { formatExtremeNumber, getSeriesId, targetToTicker } from "@/lib/utils";
 import { Alert } from "@/components/Alert";
 import * as Accordion from "@/components/Accordion";
@@ -210,7 +210,7 @@ function ReviewTransactionSection({
   const underlyingRefunded = scale && targetRefunded?.times(scale);
   const underlyingAmount = isSwappingTarget ? scale && amount.times(scale) : amount;
   const underlyingSpent = underlyingRefunded && underlyingAmount?.minus(underlyingRefunded);
-  const positions: FixedTermToken[] = portfolio?.[wantsYTs ? "yt" : "pt"] ?? [];
+  const positions: Position[] = portfolio?.[wantsYTs ? "yt" : "pt"] ?? [];
   const relevantPosition =
     positions.find((p) => p.series.maturity.isSame(series?.maturity)) ?? DEFAULT_POSITION;
 
