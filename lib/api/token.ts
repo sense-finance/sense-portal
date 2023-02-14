@@ -27,13 +27,13 @@ function toTokenMap(tokens: Token[]): Record<string, Token> {
   return tokenMap;
 }
 
-const ETH_TOKEN_LOGO = "https://tokens.1inch.io/0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.png";
+export const ETH_TOKEN_LOGO_URI = "https://tokens.1inch.io/0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.png";
 function toToken(token: CoingeckoToken): Token {
   return {
     ...token,
     address: getAddress(token.address),
     // Thumb is too low quality.
-    logoURI: token.logoURI ? token.logoURI.replace("thumb", "small") : ETH_TOKEN_LOGO,
+    logoURI: token.logoURI ? token.logoURI.replace("thumb", "small") : ETH_TOKEN_LOGO_URI,
   };
 }
 
@@ -60,7 +60,7 @@ export async function getAllTokens(): Promise<Record<string, Token>> {
       name: "Ether",
       symbol: "ETH",
       decimals: 18,
-      logoURI: ETH_TOKEN_LOGO,
+      logoURI: ETH_TOKEN_LOGO_URI,
     });
   }
   return toTokenMap(tokens);

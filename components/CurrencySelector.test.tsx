@@ -3,6 +3,7 @@ import { CurrencySelector, DEFAULT_SELECTED_ZAP_TOKEN } from "@/components/Curre
 import userEvent from "@testing-library/user-event";
 import { getAddress } from "ethers/lib/utils";
 import { ETH_ADDR } from "@/lib/constants";
+import { ETH_TOKEN_LOGO_URI } from "../lib/api/token";
 
 jest.mock("@/stores/accounts", () => {
   return (selector) =>
@@ -64,11 +65,11 @@ const mockAddresses = {
     name: "Ether",
     symbol: "ETH",
     decimals: 18,
-    logoURI: "https://tokens.1inch.io/0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.png",
+    logoURI: ETH_TOKEN_LOGO_URI,
   },
 };
-jest.mock("@/lib/api/chain", () => {
-  const originalChain = jest.requireActual("@/lib/api/chain");
+jest.mock("@/lib/api/token", () => {
+  const originalChain = jest.requireActual("@/lib/api/token");
 
   return {
     ...originalChain,
@@ -132,12 +133,8 @@ describe("Currency Selector component", () => {
   });
 
   it("should display all tokens that match a prefix", async () => {
-    const mockCurrencySelectHandler = jest.fn();
     render(
-      <CurrencySelector
-        onCurrencySelect={mockCurrencySelectHandler}
-        defaultSelectedCurrency={DEFAULT_SELECTED_ZAP_TOKEN}
-      />
+      <CurrencySelector onCurrencySelect={jest.fn()} defaultSelectedCurrency={DEFAULT_SELECTED_ZAP_TOKEN} />
     );
 
     const button = await screen.findByRole("button", { name: DEFAULT_SELECTED_ZAP_TOKEN.symbol });
@@ -159,12 +156,8 @@ describe("Currency Selector component", () => {
   });
 
   it("should search by address", async () => {
-    const mockCurrencySelectHandler = jest.fn();
     render(
-      <CurrencySelector
-        onCurrencySelect={mockCurrencySelectHandler}
-        defaultSelectedCurrency={DEFAULT_SELECTED_ZAP_TOKEN}
-      />
+      <CurrencySelector onCurrencySelect={jest.fn()} defaultSelectedCurrency={DEFAULT_SELECTED_ZAP_TOKEN} />
     );
 
     const button = await screen.findByRole("button", { name: DEFAULT_SELECTED_ZAP_TOKEN.symbol });
