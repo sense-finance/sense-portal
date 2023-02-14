@@ -350,6 +350,7 @@ describe("Pool Page", () => {
           .map((pool) => ({ ...pool, rlv: { ...pool.rlv, isOnCooldown: true } }));
         const pools = { data: { pools: wstETHRLVs } };
         cy.intercept("POST", `${GRAPH_API_MAINNET}*`, pools).as("pools");
+
         cy.task("startCooldown", pools.data.pools[0].rlv.id);
       })
       .then(() => {
