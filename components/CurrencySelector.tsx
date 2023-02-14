@@ -87,7 +87,7 @@ function TokenList({ tokens, onCurrencySelect, selectedCurrency }: TokenListProp
           >
             <img
               src={token.logoURI}
-              alt={token.symbol}
+              alt=""
               sx={{
                 display: "inline-block",
                 height: "3.6rem",
@@ -175,13 +175,7 @@ function TokenPill({ token, onClick, selected }: TokenPillProps): JSX.Element {
         },
       }}
     >
-      <Image
-        src={token.logoURI}
-        alt={token.symbol}
-        height={24}
-        width={24}
-        sx={{ borderRadius: "roundedFull" }}
-      />
+      <Image src={token.logoURI} alt="" height={24} width={24} sx={{ borderRadius: "roundedFull" }} />
       <Text sx={{ ml: 2, fontSize: 0, color: "mutedNeutral" }}>{token.symbol}</Text>
     </ThemeUIButton>
   );
@@ -237,7 +231,7 @@ function CurrencySearch({
       <Dialog.Content
         aria-label="Select a currency"
         sx={{
-          ...(bpi === 0 ? { variant: "dialog.mobile" } : { variant: "dialog.desktop" }),
+          variant: bpi === 0 ? "dialog.mobile" : "dialog.desktop",
           p: 0,
           borderRadius: "medium",
           overflow: "hidden",
