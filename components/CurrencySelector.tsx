@@ -1,6 +1,6 @@
 /** @jsxImportSource theme-ui */
 import { Box, Text, Flex, Button as ThemeUIButton } from "theme-ui";
-import { forwardRef, useCallback, useMemo, useReducer, useState } from "react";
+import { forwardRef, useCallback, useMemo, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { FixedSizeList as List } from "react-window";
 import { useBreakpointIndex } from "@theme-ui/match-media";
@@ -18,7 +18,7 @@ import useAccountsStore from "@/stores/accounts";
 import { WETH_ADDR } from "@/lib/constants";
 import TokenIcon from "./TokenIcon";
 import { ErrorBoundary } from "./ErrorBoundary";
-import { getAllTokens } from "@/lib/api/token";
+import { useTokens } from "@/lib/hooks/useTokens";
 
 interface TokenListProps {
   tokens: Token[];
@@ -302,7 +302,7 @@ function CurrencySelectorDialog({
 }: CurrencySelectorDialogProps): JSX.Element {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange} trigger={trigger}>
-      {tokens && (
+      {tokens && open && (
         <CurrencySearch
           onCurrencySelect={onCurrencySelect}
           tokenByAddress={tokens}
@@ -316,21 +316,20 @@ function CurrencySelectorDialog({
 interface CurrencySelectorTriggerProps {
   selected: Token | undefined;
   defaultSelected: Address;
-  loading: boolean;
   onClick: () => void;
+  disabled?: boolean;
   hideIcon?: boolean;
 }
 
 const CurrencySelectorTrigger = forwardRef<HTMLButtonElement, CurrencySelectorTriggerProps>(
   (
-    { selected, loading, defaultSelected, onClick, hideIcon = false }: CurrencySelectorTriggerProps,
+    { selected, disabled, defaultSelected, onClick, hideIcon = false }: CurrencySelectorTriggerProps,
     ref
   ): JSX.Element => {
     return (
       <Button
         ref={ref}
-        loading={loading}
-        disabled={loading}
+        disabled={disabled}
         onClick={onClick}
         sx={{
           px: 2,
@@ -340,7 +339,7 @@ const CurrencySelectorTrigger = forwardRef<HTMLButtonElement, CurrencySelectorTr
           borderColor: "border",
           borderRadius: "round",
           "&:hover": { backgroundColor: "highlightPrimary" },
-          "&[data-disabled]": { cursor: "default" },
+          "&[disabled]": { cursor: "default", opacity: 0.7, backgroundColor: "border" },
         }}
       >
         <Flex sx={{ alignItems: "center" }}>
@@ -361,7 +360,14 @@ const CurrencySelectorTrigger = forwardRef<HTMLButtonElement, CurrencySelectorTr
               <TokenIcon token={defaultSelected} scale={2} />
             )
           ) : null}
-          <Text sx={{ pl: hideIcon ? 0 : 2, fontSize: 2, fontWeight: "body" }}>
+          <Text
+            sx={{
+              pl: hideIcon ? 0 : 2,
+              fontSize: 2,
+              fontWeight: "body",
+              "[disabled] &": { color: "mutedNeutral" },
+            }}
+          >
             {selected?.symbol ?? defaultSelected}
           </Text>
         </Flex>
@@ -371,7 +377,7 @@ const CurrencySelectorTrigger = forwardRef<HTMLButtonElement, CurrencySelectorTr
           sx={{
             ml: 2,
             color: "text",
-            "[disabled] &": { opacity: 0.7 },
+            "[disabled] &": { color: "mutedNeutral" },
             transition: "transform 0.2s, opacity 0.1s",
             '[aria-expanded="true"] &': { transform: "rotate(180deg)" },
           }}
@@ -391,23 +397,19 @@ export function CurrencySelector({
   defaultSelectedCurrency = DEFAULT_SELECTED_ZAP_TOKEN,
   onCurrencySelect,
 }: CurrencySelectorProps): JSX.Element {
-  const [open, toggleOpen] = useReducer((prev) => !prev, false);
-  const [loading, toggleLoading] = useReducer((prev) => !prev, false);
-  const [tokens, setTokens] = useState<Record<Address, Token>>();
+  const [open, setOpen] = useState(false);
   const [selectedCurrency, setSelectedCurrency] = useState<Address>(defaultSelectedCurrency.address);
+  const { tokens } = useTokens();
 
-  const handleClick = async () => {
-    toggleLoading();
-    const tokens = await getAllTokens();
-    setTokens(tokens);
-    toggleLoading();
+  const handleClick = () => {
+    setOpen(true);
   };
 
   const handleCurrencySelect = useCallback(
     (token: Token) => {
       setSelectedCurrency(token.address);
       onCurrencySelect(token);
-      toggleOpen();
+      setOpen(false);
     },
     [onCurrencySelect]
   );
@@ -415,7 +417,7 @@ export function CurrencySelector({
   return (
     <CurrencySelectorDialog
       open={open}
-      onOpenChange={toggleOpen}
+      onOpenChange={setOpen}
       selectedCurrency={selectedCurrency}
       onCurrencySelect={handleCurrencySelect}
       tokens={tokens}
@@ -423,8 +425,8 @@ export function CurrencySelector({
         <CurrencySelectorTrigger
           selected={tokens?.[selectedCurrency]}
           defaultSelected={defaultSelectedCurrency.symbol}
-          loading={loading}
           onClick={handleClick}
+          disabled={tokens === undefined}
         />
       }
     />
