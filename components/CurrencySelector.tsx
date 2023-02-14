@@ -92,7 +92,7 @@ function TokenList({ tokens, onCurrencySelect, selectedCurrency }: TokenListProp
                 display: "inline-block",
                 height: "3.6rem",
                 width: "3.6rem",
-                borderRadius: "circle",
+                borderRadius: "roundedFull",
                 border: "1px solid",
                 borderColor: "border",
               }}
@@ -175,7 +175,13 @@ function TokenPill({ token, onClick, selected }: TokenPillProps): JSX.Element {
         },
       }}
     >
-      <Image src={token.logoURI} alt={token.symbol} height={24} width={24} sx={{ borderRadius: "circle" }} />
+      <Image
+        src={token.logoURI}
+        alt={token.symbol}
+        height={24}
+        width={24}
+        sx={{ borderRadius: "roundedFull" }}
+      />
       <Text sx={{ ml: 2, fontSize: 0, color: "mutedNeutral" }}>{token.symbol}</Text>
     </ThemeUIButton>
   );
@@ -350,7 +356,7 @@ const CurrencySelectorTrigger = forwardRef<HTMLButtonElement, CurrencySelectorTr
               <span
                 sx={{
                   display: "inline-flex",
-                  borderRadius: "circle",
+                  borderRadius: "roundedFull",
                   border: "1px solid",
                   borderColor: "border",
                   overflow: "hidden",
