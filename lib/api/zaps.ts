@@ -57,13 +57,16 @@ export const ZERO_EX_PREFIXES = {
   [SupportedNetworks.ETH_GOERLI]: "goerli.",
 } as const;
 
-export const getZeroExApiURL = (networkPrefix: keyof typeof ZERO_EX_PREFIXES) =>
-  `https://${networkPrefix ?? SupportedNetworks.ETH_MAINNET}api.0x.org`;
+export const getZeroExApiURL = (network: SupportedNetworks): string =>
+  `https://${ZERO_EX_PREFIXES[network] ?? ""}api.0x.org`;
 
 export function getURLFromRequest(request: ZapRequest, endpoint: "price" | "quote"): string {
   const network = getNetwork();
-  const api = getZeroExApiURL(ZERO_EX_PREFIXES[network]);
-  const params = decodeURIComponent(new URLSearchParams(JSON.stringify(request)).toString());
+  const api = getZeroExApiURL(network);
+  const params = decodeURIComponent(
+    // We know it's an object, so we can use `as` here.
+    new URLSearchParams(request as unknown as Record<string, string>).toString()
+  );
   return `${api}/swap/v1/${endpoint}?${params}`;
 }
 
