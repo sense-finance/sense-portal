@@ -336,7 +336,7 @@ describe("Pool Page", () => {
       });
   });
 
-  it.only("should deposit and redeem when on cooldown", function () {
+  it("should deposit and redeem when on cooldown", function () {
     cy.mintTokens({
       tokenAddress: ACTIVE_SERIES.TARGET_ADDRESS,
       recipient: this.jeffAddress,
@@ -351,7 +351,7 @@ describe("Pool Page", () => {
         const pools = { data: { pools: wstETHRLVs } };
         cy.intercept("POST", `${GRAPH_API_MAINNET}*`, pools).as("pools");
 
-        cy.task("startCooldown", pools.data.pools[0].rlv.id);
+        cy.task("settleRLV", pools.data.pools[0].rlv.id);
       })
       .then(() => {
         visitPage("/pool", this.jeff);

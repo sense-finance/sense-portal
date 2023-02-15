@@ -73,7 +73,7 @@ module.exports = (on, config) => {
       return null;
     },
 
-    async startCooldown(rlvAddress) {
+    async settleRLV(rlvAddress) {
       await startImpersonation(ETH_WHALE);
       const provider = getTestnetProvider();
       const whale = provider.getSigner(ETH_WHALE);
