@@ -18,12 +18,12 @@ import { ethers } from "ethers";
 import Dotenv from "dotenv-webpack";
 import webpackPreprocessor from "@cypress/webpack-batteries-included-preprocessor";
 
-import { findAddress, findAbi, getContract, getContractByAddressAndAbi } from "@/lib/contracts";
-import { SupportedNetworks } from "@/lib/constants";
+import { findAddress, findAbi, getContract } from "@/lib/contracts";
+import { SupportedNetworks, RLV_LAST_ROLLER_SLOT_NUMBER } from "@/lib/constants";
 import { getVersion } from "@/lib/network";
 import { dayjs } from "@/lib/dayjs";
 
-import { getTestnetProvider, startImpersonation, stopImpersonation } from "../common/provider";
+import { getTestnetProvider, setTimestamp, startImpersonation, stopImpersonation } from "../common/provider";
 import { mintTokens, sendETH } from "../common/token";
 import { ACTIVE_SERIES, CDAI, ETH_WHALE, SENSE_ADMIN, WHALE_BY_TOKEN } from "../common/constants";
 
@@ -69,6 +69,43 @@ module.exports = (on, config) => {
       const divider = (await getContract("Divider")).connect(signer);
       await divider.setGuarded(guarded).then((tx) => tx.wait());
       await stopImpersonation(SENSE_ADMIN);
+      // Cypress expects the return value for tasks to be null rather than undefined if there's nothing to return
+      return null;
+    },
+
+    async settleRLV(rlvAddress) {
+      await startImpersonation(ETH_WHALE);
+      const provider = getTestnetProvider();
+      const whale = provider.getSigner(ETH_WHALE);
+      await sendETH(whale, SENSE_ADMIN, "1");
+      await stopImpersonation(ETH_WHALE);
+
+      await startImpersonation(SENSE_ADMIN);
+      const signer = provider.getSigner(SENSE_ADMIN);
+
+      const version = await getVersion(SupportedNetworks.ETH_LOCALHOST);
+      const rlvAbi = await findAbi("AutoRoller", version);
+      let rlv = new ethers.Contract(rlvAddress, rlvAbi, signer);
+
+      const maturity = await rlv.maturity();
+      const logs = await rlv
+        .queryFilter(rlv.filters.Rolled(null, null, null, null))
+        .then((logs) => logs.map((log) => rlv.interface.parseLog(log).args));
+      const lastRollLog = logs.find((log) => log.nextMaturity.eq(maturity));
+
+      await stopImpersonation(SENSE_ADMIN);
+
+      const [lastRoller] = ethers.utils.defaultAbiCoder.decode(
+        ["address"],
+        await provider.getStorageAt(rlv.address, RLV_LAST_ROLLER_SLOT_NUMBER)
+      );
+
+      await setTimestamp(lastRollLog.nextMaturity.add(30).toHexString());
+      await startImpersonation(lastRoller);
+      rlv = new ethers.Contract(rlvAddress, rlvAbi, provider.getSigner(lastRoller));
+      await rlv.settle().then((tx) => tx.wait());
+      await stopImpersonation(lastRoller);
+
       // Cypress expects the return value for tasks to be null rather than undefined if there's nothing to return
       return null;
     },
