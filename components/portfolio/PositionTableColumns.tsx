@@ -566,6 +566,14 @@ export const ytColumns = [
     Cell: ({ value: futurePosition, row }) => {
       const ytPosition: YT = row.original;
 
+      if (!futurePosition)
+        return (
+          <Flex sx={{ justifyItems: "center", alignItems: "center", fontWeight: "bold" }}>
+            <WithTooltip side="bottom" content="We were unable to source APY data for this token.">
+              N/A
+            </WithTooltip>
+          </Flex>
+        );
       return (
         <HighlightData
           body={
