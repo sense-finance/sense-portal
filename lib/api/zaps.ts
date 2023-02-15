@@ -23,7 +23,7 @@
 import { Address } from "@/types/models";
 import { getNetwork } from "@/lib/network";
 import { SupportedNetworks } from "@/lib/constants";
-import { Either, right } from "@/lib/either";
+import { Either, left, right } from "@/lib/either";
 import { fetchJson } from ".";
 import { ethers } from "ethers";
 
@@ -110,6 +110,36 @@ export async function getZapPrice(
     ? { ...baseRequest, sellAmount: amountData.sellAmount }
     : { ...baseRequest, buyAmount: amountData.buyAmount };
 
-  const response = await fetchJson(getURLFromRequest(request, "price"));
-  return right(response);
+  try {
+    const response = await fetchJson(getURLFromRequest(request, "price"));
+    return right(response);
+  } catch (error) {
+    return left(error);
+  }
+}
+
+export async function getQuotePrice(
+  sellToken: string,
+  buyToken: string,
+  amountData: { sellAmount: string } | { buyAmount: string },
+  slippagePercentage: number
+): Promise<Either<string, ZapResponse>> {
+  const baseRequest = {
+    sellToken,
+    buyToken,
+    slippagePercentage,
+    enableSlippageProtection: true,
+    // TODO: Choose an affiliate address to get analytics.
+    affiliateAddress: ethers.constants.AddressZero,
+  };
+  const request = isSellRequest(amountData)
+    ? { ...baseRequest, sellAmount: amountData.sellAmount }
+    : { ...baseRequest, buyAmount: amountData.buyAmount };
+
+  try {
+    const response = await fetchJson(getURLFromRequest(request, "quote"));
+    return right(response);
+  } catch (error) {
+    return left(error);
+  }
 }
