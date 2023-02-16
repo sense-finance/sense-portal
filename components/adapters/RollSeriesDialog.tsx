@@ -25,7 +25,7 @@ import { Alert } from "../Alert";
 import { getRLVKind } from "@/lib/api/chain";
 import { UnverifiedWarning } from "@/components/UnverifiedWarning";
 import { useUnverifiedWarning } from "@/lib/hooks/useUnverifiedWarning";
-import { AUTOROLLER_INITIAL_DEPOSIT_REQUIRED } from "@/lib/constants";
+import { RLV_INITIAL_DEPOSIT_REQUIRED } from "@/lib/constants";
 import { getNetwork, getProvider } from "@/lib/network";
 import { pollUntilBlock } from "@/lib/api/graph";
 
@@ -132,7 +132,7 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
 
   const insufficientStakeBalance = stakeBalance && selectedAdapter.stakeSize.gt(stakeBalance);
   const insufficientTargetBalance =
-    targetBalance && new BigNumber(AUTOROLLER_INITIAL_DEPOSIT_REQUIRED).gt(targetBalance);
+    targetBalance && new BigNumber(RKV_INITIAL_DEPOSIT_REQUIRED).gt(targetBalance);
   const buttonDisabled =
     currentAccount === undefined ||
     stakeAllowance === undefined ||
@@ -291,7 +291,7 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
         {requiresInitialDeposit && currentAccount ? (
           <Alert title="Initial deposit required" variant="warning" sx={{ mt: 3 }}>
             This is a new Rolling Liquidity Vault. The first roller must contribute an initial deposit of{" "}
-            {AUTOROLLER_INITIAL_DEPOSIT_REQUIRED.toFixed(3)} {selectedAdapter.targetName}. You currently have{" "}
+            {RLV_INITIAL_DEPOSIT_REQUIRED.toFixed(3)} {selectedAdapter.targetName}. You currently have{" "}
             {targetBalance ? targetBalance.toFormat(3) : <Skeleton width={30} />} {selectedAdapter.targetName}
             .
           </Alert>
