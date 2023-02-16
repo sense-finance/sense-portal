@@ -5,6 +5,7 @@ import { Flex, Text, ThemeUIStyleObject } from "theme-ui";
 import * as Select from "@/components/Select";
 import TokenIcon from "@/components/TokenIcon";
 import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
+import Tooltip from "./Tooltip";
 
 interface TokenSelectorProps {
   value: string | "default";
@@ -45,7 +46,22 @@ export default function TokenSelector({
                   scale={2}
                 />
               )}
-              <Text sx={{ pl: 2, fontSize: 2, fontWeight: "body" }}>{selectedToken.name}</Text>
+              <Tooltip sx={{ variant: "tooltips.small" }} content={selectedToken.name}>
+                <Text
+                  sx={{
+                    display: "inline-block",
+                    pl: 2,
+                    fontSize: 2,
+                    fontWeight: "body",
+                    maxWidth: "8rem",
+                    whiteSpace: "nowrap",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                  }}
+                >
+                  {selectedToken.name}
+                </Text>
+              </Tooltip>
             </Flex>
           ) : (
             <Text sx={{ all: "inherit", color: "highlightNeutral", opacity: "0.75" }}>Select</Text>
