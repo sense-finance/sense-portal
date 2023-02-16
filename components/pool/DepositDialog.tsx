@@ -45,6 +45,7 @@ import { UnverifiedWarning } from "@/components/UnverifiedWarning";
 import AdapterInfo from "@/components/AdapterInfo";
 import { getNetwork } from "@/lib/network";
 import { useUnverifiedWarning } from "@/lib/hooks/useUnverifiedWarning";
+import { FullValueTooltip } from "@/components/portfolio/Shared";
 
 const log = globalLog.getLogger("DepositDialog.tsx");
 
@@ -272,7 +273,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
       </Heading>
       <Box mt={2}>
         <Input
-          sx={{ pr: "9rem", pb: 5 }}
+          sx={{ pr: "14rem", pb: 5 }}
           variant="large"
           placeholder="0.0"
           disabled={isPending && needsApproval}
@@ -283,7 +284,22 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
                 protocol={getTickerMetadata(series.targetName)?.icon}
                 scale={2}
               />
-              <Text sx={{ pl: 2, fontSize: 2, fontWeight: "body" }}>{series.targetName}</Text>
+              <Tooltip sx={{ variant: "tooltips.small" }} content={series.targetName}>
+                <Text
+                  sx={{
+                    display: "inline-block",
+                    pl: 2,
+                    fontSize: 2,
+                    fontWeight: "body",
+                    maxWidth: "8rem",
+                    whiteSpace: "nowrap",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                  }}
+                >
+                  {series.targetName}
+                </Text>
+              </Tooltip>
             </Flex>
           }
           after={

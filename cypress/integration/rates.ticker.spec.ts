@@ -14,18 +14,19 @@ describe("Rates Ticker Page", () => {
     cy.wrap(getSigner(ACCOUNTS.JEFF))
       .as("jeff")
       .then((jeff) => jeff.getAddress())
-      .as("jeffAddress");
+      .as("jeffAddress")
+      .then((jeffAddress) => {
+        cy.mintTokens({
+          tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
+          recipient: jeffAddress,
+          amount: "1",
+        });
+      });
   });
 
   it("should visit the rates/[ticker] page and reflect the user's Underlying balance", function () {
     visitPage(`/rates/${ACTIVE_SERIES.TARGET_NAME}`, this.jeff).then(() => {
-      cy.mintTokens({
-        tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
-        recipient: this.jeffAddress,
-        amount: "100",
-      });
-
-      cy.findByText("Balance: 100", { exact: false }).should("exist");
+      cy.findByText("Balance: 1", { exact: false }).should("exist");
     });
   });
 
