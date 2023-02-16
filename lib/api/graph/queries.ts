@@ -176,3 +176,12 @@ export const ADAPTERS_QUERY = `query {
 }
 ${RLV_FRAGMENT}
 `;
+
+export const CURRENT_BLOCK_QUERY = `
+query CurrentBlock {
+  _meta {
+      block {
+          number
+      }
+  }
+}`;

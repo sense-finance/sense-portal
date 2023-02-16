@@ -19,7 +19,7 @@ describe("Rates Ticker Page", () => {
 
   it("should visit the rates/[ticker] page and reflect the user's Underlying balance", function () {
     visitPage(`/rates/${ACTIVE_SERIES.TARGET_NAME}`, this.jeff).then(() => {
-      cy.mintTokens({
+      cy.task("mintTokens", {
         tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
         recipient: this.jeffAddress,
         amount: "100",
@@ -53,7 +53,7 @@ describe("Rates Ticker Page", () => {
       const maturity = dayjs.unix(ACTIVE_SERIES.MATURITY_SECONDS).format(MATURITY_FORMAT);
       cy.findAllByRole("option", { name: new RegExp(maturity, "i") }).click();
 
-      cy.mintTokens({
+      cy.task("mintTokens", {
         tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
         recipient: this.jeffAddress,
         // We avoid numerical errors by increasing the balance of the user by a small number

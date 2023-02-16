@@ -19,12 +19,15 @@ import useAccountsStore from "@/stores/accounts";
 import { Addresses } from "@/components/pool/Shared";
 import useTransactionsStore from "@/stores/transactions";
 import Skeleton from "react-loading-skeleton";
-import { useAllowance, useBalance } from "@/lib/hooks";
+import { useAdapters, useAllowance, useBalance } from "@/lib/hooks";
 import BigNumber from "bignumber.js";
 import { Alert } from "../Alert";
 import { getRLVKind } from "@/lib/api/chain";
 import { UnverifiedWarning } from "@/components/UnverifiedWarning";
 import { useUnverifiedWarning } from "@/lib/hooks/useUnverifiedWarning";
+import { AUTOROLLER_INITIAL_DEPOSIT_REQUIRED } from "@/lib/constants";
+import { getNetwork, getProvider } from "@/lib/network";
+import { pollUntilBlock } from "@/lib/api/graph";
 
 const log = globalLog.getLogger("RollSeriesDialog.tsx");
 
@@ -35,6 +38,7 @@ interface RollSeriesDialogProps {
 export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogProps): JSX.Element {
   const { currentAccount } = useAccountsStore();
   const bpi = useBreakpointIndex();
+  const { adapters, mutate: mutateAdapters } = useAdapters();
   // Right now assuming that we only have one RLV per adapter.
   const rlv = selectedAdapter.rlvs[selectedAdapter.rlvs.length - 1];
   const requiresInitialDeposit = rlv.lastSettle === null && rlv.isOnCooldown;
@@ -88,6 +92,20 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
       `Sense was unable to roll ${selectedAdapter.targetName} series.`,
       {
         error: (error) => log.error(`Error sponsoring series: ${JSON.stringify(error)}`),
+        mined: async (_txId, txHash) => {
+          const network = getNetwork();
+          const provider = await getProvider(network);
+          const tx = await provider.getTransaction(txHash);
+          rlv.isOnCooldown = false;
+          rlv.pool = {
+            series: {
+              maturity: nextMaturity,
+            },
+          };
+          mutateAdapters(adapters, { revalidate: false });
+          tx.blockNumber && (await pollUntilBlock(network, tx.blockNumber));
+          mutateAdapters();
+        },
         finally: () => {
           toggleIsPending();
           mutateStakeBalance();
@@ -113,7 +131,8 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
     : "Cooldown Ends";
 
   const insufficientStakeBalance = stakeBalance && selectedAdapter.stakeSize.gt(stakeBalance);
-  const insufficientTargetBalance = targetBalance && new BigNumber("0.1").gt(targetBalance);
+  const insufficientTargetBalance =
+    targetBalance && new BigNumber(AUTOROLLER_INITIAL_DEPOSIT_REQUIRED).gt(targetBalance);
   const buttonDisabled =
     currentAccount === undefined ||
     stakeAllowance === undefined ||
@@ -125,9 +144,9 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
     !cooldownEnded ||
     hasActiveSeries ||
     disableActions ||
-    (stakeAllowance.gt(0) && insufficientStakeBalance) ||
+    (stakeAllowance.gt(0) && targetAllowance?.gt(0) && insufficientStakeBalance) ||
     (targetAllowance === undefined && requiresInitialDeposit) ||
-    (targetAllowance?.gt(0) && insufficientTargetBalance && requiresInitialDeposit);
+    (stakeAllowance.gt(0) && targetAllowance?.gt(0) && insufficientTargetBalance && requiresInitialDeposit);
 
   const isButtonLoading = isPending || isStakeApprovalPending || isTargetApprovalPending;
   const buttonAction =
@@ -271,8 +290,8 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
 
         {requiresInitialDeposit && currentAccount ? (
           <Alert title="Initial deposit required" variant="warning" sx={{ mt: 3 }}>
-            This is a new Rolling Liquidity Vault. The first roller must contribute an initial deposit of
-            0.010 {selectedAdapter.targetName}. You currently have{" "}
+            This is a new Rolling Liquidity Vault. The first roller must contribute an initial deposit of{" "}
+            {AUTOROLLER_INITIAL_DEPOSIT_REQUIRED.toFixed(3)} {selectedAdapter.targetName}. You currently have{" "}
             {targetBalance ? targetBalance.toFormat(3) : <Skeleton width={30} />} {selectedAdapter.targetName}
             .
           </Alert>
