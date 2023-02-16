@@ -3,12 +3,12 @@ import useSWR from "swr";
 
 import globalLog from "@/lib/logger";
 import useTransactionsStore from "@/stores/transactions";
-import { bnToEthers, ethersToBn } from "../bignumber";
-import { ONE_HOUR_MS, BASE_PRECISION } from "../constants";
-import { getContract } from "../contracts";
-import { chainApi } from "../api";
+import { bnToEthers, ethersToBn } from "@/lib/bignumber";
+import { ONE_HOUR_MS, BASE_PRECISION } from "@/lib/constants";
+import { getContract } from "@/lib/contracts";
+import { chainApi } from "@/lib/api";
 
-const log = globalLog.getLogger("useClaimMorpho.tsx");
+const log = globalLog.getLogger("useClaimMorpho.ts");
 
 const DEFAULT_PREVIEW_DATA = {
   epoch: "unknown",
