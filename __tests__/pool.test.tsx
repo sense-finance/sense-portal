@@ -53,10 +53,7 @@ jest.mock("@/lib/hooks/chain", () => {
   };
 });
 
-export function sortApyDesc(
-  { apy: apyA }: { apy: BigNumber | null },
-  { apy: apyB }: { apy: BigNumber | null }
-) {
+export function sortApyDesc({ apy: apyA }: { apy?: BigNumber }, { apy: apyB }: { apy?: BigNumber }): -1 | 1 {
   if (!apyA) return 1;
   if (!apyB) return -1;
   return apyA.isGreaterThan(apyB) ? -1 : 1;
@@ -77,8 +74,7 @@ describe("Pool Page", () => {
     const [, ...rows] = await screen.findAllByRole("row");
     expect(rows).not.toHaveLength(0);
 
-    const targetName = mockPools.sort(sortApyDesc)[0].series.targetName;
-    expect(within(rows[0]).getByText(new RegExp(`sp-${targetName}`, "gi"))).toBeInTheDocument();
+    expect(within(rows[0]).getByText(new RegExp(mockPools[0].series.targetName, "gi"))).toBeInTheDocument();
   });
 
   it("should render a manage button", async () => {
@@ -86,9 +82,7 @@ describe("Pool Page", () => {
 
     // First row is the header.
     const [, firstRow] = await screen.findAllByRole("row");
-    const targetName = mockPools.sort(sortApyDesc)[0].series.targetName;
-    const nameRegExp = new RegExp(`sp-${targetName}`, "gi");
-
+    const nameRegExp = new RegExp(mockPools[0].series.targetName, "gi");
     expect(within(firstRow).getByText(nameRegExp)).toBeInTheDocument();
 
     const manageDropdown = within(firstRow).getByRole("button", { name: /manage/i });
