@@ -25,7 +25,7 @@ export const tickerMeta: TickerMetadata[] = [
     title: "IDLE Finance Junior Tranches",
     exp: /^BB_w(stETH)4626/,
     icon: "idle",
-    project: "idle-finance",
+    project: "idle",
     yieldSource: "Tranches",
     poolMeta: "Junior Tranche",
   },
