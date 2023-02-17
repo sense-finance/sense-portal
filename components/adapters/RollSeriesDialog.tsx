@@ -132,7 +132,7 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
 
   const insufficientStakeBalance = stakeBalance && selectedAdapter.stakeSize.gt(stakeBalance);
   const insufficientTargetBalance =
-    targetBalance && new BigNumber(RKV_INITIAL_DEPOSIT_REQUIRED).gt(targetBalance);
+    targetBalance && new BigNumber(RLV_INITIAL_DEPOSIT_REQUIRED).gt(targetBalance);
   const buttonDisabled =
     currentAccount === undefined ||
     stakeAllowance === undefined ||
