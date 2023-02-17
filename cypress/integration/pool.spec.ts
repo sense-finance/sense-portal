@@ -154,7 +154,7 @@ describe("Pool Page", () => {
     cy.findByRole("button", { name: /add liquidity/i }).should("be.disabled");
   });
 
-  it.only("should show price impact warning", function () {
+  it("should show price impact warning", function () {
     visitPage("/pool", this.jeff);
     cy.findByTestId("only-rlvs-checkbox")
       .should("not.be.disabled")
