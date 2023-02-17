@@ -29,7 +29,7 @@ import {
 } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { getContract } from "@/lib/contracts";
-import { bnToEthers, percentageDiff } from "@/lib/bignumber";
+import { bnToEthers } from "@/lib/bignumber";
 import globalLog from "@/lib/logger";
 import * as PreviewTx from "@/components/PreviewTx";
 import * as Select from "@/components/Select";
@@ -613,7 +613,7 @@ export default function TradeForm({
       ? getImpreciseImpliedRate(underlyingPerPT, new BigNumber(1), selectedSeries.maturity)
       : undefined;
   const priceImpact =
-    impliedRateBefore && impliedRateAfter && percentageDiff(impliedRateBefore, impliedRateAfter);
+    impliedRateBefore && impliedRateAfter && impliedRateAfter.minus(impliedRateBefore).abs();
   const showImpactWarning = priceImpact?.gt(PRICE_IMPACT_LIMIT_PC);
 
   const handleDateChange = (newId: string) =>

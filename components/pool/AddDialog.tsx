@@ -38,7 +38,7 @@ import useAccountsStore from "@/stores/accounts";
 import { SwapKind } from "@/types/models";
 import { getContract } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
-import { bnToEthers, percentageDiff } from "@/lib/bignumber";
+import { bnToEthers } from "@/lib/bignumber";
 import { bigNumberKFormat, formatAddress, getEtherscanLink, targetToTicker } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
@@ -167,7 +167,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
     lpSharesDelta
   );
   const priceImpact =
-    impliedRateBefore && impliedRateAfter && percentageDiff(impliedRateBefore, impliedRateAfter);
+    impliedRateBefore && impliedRateAfter && impliedRateAfter.minus(impliedRateBefore).abs();
   const showImpactWarning = priceImpact?.gt(PRICE_IMPACT_LIMIT_PC) && sellYTs;
 
   const newLPTotalSupply = lpSharesDelta && lpShareTotalSupply?.plus(lpSharesDelta);

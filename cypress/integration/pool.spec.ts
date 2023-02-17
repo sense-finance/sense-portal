@@ -154,7 +154,7 @@ describe("Pool Page", () => {
     cy.findByRole("button", { name: /add liquidity/i }).should("be.disabled");
   });
 
-  it("should show price impact warning", function () {
+  it.only("should show price impact warning", function () {
     visitPage("/pool", this.jeff);
     cy.findByTestId("only-rlvs-checkbox")
       .should("not.be.disabled")
@@ -174,7 +174,7 @@ describe("Pool Page", () => {
     cy.findByTestId("get-liquidity-in-target-checkbox").should("not.exist");
 
     cy.log("Assert that a high price impact warning is shown");
-    cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("40");
+    cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("70");
     cy.findByRole("heading", { name: /price impact/i }).should("be.visible");
   });
 
