@@ -49,7 +49,7 @@ import {
   WETH_ADDR,
 } from "@/lib/constants";
 import { Position, SeriesWithPool } from "@/types/models";
-import { formatExtremeNumber, getSeriesId, targetToTicker } from "@/lib/utils";
+import { formatExtremeNumber, formatTargetSymbol, getSeriesId, targetToTicker } from "@/lib/utils";
 import { Alert } from "@/components/Alert";
 import * as Accordion from "@/components/Accordion";
 import { calculateYieldUntilMaturity, getImpreciseImpliedRate } from "@/lib/api/chain";
@@ -268,10 +268,10 @@ function ReviewTransactionSection({
                 <WithTooltip
                   content={`You may recieve some leftover ${series.targetName} from flashloaning you into a larger YT position`}
                 >
-                  {series.targetName} Balance
+                  {formatTargetSymbol(series.targetName)} Balance
                 </WithTooltip>
               ) : (
-                `${series.targetName} Balance`
+                `${formatTargetSymbol(series.targetName)} Balance`
               )
             }
             prefix={wantsYTs ? "at least " : ""}
@@ -281,12 +281,12 @@ function ReviewTransactionSection({
               targetRefunded &&
               targetBalance.plus(targetRefunded).minus(isSwappingTarget ? amount : new BigNumber(0))
             }
-            unit={series.targetName}
+            unit={formatTargetSymbol(series.targetName)}
           />
         )}
         <PreviewTx.Row
           title={`${wantsYTs ? "YT" : "PT"} Balance`}
-          unit={`${wantsYTs ? "sY" : "sP"}-${series.targetName}`}
+          unit={`${wantsYTs ? "sY" : "sP"}-${formatTargetSymbol(series.targetName)}`}
           oldValue={tokenBalance}
           newValue={gainedAmount && tokenBalance?.plus(gainedAmount)}
         />
@@ -328,7 +328,7 @@ function ReviewTransactionSection({
         <PreviewTx.InfoRow
           title={
             <WithTooltip content="Current APY of the YT’s yield-bearing asset. Includes the reward APY from token incentives, which is sourced from the DeFiLlama API (24 hr).">
-              {series.targetName} APY
+              {formatTargetSymbol(series.targetName)} APY
             </WithTooltip>
           }
           value={
@@ -913,7 +913,7 @@ export default function TradeForm({
               ) : (
                 <Skeleton width={30} sx={{ mx: 1 }} />
               )}{" "}
-              {target} {wantsYTs ? "YTs" : "PTs"}
+              {formatTargetSymbol(target)} {wantsYTs ? "YTs" : "PTs"}
             </>
           )}
         </span>
@@ -930,7 +930,7 @@ export default function TradeForm({
         }}
         labelRight={
           <>
-            {wantsYTs ? "sY" : "sP"}-{target}:
+            {wantsYTs ? "sY" : "sP"}-{formatTargetSymbol(target)}:
             {formattedMaturity ? formattedMaturity : <Skeleton width={60} />}
           </>
         }

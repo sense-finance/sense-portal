@@ -5,6 +5,7 @@ import { Flex, Text, ThemeUIStyleObject } from "theme-ui";
 import { MATURITY_FORMAT } from "@/lib/constants";
 import AdapterInfo from "../AdapterInfo";
 import { SeriesInitialized } from "@/types/models";
+import { formatTargetSymbol } from "@/lib/utils";
 
 interface AdapterAndMaturityInfoProps {
   series: SeriesInitialized | undefined;
@@ -16,7 +17,7 @@ export function AdapterAndMaturityInfo({ series, ...props }: AdapterAndMaturityI
     <Flex sx={{ alignItems: "center", justifyContent: "space-between" }} {...props}>
       {series ? (
         <AdapterInfo
-          targetName={series.targetName}
+          targetName={formatTargetSymbol(series.targetName)}
           number={series.adapterMeta.number}
           verified={series.adapterMeta.verified}
         />
