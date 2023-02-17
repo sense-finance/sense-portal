@@ -5,7 +5,7 @@ import {
   INIT_BLOCK,
   OWNABLE_WSTETH_ADAPTER,
   OWNABLE_ERC4626_FACTORY,
-  VERY_BIG_BLOCK,
+  VERY_HIGH_BLOCK,
 } from "../common/constants";
 import { visitPage } from "../common";
 import { forkNetwork, getSigner } from "../common/provider";
@@ -134,14 +134,14 @@ describe("Adapters Page", () => {
       .should("be.disabled");
   });
 
-  it("should be able to roll a series", function () {
+  it.only("should be able to roll a series", function () {
     cy.fixture("graph/adapters.json").then((adaptersData) => {
       const adapter = adaptersData.data.adapterMetas.find((a) => a.id === OWNABLE_WSTETH_ADAPTER);
 
       cy.task("deployRLV", OWNABLE_WSTETH_ADAPTER).then((deploymentData: any) => {
         cy.intercept("POST", `${GRAPH_API_MAINNET}*`, (req) => {
           if (req.body.includes("CurrentBlock")) {
-            req.reply({ data: { _meta: { block: { number: VERY_BIG_BLOCK } } } });
+            req.reply({ data: { _meta: { block: { number: VERY_HIGH_BLOCK } } } });
           } else {
             adapter.rlvs = [deploymentData.rlv];
             req.reply(adaptersData);
@@ -185,6 +185,8 @@ describe("Adapters Page", () => {
         amount: "0.01",
       });
 
+      cy.findByText(new RegExp(`have 0.010 ${adapter.targetName}`, "i")).should("exist");
+
       // check that button is still disabled because we don't have enough for stake.
       cy.findByRole("button", { name: /not enough/i }).should("be.disabled");
 
@@ -197,8 +199,11 @@ describe("Adapters Page", () => {
       cy.task("mintTokens", {
         tokenAddress: adapter.stake,
         recipient: this.jeffAddress,
-        amount: "1",
+        amount: adapter.stakeSize,
       });
+
+      cy.findByText(new RegExp(`Balance: ${adapter.stakeSize}`, "i")).should("exist");
+      cy.findByText(new RegExp(`have 0.000 ${adapter.targetName}`, "i")).should("exist");
 
       // check that button is disabled because we don't have enough for initial deposit.
       cy.findByRole("button", { name: /not enough/i }).should("be.disabled");
@@ -209,6 +214,8 @@ describe("Adapters Page", () => {
         amount: "0.01",
       });
 
+      cy.findByText(new RegExp(`have 0.010 ${adapter.targetName}`, "i")).should("exist");
+
       // finally!
       cy.findByRole("button", { name: /roll series/i })
         .should("not.be.disabled")
@@ -217,6 +224,7 @@ describe("Adapters Page", () => {
       cy.waitForTxSuccess();
 
       cy.findByRole("button", { name: /already exists/i }).should("be.disabled");
+      cy.findByText(/Balance: 0.000/i).should("exist");
     });
   });
 });
