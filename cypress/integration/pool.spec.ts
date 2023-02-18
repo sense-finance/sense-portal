@@ -59,7 +59,7 @@ describe("Pool Page", () => {
       .then((jeff) => jeff.getAddress())
       .as("jeffAddress")
       .then((jeffAddress) => {
-        cy.mintTokens({
+        cy.task("mintTokens", {
           tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
           recipient: jeffAddress,
           amount: "1000",
@@ -132,7 +132,7 @@ describe("Pool Page", () => {
   });
 
   it("should show guarded launch info when divider is guarded and cap is set", function () {
-    cy.mintTokens({
+    cy.task("mintTokens", {
       tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
       recipient: ACTIVE_SERIES.ADAPTER_ADDRESS,
       amount: "100",
@@ -254,7 +254,7 @@ describe("Pool Page", () => {
   });
 
   it("should allow to deposit, redeem and eject in RLV pools", function () {
-    cy.mintTokens({
+    cy.task("mintTokens", {
       tokenAddress: ACTIVE_SERIES.TARGET_ADDRESS,
       recipient: this.jeffAddress,
       amount: "1",
@@ -337,7 +337,7 @@ describe("Pool Page", () => {
   });
 
   it("should deposit and redeem when on cooldown", function () {
-    cy.mintTokens({
+    cy.task("mintTokens", {
       tokenAddress: ACTIVE_SERIES.TARGET_ADDRESS,
       recipient: this.jeffAddress,
       amount: "1",

@@ -30,7 +30,7 @@ describe("Rates Page", () => {
       .then((jeff) => jeff.getAddress())
       .as("jeffAddress")
       .then(() => {
-        cy.mintTokens({
+        cy.task("mintTokens", {
           tokenAddress: ACTIVE_SERIES.TARGET_ADDRESS,
           recipient: this.jeffAddress,
           amount: "1",

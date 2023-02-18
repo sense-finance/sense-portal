@@ -5,6 +5,7 @@ import {
   INIT_BLOCK,
   OWNABLE_WSTETH_ADAPTER,
   OWNABLE_ERC4626_FACTORY,
+  VERY_HIGH_BLOCK,
 } from "../common/constants";
 import { visitPage } from "../common";
 import { forkNetwork, getSigner } from "../common/provider";
@@ -100,7 +101,7 @@ describe("Adapters Page", () => {
   });
 
   it("should be able to sponsor a series", function () {
-    cy.mintTokens({
+    cy.task("mintTokens", {
       tokenAddress: WETH_ADDR,
       recipient: this.jeffAddress,
       amount: "1",
@@ -137,21 +138,15 @@ describe("Adapters Page", () => {
     cy.fixture("graph/adapters.json").then((adaptersData) => {
       const adapter = adaptersData.data.adapterMetas.find((a) => a.id === OWNABLE_WSTETH_ADAPTER);
 
-      cy.mintTokens({
-        tokenAddress: adapter.stake,
-        recipient: this.jeffAddress,
-        amount: "1",
-      });
-
-      cy.mintTokens({
-        tokenAddress: adapter.target,
-        recipient: this.jeffAddress,
-        amount: "0.1",
-      });
-
       cy.task("deployRLV", OWNABLE_WSTETH_ADAPTER).then((deploymentData: any) => {
-        adapter.rlvs = [deploymentData.rlv];
-        cy.intercept("POST", `${GRAPH_API_MAINNET}*`, adaptersData);
+        cy.intercept("POST", `${GRAPH_API_MAINNET}*`, (req) => {
+          if (req.body.includes("CurrentBlock")) {
+            req.reply({ data: { _meta: { block: { number: VERY_HIGH_BLOCK } } } });
+          } else {
+            adapter.rlvs = [deploymentData.rlv];
+            req.reply(adaptersData);
+          }
+        });
       });
 
       visitPage("/adapters", this.jeff);
@@ -161,30 +156,75 @@ describe("Adapters Page", () => {
         .closest("tr")
         .findByRole("button", { name: /roll series/i })
         .click();
+
+      // approve stake
+      cy.findByRole("dialog")
+        .should("be.visible")
+        .findByRole("button", { name: /approve/i })
+        .should("not.be.disabled")
+        .click();
+
+      cy.waitForTxSuccess();
+
+      // approve target for first deposit
+      cy.findByRole("dialog")
+        .should("be.visible")
+        .findByRole("button", { name: /approve/i })
+        .should("not.be.disabled")
+        .click();
+
+      cy.waitForTxSuccess();
+
+      // check that button is disabled because we don't have enough for stake
+      // or for the first deposit.
+      cy.findByRole("button", { name: /not enough/i }).should("be.disabled");
+
+      cy.task("mintTokens", {
+        tokenAddress: adapter.target,
+        recipient: this.jeffAddress,
+        amount: "0.01",
+      });
+
+      cy.findByText(new RegExp(`have 0.010 ${adapter.targetName}`, "i")).should("exist");
+
+      // check that button is still disabled because we don't have enough for stake.
+      cy.findByRole("button", { name: /not enough/i }).should("be.disabled");
+
+      cy.task("burnTokens", {
+        tokenAddress: adapter.target,
+        owner: this.jeffAddress,
+        amount: "0.01",
+      });
+
+      cy.task("mintTokens", {
+        tokenAddress: adapter.stake,
+        recipient: this.jeffAddress,
+        amount: adapter.stakeSize,
+      });
+
+      cy.findByText(new RegExp(`Balance: ${adapter.stakeSize}`, "i")).should("exist");
+      cy.findByText(new RegExp(`have 0.000 ${adapter.targetName}`, "i")).should("exist");
+
+      // check that button is disabled because we don't have enough for initial deposit.
+      cy.findByRole("button", { name: /not enough/i }).should("be.disabled");
+
+      cy.task("mintTokens", {
+        tokenAddress: adapter.target,
+        recipient: this.jeffAddress,
+        amount: "0.01",
+      });
+
+      cy.findByText(new RegExp(`have 0.010 ${adapter.targetName}`, "i")).should("exist");
+
+      // finally!
+      cy.findByRole("button", { name: /roll series/i })
+        .should("not.be.disabled")
+        .click();
+
+      cy.waitForTxSuccess();
+
+      cy.findByRole("button", { name: /already exists/i }).should("be.disabled");
+      cy.findByText(/Balance: 0.000/i).should("exist");
     });
-
-    // approve stake
-    cy.findByRole("dialog")
-      .should("be.visible")
-      .findByRole("button", { name: /approve/i })
-      .should("not.be.disabled")
-      .click();
-
-    cy.waitForTxSuccess();
-
-    // approve target for first deposit
-    cy.findByRole("dialog")
-      .should("be.visible")
-      .findByRole("button", { name: /approve/i })
-      .should("not.be.disabled")
-      .click();
-
-    cy.waitForTxSuccess();
-
-    cy.findByRole("button", { name: /roll series/i })
-      .should("not.be.disabled")
-      .click();
-
-    cy.waitForTxSuccess();
   });
 });

@@ -16,12 +16,14 @@ import fs from "fs/promises";
 import dotenv from "dotenv";
 import { ethers } from "ethers";
 import Dotenv from "dotenv-webpack";
+import BigNumber from "bignumber.js";
 import webpackPreprocessor from "@cypress/webpack-batteries-included-preprocessor";
 
 import { findAddress, findAbi, getContract } from "@/lib/contracts";
-import { SupportedNetworks, RLV_LAST_ROLLER_SLOT_NUMBER } from "@/lib/constants";
+import { SupportedNetworks, RLV_LAST_ROLLER_SLOT_NUMBER, BASE_PRECISION } from "@/lib/constants";
 import { getVersion } from "@/lib/network";
 import { dayjs } from "@/lib/dayjs";
+import { bnToEthers } from "@/lib/bignumber";
 
 import { getTestnetProvider, setTimestamp, startImpersonation, stopImpersonation } from "../common/provider";
 import { mintTokens, sendETH } from "../common/token";
@@ -336,8 +338,9 @@ module.exports = (on, config) => {
       return null;
     },
 
-    async mintTokens({ tokenAddress, recipient, amount }) {
+    async mintTokens({ tokenAddress, recipient, amount, decimals = BASE_PRECISION }) {
       const provider = getTestnetProvider();
+      const amt = bnToEthers(new BigNumber(amount), decimals);
       const whaleAddress = WHALE_BY_TOKEN[tokenAddress];
       if (whaleAddress) {
         await startImpersonation(whaleAddress);
@@ -346,12 +349,28 @@ module.exports = (on, config) => {
         const version = await getVersion(SupportedNetworks.ETH_MAINNET);
         const tokenAbi = await findAbi("Token", version);
         const tokenContract = new ethers.Contract(tokenAddress, tokenAbi, signer);
-        await tokenContract.transfer(recipient, ethers.BigNumber.from(amount)).then((tx) => tx.wait());
+        await tokenContract.transfer(recipient, amt).then((tx) => tx.wait());
 
         await stopImpersonation(whaleAddress);
       } else {
-        await mintTokens(provider, tokenAddress, recipient, ethers.BigNumber.from(amount));
+        await mintTokens(provider, tokenAddress, recipient, amt);
       }
+      return null;
+    },
+
+    async burnTokens({ tokenAddress, owner, amount, decimals = BASE_PRECISION }) {
+      const provider = getTestnetProvider();
+      await startImpersonation(owner);
+      const signer = provider.getSigner(owner);
+
+      const version = await getVersion(SupportedNetworks.ETH_MAINNET);
+      const tokenAbi = await findAbi("Token", version);
+      const tokenContract = new ethers.Contract(tokenAddress, tokenAbi, signer);
+      const amt = bnToEthers(new BigNumber(amount), decimals);
+      // Since not all tokens are ERC-20 compliant, send it away instead of burning.
+      await tokenContract.transfer(ETH_WHALE, amt).then((tx) => tx.wait());
+
+      await stopImpersonation(owner);
       return null;
     },
   });
