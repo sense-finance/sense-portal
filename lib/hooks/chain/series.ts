@@ -8,6 +8,7 @@ import { ONE_DAY_MS, TEN_SECONDS_MS } from "@/lib/constants";
 import globalLog from "@/lib/logger";
 import { ApiResponse } from "./types";
 import { useWalletBalances } from "./wallet";
+import { formatTargetSymbol } from "@/lib/utils";
 
 const log = globalLog.getLogger("hooks/chain/series.ts");
 
@@ -108,7 +109,7 @@ export function useValidTokenTender(series?: SeriesInitialized, accountAddress?:
     return series
       ? [
           {
-            name: series.targetName,
+            name: formatTargetSymbol(series.targetName),
             value: series.targetName,
             address: series.target,
             balance: balances?.[series.target].balance,

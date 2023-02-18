@@ -1,6 +1,7 @@
 import { ManipulateType } from "dayjs";
 import { daysIntoYear } from "./utils";
 import { dayjs } from "./dayjs";
+import { getAddress } from "ethers/lib/utils";
 
 export const MAINNET_VERSION = "v1.4.0";
 export const GOERLI_VERSION = "v1.4.0";
@@ -49,6 +50,7 @@ export const DEPRECATED_ADAPTERS = [
   "0x7923C555Df05C284916D20Dd6A73e721cd010053",
   "0xEc30fEaC79898aC5FFe055bD128BBbA9584080eC",
   "0x880e5cabb22d24f3e278c4c760e763f239acca95",
+  "0xff37d3339f6aec38fbecab16b471e26d6607bdf8",
 ].map((addr) => addr.toLowerCase());
 
 export const DEPRECATED_SERIES = ["0x6fc4843aac4786b4420e954a2271be16f225a482-1680307200"].map((id) =>
@@ -96,6 +98,7 @@ export const SHOW_USECASES_KEY = "sense.show_usecases";
 
 export const DISPLAY_NUMBER_THRESHOLD = 100_000;
 
+export const ETH_ADDR = getAddress("0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee");
 export const WETH_ADDR = "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2";
 export const SPACE_INIT_SCALE_SLOT_NUMBER = 8;
 export const RLV_LAST_ROLLER_SLOT_NUMBER = 15;

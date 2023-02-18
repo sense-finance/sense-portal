@@ -3,35 +3,38 @@
 // The aforementioned does not represent a risk to our application but be mindful
 // if you are modiying this file.
 // Note: as of now, we can't upgrade to the latest version of Next.js (which would resolve
-// this issue) because it breaks some dependencies. 
+// this issue) because it breaks some dependencies.
 
 require("dotenv").config({ path: "./.env" });
 
 const ContentSecurityPolicy = `
   frame-ancestors 'self';
-`
+`;
 
 module.exports = {
   env: {
     NEXT_PUBLIC_INFURA_KEY: process.env.INFURA_KEY || "84842078b09946638c03157f83405213", // ethers default infura key
     NEXT_PUBLIC_ALCHEMY_KEY: process.env.ALCHEMY_KEY || "_gg7wSSi0KMBsdKnGVfHDueq6xMB9EkC", // ethers default alchemy key
   },
+  images: {
+    domains: ["assets.coingecko.com", "tokens.1inch.io"],
+  },
   webpack5: false, // Needed to import charting library,
   async headers() {
     return [
       {
-        source: '/(.*)',
+        source: "/(.*)",
         headers: [
           {
-            key: 'X-Frame-Options',
-            value: 'SAMEORIGIN'
+            key: "X-Frame-Options",
+            value: "SAMEORIGIN",
           },
           {
-            key: 'Content-Security-Policy',
-            value: ContentSecurityPolicy.replace(/\s{2,}/g, ' ').trim()
-          }
+            key: "Content-Security-Policy",
+            value: ContentSecurityPolicy.replace(/\s{2,}/g, " ").trim(),
+          },
         ],
       },
-    ]
+    ];
   },
 };
