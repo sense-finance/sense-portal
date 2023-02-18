@@ -191,22 +191,26 @@ async function getBlockNumber(network: SupportedNetworks): Promise<number> {
 let currentBlock = 0;
 export async function pollUntilBlock(network: SupportedNetworks, block: number): Promise<null> {
   return new Promise(async (resolve, reject) => {
-    try {
-      currentBlock = await getBlockNumber(network);
-      function poll() {
-        setTimeout(async () => {
-          currentBlock = await getBlockNumber(network);
-          if (currentBlock < block) {
-            console.log("polling");
-            poll();
-          } else {
-            resolve(null);
-          }
-        }, TEN_SECONDS_MS);
+    function poll() {
+      setTimeout(async () => {
+        currentBlock = await getBlockNumber(network);
+        if (currentBlock < block) {
+          poll();
+        } else {
+          resolve(null);
+        }
+      }, TEN_SECONDS_MS);
+    }
+
+    if (block < currentBlock) {
+      resolve(null);
+    } else {
+      try {
+        currentBlock = await getBlockNumber(network);
+        poll();
+      } catch (e) {
+        reject(e);
       }
-      poll();
-    } catch (e) {
-      reject(e);
     }
   });
 }

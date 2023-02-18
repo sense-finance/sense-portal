@@ -338,8 +338,7 @@ module.exports = (on, config) => {
       return null;
     },
 
-    async mintTokens({ tokenAddress, recipient, amount, decimals }) {
-      if (!decimals) decimals = BASE_PRECISION;
+    async mintTokens({ tokenAddress, recipient, amount, decimals = BASE_PRECISION }) {
       const provider = getTestnetProvider();
       const amt = bnToEthers(new BigNumber(amount), decimals);
       const whaleAddress = WHALE_BY_TOKEN[tokenAddress];
@@ -359,8 +358,7 @@ module.exports = (on, config) => {
       return null;
     },
 
-    async burnTokens({ tokenAddress, owner, amount, decimals }) {
-      if (!decimals) decimals = BASE_PRECISION;
+    async burnTokens({ tokenAddress, owner, amount, decimals = BASE_PRECISION }) {
       const provider = getTestnetProvider();
       await startImpersonation(owner);
       const signer = provider.getSigner(owner);

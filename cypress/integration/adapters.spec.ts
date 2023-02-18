@@ -134,7 +134,7 @@ describe("Adapters Page", () => {
       .should("be.disabled");
   });
 
-  it.only("should be able to roll a series", function () {
+  it("should be able to roll a series", function () {
     cy.fixture("graph/adapters.json").then((adaptersData) => {
       const adapter = adaptersData.data.adapterMetas.find((a) => a.id === OWNABLE_WSTETH_ADAPTER);
 

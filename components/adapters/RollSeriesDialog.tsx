@@ -94,7 +94,7 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
         error: (error) => log.error(`Error sponsoring series: ${JSON.stringify(error)}`),
         mined: async (_txId, txHash) => {
           const network = getNetwork();
-          const provider = await getProvider(network);
+          const provider = getProvider(network);
           const tx = await provider.getTransaction(txHash);
           rlv.isOnCooldown = false;
           rlv.pool = {
@@ -103,7 +103,9 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
             },
           };
           mutateAdapters(adapters, { revalidate: false });
-          tx.blockNumber && (await pollUntilBlock(network, tx.blockNumber));
+          if (tx.blockNumber) {
+            await pollUntilBlock(network, tx.blockNumber);
+          }
           mutateAdapters();
         },
         finally: () => {
