@@ -60,14 +60,17 @@ export const ZERO_EX_PREFIXES = {
 export const getZeroExApiURL = (network: SupportedNetworks): string =>
   `https://${ZERO_EX_PREFIXES[network] ?? ""}api.0x.org`;
 
+const createQueryString = (params: ZapRequest | Record<string, unknown>): string => {
+  return Object.entries(params)
+    .map(([k, v]) => `${k}=${v}`)
+    .join("&");
+};
+
 export function getURLFromRequest(request: ZapRequest, endpoint: "price" | "quote"): string {
   const network = getNetwork();
   const api = getZeroExApiURL(network);
-  const params = decodeURIComponent(
-    // We know it's an object, so we can use `as` here.
-    new URLSearchParams(request as unknown as Record<string, string>).toString()
-  );
-  return `${api}/swap/v1/${endpoint}?${params}`;
+  const queryString = createQueryString(request);
+  return `${api}/swap/v1/${endpoint}?${queryString}`;
 }
 
 interface ZapResponse {
@@ -92,12 +95,12 @@ function isSellRequest(request: SellRequest | BuyRequest): request is SellReques
   return request.hasOwnProperty("sellAmount");
 }
 
-export async function getZapPrice(
+function buildRequest(
   sellToken: string,
   buyToken: string,
   amountData: { sellAmount: string } | { buyAmount: string },
   slippagePercentage: number
-): Promise<Either<string, ZapResponse>> {
+): ZapRequest {
   const baseRequest = {
     sellToken,
     buyToken,
@@ -109,6 +112,17 @@ export async function getZapPrice(
   const request = isSellRequest(amountData)
     ? { ...baseRequest, sellAmount: amountData.sellAmount }
     : { ...baseRequest, buyAmount: amountData.buyAmount };
+
+  return request;
+}
+
+export async function getZapPrice(
+  sellToken: string,
+  buyToken: string,
+  amountData: { sellAmount: string } | { buyAmount: string },
+  slippagePercentage: number
+): Promise<Either<string, ZapResponse>> {
+  const request = buildRequest(sellToken, buyToken, amountData, slippagePercentage);
 
   try {
     const response = await fetchJson(getURLFromRequest(request, "price"));
@@ -118,23 +132,15 @@ export async function getZapPrice(
   }
 }
 
+// Prefer using `getZapPrice` instead. This should only be used when we
+// intend to fulfill the order on-chain.
 export async function getQuotePrice(
   sellToken: string,
   buyToken: string,
   amountData: { sellAmount: string } | { buyAmount: string },
   slippagePercentage: number
 ): Promise<Either<string, ZapResponse>> {
-  const baseRequest = {
-    sellToken,
-    buyToken,
-    slippagePercentage,
-    enableSlippageProtection: true,
-    // TODO: Choose an affiliate address to get analytics.
-    affiliateAddress: ethers.constants.AddressZero,
-  };
-  const request = isSellRequest(amountData)
-    ? { ...baseRequest, sellAmount: amountData.sellAmount }
-    : { ...baseRequest, buyAmount: amountData.buyAmount };
+  const request = buildRequest(sellToken, buyToken, amountData, slippagePercentage);
 
   try {
     const response = await fetchJson(getURLFromRequest(request, "quote"));
