@@ -371,6 +371,37 @@ export default function Asset(): JSX.Element | null {
                       />
                     </ErrorBoundary>
                   )}
+
+                  {(isSupported || portfolio) && (
+                    <Flex
+                      sx={{
+                        mt: 1,
+                        flexDirection: "column",
+                        borderTop: "thin solid",
+                        borderColor: "border",
+                      }}
+                    >
+                      <Box>
+                        <Flex
+                          sx={{
+                            margin: "auto",
+                            mt: 3,
+                            mb: 3,
+                            width: "100%",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                          }}
+                        >
+                          <Heading id="positions">Your Positions</Heading>
+                        </Flex>
+                        {isWalletConnected ? (
+                          <PositionsSection portfolio={portfolio} />
+                        ) : (
+                          <p>Connect a wallet to see your positions</p>
+                        )}
+                      </Box>
+                    </Flex>
+                  )}
                 </Box>
                 {isSupported && (
                   <ErrorBoundary>
@@ -380,7 +411,7 @@ export default function Asset(): JSX.Element | null {
                       defaultMaturity={defaultMaturity}
                       sx={{
                         maxWidth: ["unset", "unset", "unset", "40rem"],
-                        ml: [0, 0, 0, "8rem"],
+                        ml: [0, 0, 0, "3.2rem"],
                         mt: [6, 6, 6, 0],
                       }}
                     />
@@ -424,38 +455,6 @@ export default function Asset(): JSX.Element | null {
             </Box>
           </Flex>
 
-          {(isSupported || portfolio) && (
-            <Flex sx={{ flexDirection: "column" }}>
-              <Box>
-                <Flex
-                  sx={{
-                    margin: "auto",
-                    mt: 3,
-                    mb: 3,
-                    width: "100%",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                  }}
-                >
-                  <Heading id="positions">Your Positions</Heading>
-                  <Link passHref href={`/${getNetwork()}/`}>
-                    <InternalLink
-                      sx={{ display: "inline-flex", width: "fit-content", cursor: "pointer", color: "text" }}
-                      variant="nostyle"
-                    >
-                      View all
-                      <ArrowRightIcon />
-                    </InternalLink>
-                  </Link>
-                </Flex>
-                {isWalletConnected ? (
-                  <PositionsSection portfolio={portfolio} />
-                ) : (
-                  <p>Connect a wallet to see your positions</p>
-                )}
-              </Box>
-            </Flex>
-          )}
           {metadata ? (
             <Heading sx={{ mt: metadata ? [6, 6, 6, 7] : 5 }}>About {latestRate.project}</Heading>
           ) : null}
