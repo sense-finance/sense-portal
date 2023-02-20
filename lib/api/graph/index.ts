@@ -1,9 +1,16 @@
 import dayjs from "dayjs";
 
-import { POSITIONS_QUERY, SERIES_QUERY, SERIES_TARGET_QUERY, POOL_QUERY, ADAPTERS_QUERY } from "./queries";
+import {
+  POSITIONS_QUERY,
+  SERIES_QUERY,
+  SERIES_TARGET_QUERY,
+  POOL_QUERY,
+  ADAPTERS_QUERY,
+  CURRENT_BLOCK_QUERY,
+} from "./queries";
 import { Portfolio, Pool, RawPosition, RawRLVPosition } from "./types";
 import * as Model from "@/types/models";
-import { SupportedNetworks } from "@/lib/constants";
+import { SupportedNetworks, TEN_SECONDS_MS } from "@/lib/constants";
 import {
   toAdapterMeta,
   toRLV,
@@ -164,4 +171,46 @@ export async function getAdapters(network: SupportedNetworks): Promise<Model.Ada
         return res.data.adapterMetas.map(toAdapterMeta);
       }
     });
+}
+
+async function getBlockNumber(network: SupportedNetworks): Promise<number> {
+  return fetch(getApiEndpoint(network), {
+    method: "post",
+    body: JSON.stringify({ query: CURRENT_BLOCK_QUERY }),
+  })
+    .then((res) => res.json())
+    .then((res) => {
+      if (res.errors) {
+        throw new Error("Failed to fetch block");
+      } else {
+        return parseInt(res.data._meta.block.number);
+      }
+    });
+}
+
+let currentBlock = 0;
+export async function pollUntilBlock(network: SupportedNetworks, block: number): Promise<null> {
+  return new Promise(async (resolve, reject) => {
+    function poll() {
+      setTimeout(async () => {
+        currentBlock = await getBlockNumber(network);
+        if (currentBlock < block) {
+          poll();
+        } else {
+          resolve(null);
+        }
+      }, TEN_SECONDS_MS);
+    }
+
+    if (block < currentBlock) {
+      resolve(null);
+    } else {
+      try {
+        currentBlock = await getBlockNumber(network);
+        poll();
+      } catch (e) {
+        reject(e);
+      }
+    }
+  });
 }

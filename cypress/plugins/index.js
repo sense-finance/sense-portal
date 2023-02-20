@@ -16,14 +16,16 @@ import fs from "fs/promises";
 import dotenv from "dotenv";
 import { ethers } from "ethers";
 import Dotenv from "dotenv-webpack";
+import BigNumber from "bignumber.js";
 import webpackPreprocessor from "@cypress/webpack-batteries-included-preprocessor";
 
-import { findAddress, findAbi, getContract, getContractByAddressAndAbi } from "@/lib/contracts";
-import { SupportedNetworks } from "@/lib/constants";
+import { findAddress, findAbi, getContract } from "@/lib/contracts";
+import { SupportedNetworks, RLV_LAST_ROLLER_SLOT_NUMBER, BASE_PRECISION } from "@/lib/constants";
 import { getVersion } from "@/lib/network";
 import { dayjs } from "@/lib/dayjs";
+import { bnToEthers } from "@/lib/bignumber";
 
-import { getTestnetProvider, startImpersonation, stopImpersonation } from "../common/provider";
+import { getTestnetProvider, setTimestamp, startImpersonation, stopImpersonation } from "../common/provider";
 import { mintTokens, sendETH } from "../common/token";
 import { ACTIVE_SERIES, CDAI, ETH_WHALE, SENSE_ADMIN, WHALE_BY_TOKEN } from "../common/constants";
 
@@ -69,6 +71,43 @@ module.exports = (on, config) => {
       const divider = (await getContract("Divider")).connect(signer);
       await divider.setGuarded(guarded).then((tx) => tx.wait());
       await stopImpersonation(SENSE_ADMIN);
+      // Cypress expects the return value for tasks to be null rather than undefined if there's nothing to return
+      return null;
+    },
+
+    async settleRLV(rlvAddress) {
+      await startImpersonation(ETH_WHALE);
+      const provider = getTestnetProvider();
+      const whale = provider.getSigner(ETH_WHALE);
+      await sendETH(whale, SENSE_ADMIN, "1");
+      await stopImpersonation(ETH_WHALE);
+
+      await startImpersonation(SENSE_ADMIN);
+      const signer = provider.getSigner(SENSE_ADMIN);
+
+      const version = await getVersion(SupportedNetworks.ETH_LOCALHOST);
+      const rlvAbi = await findAbi("AutoRoller", version);
+      let rlv = new ethers.Contract(rlvAddress, rlvAbi, signer);
+
+      const maturity = await rlv.maturity();
+      const logs = await rlv
+        .queryFilter(rlv.filters.Rolled(null, null, null, null))
+        .then((logs) => logs.map((log) => rlv.interface.parseLog(log).args));
+      const lastRollLog = logs.find((log) => log.nextMaturity.eq(maturity));
+
+      await stopImpersonation(SENSE_ADMIN);
+
+      const [lastRoller] = ethers.utils.defaultAbiCoder.decode(
+        ["address"],
+        await provider.getStorageAt(rlv.address, RLV_LAST_ROLLER_SLOT_NUMBER)
+      );
+
+      await setTimestamp(lastRollLog.nextMaturity.add(30).toHexString());
+      await startImpersonation(lastRoller);
+      rlv = new ethers.Contract(rlvAddress, rlvAbi, provider.getSigner(lastRoller));
+      await rlv.settle().then((tx) => tx.wait());
+      await stopImpersonation(lastRoller);
+
       // Cypress expects the return value for tasks to be null rather than undefined if there's nothing to return
       return null;
     },
@@ -208,7 +247,7 @@ module.exports = (on, config) => {
         rlv: {
           id: rlvAddress,
           cooldown: cooldown.toString(),
-          lastSettle: null,
+          lastSettle: "0",
           isOnCooldown: true,
           targetDurationMonths: 10,
         },
@@ -299,8 +338,9 @@ module.exports = (on, config) => {
       return null;
     },
 
-    async mintTokens({ tokenAddress, recipient, amount }) {
+    async mintTokens({ tokenAddress, recipient, amount, decimals = BASE_PRECISION }) {
       const provider = getTestnetProvider();
+      const amt = bnToEthers(new BigNumber(amount), decimals);
       const whaleAddress = WHALE_BY_TOKEN[tokenAddress];
       if (whaleAddress) {
         await startImpersonation(whaleAddress);
@@ -309,12 +349,28 @@ module.exports = (on, config) => {
         const version = await getVersion(SupportedNetworks.ETH_MAINNET);
         const tokenAbi = await findAbi("Token", version);
         const tokenContract = new ethers.Contract(tokenAddress, tokenAbi, signer);
-        await tokenContract.transfer(recipient, ethers.BigNumber.from(amount)).then((tx) => tx.wait());
+        await tokenContract.transfer(recipient, amt).then((tx) => tx.wait());
 
         await stopImpersonation(whaleAddress);
       } else {
-        await mintTokens(provider, tokenAddress, recipient, ethers.BigNumber.from(amount));
+        await mintTokens(provider, tokenAddress, recipient, amt);
       }
+      return null;
+    },
+
+    async burnTokens({ tokenAddress, owner, amount, decimals = BASE_PRECISION }) {
+      const provider = getTestnetProvider();
+      await startImpersonation(owner);
+      const signer = provider.getSigner(owner);
+
+      const version = await getVersion(SupportedNetworks.ETH_MAINNET);
+      const tokenAbi = await findAbi("Token", version);
+      const tokenContract = new ethers.Contract(tokenAddress, tokenAbi, signer);
+      const amt = bnToEthers(new BigNumber(amount), decimals);
+      // Since not all tokens are ERC-20 compliant, send it away instead of burning.
+      await tokenContract.transfer(ETH_WHALE, amt).then((tx) => tx.wait());
+
+      await stopImpersonation(owner);
       return null;
     },
   });

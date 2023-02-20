@@ -9,7 +9,13 @@ import { useAdapters } from "@/lib/hooks/chain";
 import Skeleton from "react-loading-skeleton";
 import AdapterInfo from "@/components/AdapterInfo";
 import TokenIcon from "@/components/TokenIcon";
-import { getEtherscanLink, getTargetUnderlying, getTickerMetadata, sortBN } from "@/lib/utils";
+import {
+  formatTargetSymbol,
+  getEtherscanLink,
+  getTargetUnderlying,
+  getTickerMetadata,
+  sortBN,
+} from "@/lib/utils";
 import Icon from "@/components/Icon";
 import { getNetwork } from "@/lib/network";
 import Button from "@/components/Button";
@@ -36,6 +42,7 @@ const columns = [
           <TokenIcon
             token={getTargetUnderlying(targetName) ?? targetName}
             protocol={getTickerMetadata(targetName)?.icon}
+            assetType={getTickerMetadata(targetName)?.extraIcon}
             scale={3.2}
             sx={{ mr: 3 }}
           />
@@ -46,7 +53,7 @@ const columns = [
             rel="noreferrer"
           >
             <AdapterInfo
-              targetName={targetName}
+              targetName={formatTargetSymbol(targetName)}
               number={row.original.number}
               verified={row.original.verified}
             />

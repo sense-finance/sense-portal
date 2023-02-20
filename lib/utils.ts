@@ -329,6 +329,8 @@ export function targetToTicker(target: string): string {
 export function formatTargetSymbol(symbol: string): string {
   if (symbol === "BB_wstETH4626") {
     return "Junior_wstETH";
+  } else if (symbol === "ag-wrapper-sanFRAX_EUR") {
+    return "sanFRAX_EUR";
   } else {
     return symbol;
   }

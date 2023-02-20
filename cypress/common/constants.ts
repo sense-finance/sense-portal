@@ -3,7 +3,7 @@ export const SENSE_ADMIN = "0xDd76360C26Eaf63AFCF3a8d2c0121F13AE864D57";
 
 // Mainnet block to fork from.
 // NOTE: this should be updated periodically as we deploy new contracts.
-export const INIT_BLOCK = 16543560; // Feb-02-2023 08:41:11 PM +UTC
+export const INIT_BLOCK = 16640744; // Feb-16-2023 10:37:59 AM +UTC
 
 // The following constants are relevant given the current INIT_BLOCK,
 // don't change that without re-checking and expect good things.
@@ -35,3 +35,4 @@ export const OWNABLE_ERC4626_FACTORY = "0x60cD94a921C651723AFcbA8030951F2EB3Ca57
 export const CFACTORY = "0x3Aee253FB4B21aD4f42c05414E05Aa04238Df372";
 export const CDAI = "0x5d3a536E4D6DbD6114cc1Ead35777bAB948E3643";
 export const OWNABLE_WSTETH_ADAPTER = "0x66e1ad7cda66a0b291aec63f3dbd8cb9eaf76680";
+export const VERY_HIGH_BLOCK = 1e20;

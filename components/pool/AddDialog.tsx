@@ -381,7 +381,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
       </Heading>
       <Box mt={2}>
         <Input
-          sx={{ pr: "9rem", pb: 5 }}
+          sx={{ pr: "18rem", pb: 5 }}
           variant="large"
           placeholder="0.0"
           disabled={isPending && needsApproval}

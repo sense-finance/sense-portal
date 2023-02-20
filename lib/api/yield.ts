@@ -16,6 +16,9 @@ function getLlamaProjectIdBySymbol(symbol: string): string {
   if (isMorphoToken(symbol)) {
     return `morpho-${symbol[1] === "a" ? "aave" : "compound"}`;
   }
+  if (symbol === "FRAX") {
+    return "angle";
+  }
   const meta = getTickerMetadata(symbol);
   if (meta) {
     return meta.project;
