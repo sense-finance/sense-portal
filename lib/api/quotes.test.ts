@@ -1,8 +1,8 @@
 import { ethers } from "ethers";
 import { SupportedNetworks } from "@/lib/constants";
-import { getURLFromRequest, getZeroExApiURL } from "./zaps";
+import { getURLFromRequest, getZeroExApiURL } from "./quotes";
 
-describe("Zap queries logic", () => {
+describe("Swap queries' logic", () => {
   it("should build valid URLs from requests", () => {
     const request = {
       sellToken: "ETH",
