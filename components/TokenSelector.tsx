@@ -36,7 +36,11 @@ export default function TokenSelector({
       value={value}
       onValueChange={onChange}
       trigger={
-        <Select.Trigger disabled={disabled} sx={{ variant: "forms.select.filter", px: 2, opacity: 0.75 }}>
+        <Select.Trigger
+          disabled={disabled}
+          data-testid="token-selector-trigger"
+          sx={{ variant: "forms.select.filter", px: 2, opacity: 0.75 }}
+        >
           {selectedToken ? (
             <Flex sx={{ alignItems: "center" }}>
               {hideIcon ? undefined : (

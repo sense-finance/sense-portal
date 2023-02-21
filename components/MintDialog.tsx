@@ -184,7 +184,7 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
     isPending;
 
   const [buttonText, buttonHandler, buttonDisabled] = needsApproval
-    ? [`Approve spending your ${series?.targetName}`, handleApprove, isApprovalPending]
+    ? [`Approve spending your ${selectedToken.name}`, handleApprove, isApprovalPending]
     : [buttonTextAfterApproval, handleMint, buttonDisabledAfterApproval];
 
   const buttonError = !needsApproval && !notEnoughBalance && (exceedsIssuanceCap || preview.error);

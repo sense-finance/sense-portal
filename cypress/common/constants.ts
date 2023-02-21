@@ -9,6 +9,7 @@ export const INIT_BLOCK = 16640744; // Feb-16-2023 10:37:59 AM +UTC
 // don't change that without re-checking and expect good things.
 export const ACTIVE_SERIES = {
   TARGET_NAME: "wstETH",
+  UNDERLYING_NAME: "stETH",
   TARGET_ADDRESS: "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
   UNDERLYING_ADDRESS: "0xae7ab96520de3a18e5e111b5eaab095312d7fe84",
   ADAPTER_ADDRESS: "0x6fc4843aac4786b4420e954a2271be16f225a482",
