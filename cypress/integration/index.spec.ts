@@ -93,7 +93,7 @@ describe("Index Page", () => {
       .then((jeff) => jeff.getAddress())
       .as("jeffAddress")
       .then((jeffAddress) => {
-        cy.mintTokens({
+        cy.task("mintTokens", {
           tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
           recipient: jeffAddress,
           amount: "1000",
@@ -114,6 +114,7 @@ describe("Index Page", () => {
           position.rlv = {
             ...position.rlv,
             ...deploymentData.rlv,
+            isOnCooldown: false,
             pool: {
               ...position.rlv.pool,
               ...poolData.pool,

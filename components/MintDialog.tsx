@@ -29,6 +29,7 @@ import { getSeriesId, tickerToTarget } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import { MATURITY_FORMAT } from "@/lib/constants";
 import { Alert } from "@/components/Alert";
+import { formatAddress, getEtherscanLink } from "@/lib/utils";
 import { getContract } from "@/lib/contracts";
 import { bnToEthers } from "@/lib/bignumber";
 import { useMintPreview } from "@/lib/hooks/chain/divider";
@@ -36,6 +37,9 @@ import WithTooltip from "./WithTooltip";
 import { AdapterAndMaturityInfo } from "./rates/Shared";
 import { MintFaq } from "./Faqs";
 import TokenSelector from "./TokenSelector";
+import AdapterInfo from "@/components/AdapterInfo";
+import { getNetwork } from "@/lib/network";
+import ExternalLink from "@/components/ExternalLink";
 
 const log = globalLog.getLogger("MintDialog.tsx");
 
@@ -384,6 +388,25 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
                 newValue={ytBalance && underlyingOut ? ytBalance.plus(underlyingOut) : undefined}
               />
             </>
+          ) : null}
+          {series ? (
+            <PreviewTx.InfoRow
+              title="Adapter"
+              value={
+                <AdapterInfo
+                  targetName={series.targetName}
+                  number={series.adapterMeta.number}
+                  verified={series.adapterMeta.verified}
+                  deployer={
+                    <ExternalLink
+                      href={getEtherscanLink(getNetwork(), series.adapterMeta.deployer, "address")}
+                    >
+                      {formatAddress(series.adapterMeta.deployer)}
+                    </ExternalLink>
+                  }
+                />
+              }
+            />
           ) : null}
         </PreviewTx.Root>
       </Flex>

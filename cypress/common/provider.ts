@@ -50,3 +50,8 @@ export function stopImpersonation(address: string): Promise<unknown> {
   const provider = getTestnetProvider();
   return provider.send("hardhat_stopImpersonatingAccount", [address]);
 }
+
+export async function setTimestamp(timestamp: string): Promise<unknown> {
+  const provider = getTestnetProvider();
+  return provider.send("evm_mine", [timestamp]);
+}

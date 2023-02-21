@@ -37,6 +37,9 @@ import SlippageOptions from "@/components/SlippageOptions";
 import globalLog from "@/lib/logger";
 import { dayjs } from "@/lib/dayjs";
 import { PTsFaq } from "@/components/Faqs";
+import AdapterInfo from "@/components/AdapterInfo";
+import { getNetwork } from "@/lib/network";
+import { formatAddress, getEtherscanLink } from "@/lib/utils";
 
 const log = globalLog.getLogger("PTDialog.tsx");
 
@@ -391,6 +394,23 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
                 obfuscate={pt.hasTransfers}
               />
             )}
+            <PreviewTx.InfoRow
+              title="Adapter"
+              value={
+                <AdapterInfo
+                  targetName={series.targetName}
+                  number={series.adapterMeta.number}
+                  verified={series.adapterMeta.verified}
+                  deployer={
+                    <ExternalLink
+                      href={getEtherscanLink(getNetwork(), series.adapterMeta.deployer, "address")}
+                    >
+                      {formatAddress(series.adapterMeta.deployer)}
+                    </ExternalLink>
+                  }
+                />
+              }
+            />
           </PreviewTx.Root>
         </>
       ) : (

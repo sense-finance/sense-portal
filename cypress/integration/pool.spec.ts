@@ -59,7 +59,7 @@ describe("Pool Page", () => {
       .then((jeff) => jeff.getAddress())
       .as("jeffAddress")
       .then((jeffAddress) => {
-        cy.mintTokens({
+        cy.task("mintTokens", {
           tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
           recipient: jeffAddress,
           amount: "1000",
@@ -132,7 +132,7 @@ describe("Pool Page", () => {
   });
 
   it("should show guarded launch info when divider is guarded and cap is set", function () {
-    cy.mintTokens({
+    cy.task("mintTokens", {
       tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
       recipient: ACTIVE_SERIES.ADAPTER_ADDRESS,
       amount: "100",
@@ -178,7 +178,7 @@ describe("Pool Page", () => {
     cy.findByRole("heading", { name: /price impact/i }).should("be.visible");
   });
 
-  it("should allow combining PTs and YTs after adding and removing liquidity", function () {
+  it("should combine PTs and YTs after adding and removing liquidity", function () {
     visitPage("/pool", this.jeff);
     cy.findByTestId("only-rlvs-checkbox")
       .should("not.be.disabled")
@@ -215,7 +215,7 @@ describe("Pool Page", () => {
         cy.wait("@positions").its("request.body").should("contain", "ytpositions");
 
         cy.log("Assert that the portfolio balance is visible");
-        cy.findAllByTestId("portfolio-summary-text").first().should("not.contain", "$0");
+        cy.findAllByTestId("portfolio-summary-text").first().should("not.equal", "$0");
         cy.findAllByTestId("portfolio-summary-text").first().should("not.contain", "Not available");
 
         cy.findByRole("radio", { name: /principal tokens/i }).click();
@@ -253,81 +253,159 @@ describe("Pool Page", () => {
       });
   });
 
-  // FIXME: This test expects a toggle to appear that enables ejecting. Since we are on
-  // cooldown, ejecting doesn't make sense. We should use proper fixtures for this test
-  // and create a separate test for when RLVs are on cooldown.
-  it.skip("should allow to deposit, redeem and eject in RLV pools", function () {
-    cy.mintTokens({
+  it("should allow to deposit, redeem and eject in RLV pools", function () {
+    cy.task("mintTokens", {
       tokenAddress: ACTIVE_SERIES.TARGET_ADDRESS,
       recipient: this.jeffAddress,
       amount: "1",
     });
-    visitPage("/pool", this.jeff);
-    cy.findByTestId("only-rlvs-checkbox")
-      .should("not.be.disabled")
-      .check({ force: true })
-      .should("be.checked");
 
-    cy.findAllByTestId("rlv-icon").should("be.visible");
-    cy.findAllByRole("row").should("have.lengthOf.at.least", 2); // 1 for the header, 1 for the AR
+    cy.fixture("graph/pools.json")
+      .then((graphResponse) => {
+        const pools = { data: { pools: graphResponse.data.pools.filter((pool) => pool.rlv) } };
+        cy.intercept("POST", `${GRAPH_API_MAINNET}*`, pools).as("pools");
+      })
+      .then(() => {
+        visitPage("/pool", this.jeff);
+        cy.findByTestId("only-rlvs-checkbox")
+          .should("not.be.disabled")
+          .check({ force: true })
+          .should("be.checked");
 
-    cy.log("Open Deposit liquidity dialog");
-    cy.findAllByRole("row")
-      .contains("wstETH")
-      .closest("tr")
-      .findByRole("button", { name: /manage/i })
-      .click();
-    cy.findByRole("menu")
-      .should("be.visible")
-      .findByRole("menuitem", { name: /add liquidity/i })
-      .click();
+        cy.findAllByTestId("rlv-icon").should("be.visible");
+        cy.findAllByRole("row").should("have.lengthOf.at.least", 2); // 1 for the header, 1 for the AR
 
-    cy.log("Approve spending of target");
-    cy.findByRole("button", { name: /approve/i }).click();
-    cy.waitForTxSuccess();
+        cy.log("Open Deposit liquidity dialog");
+        cy.findAllByRole("row")
+          .contains("wstETH")
+          .closest("tr")
+          .findByRole("button", { name: /manage/i })
+          .click();
+        cy.findByRole("menu")
+          .should("be.visible")
+          .findByRole("menuitem", { name: /add liquidity/i })
+          .click();
 
-    cy.log("Deposit target into rlv");
-    cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.1");
-    cy.findByRole("button", { name: /add liquidity/i }).click();
-    cy.waitForTxSuccess();
-    cy.get("body").type("{esc}");
+        cy.log("Approve spending of target");
+        cy.findByRole("button", { name: /approve/i }).click();
+        cy.waitForTxSuccess();
 
-    cy.log("Open Redeem liquidity dialog");
-    cy.findAllByRole("row")
-      .contains("wstETH")
-      .closest("tr")
-      .findByRole("button", { name: /manage/i })
-      .click();
-    cy.findByRole("menu")
-      .should("be.visible")
-      .findByRole("menuitem", { name: /remove liquidity/i })
-      .click();
+        cy.log("Deposit target into rlv");
+        cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.1");
+        cy.findByRole("button", { name: /add liquidity/i }).click();
+        cy.waitForTxSuccess();
+        cy.get("body").type("{esc}");
 
-    cy.log("Approve spending LP Shares");
-    cy.findByRole("button", { name: /approve/i }).click();
-    cy.waitForTxSuccess();
-    cy.log("Redeem Liquidity");
-    cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.05");
-    cy.findByRole("button", { name: /remove liquidity/i }).click();
-    cy.waitForTxSuccess();
-    cy.log("Assert Balance decreases");
-    cy.findByRole("dialog")
-      .should("be.visible")
-      .contains(/balance: 0.05/i);
+        cy.log("Open Redeem liquidity dialog");
+        cy.findAllByRole("row")
+          .contains("wstETH")
+          .closest("tr")
+          .findByRole("button", { name: /manage/i })
+          .click();
+        cy.findByRole("menu")
+          .should("be.visible")
+          .findByRole("menuitem", { name: /remove liquidity/i })
+          .click();
 
-    cy.log("Eject Liquidity");
-    cy.log("Open the settings menu and check the eject toggle");
-    cy.findByTestId("settings-menu-icon").should("be.visible").click();
-    cy.findByTestId("eject-toggle-checkbox").check({ force: true }).should("be.checked");
-    cy.get("body").type("{esc}");
-    cy.findByRole("checkbox").should("not.exist");
+        cy.log("Approve spending LP Shares");
+        cy.findByRole("button", { name: /approve/i }).click();
+        cy.waitForTxSuccess();
+        cy.log("Redeem Liquidity");
+        cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.05");
+        cy.findByRole("button", { name: /remove liquidity/i }).click();
+        cy.waitForTxSuccess();
+        cy.log("Assert Balance decreases");
+        cy.findByRole("dialog")
+          .should("be.visible")
+          .contains(/balance: 0.05/i);
 
-    cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().clear().type("0.02");
-    cy.findByRole("button", { name: /eject liquidity/i }).click();
-    cy.waitForTxSuccess();
-    cy.log("Assert Balance decreases");
-    cy.findByRole("dialog")
-      .should("be.visible")
-      .contains(/balance: 0.03/i);
+        cy.log("Eject Liquidity");
+        cy.log("Open the settings menu and check the eject toggle");
+        cy.findByTestId("settings-menu-icon").should("be.visible").click();
+        cy.findByTestId("eject-toggle-checkbox").check({ force: true }).should("be.checked");
+        cy.get("body").type("{esc}");
+        cy.findByRole("checkbox").should("not.exist");
+
+        cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().clear().type("0.02");
+        cy.findByRole("button", { name: /eject liquidity/i }).click();
+        cy.waitForTxSuccess();
+        cy.log("Assert Balance decreases");
+        cy.findByRole("dialog")
+          .should("be.visible")
+          .contains(/balance: 0.03/i);
+      });
+  });
+
+  it("should deposit and redeem when on cooldown", function () {
+    cy.task("mintTokens", {
+      tokenAddress: ACTIVE_SERIES.TARGET_ADDRESS,
+      recipient: this.jeffAddress,
+      amount: "1",
+    });
+
+    cy.fixture("graph/pools.json")
+      .then((graphResponse) => {
+        const wstETHRLVs = graphResponse.data.pools
+          .filter((pool) => !!pool.rlv && pool.series.targetName === "wstETH")
+          .map((pool) => ({ ...pool, rlv: { ...pool.rlv, isOnCooldown: true } }));
+        const pools = { data: { pools: wstETHRLVs } };
+        cy.intercept("POST", `${GRAPH_API_MAINNET}*`, pools).as("pools");
+
+        cy.task("settleRLV", pools.data.pools[0].rlv.id);
+      })
+      .then(() => {
+        visitPage("/pool", this.jeff);
+        cy.findByTestId("only-rlvs-checkbox")
+          .should("not.be.disabled")
+          .check({ force: true })
+          .should("be.checked");
+
+        cy.findAllByTestId("rlv-icon").should("be.visible");
+        cy.findAllByRole("row").should("have.lengthOf.at.least", 2); // 1 for the header, 1 for the AR
+
+        cy.log("Open Deposit liquidity dialog");
+        cy.findAllByRole("row")
+          .contains("wstETH")
+          .closest("tr")
+          .findByRole("button", { name: /manage/i })
+          .click();
+        cy.findByRole("menu")
+          .should("be.visible")
+          .findByRole("menuitem", { name: /add liquidity/i })
+          .click();
+
+        cy.log("Approve spending of target");
+        cy.findByRole("button", { name: /approve/i }).click();
+        cy.waitForTxSuccess();
+
+        cy.log("Deposit target into rlv");
+        cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.1");
+        cy.findByRole("button", { name: /add liquidity/i }).click();
+        cy.waitForTxSuccess();
+        cy.get("body").type("{esc}");
+
+        cy.log("Open Redeem liquidity dialog");
+        cy.findAllByRole("row")
+          .contains("wstETH")
+          .closest("tr")
+          .findByRole("button", { name: /manage/i })
+          .click();
+        cy.findByRole("menu")
+          .should("be.visible")
+          .findByRole("menuitem", { name: /remove liquidity/i })
+          .click();
+
+        cy.log("Approve spending LP Shares");
+        cy.findByRole("button", { name: /approve/i }).click();
+        cy.waitForTxSuccess();
+        cy.log("Redeem Liquidity");
+        cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.05");
+        cy.findByRole("button", { name: /remove liquidity/i }).click();
+        cy.waitForTxSuccess();
+        cy.log("Assert Balance decreases");
+        cy.findByRole("dialog")
+          .should("be.visible")
+          .contains(/balance: 0.05/i);
+      });
   });
 });

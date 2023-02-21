@@ -30,5 +30,6 @@
 
   "MorphoRewardsDistributor": "0x6bce2D632fc8a327e6Ea353b028999bfCbCb6fcD",
   "RollerPeriphery": "0x71C93f0290119B1Dbd037e0B301d14538AF35Ab9",
-  "AutoRollerFactory": "0x3B0f35bDD6Da9e3b8513c58Af8Fdf231f60232E5"
+  "AutoRollerFactory": "0x3B0f35bDD6Da9e3b8513c58Af8Fdf231f60232E5",
+  "RollerAdapterDeployer": "0x7C914318BC57979bFdF4F82EB70D52ca6DE38b1C"
 }

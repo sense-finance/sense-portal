@@ -9,7 +9,13 @@ import { useAdapters } from "@/lib/hooks/chain";
 import Skeleton from "react-loading-skeleton";
 import AdapterInfo from "@/components/AdapterInfo";
 import TokenIcon from "@/components/TokenIcon";
-import { getEtherscanLink, getTargetUnderlying, getTickerMetadata, sortBN } from "@/lib/utils";
+import {
+  formatTargetSymbol,
+  getEtherscanLink,
+  getTargetUnderlying,
+  getTickerMetadata,
+  sortBN,
+} from "@/lib/utils";
 import Icon from "@/components/Icon";
 import { getNetwork } from "@/lib/network";
 import Button from "@/components/Button";
@@ -36,6 +42,7 @@ const columns = [
           <TokenIcon
             token={getTargetUnderlying(targetName) ?? targetName}
             protocol={getTickerMetadata(targetName)?.icon}
+            assetType={getTickerMetadata(targetName)?.extraIcon}
             scale={3.2}
             sx={{ mr: 3 }}
           />
@@ -46,12 +53,12 @@ const columns = [
             rel="noreferrer"
           >
             <AdapterInfo
-              targetName={targetName}
+              targetName={formatTargetSymbol(targetName)}
               number={row.original.number}
               verified={row.original.verified}
             />
           </a>
-          {row.original.rlvs.length > 0 && <Icon name="auto-roller" sx={{ ml: 2 }} />}
+          {row.original.rlvs.length > 0 && <Icon name="rlv" sx={{ ml: 2 }} />}
         </Flex>
       ) : (
         <Skeleton width={110} height={34} />
@@ -93,7 +100,7 @@ const columns = [
     sortType: sortBN,
     Cell: ({ value }) => {
       return value ? (
-        <Text sx={{ fontWeight: "bold" }}>{value.toFormat(3)}%</Text>
+        <Text sx={{ fontWeight: "bold" }}>{value.toFormat(2)}%</Text>
       ) : (
         <Skeleton width={110} height={34} />
       );
@@ -192,7 +199,7 @@ export default function Adapters(): JSX.Element {
                 <Dialog.Root
                   open={open}
                   onOpenChange={setOpen}
-                  trigger={<Button variant="primaryOutline">Add New Adapter</Button>}
+                  trigger={<Button variant="primaryOutline">Deploy New Adapter</Button>}
                 >
                   {open && <AddAdapterDialog />}
                 </Dialog.Root>

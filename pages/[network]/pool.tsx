@@ -20,7 +20,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import dayjs from "dayjs";
 
 import { usePools } from "@/lib/hooks";
-import { bigNumberKFormat, formatExtremeNumber, sortMaturity } from "@/lib/utils";
+import { bigNumberKFormat, formatExtremeNumber, sortBN, sortMaturity } from "@/lib/utils";
 import PrimaryLayout from "@/components/Layouts/Primary";
 import Icon from "@/components/Icon";
 import Hero from "@/components/Hero";
@@ -28,7 +28,7 @@ import { RLVDropdown, HighlightData, PoolDropdown } from "@/components/portfolio
 import { default as CustomStep, StepProps } from "@/components/Step";
 import Tooltip from "@/components/Tooltip";
 import WithTooltip from "@/components/WithTooltip";
-import { SpaceName } from "@/components/pool/Shared";
+import { SpaceName, TokenIconWithName } from "@/components/pool/Shared";
 import { getNetwork } from "@/lib/network";
 import useStickyState from "@/lib/hooks/useStickyState";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -51,14 +51,6 @@ function Divider(props: DividerProps): JSX.Element {
   );
 }
 
-function sortBN(rowA: any, rowB: any, columnId: string | number) {
-  const valA = rowA.values[columnId];
-  const valB = rowB.values[columnId];
-  if (!valA) return -1;
-  if (!valB) return 1;
-  return valA.isGreaterThan(valB) ? 1 : -1;
-}
-
 const columns = [
   {
     Header: () => (
@@ -68,10 +60,10 @@ const columns = [
     ),
     id: "space",
     accessor: "series",
-    Cell: ({ value, row }) => {
-      const verified = row.original?.adapterMeta?.verified;
+    Cell: ({ value: series, row }) => {
+      const verified = series?.adapterMeta?.verified;
       const { permissionless } = useSenseState();
-      return value ? (
+      return series ? (
         <Flex sx={{ alignItems: "center" }}>
           {permissionless && (
             <Tooltip
@@ -90,10 +82,10 @@ const columns = [
               />
             </Tooltip>
           )}
-          <SpaceName targetName={value.targetName} sx={{ ml: 2 }} />
+          <TokenIconWithName targetName={series.targetName} assetType="pt" sx={{ ml: 2 }} />
           {row.original.rlv && (
             <Tooltip flex content="Rolling Liquidity Vault (RLV)" side="top" sx={{ px: 3, py: 2 }}>
-              <Icon data-testid="rlv-icon" name="rlv" size="2.8rem" sx={{ ml: 2, color: "text" }} />
+              <Icon data-testid="rlv-icon" name="rlv" size="2.4rem" sx={{ ml: 2, color: "text" }} />
             </Tooltip>
           )}
         </Flex>

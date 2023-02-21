@@ -19,10 +19,15 @@ import useAccountsStore from "@/stores/accounts";
 import { Addresses } from "@/components/pool/Shared";
 import useTransactionsStore from "@/stores/transactions";
 import Skeleton from "react-loading-skeleton";
-import { useAllowance, useBalance } from "@/lib/hooks";
+import { useAdapters, useAllowance, useBalance } from "@/lib/hooks";
 import BigNumber from "bignumber.js";
 import { Alert } from "../Alert";
 import { getRLVKind } from "@/lib/api/chain";
+import { UnverifiedWarning } from "@/components/UnverifiedWarning";
+import { useUnverifiedWarning } from "@/lib/hooks/useUnverifiedWarning";
+import { RLV_INITIAL_DEPOSIT_REQUIRED } from "@/lib/constants";
+import { getNetwork, getProvider } from "@/lib/network";
+import { pollUntilBlock } from "@/lib/api/graph";
 
 const log = globalLog.getLogger("RollSeriesDialog.tsx");
 
@@ -33,12 +38,16 @@ interface RollSeriesDialogProps {
 export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogProps): JSX.Element {
   const { currentAccount } = useAccountsStore();
   const bpi = useBreakpointIndex();
+  const { adapters, mutate: mutateAdapters } = useAdapters();
   // Right now assuming that we only have one RLV per adapter.
   const rlv = selectedAdapter.rlvs[selectedAdapter.rlvs.length - 1];
-  const requiresInitialDeposit = rlv.lastSettle !== null && rlv.isOnCooldown;
+  const requiresInitialDeposit = rlv.lastSettle === null && rlv.isOnCooldown;
 
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const paramsAccordionRef = useRef<HTMLButtonElement>(null);
+  const { isAllowed, toggleIsAllowed, showWarning, disableActions } = useUnverifiedWarning(
+    selectedAdapter.verified
+  );
   const track = useTransactionsStore((state) => state.track);
   const { balance: stakeBalance, mutate: mutateStakeBalance } = useBalance(
     selectedAdapter.stake,
@@ -83,6 +92,22 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
       `Sense was unable to roll ${selectedAdapter.targetName} series.`,
       {
         error: (error) => log.error(`Error sponsoring series: ${JSON.stringify(error)}`),
+        mined: async (_txId, txHash) => {
+          const network = getNetwork();
+          const provider = getProvider(network);
+          const tx = await provider.getTransaction(txHash);
+          rlv.isOnCooldown = false;
+          rlv.pool = {
+            series: {
+              maturity: nextMaturity,
+            },
+          };
+          mutateAdapters(adapters, { revalidate: false });
+          if (tx.blockNumber) {
+            await pollUntilBlock(network, tx.blockNumber);
+          }
+          mutateAdapters();
+        },
         finally: () => {
           toggleIsPending();
           mutateStakeBalance();
@@ -94,12 +119,8 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
 
   const hasActiveSeries = !!rlv.pool && rlv.pool.series.maturity.isAfter(dayjs());
   const cooldownEndDate = rlv.lastSettle?.add(rlv.cooldown);
-  const cooldownEnded = dayjs().isAfter(cooldownEndDate);
-  const nextMaturity = rlv.lastSettle
-    ?.add(rlv.cooldown)
-    .add(rlv.targetDurationMonths, "month")
-    .date(1)
-    .startOf("day");
+  const cooldownEnded = !cooldownEndDate || dayjs().isAfter(cooldownEndDate);
+  const nextMaturity = dayjs().add(rlv.targetDurationMonths, "month").date(1).startOf("day");
   const phaseEndDate = hasActiveSeries
     ? rlv.pool?.series.maturity
     : cooldownEnded
@@ -112,7 +133,8 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
     : "Cooldown Ends";
 
   const insufficientStakeBalance = stakeBalance && selectedAdapter.stakeSize.gt(stakeBalance);
-  const insufficientTargetBalance = targetBalance && new BigNumber("0.1").gt(targetBalance);
+  const insufficientTargetBalance =
+    targetBalance && new BigNumber(RLV_INITIAL_DEPOSIT_REQUIRED).gt(targetBalance);
   const buttonDisabled =
     currentAccount === undefined ||
     stakeAllowance === undefined ||
@@ -123,9 +145,10 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
     isStakeApprovalPending ||
     !cooldownEnded ||
     hasActiveSeries ||
-    (stakeAllowance.gt(0) && insufficientStakeBalance) ||
+    disableActions ||
+    (stakeAllowance.gt(0) && targetAllowance?.gt(0) && insufficientStakeBalance) ||
     (targetAllowance === undefined && requiresInitialDeposit) ||
-    (targetAllowance?.gt(0) && insufficientTargetBalance && requiresInitialDeposit);
+    (stakeAllowance.gt(0) && targetAllowance?.gt(0) && insufficientTargetBalance && requiresInitialDeposit);
 
   const isButtonLoading = isPending || isStakeApprovalPending || isTargetApprovalPending;
   const buttonAction =
@@ -241,7 +264,7 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
                     Cooldown
                   </WithTooltip>
                 }
-                value={rlv.cooldown.humanize()}
+                value={`${rlv.cooldown.humanize()} after maturity`}
               />
               <PreviewTx.InfoRow
                 title={
@@ -265,10 +288,12 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
           </Accordion.Item>
         </Accordion.Root>
 
+        {showWarning && <UnverifiedWarning checked={isAllowed} onCheckedChange={toggleIsAllowed} />}
+
         {requiresInitialDeposit && currentAccount ? (
           <Alert title="Initial deposit required" variant="warning" sx={{ mt: 3 }}>
-            This is a new Rolling Liquidity Vault. The first roller must contribute an initial deposit of
-            0.010 {selectedAdapter.targetName}. You currently have{" "}
+            This is a new Rolling Liquidity Vault. The first roller must contribute an initial deposit of{" "}
+            {RLV_INITIAL_DEPOSIT_REQUIRED.toFixed(3)} {selectedAdapter.targetName}. You currently have{" "}
             {targetBalance ? targetBalance.toFormat(3) : <Skeleton width={30} />} {selectedAdapter.targetName}
             .
           </Alert>

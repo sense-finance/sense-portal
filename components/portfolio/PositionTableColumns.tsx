@@ -24,10 +24,11 @@ import {
   createCalendarLink,
   sortMaturity,
   formatTargetSymbol,
+  getSeriesId,
 } from "@/lib/utils";
 import { dayjs } from "@/lib/dayjs";
 import { getRatesDetailPath } from "@/lib/router";
-import { DEPRECATED_ADAPTERS, MATURITY_FORMAT } from "@/lib/constants";
+import { DEPRECATED_ADAPTERS, DEPRECATED_SERIES, MATURITY_FORMAT } from "@/lib/constants";
 import { Kind, Position, YT } from "@/types/models";
 import Obfuscate from "@/components/Obfuscate";
 import Icon from "@/components/Icon";
@@ -48,6 +49,8 @@ export const nameColumn = {
     const series = row.original.series;
     const kind = row.original.kind;
     const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(series.adapter.toLowerCase());
+    const isDeprecatedSeries = DEPRECATED_SERIES.includes(getSeriesId(series));
+    const isDeprecated = isDeprecatedAdapter || isDeprecatedSeries;
     return (
       <Link href={getRatesDetailPath(series.targetName)}>
         <div>
@@ -67,7 +70,7 @@ export const nameColumn = {
               </Tooltip>
             )}
           </Flex>
-          {isDeprecatedAdapter && (
+          {isDeprecated && (
             <Text
               sx={{
                 display: "inline-block",
@@ -563,6 +566,14 @@ export const ytColumns = [
     Cell: ({ value: futurePosition, row }) => {
       const ytPosition: YT = row.original;
 
+      if (!futurePosition)
+        return (
+          <Flex sx={{ justifyItems: "center", alignItems: "center", fontWeight: "bold" }}>
+            <WithTooltip side="bottom" content="We were unable to source APY data for this token.">
+              N/A
+            </WithTooltip>
+          </Flex>
+        );
       return (
         <HighlightData
           body={

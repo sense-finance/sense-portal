@@ -22,6 +22,9 @@ import globalLog from "@/lib/logger";
 import { useBalance } from "@/lib/hooks";
 import { ethersToBn } from "@/lib/bignumber";
 import { YTsFaq } from "@/components/Faqs";
+import AdapterInfo from "@/components/AdapterInfo";
+import { getNetwork } from "@/lib/network";
+import { formatAddress, getEtherscanLink } from "@/lib/utils";
 const log = globalLog.getLogger("CollectYTDialog.tsx");
 
 interface CollectYTDialogProps {
@@ -149,6 +152,23 @@ export default function CollectYTDialog({ yt, ...props }: CollectYTDialogProps):
           oldValue={targetBalance}
           newValue={collectPreviewError ? null : targetAmount && targetBalance?.plus(targetAmount)}
           unit={target}
+        />
+        <PreviewTx.InfoRow
+          title="Adapter"
+          value={
+            <AdapterInfo
+              targetName={yt.series.targetName}
+              number={yt.series.adapterMeta.number}
+              verified={yt.series.adapterMeta.verified}
+              deployer={
+                <ExternalLink
+                  href={getEtherscanLink(getNetwork(), yt.series.adapterMeta.deployer, "address")}
+                >
+                  {formatAddress(yt.series.adapterMeta.deployer)}
+                </ExternalLink>
+              }
+            />
+          }
         />
       </PreviewTx.Root>
 

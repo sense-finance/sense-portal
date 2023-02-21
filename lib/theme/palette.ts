@@ -90,7 +90,7 @@ export const light = {
   success: palette.green6,
   disabled: palette.gray1,
 
-  mutedWarning: palette.orange5,
+  mutedWarning: palette.orange6,
   warning: palette.orange5,
   highlightWarning: palette.orange1,
 
@@ -131,7 +131,7 @@ export const dark = {
 
   success: palette.green6,
 
-  mutedWarning: palette.orange5,
+  mutedWarning: palette.orange6,
   warning: palette.orange5,
   highlightWarning: palette.orange3,
 

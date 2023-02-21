@@ -32,13 +32,17 @@ import useAccountsStore from "@/stores/accounts";
 import { getContract } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers } from "@/lib/bignumber";
-import { bigNumberKFormat } from "@/lib/utils";
+import { bigNumberKFormat, formatAddress, getEtherscanLink } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, UNSET_MATURITY_IN_SECONDS } from "@/lib/constants";
 import { RLV } from "@/types/models";
 import Icon from "@/components/Icon";
 import { getRLVKind } from "@/lib/api/chain";
-import IssuanceCap from "../IssuanceCap";
+import IssuanceCap from "@/components/IssuanceCap";
+import { UnverifiedWarning } from "@/components/UnverifiedWarning";
+import AdapterInfo from "@/components/AdapterInfo";
+import { getNetwork } from "@/lib/network";
+import { useUnverifiedWarning } from "@/lib/hooks/useUnverifiedWarning";
 
 const log = globalLog.getLogger("RedeemDialog.tsx");
 
@@ -54,7 +58,9 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
   );
 
   const [isRemovingLiquidity, toggleIsRemovingLiquidity] = useReducer((prevPending) => !prevPending, false);
-
+  const { isAllowed, toggleIsAllowed, showWarning, disableActions } = useUnverifiedWarning(
+    series.adapterMeta.verified
+  );
   const {
     allowance,
     approve: handleApprove,
@@ -392,6 +398,23 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
                 />
               )
             ) : undefined}
+            <PreviewTx.InfoRow
+              title="Adapter"
+              value={
+                <AdapterInfo
+                  targetName={series.targetName}
+                  number={series.adapterMeta.number}
+                  verified={series.adapterMeta.verified}
+                  deployer={
+                    <ExternalLink
+                      href={getEtherscanLink(getNetwork(), series.adapterMeta.deployer, "address")}
+                    >
+                      {formatAddress(series.adapterMeta.deployer)}
+                    </ExternalLink>
+                  }
+                />
+              }
+            />
           </PreviewTx.Root>
         </Flex>
       ) : (
@@ -402,6 +425,8 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
         </Flex>
       )}
 
+      {showWarning && <UnverifiedWarning checked={isAllowed} onCheckedChange={toggleIsAllowed} />}
+
       <Box mt={4}>
         <Tooltip
           fullWidth
@@ -411,7 +436,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
           <Button
             variant="primaryLarge"
             onClick={buttonHandler}
-            disabled={buttonDisabled}
+            disabled={buttonDisabled || disableActions}
             loading={isPending}
             error={buttonError}
             sx={{
@@ -458,7 +483,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
                     Cooldown
                   </WithTooltip>
                 }
-                value={pool.rlv.cooldown.humanize()}
+                value={`${pool.rlv.cooldown.humanize()} after maturity`}
               />
               <PoolStat
                 title={

@@ -42,13 +42,14 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import {
   DEFAULT_SLIPPAGE,
   DEPRECATED_ADAPTERS,
+  DEPRECATED_SERIES,
   MATURITY_FORMAT,
   MIN_YT_BUY_INPUT_AMOUNT,
   PRICE_IMPACT_LIMIT_PC,
   WETH_ADDR,
 } from "@/lib/constants";
-import { FixedTermToken, SeriesWithPool } from "@/types/models";
-import { formatExtremeNumber, getSeriesId, targetToTicker } from "@/lib/utils";
+import { Position, SeriesWithPool } from "@/types/models";
+import { formatExtremeNumber, formatTargetSymbol, getSeriesId, targetToTicker } from "@/lib/utils";
 import { Alert } from "@/components/Alert";
 import * as Accordion from "@/components/Accordion";
 import { calculateYieldUntilMaturity, getImpreciseImpliedRate } from "@/lib/api/chain";
@@ -58,6 +59,8 @@ import { ApyBreakdown } from "@/components/ApyBreakdown";
 import TokenIcon from "@/components/TokenIcon";
 import { FullValueTooltip } from "@/components/portfolio/Shared";
 import { AdapterAndMaturityInfo } from "./Shared";
+import { UnverifiedWarning } from "@/components/UnverifiedWarning";
+import { useUnverifiedWarning } from "@/lib/hooks/useUnverifiedWarning";
 
 const log = globalLog.getLogger("TradeForm.tsx");
 
@@ -208,7 +211,7 @@ function ReviewTransactionSection({
   const underlyingRefunded = scale && targetRefunded?.times(scale);
   const underlyingAmount = isSwappingTarget ? scale && amount.times(scale) : amount;
   const underlyingSpent = underlyingRefunded && underlyingAmount?.minus(underlyingRefunded);
-  const positions: FixedTermToken[] = portfolio?.[wantsYTs ? "yt" : "pt"] ?? [];
+  const positions: Position[] = portfolio?.[wantsYTs ? "yt" : "pt"] ?? [];
   const relevantPosition =
     positions.find((p) => p.series.maturity.isSame(series?.maturity)) ?? DEFAULT_POSITION;
 
@@ -265,10 +268,10 @@ function ReviewTransactionSection({
                 <WithTooltip
                   content={`You may recieve some leftover ${series.targetName} from flashloaning you into a larger YT position`}
                 >
-                  {series.targetName} Balance
+                  {formatTargetSymbol(series.targetName)} Balance
                 </WithTooltip>
               ) : (
-                `${series.targetName} Balance`
+                `${formatTargetSymbol(series.targetName)} Balance`
               )
             }
             prefix={wantsYTs ? "at least " : ""}
@@ -278,12 +281,12 @@ function ReviewTransactionSection({
               targetRefunded &&
               targetBalance.plus(targetRefunded).minus(isSwappingTarget ? amount : new BigNumber(0))
             }
-            unit={series.targetName}
+            unit={formatTargetSymbol(series.targetName)}
           />
         )}
         <PreviewTx.Row
           title={`${wantsYTs ? "YT" : "PT"} Balance`}
-          unit={`${wantsYTs ? "sY" : "sP"}-${series.targetName}`}
+          unit={`${wantsYTs ? "sY" : "sP"}-${formatTargetSymbol(series.targetName)}`}
           oldValue={tokenBalance}
           newValue={gainedAmount && tokenBalance?.plus(gainedAmount)}
         />
@@ -325,7 +328,7 @@ function ReviewTransactionSection({
         <PreviewTx.InfoRow
           title={
             <WithTooltip content="Current APY of the YT’s yield-bearing asset. Includes the reward APY from token incentives, which is sourced from the DeFiLlama API (24 hr).">
-              {series.targetName} APY
+              {formatTargetSymbol(series.targetName)} APY
             </WithTooltip>
           }
           value={
@@ -544,7 +547,9 @@ export default function TradeForm({
   const [amount, amountStr, onAmountChange, setAmount] = useBigNumberInput(new BigNumber(0));
 
   const formattedMaturity = selectedSeries && selectedSeries.maturity.format("MMM Do, YY");
-
+  const { isAllowed, toggleIsAllowed, showWarning, disableActions } = useUnverifiedWarning(
+    !!selectedSeries?.adapterMeta.verified
+  );
   const { scale } = useScale(selectedSeries);
   const wantsYTs = tradeType === "long";
   const { tokenOut: gainedAmount, targetOut: targetRefunded } = useSwapToPTorYTPreview(
@@ -743,6 +748,8 @@ export default function TradeForm({
   const enoughLiquidityButtonText = !enoughLiquidity ? `Not enough liquidity` : ptAmountButtonText;
 
   const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(selectedSeries?.adapter.toLowerCase() ?? "");
+  const isDeprecatedSeries = DEPRECATED_SERIES.includes(selectedSeries ? getSeriesId(selectedSeries) : "");
+  const isDeprecated = isDeprecatedAdapter || isDeprecatedSeries;
 
   let canBuy =
     isWalletConnected &&
@@ -750,7 +757,7 @@ export default function TradeForm({
     enoughLiquidity &&
     enoughBalance &&
     !isPurchasePending &&
-    !isDeprecatedAdapter &&
+    !isDeprecated &&
     !!scale;
 
   let buyButtonText = !isWalletConnected
@@ -782,7 +789,7 @@ export default function TradeForm({
     }
   }
 
-  const buyButtonDisabled = !canBuy;
+  const buyButtonDisabled = !canBuy || disableActions;
   const buyButtonHandler = wantsYTs ? handleBuyingYTs : handleBuyingPTs;
 
   return (
@@ -906,7 +913,7 @@ export default function TradeForm({
               ) : (
                 <Skeleton width={30} sx={{ mx: 1 }} />
               )}{" "}
-              {target} {wantsYTs ? "YTs" : "PTs"}
+              {formatTargetSymbol(target)} {wantsYTs ? "YTs" : "PTs"}
             </>
           )}
         </span>
@@ -923,7 +930,7 @@ export default function TradeForm({
         }}
         labelRight={
           <>
-            {wantsYTs ? "sY" : "sP"}-{target}:
+            {wantsYTs ? "sY" : "sP"}-{formatTargetSymbol(target)}:
             {formattedMaturity ? formattedMaturity : <Skeleton width={60} />}
           </>
         }
@@ -953,6 +960,8 @@ export default function TradeForm({
         </div>
       )}
 
+      {showWarning && <UnverifiedWarning checked={isAllowed} onCheckedChange={toggleIsAllowed} />}
+
       {showImpactWarning && (
         <Alert title="High price impact" variant="warning" sx={{ mt: 2 }}>
           Your transaction will impact the implied rate by {priceImpact?.toFormat(2)}%. Consider trading with
@@ -972,7 +981,7 @@ export default function TradeForm({
         {showApprovalButton && (
           <Button
             variant="primaryLarge"
-            disabled={isApprovalPending}
+            disabled={isApprovalPending || disableActions}
             loading={isApprovalPending}
             onClick={handleApprove}
             sx={{ mt: 3 }}

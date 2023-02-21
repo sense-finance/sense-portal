@@ -2,6 +2,7 @@ export * from "./wallet";
 export * from "./pool";
 export * from "./rlv";
 export * from "./portfolio";
+export * from "./protocol";
 export * from "./rates";
 export * from "./rewards";
 export * from "./series";

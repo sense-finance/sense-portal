@@ -48,7 +48,8 @@ export function useBalance(tokenAddress?: string, address?: string) {
     async () => {
       if (!tokenAddress || !address) return [new BigNumber(0), new BigNumber(1)];
       return chainApi.getBalance(tokenAddress, address);
-    }
+    },
+    { refreshInterval: TEN_SECONDS_MS }
   );
 
   if (response.error) log.error(response.error);
@@ -102,12 +103,15 @@ export function useAllowance(
       contractInfo.address ?? findAddress(contractInfo.abi, getNetwork()),
     ]);
 
-    const tokenDecimals = await tokenContract.decimals();
+    const [tokenDecimals, tokenName] = await Promise.all([
+      tokenContract.decimals(),
+      token.name ?? (await tokenContract.symbol()),
+    ]);
 
     track(
       () => tokenContract.approve(contractInfo.address ?? contractAddress, ethers.constants.MaxUint256),
-      `Authorize Sense to spend ${token.name}.`,
-      `Unable to authorize Sense to spend ${token.name}.`,
+      `Authorize Sense to spend ${tokenName}.`,
+      `Unable to authorize Sense to spend ${tokenName}.`,
       {
         mined: () => {
           response.mutate([ethersToBn(ethers.constants.MaxUint256, tokenDecimals), tokenDecimals]);

@@ -3,8 +3,8 @@ import { ethers } from "ethers";
 import { isAddress } from "ethers/lib/utils";
 
 import { getContract, getContractByAddressAndAbi, findAddress } from "@/lib/contracts";
-import { getNetwork } from "@/lib/network";
-import { FALLBACK_DECIMALS } from "@/lib/constants";
+import { getNetwork, getProvider } from "@/lib/network";
+import { ETH_ADDR, FALLBACK_DECIMALS } from "@/lib/constants";
 import { ethersToBn } from "@/lib/bignumber";
 
 export async function getWalletBalance(
@@ -34,6 +34,15 @@ export async function getTotalSupply(tokenAddress: string): Promise<BigNumber> {
 }
 
 export async function getBalance(tokenAddress: string, address: string): Promise<[BigNumber, BigNumber]> {
+  // If the token is ETH, then we just ask the provider for the balance.
+  if (tokenAddress === ETH_ADDR) {
+    const provider = getProvider(getNetwork());
+    const balance = await provider.getBalance(address);
+    const bnBalance = ethersToBn(balance);
+    const bnDec = new BigNumber(18);
+    return [bnBalance.div(new BigNumber(10).pow(bnDec)), bnDec];
+  }
+
   const contract = await getContractByAddressAndAbi(tokenAddress, "Token");
   const [balance, decimals] = await Promise.all([contract.balanceOf(address), contract.decimals()]);
   const bnBalance = ethersToBn(balance);

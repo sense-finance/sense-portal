@@ -16,11 +16,13 @@ import {
   ONE_DAY_MS,
   ONE_YEAR_DAYS,
   POOL_FEE_PCT,
+  DEPRECATED_SERIES,
 } from "@/lib/constants";
 import { getNetwork, getProvider } from "@/lib/network";
 import { SpaceFluxer } from "@/lib/space-fluxer";
 import { calculateRlvApy, getScale } from ".";
 import Decimal from "decimal.js";
+import { getSeriesId } from "../../utils";
 
 interface GetPoolResult extends Pool {
   series: SeriesInitialized;
@@ -169,7 +171,9 @@ export async function getPools(): Promise<GetPoolResult[]> {
     // Filter out rlv pools that are no longer active and past cooldown
     .filter((p) => !p.rlv || p.series.maturity.add(p.rlv.cooldown).isAfter(now))
     // Filter out deprecated adapters
-    .filter((p) => !DEPRECATED_ADAPTERS.includes(p.series.adapter.toLowerCase()));
+    .filter((p) => !DEPRECATED_ADAPTERS.includes(p.series.adapter.toLowerCase()))
+    // Filter out deprecated series
+    .filter((p) => !DEPRECATED_SERIES.includes(getSeriesId(p.series)));
 
   const _rates = yieldApi.getLatestRates(validPools.map((p) => p.series.targetName));
   const _prices = yieldApi.getLatestPrices(
