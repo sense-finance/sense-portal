@@ -6,7 +6,6 @@ import { FixedSizeList as List } from "react-window";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import { getAddress, isAddress } from "ethers/lib/utils";
 import Skeleton from "react-loading-skeleton";
-import Image from "next/image";
 
 import * as Dialog from "@/components/Dialog";
 import Button from "@/components/Button";
@@ -175,7 +174,11 @@ function TokenPill({ token, onClick, selected }: TokenPillProps): JSX.Element {
         },
       }}
     >
-      <Image src={token.logoURI} alt="" height={24} width={24} sx={{ borderRadius: "roundedFull" }} />
+      <img
+        src={token.logoURI}
+        alt=""
+        sx={{ height: "2.4rem", width: "2.4rem", borderRadius: "roundedFull" }}
+      />
       <Text sx={{ ml: 2, fontSize: 0, color: "mutedNeutral" }}>{token.symbol}</Text>
     </ThemeUIButton>
   );
@@ -354,7 +357,7 @@ const CurrencySelectorTrigger = forwardRef<HTMLButtonElement, CurrencySelectorTr
                   overflow: "hidden",
                 }}
               >
-                <Image src={selected.logoURI} alt={selected.symbol} height={20} width={20} />
+                <img src={selected.logoURI} alt="" sx={{ height: "2rem", width: "2rem" }} />
               </span>
             ) : (
               <TokenIcon token={defaultSelected} scale={2} />
