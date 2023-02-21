@@ -40,6 +40,7 @@ import TokenSelector from "./TokenSelector";
 import AdapterInfo from "@/components/AdapterInfo";
 import { getNetwork } from "@/lib/network";
 import ExternalLink from "@/components/ExternalLink";
+import { ethers } from "ethers";
 
 const log = globalLog.getLogger("MintDialog.tsx");
 
@@ -97,7 +98,7 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
     series?.adapter,
     series?.maturity,
     tokenAmount && selectedToken?.decimals
-      ? { amount: tokenAmount, decimals: selectedToken?.decimals }
+      ? { address: selectedToken.address, amount: tokenAmount, decimals: selectedToken?.decimals }
       : undefined
   );
 
@@ -121,14 +122,27 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
       })
     );
 
-    const dividerContract = await getContract("Divider", true);
+    // For now, we only mint from target or underlying so the quote
+    // is rather simple.
+    const quote = {
+      sellToken: selectedToken.address,
+      buyToken: ethers.constants.AddressZero,
+      allowanceTarget: ethers.constants.AddressZero,
+      to: ethers.constants.AddressZero,
+      data: "0x",
+    };
+
+    const peripheryContract = await getContract("Periphery", true);
 
     track(
       () =>
-        dividerContract.issue(
+        peripheryContract.issue(
           series.adapter,
           series.maturity.unix(),
-          bnToEthers(tokenAmount, selectedToken.decimals)
+          bnToEthers(tokenAmount, selectedToken.decimals),
+          userAddress,
+          {},
+          quote
         ),
       `Mint PTs and YTs of adapter ${series.adapterMeta.number} and maturity ${series.maturity.format(
         MATURITY_FORMAT

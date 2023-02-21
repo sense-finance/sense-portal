@@ -6,13 +6,14 @@ import { dayjs } from "@/lib/dayjs";
 import globalLog from "@/lib/logger";
 import { getContract } from "@/lib/contracts";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
+import { ethers } from "ethers";
 
 const log = globalLog.getLogger("hooks/chain/divider.ts");
 
 export function useMintPreview(
   adapter: Address | undefined,
   maturity: dayjs.Dayjs | undefined,
-  token: { amount: BigNumber; decimals: number } | undefined
+  token: { address: Address; amount: BigNumber; decimals: number } | undefined
 ) {
   // FIXME: Change this back when we know the new signature and args.
   // const key =
@@ -30,12 +31,25 @@ export function useMintPreview(
       })
     );
 
-    const dividerContract = await getContract("Divider", true);
+    // For now, we only mint from target or underlying so the quote
+    // is rather simple.
+    const quote = {
+      sellToken: token.address,
+      buyToken: ethers.constants.AddressZero,
+      allowanceTarget: ethers.constants.AddressZero,
+      to: ethers.constants.AddressZero,
+      data: "0x",
+    };
 
-    const issued = await dividerContract.callStatic.issue(
+    const peripheryContract = await getContract("Periphery", true);
+
+    const issued = await peripheryContract.callStatic.issue(
       adapter,
       maturity.unix(),
-      bnToEthers(token.amount, token.decimals)
+      bnToEthers(token.amount, token.decimals),
+      ethers.constants.AddressZero,
+      {},
+      quote
     );
 
     log.debug(
