@@ -16,6 +16,7 @@ interface ApyDetailsProps {
 
 const cellText: ThemeUIStyleObject = {
   fontSize: 1,
+  fontWeight: "bold",
   lineHeight: 1.2,
   whiteSpace: "nowrap",
 };
