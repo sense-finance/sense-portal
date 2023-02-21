@@ -15,6 +15,7 @@ import {
   getTargetUnderlying,
   getTickerMetadata,
   sortBN,
+  timeTil,
 } from "@/lib/utils";
 import Icon from "@/components/Icon";
 import { getNetwork } from "@/lib/network";
@@ -26,6 +27,8 @@ import { AdapterMeta, AdapterMode } from "@/types/models";
 import Pagination from "@/components/Pagination";
 import RollSeriesDialog from "@/components/adapters/RollSeriesDialog";
 import { getRLVKind } from "@/lib/api/chain";
+import next from "next";
+import { dayjs } from "@/lib/dayjs";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "adapter", desc: true }];
 const PAGE_SIZE = 12;
@@ -117,8 +120,21 @@ const columns = [
       if (!value) return <Skeleton width={110} height={34} />;
 
       const adapter: AdapterMeta = row.original;
-      const hasRLV = adapter.rlvs.length > 0;
-      const buttonText = hasRLV ? "Roll Series" : "Sponsor Series";
+      const rlv = adapter.rlvs[0]; // should always exist, since we filter for it
+      const seriesMaturity = rlv.pool?.series.maturity;
+      const now = dayjs();
+      const nextRollDate = rlv.lastSettle?.add(rlv.cooldown);
+      const buttonText =
+        seriesMaturity && now.isBefore(seriesMaturity)
+          ? `Series matures in ${timeTil(now, seriesMaturity)}`
+          : seriesMaturity &&
+            now.isAfter(seriesMaturity) &&
+            (rlv.lastSettle === null || rlv.lastSettle.isBefore(seriesMaturity))
+          ? "Awaiting settlement"
+          : nextRollDate && now.isBefore(nextRollDate.add(rlv.cooldown))
+          ? `Roll in ${timeTil(now, nextRollDate)}`
+          : "Roll Series";
+
       return (
         <Dialog.Root
           open={open}
@@ -136,13 +152,7 @@ const columns = [
             </Button>
           }
         >
-          {open ? (
-            hasRLV ? (
-              <RollSeriesDialog selectedAdapter={row.original} />
-            ) : (
-              <SponsorSeriesDialog defaultSelectedAdapter={row.original} />
-            )
-          ) : null}
+          {open ? <RollSeriesDialog selectedAdapter={row.original} /> : null}
         </Dialog.Root>
       );
     },
