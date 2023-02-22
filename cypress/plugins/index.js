@@ -19,7 +19,15 @@ import Dotenv from "dotenv-webpack";
 import BigNumber from "bignumber.js";
 import webpackPreprocessor from "@cypress/webpack-batteries-included-preprocessor";
 
-import { findAddress, findAbi, getContract } from "@/lib/contracts";
+import {
+  findAddress,
+  findAbi,
+  getContract,
+  test__setAddressOverride,
+  test__clearAddressOverride,
+  test__setAbiOverride,
+  test__clearAbiOverride,
+} from "@/lib/contracts";
 import { SupportedNetworks, RLV_LAST_ROLLER_SLOT_NUMBER, BASE_PRECISION } from "@/lib/constants";
 import { getVersion } from "@/lib/network";
 import { dayjs } from "@/lib/dayjs";
@@ -27,7 +35,15 @@ import { bnToEthers } from "@/lib/bignumber";
 
 import { getTestnetProvider, setTimestamp, startImpersonation, stopImpersonation } from "../common/provider";
 import { mintTokens, sendETH } from "../common/token";
-import { ACTIVE_SERIES, CDAI, ETH_WHALE, SENSE_ADMIN, WHALE_BY_TOKEN } from "../common/constants";
+import {
+  ACTIVE_SERIES,
+  CDAI,
+  ETH_WHALE,
+  SENSE_ADMIN,
+  WHALE_BY_TOKEN,
+  PERMIT2,
+  ZERO_EX_EXCHANGE_PROXY,
+} from "../common/constants";
 
 dotenv.config();
 
@@ -372,6 +388,72 @@ module.exports = (on, config) => {
 
       await stopImpersonation(owner);
       return null;
+    },
+
+    async deployPeripheryV2() {
+      await startImpersonation(ETH_WHALE);
+      const whale = getTestnetProvider().getSigner(ETH_WHALE);
+      await sendETH(whale, SENSE_ADMIN, "100");
+      await stopImpersonation(ETH_WHALE);
+
+      // test__clearAddressOverride("Periphery");
+      // test__clearAbiOverride("Periphery");
+
+      await startImpersonation(SENSE_ADMIN);
+      const provider = getTestnetProvider();
+      const signer = provider.getSigner(SENSE_ADMIN);
+
+      const divider = (await getContract("Divider")).connect(signer);
+
+      const prevPeriphery = (await getContract("Periphery")).connect(signer);
+
+      // NOTE: to update these periphery artifacts, run 'forge build' in sense-v1 pkg/core/ and copy data from the files in out/
+      const abi = await fs.readFile(`${__dirname}/../fixtures/contracts/PeripheryV2.abi`);
+      const initcode = await fs.readFile(`${__dirname}/../fixtures/contracts/PeripheryV2.bin`);
+
+      const peripheryV2Factory = new ethers.ContractFactory(JSON.parse(abi), initcode.toString(), signer);
+      const peripheryV2 = await peripheryV2Factory.deploy(
+        divider.address,
+        findAddress("PoolManager", SupportedNetworks.ETH_LOCALHOST),
+        findAddress("SpaceFactory", SupportedNetworks.ETH_LOCALHOST),
+        await prevPeriphery.balancerVault(),
+        PERMIT2,
+        ZERO_EX_EXCHANGE_PROXY
+      );
+
+      await peripheryV2.deployed();
+
+      const adaptersOnboarded = [
+        ...new Set(
+          (await prevPeriphery.queryFilter(prevPeriphery.filters.AdapterOnboarded(null))).map(
+            (e) => e.args.adapter
+          )
+        ),
+      ];
+      const factoriesOnboarded = [
+        ...new Set(
+          (await prevPeriphery.queryFilter(prevPeriphery.filters.FactoryChanged(null))).map(
+            (e) => e.args.factory
+          )
+        ),
+      ];
+
+      for (let adapter of adaptersOnboarded) {
+        await peripheryV2.onboardAdapter(adapter, false).then((t) => t.wait());
+        await peripheryV2.verifyAdapter(adapter, false).then((t) => t.wait());
+      }
+      for (let factory of factoriesOnboarded) {
+        await peripheryV2.setFactory(factory, true).then((t) => t.wait());
+      }
+
+      await divider.setPeriphery(peripheryV2.address).then((t) => t.wait());
+
+      await stopImpersonation(SENSE_ADMIN);
+
+      test__setAddressOverride("Periphery", peripheryV2.address);
+      test__setAbiOverride("Periphery", JSON.parse(abi));
+
+      return peripheryV2.address;
     },
   });
 
