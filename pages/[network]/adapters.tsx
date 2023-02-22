@@ -21,13 +21,11 @@ import Icon from "@/components/Icon";
 import { getNetwork } from "@/lib/network";
 import Button from "@/components/Button";
 import AddAdapterDialog from "@/components/adapters/AddAdapterDialog";
-import SponsorSeriesDialog from "@/components/adapters/SponsorSeriesDialog";
 import * as Dialog from "@/components/Dialog";
 import { AdapterMeta, AdapterMode } from "@/types/models";
 import Pagination from "@/components/Pagination";
 import RollSeriesDialog from "@/components/adapters/RollSeriesDialog";
 import { getRLVKind } from "@/lib/api/chain";
-import next from "next";
 import { dayjs } from "@/lib/dayjs";
 
 const DEFAULT_SORT_BY_CONFIG = [{ id: "adapter", desc: true }];

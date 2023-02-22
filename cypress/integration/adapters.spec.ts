@@ -100,7 +100,8 @@ describe("Adapters Page", () => {
     });
   });
 
-  it("should be able to sponsor a series", function () {
+  // we no longer show non-rlv adapters
+  it.skip("should be able to sponsor a series", function () {
     cy.task("mintTokens", {
       tokenAddress: WETH_ADDR,
       recipient: this.jeffAddress,
