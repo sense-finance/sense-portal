@@ -407,7 +407,7 @@ export const ytColumns = [
               side="top"
               content="We cannot know the APY of MORPHO until the current epoch finishes. To see potential rewards, please check the annualized projected MORPHO rewards you could get under the 'FUTURE POSITION' column."
             >
-              Target APY
+              <Text sx={cellText}>{value ? value.toFixed(2) : "--- "}%</Text>
             </WithTooltip>
           ) : (
             <Text sx={cellText}>{value ? value.toFixed(2) : "--- "}%</Text>
