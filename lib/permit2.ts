@@ -4,7 +4,7 @@ import { getNetwork, getProvider, networkToIdMap } from "./network";
 import { getContract } from "./contracts";
 import { TypedDataDomain, TypedDataField } from "@ethersproject/abstract-signer";
 
-export interface PermitTransferFrom {
+interface PermitTransferFrom {
   permitted: {
     token: string;
     amount: ethers.BigNumberish;
@@ -14,7 +14,7 @@ export interface PermitTransferFrom {
   deadline: ethers.BigNumberish;
 }
 
-export type PermitTransferFromData = {
+type PermitTransferFromData = {
   domain: TypedDataDomain;
   types: Record<string, TypedDataField[]>;
   values: PermitTransferFrom;
@@ -22,7 +22,7 @@ export type PermitTransferFromData = {
 
 const PERMIT2_DOMAIN_NAME = "Permit2";
 
-export function permit2Domain(permit2Address: string, chainId: number): TypedDataDomain {
+function permit2Domain(permit2Address: string, chainId: number): TypedDataDomain {
   return {
     name: PERMIT2_DOMAIN_NAME,
     chainId,
