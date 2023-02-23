@@ -49,6 +49,32 @@ interface MintDialogProps {
   sx?: ThemeUIStyleObject;
 }
 
+// Having these here until we merge permit2's PR.
+interface GeneratePermit2Params {
+  token: string;
+  amount: ethers.BigNumber;
+  spender: string;
+  signer: ethers.Signer;
+}
+
+interface Permit2Message {
+  permitted: {
+    token: string;
+    amount: ethers.BigNumber;
+  };
+  nonce: number;
+  deadline: number;
+}
+
+export async function generatePermit({
+  token,
+  amount,
+  spender,
+  signer,
+}: GeneratePermit2Params): Promise<[string, Permit2Message]> {
+  return ["", { permitted: { token, amount }, nonce: 0, deadline: 0 }];
+}
+
 export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.Element {
   const { series: allSeries } = useActiveSeries(tickerToTarget(ticker));
   const [seriesIdx, setSeriesIdx] = useState(0);
@@ -111,16 +137,11 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
   const handleMint = async () => {
     if (preview.error) return log.warn("couldn't mint because the preview failed.");
     if (!series) return log.warn("couldn't mint because the series couldn't be found.");
-    toggleIsPending();
 
-    log.debug(
-      "Calling `divider.issue` with:",
-      JSON.stringify({
-        adapter: series.adapter,
-        maturity: series.maturity.unix(),
-        tBal: tokenAmount,
-      })
-    );
+    const { signer } = useAccountsStore.getState();
+    if (!userAddress || !signer) return log.warn("couldn't mint because the user is not connected.");
+
+    toggleIsPending();
 
     // For now, we only mint from target or underlying so the quote
     // is rather simple.
@@ -133,6 +154,24 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
     };
 
     const peripheryContract = await getContract("Periphery", true);
+    const [signature, message] = await generatePermit({
+      token: selectedToken.address,
+      amount: bnToEthers(tokenAmount, selectedToken.decimals),
+      spender: peripheryContract.address,
+      signer,
+    });
+
+    log.debug(
+      "Calling `periphery.issue` with:",
+      JSON.stringify({
+        adapter: series.adapter,
+        maturity: series.maturity.unix(),
+        tBal: tokenAmount,
+        userAddress,
+        permit: { signature, message },
+        quote,
+      })
+    );
 
     track(
       () =>
@@ -141,7 +180,7 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
           series.maturity.unix(),
           bnToEthers(tokenAmount, selectedToken.decimals),
           userAddress,
-          {},
+          { signature, message },
           quote
         ),
       `Mint PTs and YTs of adapter ${series.adapterMeta.number} and maturity ${series.maturity.format(
