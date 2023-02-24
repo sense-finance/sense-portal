@@ -25,12 +25,16 @@ import { SupportedNetworks } from "@/lib/constants";
 import { Either, left, right } from "@/lib/either";
 import { fetchJson } from ".";
 import { ethers } from "ethers";
+import globalLog from "@/lib/logger";
+import { getContract } from "../contracts";
+
+const log = globalLog.getLogger("lib/api/quotes.ts");
 
 // We only include params that Sense uses.
 interface QuoteRequest {
-  // Address of the token to send.
+  // Address of the token on the sell side of the trade.
   sellToken: Address;
-  // Address of the token to receive.
+  // Address of the token on the buy side of the trade.
   buyToken: Address;
   // Maximum slippage allowed. Defaults to 0.01 (1%).
   slippagePercentage?: number;
@@ -57,16 +61,10 @@ export const ZERO_EX_PREFIXES = {
 export const getZeroExApiURL = (network: SupportedNetworks): string =>
   `https://${ZERO_EX_PREFIXES[network] ?? ""}api.0x.org`;
 
-const createQueryString = (params: QuoteRequest | Record<string, unknown>): string => {
-  return Object.entries(params)
-    .map(([k, v]) => `${k}=${v}`)
-    .join("&");
-};
-
 export function getURLFromRequest(request: QuoteRequest, endpoint: "price" | "quote"): string {
   const network = getNetwork();
   const api = getZeroExApiURL(network);
-  const queryString = createQueryString(request);
+  const queryString = new URLSearchParams(Object.entries(request));
   return `${api}/swap/v1/${endpoint}?${queryString}`;
 }
 
@@ -96,13 +94,13 @@ export async function getQuote(
   sellAmount: string,
   slippagePercentage: number
 ): Promise<Either<string, QuoteResponse>> {
+  const peripheryContract = await getContract("Periphery");
   const request = {
     sellToken,
     buyToken,
     slippagePercentage,
     enableSlippageProtection: true,
-    // TODO: Choose an affiliate address to get analytics.
-    affiliateAddress: ethers.constants.AddressZero,
+    affiliateAddress: peripheryContract.address,
     sellAmount,
   };
 
@@ -110,6 +108,7 @@ export async function getQuote(
     const response = await fetchJson(getURLFromRequest(request, "quote"));
     return right(response);
   } catch (error) {
+    log.error("Error getting quote", error);
     return left(error);
   }
 }
