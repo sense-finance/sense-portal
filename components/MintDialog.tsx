@@ -41,6 +41,7 @@ import AdapterInfo from "@/components/AdapterInfo";
 import { getNetwork } from "@/lib/network";
 import ExternalLink from "@/components/ExternalLink";
 import { ethers } from "ethers";
+import { generatePermit } from "../lib/permit2";
 
 const log = globalLog.getLogger("MintDialog.tsx");
 
@@ -111,16 +112,11 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
   const handleMint = async () => {
     if (preview.error) return log.warn("couldn't mint because the preview failed.");
     if (!series) return log.warn("couldn't mint because the series couldn't be found.");
-    toggleIsPending();
 
-    log.debug(
-      "Calling `divider.issue` with:",
-      JSON.stringify({
-        adapter: series.adapter,
-        maturity: series.maturity.unix(),
-        tBal: tokenAmount,
-      })
-    );
+    const { signer } = useAccountsStore.getState();
+    if (!userAddress || !signer) return log.warn("couldn't mint because the user is not connected.");
+
+    toggleIsPending();
 
     // For now, we only mint from target or underlying so the quote
     // is rather simple.
@@ -133,6 +129,24 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
     };
 
     const peripheryContract = await getContract("Periphery", true);
+    const [signature, message] = await generatePermit({
+      token: selectedToken.address,
+      amount: bnToEthers(tokenAmount, selectedToken.decimals),
+      spender: peripheryContract.address,
+      signer,
+    });
+
+    log.debug(
+      "Calling `periphery.issue` with:",
+      JSON.stringify({
+        adapter: series.adapter,
+        maturity: series.maturity.unix(),
+        tBal: tokenAmount,
+        userAddress,
+        permit: { signature, message },
+        quote,
+      })
+    );
 
     track(
       () =>
@@ -141,7 +155,7 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
           series.maturity.unix(),
           bnToEthers(tokenAmount, selectedToken.decimals),
           userAddress,
-          {},
+          { signature, message },
           quote
         ),
       `Mint PTs and YTs of adapter ${series.adapterMeta.number} and maturity ${series.maturity.format(
