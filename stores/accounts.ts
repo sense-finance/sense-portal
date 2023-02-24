@@ -1,5 +1,5 @@
 import create from "zustand";
-import { ethers } from "ethers";
+import type { JsonRpcSigner } from "@ethersproject/providers";
 
 import { Account } from "@/types/models";
 
@@ -7,8 +7,8 @@ import { Account } from "@/types/models";
 // TODO are we listening to account changes correctly?
 type Store = {
   currentAccount?: Account;
-  signer?: ethers.Signer;
-  connectAccount: (account: Account, signer: ethers.Signer) => void;
+  signer?: JsonRpcSigner;
+  connectAccount: (account: Account, signer: JsonRpcSigner) => void;
   disconnectAccount: () => void;
 };
 
