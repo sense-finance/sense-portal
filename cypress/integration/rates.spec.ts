@@ -60,43 +60,45 @@ describe("Rates Page", () => {
   });
 
   it.only("should mint PTs & YTs from underlying", function () {
-    cy.task("deployPeripheryV2").then((periphAddress: any) => {
-      cy.log(periphAddress);
+    cy.task("deployPeripheryV2").as("peripheryArtifacts");
 
-      cy.wrap(getSigner(ACCOUNTS.JEFF))
-        .as("jeff")
-        .then((jeff) => jeff.getAddress())
-        .as("jeffAddress")
-        .then(() => {
-          cy.task("mintTokens", {
-            tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
-            recipient: this.jeffAddress,
-            amount: "1",
-          });
-        })
-        .then(() => {
-          visitPage(`/rates`, this.jeff).then(() => {
-            cy.findAllByRole("row")
-              .should("have.length.at.least", 2)
-              .contains(new RegExp(`^${ACTIVE_SERIES.TARGET_NAME}$`)) // Avoid matching e.g. BB_wstETH if the target is wstETH
-              .closest("tr")
-              .findByRole("button")
-              .click();
-            cy.findByRole("menu").should("be.visible").findByRole("menuitem", { name: /mint/i }).click();
-            cy.findByRole("dialog").should("be.visible");
-            cy.findByTestId("token-selector-trigger").should("be.visible").click();
-            cy.findAllByRole("option").last().click();
-
-            cy.log("Approve spending of underlying");
-            cy.findByRole("button", { name: /approve/i }).click();
-            cy.waitForTxSuccess();
-
-            cy.log("Mint PTs & YTs");
-            cy.findByRole("dialog").should("be.visible").findByTestId("mint-input").click().type("0.5");
-            cy.findByRole("button", { name: /mint/i }).click();
-            cy.waitForTxSuccess();
-          });
+    cy.wrap(getSigner(ACCOUNTS.JEFF))
+      .as("jeff")
+      .then((jeff) => jeff.getAddress())
+      .as("jeffAddress")
+      .then(() => {
+        cy.task("mintTokens", {
+          tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
+          recipient: this.jeffAddress,
+          amount: "1",
         });
-    });
+      })
+      .then(() => {
+        visitPage(`/rates`, this.jeff).then((win) => {
+          win.__testAddressOverrides = { Periphery: this.peripheryArtifacts.address };
+          win.__testAbiOverrides = { Periphery: this.peripheryArtifacts.abi };
+
+          cy.log(this.peripheryArtifacts);
+          cy.findAllByRole("row")
+            .should("have.length.at.least", 2)
+            .contains(new RegExp(`^${ACTIVE_SERIES.TARGET_NAME}$`)) // Avoid matching e.g. BB_wstETH if the target is wstETH
+            .closest("tr")
+            .findByRole("button")
+            .click();
+          cy.findByRole("menu").should("be.visible").findByRole("menuitem", { name: /mint/i }).click();
+          cy.findByRole("dialog").should("be.visible");
+          cy.findByTestId("token-selector-trigger").should("be.visible").click();
+          cy.findAllByRole("option").last().click();
+
+          cy.log("Approve spending of underlying");
+          cy.findByRole("button", { name: /approve/i }).click();
+          cy.waitForTxSuccess();
+
+          cy.log("Mint PTs & YTs");
+          cy.findByRole("dialog").should("be.visible").findByTestId("mint-input").click().type("0.5");
+          cy.findByRole("button", { name: /mint/i }).click();
+          cy.waitForTxSuccess();
+        });
+      });
   });
 });

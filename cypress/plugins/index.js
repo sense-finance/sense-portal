@@ -19,15 +19,7 @@ import Dotenv from "dotenv-webpack";
 import BigNumber from "bignumber.js";
 import webpackPreprocessor from "@cypress/webpack-batteries-included-preprocessor";
 
-import {
-  findAddress,
-  findAbi,
-  getContract,
-  test__setAddressOverride,
-  test__clearAddressOverride,
-  test__setAbiOverride,
-  test__clearAbiOverride,
-} from "@/lib/contracts";
+import { findAddress, findAbi, getContract } from "@/lib/contracts";
 import { SupportedNetworks, RLV_LAST_ROLLER_SLOT_NUMBER, BASE_PRECISION } from "@/lib/constants";
 import { getVersion } from "@/lib/network";
 import { dayjs } from "@/lib/dayjs";
@@ -396,9 +388,6 @@ module.exports = (on, config) => {
       await sendETH(whale, SENSE_ADMIN, "100");
       await stopImpersonation(ETH_WHALE);
 
-      // test__clearAddressOverride("Periphery");
-      // test__clearAbiOverride("Periphery");
-
       await startImpersonation(SENSE_ADMIN);
       const provider = getTestnetProvider();
       const signer = provider.getSigner(SENSE_ADMIN);
@@ -414,8 +403,8 @@ module.exports = (on, config) => {
       const peripheryV2Factory = new ethers.ContractFactory(JSON.parse(abi), initcode.toString(), signer);
       const peripheryV2 = await peripheryV2Factory.deploy(
         divider.address,
-        findAddress("PoolManager", SupportedNetworks.ETH_LOCALHOST),
-        findAddress("SpaceFactory", SupportedNetworks.ETH_LOCALHOST),
+        await findAddress("PoolManager", SupportedNetworks.ETH_LOCALHOST),
+        await findAddress("SpaceFactory", SupportedNetworks.ETH_LOCALHOST),
         await prevPeriphery.balancerVault(),
         PERMIT2,
         ZERO_EX_EXCHANGE_PROXY
@@ -450,10 +439,7 @@ module.exports = (on, config) => {
 
       await stopImpersonation(SENSE_ADMIN);
 
-      test__setAddressOverride("Periphery", peripheryV2.address);
-      test__setAbiOverride("Periphery", JSON.parse(abi));
-
-      return peripheryV2.address;
+      return { address: peripheryV2.address, abi: JSON.parse(abi) };
     },
   });
 

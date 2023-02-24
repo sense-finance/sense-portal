@@ -1,5 +1,10 @@
 export const ACCOUNTS = { JEFF: 0, ALICE: 1, BOB: 2, LP_KYLE: 3 };
 export const SENSE_ADMIN = "0xDd76360C26Eaf63AFCF3a8d2c0121F13AE864D57";
+// Public create3 util, see: https://github.com/ZeframLou/create3-factory/tree/main
+export const CREATE3_FACTORY_ADDRESS = "0x9fBB3DF7C40Da2e5A0dE984fFE2CCB7C47cd0ABf";
+export const CREATE3_FACTORY_INTERFACE = [
+  "function deploy(bytes32 salt, bytes memory creationCode) returns (address)",
+];
 
 // Mainnet block to fork from.
 // NOTE: this should be updated periodically as we deploy new contracts.

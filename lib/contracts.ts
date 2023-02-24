@@ -14,15 +14,6 @@ interface AbiCache {
 
 const abiCache: AbiCache = {};
 
-const abiOverrides: { [name: string]: ethers.ContractInterface } = {};
-export function test__setAbiOverride(name: string, abi: ethers.ContractInterface): void {
-  console.log("set abi over", name, abi);
-  abiOverrides[name] = abi;
-}
-export function test__clearAbiOverride(name: string): void {
-  delete abiOverrides[name];
-}
-
 async function _findAbi(name: string, version: string): Promise<any> {
   // first look in the tag's deployment folder
   try {
@@ -40,8 +31,10 @@ async function _findAbi(name: string, version: string): Promise<any> {
 }
 
 export async function findAbi(name: string, version: string): Promise<ethers.ContractInterface> {
-  console.log("override", name, abiOverrides);
-  if (abiOverrides[name]) return abiOverrides[name];
+  if (typeof window !== "undefined" && window.__testAbiOverrides && window.__testAbiOverrides[name]) {
+    return window.__testAbiOverrides[name];
+  }
+
   if (abiCache[version] && abiCache[version][name]) {
     return abiCache[version][name];
   }
@@ -63,16 +56,18 @@ interface AddressesCache {
 }
 const addressesCache: AddressesCache = {};
 
-const addressOverrides: { [name: string]: string } = {};
-export function test__setAddressOverride(name: string, address: string): void {
-  console.log("set address override", name, address, addressOverrides);
-  addressOverrides[name] = address;
-}
-export function test__clearAddressOverride(name: string): void {
-  delete addressOverrides[name];
-}
-
 export async function findAddress(name: string, network: SupportedNetworks): Promise<string> {
+  const _testOverride =
+    network === SupportedNetworks.ETH_LOCALHOST &&
+    typeof window !== "undefined" &&
+    // @ts-ignore
+    window.__testAddressOverrides?.[name];
+
+  if (_testOverride) {
+    return _testOverride;
+  }
+
+  if (addressOverrides[name]) return addressOverrides[name];
   if (!addressesCache[network]) addressesCache[network] = {};
   const addressesByVersion = addressesCache[network];
 
@@ -133,7 +128,6 @@ export async function getContractByAddressAndAbi(
 ): Promise<ethers.Contract> {
   const version = await getVersion(getNetwork());
   const abi = await findAbi(abiName, version);
-  console.log(abiName, abi, "abi");
 
   if (tryConnected) {
     const { signer } = useAccountsStore.getState();
