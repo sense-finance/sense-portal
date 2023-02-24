@@ -79,7 +79,7 @@ export async function generatePermit({
   const provider = getProvider(getNetwork());
   const block = await provider.getBlock("latest");
   const deadline = block.timestamp + 20; // 20 seconds from now
-  const prevNonce = await signer.getTransactionCount(await signer.getAddress());
+  const prevNonce = await signer.getTransactionCount(block.number);
   const message = {
     permitted: {
       token,
