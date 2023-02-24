@@ -5,7 +5,7 @@ import { Portfolio } from "@/types/models";
 import globalLog from "@/lib/logger";
 import dayjs from "dayjs";
 
-const log = globalLog.getLogger("hooks/chain/positions.ts");
+const log = globalLog.getLogger("hooks/chain/portfolio.ts");
 
 export function usePortfolio(
   address?: string,

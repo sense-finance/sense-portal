@@ -51,6 +51,8 @@ export const DEPRECATED_ADAPTERS = [
   "0xEc30fEaC79898aC5FFe055bD128BBbA9584080eC",
   "0x880e5cabb22d24f3e278c4c760e763f239acca95",
   "0xff37d3339f6aec38fbecab16b471e26d6607bdf8",
+  "0x76702d538cda84592eb00f95e1c0fbad3ee8645a",
+  "0x36c744dd2916e9e04173bee9d93d554f955a999d",
 ].map((addr) => addr.toLowerCase());
 
 export const DEPRECATED_SERIES = ["0x6fc4843aac4786b4420e954a2271be16f225a482-1680307200"].map((id) =>
