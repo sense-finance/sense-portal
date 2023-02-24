@@ -41,38 +41,13 @@ import AdapterInfo from "@/components/AdapterInfo";
 import { getNetwork } from "@/lib/network";
 import ExternalLink from "@/components/ExternalLink";
 import { ethers } from "ethers";
+import { generatePermit } from "../lib/permit2";
 
 const log = globalLog.getLogger("MintDialog.tsx");
 
 interface MintDialogProps {
   ticker: string;
   sx?: ThemeUIStyleObject;
-}
-
-// Having these here until we merge permit2's PR.
-interface GeneratePermit2Params {
-  token: string;
-  amount: ethers.BigNumber;
-  spender: string;
-  signer: ethers.Signer;
-}
-
-interface Permit2Message {
-  permitted: {
-    token: string;
-    amount: ethers.BigNumber;
-  };
-  nonce: number;
-  deadline: number;
-}
-
-export async function generatePermit({
-  token,
-  amount,
-  spender,
-  signer,
-}: GeneratePermit2Params): Promise<[string, Permit2Message]> {
-  return ["", { permitted: { token, amount }, nonce: 0, deadline: 0 }];
 }
 
 export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.Element {
