@@ -1,8 +1,10 @@
 import { ethers } from "ethers";
-import { Address } from "@/types/models";
+import type { Address } from "@/types/models";
 import { getNetwork, getProvider, networkToIdMap } from "./network";
 import { getContract } from "./contracts";
-import { TypedDataDomain, TypedDataField } from "@ethersproject/abstract-signer";
+import { signTypedData } from "@/lib/provider";
+import type { TypedDataDomain, TypedDataField } from "@ethersproject/abstract-signer";
+import type { JsonRpcSigner } from "@ethersproject/providers";
 
 interface PermitTransferFrom {
   permitted: {
@@ -56,7 +58,7 @@ interface GeneratePermit2Params {
   token: Address;
   amount: ethers.BigNumber;
   spender: Address;
-  signer: ethers.Signer;
+  signer: JsonRpcSigner;
 }
 
 interface Permit2Message {
@@ -90,9 +92,6 @@ export async function generatePermit({
   const permit2Contract = await getContract("Permit2");
 
   const { domain, types, values } = getPermitData({ ...message, spender }, permit2Contract.address);
-  // We ignore this error because we know the function exists even though
-  // it is experimental.
-  // @ts-ignore
-  const signature: string = await signer?._signTypedData(domain, types, values);
+  const signature = await signTypedData(signer, domain, types, values);
   return [signature, message];
 }
