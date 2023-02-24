@@ -133,7 +133,6 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
     };
 
     const peripheryContract = await getContract("Periphery", true);
-    console.log(peripheryContract.address, "peripheryContract address");
 
     track(
       () =>

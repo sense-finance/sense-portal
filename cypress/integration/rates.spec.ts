@@ -75,7 +75,9 @@ describe("Rates Page", () => {
       })
       .then(() => {
         visitPage(`/rates`, this.jeff).then((win) => {
+          // @ts-ignore
           win.__testAddressOverrides = { Periphery: this.peripheryArtifacts.address };
+          // @ts-ignore
           win.__testAbiOverrides = { Periphery: this.peripheryArtifacts.abi };
 
           cy.log(this.peripheryArtifacts);
