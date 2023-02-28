@@ -19,12 +19,14 @@ describe("Rates Page", () => {
       cy.findByRole("menu").should("be.visible").findByRole("menuitem", { name: /mint/i }).click();
       cy.findByRole("dialog").should("be.visible").contains(/term/i);
 
-      cy.findByRole("combobox").click();
+      cy.findByTestId("token-selector-trigger").should("be.visible").click();
       cy.findAllByRole("option").should("have.length.at.least", 1);
     });
   });
 
   it("should mint PTs & YTs", function () {
+    cy.task("deployPeripheryV2").as("peripheryArtifacts");
+
     cy.wrap(getSigner(ACCOUNTS.JEFF))
       .as("jeff")
       .then((jeff) => jeff.getAddress())
@@ -37,7 +39,13 @@ describe("Rates Page", () => {
         });
       })
       .then(() => {
-        visitPage(`/rates`, this.jeff).then(() => {
+        visitPage(`/rates`, this.jeff).then((win) => {
+          // @ts-ignore
+          win.__testAddressOverrides = { Periphery: this.peripheryArtifacts.address };
+          // @ts-ignore
+          win.__testAbiOverrides = { Periphery: this.peripheryArtifacts.abi };
+
+          cy.log(this.peripheryArtifacts);
           cy.findAllByRole("row")
             .should("have.length.at.least", 2)
             .contains(new RegExp(`^${ACTIVE_SERIES.TARGET_NAME}$`, "g")) // Avoid matching e.g. BB_wstETH if the target is wstETH
