@@ -1,11 +1,12 @@
 import { ethers } from "ethers";
+import type { TypedDataDomain, TypedDataField } from "@ethersproject/abstract-signer";
+import type { JsonRpcSigner } from "@ethersproject/providers";
+
 import type { Address } from "@/types/models";
 import { getNetwork, getProvider, networkToIdMap } from "./network";
 import { getContract } from "./contracts";
 import { signTypedData } from "@/lib/provider";
-import type { TypedDataDomain, TypedDataField } from "@ethersproject/abstract-signer";
-import type { JsonRpcSigner } from "@ethersproject/providers";
-import { SignatureTransfer } from "@uniswap/permit2-sdk";
+import { SupportedNetworks } from "./constants";
 
 interface PermitTransferFrom {
   permitted: {
@@ -47,7 +48,10 @@ const PERMIT_TRANSFER_FROM_TYPES = {
 };
 
 function getPermitData(permit: PermitTransferFrom, permit2Address: string): PermitTransferFromData {
-  const domain = permit2Domain(permit2Address, networkToIdMap[getNetwork()]);
+  const network = getNetwork();
+  const chainId =
+    networkToIdMap[network === SupportedNetworks.ETH_LOCALHOST ? SupportedNetworks.ETH_MAINNET : network];
+  const domain = permit2Domain(permit2Address, chainId);
   return {
     domain,
     types: PERMIT_TRANSFER_FROM_TYPES,
@@ -83,13 +87,7 @@ export async function generatePermit({
 
   const permit2Contract = await getContract("Permit2");
 
-  // const { domain, types, values } = getPermitData({ ...message, spender }, permit2Contract.address);
-  // const signature = await signTypedData(signer, domain, types, values);
-  const { domain, types, values } = SignatureTransfer.getPermitData(
-    { ...message, spender },
-    permit2Contract.address,
-    1
-  );
-  const signature = await signer._signTypedData(domain, types, values);
+  const { domain, types, values } = getPermitData({ ...message, spender }, permit2Contract.address);
+  const signature = await signTypedData(signer, domain, types, values);
   return [signature, values as PermitTransferFrom];
 }

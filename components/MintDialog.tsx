@@ -50,18 +50,6 @@ interface MintDialogProps {
   sx?: ThemeUIStyleObject;
 }
 
-const EMPTY_PERMIT = {
-  sig: "0x",
-  msg: {
-    permitted: {
-      token: ethers.constants.AddressZero,
-      amount: ethers.BigNumber.from(0),
-    },
-    nonce: 0,
-    deadline: 0,
-  },
-};
-
 export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.Element {
   const { series: allSeries } = useActiveSeries(tickerToTarget(ticker));
   const [seriesIdx, setSeriesIdx] = useState(0);
@@ -145,7 +133,7 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
       signer,
     });
 
-    log.error(
+    log.debug(
       "Calling `periphery.issue` with:",
       JSON.stringify({
         adapter: series.adapter,
