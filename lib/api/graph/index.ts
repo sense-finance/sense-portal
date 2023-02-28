@@ -58,7 +58,10 @@ export async function getActiveSeries(
     .then((res) => res.json())
     .then((res) => {
       if (res.errors) {
-        throw new Error("Failed to fetch series");
+        throw new Error(
+          "getActiveSeries: Failed to fetch pools with errors:" +
+            res.errors.map((e: { message: string }) => e.message)
+        );
       } else {
         return res.data.series.map((s) => ({
           ...toSeries(s),
@@ -79,7 +82,8 @@ export async function getPools(
     .then((res) => {
       if (res.errors) {
         throw new Error(
-          "Failed to fetch pools with errors: " + res.errors.map((e: { message: string }) => e.message)
+          "getPools: Failed to fetch pools with errors:" +
+            res.errors.map((e: { message: string }) => e.message)
         );
       } else {
         return res.data.pools.map((p: Pool) => ({
@@ -102,7 +106,7 @@ export async function getPoolsById(
     .then((res) => res.json())
     .then((res) => {
       if (res.errors) {
-        throw new Error(`Failed to fetch pools with ids: ${ids.join(",")}`);
+        throw new Error(`getPoolsById: Failed to fetch pools with ids: ${ids.join(",")}`);
       } else {
         return res.data.pools.map((p) => ({ ...toPool(p), series: toSeries(p.series) }));
       }
@@ -132,7 +136,9 @@ export async function getPortfolio(
     .then((res) => res.json())
     .then((res) => {
       if (res.errors) {
-        throw new Error(`Failed to fetch positions: ${JSON.stringify(res.errors)}`);
+        throw new Error(
+          `getPortfolio: Failed to fetch positions:` + res.errors.map((e: { message: string }) => e.message)
+        );
       } else {
         // TODO: filter on the backend instead
         const filterFn = positionFilter(targetName, maturity);
@@ -166,7 +172,9 @@ export async function getAdapters(network: SupportedNetworks): Promise<Model.Ada
     .then((res) => res.json())
     .then((res) => {
       if (res.errors) {
-        throw new Error("Failed to fetch adapters");
+        throw new Error(
+          "getAdapters: Failed to fetch adapters:" + res.errors.map((e: { message: string }) => e.message)
+        );
       } else {
         return res.data.adapterMetas.map(toAdapterMeta);
       }
@@ -181,7 +189,9 @@ async function getBlockNumber(network: SupportedNetworks): Promise<number> {
     .then((res) => res.json())
     .then((res) => {
       if (res.errors) {
-        throw new Error("Failed to fetch block");
+        throw new Error(
+          "getBlockNumber: Failed to fetch block:" + res.errors.map((e: { message: string }) => e.message)
+        );
       } else {
         return parseInt(res.data._meta.block.number);
       }
