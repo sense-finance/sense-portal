@@ -59,7 +59,7 @@ describe("Rates Page", () => {
       });
   });
 
-  it.only("should mint PTs & YTs from underlying", function () {
+  it("should mint PTs & YTs from underlying", function () {
     cy.task("deployPeripheryV2").as("peripheryArtifacts");
 
     cy.wrap(getSigner(ACCOUNTS.JEFF))
