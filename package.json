@@ -38,6 +38,7 @@
     "@theme-ui/match-media": "^0.10.1",
     "@theme-ui/presets": "^0.10.0",
     "@types/theme-ui": "^0.6.0",
+    "@uniswap/permit2-sdk": "^1.2.0",
     "@visx/curve": "^1.7.0",
     "@visx/event": "^2.6.0",
     "@visx/gradient": "^1.7.0",

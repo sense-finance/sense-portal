@@ -5,13 +5,14 @@ import { getContract } from "./contracts";
 import { signTypedData } from "@/lib/provider";
 import type { TypedDataDomain, TypedDataField } from "@ethersproject/abstract-signer";
 import type { JsonRpcSigner } from "@ethersproject/providers";
+import { SignatureTransfer } from "@uniswap/permit2-sdk";
 
 interface PermitTransferFrom {
   permitted: {
-    token: string;
+    token: Address;
     amount: ethers.BigNumberish;
   };
-  spender: string;
+  spender: Address;
   nonce: ethers.BigNumberish;
   deadline: ethers.BigNumberish;
 }
@@ -61,21 +62,12 @@ interface GeneratePermit2Params {
   signer: JsonRpcSigner;
 }
 
-interface Permit2Message {
-  permitted: {
-    token: Address;
-    amount: ethers.BigNumber;
-  };
-  nonce: number;
-  deadline: number;
-}
-
 export async function generatePermit({
   token,
   amount,
   spender,
   signer,
-}: GeneratePermit2Params): Promise<[string, Permit2Message]> {
+}: GeneratePermit2Params): Promise<[string, PermitTransferFrom]> {
   const provider = getProvider(getNetwork());
   const block = await provider.getBlock("latest");
   const deadline = block.timestamp + 20; // 20 seconds from now
@@ -91,7 +83,13 @@ export async function generatePermit({
 
   const permit2Contract = await getContract("Permit2");
 
-  const { domain, types, values } = getPermitData({ ...message, spender }, permit2Contract.address);
-  const signature = await signTypedData(signer, domain, types, values);
-  return [signature, message];
+  // const { domain, types, values } = getPermitData({ ...message, spender }, permit2Contract.address);
+  // const signature = await signTypedData(signer, domain, types, values);
+  const { domain, types, values } = SignatureTransfer.getPermitData(
+    { ...message, spender },
+    permit2Contract.address,
+    1
+  );
+  const signature = await signer._signTypedData(domain, types, values);
+  return [signature, values as PermitTransferFrom];
 }

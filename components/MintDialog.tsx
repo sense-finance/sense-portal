@@ -50,6 +50,18 @@ interface MintDialogProps {
   sx?: ThemeUIStyleObject;
 }
 
+const EMPTY_PERMIT = {
+  sig: "0x",
+  msg: {
+    permitted: {
+      token: ethers.constants.AddressZero,
+      amount: ethers.BigNumber.from(0),
+    },
+    nonce: 0,
+    deadline: 0,
+  },
+};
+
 export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.Element {
   const { series: allSeries } = useActiveSeries(tickerToTarget(ticker));
   const [seriesIdx, setSeriesIdx] = useState(0);
@@ -74,9 +86,7 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
     allowance,
     approve: handleApprove,
     isPending: isApprovalPending,
-  } = useAllowance(selectedToken, userAddress, undefined, {
-    abi: "Divider",
-  });
+  } = useAllowance(selectedToken, userAddress, undefined);
   const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const isPending = _isPending || isApprovalPending;
 
@@ -135,7 +145,7 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
       signer,
     });
 
-    log.debug(
+    log.error(
       "Calling `periphery.issue` with:",
       JSON.stringify({
         adapter: series.adapter,
@@ -155,7 +165,7 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
           bnToEthers(tokenAmount, selectedToken.decimals),
           userAddress,
           { sig: signature, msg: message },
-          quote
+          Object.values(quote)
         ),
       `Mint PTs and YTs of adapter ${series.adapterMeta.number} and maturity ${series.maturity.format(
         MATURITY_FORMAT
