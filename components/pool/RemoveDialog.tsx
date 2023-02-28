@@ -32,7 +32,7 @@ import {
 import useAccountsStore from "@/stores/accounts";
 import { getContract } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
-import { ethersToBn, bnToEthers, percentageDiff } from "@/lib/bignumber";
+import { ethersToBn, bnToEthers } from "@/lib/bignumber";
 import { bigNumberKFormat, formatAddress, getEtherscanLink } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import {
@@ -121,12 +121,12 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
     impliedRateAfter,
     mutate: mutateImpliedRate,
   } = useImpliedRateChange(series, pool, tExpected?.negated(), new BigNumber(0), lpShareDelta);
-  const relativePriceImpact =
-    impliedRateBefore && impliedRateAfter && percentageDiff(impliedRateBefore, impliedRateAfter);
+  const priceImpact =
+    impliedRateBefore && impliedRateAfter && impliedRateAfter.minus(impliedRateBefore).abs();
   // FIXME: We currently have a patch here so that the warning is shown only if the sellPTs toggle
   // is on. However, the property here is that the implied rate should stay the same if the user is
   // removing liquidity into target and not selling PTs. This is not the case now.
-  const showImpactWarning = sellPTs && relativePriceImpact?.gt(PRICE_IMPACT_LIMIT_PC);
+  const showImpactWarning = sellPTs && priceImpact?.gt(PRICE_IMPACT_LIMIT_PC);
 
   const handleMaxClick = () => setLPShareAmount(lpShareBalance);
   const handleCheckLiquidityToTarget = (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -471,8 +471,8 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
 
       {showImpactWarning && !seriesMatured && (
         <Alert title="High price impact" variant="warning" sx={{ mt: 2 }}>
-          Your transaction will impact the implied rate by {relativePriceImpact?.toFormat(2)}%. Consider
-          withdrawing with smaller amounts, or withdraw PTs (via the transaction settings menu{" "}
+          Your transaction will impact the implied rate by {priceImpact?.toFormat(2)}%. Consider withdrawing
+          with smaller amounts, or withdraw PTs (via the transaction settings menu{" "}
           <Icon
             name="gear"
             sx={{

@@ -22,7 +22,7 @@ import { Addresses } from "@/components/pool/Shared";
 import useBigNumberInput from "@/lib/hooks/useBigNumberInput";
 import useTransactionsStore from "@/stores/transactions";
 import useAccountsStore from "@/stores/accounts";
-import { bnToEthers, percentageDiff } from "@/lib/bignumber";
+import { bnToEthers } from "@/lib/bignumber";
 import {
   useAllowance,
   useBalance,
@@ -95,7 +95,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
     mutate: mutateImpliedRate,
   } = useImpliedRateChange(series, series.pool, tokenOut?.negated(), ptAmount, new BigNumber(0));
   const priceImpact =
-    impliedRateBefore && impliedRateAfter && percentageDiff(impliedRateBefore, impliedRateAfter);
+    impliedRateBefore && impliedRateAfter && impliedRateAfter.minus(impliedRateBefore).abs();
   const showImpactWarning = priceImpact?.gt(PRICE_IMPACT_LIMIT_PC) && action === "exit" && !isCombine;
 
   const avgRealizedPnL =
