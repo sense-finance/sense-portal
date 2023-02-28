@@ -74,7 +74,7 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
     allowance,
     approve: handleApprove,
     isPending: isApprovalPending,
-  } = useAllowance(selectedToken, userAddress, undefined);
+  } = useAllowance(selectedToken, userAddress);
   const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const isPending = _isPending || isApprovalPending;
 
@@ -117,13 +117,13 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
 
     // For now, we only mint from target or underlying so the quote
     // is rather simple.
-    const quote = {
-      sellToken: selectedToken.address,
-      buyToken: ethers.constants.AddressZero,
-      allowanceTarget: ethers.constants.AddressZero,
-      to: ethers.constants.AddressZero,
-      data: "0x",
-    };
+    const quote = [
+      selectedToken.address,
+      ethers.constants.AddressZero,
+      ethers.constants.AddressZero,
+      ethers.constants.AddressZero,
+      "0x",
+    ];
 
     const peripheryContract = await getContract("Periphery", true);
     const [signature, message] = await generatePermit({
@@ -153,7 +153,7 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
           bnToEthers(tokenAmount, selectedToken.decimals),
           userAddress,
           { sig: signature, msg: message },
-          Object.values(quote)
+          quote
         ),
       `Mint PTs and YTs of adapter ${series.adapterMeta.number} and maturity ${series.maturity.format(
         MATURITY_FORMAT
