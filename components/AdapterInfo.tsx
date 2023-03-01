@@ -42,7 +42,7 @@ export default function AdapterInfo({
         <Text sx={{ fontWeight: "bold", ml: 2 }}>{targetName}</Text>
         <Text sx={{ ml: 2, fontWeight: "bold", fontSize: 0, color: "neutral" }}>#{number.toString()}</Text>
       </Flex>
-      {deployer ? <Text sx={{ fontSize: 0, color: "neutral" }}>by {deployer}</Text> : undefined}
+      {deployer ? <Text sx={{ fontSize: 0, color: "neutral" }}>Deployed by {deployer}</Text> : undefined}
     </Flex>
   );
 }
