@@ -262,7 +262,7 @@ describe("Pool Page", () => {
 
     cy.fixture("graph/pools.json")
       .then((graphResponse) => {
-        const pools = { data: { pools: graphResponse.data.pools.filter((pool) => pool.rlv) } };
+        const pools = { data: { pools: graphResponse.data.pools.filter((pool: { rlv: any }) => pool.rlv) } };
         cy.intercept("POST", `${GRAPH_API_MAINNET}*`, pools).as("pools");
       })
       .then(() => {

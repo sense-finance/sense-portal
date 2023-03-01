@@ -1,5 +1,10 @@
 export const ACCOUNTS = { JEFF: 0, ALICE: 1, BOB: 2, LP_KYLE: 3 };
 export const SENSE_ADMIN = "0xDd76360C26Eaf63AFCF3a8d2c0121F13AE864D57";
+// Public create3 util, see: https://github.com/ZeframLou/create3-factory/tree/main
+export const CREATE3_FACTORY_ADDRESS = "0x9fBB3DF7C40Da2e5A0dE984fFE2CCB7C47cd0ABf";
+export const CREATE3_FACTORY_INTERFACE = [
+  "function deploy(bytes32 salt, bytes memory creationCode) returns (address)",
+];
 
 // Mainnet block to fork from.
 // NOTE: this should be updated periodically as we deploy new contracts.
@@ -31,6 +36,8 @@ export const WHALE_BY_TOKEN = {
 export const ETH_WHALE = "0x00000000219ab540356cbb839cbe05303d7705fa";
 
 export const SPACE_FACTORY_1_5_0 = "0xB247AA546d2F54aFD7EbB5fAa07B6C58827CE236";
+export const ZERO_EX_EXCHANGE_PROXY = "0xDef1C0ded9bec7F1a1670819833240f027b25EfF";
+export const PERMIT2 = "0x000000000022D473030F116dDEE9F6B43aC78BA3"; // Uni official permit 2 contract
 
 export const OWNABLE_ERC4626_FACTORY = "0x60cD94a921C651723AFcbA8030951F2EB3Ca572a";
 export const CFACTORY = "0x3Aee253FB4B21aD4f42c05414E05Aa04238Df372";

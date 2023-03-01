@@ -27,7 +27,15 @@ import { bnToEthers } from "@/lib/bignumber";
 
 import { getTestnetProvider, setTimestamp, startImpersonation, stopImpersonation } from "../common/provider";
 import { mintTokens, sendETH } from "../common/token";
-import { ACTIVE_SERIES, CDAI, ETH_WHALE, SENSE_ADMIN, WHALE_BY_TOKEN } from "../common/constants";
+import {
+  ACTIVE_SERIES,
+  CDAI,
+  ETH_WHALE,
+  SENSE_ADMIN,
+  WHALE_BY_TOKEN,
+  PERMIT2,
+  ZERO_EX_EXCHANGE_PROXY,
+} from "../common/constants";
 
 dotenv.config();
 
@@ -372,6 +380,66 @@ module.exports = (on, config) => {
 
       await stopImpersonation(owner);
       return null;
+    },
+
+    async deployPeripheryV2() {
+      await startImpersonation(ETH_WHALE);
+      const whale = getTestnetProvider().getSigner(ETH_WHALE);
+      await sendETH(whale, SENSE_ADMIN, "100");
+      await stopImpersonation(ETH_WHALE);
+
+      await startImpersonation(SENSE_ADMIN);
+      const provider = getTestnetProvider();
+      const signer = provider.getSigner(SENSE_ADMIN);
+
+      const divider = (await getContract("Divider")).connect(signer);
+
+      const prevPeriphery = (await getContract("Periphery")).connect(signer);
+
+      // NOTE: to update these periphery artifacts, run 'forge build' in sense-v1 pkg/core/ and copy data from the files in out/
+      const abi = await fs.readFile(`${__dirname}/../fixtures/contracts/PeripheryV2.abi`);
+      const initcode = await fs.readFile(`${__dirname}/../fixtures/contracts/PeripheryV2.bin`);
+
+      const peripheryV2Factory = new ethers.ContractFactory(JSON.parse(abi), initcode.toString(), signer);
+      const peripheryV2 = await peripheryV2Factory.deploy(
+        divider.address,
+        await findAddress("PoolManager", SupportedNetworks.ETH_LOCALHOST),
+        await findAddress("SpaceFactory", SupportedNetworks.ETH_LOCALHOST),
+        await prevPeriphery.balancerVault(),
+        PERMIT2,
+        ZERO_EX_EXCHANGE_PROXY
+      );
+
+      await peripheryV2.deployed();
+
+      const adaptersOnboarded = [
+        ...new Set(
+          (await prevPeriphery.queryFilter(prevPeriphery.filters.AdapterOnboarded(null))).map(
+            (e) => e.args.adapter
+          )
+        ),
+      ];
+      const factoriesOnboarded = [
+        ...new Set(
+          (await prevPeriphery.queryFilter(prevPeriphery.filters.FactoryChanged(null))).map(
+            (e) => e.args.factory
+          )
+        ),
+      ];
+
+      for (let adapter of adaptersOnboarded) {
+        await peripheryV2.onboardAdapter(adapter, false).then((t) => t.wait());
+        await peripheryV2.verifyAdapter(adapter, false).then((t) => t.wait());
+      }
+      for (let factory of factoriesOnboarded) {
+        await peripheryV2.setFactory(factory, true).then((t) => t.wait());
+      }
+
+      await divider.setPeriphery(peripheryV2.address).then((t) => t.wait());
+
+      await stopImpersonation(SENSE_ADMIN);
+
+      return { address: peripheryV2.address, abi: JSON.parse(abi) };
     },
   });
 

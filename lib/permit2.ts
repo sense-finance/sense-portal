@@ -1,17 +1,19 @@
 import { ethers } from "ethers";
+import type { TypedDataDomain, TypedDataField } from "@ethersproject/abstract-signer";
+import type { JsonRpcSigner } from "@ethersproject/providers";
+
 import type { Address } from "@/types/models";
 import { getNetwork, getProvider, networkToIdMap } from "./network";
 import { getContract } from "./contracts";
 import { signTypedData } from "@/lib/provider";
-import type { TypedDataDomain, TypedDataField } from "@ethersproject/abstract-signer";
-import type { JsonRpcSigner } from "@ethersproject/providers";
+import { SupportedNetworks } from "./constants";
 
 interface PermitTransferFrom {
   permitted: {
-    token: string;
+    token: Address;
     amount: ethers.BigNumberish;
   };
-  spender: string;
+  spender: Address;
   nonce: ethers.BigNumberish;
   deadline: ethers.BigNumberish;
 }
@@ -46,7 +48,10 @@ const PERMIT_TRANSFER_FROM_TYPES = {
 };
 
 function getPermitData(permit: PermitTransferFrom, permit2Address: string): PermitTransferFromData {
-  const domain = permit2Domain(permit2Address, networkToIdMap[getNetwork()]);
+  const network = getNetwork();
+  const chainId =
+    networkToIdMap[network === SupportedNetworks.ETH_LOCALHOST ? SupportedNetworks.ETH_MAINNET : network];
+  const domain = permit2Domain(permit2Address, chainId);
   return {
     domain,
     types: PERMIT_TRANSFER_FROM_TYPES,
@@ -61,25 +66,16 @@ interface GeneratePermit2Params {
   signer: JsonRpcSigner;
 }
 
-interface Permit2Message {
-  permitted: {
-    token: Address;
-    amount: ethers.BigNumber;
-  };
-  nonce: number;
-  deadline: number;
-}
-
 export async function generatePermit({
   token,
   amount,
   spender,
   signer,
-}: GeneratePermit2Params): Promise<[string, Permit2Message]> {
+}: GeneratePermit2Params): Promise<[string, PermitTransferFrom]> {
   const provider = getProvider(getNetwork());
   const block = await provider.getBlock("latest");
   const deadline = block.timestamp + 20; // 20 seconds from now
-  const prevNonce = await signer.getTransactionCount(await signer.getAddress());
+  const prevNonce = await signer.getTransactionCount(block.number);
   const message = {
     permitted: {
       token,
@@ -93,5 +89,5 @@ export async function generatePermit({
 
   const { domain, types, values } = getPermitData({ ...message, spender }, permit2Contract.address);
   const signature = await signTypedData(signer, domain, types, values);
-  return [signature, message];
+  return [signature, values as PermitTransferFrom];
 }

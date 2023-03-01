@@ -31,6 +31,16 @@ async function _findAbi(name: string, version: string): Promise<any> {
 }
 
 export async function findAbi(name: string, version: string): Promise<ethers.ContractInterface> {
+  const _testOverride =
+    getNetwork() === SupportedNetworks.ETH_LOCALHOST &&
+    typeof window !== "undefined" &&
+    // @ts-ignore
+    window.__testAbiOverrides?.[name];
+
+  if (_testOverride) {
+    return _testOverride;
+  }
+
   if (abiCache[version] && abiCache[version][name]) {
     return abiCache[version][name];
   }
@@ -52,13 +62,17 @@ interface AddressesCache {
 }
 const addressesCache: AddressesCache = {};
 
-const addressOverrides: { [name: string]: string } = {};
-export function test__setAddressOverride(name: string, address: string): void {
-  addressOverrides[name] = address;
-}
-
 export async function findAddress(name: string, network: SupportedNetworks): Promise<string> {
-  if (addressOverrides[name]) return addressOverrides[name];
+  const _testOverride =
+    network === SupportedNetworks.ETH_LOCALHOST &&
+    typeof window !== "undefined" &&
+    // @ts-ignore
+    window.__testAddressOverrides?.[name];
+
+  if (_testOverride) {
+    return _testOverride;
+  }
+
   if (!addressesCache[network]) addressesCache[network] = {};
   const addressesByVersion = addressesCache[network];
 

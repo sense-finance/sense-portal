@@ -5,6 +5,7 @@ import { Box, Flex, Heading, Grid, ThemeUIStyleObject } from "theme-ui";
 import { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
+import { ethers } from "ethers";
 
 import Input from "@/components/Input";
 import Button from "@/components/Button";
@@ -32,7 +33,7 @@ import { Alert } from "@/components/Alert";
 import { formatAddress, getEtherscanLink } from "@/lib/utils";
 import { getContract } from "@/lib/contracts";
 import { bnToEthers } from "@/lib/bignumber";
-import { useMintPreview } from "@/lib/hooks/chain/divider";
+import { useMintPreview } from "@/lib/hooks/chain/periphery";
 import WithTooltip from "./WithTooltip";
 import { AdapterAndMaturityInfo } from "./rates/Shared";
 import { MintFaq } from "./Faqs";
@@ -40,8 +41,7 @@ import TokenSelector from "./TokenSelector";
 import AdapterInfo from "@/components/AdapterInfo";
 import { getNetwork } from "@/lib/network";
 import ExternalLink from "@/components/ExternalLink";
-import { ethers } from "ethers";
-import { generatePermit } from "../lib/permit2";
+import { generatePermit } from "@/lib/permit2";
 
 const log = globalLog.getLogger("MintDialog.tsx");
 
@@ -74,9 +74,7 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
     allowance,
     approve: handleApprove,
     isPending: isApprovalPending,
-  } = useAllowance(selectedToken, userAddress, undefined, {
-    abi: "Divider",
-  });
+  } = useAllowance(selectedToken, userAddress);
   const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const isPending = _isPending || isApprovalPending;
 
@@ -94,7 +92,6 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
   // Even though we already compute the underlying out in the above lines,
   // we still need to check if the preview fails so that the user doesn't
   // trigger a tx that will revert.
-  // TODO: This will have to change when we support zaps.
   const preview = useMintPreview(
     series?.adapter,
     series?.maturity,
@@ -120,13 +117,13 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
 
     // For now, we only mint from target or underlying so the quote
     // is rather simple.
-    const quote = {
-      sellToken: selectedToken.address,
-      buyToken: ethers.constants.AddressZero,
-      allowanceTarget: ethers.constants.AddressZero,
-      to: ethers.constants.AddressZero,
-      data: "0x",
-    };
+    const quote = [
+      selectedToken.address,
+      ethers.constants.AddressZero,
+      ethers.constants.AddressZero,
+      ethers.constants.AddressZero,
+      "0x",
+    ];
 
     const peripheryContract = await getContract("Periphery", true);
     const [signature, message] = await generatePermit({
@@ -155,7 +152,7 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
           series.maturity.unix(),
           bnToEthers(tokenAmount, selectedToken.decimals),
           userAddress,
-          { signature, message },
+          { sig: signature, msg: message },
           quote
         ),
       `Mint PTs and YTs of adapter ${series.adapterMeta.number} and maturity ${series.maturity.format(

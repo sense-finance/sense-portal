@@ -20,6 +20,10 @@ module.exports = {
         accountsBalance: "10000000000000000000000000",
       },
       timeout: 2000000,
+      // The following are needed for in-development contracts that haven't been pared down to fit in the block gas limit yet
+      gas: 12000000,
+      blockGasLimit: 0x1fffffffffffff,
+      allowUnlimitedContractSize: true,
     },
   },
 };
