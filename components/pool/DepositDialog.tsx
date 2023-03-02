@@ -35,7 +35,13 @@ import { RLV } from "@/types/models";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers } from "@/lib/bignumber";
-import { bigNumberKFormat, formatAddress, getEtherscanLink, isMorphoToken } from "@/lib/utils";
+import {
+  bigNumberKFormat,
+  formatAddress,
+  formatTargetSymbol,
+  getEtherscanLink,
+  isMorphoToken,
+} from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, UNSET_MATURITY_IN_SECONDS } from "@/lib/constants";
 import { Alert } from "@/components/Alert";
@@ -45,7 +51,6 @@ import { UnverifiedWarning } from "@/components/UnverifiedWarning";
 import AdapterInfo from "@/components/AdapterInfo";
 import { getNetwork } from "@/lib/network";
 import { useUnverifiedWarning } from "@/lib/hooks/useUnverifiedWarning";
-import { FullValueTooltip } from "@/components/portfolio/Shared";
 
 const log = globalLog.getLogger("DepositDialog.tsx");
 
@@ -332,10 +337,9 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
       {isWalletConnected && !needsApproval ? (
         <Flex sx={{ pt: 2, gap: 2, flexWrap: "wrap" }}>
           <PreviewTx.Root sx={{ gridTemplateColumns: "1fr 20rem auto auto" }}>
-            <IssuanceCap series={series} sx={{ mt: 4 }} />
+            <IssuanceCap series={series} />
             <PreviewTx.Row
               title={"RLV Share Balance"}
-              unit={`${series.targetName}-sRLV`}
               oldValue={arShareBalance}
               newValue={newARShareBalance}
             />
@@ -346,8 +350,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
               newValue={newRelativeShare}
             />
             <PreviewTx.Row
-              title={`${series.targetName} Balance`}
-              unit={series.targetName}
+              title={`${formatTargetSymbol(series.targetName)} Balance`}
               oldValue={targetBalance}
               newValue={targetBalance?.minus(targetAmount) ?? new BigNumber(0)}
             />

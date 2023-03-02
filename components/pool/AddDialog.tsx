@@ -59,7 +59,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
   const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
 
-  function onTokenChange(token: string) {
+  function handleTokenChange(token: string) {
     const i = tokens.findIndex((t) => t.value === token);
     if (i !== -1) setSelectedTokenIdx(i);
   }
@@ -389,7 +389,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
             <TokenSelector
               value={selectedToken.value}
               tokens={tokens}
-              onChange={onTokenChange}
+              onChange={handleTokenChange}
               disabled={isPending}
               sx={{ zIndex: 3 }}
             />

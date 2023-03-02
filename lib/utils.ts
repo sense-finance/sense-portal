@@ -331,6 +331,8 @@ export function formatTargetSymbol(symbol: string): string {
     return "Junior_wstETH";
   } else if (symbol === "ag-wrapper-sanFRAX_EUR") {
     return "sanFRAX_EUR";
+  } else if (symbol === "idleUSDCJunior4626") {
+    return "idleUSDCJunior";
   } else {
     return symbol;
   }
