@@ -80,8 +80,8 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
 
   const { tokens, mutate: mutateBalances } = useValidTokenTender(series, userAddress);
-  function onTokenChange(val: string) {
-    const idx = tokens.findIndex((t) => t.name === val);
+  function handleTokenChange(val: string) {
+    const idx = tokens.findIndex((t) => t.value === val);
     if (idx >= 0) setSelectedTokenIdx(idx);
   }
   const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
@@ -296,7 +296,7 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
                 value={selectedToken.value}
                 tokens={tokens}
                 disabled={isPending}
-                onChange={onTokenChange}
+                onChange={handleTokenChange}
                 sx={{ zIndex: 3 }}
               />
             }
