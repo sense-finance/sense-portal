@@ -24,7 +24,6 @@ import { getNetwork } from "@/lib/network";
 import { SupportedNetworks } from "@/lib/constants";
 import { Either, left, right } from "@/lib/either";
 import { fetchJson } from ".";
-import { ethers } from "ethers";
 import globalLog from "@/lib/logger";
 import { getContract } from "../contracts";
 

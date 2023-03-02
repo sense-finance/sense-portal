@@ -61,6 +61,9 @@ import { FullValueTooltip } from "@/components/portfolio/Shared";
 import { AdapterAndMaturityInfo } from "./Shared";
 import { UnverifiedWarning } from "@/components/UnverifiedWarning";
 import { useUnverifiedWarning } from "@/lib/hooks/useUnverifiedWarning";
+import { getQuote } from "@/lib/api/quotes";
+import { ethers } from "ethers";
+import { isLeft } from "@/lib/either";
 
 const log = globalLog.getLogger("TradeForm.tsx");
 
@@ -638,6 +641,16 @@ export default function TradeForm({
     const _slippage = selectedToken.address === WETH_ADDR ? 10 : slippage;
     const minAccepted = bnToEthers(gainedAmount.times(1 - _slippage / 100), selectedSeries.decimals);
     const _amount = bnToEthers(amount, selectedToken.decimals);
+
+    const sellingUnderlyingOrTarget = [selectedSeries.underlying, selectedSeries.target].includes(
+      selectedToken.address
+    );
+    const buyToken = sellingUnderlyingOrTarget ? ethers.constants.AddressZero : selectedSeries.underlying;
+    const quote = await getQuote(selectedToken.address, buyToken, _amount.toString(), _slippage);
+    if (isLeft(quote)) {
+      toggleIsPurchasePending();
+      return log.error(`Cannot buy Principal Tokens: Couldn't generate a quote. ${quote}`);
+    }
 
     log.debug(
       `Calling \`Periphery.swap${isSwappingTarget ? "Target" : "Underlying"}ForPTs\` with:`,

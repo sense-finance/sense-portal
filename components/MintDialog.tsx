@@ -115,8 +115,6 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
 
     toggleIsPending();
 
-    // For now, we only mint from target or underlying so the quote
-    // is rather simple.
     const quote = [
       selectedToken.address,
       ethers.constants.AddressZero,
