@@ -62,7 +62,7 @@ export async function getProjectedRewards(
   const projectedRewards = await Promise.all(
     rewardTokens.map(async (token) => {
       const projecter = rewardsProjecterByToken[token.symbol.toUpperCase()];
-      if (!projecter) log.warn(`Found no projecter for token ${token.symbol}.`);
+      if (!projecter) log.warn(`getProjectedRewards: Found no projecter for token ${token.symbol}.`);
 
       const projected = projecter ? await projecter(ytAmount, series) : new BigNumber(0);
 
@@ -145,7 +145,7 @@ export async function getAccruedRewards(
   const rewardTokensWithAccruedAmount = await Promise.all(
     rewardTokens.map(async (token) => {
       const fetcher = rewardsFetcherByToken[token.symbol.toUpperCase()];
-      if (!fetcher) log.warn(`Found no fetcher for token ${token.symbol}.`);
+      if (!fetcher) log.warn(`getAccruedRewards: Found no fetcher for token ${token.symbol}.`);
 
       const accrued = fetcher ? await fetcher(user, series.adapter) : new BigNumber(0);
       const priceUsd = new BigNumber(rewardTokenPrices[token.symbol] ?? 0);
