@@ -7,7 +7,13 @@ import * as Accordion from "@/components/Accordion";
 import * as PreviewTx from "@/components/PreviewTx";
 import { Flex, Grid, Label, Text } from "theme-ui";
 import TokenIcon from "@/components/TokenIcon";
-import { getMondaysInMonthAfter, getTargetUnderlying, getTickerMetadata, range } from "@/lib/utils";
+import {
+  formatTargetSymbol,
+  getMondaysInMonthAfter,
+  getTargetUnderlying,
+  getTickerMetadata,
+  range,
+} from "@/lib/utils";
 import AdapterInfo from "@/components/AdapterInfo";
 import { AdapterMeta, AdapterMode } from "@/types/models";
 import { useEffect, useReducer, useRef, useState } from "react";
@@ -290,7 +296,7 @@ export default function SponsorSeriesDialog({
           />
 
           <AdapterInfo
-            targetName={selectedAdapter.targetName}
+            targetName={formatTargetSymbol(selectedAdapter.targetName)}
             number={selectedAdapter.number}
             verified={selectedAdapter.verified}
           />
