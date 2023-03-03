@@ -22,10 +22,12 @@
 import { Address } from "@/types/models";
 import { getNetwork } from "@/lib/network";
 import { SupportedNetworks } from "@/lib/constants";
-import { Either, left, right } from "@/lib/either";
+import { Either, left, map, right } from "@/lib/either";
 import { fetchJson } from ".";
 import globalLog from "@/lib/logger";
 import { getContract } from "../contracts";
+import { ethers } from "ethers";
+import { getAddress } from "ethers/lib/utils";
 
 const log = globalLog.getLogger("lib/api/quotes.ts");
 
@@ -35,7 +37,8 @@ interface QuoteRequest {
   sellToken: Address;
   // Address of the token on the buy side of the trade.
   buyToken: Address;
-  // Maximum slippage allowed. Defaults to 0.01 (1%).
+  // A number between 0 and 1 that represents the maximum slippage allowed.
+  // Defaults to 0.01 (1%).
   slippagePercentage?: number;
   // The target gas price (in wei) for the swap transaction.
   // If the price is too low to achieve the quote, an error will be returned.
@@ -83,16 +86,53 @@ interface QuoteResponse {
   buyTokenToEthRate: string;
   expectedSlippage: string | null;
   guaranteedPrice: string;
+  allowanceTarget: Address;
   to: Address;
   data: string;
 }
 
-export async function getQuote(
-  sellToken: string,
-  buyToken: string,
-  sellAmount: string,
-  slippagePercentage: number
-): Promise<Either<string, QuoteResponse>> {
+async function fetchQuote(request: QuoteRequest): Promise<Either<string, QuoteResponse>> {
+  try {
+    const response = await fetchJson(getURLFromRequest(request, "quote"));
+    return right(response);
+  } catch (error) {
+    log.error("Error getting quote", error);
+    return left(error);
+  }
+}
+
+type SellToken = Address;
+type BuyToken = Address;
+type AllowanceTarget = Address;
+type To = Address;
+type Data = string;
+export type Quote = [SellToken, BuyToken, AllowanceTarget, To, Data];
+
+interface GetQuoteParams {
+  seriesTokens?: [Address, Address];
+  sellToken: Address;
+  buyToken: Address;
+  sellAmount: string;
+  slippagePercentage?: number;
+}
+
+export async function getQuote({
+  seriesTokens = [ethers.constants.AddressZero, ethers.constants.AddressZero],
+  sellToken,
+  buyToken,
+  sellAmount,
+  slippagePercentage = 0.01,
+}: GetQuoteParams): Promise<Either<string, Quote>> {
+  const sellingUnderlyingOrTarget = seriesTokens.map(getAddress).includes(getAddress(sellToken));
+  if (sellingUnderlyingOrTarget)
+    return right([
+      sellToken,
+      ethers.constants.AddressZero,
+      ethers.constants.AddressZero,
+      ethers.constants.AddressZero,
+      "0x",
+    ]);
+
   const peripheryContract = await getContract("Periphery");
   const request = {
     sellToken,
@@ -103,11 +143,9 @@ export async function getQuote(
     sellAmount,
   };
 
-  try {
-    const response = await fetchJson(getURLFromRequest(request, "quote"));
-    return right(response);
-  } catch (error) {
-    log.error("Error getting quote", error);
-    return left(error);
-  }
+  const quoteResponse = await fetchQuote(request);
+  return map(
+    quoteResponse,
+    (r: QuoteResponse): Quote => [r.sellTokenAddress, r.buyTokenAddress, r.allowanceTarget, r.to, r.data]
+  );
 }
