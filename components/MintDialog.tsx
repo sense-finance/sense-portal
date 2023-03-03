@@ -128,7 +128,7 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
     }
 
     const peripheryContract = await getContract("Periphery", true);
-    const [signature, message] = await generatePermit({
+    const permit = await generatePermit({
       token: selectedToken.address,
       amount: bnToEthers(tokenAmount, selectedToken.decimals),
       spender: peripheryContract.address,
@@ -142,7 +142,7 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
         maturity: series.maturity.unix(),
         tBal: tokenAmount,
         userAddress,
-        permit: { signature, message },
+        permit,
         quote: quoteEither.right,
       })
     );
@@ -154,7 +154,7 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
           series.maturity.unix(),
           bnToEthers(tokenAmount, selectedToken.decimals),
           userAddress,
-          { sig: signature, msg: message },
+          permit,
           quoteEither.right
         ),
       `Mint PTs and YTs of adapter ${series.adapterMeta.number} and maturity ${series.maturity.format(
