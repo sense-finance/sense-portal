@@ -642,11 +642,13 @@ export default function TradeForm({
     const minAccepted = bnToEthers(gainedAmount.times(1 - _slippage / 100), selectedSeries.decimals);
     const _amount = bnToEthers(amount, selectedToken.decimals);
 
-    const sellingUnderlyingOrTarget = [selectedSeries.underlying, selectedSeries.target].includes(
-      selectedToken.address
-    );
-    const buyToken = sellingUnderlyingOrTarget ? ethers.constants.AddressZero : selectedSeries.underlying;
-    const quote = await getQuote(selectedToken.address, buyToken, _amount.toString(), _slippage);
+    const quote = await getQuote({
+      seriesTokens: [selectedSeries.underlying, selectedSeries.target],
+      sellToken: selectedToken.address,
+      buyToken: selectedSeries.underlying,
+      sellAmount: _amount.toString(),
+      slippagePercentage: _slippage / 100,
+    });
     if (isLeft(quote)) {
       toggleIsPurchasePending();
       return log.error(`Cannot buy Principal Tokens: Couldn't generate a quote. ${quote}`);

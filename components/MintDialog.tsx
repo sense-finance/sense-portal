@@ -42,6 +42,7 @@ import AdapterInfo from "@/components/AdapterInfo";
 import { getNetwork } from "@/lib/network";
 import ExternalLink from "@/components/ExternalLink";
 import { generatePermit } from "@/lib/permit2";
+import { getQuote } from "../lib/api/quotes";
 
 const log = globalLog.getLogger("MintDialog.tsx");
 
@@ -115,13 +116,12 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
 
     toggleIsPending();
 
-    const quote = [
-      selectedToken.address,
-      ethers.constants.AddressZero,
-      ethers.constants.AddressZero,
-      ethers.constants.AddressZero,
-      "0x",
-    ];
+    const quote = await getQuote({
+      seriesTokens: [series.underlying, series.target],
+      sellToken: selectedToken.address,
+      buyToken: series.underlying,
+      sellAmount: tokenAmount.toString(),
+    });
 
     const peripheryContract = await getContract("Periphery", true);
     const [signature, message] = await generatePermit({
