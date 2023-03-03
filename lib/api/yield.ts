@@ -5,6 +5,9 @@ import { getTargetUnderlying, getTickerMetadata, isNotNullable, targetToTicker }
 import { isMorphoToken } from "@/lib/utils";
 import { getNetwork } from "../network";
 import dayjs from "dayjs";
+import globalLog from "@/lib/logger";
+
+const log = globalLog.getLogger("lib/api/yield.ts");
 
 const DEFI_LLAMA_APY_OVERVIEW_ENDPOINT = `https://yields.llama.fi/pools`;
 const DEFI_LLAMA_HISTORICAL_APY_ENDPOINT = (poolKey: string): string =>
@@ -102,8 +105,12 @@ function getProtocolBySymbol(protocols: RawLlamaPoolsItem[], symbol: string): Ra
 let apyOverviewCache: RawLlamaPoolsItem[];
 export async function getYieldData(symbol: string): Promise<YieldData | null> {
   if (!apyOverviewCache) {
-    const { data } = await fetchJson(DEFI_LLAMA_APY_OVERVIEW_ENDPOINT);
-    apyOverviewCache = data;
+    try {
+      const { data } = await fetchJson(DEFI_LLAMA_APY_OVERVIEW_ENDPOINT);
+      apyOverviewCache = data;
+    } catch (e) {
+      log.error("getYieldData: Failed to fetch apy overview from Defi Llama:", JSON.stringify(e));
+    }
   }
 
   const yieldData = getProtocolBySymbol(apyOverviewCache, symbol);
@@ -209,6 +216,8 @@ export async function getLatestRates(symbols: string[]): Promise<{ [symbol: stri
     (acc, rateDetail) => (rateDetail.status === "rejected" ? acc : { ...acc, ...rateDetail.value }),
     {}
   );
+
+  log.debug("getPortfolio: Fetched latest rates");
   return rates;
 }
 
@@ -216,9 +225,15 @@ export async function getLatestPrices(tokenAddresses: string[]): Promise<{ [tick
   if (tokenAddresses.length === 0) return {};
   const uniqueTokenAddresses = [...new Set(tokenAddresses)];
 
-  const { coins } = await fetchJson(
-    `${DEFI_LLAMA_LATEST_PRCE_ENDPOINT}${uniqueTokenAddresses.map((t) => `ethereum:${t}`)}`
-  );
+  let coins;
+  try {
+    const response = await fetchJson(
+      `${DEFI_LLAMA_LATEST_PRCE_ENDPOINT}${uniqueTokenAddresses.map((t) => `ethereum:${t}`)}`
+    );
+    coins = response.coins;
+  } catch (e) {
+    log.error("getLatestPrices: Failed to fetch latest prices from Defi Llama:", JSON.stringify(e));
+  }
 
   const coinsObjs: { symbol: string; price: number }[] = Object.values(coins);
   const prices = coinsObjs.reduce((acc, c) => {
@@ -226,5 +241,6 @@ export async function getLatestPrices(tokenAddresses: string[]): Promise<{ [tick
     return acc;
   }, {});
 
+  log.debug("getPortfolio: Fetched latest prices");
   return prices;
 }

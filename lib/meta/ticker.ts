@@ -22,6 +22,14 @@ export const tickerMeta: TickerMetadata[] = [
     extraIcon: "agEUR",
   },
   {
+    title: "Junior USDC Best Yield",
+    exp: /^idle(USDC)Junior4626/,
+    icon: "idle",
+    project: "idle",
+    yieldSource: "Lending",
+    poolMeta: "Best Yield",
+  },
+  {
     title: "IDLE Finance Junior Tranches",
     exp: /^BB_w(stETH)4626/,
     icon: "idle",
