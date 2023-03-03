@@ -62,8 +62,8 @@ import { AdapterAndMaturityInfo } from "./Shared";
 import { UnverifiedWarning } from "@/components/UnverifiedWarning";
 import { useUnverifiedWarning } from "@/lib/hooks/useUnverifiedWarning";
 import { getQuote } from "@/lib/api/quotes";
-import { ethers } from "ethers";
 import { isLeft } from "@/lib/either";
+import { generatePermit } from "@/lib/permit2";
 
 const log = globalLog.getLogger("TradeForm.tsx");
 
@@ -633,26 +633,35 @@ export default function TradeForm({
     } else if (!gainedAmount) {
       return log.error("Cannot buy Principal Tokens: no amount");
     }
+
+    const { signer } = useAccountsStore.getState();
+    if (!userAddress || !signer) return log.warn("couldn't mint because the user is not connected.");
     toggleIsPurchasePending();
 
-    const periphery = await getContract("Periphery", true);
-    const swapPTs = isSwappingTarget ? periphery.swapTargetForPTs : periphery.swapUnderlyingForPTs;
     // FIXME: use user input for slippage
     const _slippage = selectedToken.address === WETH_ADDR ? 10 : slippage;
     const minAccepted = bnToEthers(gainedAmount.times(1 - _slippage / 100), selectedSeries.decimals);
     const _amount = bnToEthers(amount, selectedToken.decimals);
 
-    const quote = await getQuote({
+    const quoteEither = await getQuote({
       seriesTokens: [selectedSeries.underlying, selectedSeries.target],
       sellToken: selectedToken.address,
       buyToken: selectedSeries.underlying,
       sellAmount: _amount.toString(),
       slippagePercentage: _slippage / 100,
     });
-    if (isLeft(quote)) {
+    if (isLeft(quoteEither)) {
       toggleIsPurchasePending();
-      return log.error(`Cannot buy Principal Tokens: Couldn't generate a quote. ${quote}`);
+      return log.warn(`Cannot buy Principal Tokens: Couldn't generate a quote. ${quoteEither.left}`);
     }
+
+    const peripheryContract = await getContract("Periphery", true);
+    const permit = await generatePermit({
+      token: selectedToken.address,
+      amount: _amount,
+      spender: peripheryContract.address,
+      signer,
+    });
 
     log.debug(
       `Calling \`Periphery.swap${isSwappingTarget ? "Target" : "Underlying"}ForPTs\` with:`,
@@ -665,7 +674,16 @@ export default function TradeForm({
     );
 
     track(
-      () => swapPTs(selectedSeries.adapter, selectedSeries.maturity.unix(), _amount, minAccepted),
+      () =>
+        peripheryContract.swapForPTs(
+          selectedSeries.adapter,
+          selectedSeries.maturity.unix(),
+          _amount,
+          minAccepted,
+          userAddress,
+          permit,
+          quoteEither.right
+        ),
       `Swap ${amount} ${selectedToken.name} for PTs.`,
       `Sense was unable to swap ${amount} ${selectedToken.name} for PTs.`,
       {

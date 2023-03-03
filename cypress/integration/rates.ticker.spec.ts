@@ -6,7 +6,7 @@ import { visitPage } from "../common";
 import { forkNetwork, getSigner, getTestnetProvider } from "../common/provider";
 import { ethersToBn } from "@/lib/bignumber";
 import { dayjs } from "@/lib/dayjs";
-import { MATURITY_FORMAT } from "../../lib/constants";
+import { MATURITY_FORMAT } from "@/lib/constants";
 
 describe("Rates Ticker Page", () => {
   beforeEach(function () {
@@ -27,6 +27,45 @@ describe("Rates Ticker Page", () => {
   it("should visit the rates/[ticker] page and reflect the user's Underlying balance", function () {
     visitPage(`/rates/${ACTIVE_SERIES.TARGET_NAME}`, this.jeff).then(() => {
       cy.findByText("Balance: 1", { exact: false }).should("exist");
+    });
+  });
+
+  it("should swap for PTs", function () {
+    const UNDERLYING_IN = "0.01";
+    const underlyingInBN = new BigNumber(UNDERLYING_IN);
+
+    cy.task("deployPeripheryV2").as("peripheryArtifacts");
+    // Turn off guarded launch so that we don't have to worry issuance caps
+    cy.task("setGuarded", { guarded: false });
+
+    visitPage(`/rates/${ACTIVE_SERIES.TARGET_NAME}`, this.jeff).then((win) => {
+      // @ts-ignore
+      win.__testAddressOverrides = { Periphery: this.peripheryArtifacts.address };
+      // @ts-ignore
+      win.__testAbiOverrides = { Periphery: this.peripheryArtifacts.abi };
+
+      cy.findByRole("combobox").click();
+
+      const maturity = dayjs.unix(ACTIVE_SERIES.MATURITY_SECONDS).format(MATURITY_FORMAT);
+      cy.findAllByRole("option", { name: new RegExp(maturity, "i") }).click();
+
+      cy.task("mintTokens", {
+        tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
+        recipient: this.jeffAddress,
+        // We avoid numerical errors by increasing the balance of the user by a small number
+        amount: underlyingInBN.plus(underlyingInBN.times(0.000000001)).toString(),
+      });
+
+      cy.findByLabelText("amount token in").type(UNDERLYING_IN);
+      // Approve the Periphery to spend Jeff's underlying
+      cy.findByRole("button", { name: /approve/i }).click();
+      cy.waitForTxSuccess();
+
+      // Once the Underlying has been approved on the Periphery, the buy button should be enabled
+      cy.findByRole("button", { name: /buy PTs with/i })
+        .should("not.be.disabled")
+        .click();
+      cy.waitForTxSuccess();
     });
   });
 
