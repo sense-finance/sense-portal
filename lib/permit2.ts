@@ -66,12 +66,17 @@ interface GeneratePermit2Params {
   signer: JsonRpcSigner;
 }
 
+interface Permit {
+  sig: string;
+  msg: PermitTransferFrom;
+}
+
 export async function generatePermit({
   token,
   amount,
   spender,
   signer,
-}: GeneratePermit2Params): Promise<[string, PermitTransferFrom]> {
+}: GeneratePermit2Params): Promise<Permit> {
   const provider = getProvider(getNetwork());
   const block = await provider.getBlock("latest");
   const deadline = block.timestamp + 20; // 20 seconds from now
@@ -89,5 +94,5 @@ export async function generatePermit({
 
   const { domain, types, values } = getPermitData({ ...message, spender }, permit2Contract.address);
   const signature = await signTypedData(signer, domain, types, values);
-  return [signature, values as PermitTransferFrom];
+  return { sig: signature, msg: values };
 }
