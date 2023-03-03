@@ -5,7 +5,6 @@ import { Box, Flex, Heading, Grid, ThemeUIStyleObject } from "theme-ui";
 import { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
-import { ethers } from "ethers";
 
 import Input from "@/components/Input";
 import Button from "@/components/Button";
@@ -42,7 +41,8 @@ import AdapterInfo from "@/components/AdapterInfo";
 import { getNetwork } from "@/lib/network";
 import ExternalLink from "@/components/ExternalLink";
 import { generatePermit } from "@/lib/permit2";
-import { getQuote } from "../lib/api/quotes";
+import { getQuote } from "@/lib/api/quotes";
+import { isLeft } from "@/lib/either";
 
 const log = globalLog.getLogger("MintDialog.tsx");
 
@@ -116,12 +116,16 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
 
     toggleIsPending();
 
-    const quote = await getQuote({
+    const quoteEither = await getQuote({
       seriesTokens: [series.underlying, series.target],
       sellToken: selectedToken.address,
       buyToken: series.underlying,
       sellAmount: tokenAmount.toString(),
     });
+    if (isLeft(quoteEither)) {
+      toggleIsPending();
+      return log.warn(`couldn't mint because fetching the quote failed. ${quoteEither.left}`);
+    }
 
     const peripheryContract = await getContract("Periphery", true);
     const [signature, message] = await generatePermit({
@@ -139,7 +143,7 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
         tBal: tokenAmount,
         userAddress,
         permit: { signature, message },
-        quote,
+        quote: quoteEither.right,
       })
     );
 
@@ -151,7 +155,7 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
           bnToEthers(tokenAmount, selectedToken.decimals),
           userAddress,
           { sig: signature, msg: message },
-          quote
+          quoteEither.right
         ),
       `Mint PTs and YTs of adapter ${series.adapterMeta.number} and maturity ${series.maturity.format(
         MATURITY_FORMAT
