@@ -532,7 +532,7 @@ export default function TradeForm({
   const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
   const selectedToken = tokens[selectedTokenIdx] || DEFAULT_SELECTED_TOKEN;
   function handleTokenChange(val: string) {
-    const idx = tokens.findIndex((t) => t.name === val);
+    const idx = tokens.findIndex((t) => t.value === val);
     if (idx >= 0) setSelectedTokenIdx(idx);
   }
 
