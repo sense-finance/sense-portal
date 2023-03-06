@@ -1,5 +1,5 @@
 import { ACCOUNTS, ACTIVE_SERIES, INIT_BLOCK } from "../common/constants";
-import { visitPage } from "../common";
+import { augmentWindow, visitPage } from "../common";
 import { forkNetwork, getSigner } from "../common/provider";
 import { targetToTicker } from "@/lib/utils";
 
@@ -40,10 +40,11 @@ describe("Rates Page", () => {
       })
       .then(() => {
         visitPage(`/rates`, this.jeff).then((win) => {
-          // @ts-ignore
-          win.__testAddressOverrides = { Periphery: this.peripheryArtifacts.address };
-          // @ts-ignore
-          win.__testAbiOverrides = { Periphery: this.peripheryArtifacts.abi };
+          augmentWindow(
+            win,
+            { Periphery: this.peripheryArtifacts.address },
+            { Periphery: this.peripheryArtifacts.abi }
+          );
 
           cy.log(this.peripheryArtifacts);
           cy.findAllByRole("row")
@@ -83,10 +84,11 @@ describe("Rates Page", () => {
       })
       .then(() => {
         visitPage(`/rates`, this.jeff).then((win) => {
-          // @ts-ignore
-          win.__testAddressOverrides = { Periphery: this.peripheryArtifacts.address };
-          // @ts-ignore
-          win.__testAbiOverrides = { Periphery: this.peripheryArtifacts.abi };
+          augmentWindow(
+            win,
+            { Periphery: this.peripheryArtifacts.address },
+            { Periphery: this.peripheryArtifacts.abi }
+          );
 
           cy.log(this.peripheryArtifacts);
           cy.findAllByRole("row")

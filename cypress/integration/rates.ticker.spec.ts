@@ -2,7 +2,7 @@ import { ethers } from "ethers";
 import BigNumber from "bignumber.js";
 
 import { INIT_BLOCK, ACCOUNTS, ACTIVE_SERIES } from "../common/constants";
-import { visitPage } from "../common";
+import { augmentWindow, visitPage } from "../common";
 import { forkNetwork, getSigner, getTestnetProvider } from "../common/provider";
 import { ethersToBn } from "@/lib/bignumber";
 import { dayjs } from "@/lib/dayjs";
@@ -39,10 +39,11 @@ describe("Rates Ticker Page", () => {
     cy.task("setGuarded", { guarded: false });
 
     visitPage(`/rates/${ACTIVE_SERIES.TARGET_NAME}`, this.jeff).then((win) => {
-      // @ts-ignore
-      win.__testAddressOverrides = { Periphery: this.peripheryArtifacts.address };
-      // @ts-ignore
-      win.__testAbiOverrides = { Periphery: this.peripheryArtifacts.abi };
+      augmentWindow(
+        win,
+        { Periphery: this.peripheryArtifacts.address },
+        { Periphery: this.peripheryArtifacts.abi }
+      );
 
       cy.findByRole("combobox").click();
 
@@ -78,10 +79,17 @@ describe("Rates Ticker Page", () => {
       this.jeff
     );
 
+    cy.task("deployPeripheryV2").as("peripheryArtifacts");
     // Turn off guarded launch so that we don't have to worry issuance caps
     cy.task("setGuarded", { guarded: false });
 
     visitPage(`/rates/${ACTIVE_SERIES.TARGET_NAME}`, this.jeff).then((win) => {
+      augmentWindow(
+        win,
+        { Periphery: this.peripheryArtifacts.address },
+        { Periphery: this.peripheryArtifacts.abi }
+      );
+
       // Spy on transactions
       const txSpy = cy
         .spy(win.ethereum as NonNullable<typeof win.ethereum>, "send")

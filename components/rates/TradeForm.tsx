@@ -635,41 +635,43 @@ export default function TradeForm({
     }
 
     const { signer } = useAccountsStore.getState();
-    if (!userAddress || !signer) return log.warn("couldn't mint because the user is not connected.");
+    if (!userAddress || !signer) return log.error("Couldn't buy PTs because the user is not connected.");
     toggleIsPurchasePending();
 
     // FIXME: use user input for slippage
     const _slippage = selectedToken.address === WETH_ADDR ? 10 : slippage;
     const minAccepted = bnToEthers(gainedAmount.times(1 - _slippage / 100), selectedSeries.decimals);
-    const _amount = bnToEthers(amount, selectedToken.decimals);
+    const amountIn = bnToEthers(amount, selectedToken.decimals);
 
     const quoteEither = await getQuote({
       seriesTokens: [selectedSeries.underlying, selectedSeries.target],
       sellToken: selectedToken.address,
       buyToken: selectedSeries.underlying,
-      sellAmount: _amount.toString(),
+      sellAmount: amountIn.toString(),
       slippagePercentage: _slippage / 100,
     });
     if (isLeft(quoteEither)) {
       toggleIsPurchasePending();
-      return log.warn(`Cannot buy Principal Tokens: Couldn't generate a quote. ${quoteEither.left}`);
+      return log.error(`Cannot buy Principal Tokens: Couldn't generate a quote. ${quoteEither.left}`);
     }
 
     const peripheryContract = await getContract("Periphery", true);
     const permit = await generatePermit({
       token: selectedToken.address,
-      amount: _amount,
+      amount: amountIn,
       spender: peripheryContract.address,
       signer,
     });
 
     log.debug(
-      `Calling \`Periphery.swap${isSwappingTarget ? "Target" : "Underlying"}ForPTs\` with:`,
+      "Calling periphery.swapForPTs with:",
       JSON.stringify({
         adapter: selectedSeries.adapter,
         maturity: selectedSeries.maturity.unix(),
-        amount: _amount.toString(),
+        amount: amountIn.toString(),
         minAccepted: minAccepted.toString(),
+        permit,
+        quote: quoteEither.right,
       })
     );
 
@@ -678,7 +680,7 @@ export default function TradeForm({
         peripheryContract.swapForPTs(
           selectedSeries.adapter,
           selectedSeries.maturity.unix(),
-          _amount,
+          amountIn,
           minAccepted,
           userAddress,
           permit,
@@ -706,16 +708,37 @@ export default function TradeForm({
     } else if (!targetRefunded) {
       return log.error("Cannot buy Yield Tokens: no target refund amount");
     }
+
+    const { signer } = useAccountsStore.getState();
+    if (!userAddress || !signer) return log.warn("Couldn't buy YTs because the user is not connected.");
     toggleIsPurchasePending();
 
-    const periphery = await getContract("Periphery", true);
-    const swapYTs = isSwappingTarget ? periphery.swapTargetForYTs : periphery.swapUnderlyingForYTs;
-    const amountIn = bnToEthers(amount, selectedToken.decimals);
-    const targetIn = isSwappingTarget ? amount : amount.div(scale as BigNumber);
     // FIXME: use user input for slippage
     const _slippage = selectedToken.address === WETH_ADDR ? 10 : slippage;
-    const minOut = bnToEthers(targetRefunded.times(1 - _slippage / 100), selectedSeries.decimals);
+    const minAccepted = bnToEthers(targetRefunded.times(1 - _slippage / 100), selectedSeries.decimals);
+    const amountIn = bnToEthers(amount, selectedToken.decimals);
 
+    const quoteEither = await getQuote({
+      seriesTokens: [selectedSeries.underlying, selectedSeries.target],
+      sellToken: selectedToken.address,
+      buyToken: selectedSeries.underlying,
+      sellAmount: amountIn.toString(),
+      slippagePercentage: _slippage / 100,
+    });
+    if (isLeft(quoteEither)) {
+      toggleIsPurchasePending();
+      return log.error(`Cannot buy Yield Tokens: Couldn't generate a quote. ${quoteEither.left}`);
+    }
+
+    const peripheryContract = await getContract("Periphery", true);
+    const permit = await generatePermit({
+      token: selectedToken.address,
+      amount: amountIn,
+      spender: peripheryContract.address,
+      signer,
+    });
+
+    const targetIn = isSwappingTarget ? amount : amount.div(scale as BigNumber);
     const optimizedTargetToBorrow = await chainApi.getBuyYTTargetToBorrow(
       targetIn.toString(),
       selectedSeries
@@ -727,18 +750,30 @@ export default function TradeForm({
     const targetToBorrow = bnToEthers(optimizedTargetToBorrow, selectedSeries.decimals);
 
     log.debug(
-      `Calling \`Periphery.swap${isSwappingTarget ? "Target" : "Underlying"}ForYTs\` with:`,
+      "Calling periphery.swapForYTs with:",
       JSON.stringify({
         adapter: selectedSeries.adapter,
         maturity: selectedSeries.maturity.unix(),
         targetIn: targetIn.toString(),
         targetToBorrow: targetToBorrow.toString(),
-        minOut: minOut.toString(),
+        minAccepted: minAccepted.toString(),
+        permit,
+        quote: quoteEither.right,
       })
     );
 
     track(
-      () => swapYTs(selectedSeries.adapter, selectedSeries.maturity.unix(), amountIn, targetToBorrow, minOut),
+      () =>
+        peripheryContract.swapForYTs(
+          selectedSeries.adapter,
+          selectedSeries.maturity.unix(),
+          amountIn,
+          targetToBorrow,
+          minAccepted,
+          userAddress,
+          permit,
+          quoteEither.right
+        ),
       `Swap ${amount} ${selectedToken.name} for YTs.`,
       `Sense was unable to swap ${amount} ${selectedToken.name} for YTs.`,
       {
