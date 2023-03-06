@@ -710,7 +710,7 @@ export default function TradeForm({
     }
 
     const { signer } = useAccountsStore.getState();
-    if (!userAddress || !signer) return log.warn("Couldn't buy YTs because the user is not connected.");
+    if (!userAddress || !signer) return log.error("Couldn't buy YTs because the user is not connected.");
     toggleIsPurchasePending();
 
     // FIXME: use user input for slippage

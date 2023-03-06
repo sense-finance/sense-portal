@@ -27,12 +27,12 @@ import {
   useBalance,
 } from "@/lib/hooks";
 import { bnToEthers } from "@/lib/bignumber";
-import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
+import { getContract } from "@/lib/contracts";
 import { chainApi } from "@/lib/api";
 import globalLog from "@/lib/logger";
 import * as PreviewTx from "@/components/PreviewTx";
 import { SettingsMenu } from "@/components/SettingsMenu";
-import { DEFAULT_SLIPPAGE, PRICE_IMPACT_LIMIT_PC, MATURITY_FORMAT } from "@/lib/constants";
+import { DEFAULT_SLIPPAGE, PRICE_IMPACT_LIMIT_PC, MATURITY_FORMAT, WETH_ADDR } from "@/lib/constants";
 import { formatAddress, formatExtremeNumber, getEtherscanLink } from "@/lib/utils";
 import { Alert } from "@/components/Alert";
 import SlippageOptions from "@/components/SlippageOptions";
@@ -44,14 +44,15 @@ import AdapterInfo from "@/components/AdapterInfo";
 import { getNetwork } from "@/lib/network";
 import ExternalLink from "@/components/ExternalLink";
 import { useUnverifiedWarning } from "@/lib/hooks/useUnverifiedWarning";
+import { getQuote } from "@/lib/api/quotes";
+import { isLeft } from "@/lib/either";
+import { generatePermit } from "@/lib/permit2";
 
 const log = globalLog.getLogger("FixedDialog.tsx");
 
 interface FixedDialogProps {
   series: SeriesWithPool & WithImpliedRate;
 }
-
-const MIN_ACCEPTED = 0;
 
 export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
   const bpi = useBreakpointIndex();
@@ -158,29 +159,61 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
   const track = useTransactionsStore((state) => state.track);
   const { mutate } = useSWRConfig();
   const handleBuy = async () => {
+    if (!ptsToPurchase) {
+      return log.error("Cannot buy Principal Tokens: preview failed");
+    }
+
+    const { signer } = useAccountsStore.getState();
+    if (!userAddress || !signer) return log.error("Couldn't buy PTs because the user is not connected.");
     toggleIsPending();
 
-    const periphery = await getContract("Periphery", true);
-    const adapter = await getContractByAddressAndAbi(series.adapter, "BaseAdapter");
-    const swapForPTs = isSwappingTarget ? periphery.swapTargetForPTs : periphery.swapUnderlyingForPTs;
+    // FIXME: use user input for slippage
+    const _slippage = selectedToken.address === WETH_ADDR ? 10 : slippage;
+    const minAccepted = bnToEthers(ptsToPurchase.times(1 - _slippage / 100), series.decimals);
+    const amountIn = bnToEthers(amount, selectedToken.decimals);
+
+    const quoteEither = await getQuote({
+      seriesTokens: [series.underlying, series.target],
+      sellToken: selectedToken.address,
+      buyToken: series.underlying,
+      sellAmount: amountIn.toString(),
+      slippagePercentage: _slippage / 100,
+    });
+    if (isLeft(quoteEither)) {
+      toggleIsPending();
+      return log.error(`Cannot buy Principal Tokens: Couldn't generate a quote. ${quoteEither.left}`);
+    }
+
+    const peripheryContract = await getContract("Periphery", true);
+    const permit = await generatePermit({
+      token: selectedToken.address,
+      amount: amountIn,
+      spender: peripheryContract.address,
+      signer,
+    });
 
     log.debug(
-      `Calling \`Periphery.${isSwappingTarget ? "swapTargetForPTs" : "swapUnderlyingForPTs"}\` with:`,
+      "Calling periphery.swapForPTs with:",
       JSON.stringify({
-        adapter: adapter.address,
+        adapter: series.adapter,
         maturity: series.maturity.unix(),
-        amount: bnToEthers(amount, selectedToken.decimals).toString(),
-        minAccepted: MIN_ACCEPTED,
+        amount: amountIn.toString(),
+        minAccepted: minAccepted.toString(),
+        permit,
+        quote: quoteEither.right,
       })
     );
 
     track(
       () =>
-        swapForPTs(
-          adapter.address,
+        peripheryContract.swapForPTs(
+          series.adapter,
           series.maturity.unix(),
-          bnToEthers(amount, selectedToken.decimals),
-          MIN_ACCEPTED
+          amountIn,
+          minAccepted,
+          userAddress,
+          permit,
+          quoteEither.right
         ),
       `Swap ${amount.toFormat(6)} ${selectedToken.name} for PTs.`,
       `Sense was unable to swap ${amount.toFormat(6)} ${selectedToken.name} for PTs.`,
@@ -284,11 +317,12 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
             color: "mutedNeutral",
           }}
         >
-          Enter Amount
+          <label htmlFor="amount-in">Enter Amount</label>
         </Heading>
         <Box mt={2}>
           <Input
             sx={{ pr: "9rem", pb: 5 }}
+            id="amount-in"
             variant="large"
             placeholder="0.0"
             labelRight={
