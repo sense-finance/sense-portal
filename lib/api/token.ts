@@ -32,7 +32,7 @@ function toToken(token: CoingeckoToken): Token {
   return {
     ...token,
     address: getAddress(token.address),
-    // Thumb is too low quality.
+    // `thumb` is too low quality.
     logoURI: token.logoURI ? token.logoURI.replace("thumb", "small") : ETH_TOKEN_LOGO_URI,
   };
 }

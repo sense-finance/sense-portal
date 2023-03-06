@@ -110,6 +110,7 @@ export function useValidTokenTender(series?: SeriesInitialized, accountAddress?:
       ? [
           {
             name: formatTargetSymbol(series.targetName),
+            symbol: formatTargetSymbol(series.targetName),
             value: series.targetName,
             address: series.target,
             balance: balances?.[series.target].balance,
@@ -117,6 +118,7 @@ export function useValidTokenTender(series?: SeriesInitialized, accountAddress?:
           },
           {
             name: series.underlyingName,
+            symbol: series.underlyingName,
             value: series.underlyingName,
             address: series.underlying,
             balance: balances?.[series.underlying].balance,

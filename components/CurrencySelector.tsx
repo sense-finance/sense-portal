@@ -394,15 +394,18 @@ export const DEFAULT_SELECTED_ZAP_TOKEN = { address: getAddress(WETH_ADDR), symb
 interface CurrencySelectorProps {
   defaultSelectedCurrency?: { address: Address; symbol: string };
   onCurrencySelect: (token: Token) => void;
+  extraCurrencies?: Record<Address, Token>;
 }
 
 export function CurrencySelector({
   defaultSelectedCurrency = DEFAULT_SELECTED_ZAP_TOKEN,
+  extraCurrencies = {},
   onCurrencySelect,
 }: CurrencySelectorProps): JSX.Element {
   const [open, setOpen] = useState(false);
   const [selectedCurrency, setSelectedCurrency] = useState<Address>(defaultSelectedCurrency.address);
-  const { tokens } = useTokens();
+  const { tokens: baseTokens } = useTokens();
+  const tokens = { ...extraCurrencies, ...baseTokens };
 
   const handleClick = () => {
     setOpen(true);
