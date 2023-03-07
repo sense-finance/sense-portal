@@ -132,6 +132,15 @@ export async function getQuote({
       ethers.constants.AddressZero,
       "0x",
     ]);
+  const buyingUnderlyingOrTarget = seriesTokens.map(getAddress).includes(getAddress(buyToken));
+  if (buyingUnderlyingOrTarget)
+    return right([
+      ethers.constants.AddressZero,
+      buyToken,
+      ethers.constants.AddressZero,
+      ethers.constants.AddressZero,
+      "0x",
+    ]);
 
   const peripheryContract = await getContract("Periphery");
   const request = {
