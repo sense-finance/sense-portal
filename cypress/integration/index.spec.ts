@@ -5,7 +5,7 @@ import {
   ACTIVE_SERIES,
   OWNABLE_WSTETH_ADAPTER,
 } from "../common/constants";
-import { visitPage } from "../common";
+import { augmentWindow, visitPage } from "../common";
 import {
   forkNetwork,
   getSigner,
@@ -15,6 +15,8 @@ import {
 } from "../common/provider";
 import { modalAddressEquals } from "../common/account";
 import { GRAPH_API_MAINNET } from "@/lib/api/graph";
+import { MATURITY_FORMAT } from "../../lib/constants";
+import { dayjs } from "@/lib/dayjs";
 
 describe("Index Page", () => {
   beforeEach(function () {
@@ -140,6 +142,60 @@ describe("Index Page", () => {
       cy.findByRole("radio", { name: "LP Shares (1)" }).should("exist").click();
       cy.findByTestId("rlv-icon").should("exist");
     });
+  });
+
+  it.only("should sell PTs", function () {
+    cy.wrap(getSigner(ACCOUNTS.JEFF))
+      .as("jeff")
+      .then((jeff) => jeff.getAddress())
+      .as("jeffAddress")
+      .then((jeffAddress) => {
+        cy.task("mintTokens", {
+          tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
+          recipient: jeffAddress,
+          amount: "1",
+        });
+      })
+      .then(() => {
+        cy.task("deployPeripheryV2").as("peripheryArtifacts");
+
+        cy.fixture("graph/positions.json").then((positionsData) => {
+          positionsData.data.rlvPositions = [];
+          positionsData.data.ytPositions = [];
+          cy.intercept("POST", `${GRAPH_API_MAINNET}*`, positionsData).as("positions");
+          cy.wrap(positionsData.data.ptpositions).as("pts");
+          cy.task("mintTokens", {
+            tokenAddress: positionsData.data.ptpositions[1].series.pt,
+            recipient: this.jeffAddress,
+            amount: "0.001",
+          });
+        });
+
+        visitPage("/", this.jeff).then((win) => {
+          augmentWindow(
+            win,
+            { Periphery: this.peripheryArtifacts.address },
+            { Periphery: this.peripheryArtifacts.abi }
+          );
+
+          cy.findByRole("radio", { name: /principal tokens/i }).click();
+          cy.findAllByRole("row").should("have.length.at.least", 2);
+          cy.findAllByRole("row")
+            .contains(dayjs.unix(this.pts[1].series.maturity).format(MATURITY_FORMAT))
+            .first()
+            .closest("tr")
+            .findByRole("button", { name: /manage/i })
+            .click();
+          cy.findByRole("menu").should("be.visible").findByRole("menuitem", { name: /exit/i }).click();
+          cy.findByRole("dialog")
+            .should("be.visible")
+            .findByRole("button", { name: /approve/i })
+            .click();
+          cy.waitForTxSuccess();
+          cy.findByRole("textbox").click().type("0.001");
+          cy.findByRole("button", { name: /sell/i }).should("not.be.disabled").click();
+        });
+      });
   });
 
   it("should show sponsored and settled series", function () {

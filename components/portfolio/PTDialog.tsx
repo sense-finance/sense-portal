@@ -7,7 +7,7 @@ import BigNumber from "bignumber.js";
 import Image from "next/image";
 import { useSWRConfig } from "swr";
 
-import { PT, YT } from "@/types/models";
+import { PT, Token, YT } from "@/types/models";
 import Input from "@/components/Input";
 import Button from "@/components/Button";
 import ExternalLink from "@/components/ExternalLink";
@@ -40,6 +40,9 @@ import { PTsFaq } from "@/components/Faqs";
 import AdapterInfo from "@/components/AdapterInfo";
 import { getNetwork } from "@/lib/network";
 import { formatAddress, getEtherscanLink } from "@/lib/utils";
+import { getQuote } from "@/lib/api/quotes";
+import { isLeft } from "@/lib/either";
+import { generatePermit } from "@/lib/permit2";
 
 const log = globalLog.getLogger("PTDialog.tsx");
 
@@ -65,6 +68,9 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
   const [isCombine, setIsCombine] = useState(false);
+
+  // For now we set the target until we implement selecting an output token.
+  const [outputToken] = useState({ address: series.target });
 
   const [ptAmount, ptAmountStr, onPTAmountChange, setPTAmount] = useBigNumberInput(new BigNumber(0.0));
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
@@ -107,16 +113,58 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   const { mutate } = useSWRConfig();
   const handleSell = async () => {
     toggleIsPending();
-    if (!targetAmount) return log.error("cannot sell pts: unknown target amount");
-    const periphery = await getContract("Periphery", true);
-    const minAccepted = targetAmount.times(1 - slippage / 100);
+    if (!targetAmount) return log.error("Cannot sell pts: unknown target amount");
+    if (!outputToken) return log.error("Cannot sell pts: unknown output token");
+
+    const { signer } = useAccountsStore.getState();
+    if (!userAddress || !signer) return log.error("Couldn't buy PTs because the user is not connected.");
+
+    const minAccepted = bnToEthers(targetAmount.times(1 - slippage / 100), series.decimals);
+    const ptAmountIn = bnToEthers(ptAmount, series.decimals);
+
+    const quoteEither = await getQuote({
+      seriesTokens: [series.underlying, series.target],
+      sellToken: series.underlying,
+      buyToken: outputToken.address,
+      sellAmount: ptAmountIn.toString(),
+      slippagePercentage: slippage / 100,
+    });
+
+    if (isLeft(quoteEither)) {
+      toggleIsPending();
+      return log.error(`Cannot buy Principal Tokens: Couldn't generate a quote. ${quoteEither.left}`);
+    }
+
+    const peripheryContract = await getContract("Periphery", true);
+    const permit = await generatePermit({
+      token: series.pt,
+      amount: ptAmountIn,
+      spender: peripheryContract.address,
+      signer,
+    });
+
+    log.error(
+      "Calling periphery.swapForPTs with:",
+      JSON.stringify({
+        adapter: series.adapter,
+        maturity: series.maturity.unix(),
+        amount: ptAmountIn.toString(),
+        minAccepted: minAccepted.toString(),
+        permit,
+        quote: quoteEither.right,
+      })
+    );
+
     track(
       () =>
-        periphery.swapPTsForTarget(
+        peripheryContract.swapPTs(
           pt.series.adapter,
           maturity.unix(),
-          bnToEthers(ptAmount, series.decimals),
-          bnToEthers(minAccepted, series.decimals)
+          ptAmountIn,
+          minAccepted,
+          userAddress,
+          permit,
+          quoteEither.right
         ),
       `Swap PTs for ${ptAmount} ${target}.`,
       `Sense was unable to swap PTs for ${ptAmount} ${target}.`,
