@@ -159,9 +159,7 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
   const track = useTransactionsStore((state) => state.track);
   const { mutate } = useSWRConfig();
   const handleBuy = async () => {
-    if (!ptsToPurchase) {
-      return log.error("Cannot buy Principal Tokens: preview failed");
-    }
+    if (!ptsToPurchase) return log.error("Cannot buy Principal Tokens: preview failed");
 
     const { signer } = useAccountsStore.getState();
     if (!userAddress || !signer) return log.error("Couldn't buy PTs because the user is not connected.");
