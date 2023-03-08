@@ -16,6 +16,8 @@
 // we need to add extra config to the query. This means that we get the quote without
 // locking-up capital. See more details here:
 // https://docs.0x.org/0x-api-swap/api-references/get-swap-v1-quote#ensure-rfq-t-liquidity
+// - We swap to underlying and from underlying to take advantage of higher liquidity since
+// target tokens usually have less liquidity than their underlying tokens.
 //
 // ***********************************************************
 
@@ -27,7 +29,6 @@ import { fetchJson } from ".";
 import globalLog from "@/lib/logger";
 import { getContract } from "../contracts";
 import { ethers } from "ethers";
-import { getAddress } from "ethers/lib/utils";
 
 const log = globalLog.getLogger("lib/api/quotes.ts");
 
@@ -109,39 +110,18 @@ type Data = string;
 export type Quote = [SellToken, BuyToken, AllowanceTarget, To, Data];
 
 interface GetQuoteParams {
-  seriesTokens?: [Address, Address];
   sellToken: Address;
   buyToken: Address;
   sellAmount: string;
   slippagePercentage?: number;
 }
 
-export async function getQuote({
-  seriesTokens = [ethers.constants.AddressZero, ethers.constants.AddressZero],
+async function getQuoteFromZeroEx({
   sellToken,
   buyToken,
   sellAmount,
   slippagePercentage = 0.01,
 }: GetQuoteParams): Promise<Either<string, Quote>> {
-  const sellingUnderlyingOrTarget = seriesTokens.map(getAddress).includes(getAddress(sellToken));
-  if (sellingUnderlyingOrTarget)
-    return right([
-      sellToken,
-      ethers.constants.AddressZero,
-      ethers.constants.AddressZero,
-      ethers.constants.AddressZero,
-      "0x",
-    ]);
-  const buyingUnderlyingOrTarget = seriesTokens.map(getAddress).includes(getAddress(buyToken));
-  if (buyingUnderlyingOrTarget)
-    return right([
-      ethers.constants.AddressZero,
-      buyToken,
-      ethers.constants.AddressZero,
-      ethers.constants.AddressZero,
-      "0x",
-    ]);
-
   const peripheryContract = await getContract("Periphery");
   const request = {
     sellToken,
@@ -157,4 +137,61 @@ export async function getQuote({
     quoteResponse,
     (r: QuoteResponse): Quote => [r.sellTokenAddress, r.buyTokenAddress, r.allowanceTarget, r.to, r.data]
   );
+}
+
+interface WithSeriesTokens {
+  seriesTokens?: {
+    underlying: Address;
+    target: Address;
+  };
+}
+
+interface GetSellQuoteParams extends WithSeriesTokens {
+  sellToken: Address;
+  sellAmount: string;
+  slippagePercentage?: number;
+}
+
+export async function getSellQuote({
+  seriesTokens = { underlying: ethers.constants.AddressZero, target: ethers.constants.AddressZero },
+  sellToken,
+  sellAmount,
+  slippagePercentage = 0.01,
+}: GetSellQuoteParams): Promise<Either<string, Quote>> {
+  if (sellToken === seriesTokens.underlying || sellToken === seriesTokens.target) {
+    return right([
+      seriesTokens.underlying,
+      ethers.constants.AddressZero,
+      ethers.constants.AddressZero,
+      ethers.constants.AddressZero,
+      "0x",
+    ]);
+  }
+
+  return getQuoteFromZeroEx({ sellToken, buyToken: seriesTokens.underlying, sellAmount, slippagePercentage });
+}
+
+interface GetBuyQuoteParams extends WithSeriesTokens {
+  buyToken: Address;
+  sellAmount: string;
+  slippagePercentage?: number;
+}
+
+export async function getBuyQuote({
+  seriesTokens = { underlying: ethers.constants.AddressZero, target: ethers.constants.AddressZero },
+  buyToken,
+  sellAmount,
+  slippagePercentage = 0.01,
+}: GetBuyQuoteParams): Promise<Either<string, Quote>> {
+  if (buyToken === seriesTokens.underlying || buyToken === seriesTokens.target) {
+    return right([
+      ethers.constants.AddressZero,
+      seriesTokens.underlying,
+      ethers.constants.AddressZero,
+      ethers.constants.AddressZero,
+      "0x",
+    ]);
+  }
+
+  return getQuoteFromZeroEx({ sellToken: seriesTokens.underlying, buyToken, sellAmount, slippagePercentage });
 }

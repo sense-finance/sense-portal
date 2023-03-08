@@ -41,7 +41,7 @@ import AdapterInfo from "@/components/AdapterInfo";
 import { getNetwork } from "@/lib/network";
 import ExternalLink from "@/components/ExternalLink";
 import { generatePermit } from "@/lib/permit2";
-import { getQuote } from "@/lib/api/quotes";
+import { getSellQuote } from "@/lib/api/quotes";
 import { isLeft } from "@/lib/either";
 
 const log = globalLog.getLogger("MintDialog.tsx");
@@ -116,10 +116,9 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
 
     toggleIsPending();
 
-    const quoteEither = await getQuote({
-      seriesTokens: [series.underlying, series.target],
+    const quoteEither = await getSellQuote({
+      seriesTokens: { underlying: series.underlying, target: series.target },
       sellToken: selectedToken.address,
-      buyToken: series.underlying,
       sellAmount: tokenAmount.toString(),
     });
     if (isLeft(quoteEither)) {

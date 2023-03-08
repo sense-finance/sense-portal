@@ -44,7 +44,7 @@ import AdapterInfo from "@/components/AdapterInfo";
 import { getNetwork } from "@/lib/network";
 import ExternalLink from "@/components/ExternalLink";
 import { useUnverifiedWarning } from "@/lib/hooks/useUnverifiedWarning";
-import { getQuote } from "@/lib/api/quotes";
+import { getSellQuote } from "@/lib/api/quotes";
 import { isLeft } from "@/lib/either";
 import { generatePermit } from "@/lib/permit2";
 
@@ -170,10 +170,9 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
     const minAccepted = bnToEthers(ptsToPurchase.times(1 - _slippage / 100), series.decimals);
     const amountIn = bnToEthers(amount, selectedToken.decimals);
 
-    const quoteEither = await getQuote({
-      seriesTokens: [series.underlying, series.target],
+    const quoteEither = await getSellQuote({
+      seriesTokens: { underlying: series.underlying, target: series.target },
       sellToken: selectedToken.address,
-      buyToken: series.underlying,
       sellAmount: amountIn.toString(),
       slippagePercentage: _slippage / 100,
     });

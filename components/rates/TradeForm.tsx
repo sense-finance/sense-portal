@@ -61,7 +61,7 @@ import { FullValueTooltip } from "@/components/portfolio/Shared";
 import { AdapterAndMaturityInfo } from "./Shared";
 import { UnverifiedWarning } from "@/components/UnverifiedWarning";
 import { useUnverifiedWarning } from "@/lib/hooks/useUnverifiedWarning";
-import { getQuote } from "@/lib/api/quotes";
+import { getSellQuote } from "@/lib/api/quotes";
 import { isLeft } from "@/lib/either";
 import { generatePermit } from "@/lib/permit2";
 
@@ -643,10 +643,9 @@ export default function TradeForm({
     const minAccepted = bnToEthers(gainedAmount.times(1 - _slippage / 100), selectedSeries.decimals);
     const amountIn = bnToEthers(amount, selectedToken.decimals);
 
-    const quoteEither = await getQuote({
-      seriesTokens: [selectedSeries.underlying, selectedSeries.target],
+    const quoteEither = await getSellQuote({
+      seriesTokens: { underlying: selectedSeries.underlying, target: selectedSeries.target },
       sellToken: selectedToken.address,
-      buyToken: selectedSeries.underlying,
       sellAmount: amountIn.toString(),
       slippagePercentage: _slippage / 100,
     });
@@ -718,10 +717,9 @@ export default function TradeForm({
     const minAccepted = bnToEthers(targetRefunded.times(1 - _slippage / 100), selectedSeries.decimals);
     const amountIn = bnToEthers(amount, selectedToken.decimals);
 
-    const quoteEither = await getQuote({
-      seriesTokens: [selectedSeries.underlying, selectedSeries.target],
+    const quoteEither = await getSellQuote({
+      seriesTokens: { underlying: selectedSeries.underlying, target: selectedSeries.target },
       sellToken: selectedToken.address,
-      buyToken: selectedSeries.underlying,
       sellAmount: amountIn.toString(),
       slippagePercentage: _slippage / 100,
     });
