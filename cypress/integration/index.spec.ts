@@ -80,6 +80,7 @@ describe("Index Page", () => {
                 // Confirm that the transaction was executed w/o reversion
                 // @ts-ignore
                 expect(txReceipt.status).to.eq(1);
+                cy.waitForTxSuccess();
 
                 // Cleanup so that other tests don't accidently use hardhat's impersonated address
                 await stopImpersonation(MATURED_PT_HOLDER);
@@ -144,7 +145,7 @@ describe("Index Page", () => {
     });
   });
 
-  it.only("should sell PTs", function () {
+  it("should sell PTs", function () {
     cy.wrap(getSigner(ACCOUNTS.JEFF))
       .as("jeff")
       .then((jeff) => jeff.getAddress())
@@ -195,7 +196,7 @@ describe("Index Page", () => {
           cy.waitForTxSuccess();
           cy.findByRole("textbox").click().type(ptAmount);
           cy.findByRole("button", { name: /sell/i }).should("not.be.disabled").click();
-          cy.findAllByRole("row").should("have.length", 1);
+          cy.findAllByRole("row").should("have.length", 0);
         });
       });
   });
