@@ -159,6 +159,7 @@ describe("Index Page", () => {
       .then(() => {
         cy.task("deployPeripheryV2").as("peripheryArtifacts");
 
+        const ptAmount = "0.001";
         cy.fixture("graph/positions.json").then((positionsData) => {
           positionsData.data.rlvPositions = [];
           positionsData.data.ytPositions = [];
@@ -167,7 +168,7 @@ describe("Index Page", () => {
           cy.task("mintTokens", {
             tokenAddress: positionsData.data.ptpositions[1].series.pt,
             recipient: this.jeffAddress,
-            amount: "0.001",
+            amount: ptAmount,
           });
         });
 
@@ -179,7 +180,7 @@ describe("Index Page", () => {
           );
 
           cy.findByRole("radio", { name: /principal tokens/i }).click();
-          cy.findAllByRole("row").should("have.length.at.least", 2);
+          cy.findAllByRole("row").should("have.length", 2);
           cy.findAllByRole("row")
             .contains(dayjs.unix(this.pts[1].series.maturity).format(MATURITY_FORMAT))
             .first()
@@ -192,8 +193,9 @@ describe("Index Page", () => {
             .findByRole("button", { name: /approve/i })
             .click();
           cy.waitForTxSuccess();
-          cy.findByRole("textbox").click().type("0.001");
+          cy.findByRole("textbox").click().type(ptAmount);
           cy.findByRole("button", { name: /sell/i }).should("not.be.disabled").click();
+          cy.findAllByRole("row").should("have.length", 1);
         });
       });
   });

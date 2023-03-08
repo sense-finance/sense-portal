@@ -7,7 +7,7 @@ import BigNumber from "bignumber.js";
 import Image from "next/image";
 import { useSWRConfig } from "swr";
 
-import { PT, Token, YT } from "@/types/models";
+import { PT, YT } from "@/types/models";
 import Input from "@/components/Input";
 import Button from "@/components/Button";
 import ExternalLink from "@/components/ExternalLink";
@@ -40,7 +40,7 @@ import { PTsFaq } from "@/components/Faqs";
 import AdapterInfo from "@/components/AdapterInfo";
 import { getNetwork } from "@/lib/network";
 import { formatAddress, getEtherscanLink } from "@/lib/utils";
-import { getQuote } from "@/lib/api/quotes";
+import { getBuyQuote } from "@/lib/api/quotes";
 import { isLeft } from "@/lib/either";
 import { generatePermit } from "@/lib/permit2";
 
@@ -122,14 +122,12 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
     const minAccepted = bnToEthers(targetAmount.times(1 - slippage / 100), series.decimals);
     const ptAmountIn = bnToEthers(ptAmount, series.decimals);
 
-    const quoteEither = await getQuote({
-      seriesTokens: [series.underlying, series.target],
-      sellToken: series.underlying,
+    const quoteEither = await getBuyQuote({
+      seriesTokens: { underlying: series.underlying, target: series.target },
       buyToken: outputToken.address,
       sellAmount: ptAmountIn.toString(),
       slippagePercentage: slippage / 100,
     });
-
     if (isLeft(quoteEither)) {
       toggleIsPending();
       return log.error(`Cannot buy Principal Tokens: Couldn't generate a quote. ${quoteEither.left}`);
@@ -143,8 +141,8 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
       signer,
     });
 
-    log.error(
-      "Calling periphery.swapForPTs with:",
+    log.debug(
+      "Calling periphery.swapPTs with:",
       JSON.stringify({
         adapter: series.adapter,
         maturity: series.maturity.unix(),
