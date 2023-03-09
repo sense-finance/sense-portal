@@ -187,7 +187,7 @@ module.exports = (on, config) => {
       const stake = new ethers.Contract(stakeAddress, tokenAbi, signer);
       await stake.approve(periphery.address, ethers.constants.MaxUint256).then((tx) => tx.wait());
 
-      const maturity = dayjs().utc().add(3, "month").date(1).hour(0).minute(0).second(0).unix();
+      const maturity = dayjs().utc().add(3, "month").startOf("month").unix();
       await periphery
         .connect(signer)
         .sponsorSeries(adapterAddress, maturity, true)
