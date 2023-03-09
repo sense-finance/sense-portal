@@ -38,7 +38,7 @@ import useAccountsStore from "@/stores/accounts";
 import { SwapKind } from "@/types/models";
 import { getContract } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
-import { bnToEthers, percentageDiff } from "@/lib/bignumber";
+import { bnToEthers } from "@/lib/bignumber";
 import { bigNumberKFormat, formatAddress, getEtherscanLink, targetToTicker } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
@@ -59,7 +59,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
   const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
 
-  function onTokenChange(token: string) {
+  function handleTokenChange(token: string) {
     const i = tokens.findIndex((t) => t.value === token);
     if (i !== -1) setSelectedTokenIdx(i);
   }
@@ -167,7 +167,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
     lpSharesDelta
   );
   const priceImpact =
-    impliedRateBefore && impliedRateAfter && percentageDiff(impliedRateBefore, impliedRateAfter);
+    impliedRateBefore && impliedRateAfter && impliedRateAfter.minus(impliedRateBefore).abs();
   const showImpactWarning = priceImpact?.gt(PRICE_IMPACT_LIMIT_PC) && sellYTs;
 
   const newLPTotalSupply = lpSharesDelta && lpShareTotalSupply?.plus(lpSharesDelta);
@@ -389,7 +389,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
             <TokenSelector
               value={selectedToken.value}
               tokens={tokens}
-              onChange={onTokenChange}
+              onChange={handleTokenChange}
               disabled={isPending}
               sx={{ zIndex: 3 }}
             />

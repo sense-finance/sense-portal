@@ -174,7 +174,7 @@ describe("Pool Page", () => {
     cy.findByTestId("get-liquidity-in-target-checkbox").should("not.exist");
 
     cy.log("Assert that a high price impact warning is shown");
-    cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("40");
+    cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("70");
     cy.findByRole("heading", { name: /price impact/i }).should("be.visible");
   });
 

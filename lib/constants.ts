@@ -105,7 +105,7 @@ export const WETH_ADDR = "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2";
 export const SPACE_INIT_SCALE_SLOT_NUMBER = 8;
 export const RLV_LAST_ROLLER_SLOT_NUMBER = 15;
 
-export const PRICE_IMPACT_LIMIT_PC = 10;
+export const PRICE_IMPACT_LIMIT_PC = 4;
 
 export const SHOW_STETH_OFF_PEG_WARNING = false;
 

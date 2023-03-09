@@ -169,6 +169,7 @@ export async function getPortfolio(
     getContractBuilder("YT"),
     graphApi.getPortfolio(getNetwork(), address, targetName, maturity?.unix()),
   ]);
+  log.debug("getPortfolio: Fetched portfolio data from subgraph");
 
   const { lpsharePositions, ptpositions, ytpositions, rlvPositions, activeSeries, settledSeries } = portfolio;
   const _series = [...lpsharePositions, ...ptpositions, ...ytpositions, ...rlvPositions].map((p) => p.series);
@@ -191,12 +192,13 @@ export async function getPortfolio(
         .then((res) => ethersToBn(res, BASE_PRECISION));
       return { targetPerPT, impliedRate, address: series.pool.address };
     })
-  ).then((res) =>
-    res.reduce<{ [address: string]: typeof res[number] }>(
+  ).then((res) => {
+    log.debug("getPortfolio: Fetched pool data");
+    return res.reduce<{ [address: string]: typeof res[number] }>(
       (acc, data) => ({ ...acc, [data.address]: data }),
       {}
-    )
-  );
+    );
+  });
 
   const _adapterData = Promise.all(
     seriesList.map(async (series) => {
@@ -212,9 +214,10 @@ export async function getPortfolio(
         scale,
       };
     })
-  ).then((res) =>
-    res.reduce<{ [id: string]: typeof res[number] }>((acc, data) => ({ ...acc, [data.id]: data }), {})
-  );
+  ).then((res) => {
+    log.debug("getPortfolio: Fetched adapter data");
+    return res.reduce<{ [id: string]: typeof res[number] }>((acc, data) => ({ ...acc, [data.id]: data }), {});
+  });
 
   const _latestRates = yieldApi.getLatestRates(seriesList.map((s) => s.targetName));
   const _latestPricesUSD = yieldApi.getLatestPrices(seriesList.map((s) => s.underlying));
@@ -226,7 +229,10 @@ export async function getPortfolio(
         balance: ethersToBn(balance, position.series.pool.decimals),
       };
     })
-  );
+  ).then((res) => {
+    log.debug("getPortfolio: Fetched lp shares data");
+    return res;
+  });
 
   const _yts = Promise.all(
     ytpositions.map(async (position) => {
@@ -248,6 +254,7 @@ export async function getPortfolio(
           : null,
       ]);
 
+      log.debug("getPortfolio: Fetched yt's data");
       return {
         ...position,
         balance,
@@ -275,7 +282,7 @@ export async function getPortfolio(
       .map((rlv) => {
         // For any two positions with the same rlv, the data we are fetching is the same
         const position = rlvPositions.find((p) => p.rlv.id === rlv);
-        if (!position) throw new Error("No position found for rlv"); // Should never happen
+        if (!position) throw new Error("getPortfolio: No position found for rlv"); // Should never happen
 
         return position;
       })
@@ -287,6 +294,7 @@ export async function getPortfolio(
           tokenBuilder(position.rlv.id).totalSupply(),
         ]);
 
+        log.debug("getPortfolio: Fetched rlv's data");
         return {
           id: position.rlv.id,
           balance: ethersToBn(balance, position.series.decimals),
@@ -307,6 +315,7 @@ export async function getPortfolio(
     _poolData,
     _adapterData,
   ]);
+  log.debug("getPortfolio: Fetched all data");
 
   const rlvMap = new Map(rlvData.map((p) => [p.id, p]));
   const rlvs = rlvPositions.map((position) => ({

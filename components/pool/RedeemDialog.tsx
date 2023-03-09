@@ -32,7 +32,7 @@ import useAccountsStore from "@/stores/accounts";
 import { getContract } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers } from "@/lib/bignumber";
-import { bigNumberKFormat, formatAddress, getEtherscanLink } from "@/lib/utils";
+import { bigNumberKFormat, formatAddress, formatTargetSymbol, getEtherscanLink } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, UNSET_MATURITY_IN_SECONDS } from "@/lib/constants";
 import { RLV } from "@/types/models";
@@ -348,12 +348,11 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
         Transaction Review
       </Heading>
       {isWalletConnected && !showApprovalButton ? (
-        <Flex sx={{ mt: 2, gap: 2, flexWrap: "wrap" }}>
-          <PreviewTx.Root sx={{ mt: 3, gridTemplateColumns: "1fr 10rem auto auto" }}>
-            <IssuanceCap series={series} sx={{ mt: 4 }} />
+        <Flex sx={{ pt: 2, gap: 2, flexWrap: "wrap" }}>
+          <PreviewTx.Root sx={{ gridTemplateColumns: "1fr 20rem auto auto" }}>
+            <IssuanceCap series={series} />
             <PreviewTx.Row
               title={"RLV Share Balance"}
-              unit={`${series.targetName}-sRLV`}
               oldValue={arShareBalance}
               newValue={newARShareBalance}
             />
@@ -364,8 +363,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
               newValue={newRelativeShare}
             />
             <PreviewTx.Row
-              title={`${series.targetName} Balance`}
-              unit={series.targetName}
+              title={`${formatTargetSymbol(series.targetName)} Balance`}
               oldValue={targetBalance}
               newValue={newTargetBalance}
             />

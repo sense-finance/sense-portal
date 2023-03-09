@@ -6,7 +6,7 @@ import * as Accordion from "@/components/Accordion";
 import * as PreviewTx from "@/components/PreviewTx";
 import { Flex, Grid, Label, Text } from "theme-ui";
 import TokenIcon from "@/components/TokenIcon";
-import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
+import { formatTargetSymbol, getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
 import AdapterInfo from "@/components/AdapterInfo";
 import { AdapterMeta } from "@/types/models";
 import { useReducer, useRef } from "react";
@@ -207,7 +207,7 @@ export default function RollSeriesDialog({ selectedAdapter }: RollSeriesDialogPr
           />
 
           <AdapterInfo
-            targetName={selectedAdapter.targetName}
+            targetName={formatTargetSymbol(selectedAdapter.targetName)}
             number={selectedAdapter.number}
             verified={selectedAdapter.verified}
           />

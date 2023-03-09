@@ -26,7 +26,7 @@ import {
   usePortfolio,
   useBalance,
 } from "@/lib/hooks";
-import { bnToEthers, percentageDiff } from "@/lib/bignumber";
+import { bnToEthers } from "@/lib/bignumber";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { chainApi } from "@/lib/api";
 import globalLog from "@/lib/logger";
@@ -80,8 +80,8 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
 
   const { tokens, mutate: mutateBalances } = useValidTokenTender(series, userAddress);
-  function onTokenChange(val: string) {
-    const idx = tokens.findIndex((t) => t.name === val);
+  function handleTokenChange(val: string) {
+    const idx = tokens.findIndex((t) => t.value === val);
     if (idx >= 0) setSelectedTokenIdx(idx);
   }
   const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
@@ -138,7 +138,7 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
     mutate: mutateImpliedRate,
   } = useImpliedRateChange(series, series.pool, targetDelta, ptsToPurchase?.negated(), new BigNumber(0));
   const priceImpact =
-    impliedRateBefore && impliedRateAfter && percentageDiff(impliedRateBefore, impliedRateAfter);
+    impliedRateBefore && impliedRateAfter && impliedRateAfter.minus(impliedRateBefore).abs();
   const showImpactWarning = priceImpact?.gt(PRICE_IMPACT_LIMIT_PC);
 
   const oldProfit = costBasis?.isZero()
@@ -291,7 +291,7 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
                 value={selectedToken.value}
                 tokens={tokens}
                 disabled={isPending}
-                onChange={onTokenChange}
+                onChange={handleTokenChange}
                 sx={{ zIndex: 3 }}
               />
             }
