@@ -130,13 +130,13 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
 
     const quoteEither = await getBuyQuote({
       seriesTokens: { underlying: series.underlying, target: series.target },
-      buyToken: outputToken.address,
+      buyToken: series.underlying,
       sellAmount: ptAmountIn.toString(),
       slippagePercentage: slippage / 100,
     });
     if (isLeft(quoteEither)) {
       toggleIsPending();
-      return log.error(`Cannot sell Principal Tokens: Couldn't generate a quote. ${quoteEither.left}`);
+      return log.error(`Cannot sell pts: Couldn't generate a quote. ${quoteEither.left}`);
     }
 
     const peripheryContract = await getContract("Periphery", true);
