@@ -121,7 +121,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
     if (!outputToken) return log.error("Cannot sell pts: unknown output token");
 
     const { signer } = useAccountsStore.getState();
-    if (!userAddress || !signer) return log.error("Couldn't buy PTs because the user is not connected.");
+    if (!userAddress || !signer) return log.error("Couldn't sell PTs because the user is not connected.");
 
     toggleIsPending();
 
@@ -136,7 +136,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
     });
     if (isLeft(quoteEither)) {
       toggleIsPending();
-      return log.error(`Cannot buy Principal Tokens: Couldn't generate a quote. ${quoteEither.left}`);
+      return log.error(`Cannot sell Principal Tokens: Couldn't generate a quote. ${quoteEither.left}`);
     }
 
     const peripheryContract = await getContract("Periphery", true);
