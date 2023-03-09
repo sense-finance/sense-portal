@@ -43,13 +43,37 @@ interface Timer {
   seconds: number;
 }
 
+function SettlementCountdown({ countdownUntil }: { countdownUntil: dayjs.Dayjs | undefined }) {
+  const [timeRemaining, setTimeRemaining] = useState<Timer | undefined>(undefined);
+
+  useEffect(() => {
+    if (!countdownUntil) return;
+    const interval = setInterval(() => {
+      const diffSecs = countdownUntil.diff(dayjs(), "seconds");
+      setTimeRemaining({
+        hours: Math.floor(diffSecs / 3600),
+        minutes: Math.floor(diffSecs / 60) % 60,
+        seconds: diffSecs % 60,
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [countdownUntil, setTimeRemaining]);
+
+  return (
+    <Flex>
+      Time Remaining: {timeRemaining ? timeRemaining.hours : <Skeleton width={30} sx={{ ml: 2 }} />}h{" "}
+      {timeRemaining ? timeRemaining.minutes : <Skeleton width={30} sx={{ ml: 2 }} />}m{" "}
+      {timeRemaining ? timeRemaining.seconds : <Skeleton width={30} sx={{ ml: 2 }} />}s
+    </Flex>
+  );
+}
+
 export default function SettleSeriesDialog({ series, ...props }: SettleSeriesDialogProps): JSX.Element {
   const bpi = useBreakpointIndex();
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
   const { settlementWindow } = useSenseState();
   const { balance: stakeBalance } = useBalance(series.adapterMeta.stake, userAddress);
   const { balance: targetBalance } = useBalance(series.target, userAddress);
-  const [timeRemaining, setTimeRemaining] = useState<Timer | undefined>(undefined);
   const { isSettled, mutate: mutateIsSeriesSettled } = useIsSeriesSettled(series);
   const [isPending, toggleIsPending] = useReducer((isPending) => !isPending, false);
   const track = useTransactionsStore((state) => state.track);
@@ -75,20 +99,6 @@ export default function SettleSeriesDialog({ series, ...props }: SettleSeriesDia
       }
     );
   }
-
-  useEffect(() => {
-    if (!settlementWindow || dayjs().isBefore(series.maturity)) return;
-    const countdownUntil = series.maturity.add(settlementWindow);
-    const interval = setInterval(() => {
-      const diffSecs = countdownUntil.diff(dayjs(), "seconds");
-      setTimeRemaining({
-        hours: Math.floor(diffSecs / 3600),
-        minutes: Math.floor(diffSecs / 60) % 60,
-        seconds: diffSecs % 60,
-      });
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [settlementWindow, series.maturity, setTimeRemaining]);
 
   return (
     <Dialog.Content
@@ -157,18 +167,18 @@ export default function SettleSeriesDialog({ series, ...props }: SettleSeriesDia
               color: "primary",
             }}
           >
-            {isMatured ? (
+            {!isMatured ? (
               <div>
                 <div sx={{ fontSize: 1, lineHeight: 1.5, fontWeight: "normal" }}>
                   Deadline:{" "}
                   {settlementWindow &&
                     series.maturity.add(settlementWindow).format(MATURITY_FORMAT + " HH:mm")}
                 </div>
-                <Flex>
-                  Time Remaining: {timeRemaining ? timeRemaining.hours : <Skeleton width={60} />}h{" "}
-                  {timeRemaining ? timeRemaining.minutes : <Skeleton width={60} />}m{" "}
-                  {timeRemaining ? timeRemaining.seconds : <Skeleton width={60} />}s
-                </Flex>
+                <SettlementCountdown
+                  countdownUntil={
+                    settlementWindow && !isMatured ? series.maturity.add(settlementWindow) : undefined
+                  }
+                />
               </div>
             ) : (
               <>

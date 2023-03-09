@@ -1,6 +1,5 @@
 /// <reference types="cypress" />
 
-import { dayjs } from "@/lib/dayjs";
 import { ethers } from "ethers";
 import invariant from "tiny-invariant";
 
