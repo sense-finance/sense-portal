@@ -201,6 +201,62 @@ describe("Index Page", () => {
       });
   });
 
+  it.only("should sell YTs", function () {
+    cy.wrap(getSigner(ACCOUNTS.JEFF))
+      .as("jeff")
+      .then((jeff) => jeff.getAddress())
+      .as("jeffAddress")
+      .then((jeffAddress) => {
+        cy.task("mintTokens", {
+          tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
+          recipient: jeffAddress,
+          amount: "1",
+        });
+      })
+      .then(() => {
+        cy.task("deployPeripheryV2").as("peripheryArtifacts");
+
+        const ytAmount = "0.001";
+        cy.fixture("graph/positions.json").then((positionsData) => {
+          positionsData.data.rlvPositions = [];
+          positionsData.data.ptPositions = [];
+          cy.intercept("POST", `${GRAPH_API_MAINNET}*`, positionsData).as("positions");
+          cy.wrap(positionsData.data.ytpositions).as("yts");
+          cy.task("mintTokens", {
+            tokenAddress: positionsData.data.ytpositions[1].series.yt,
+            recipient: this.jeffAddress,
+            amount: ytAmount,
+          });
+        });
+
+        visitPage("/", this.jeff).then((win) => {
+          augmentWindow(
+            win,
+            { Periphery: this.peripheryArtifacts.address },
+            { Periphery: this.peripheryArtifacts.abi }
+          );
+
+          cy.findByRole("radio", { name: /yield tokens/i }).click();
+          cy.findAllByRole("row").should("have.length", 2);
+          cy.findAllByRole("row")
+            .contains(dayjs.unix(this.yts[1].series.maturity).format(MATURITY_FORMAT))
+            .first()
+            .closest("tr")
+            .findByRole("button", { name: /manage/i })
+            .click();
+          cy.findByRole("menu").should("be.visible").findByRole("menuitem", { name: /sell/i }).click();
+          cy.findByRole("dialog")
+            .should("be.visible")
+            .findByRole("button", { name: /approve/i })
+            .click();
+          cy.waitForTxSuccess();
+          cy.findByRole("textbox").click().type(ytAmount);
+          cy.findByRole("button", { name: /sell/i }).should("not.be.disabled").click();
+          cy.findAllByRole("row").should("have.length", 0);
+        });
+      });
+  });
+
   it("should combine PTs & YTs", function () {
     cy.wrap(getSigner(ACCOUNTS.JEFF))
       .as("jeff")

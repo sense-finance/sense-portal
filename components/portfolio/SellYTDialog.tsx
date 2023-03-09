@@ -1,5 +1,4 @@
 /** @jsxImportSource theme-ui */
-import * as React from "react";
 import Skeleton from "react-loading-skeleton";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import { Box, Grid, Heading, Flex, Text } from "theme-ui";
@@ -25,11 +24,18 @@ import useTransactionsStore from "@/stores/transactions";
 import useAccountsStore from "@/stores/accounts";
 import { bnToEthers } from "@/lib/bignumber";
 import { useAllowance, useBalance, useScale } from "@/lib/hooks";
-import { MATURITY_FORMAT } from "@/lib/constants";
+import { DEFAULT_SLIPPAGE, MATURITY_FORMAT } from "@/lib/constants";
 import globalLog from "@/lib/logger";
 import * as PreviewTx from "@/components/PreviewTx";
 import WithTooltip from "@/components/WithTooltip";
 import { YTsFaq } from "@/components/Faqs";
+import { useReducer, useState } from "react";
+import { SettingsMenu } from "@/components/SettingsMenu";
+import SlippageOptions from "@/components/SlippageOptions";
+import { getBuyQuote } from "@/lib/api/quotes";
+import { isLeft } from "@/lib/either";
+import { generatePermit } from "@/lib/permit2";
+
 const log = globalLog.getLogger("SellYTDialog.tsx");
 
 interface SellYTDialogProps {
@@ -40,8 +46,13 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
   const { address, series } = yt;
   const { targetName: target, maturity } = series;
 
-  const [isSwapPending, toggleIsSwapPending] = React.useReducer((prevPending) => !prevPending, false);
+  const [isSwapPending, toggleIsSwapPending] = useReducer((prevPending) => !prevPending, false);
+  const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
   const [ytAmount, ytAmountStr, onYTAmountChange, setYTAmount] = useBigNumberInput(new BigNumber(0));
+
+  // For now we set the target until we implement selecting an output token.
+  const [outputToken] = useState({ address: series.target, symbol: "DUMMY" });
+
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
   const { balance: ytBalance, mutate: mutateYTBalance } = useBalance(address, userAddress);
   const { balance: targetBalance, mutate: mutateTargetBalance } = useBalance(series.target, userAddress);
@@ -49,7 +60,7 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
     allowance,
     approve: handleApprove,
     isPending: isApprovalPending,
-  } = useAllowance({ address, name: "YTs from this series" }, userAddress);
+  } = useAllowance({ address, name: `${target} YTs from this series` }, userAddress);
   const { scale } = useScale(series);
   const { tokenOut: targetAmount, mutate: mutateSwapPreview } = useSwapFromPTorYTPreview(
     series?.pool,
@@ -82,11 +93,47 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
 
   const { mutate } = useSWRConfig();
   const handleSell = async () => {
+    if (!targetAmount) return log.error("Cannot sell yts: unknown target amount");
+    if (!outputToken) return log.error("Cannot sell yts: unknown output token");
+
+    const { signer } = useAccountsStore.getState();
+    if (!userAddress || !signer) return log.error("Couldn't sell yts because the user is not connected.");
+
     toggleIsSwapPending();
-    const periphery = await getContract("Periphery", true);
+
+    const minAccepted = bnToEthers(targetAmount.times(1 - slippage / 100), series.decimals);
+    const ytAmountIn = bnToEthers(ytAmount, series.decimals);
+
+    const quoteEither = await getBuyQuote({
+      seriesTokens: { underlying: series.underlying, target: series.target },
+      buyToken: series.underlying,
+      sellAmount: ytAmountIn.toString(),
+      slippagePercentage: slippage / 100,
+    });
+    if (isLeft(quoteEither)) {
+      toggleIsSwapPending();
+      return log.error(`Cannot sell yts: Couldn't generate a quote. ${quoteEither.left}`);
+    }
+
+    const peripheryContract = await getContract("Periphery", true);
+    const permit = await generatePermit({
+      tokens: [series.yt],
+      amount: ytAmountIn,
+      spender: peripheryContract.address,
+      signer,
+    });
+
     track(
       () =>
-        periphery.swapYTsForTarget(yt.series.adapter, maturity.unix(), bnToEthers(ytAmount, series.decimals)),
+        peripheryContract.swapYTs(
+          yt.series.adapter,
+          maturity.unix(),
+          ytAmountIn,
+          minAccepted,
+          userAddress,
+          permit,
+          quoteEither.right
+        ),
       `Swap YTs for ${ytAmount} ${target}.`,
       `Sense was unable to swap YTs for ${ytAmount} ${target}.`,
       {
@@ -109,14 +156,14 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
 
   const isWalletConnected = !!userAddress;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
-  const enoughLiquidity = targetAmount !== null;
+  const enoughLiquidity = !!targetAmount;
   const enoughBalance = ytBalance && !ytAmount.isZero() && ytBalance.isGreaterThanOrEqualTo(ytAmount);
   const canSell =
     isWalletConnected && !showApprovalButton && enoughBalance && enoughLiquidity && !isSwapPending;
 
   const approveButtonText = isApprovalPending ? "Pending..." : `Approve spending your ${target} YTs`;
 
-  const defaultButtonText = `Sell YTs for ${target}`;
+  const defaultButtonText = `Sell YTs for ${outputToken.symbol}`;
   const balanceAwareButtonText = !enoughBalance ? `Not enough ${target} balance` : defaultButtonText;
   const enoughLiquidityButtonText = !enoughLiquidity ? `Not enough liquidity` : balanceAwareButtonText;
 
@@ -161,7 +208,21 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
       }}
       {...props}
     >
-      <Dialog.Header title={title} description={description} />
+      <Dialog.Header
+        title={title}
+        description={description}
+        topLeftSlot={
+          <SettingsMenu
+            content={
+              <SlippageOptions
+                slippage={slippage}
+                onSlippageChange={setSlippage}
+                sx={{ justifyContent: "space-between" }}
+              />
+            }
+          />
+        }
+      />
 
       <Heading
         as="h3"
