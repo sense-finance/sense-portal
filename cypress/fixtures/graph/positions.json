@@ -41,6 +41,48 @@
         "hasTransfers": true,
         "sellPriceInUnderlying": "0",
         "purchasePriceInUnderlying": "0.00629761299999999999999999999999997"
+      },
+      {
+        "series": {
+          "id": "0x6fc4843aac4786b4420e954a2271be16f225a482-1811808000",
+          "target": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "pt": "0xb4d279e3529ebbc78d48006eaca4440854997d10",
+          "yt": "0xc8cb047ef6c072dd6e384b4d71655ec667667874",
+          "targetName": "wstETH",
+          "underlying": "0xae7ab96520de3a18e5e111b5eaab095312d7fe84",
+          "underlyingName": "stETH",
+          "adapter": "0x6fc4843aac4786b4420e954a2271be16f225a482",
+          "maturity": 1811808000,
+          "issuance": 0,
+          "decimals": 18,
+          "mscale": null,
+          "issuanceFee": "0",
+          "adapterMeta": {
+            "id": "0x6fc4843aac4786b4420e954a2271be16f225a482",
+            "deployer": "0x78d5f9b8d9be519d7d9af54448ecb1514fc9146d",
+            "number": "8",
+            "target": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+            "verified": true
+          },
+          "pool": {
+            "poolId": "0x9f41a3d1ec37090e52a9102b24bc6921a813925f0002000000000000000002fd",
+            "address": "0x9f41a3d1ec37090e52a9102b24bc6921a813925f",
+            "decimals": 18,
+            "impliedRate": "7.863636332348212",
+            "pTBalance": "0.925488641758673637",
+            "targetBalance": "1.052424492858559183",
+            "initScale": "1.080774405154759513",
+            "underlyingVolume": "7.95054984093960654979394636239192",
+            "lpShareTotalSupply": "1.897480070909515757",
+            "ts": "0.000000002640612622"
+          }
+        },
+        "kind": "yt",
+        "collected": "0",
+        "hasTransfers": true,
+        "sellPriceInUnderlying": "0",
+        "purchasePriceInUnderlying": "0",
+        "totalAmount": "0.002208606305303432"
       }
     ],
     "ptpositions": [

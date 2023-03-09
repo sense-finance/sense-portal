@@ -70,7 +70,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   const [isCombine, setIsCombine] = useState(false);
 
   // For now we set the target until we implement selecting an output token.
-  const [outputToken] = useState({ address: series.target });
+  const [outputToken] = useState({ address: series.target, symbol: "DUMMY" });
 
   const [ptAmount, ptAmountStr, onPTAmountChange, setPTAmount] = useBigNumberInput(new BigNumber(0.0));
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
@@ -81,6 +81,11 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
     approve: handleApprove,
     isPending: isApprovalPending,
   } = useAllowance({ address, name: `${target} PTs from this series` }, userAddress);
+  const {
+    allowance: ytAllowance,
+    approve: handleYTApprove,
+    isPending: isYTApprovalPending,
+  } = useAllowance({ address: series.yt, name: `${target} YTs from this series` }, userAddress);
 
   const { scale: currentScale } = useScale(series);
   const { scaleAtMaturity } = useIsSeriesSettled(series);
@@ -135,7 +140,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
 
     const peripheryContract = await getContract("Periphery", true);
     const permit = await generatePermit({
-      token: series.pt,
+      tokens: [series.pt],
       amount: ptAmountIn,
       spender: peripheryContract.address,
       signer,
@@ -201,14 +206,55 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
 
   const underlyingUnlocked = BigNumber.min(ptAmount, yt.balance);
   const handleCombine = async () => {
+    const { signer } = useAccountsStore.getState();
+    if (!userAddress || !signer) return log.error("Couldn't combine because the user is not connected.");
+
     toggleIsPending();
-    const divider = await getContract("Divider", true);
+
+    const underlyingOut = bnToEthers(underlyingUnlocked, series.decimals);
+    const quoteEither = await getBuyQuote({
+      seriesTokens: { underlying: series.underlying, target: series.target },
+      buyToken: outputToken.address,
+      sellAmount: underlyingOut.toString(),
+    });
+    if (isLeft(quoteEither)) {
+      toggleIsPending();
+      return log.error(`Couldn't combine because fetching the quote failed. ${quoteEither.left}`);
+    }
+
+    const peripheryContract = await getContract("Periphery", true);
+    const permit = await generatePermit({
+      tokens: [series.pt, series.yt],
+      amount: underlyingOut,
+      spender: peripheryContract.address,
+      signer,
+    });
+
+    log.error(
+      "Calling `periphery.combine` with:",
+      JSON.stringify({
+        adapter: series.adapter,
+        maturity: series.maturity.unix(),
+        tBal: underlyingOut,
+        userAddress,
+        permit,
+        quote: quoteEither.right,
+      })
+    );
+
     track(
       async () =>
-        divider.combine(pt.series.adapter, maturity.unix(), bnToEthers(underlyingUnlocked, series.decimals)),
+        peripheryContract.combine(
+          pt.series.adapter,
+          maturity.unix(),
+          underlyingOut,
+          userAddress,
+          permit,
+          quoteEither.right
+        ),
       `Combine ${underlyingUnlocked.toFormat(4)} PTs with YTs to get ${ptAmount.toFormat(
         4
-      )} underlying worth of target.`,
+      )} underlying worth of ${outputToken.symbol}.`,
       `Sense was unable to combine your PTs and YTs.`,
       {
         mined: () => {
@@ -231,7 +277,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   const ytTokenName = `sY-${target}`;
 
   const isWalletConnected = !!userAddress;
-  const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected && !isCombine;
+  const showApprovalButton = allowance?.isEqualTo(0) || (isCombine && ytAllowance?.isEqualTo(0));
   const enoughBalance = pTBalance && !ptAmount.isZero() && pTBalance.isGreaterThanOrEqualTo(ptAmount);
   const canDoAction = isWalletConnected && !showApprovalButton && enoughBalance && !isPending && targetAmount;
   const exceedsYTBalance = action === "exit" && isCombine && ptAmount.gt(yt.balance);
@@ -246,10 +292,14 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   const ptAmountButtonText = ptAmount.isZero() ? `Select a ${ptTokenName} amount` : balanceAwareButtonText;
   const enoughLiquidityButtonText = !enoughLiquidity ? `Not enough liquidity` : ptAmountButtonText;
 
-  const approveButtonText = isApprovalPending ? "Pending..." : `Approve spending your ${target} PTs`;
+  const approveButtonText =
+    isApprovalPending || isYTApprovalPending
+      ? "Pending..."
+      : `Approve spending your ${target} ${allowance?.isEqualTo(0) ? "PTs" : "YTs"}`;
 
+  const approve = allowance?.isEqualTo(0) ? handleApprove : isCombine && handleYTApprove;
   const [buttonText, buttonHandler, buttonDisabled, buttonError] = showApprovalButton
-    ? [approveButtonText, handleApprove, isApprovalPending, undefined]
+    ? [approveButtonText, approve, isApprovalPending || isYTApprovalPending, undefined]
     : [
         !isWalletConnected ? `Connect your wallet to ${action} PTs` : enoughLiquidityButtonText,
         action === "exit" ? (isCombine ? handleCombine : handleSell) : handleRedeem,

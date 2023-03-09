@@ -15,7 +15,7 @@ import {
 } from "../common/provider";
 import { modalAddressEquals } from "../common/account";
 import { GRAPH_API_MAINNET } from "@/lib/api/graph";
-import { MATURITY_FORMAT } from "../../lib/constants";
+import { MATURITY_FORMAT } from "@/lib/constants";
 import { dayjs } from "@/lib/dayjs";
 
 describe("Index Page", () => {
@@ -197,6 +197,95 @@ describe("Index Page", () => {
           cy.findByRole("textbox").click().type(ptAmount);
           cy.findByRole("button", { name: /sell/i }).should("not.be.disabled").click();
           cy.findAllByRole("row").should("have.length", 0);
+        });
+      });
+  });
+
+  it("should combine PTs & YTs", function () {
+    cy.wrap(getSigner(ACCOUNTS.JEFF))
+      .as("jeff")
+      .then((jeff) => jeff.getAddress())
+      .as("jeffAddress")
+      .then((jeffAddress) => {
+        cy.task("mintTokens", {
+          tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
+          recipient: jeffAddress,
+          amount: "1",
+        });
+      })
+      .then(() => {
+        cy.task("deployPeripheryV2").as("peripheryArtifacts");
+
+        const ptAmount = "0.001";
+        cy.fixture("graph/positions.json").then((positionsData) => {
+          positionsData.data.rlvPositions = [];
+          cy.intercept("POST", `${GRAPH_API_MAINNET}*`, positionsData).as("positions");
+          cy.wrap(positionsData.data.ptpositions).as("pts");
+          cy.task("mintTokens", {
+            tokenAddress: positionsData.data.ptpositions[1].series.pt,
+            recipient: this.jeffAddress,
+            amount: ptAmount,
+          });
+          cy.task("mintTokens", {
+            tokenAddress: positionsData.data.ytpositions[1].series.yt,
+            recipient: this.jeffAddress,
+            amount: ptAmount,
+          });
+        });
+
+        visitPage("/", this.jeff).then((win) => {
+          augmentWindow(
+            win,
+            { Periphery: this.peripheryArtifacts.address },
+            { Periphery: this.peripheryArtifacts.abi }
+          );
+
+          cy.findByRole("radio", { name: /principal tokens/i }).click();
+          cy.findAllByRole("button", { name: /manage/i })
+            .should("have.lengthOf.at.least", 1)
+            .first()
+            .click();
+          cy.findByRole("menu")
+            .should("be.visible")
+            .findByRole("menuitem", { name: /exit now/i })
+            .click();
+
+          cy.findByRole("dialog")
+            .should("be.visible")
+            .findByRole("heading", { name: /exit now/i });
+
+          cy.log("Open the settings menu and check the combine toggle");
+          cy.findByTestId("settings-menu-icon").should("be.visible").click();
+          cy.findByRole("checkbox").check({ force: true }).should("be.checked");
+          cy.get("body").type("{esc}");
+          cy.findByRole("checkbox").should("not.exist");
+
+          // Approve PTs
+          cy.findByRole("dialog")
+            .should("be.visible")
+            .findByRole("button", { name: /approve/i })
+            .click();
+          cy.waitForTxSuccess();
+
+          // Approve YTs
+          cy.findByRole("dialog")
+            .should("be.visible")
+            .findByRole("button", { name: /approve/i })
+            .click();
+          cy.waitForTxSuccess();
+
+          cy.log("Combine PTs and YTs");
+          cy.findByRole("dialog")
+            .should("be.visible")
+            .findAllByRole("button", { name: /max/i })
+            .first()
+            .click();
+          cy.findByRole("button", { name: /combine/i }).click();
+          cy.waitForTxSuccess();
+          cy.log("Assert PT Balance is zero");
+          cy.findByRole("dialog")
+            .should("be.visible")
+            .contains(/balance: 0.0/i);
         });
       });
   });

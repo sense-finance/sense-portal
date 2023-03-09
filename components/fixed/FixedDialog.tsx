@@ -183,7 +183,7 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
 
     const peripheryContract = await getContract("Periphery", true);
     const permit = await generatePermit({
-      token: selectedToken.address,
+      tokens: [selectedToken.address],
       amount: amountIn,
       spender: peripheryContract.address,
       signer,

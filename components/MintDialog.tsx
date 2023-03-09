@@ -108,14 +108,15 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
   const { mutate } = useSWRConfig();
   const track = useTransactionsStore((state) => state.track);
   const handleMint = async () => {
-    if (preview.error) return log.warn("couldn't mint because the preview failed.");
-    if (!series) return log.warn("couldn't mint because the series couldn't be found.");
+    if (preview.error) return log.error("Couldn't mint because the preview failed.");
+    if (!series) return log.error("Couldn't mint because the series couldn't be found.");
 
     const { signer } = useAccountsStore.getState();
-    if (!userAddress || !signer) return log.warn("couldn't mint because the user is not connected.");
+    if (!userAddress || !signer) return log.error("Couldn't mint because the user is not connected.");
 
     toggleIsPending();
 
+    const amountIn = bnToEthers(tokenAmount, selectedToken.decimals);
     const quoteEither = await getSellQuote({
       seriesTokens: { underlying: series.underlying, target: series.target },
       sellToken: selectedToken.address,
@@ -123,13 +124,13 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
     });
     if (isLeft(quoteEither)) {
       toggleIsPending();
-      return log.warn(`couldn't mint because fetching the quote failed. ${quoteEither.left}`);
+      return log.error(`Couldn't mint because fetching the quote failed. ${quoteEither.left}`);
     }
 
     const peripheryContract = await getContract("Periphery", true);
     const permit = await generatePermit({
-      token: selectedToken.address,
-      amount: bnToEthers(tokenAmount, selectedToken.decimals),
+      tokens: [selectedToken.address],
+      amount: amountIn,
       spender: peripheryContract.address,
       signer,
     });
@@ -151,7 +152,7 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
         peripheryContract.issue(
           series.adapter,
           series.maturity.unix(),
-          bnToEthers(tokenAmount, selectedToken.decimals),
+          amountIn,
           userAddress,
           permit,
           quoteEither.right
