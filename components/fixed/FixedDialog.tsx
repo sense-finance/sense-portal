@@ -251,13 +251,8 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
         <Flex
           sx={{
             mt: 2,
-            p: 3,
             justifyContent: "space-between",
-            alignItems: "center",
-            borderRadius: "medium",
-            borderStyle: "solid",
-            borderWidth: "0.1rem",
-            borderColor: "border",
+            variant: "cards.flat",
           }}
         >
           <div>

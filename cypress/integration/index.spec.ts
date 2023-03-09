@@ -11,10 +11,12 @@ import {
   getSigner,
   getTestnetProvider,
   impersonateSigner,
+  setTimestamp,
   stopImpersonation,
 } from "../common/provider";
 import { modalAddressEquals } from "../common/account";
 import { GRAPH_API_MAINNET } from "@/lib/api/graph";
+import { dayjs } from "@/lib/dayjs";
 
 describe("Index Page", () => {
   beforeEach(function () {
@@ -161,5 +163,51 @@ describe("Index Page", () => {
       .should("exist")
       .click();
     cy.get("table").findByText(/settler/i);
+  });
+
+  it("should settle series", function () {
+    cy.wrap(getSigner(ACCOUNTS.JEFF))
+      .as("jeff")
+      .then((jeff) => jeff.getAddress())
+      .as("jeffAddress")
+      .then(() => {
+        cy.task("sponsorSeries", { userAddress: this.jeffAddress }).then(({ adapterAddress, maturity }) => {
+          cy.fixture("graph/positions.json").then((positionsData) => {
+            positionsData.data.rlvPositions = [];
+            positionsData.data.lpsharePositions = [];
+            positionsData.data.ytpositions = [];
+            positionsData.data.ptpositions = [];
+            const series = positionsData.data.activeSeries[0];
+            series.adapter = adapterAddress;
+            series.adapterMeta.id = adapterAddress;
+            series.maturity = maturity;
+            cy.intercept("POST", `${GRAPH_API_MAINNET}*`, positionsData).as("positions");
+          });
+
+          visitPage("/", this.jeff);
+
+          cy.task("setTimestamp", { timestamp: maturity + 40 });
+
+          cy.clock(
+            dayjs
+              .unix(maturity + 100)
+              .utc()
+              .toDate(),
+            ["Date"]
+          );
+
+          cy.findByRole("radio", { name: /your series/i })
+            .should("exist")
+            .click();
+
+          cy.findByRole("button", { name: /settle/i }).click();
+
+          cy.findByRole("dialog")
+            .findByRole("button", { name: /settle/i })
+            .click();
+
+          cy.waitForTxSuccess();
+        });
+      });
   });
 });

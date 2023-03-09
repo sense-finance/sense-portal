@@ -138,6 +138,7 @@ fragment MetaData on AdapterMeta {
   target
   number
   verified
+  stake
   stakeSize
   stakeSymbol
 }
