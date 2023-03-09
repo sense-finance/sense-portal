@@ -298,7 +298,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
       ? "Pending..."
       : `Approve spending your ${target} ${allowance?.isEqualTo(0) ? "PTs" : "YTs"}`;
 
-  const approve = allowance?.isEqualTo(0) ? handleApprove : isCombine && handleYTApprove;
+  const approve = allowance?.isEqualTo(0) ? handleApprove : isCombine ? handleYTApprove : handleApprove;
   const [buttonText, buttonHandler, buttonDisabled, buttonError] = showApprovalButton
     ? [approveButtonText, approve, isApprovalPending || isYTApprovalPending, undefined]
     : [
