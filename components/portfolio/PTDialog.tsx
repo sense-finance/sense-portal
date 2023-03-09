@@ -117,12 +117,13 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
 
   const { mutate } = useSWRConfig();
   const handleSell = async () => {
-    toggleIsPending();
     if (!targetAmount) return log.error("Cannot sell pts: unknown target amount");
     if (!outputToken) return log.error("Cannot sell pts: unknown output token");
 
     const { signer } = useAccountsStore.getState();
     if (!userAddress || !signer) return log.error("Couldn't buy PTs because the user is not connected.");
+
+    toggleIsPending();
 
     const minAccepted = bnToEthers(targetAmount.times(1 - slippage / 100), series.decimals);
     const ptAmountIn = bnToEthers(ptAmount, series.decimals);
