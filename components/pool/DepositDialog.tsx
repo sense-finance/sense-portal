@@ -132,10 +132,10 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
     track(
       () => deposit(rollingLiquidityVault.address, amountIn, userAddress, minSharesOut),
       `Add liquidity to the Rolling Liquidity Vault ${formatTargetSymbol(
-        series.targetName
+        selectedToken.name
       )}-sRLV with ${selectedTokenAmount} of ${formatTargetSymbol(selectedToken.name)}.`,
       `Sense was unable to add liquidity to the Rolling Liquidity Vault ${formatTargetSymbol(
-        series.targetName
+        selectedToken.name
       )}-sRLV with ${selectedTokenAmount} of ${formatTargetSymbol(selectedToken.name)}.`,
       {
         mined: () => {
@@ -157,7 +157,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
   const needsApproval = allowance?.isEqualTo(0) && isWalletConnected;
   const notEnoughBalance = !!selectedToken.balance?.lt(selectedTokenAmount);
   const [defaultButtonText, buttonHandler, defaultButtonDisabled] = needsApproval
-    ? [`Approve spending your ${series.targetName}`, handleApprove, false]
+    ? [`Approve spending your ${formatTargetSymbol(selectedToken.name)}`, handleApprove, false]
     : [
         "Add Liquidity",
         handleAddingLiquidity,
@@ -380,7 +380,9 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
       ) : (
         <Flex sx={{ justifyContent: "center", alignItems: "center", height: "100%" }}>
           <Text sx={{ mt: 1, fontSize: 2, color: "neutral" }}>
-            {needsApproval ? `Authorize Sense to use your ${series.targetName}` : "Connect your wallet"}
+            {needsApproval
+              ? `Authorize Sense to use your ${formatTargetSymbol(selectedToken.name)}`
+              : "Connect your wallet"}
           </Text>
         </Flex>
       )}
@@ -466,7 +468,9 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
                 }
                 value={
                   <>
-                    <Tooltip content={`Fee levied on yield when ${series.targetName} is sold`}>
+                    <Tooltip
+                      content={`Fee levied on yield when ${formatTargetSymbol(series.targetName)} is sold`}
+                    >
                       {targetInSwapFee?.times(100).toFormat(2)}%
                     </Tooltip>{" "}
                     /{" "}
