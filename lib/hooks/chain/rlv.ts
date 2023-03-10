@@ -17,11 +17,11 @@ interface DepsoitLiquidityPreviewResult {
 export function useDepositLiquidityPreview(
   pool: Pool & { rlv: RLV },
   series: SeriesInitialized,
-  assets: BigNumber
+  assets?: BigNumber
 ): ApiResponse<DepsoitLiquidityPreviewResult> {
-  const key = `${pool.rlv.id}/deposit-liquidity/${assets.toFixed()}`;
+  const key = assets ? `${pool.rlv.id}/deposit-liquidity/${assets.toFixed()}` : null;
   const response = useSWR(key, async () => {
-    if (assets.isZero()) return new BigNumber(0);
+    if (!assets || assets.isZero()) return new BigNumber(0);
 
     log.debug(
       "Calling `rlv.previewDeposit` with:",
