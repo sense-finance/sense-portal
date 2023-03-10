@@ -183,7 +183,8 @@
           "number": "13",
           "verified": true,
           "stakeSize": "0.25",
-          "stakeSymbol": "WETH"
+          "stakeSymbol": "WETH",
+          "rlvs": []
         },
         "settler": null,
         "reward": "0.527277553047017092"
@@ -209,7 +210,8 @@
           "number": "13",
           "verified": true,
           "stakeSize": "0.25",
-          "stakeSymbol": "WETH"
+          "stakeSymbol": "WETH",
+          "rlvs": []
         },
         "settler": "0x5a41f64eaf49d1582a289b197a4c5d64b2342aae",
         "reward": "0.907321976768965672"
