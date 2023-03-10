@@ -6,7 +6,6 @@ import { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
 
-import TokenIcon from "@/components/TokenIcon";
 import Icon from "@/components/Icon";
 import Input from "@/components/Input";
 import Tooltip from "@/components/Tooltip";
@@ -29,6 +28,7 @@ import {
   usePoolLiquidity,
   useDepositLiquidityPreview,
   useTotalSupply,
+  useValidTokenTender,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { RLV } from "@/types/models";
@@ -45,12 +45,12 @@ import {
 import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, UNSET_MATURITY_IN_SECONDS } from "@/lib/constants";
 import { Alert } from "@/components/Alert";
-import { getTargetUnderlying, getTickerMetadata } from "@/lib/utils";
 import { getRLVKind, getTargetForIssuance } from "@/lib/api/chain";
 import { UnverifiedWarning } from "@/components/UnverifiedWarning";
 import AdapterInfo from "@/components/AdapterInfo";
 import { getNetwork } from "@/lib/network";
 import { useUnverifiedWarning } from "@/lib/hooks/useUnverifiedWarning";
+import TokenSelector from "@/components/TokenSelector";
 
 const log = globalLog.getLogger("DepositDialog.tsx");
 
@@ -61,13 +61,24 @@ interface DepositDialogProps extends Omit<DialogProps, "pool"> {
 export default function DepositDialog({ pool, series, ...props }: DepositDialogProps): JSX.Element {
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
-  const [targetAmount, targetAmountStr, handleTargetAmountChange, setTargetAmount] = useBigNumberInput();
+  const [selectedTokenIdx, setSelectedTokenIdx] = useState(0);
+  const { tokens, mutate: mutateBalances } = useValidTokenTender(series, userAddress);
+  const selectedToken = tokens[selectedTokenIdx];
+  const [
+    selectedTokenAmount,
+    selectedTokenAmountStr,
+    handleSelectedTokenAmountChange,
+    setSelectedTokenAmount,
+  ] = useBigNumberInput(new BigNumber(0));
+  const { scale } = useScale(series);
+  const isSwappingTarget = selectedToken.address.toLowerCase() === series.target.toLowerCase();
+  const targetAmountIn = scale && (isSwappingTarget ? selectedTokenAmount : selectedTokenAmount.div(scale));
 
-  const {
-    balance: targetBalance,
-    decimals: targetDecimals,
-    mutate: mutateTargetBalance,
-  } = useBalance(series.target, userAddress);
+  function handleTokenChange(token: string) {
+    const i = tokens.findIndex((t) => t.value === token);
+    if (i !== -1) setSelectedTokenIdx(i);
+  }
+
   const { isAllowed, toggleIsAllowed, showWarning, disableActions } = useUnverifiedWarning(
     series.adapterMeta.verified
   );
@@ -75,14 +86,14 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
     allowance,
     approve: handleApprove,
     isPending: isApprovalPending,
-  } = useAllowance({ address: series.target, name: series.targetName }, userAddress, undefined, {
+  } = useAllowance(selectedToken, userAddress, undefined, {
     abi: "RollerPeriphery",
   });
   const [_isPending, toggleIsPending] = useReducer((prev) => !prev, false);
   const isPending = _isPending || isApprovalPending;
 
   const { totalSupply: arShareTotalSupply, mutate: mutateTotalSupply } = useTotalSupply(pool.rlv.address);
-  const preview = useDepositLiquidityPreview(pool, series, targetAmount);
+  const preview = useDepositLiquidityPreview(pool, series, targetAmountIn);
   const {
     balance: arShareBalance,
     decimals: arShareDecimals,
@@ -90,49 +101,53 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
   } = useBalance(pool.rlv.address, userAddress);
   const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
 
-  const handleMaxClick = () => setTargetAmount(targetBalance);
+  const handleMaxClick = () => setSelectedTokenAmount(selectedToken.balance);
 
   const { mutate } = useSWRConfig();
   const track = useTransactionsStore((state) => state.track);
   const handleAddingLiquidity = async () => {
-    if (!preview.shares) return log.error("couldn't deposit liquidity: unknown amount of rlv shares out");
+    if (!preview.shares) return log.error("Couldn't deposit liquidity: unknown amount of rlv shares out");
     toggleIsPending();
-
-    log.debug(
-      "Calling `rollerPeriphery.deposit` with:",
-      JSON.stringify({
-        rlv: pool.rlv.address,
-        assets: bnToEthers(targetAmount, targetDecimals).toString(),
-        receiver: userAddress,
-      })
-    );
 
     const rollingLiquidityVault = await getContractByAddressAndAbi(pool.rlv.address, "AutoRoller", true);
     const rollerPeripheryContract = await getContract("RollerPeriphery", true);
 
+    const deposit = isSwappingTarget
+      ? rollerPeripheryContract.deposit
+      : rollerPeripheryContract.depositUnderlying;
+
+    const amountIn = bnToEthers(selectedTokenAmount, selectedToken.decimals);
     const minSharesOut = bnToEthers(preview.shares.times(1 - slippage / 100), arShareDecimals);
 
+    log.debug(
+      "Calling `rollerPeriphery.deposit[Underlying]` with:",
+      JSON.stringify({
+        rlv: pool.rlv.address,
+        amountIn: amountIn.toString(),
+        receiver: userAddress,
+        minSharesOut: minSharesOut.toString(),
+      })
+    );
+
     track(
-      () =>
-        rollerPeripheryContract.deposit(
-          rollingLiquidityVault.address,
-          bnToEthers(targetAmount, targetDecimals),
-          userAddress,
-          minSharesOut
-        ),
-      `Add liquidity to the Rolling Liquidity Vault ${series.targetName}-sRLV with ${targetAmount} of ${series.targetName}.`,
-      `Sense was unable to add liquidity to the Rolling Liquidity Vault ${series.targetName}-sRLV with ${targetAmount} of ${series.targetName}.`,
+      () => deposit(rollingLiquidityVault.address, amountIn, userAddress, minSharesOut),
+      `Add liquidity to the Rolling Liquidity Vault ${formatTargetSymbol(
+        series.targetName
+      )}-sRLV with ${selectedTokenAmount} of ${formatTargetSymbol(selectedToken.name)}.`,
+      `Sense was unable to add liquidity to the Rolling Liquidity Vault ${formatTargetSymbol(
+        series.targetName
+      )}-sRLV with ${selectedTokenAmount} of ${formatTargetSymbol(selectedToken.name)}.`,
       {
         mined: () => {
           mutate(`${userAddress}/positions/`);
           mutate(`${userAddress}/positions/${series.targetName}`);
           mutate(`${userAddress}/history/swaps`);
           mutatePoolLiquidity();
-          mutateTargetBalance();
+          mutateBalances();
           mutateARShareBalance();
           mutateTotalSupply();
         },
-        error: (error) => log.error(`Error on add liquidity tx: ${JSON.stringify(error)}`),
+        error: (error) => log.error(`Error on deposit liquidity tx: ${JSON.stringify(error)}`),
         finally: toggleIsPending,
       }
     );
@@ -140,13 +155,17 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
 
   const isWalletConnected = !!userAddress;
   const needsApproval = allowance?.isEqualTo(0) && isWalletConnected;
-  const notEnoughBalance = !!targetBalance?.lt(targetAmount);
+  const notEnoughBalance = !!selectedToken.balance?.lt(selectedTokenAmount);
   const [defaultButtonText, buttonHandler, defaultButtonDisabled] = needsApproval
     ? [`Approve spending your ${series.targetName}`, handleApprove, false]
     : [
         "Add Liquidity",
         handleAddingLiquidity,
-        targetAmount.isZero() || !targetBalance || notEnoughBalance || isPending || !preview.shares,
+        selectedTokenAmount.isZero() ||
+          !selectedToken.balance ||
+          notEnoughBalance ||
+          isPending ||
+          !preview.shares,
       ];
 
   const issuanceFeeRate = series.issuanceFee.times(100).toFixed(2);
@@ -156,14 +175,15 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
     pTBalance: poolPTBalance,
     mutate: mutatePoolLiquidity,
   } = usePoolLiquidity(series, pool);
-  const { scale } = useScale(series);
+
   const targetForIssuance =
     scale &&
     poolPTBalance &&
     poolTargetBalance &&
+    targetAmountIn &&
     getTargetForIssuance({
       issuanceFee: series.issuanceFee,
-      targetAmount,
+      targetAmount: targetAmountIn,
       scale,
       targetBalance: poolTargetBalance,
       pTBalance: poolPTBalance,
@@ -283,35 +303,19 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
           placeholder="0.0"
           disabled={isPending && needsApproval}
           labelRight={
-            <Flex sx={{ alignItems: "center" }}>
-              <TokenIcon
-                token={getTargetUnderlying(series.targetName) || series.targetName}
-                protocol={getTickerMetadata(series.targetName)?.icon}
-                scale={2}
-              />
-              <Tooltip sx={{ variant: "tooltips.small" }} content={series.targetName}>
-                <Text
-                  sx={{
-                    display: "inline-block",
-                    pl: 2,
-                    fontSize: 2,
-                    fontWeight: "body",
-                    maxWidth: "8rem",
-                    whiteSpace: "nowrap",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                  }}
-                >
-                  {series.targetName}
-                </Text>
-              </Tooltip>
-            </Flex>
+            <TokenSelector
+              value={selectedToken.value}
+              tokens={tokens}
+              onChange={handleTokenChange}
+              disabled={isPending}
+              sx={{ zIndex: 3 }}
+            />
           }
           after={
             isWalletConnected ? (
               <div>
-                Balance: {targetBalance?.toFormat(6) ?? <Skeleton width={65} />}{" "}
-                <Button variant="link" disabled={!targetBalance} onClick={handleMaxClick}>
+                Balance: {selectedToken.balance?.toFormat(6) ?? <Skeleton width={65} />}{" "}
+                <Button variant="link" disabled={!selectedToken.balance} onClick={handleMaxClick}>
                   MAX
                 </Button>
               </div>
@@ -319,8 +323,8 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
               "Connect your wallet."
             )
           }
-          value={targetAmountStr}
-          onChange={handleTargetAmountChange}
+          value={selectedTokenAmountStr}
+          onChange={handleSelectedTokenAmountChange}
         />
       </Box>
 
@@ -350,15 +354,15 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
               newValue={newRelativeShare}
             />
             <PreviewTx.Row
-              title={`${formatTargetSymbol(series.targetName)} Balance`}
-              oldValue={targetBalance}
-              newValue={targetBalance?.minus(targetAmount) ?? new BigNumber(0)}
+              title={`${formatTargetSymbol(selectedToken.name)} Balance`}
+              oldValue={selectedToken?.balance}
+              newValue={selectedToken?.balance?.minus(selectedTokenAmount) ?? new BigNumber(0)}
             />
             <PreviewTx.InfoRow
               title="Adapter"
               value={
                 <AdapterInfo
-                  targetName={series.targetName}
+                  targetName={formatTargetSymbol(series.targetName)}
                   number={series.adapterMeta.number}
                   verified={series.adapterMeta.verified}
                   deployer={

@@ -3,13 +3,14 @@ export const SENSE_ADMIN = "0xDd76360C26Eaf63AFCF3a8d2c0121F13AE864D57";
 
 // Mainnet block to fork from.
 // NOTE: this should be updated periodically as we deploy new contracts.
-export const INIT_BLOCK = 16741412; // Mar-02-2023 02:16:35 PM +UTC
+export const INIT_BLOCK = 16797066; // Mar-10-2023 10:13:35 AM +UTC
 
 // The following constants are relevant given the current INIT_BLOCK,
 // don't change that without re-checking and expect good things.
 export const ACTIVE_SERIES = {
   TARGET_NAME: "wstETH",
   TARGET_ADDRESS: "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+  UNDERLYING_NAME: "stETH",
   UNDERLYING_ADDRESS: "0xae7ab96520de3a18e5e111b5eaab095312d7fe84",
   ADAPTER_ADDRESS: "0x6fc4843aac4786b4420e954a2271be16f225a482",
   MATURITY_SECONDS: 1811808000, // Thu, 01 Jun 2027

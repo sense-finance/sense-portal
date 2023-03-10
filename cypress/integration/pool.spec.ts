@@ -253,6 +253,58 @@ describe("Pool Page", () => {
       });
   });
 
+  it("should allow to deposit from underlying", function () {
+    cy.task("mintTokens", {
+      tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
+      recipient: this.jeffAddress,
+      amount: "1",
+    });
+
+    cy.fixture("graph/pools.json")
+      .then((graphResponse) => {
+        const pools = { data: { pools: graphResponse.data.pools.filter((pool) => pool.rlv) } };
+        cy.intercept("POST", `${GRAPH_API_MAINNET}*`, pools).as("pools");
+      })
+      .then(() => {
+        visitPage("/pool", this.jeff);
+        cy.findByTestId("only-rlvs-checkbox")
+          .should("not.be.disabled")
+          .check({ force: true })
+          .should("be.checked");
+
+        cy.findAllByTestId("rlv-icon").should("be.visible");
+        cy.findAllByRole("row").should("have.lengthOf.at.least", 2); // 1 for the header, 1 for the AR
+
+        cy.log("Open Deposit liquidity dialog");
+        cy.findAllByRole("row")
+          .contains("wstETH")
+          .closest("tr")
+          .findByRole("button", { name: /manage/i })
+          .click();
+        cy.findByRole("menu")
+          .should("be.visible")
+          .findByRole("menuitem", { name: /add liquidity/i })
+          .click();
+
+        cy.findByRole("dialog")
+          .should("be.visible")
+          .findByTestId("token-selector-text")
+          .closest("button")
+          .click();
+        cy.findAllByRole("option").eq(1).click();
+
+        cy.log("Approve spending of underlying");
+        cy.findByRole("button", { name: /approve/i }).click();
+        cy.waitForTxSuccess();
+
+        cy.log("Deposit underlying into rlv");
+        cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.1");
+        cy.findByRole("button", { name: /add liquidity/i }).click();
+        cy.waitForTxSuccess();
+        cy.get("body").type("{esc}");
+      });
+  });
+
   it("should allow to deposit, redeem and eject in RLV pools", function () {
     cy.task("mintTokens", {
       tokenAddress: ACTIVE_SERIES.TARGET_ADDRESS,

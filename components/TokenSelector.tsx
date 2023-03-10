@@ -48,6 +48,7 @@ export default function TokenSelector({
               )}
               <Tooltip sx={{ variant: "tooltips.small" }} content={selectedToken.name}>
                 <Text
+                  data-testid="token-selector-text"
                   sx={{
                     display: "inline-block",
                     pl: 2,
