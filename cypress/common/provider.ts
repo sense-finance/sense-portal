@@ -52,6 +52,7 @@ export function stopImpersonation(address: string): Promise<unknown> {
 }
 
 export async function setTimestamp(timestamp: string): Promise<unknown> {
+  const ts = ethers.BigNumber.from(timestamp).toHexString();
   const provider = getTestnetProvider();
-  return provider.send("evm_mine", [timestamp]);
+  return provider.send("evm_mine", [ts]);
 }

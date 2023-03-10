@@ -118,10 +118,7 @@ export default function CollectYTDialog({ yt, ...props }: CollectYTDialogProps):
           p: 3,
           justifyContent: "space-between",
           alignItems: "center",
-          borderRadius: "medium",
-          borderStyle: "solid",
-          borderWidth: "0.1rem",
-          borderColor: "border",
+          variant: "cards.flat",
         }}
       >
         <div>
