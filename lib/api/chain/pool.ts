@@ -86,6 +86,7 @@ export function calculatePoolApy(
   targetApy: number,
   scale: BigNumber
 ): BigNumber {
+  if (scale.eq(0)) return new BigNumber(0);
   if (seriesMaturity.isBefore(dayjs())) {
     return new BigNumber(targetApy);
   } else {
@@ -182,16 +183,17 @@ export async function getPools(): Promise<GetPoolResult[]> {
 
   const _pools = Promise.all(
     validPools.map(async (pool) => {
-      const [_scale, _balance, cap, _totalSupply, rlvYTBalance, rlvTargetBalance, lpShareBalance] =
-        await Promise.all([
-          adapterBuilder(pool.series.adapter).callStatic.scale(),
-          tokenBuilder(pool.series.target).balanceOf(pool.series.adapter),
-          chainApi.getAdapterCap(pool.series),
-          tokenBuilder(pool.address).totalSupply(),
-          pool.rlv ? tokenBuilder(pool.series.yt).balanceOf(pool.rlv.address) : null,
-          pool.rlv ? tokenBuilder(pool.series.target).balanceOf(pool.rlv.address) : null,
-          pool.rlv ? tokenBuilder(pool.address).balanceOf(pool.rlv.address) : null,
-        ]);
+      const results = await Promise.allSettled([
+        adapterBuilder(pool.series.adapter).callStatic.scale(),
+        tokenBuilder(pool.series.target).balanceOf(pool.series.adapter),
+        chainApi.getAdapterCap(pool.series),
+        tokenBuilder(pool.address).totalSupply(),
+        pool.rlv ? tokenBuilder(pool.series.yt).balanceOf(pool.rlv.address) : null,
+        pool.rlv ? tokenBuilder(pool.series.target).balanceOf(pool.rlv.address) : null,
+        pool.rlv ? tokenBuilder(pool.address).balanceOf(pool.rlv.address) : null,
+      ]);
+      const values = results.map((result) => (result.status === "rejected" ? 0 : result.value));
+      const [_scale, _balance, cap, _totalSupply, rlvYTBalance, rlvTargetBalance, lpShareBalance] = values;
 
       const scale = ethersToBn(_scale, BASE_PRECISION);
       const totalSupply = ethersToBn(_totalSupply, pool.decimals);
@@ -271,7 +273,13 @@ export async function getPools(): Promise<GetPoolResult[]> {
         : getPoolTVL(p, underlyingPrice ?? 0);
     return {
       ...p,
-      apy: rlvOnCooldown ? (targetData ? new BigNumber(targetData.apyBase) : null) : rlvApy ?? poolApy,
+      apy: p.scale.eq(0)
+        ? new BigNumber(0)
+        : rlvOnCooldown
+        ? targetData
+          ? new BigNumber(targetData.apyBase)
+          : null
+        : rlvApy ?? poolApy,
       tvl,
     };
   });
