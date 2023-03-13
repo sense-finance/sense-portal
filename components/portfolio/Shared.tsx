@@ -22,7 +22,7 @@ import { dayjs } from "@/lib/dayjs";
 import { RLV, Pool, PT, SeriesInitialized, YT } from "@/types/models";
 import { doNothing, getSeriesId } from "@/lib/utils";
 import { getRatesDetailPath } from "@/lib/router";
-import { DEPRECATED_ADAPTERS, DEPRECATED_SERIES } from "@/lib/constants";
+import { DEPRECATED_ADAPTERS, DEPRECATED_SERIES, PAUSED_ADAPTERS } from "@/lib/constants";
 
 interface HighlightDataProps {
   title?: ReactNode;
@@ -187,6 +187,7 @@ export function YTPositionAction({ yt, hideBuy, ...props }: YTPositionActionProp
     setDialogAction(null);
   }
 
+  const isPausedAdapter = PAUSED_ADAPTERS.includes(yt.series.adapter.toLowerCase());
   const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(yt.series.adapter.toLowerCase());
   const isDeprecatedSeries = DEPRECATED_SERIES.includes(getSeriesId(yt.series));
   const isDeprecated = isDeprecatedAdapter || isDeprecatedSeries;
@@ -198,37 +199,39 @@ export function YTPositionAction({ yt, hideBuy, ...props }: YTPositionActionProp
       }}
       {...props}
     >
-      <ManageDropdown>
-        {!isMatured && !hideBuy && !isDeprecated && (
-          <Link
-            href={getRatesDetailPath(yt.series.targetName, {
-              action: "long",
-              maturity: yt.series.maturity.unix(),
-            })}
-          >
-            <ManageDropdownItem onSelect={doNothing}>Buy</ManageDropdownItem>
-          </Link>
-        )}
-        {!isMatured && (
-          <ManageDropdownItem onSelect={() => setDialogAction("sell")}>Sell on Space</ManageDropdownItem>
-        )}
-        {isWaitingForSettlement ? (
-          <Tooltip
-            side="right"
-            content={`Once the series is settled, you'll be able to collect your YT balance. Please check again in a few hours.`}
-          >
-            <ManageDropdownItem
-              disabled
-              onSelect={() => setDialogAction("collect")}
-              sx={{ ...menuItemStyles, color: "neutral" }}
+      {!isPausedAdapter && (
+        <ManageDropdown>
+          {!isMatured && !hideBuy && !isDeprecated && (
+            <Link
+              href={getRatesDetailPath(yt.series.targetName, {
+                action: "long",
+                maturity: yt.series.maturity.unix(),
+              })}
             >
-              Collect
-            </ManageDropdownItem>
-          </Tooltip>
-        ) : (
-          <ManageDropdownItem onSelect={() => setDialogAction("collect")}>Collect</ManageDropdownItem>
-        )}
-      </ManageDropdown>
+              <ManageDropdownItem onSelect={doNothing}>Buy</ManageDropdownItem>
+            </Link>
+          )}
+          {!isMatured && (
+            <ManageDropdownItem onSelect={() => setDialogAction("sell")}>Sell on Space</ManageDropdownItem>
+          )}
+          {isWaitingForSettlement ? (
+            <Tooltip
+              side="right"
+              content={`Once the series is settled, you'll be able to collect your YT balance. Please check again in a few hours.`}
+            >
+              <ManageDropdownItem
+                disabled
+                onSelect={() => setDialogAction("collect")}
+                sx={{ ...menuItemStyles, color: "neutral" }}
+              >
+                Collect
+              </ManageDropdownItem>
+            </Tooltip>
+          ) : (
+            <ManageDropdownItem onSelect={() => setDialogAction("collect")}>Collect</ManageDropdownItem>
+          )}
+        </ManageDropdown>
+      )}
 
       <Dialog.Root open={dialogAction === "sell"} onOpenChange={handleOpenChange}>
         {dialogAction === "sell" && <SellYTDialog yt={yt} />}
@@ -257,11 +260,11 @@ export function PoolDropdown({ pool, series, ...props }: Omit<DialogProps, "onDi
   const [openDialog, setOpenDialog] = useState<PoolAction | null>(null);
 
   const isMatured = series.maturity.isBefore(dayjs());
+  const isPausedAdapter = PAUSED_ADAPTERS.includes(series.adapter.toLowerCase());
   const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(series.adapter.toLowerCase());
   const isDeprecatedSeries = DEPRECATED_SERIES.includes(getSeriesId(series));
   const isDeprecated = isDeprecatedAdapter || isDeprecatedSeries;
   const canAddLiquidity = !isMatured && !isDeprecated;
-
   const handleOpenChange = () => setOpenDialog(null);
   const handleSelect = (action: PoolAction | null) => setOpenDialog(action);
 
@@ -275,15 +278,17 @@ export function PoolDropdown({ pool, series, ...props }: Omit<DialogProps, "onDi
       }}
       {...props}
     >
-      <ManageDropdown>
-        {canAddLiquidity && (
-          <ManageDropdownItem onSelect={() => handleSelect("add")}>Add Liquidity</ManageDropdownItem>
-        )}
+      {!isPausedAdapter && (
+        <ManageDropdown>
+          {canAddLiquidity && (
+            <ManageDropdownItem onSelect={() => handleSelect("add")}>Add Liquidity</ManageDropdownItem>
+          )}
 
-        <ManageDropdownItem onSelect={() => handleSelect("remove")}>Remove Liquidity</ManageDropdownItem>
+          <ManageDropdownItem onSelect={() => handleSelect("remove")}>Remove Liquidity</ManageDropdownItem>
 
-        <ManageDropdownItem onSelect={() => handleSelect("migrate")}>Migrate Liquidity</ManageDropdownItem>
-      </ManageDropdown>
+          <ManageDropdownItem onSelect={() => handleSelect("migrate")}>Migrate Liquidity</ManageDropdownItem>
+        </ManageDropdown>
+      )}
 
       <Dialog.Root open={openDialog !== null} onOpenChange={handleOpenChange}>
         {DialogContent && <DialogContent pool={pool} series={series} />}
@@ -312,9 +317,9 @@ export function RLVDropdown({ pool, series, ...props }: RLVDropdownProps): JSX.E
   const [openDialog, setOpenDialog] = useState<RLVAction | null>(null);
 
   const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(series.adapter.toLowerCase());
+  const isPausedAdapter = PAUSED_ADAPTERS.includes(series.adapter.toLowerCase());
   const isDeprecatedSeries = DEPRECATED_SERIES.includes(getSeriesId(series));
   const isDeprecated = isDeprecatedAdapter || isDeprecatedSeries;
-
   const handleOpenChange = () => setOpenDialog(null);
   const handleSelect = (action: RLVAction | null) => setOpenDialog(action);
 
@@ -328,13 +333,15 @@ export function RLVDropdown({ pool, series, ...props }: RLVDropdownProps): JSX.E
       }}
       {...props}
     >
-      <ManageDropdown>
-        {!isDeprecated && (
-          <ManageDropdownItem onSelect={() => handleSelect("deposit")}>Add Liquidity</ManageDropdownItem>
-        )}
+      {!isPausedAdapter && (
+        <ManageDropdown>
+          {!isDeprecated && (
+            <ManageDropdownItem onSelect={() => handleSelect("deposit")}>Add Liquidity</ManageDropdownItem>
+          )}
 
-        <ManageDropdownItem onSelect={() => handleSelect("redeem")}>Remove Liquidity</ManageDropdownItem>
-      </ManageDropdown>
+          <ManageDropdownItem onSelect={() => handleSelect("redeem")}>Remove Liquidity</ManageDropdownItem>
+        </ManageDropdown>
+      )}
 
       <Dialog.Root open={openDialog !== null} onOpenChange={handleOpenChange}>
         {DialogContent && <DialogContent pool={pool} series={series} />}
