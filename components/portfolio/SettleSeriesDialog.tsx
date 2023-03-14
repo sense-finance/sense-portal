@@ -68,7 +68,8 @@ function SettlementCountdown({ countdownUntil }: { countdownUntil: dayjs.Dayjs |
   );
 }
 
-// settles RLVs in turn, starting with the newest RLV
+// Attempts to settle the series by iterating though all RLVs associated with the adapter, starting
+// with the most recent RLV, stopping once it successfully settles.
 async function settleRLVs(rlvs: { id: string }[]) {
   if (rlvs.length === 0) throw new Error("No RLVs matched series");
   const rlv = await getContractByAddressAndAbi(rlvs[0].id, "AutoRoller", true);
