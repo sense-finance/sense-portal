@@ -11,7 +11,6 @@ import {
   getSigner,
   getTestnetProvider,
   impersonateSigner,
-  setTimestamp,
   stopImpersonation,
 } from "../common/provider";
 import { modalAddressEquals } from "../common/account";
@@ -103,7 +102,7 @@ describe("Index Page", () => {
       });
 
     cy.task("deployRLV", OWNABLE_WSTETH_ADAPTER).then((deploymentData: any) => {
-      cy.task("roll", deploymentData.rlv.id).then((poolData: any) => {
+      cy.task("roll", { rlvAddress: deploymentData.rlv.id }).then((poolData: any) => {
         cy.task("mintRLVShares", {
           rlvAddress: deploymentData.rlv.id,
           recipient: this.jeffAddress,
@@ -209,5 +208,56 @@ describe("Index Page", () => {
           cy.waitForTxSuccess();
         });
       });
+  });
+
+  it("should settle rlv series", function () {
+    cy.wrap(getSigner(ACCOUNTS.JEFF))
+      .as("jeff")
+      .then((jeff) => jeff.getAddress())
+      .as("jeffAddress");
+
+    cy.task("deployRLV", OWNABLE_WSTETH_ADAPTER).then((deploymentData: any) => {
+      cy.task("roll", { rlvAddress: deploymentData.rlv.id, userAddress: this.jeffAddress }).then(
+        (poolData: any) => {
+          cy.fixture("graph/positions.json").then((positionsData) => {
+            positionsData.data.rlvPositions = [];
+            positionsData.data.lpsharePositions = [];
+            positionsData.data.ytpositions = [];
+            positionsData.data.ptpositions = [];
+            const series = positionsData.data.activeSeries[0];
+            series.adapter = poolData.pool.series.adapter;
+            series.adapterMeta.id = poolData.pool.series.adapter;
+            series.maturity = poolData.pool.series.maturity;
+            series.adapterMeta.rlvs = [{ id: deploymentData.rlv.id }];
+            cy.intercept("POST", `${GRAPH_API_MAINNET}*`, positionsData).as("positions");
+          });
+          const maturity = Number.parseInt(poolData.pool.series.maturity);
+
+          visitPage("/", this.jeff);
+
+          cy.task("setTimestamp", { timestamp: maturity + 40 });
+
+          cy.clock(
+            dayjs
+              .unix(maturity + 100)
+              .utc()
+              .toDate(),
+            ["Date"]
+          );
+
+          cy.findByRole("radio", { name: /your series/i })
+            .should("exist")
+            .click();
+
+          cy.findByRole("button", { name: /settle/i }).click();
+
+          cy.findByRole("dialog")
+            .findByRole("button", { name: /settle/i })
+            .click();
+
+          cy.waitForTxSuccess();
+        }
+      );
+    });
   });
 });
