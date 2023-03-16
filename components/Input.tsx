@@ -3,15 +3,49 @@ import { forwardRef, ReactNode } from "react";
 import { Box, Input, Text, ThemeUIStyleObject } from "theme-ui";
 import { motion, AnimatePresence } from "framer-motion";
 
-interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
+interface InputErrorMessageProps {
+  message?: string;
+  warning?: boolean;
+  error?: boolean;
+}
+
+export function InputErrorMessage({ message, error, warning, ...rest }: InputErrorMessageProps): JSX.Element {
+  return (
+    <AnimatePresence>
+      <motion.div
+        key={message}
+        initial={{ opacity: 0, height: 0 }}
+        animate={{ opacity: 1, height: "auto" }}
+        exit={{ opacity: 0, height: 0 }}
+        {...rest}
+      >
+        {message && (
+          <Text
+            data-error={error}
+            data-warning={warning}
+            sx={{
+              display: "inline-block",
+              color: "text",
+              fontSize: 1,
+              pt: 2,
+              "&[data-error=true]": { color: "error" },
+              "&[data-warning=true]": { color: "warning" },
+            }}
+          >
+            {message}
+          </Text>
+        )}
+      </motion.div>
+    </AnimatePresence>
+  );
+}
+
+interface InputProps extends React.InputHTMLAttributes<HTMLInputElement>, InputErrorMessageProps {
   id?: string;
   disabled?: boolean;
   placeholder?: string;
   onChange?: (value: unknown) => void;
   value?: string;
-  message?: string;
-  warning?: boolean;
-  error?: boolean;
   variant?: string;
   after?: ReactNode;
   labelRight?: ReactNode;
@@ -62,31 +96,7 @@ export default forwardRef<HTMLInputElement, InputProps>(
             </Box>
           )}
         </motion.div>
-        <AnimatePresence>
-          <motion.div
-            key={message}
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-          >
-            {message && (
-              <Text
-                data-error={error}
-                data-warning={warning}
-                sx={{
-                  display: "inline-block",
-                  color: "text",
-                  fontSize: 1,
-                  pt: 2,
-                  "&[data-error=true]": { color: "error" },
-                  "&[data-warning=true]": { color: "warning" },
-                }}
-              >
-                {message}
-              </Text>
-            )}
-          </motion.div>
-        </AnimatePresence>
+        <InputErrorMessage message={message} error={error} warning={warning} />
       </>
     );
   }

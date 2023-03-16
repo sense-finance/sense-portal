@@ -120,26 +120,7 @@ export const Item = forwardRef<HTMLDivElement, ItemProps>(
     return (
       <Select.Item
         sx={{
-          all: "unset",
-          position: "relative",
-          p: 2,
-          pl: 5,
-          display: "flex",
-          alignItems: "center",
-          color: "highlightNeutral",
-          fontWeight: "body",
-          outline: "none",
-          userSelect: "none",
-          "&:focus": {
-            backgroundColor: "highlightPrimary",
-          },
-          "&[data-disabled]": {
-            color: "mutedNeutral",
-            pointerEvents: "none",
-          },
-          '&[data-state="active"]': {
-            color: "primary",
-          },
+          variant: "forms.select.item",
         }}
         ref={ref}
         {...props}

@@ -1,23 +1,30 @@
 /** @jsxImportSource theme-ui */
 import { ChangeEvent, useEffect, useReducer, useState } from "react";
 import { ethers } from "ethers";
-import { Flex, Grid, Label } from "theme-ui";
+import { Flex, Grid, Label, ThemeUICSSObject } from "theme-ui";
 import BigNumber from "bignumber.js";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import { isAddress } from "ethers/lib/utils";
+import { Combobox } from "@headlessui/react";
 
 import * as Dialog from "@/components/Dialog";
 import * as Accordion from "@/components/Accordion";
 import * as PreviewTx from "@/components/PreviewTx";
-import Input from "@/components/Input";
+import Input, { InputErrorMessage } from "@/components/Input";
 import Button from "@/components/Button";
 import { Addresses } from "@/components/pool/Shared";
 
-import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
+import { getContract, getContractBuilder, getContractByAddressAndAbi } from "@/lib/contracts";
 import { ethersToBn } from "@/lib/bignumber";
-import { BASE_PRECISION } from "@/lib/constants";
+import { BASE_PRECISION, FACTORIES } from "@/lib/constants";
 import { dayjs } from "@/lib/dayjs";
-import { doNothing, getTargetUnderlying, getTickerMetadata, targetToTicker } from "@/lib/utils";
+import {
+  doNothing,
+  formatTargetSymbol,
+  getTargetUnderlying,
+  getTickerMetadata,
+  targetToTicker,
+} from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
 import TokenIcon from "../TokenIcon";
 import WithTooltip from "../WithTooltip";
@@ -27,6 +34,7 @@ import useAccountsStore from "@/stores/accounts";
 import useTransactionsStore from "@/stores/transactions";
 import { AdapterMode } from "@/types/models";
 import { Alert } from "../Alert";
+import useSWR from "swr";
 
 const DEFAULT_TARGET_DURATION = 3;
 const MIN_TARGET_DURATION = 1;
@@ -40,11 +48,24 @@ const UNSUPPORTED_TARGET_ERROR =
 const INVALID_TARGET_DURATION = "Please enter a valid duration, between";
 const INVALID_DATA_ERROR = "Please enter a valid even-length hexstring.";
 
-const labelStyle = {
+const labelStyle: ThemeUICSSObject = {
   fontSize: 1,
   fontWeight: "light",
   color: "mutedNeutral",
   fontFamily: "heading",
+};
+
+const inputRightStyle: ThemeUICSSObject = {
+  position: "absolute",
+  right: "0.1rem",
+  top: "0.1rem",
+  display: "flex",
+  alignItems: "center",
+  height: "calc(100% - 0.2rem)",
+  backgroundColor: "background",
+  px: 2,
+  borderTopRightRadius: "medium",
+  borderBottomRightRadius: "medium",
 };
 interface FactoryParams {
   oracle: string;
@@ -70,12 +91,14 @@ export default function AddAdapterDialog(): JSX.Element {
   const [dataInputError, setDataInputError] = useState<string | undefined>();
   const [factoryParams, setFactoryParams] = useState<FactoryParams | undefined>();
 
-  const [factory, setFactory] = useState("");
-  const [target, setTarget] = useState("");
+  const [selectedFactory, setSelectedFactory] = useState<{ name: string | null; address: string } | null>(
+    null
+  );
+  const [target, setTarget] = useState<{ symbol: string | null; address: string } | null>(null);
   const [data, setData] = useState("");
-  const [targetSymbol, setTargetSymbol] = useState<string | undefined>();
   const [rewardRecipient, setRewardRecipient] = useState("");
   const [targetDuration, setTargetDuration] = useState(DEFAULT_TARGET_DURATION.toString());
+
   const [isOwnableFactory, setIsOwnableFactory] = useState(false);
   const invalidRLVParams =
     rewardRecipient === "" ||
@@ -104,13 +127,61 @@ export default function AddAdapterDialog(): JSX.Element {
 
   const { guarded } = useSenseState();
 
-  const onFactoryChange = async (event: ChangeEvent<HTMLInputElement>) => {
-    const address = event.target.value;
+  const { data: supportedTargets = [] } = useSWR(
+    selectedFactory !== null ? `supportedTargets/${selectedFactory.address}` : undefined,
+    async () => {
+      if (!selectedFactory || !isAddress(selectedFactory.address)) return [];
+
+      const factory = await getContractByAddressAndAbi(selectedFactory.address, "OwnableERC4626Factory");
+      const evts = await factory.queryFilter(factory.filters.TargetSupported(null, null));
+
+      const targetsSupported = evts.reduce((acc, evt) => {
+        if (!evt.args) return acc;
+        if (evt.args.supported) {
+          acc.add(evt.args.target);
+        } else {
+          acc.delete(evt.args.target);
+        }
+        return acc;
+      }, new Set<string>());
+
+      const tokenBuilder = await getContractBuilder("Token");
+      return await Promise.all(
+        [...targetsSupported].map(async (t) => {
+          const symbol = await tokenBuilder(t)
+            .symbol()
+            .catch((_e) => null);
+          return { symbol, address: t };
+        })
+      );
+    }
+  );
+  const [targetQuery, setTargetQuery] = useState("");
+  const filteredTargets =
+    targetQuery === ""
+      ? supportedTargets
+      : supportedTargets.filter(
+          (t) =>
+            t.symbol.toLowerCase().includes(targetQuery.toLowerCase()) ||
+            t.address.toLowerCase().includes(targetQuery.toLowerCase())
+        );
+
+  const [factoryQuery, setFactoryQuery] = useState("");
+
+  const filteredFactory =
+    factoryQuery === ""
+      ? FACTORIES
+      : FACTORIES.filter((factory) => {
+          return (
+            factory.address.toLowerCase().includes(factoryQuery.toLowerCase()) ||
+            factory.name.toLowerCase().includes(factoryQuery.toLowerCase())
+          );
+        });
+
+  const onFactoryChange = async (address: string) => {
     setFactoryParams(undefined);
-    setFactory(address);
     setLoading(true);
     setFactoryAddressInputError(undefined);
-    setTargetAddressInputError(undefined);
     setIsOwnableFactory(false);
     const isValid = isAddress(address);
 
@@ -152,17 +223,17 @@ export default function AddAdapterDialog(): JSX.Element {
         try {
           await factory.callStatic.rlvFactory();
           setIsOwnableFactory(true);
-          previewAdapterAndRollerDeploy(target, address, targetDuration, rewardRecipient, data);
+          previewAdapterAndRollerDeploy(address, target?.address, rewardRecipient, targetDuration, data);
         } catch (_e) {
           setIsOwnableFactory(false);
-          previewAdapterDeploy(target, address, data);
+          previewAdapterDeploy(address, target?.address, data);
         }
       } else if (params && !factorySupported) {
         setFactoryAddressInputError(FACTORY_NOT_SUPPORTED_ERROR);
       } else {
         setFactoryAddressInputError(INVALID_FACTORY_ERROR);
       }
-    } else if (!isValid && address.length > 0) {
+    } else if (!isValid && address && address.length > 0) {
       setFactoryAddressInputError(INVALID_ADDRESS_ERROR);
     }
 
@@ -178,9 +249,7 @@ export default function AddAdapterDialog(): JSX.Element {
     }
   }, [factoryParams]);
 
-  const onTargetChange = async (event: ChangeEvent<HTMLInputElement>) => {
-    const newTarget = event.target.value;
-    setTarget(newTarget);
+  const onTargetChange = async (newTarget: string) => {
     setTargetAddressInputError(undefined);
 
     const isValid = isAddress(newTarget);
@@ -188,8 +257,14 @@ export default function AddAdapterDialog(): JSX.Element {
       setTargetAddressInputError(INVALID_ADDRESS_ERROR);
     } else if (isValid) {
       isOwnableFactory
-        ? previewAdapterAndRollerDeploy(factory, newTarget, rewardRecipient, targetDuration, data)
-        : previewAdapterDeploy(factory, newTarget, data);
+        ? previewAdapterAndRollerDeploy(
+            selectedFactory?.address,
+            newTarget,
+            rewardRecipient,
+            targetDuration,
+            data
+          )
+        : previewAdapterDeploy(selectedFactory?.address, newTarget, data);
     }
   };
 
@@ -205,7 +280,13 @@ export default function AddAdapterDialog(): JSX.Element {
     if (isNaN(duration) || duration < MIN_TARGET_DURATION || duration > maxDuration) {
       setTargetDurationInputError(INVALID_TARGET_DURATION + error);
     } else {
-      previewAdapterAndRollerDeploy(factory, target, rewardRecipient, newTargetDuration, data);
+      previewAdapterAndRollerDeploy(
+        selectedFactory?.address,
+        target?.address,
+        rewardRecipient,
+        newTargetDuration,
+        data
+      );
     }
   };
 
@@ -217,7 +298,13 @@ export default function AddAdapterDialog(): JSX.Element {
     if (!isValid && newRecipient.length > 0) {
       setRewardRecipientInputError(INVALID_ADDRESS_ERROR);
     } else if (isValid) {
-      previewAdapterAndRollerDeploy(factory, target, newRecipient, targetDuration, data);
+      previewAdapterAndRollerDeploy(
+        selectedFactory?.address,
+        target?.address,
+        newRecipient,
+        targetDuration,
+        data
+      );
     }
   };
 
@@ -227,15 +314,32 @@ export default function AddAdapterDialog(): JSX.Element {
     setData(newData);
     if (newData.length === 0 || (ethers.utils.isHexString(newData) && newData.length % 2 === 0)) {
       isOwnableFactory
-        ? previewAdapterAndRollerDeploy(factory, target, rewardRecipient, targetDuration, newData)
-        : previewAdapterDeploy(factory, target, newData);
+        ? previewAdapterAndRollerDeploy(
+            selectedFactory?.address,
+            target?.address,
+            rewardRecipient,
+            targetDuration,
+            newData
+          )
+        : previewAdapterDeploy(selectedFactory?.address, target?.address, newData);
     } else {
       setDataInputError(INVALID_DATA_ERROR);
     }
   };
 
-  async function previewAdapterDeploy(factory: string, target: string, data: string): Promise<void> {
-    if (!isAddress(factory) || !isAddress(target) || !ethers.utils.isHexString(data) || data.length % 2 === 0)
+  async function previewAdapterDeploy(
+    factory: string | undefined,
+    target: string | undefined,
+    data: string
+  ): Promise<void> {
+    if (
+      !factory ||
+      !target ||
+      !isAddress(factory) ||
+      !isAddress(target) ||
+      !ethers.utils.isHexString(data) ||
+      data.length % 2 !== 0
+    )
       return;
     setLoading(true);
     const periphery = await getContract("Periphery");
@@ -249,19 +353,21 @@ export default function AddAdapterDialog(): JSX.Element {
   }
 
   async function previewAdapterAndRollerDeploy(
-    factory: string,
-    target: string,
+    factory: string | undefined,
+    target: string | undefined,
     rewardRecipient: string,
     targetDuration: string,
     data: string
   ): Promise<void> {
     if (
+      !factory ||
+      !target ||
       !isAddress(factory) ||
       !isAddress(target) ||
-      !isAddress(rewardRecipient) ||
+      (rewardRecipient !== "" && !isAddress(rewardRecipient)) ||
       isNaN(parseInt(targetDuration)) ||
       (data !== "" && !ethers.utils.isHexString(data)) ||
-      data.length % 2 === 0
+      data.length % 2 !== 0
     )
       return;
     setLoading(true);
@@ -271,7 +377,7 @@ export default function AddAdapterDialog(): JSX.Element {
         factory,
         target,
         data.length === 0 ? "0x" : data,
-        rewardRecipient,
+        rewardRecipient.length === 0 ? "0x" : rewardRecipient,
         parseInt(targetDuration)
       );
     } catch (e) {
@@ -282,15 +388,11 @@ export default function AddAdapterDialog(): JSX.Element {
   }
 
   useEffect(() => {
-    setTargetSymbol(undefined);
-    if (!target) return;
-    const isValid = isAddress(target);
-    if (isValid) {
-      getContractByAddressAndAbi(target, "Token")
-        .then((t) => t.symbol())
-        .then(setTargetSymbol)
-        .catch(doNothing);
-    }
+    if (!target || target.symbol !== null || !isAddress(target.address)) return;
+    getContractByAddressAndAbi(target.address, "Token")
+      .then((t) => t.symbol())
+      .then((symbol) => setTarget({ ...target, symbol }))
+      .catch(doNothing);
   }, [target]);
 
   const deploy = async () => {
@@ -298,21 +400,32 @@ export default function AddAdapterDialog(): JSX.Element {
       return log.warn(
         `Invalid RLV params target duration (got: ${targetDuration}) or reward recipient (got: ${rewardRecipient})`
       );
+    if (selectedFactory === null) return log.warn("No selected factory");
+    if (target === null) return log.warn("No selected target");
     toggleIsDeployPending();
     const _data = data.length === 0 ? "0x" : data;
     const deployFunc = isOwnableFactory
       ? () =>
           getContract("RollerAdapterDeployer", true).then((d) =>
-            d.deploy(factory, target, _data, rewardRecipient, parseInt(targetDuration))
+            d.deploy(
+              selectedFactory.address,
+              target.address,
+              _data,
+              rewardRecipient,
+              parseInt(targetDuration)
+            )
           )
-      : () => getContract("Periphery", true).then((p) => p.deployAdapter(factory, target, _data));
+      : () =>
+          getContract("Periphery", true).then((p) =>
+            p.deployAdapter(selectedFactory.address, target.address, _data)
+          );
     track(
       deployFunc,
-      `Deploy ${targetSymbol} adapter${isOwnableFactory ? " and RLV" : ""}.`,
-      `Sense was unable to deploy ${targetSymbol} adapter${isOwnableFactory ? " and RLV" : ""}.`,
+      `Deploy ${target.symbol} adapter${isOwnableFactory ? " and RLV" : ""}.`,
+      `Sense was unable to deploy ${target.symbol} adapter${isOwnableFactory ? " and RLV" : ""}.`,
       {
         mined: () => {
-          setTarget("");
+          setTarget(null);
         },
         error: (error) =>
           log.error(`Error deploying adapter${isOwnableFactory ? " and RLV" : ""}: ${JSON.stringify(error)}`),
@@ -329,9 +442,10 @@ export default function AddAdapterDialog(): JSX.Element {
     !!factoryAddressInputError ||
     !!dataInputError ||
     !target ||
-    !factory ||
+    !selectedFactory ||
     (isOwnableFactory && invalidRLVParams);
   const isButtonLoading = isDeployPending;
+
   const buttonText = !currentAccount ? "Connect your wallet" : "Deploy Adapter";
   return (
     <Dialog.Content
@@ -352,58 +466,156 @@ export default function AddAdapterDialog(): JSX.Element {
         <Label htmlFor="factory" variant="text.default" sx={labelStyle}>
           Choose Factory
         </Label>
-        <Input
-          id="factory"
-          variant="large"
-          placeholder="0xdead...beef"
-          spellCheck={false}
-          sx={{ mt: 2 }}
-          error={!!factoryAddressInputError}
-          message={factoryAddressInputError}
-          value={factory}
-          onChange={onFactoryChange}
-        />
+        <div sx={{ position: "relative", mt: 2 }}>
+          <Combobox
+            value={selectedFactory}
+            onChange={(f) => {
+              setSelectedFactory(f);
+              onFactoryChange(f !== null ? f.address : "");
+            }}
+            nullable
+          >
+            <div sx={{ position: "relative" }}>
+              <Combobox.Input
+                id="factory"
+                sx={{
+                  variant: "forms.large",
+                  width: "100%",
+                  pr: selectedFactory?.name ? 9 : 0,
+                }}
+                data-error={!!factoryAddressInputError}
+                placeholder="0xdead...beef"
+                onChange={(event) => setFactoryQuery(event.target.value)}
+                onBlur={(event) => {
+                  const address = event.target.value;
+                  if (address === selectedFactory?.address) return;
+                  setSelectedFactory({ address: event.target.value, name: null });
+                  onFactoryChange(event.target.value);
+                }}
+                autoComplete="off"
+                spellCheck={false}
+                displayValue={(f) => (f === null ? "" : f.address)}
+              />
+              <motion.div
+                key={selectedFactory?.name + "inner"}
+                sx={inputRightStyle}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+              >
+                {selectedFactory?.name}
+              </motion.div>
+            </div>
+            <InputErrorMessage error={!!factoryAddressInputError} message={factoryAddressInputError} />
+            <Combobox.Options sx={{ variant: "forms.combobox.options" }}>
+              {factoryQuery.length > 0 && (
+                <Combobox.Option
+                  value={{ address: factoryQuery, name: null }}
+                  sx={{ variant: "forms.combobox.option" }}
+                >
+                  {factoryQuery}
+                </Combobox.Option>
+              )}
+              {filteredFactory.map((factory) => (
+                <Combobox.Option
+                  key={factory.address}
+                  value={factory}
+                  sx={{ variant: "forms.combobox.option" }}
+                >
+                  <div sx={{ fontSize: 2 }}>{factory.name}</div>
+                  <div sx={{ fontSize: 0 }}>{factory.address}</div>
+                </Combobox.Option>
+              ))}
+            </Combobox.Options>
+          </Combobox>
+        </div>
 
         <Label htmlFor="target" variant="text.default" sx={{ mt: 3, ...labelStyle }}>
           Choose Target
         </Label>
-        <Input
-          id="target"
-          variant="large"
-          placeholder="0xcafe...b0ba"
-          spellCheck={false}
-          error={!!targetAddressInputError}
-          message={targetAddressInputError}
-          value={target}
-          onChange={onTargetChange}
-          sx={{ mt: 2 }}
-          labelRight={
-            <motion.div
-              key={targetSymbol + "inner"}
-              sx={{
-                display: "flex",
-                alignItems: "center",
-                height: "100%",
-                backgroundColor: "background",
-                pl: 2,
-                mt: 2,
-              }}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-            >
-              {targetSymbol && (
-                <TokenIcon
-                  scale={2.5}
-                  token={getTargetUnderlying(targetSymbol) || targetSymbol}
-                  protocol={getTickerMetadata(targetToTicker(targetSymbol))?.icon}
-                />
-              )}{" "}
-              <span sx={{ pl: 1, fontSize: 1 }}>{targetSymbol}</span>
-            </motion.div>
-          }
-        />
+        <div sx={{ position: "relative", mt: 2 }}>
+          <Combobox
+            value={target}
+            onChange={(t) => {
+              setTarget(t);
+              if (t?.address) onTargetChange(t.address);
+            }}
+            nullable
+          >
+            <div sx={{ position: "relative" }}>
+              <Combobox.Input
+                id="target"
+                sx={{
+                  variant: "forms.large",
+                  width: "100%",
+                  pr: target?.symbol ? 9 : 0,
+                }}
+                data-error={!!targetAddressInputError}
+                placeholder="0xcafe...b0ba"
+                onChange={(event) => setTargetQuery(event.target.value)}
+                onBlur={(event) => {
+                  const address = event.target.value;
+                  if (address === target?.address) return;
+                  setTarget({ address, symbol: null });
+                  onTargetChange(address);
+                }}
+                autoComplete="off"
+                spellCheck={false}
+                displayValue={(t) => (t === null ? "" : t.address)}
+              />
+              <motion.div
+                key={target?.symbol + "inner"}
+                sx={inputRightStyle}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+              >
+                {target?.symbol && (
+                  <>
+                    <TokenIcon
+                      scale={2.5}
+                      token={getTargetUnderlying(target.symbol) || target.symbol}
+                      protocol={getTickerMetadata(targetToTicker(target.symbol))?.icon}
+                    />{" "}
+                    <span sx={{ pl: 1, fontSize: 1 }}>{formatTargetSymbol(target.symbol)}</span>
+                  </>
+                )}
+              </motion.div>
+            </div>
+            <InputErrorMessage error={!!targetAddressInputError} message={targetAddressInputError} />
+            {(targetQuery.length > 0 || filteredTargets.length > 0) && (
+              <Combobox.Options sx={{ variant: "forms.combobox.options" }}>
+                {targetQuery.length > 0 && (
+                  <Combobox.Option
+                    value={{ address: targetQuery, symbol: null }}
+                    sx={{ variant: "forms.combobox.option" }}
+                  >
+                    {targetQuery}
+                  </Combobox.Option>
+                )}
+                {filteredTargets.map((target) => (
+                  <Combobox.Option
+                    key={target.address}
+                    value={target}
+                    sx={{ variant: "forms.combobox.option" }}
+                  >
+                    <div sx={{ fontSize: 2, display: "flex" }}>
+                      <TokenIcon
+                        scale={1.6}
+                        token={getTargetUnderlying(target.symbol) || target.symbol}
+                        protocol={getTickerMetadata(targetToTicker(target.symbol))?.icon}
+                      />
+                      <span sx={{ ml: 2 }}>{formatTargetSymbol(target.symbol)}</span>
+                    </div>
+                    <div sx={{ fontSize: 0 }}>{target.address}</div>
+                  </Combobox.Option>
+                ))}
+              </Combobox.Options>
+            )}
+          </Combobox>
+        </div>
 
         <AnimatePresence>
           {isOwnableFactory && (
@@ -579,7 +791,7 @@ export default function AddAdapterDialog(): JSX.Element {
               <Grid sx={{ pt: 2, rowGap: 3 }}>
                 <Addresses
                   addresses={[
-                    { address: factory ?? "", title: "Factory" },
+                    { address: selectedFactory !== null ? selectedFactory.address : "", title: "Factory" },
                     { address: factoryParams.stake, title: "Stake" },
                     { address: factoryParams.oracle, title: "Oracle" },
                   ]}
