@@ -494,7 +494,7 @@ export default function AddAdapterDialog(): JSX.Element {
                 }}
                 autoComplete="off"
                 spellCheck={false}
-                displayValue={(f) => (f === null ? "" : f.address)}
+                displayValue={(f: typeof selectedFactory) => (f !== null ? f.address : "")}
               />
               <motion.div
                 key={selectedFactory?.name + "inner"}
@@ -562,7 +562,7 @@ export default function AddAdapterDialog(): JSX.Element {
                 }}
                 autoComplete="off"
                 spellCheck={false}
-                displayValue={(t) => (t === null ? "" : t.address)}
+                displayValue={(t: typeof target) => (t === null ? "" : t.address)}
               />
               <motion.div
                 key={target?.symbol + "inner"}
