@@ -449,7 +449,7 @@ export default function AddAdapterDialog(): JSX.Element {
   const buttonText = !currentAccount ? "Connect your wallet" : "Deploy Adapter";
   return (
     <Dialog.Content
-      aria-label="open fixed rate"
+      aria-label="add adapter"
       sx={{
         variant: bpi === 0 ? "dialog.mobile" : "dialog.desktop",
         p: 2,

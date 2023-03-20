@@ -31,13 +31,13 @@ describe("Adapters Page", () => {
         .findByRole("button", { name: /deploy adapter/i })
         .should("be.disabled");
 
-      cy.findByRole("textbox", { name: /factory/i })
+      cy.findByRole("combobox", { name: /factory/i })
         .click()
-        .type(CFACTORY);
+        .type(CFACTORY + "{enter}");
 
-      cy.findByRole("textbox", { name: /target/i })
+      cy.findByRole("combobox", { name: /target/i })
         .click()
-        .type(CDAI);
+        .type(CDAI + "{enter}");
 
       cy.findByRole("button", { name: /advanced/i }).click();
       cy.findByRole("textbox", { name: /data/i }).click().clear().type("0xTotallyInvalid");
@@ -66,13 +66,13 @@ describe("Adapters Page", () => {
         .findByRole("button", { name: /deploy adapter/i })
         .should("be.disabled");
 
-      cy.findByRole("textbox", { name: /factory/i })
+      cy.findByRole("combobox", { name: /factory/i })
         .click()
-        .type(OWNABLE_ERC4626_FACTORY);
+        .type(OWNABLE_ERC4626_FACTORY + "{enter}");
 
-      cy.findByRole("textbox", { name: /target/i })
+      cy.findByRole("combobox", { name: /target/i })
         .click()
-        .type(this.targetAddress);
+        .type(this.targetAddress + "{enter}");
 
       cy.findByRole("textbox", { name: /reward/i })
         .click()
