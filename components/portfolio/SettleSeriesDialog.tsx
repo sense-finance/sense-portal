@@ -6,7 +6,7 @@ import { useBreakpointIndex } from "@theme-ui/match-media";
 import { dayjs } from "@/lib/dayjs";
 import useTransactionsStore from "@/stores/transactions";
 import useAccountsStore from "@/stores/accounts";
-import { getContract } from "@/lib/contracts";
+import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { PortfolioSeries } from "@/types/models";
 import Button from "@/components/Button";
 import ExternalLink from "@/components/ExternalLink";
@@ -68,6 +68,20 @@ function SettlementCountdown({ countdownUntil }: { countdownUntil: dayjs.Dayjs |
   );
 }
 
+// Attempts to settle the series by iterating though all RLVs associated with the adapter, starting
+// with the most recent RLV, stopping once it successfully settles.
+async function settleRLVs(rlvs: { id: string }[]) {
+  if (rlvs.length === 0) throw new Error("No RLVs matched series");
+  const rlv = await getContractByAddressAndAbi(rlvs[0].id, "AutoRoller", true);
+  try {
+    const res = await rlv.settle();
+    return res;
+  } catch (_e) {
+    console.error(_e);
+    return settleRLVs(rlvs.slice(1));
+  }
+}
+
 export default function SettleSeriesDialog({ series, ...props }: SettleSeriesDialogProps): JSX.Element {
   const bpi = useBreakpointIndex();
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
@@ -85,7 +99,10 @@ export default function SettleSeriesDialog({ series, ...props }: SettleSeriesDia
     toggleIsPending();
     const divider = await getContract("Divider", true);
     track(
-      () => divider.settleSeries(series.adapterMeta.id, series.maturity.unix()),
+      () =>
+        series.adapterMeta.rlvs.length > 0
+          ? settleRLVs(series.adapterMeta.rlvs)
+          : divider.settleSeries(series.adapterMeta.id, series.maturity.unix()),
       `Settled ${formatTargetSymbol(series.targetName)} series that matured ${series.maturity.format(
         "MMMM DD, YYYY"
       )}`,
@@ -167,7 +184,7 @@ export default function SettleSeriesDialog({ series, ...props }: SettleSeriesDia
               color: "primary",
             }}
           >
-            {!isMatured ? (
+            {isMatured ? (
               <div>
                 <div sx={{ fontSize: 1, lineHeight: 1.5, fontWeight: "normal" }}>
                   Deadline:{" "}

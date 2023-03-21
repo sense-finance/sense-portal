@@ -141,6 +141,9 @@ fragment MetaData on AdapterMeta {
   stake
   stakeSize
   stakeSymbol
+  rlvs: autoRollers {
+    id
+  }
 }
 ${RLV_FRAGMENT}
 ${SERIES_FRAGMENT}
