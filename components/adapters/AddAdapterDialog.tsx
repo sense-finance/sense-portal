@@ -475,7 +475,7 @@ export default function AddAdapterDialog(): JSX.Element {
             }}
             nullable
           >
-            <div sx={{ position: "relative" }}>
+            <Combobox.Button as="div" sx={{ position: "relative" }}>
               <Combobox.Input
                 id="factory"
                 sx={{
@@ -506,7 +506,7 @@ export default function AddAdapterDialog(): JSX.Element {
               >
                 {selectedFactory?.name}
               </motion.div>
-            </div>
+            </Combobox.Button>
             <InputErrorMessage error={!!factoryAddressInputError} message={factoryAddressInputError} />
             <Combobox.Options sx={{ variant: "forms.combobox.options" }}>
               {factoryQuery.length > 0 && (
@@ -543,7 +543,7 @@ export default function AddAdapterDialog(): JSX.Element {
             }}
             nullable
           >
-            <div sx={{ position: "relative" }}>
+            <Combobox.Button as="div" sx={{ position: "relative" }}>
               <Combobox.Input
                 id="target"
                 sx={{
@@ -583,7 +583,7 @@ export default function AddAdapterDialog(): JSX.Element {
                   </>
                 )}
               </motion.div>
-            </div>
+            </Combobox.Button>
             <InputErrorMessage error={!!targetAddressInputError} message={targetAddressInputError} />
             {(targetQuery.length > 0 || filteredTargets.length > 0) && (
               <Combobox.Options sx={{ variant: "forms.combobox.options" }}>

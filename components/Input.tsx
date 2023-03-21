@@ -4,12 +4,17 @@ import { Box, Input, Text, ThemeUIStyleObject } from "theme-ui";
 import { motion, AnimatePresence } from "framer-motion";
 
 interface InputErrorMessageProps {
-  message?: string;
+  message: string;
   warning?: boolean;
   error?: boolean;
 }
 
-export function InputErrorMessage({ message, error, warning, ...rest }: InputErrorMessageProps): JSX.Element {
+export function InputErrorMessage({
+  message,
+  error,
+  warning,
+  ...props
+}: InputErrorMessageProps): JSX.Element {
   return (
     <AnimatePresence>
       <motion.div
@@ -17,7 +22,7 @@ export function InputErrorMessage({ message, error, warning, ...rest }: InputErr
         initial={{ opacity: 0, height: 0 }}
         animate={{ opacity: 1, height: "auto" }}
         exit={{ opacity: 0, height: 0 }}
-        {...rest}
+        {...props}
       >
         {message && (
           <Text
