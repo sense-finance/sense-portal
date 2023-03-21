@@ -43,7 +43,7 @@ function useClaimMorphoPreview(userAddress: string | undefined) {
     { refreshInterval: ONE_HOUR_MS }
   );
 
-  if (response.error) log.error(response.error);
+  if (response.error) log.error("useClaimMorphoPreview:", response.error);
 
   return {
     epoch: response.data?.epoch ?? DEFAULT_PREVIEW_DATA.epoch,
