@@ -4,7 +4,7 @@ import { Box, Input, Text, ThemeUIStyleObject } from "theme-ui";
 import { motion, AnimatePresence } from "framer-motion";
 
 interface InputErrorMessageProps {
-  message: string;
+  message?: string;
   warning?: boolean;
   error?: boolean;
 }
