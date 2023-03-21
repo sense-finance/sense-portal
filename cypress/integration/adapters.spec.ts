@@ -54,49 +54,47 @@ describe("Adapters Page", () => {
 
   it("should deploy a new adapter and roller for ownable factories", () => {
     cy.task("supportMockERC4626", OWNABLE_ERC4626_FACTORY).then((targetAddress) => {
-      cy.wrap(targetAddress).as("targetAddress");
-    });
+      const jeff = getSigner(ACCOUNTS.JEFF);
+      visitPage("/adapters", jeff).then(function () {
+        cy.findByRole("button", { name: /Deploy new adapter/i }).click();
 
-    const jeff = getSigner(ACCOUNTS.JEFF);
-    visitPage("/adapters", jeff).then(function () {
-      cy.findByRole("button", { name: /Deploy new adapter/i }).click();
+        cy.findByRole("dialog")
+          .should("be.visible")
+          .findByRole("button", { name: /deploy adapter/i })
+          .should("be.disabled");
 
-      cy.findByRole("dialog")
-        .should("be.visible")
-        .findByRole("button", { name: /deploy adapter/i })
-        .should("be.disabled");
+        cy.findByRole("combobox", { name: /factory/i })
+          .click()
+          .type(OWNABLE_ERC4626_FACTORY + "{enter}");
 
-      cy.findByRole("combobox", { name: /factory/i })
-        .click()
-        .type(OWNABLE_ERC4626_FACTORY + "{enter}");
+        cy.findByRole("combobox", { name: /target/i })
+          .click()
+          .type(targetAddress + "{enter}");
 
-      cy.findByRole("combobox", { name: /target/i })
-        .click()
-        .type(this.targetAddress + "{enter}");
+        cy.findByRole("textbox", { name: /reward/i })
+          .click()
+          .type(this.jeffAddress);
 
-      cy.findByRole("textbox", { name: /reward/i })
-        .click()
-        .type(this.jeffAddress);
+        cy.findByLabelText(/rolling duration/i)
+          .click()
+          .clear()
+          .type("10000");
+        cy.findByRole("button", { name: /deploy adapter/i }).should("be.disabled");
 
-      cy.findByLabelText(/rolling duration/i)
-        .click()
-        .clear()
-        .type("10000");
-      cy.findByRole("button", { name: /deploy adapter/i }).should("be.disabled");
+        cy.findByLabelText(/rolling duration/i)
+          .click()
+          .clear()
+          .type("0");
+        cy.findByRole("button", { name: /deploy adapter/i }).should("be.disabled");
 
-      cy.findByLabelText(/rolling duration/i)
-        .click()
-        .clear()
-        .type("0");
-      cy.findByRole("button", { name: /deploy adapter/i }).should("be.disabled");
+        cy.findByLabelText(/rolling duration/i)
+          .click()
+          .clear()
+          .type("3");
 
-      cy.findByLabelText(/rolling duration/i)
-        .click()
-        .clear()
-        .type("3");
-
-      cy.findByRole("button", { name: /deploy adapter/i }).click();
-      cy.waitForTxSuccess();
+        cy.findByRole("button", { name: /deploy adapter/i }).click();
+        cy.waitForTxSuccess();
+      });
     });
   });
 

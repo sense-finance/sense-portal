@@ -14,7 +14,7 @@ import Input, { InputErrorMessage } from "@/components/Input";
 import Button from "@/components/Button";
 import { Addresses } from "@/components/pool/Shared";
 
-import { getContract, getContractBuilder, getContractByAddressAndAbi } from "@/lib/contracts";
+import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { ethersToBn } from "@/lib/bignumber";
 import { BASE_PRECISION, FACTORIES } from "@/lib/constants";
 import { dayjs } from "@/lib/dayjs";
@@ -34,7 +34,7 @@ import useAccountsStore from "@/stores/accounts";
 import useTransactionsStore from "@/stores/transactions";
 import { AdapterMode } from "@/types/models";
 import { Alert } from "../Alert";
-import useSWR from "swr";
+import { useSupportedTargets } from "@/lib/hooks";
 
 const DEFAULT_TARGET_DURATION = 3;
 const MIN_TARGET_DURATION = 1;
@@ -127,42 +127,14 @@ export default function AddAdapterDialog(): JSX.Element {
 
   const { guarded } = useSenseState();
 
-  const { data: supportedTargets = [] } = useSWR(
-    selectedFactory !== null ? `supportedTargets/${selectedFactory.address}` : undefined,
-    async () => {
-      if (!selectedFactory || !isAddress(selectedFactory.address)) return [];
-
-      const factory = await getContractByAddressAndAbi(selectedFactory.address, "OwnableERC4626Factory");
-      const evts = await factory.queryFilter(factory.filters.TargetSupported(null, null));
-
-      const targetsSupported = evts.reduce((acc, evt) => {
-        if (!evt.args) return acc;
-        if (evt.args.supported) {
-          acc.add(evt.args.target);
-        } else {
-          acc.delete(evt.args.target);
-        }
-        return acc;
-      }, new Set<string>());
-
-      const tokenBuilder = await getContractBuilder("Token");
-      return await Promise.all(
-        [...targetsSupported].map(async (t) => {
-          const symbol = await tokenBuilder(t)
-            .symbol()
-            .catch((_e) => null);
-          return { symbol, address: t };
-        })
-      );
-    }
-  );
+  const { supportedTargets } = useSupportedTargets(selectedFactory?.address);
   const [targetQuery, setTargetQuery] = useState("");
   const filteredTargets =
     targetQuery === ""
-      ? supportedTargets
-      : supportedTargets.filter(
+      ? supportedTargets ?? []
+      : (supportedTargets ?? []).filter(
           (t) =>
-            t.symbol.toLowerCase().includes(targetQuery.toLowerCase()) ||
+            t.symbol?.toLowerCase().includes(targetQuery.toLowerCase()) ||
             t.address.toLowerCase().includes(targetQuery.toLowerCase())
         );
 
@@ -178,7 +150,7 @@ export default function AddAdapterDialog(): JSX.Element {
           );
         });
 
-  const onFactoryChange = async (address: string) => {
+  const handleFactoryChange = async (address: string) => {
     setFactoryParams(undefined);
     setLoading(true);
     setFactoryAddressInputError(undefined);
@@ -249,7 +221,7 @@ export default function AddAdapterDialog(): JSX.Element {
     }
   }, [factoryParams]);
 
-  const onTargetChange = async (newTarget: string) => {
+  const handleTargetChange = async (newTarget: string) => {
     setTargetAddressInputError(undefined);
 
     const isValid = isAddress(newTarget);
@@ -397,11 +369,11 @@ export default function AddAdapterDialog(): JSX.Element {
 
   const deploy = async () => {
     if (isOwnableFactory && invalidRLVParams)
-      return log.warn(
+      return log.error(
         `Invalid RLV params target duration (got: ${targetDuration}) or reward recipient (got: ${rewardRecipient})`
       );
-    if (selectedFactory === null) return log.warn("No selected factory");
-    if (target === null) return log.warn("No selected target");
+    if (selectedFactory === null) return log.error("No selected factory");
+    if (target === null) return log.error("No selected target");
     toggleIsDeployPending();
     const _data = data.length === 0 ? "0x" : data;
     const deployFunc = isOwnableFactory
@@ -471,7 +443,7 @@ export default function AddAdapterDialog(): JSX.Element {
             value={selectedFactory}
             onChange={(f) => {
               setSelectedFactory(f);
-              onFactoryChange(f !== null ? f.address : "");
+              handleFactoryChange(f !== null ? f.address : "");
             }}
             nullable
           >
@@ -490,7 +462,7 @@ export default function AddAdapterDialog(): JSX.Element {
                   const address = event.target.value;
                   if (address === selectedFactory?.address) return;
                   setSelectedFactory({ address: event.target.value, name: null });
-                  onFactoryChange(event.target.value);
+                  handleFactoryChange(event.target.value);
                 }}
                 autoComplete="off"
                 spellCheck={false}
@@ -539,7 +511,7 @@ export default function AddAdapterDialog(): JSX.Element {
             value={target}
             onChange={(t) => {
               setTarget(t);
-              if (t?.address) onTargetChange(t.address);
+              if (t?.address) handleTargetChange(t.address);
             }}
             nullable
           >
@@ -558,7 +530,7 @@ export default function AddAdapterDialog(): JSX.Element {
                   const address = event.target.value;
                   if (address === target?.address) return;
                   setTarget({ address, symbol: null });
-                  onTargetChange(address);
+                  handleTargetChange(address);
                 }}
                 autoComplete="off"
                 spellCheck={false}
@@ -601,14 +573,16 @@ export default function AddAdapterDialog(): JSX.Element {
                     value={target}
                     sx={{ variant: "forms.combobox.option" }}
                   >
-                    <div sx={{ fontSize: 2, display: "flex" }}>
-                      <TokenIcon
-                        scale={1.6}
-                        token={getTargetUnderlying(target.symbol) || target.symbol}
-                        protocol={getTickerMetadata(targetToTicker(target.symbol))?.icon}
-                      />
-                      <span sx={{ ml: 2 }}>{formatTargetSymbol(target.symbol)}</span>
-                    </div>
+                    {target.symbol ? (
+                      <div sx={{ fontSize: 2, display: "flex" }}>
+                        <TokenIcon
+                          scale={1.6}
+                          token={getTargetUnderlying(target.symbol) || target.symbol}
+                          protocol={getTickerMetadata(targetToTicker(target.symbol))?.icon}
+                        />
+                        <span sx={{ ml: 2 }}>{formatTargetSymbol(target.symbol)}</span>
+                      </div>
+                    ) : null}
                     <div sx={{ fontSize: 0 }}>{target.address}</div>
                   </Combobox.Option>
                 ))}
