@@ -46,7 +46,8 @@ export async function generatePermit({
 }: GeneratePermit2Params): Promise<Permit> {
   const provider = getProvider(getNetwork());
   const block = await provider.getBlock("latest");
-  const deadline = block.timestamp + 20; // 20 seconds from now
+  // const deadline = block.timestamp + 20 * 10000; // 20 seconds from now
+  const deadline = 1877969551; // FIXME: Only for testing purposes.
   const prevNonce = await signer.getTransactionCount(block.number);
   const message = {
     permitted: getPermittedFromTokens(tokens, amount),

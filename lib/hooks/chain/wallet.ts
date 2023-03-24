@@ -6,10 +6,11 @@ import { chainApi } from "@/lib/api";
 import { TEN_SECONDS_MS, FIVE_SECONDS_MS } from "@/lib/constants";
 import globalLog from "@/lib/logger";
 import { useReducer } from "react";
-import { findAddress, getContractByAddressAndAbi } from "@/lib/contracts";
+import { findAddress, getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { getNetwork } from "@/lib/network";
 import { ethersToBn } from "@/lib/bignumber";
+import { Address } from "@/types/models";
 
 const log = globalLog.getLogger("hooks/chain/wallet.ts");
 
@@ -81,7 +82,7 @@ export function useAllowance(
   token?: { address?: string; name?: string },
   accountAddress?: string,
   onApproveCallback?: () => void,
-  contractInfo: { address?: string; abi: string } = { abi: "Permit2" }
+  contractInfo: { address?: string; abi: string } = { abi: "Periphery" }
 ) {
   const track = useTransactionsStore((state) => state.track);
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
@@ -115,6 +116,81 @@ export function useAllowance(
       {
         mined: () => {
           response.mutate([ethersToBn(ethers.constants.MaxUint256, tokenDecimals), tokenDecimals]);
+          if (onApproveCallback) onApproveCallback();
+        },
+        error: (error) => log.error(`Error on the approve tx: ${JSON.stringify(error)}`),
+        finally: toggleIsPending,
+      }
+    );
+  };
+
+  if (response.error) log.error(response.error);
+
+  const [allowance, decimals] = response.data || [];
+
+  return {
+    allowance,
+    decimals,
+    isPending,
+    approve,
+    ...response,
+  };
+}
+
+interface UsePermit2AllowanceParams {
+  token?: { address?: Address; name?: string };
+  ownerAddress?: Address;
+  spenderAbi: string;
+  onApproveCallback?: () => void;
+}
+
+export function usePermit2Allowance({
+  token,
+  ownerAddress,
+  spenderAbi,
+  onApproveCallback,
+}: UsePermit2AllowanceParams) {
+  const response = useSWR<[BigNumber, BigNumber]>(
+    ownerAddress && token && token.address
+      ? `${token.address}/permit2-allowance/${ownerAddress}/${spenderAbi}`
+      : null,
+    async () => {
+      if (!ownerAddress || !token || !token.address) return [new BigNumber(0), new BigNumber(0)];
+
+      const spenderAddress = await findAddress(spenderAbi, getNetwork());
+      console.log("spenderAddress", spenderAddress);
+      return chainApi.getPermit2Allowance(token.address, ownerAddress, spenderAddress);
+    },
+    { refreshInterval: (data) => (data?.[0].isZero() ? FIVE_SECONDS_MS : 0) }
+  );
+
+  const track = useTransactionsStore((state) => state.track);
+  const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
+  const approve = async () => {
+    if (!token || !token.address || !ownerAddress) return;
+    toggleIsPending();
+
+    const maxUint160 = ethers.BigNumber.from("0xffffffffffffffffffffffffffffffffffffffff");
+    // FIXME: Set a better expiration.
+    const maxUint48 = ethers.BigNumber.from("0xffffffffffff");
+    const [tokenContract, permit2Contract, spenderAddress] = await Promise.all([
+      getContractByAddressAndAbi(token.address, "Token", true),
+      getContract("Permit2", true),
+      findAddress(spenderAbi, getNetwork()),
+    ]);
+
+    const [tokenDecimals, tokenName] = await Promise.all([
+      tokenContract.decimals(),
+      token.name ?? (await tokenContract.symbol()),
+    ]);
+
+    track(
+      () => permit2Contract.approve(token.address, spenderAddress, maxUint160, maxUint48),
+      `Authorize Permit2 to spend ${tokenName}.`,
+      `Unable to authorize Permit2 to spend ${tokenName}.`,
+      {
+        mined: () => {
+          response.mutate([ethersToBn(maxUint160, tokenDecimals), tokenDecimals]);
           if (onApproveCallback) onApproveCallback();
         },
         error: (error) => log.error(`Error on the approve tx: ${JSON.stringify(error)}`),

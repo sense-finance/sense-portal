@@ -6,6 +6,7 @@ import { getContract, getContractByAddressAndAbi, findAddress } from "@/lib/cont
 import { getNetwork, getProvider } from "@/lib/network";
 import { ETH_ADDR, FALLBACK_DECIMALS } from "@/lib/constants";
 import { ethersToBn } from "@/lib/bignumber";
+import { Address } from "@/types/models";
 
 export async function getWalletBalance(
   tokens: string[],
@@ -76,4 +77,25 @@ export async function approveAllowance(tokenAddress: string): Promise<any> {
   const token = await getContractByAddressAndAbi(tokenAddress, "Token", true);
 
   return token.approve(periphery.address, ethers.constants.MaxUint256);
+}
+
+export async function getPermit2Allowance(
+  tokenAddress: Address,
+  ownerAddress: Address,
+  spenderAddress: Address
+): Promise<[BigNumber, BigNumber]> {
+  const [tokenContract, permit2Contract] = await Promise.all([
+    getContractByAddressAndAbi(tokenAddress, "Token", true),
+    await getContract("Permit2", true),
+  ]);
+
+  const [allowance, decimals] = await Promise.all([
+    permit2Contract.allowance(ownerAddress, tokenAddress, spenderAddress),
+    tokenContract.decimals(),
+  ]);
+
+  const bnAllowance = ethersToBn(allowance.amount);
+  const bnDec = ethersToBn(decimals ?? FALLBACK_DECIMALS);
+
+  return [bnAllowance.div(new BigNumber(10).pow(bnDec)), bnDec];
 }

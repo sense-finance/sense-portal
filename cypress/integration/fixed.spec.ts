@@ -5,7 +5,6 @@ import { INIT_BLOCK, ACCOUNTS, ACTIVE_SERIES } from "../common/constants";
 import { augmentWindow, visitPage } from "../common";
 import { forkNetwork, getSigner } from "../common/provider";
 import { MATURITY_FORMAT } from "@/lib/constants";
-import { GRAPH_API_MAINNET } from "@/lib/api/graph";
 
 describe("Fixed Page", () => {
   beforeEach(function () {

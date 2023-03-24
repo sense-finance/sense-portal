@@ -18,13 +18,13 @@ import {
   usePTPrice,
   SwapDirection,
   useBigNumberInput,
-  useAllowance,
   useScale,
   useSwapToPTorYTPreview,
   useValidTokenTender,
   useImpliedRateChange,
   usePortfolio,
   useBalance,
+  usePermit2Allowance,
 } from "@/lib/hooks";
 import { bnToEthers } from "@/lib/bignumber";
 import { getContract } from "@/lib/contracts";
@@ -91,7 +91,11 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
     allowance,
     approve: handleApprove,
     isPending: isApprovalPending,
-  } = useAllowance(selectedToken, userAddress);
+  } = usePermit2Allowance({
+    token: selectedToken,
+    ownerAddress: userAddress,
+    spenderAbi: "Periphery",
+  });
   const isPending = _isPending || isApprovalPending;
   const { tokenOut: ptsToPurchase } = useSwapToPTorYTPreview(
     series.pool,
