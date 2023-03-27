@@ -14,7 +14,7 @@ const log = globalLog.getLogger("hooks/chain/series.ts");
 
 const ACTIVE_SERIES_DEFAULT_OPTS = { withApy: false };
 
-type ActiveSeriesResponse = (SeriesWithPool & { impliedRate?: BigNumber })[];
+export type ActiveSeriesResponse = (SeriesWithPool & { impliedRate?: BigNumber })[];
 
 export function useActiveSeries(
   targetName?: string,

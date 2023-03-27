@@ -6,7 +6,6 @@ import * as RadioGroup from "@radix-ui/react-radio-group";
 import Skeleton from "react-loading-skeleton";
 import BigNumber from "bignumber.js";
 
-import TokenSelector from "@/components/TokenSelector";
 import Icon from "@/components/Icon";
 import InfoBox from "@/components/InfoBox";
 import Button from "@/components/Button";
@@ -24,6 +23,7 @@ import {
   useValidTokenTender,
   useImpliedRateChange,
 } from "@/lib/hooks";
+import type { ActiveSeriesResponse } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { getContract } from "@/lib/contracts";
 import { bnToEthers } from "@/lib/bignumber";
@@ -40,7 +40,7 @@ import {
   PRICE_IMPACT_LIMIT_PC,
   WETH_ADDR,
 } from "@/lib/constants";
-import { SeriesWithPool } from "@/types/models";
+import { SeriesWithPool, Token } from "@/types/models";
 import { formatExtremeNumber, formatTargetSymbol, getSeriesId } from "@/lib/utils";
 import { Alert } from "@/components/Alert";
 import * as Accordion from "@/components/Accordion";
@@ -54,6 +54,7 @@ import { getSellQuote } from "@/lib/api/quotes";
 import { isLeft } from "@/lib/either";
 import { generatePermit } from "@/lib/permit2";
 import { ReviewTransactionSection } from "./ReviewTransactionSection";
+import { CurrencySelector } from "../CurrencySelector";
 
 const log = globalLog.getLogger("TradeForm.tsx");
 
@@ -151,30 +152,29 @@ function TradeRadioItem({
   );
 }
 
-const DEFAULT_SELECTED_TOKEN = {
-  name: "token",
-  value: "target",
-  address: "0x0000000000000000000000000000000000000000",
-  balance: new BigNumber(0),
-  decimals: 18,
-};
+interface TradeFormWrapperProps {
+  target: string;
+  defaultTradeType?: TradeType;
+  defaultMaturity?: number;
+  sx?: ThemeUIStyleObject;
+}
+
+export default function TradeFormWrapper({ target, ...props }: TradeFormWrapperProps): JSX.Element | null {
+  const { series } = useActiveSeries(target);
+
+  return series ? <TradeForm series={series} {...props} /> : null;
+}
 
 type TradeFormProps = {
-  target: string;
+  series: ActiveSeriesResponse;
   defaultTradeType?: TradeType;
   defaultMaturity?: number;
   sx?: ThemeUIStyleObject;
 };
 
-export default function TradeForm({
-  target,
-  defaultTradeType,
-  defaultMaturity,
-  ...props
-}: TradeFormProps): JSX.Element {
-  const { series } = useActiveSeries(target);
+function TradeForm({ series, defaultTradeType, defaultMaturity, ...props }: TradeFormProps): JSX.Element {
   const [selectedSeriesIndex, setSelectedSeriesIndex] = useState(0);
-  const selectedSeries = series && series[selectedSeriesIndex];
+  const selectedSeries = series[selectedSeriesIndex];
   const [tradeType, setTradeType] = useState(defaultTradeType || "short");
   useEffect(() => {
     if (defaultMaturity && series) {
@@ -187,12 +187,18 @@ export default function TradeForm({
   const { balance: adapterTargetBalance } = useBalance(selectedSeries?.target, selectedSeries?.adapter);
 
   const { tokens, mutate: mutateTokenBalances } = useValidTokenTender(selectedSeries, userAddress);
-  const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
-  const selectedToken = tokens[selectedTokenIdx] || DEFAULT_SELECTED_TOKEN;
-  function handleTokenChange(val: string) {
-    const idx = tokens.findIndex((t) => t.name === val);
-    if (idx >= 0) setSelectedTokenIdx(idx);
-  }
+  const [selectedToken, setSelectedToken] = useState<Pick<Token, "address" | "name" | "symbol">>({
+    address: selectedSeries.underlying,
+    name: selectedSeries.underlyingName,
+    symbol: selectedSeries.underlyingName,
+  });
+  const handleCurrencySelect = (token) => {
+    setSelectedToken(token);
+  };
+  const { balance: selectedTokenBalance, decimals: selectedTokenDecimals } = useBalance(
+    selectedToken.address,
+    userAddress
+  );
 
   const isSwappingTarget = !selectedSeries || selectedToken.name === selectedSeries.targetName;
 
@@ -277,7 +283,7 @@ export default function TradeForm({
   const handleDateChange = (newId: string) =>
     setSelectedSeriesIndex(series?.findIndex((s) => getSeriesId(s) === newId) ?? 0);
   const handleTradeTypeChange = (newType: TradeType) => setTradeType(newType);
-  const handleMaxClick = () => setAmount(selectedToken.balance);
+  const handleMaxClick = () => setAmount(selectedTokenBalance);
 
   const track = useTransactionsStore((state) => state.track);
 
@@ -296,7 +302,7 @@ export default function TradeForm({
     // FIXME: use user input for slippage
     const _slippage = selectedToken.address === WETH_ADDR ? 10 : slippage;
     const minAccepted = bnToEthers(gainedAmount.times(1 - _slippage / 100), selectedSeries.decimals);
-    const amountIn = bnToEthers(amount, selectedToken.decimals);
+    const amountIn = bnToEthers(amount, selectedTokenDecimals);
 
     const quoteEither = await getSellQuote({
       seriesTokens: { underlying: selectedSeries.underlying, target: selectedSeries.target },
@@ -370,7 +376,7 @@ export default function TradeForm({
     // FIXME: use user input for slippage
     const _slippage = selectedToken.address === WETH_ADDR ? 10 : slippage;
     const minAccepted = bnToEthers(targetRefunded.times(1 - _slippage / 100), selectedSeries.decimals);
-    const amountIn = bnToEthers(amount, selectedToken.decimals);
+    const amountIn = bnToEthers(amount, selectedTokenDecimals);
 
     const quoteEither = await getSellQuote({
       seriesTokens: { underlying: selectedSeries.underlying, target: selectedSeries.target },
@@ -448,7 +454,7 @@ export default function TradeForm({
   const isWalletConnected = !!userAddress;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
   const enoughBalance =
-    selectedToken.balance && !amount.isZero() && selectedToken.balance.isGreaterThanOrEqualTo(amount);
+    selectedTokenBalance && !amount.isZero() && selectedTokenBalance.isGreaterThanOrEqualTo(amount);
 
   const approveButtonText = isApprovalPending
     ? "Pending..."
@@ -586,12 +592,7 @@ export default function TradeForm({
         placeholder="0.0"
         labelRight={
           selectedSeries ? (
-            <TokenSelector
-              value={selectedToken.value}
-              tokens={tokens}
-              disabled={isPurchasePending}
-              onChange={handleTokenChange}
-            />
+            <CurrencySelector onCurrencySelect={handleCurrencySelect} defaultSelectedCurrency={tokens[0]} />
           ) : (
             <Skeleton width={30} />
           )
@@ -599,8 +600,8 @@ export default function TradeForm({
         after={
           isWalletConnected ? (
             <div>
-              Balance: {selectedToken.balance?.toFormat(6) ?? <Skeleton width={65} />}{" "}
-              <Button variant="link" disabled={!selectedToken.balance} onClick={handleMaxClick}>
+              Balance: {selectedTokenBalance?.toFormat(6) ?? <Skeleton width={65} />}{" "}
+              <Button variant="link" disabled={!selectedTokenBalance} onClick={handleMaxClick}>
                 MAX
               </Button>
             </div>
@@ -634,7 +635,7 @@ export default function TradeForm({
               ) : (
                 <Skeleton width={30} sx={{ mx: 1 }} />
               )}{" "}
-              {formatTargetSymbol(target)} {wantsYTs ? "YTs" : "PTs"}
+              {formatTargetSymbol(selectedSeries.targetName)} {wantsYTs ? "YTs" : "PTs"}
             </>
           )}
         </span>
@@ -651,7 +652,7 @@ export default function TradeForm({
         }}
         labelRight={
           <>
-            {wantsYTs ? "sY" : "sP"}-{formatTargetSymbol(target)}:
+            {wantsYTs ? "sY" : "sP"}-{formatTargetSymbol(selectedSeries.targetName)}:
             {formattedMaturity ? formattedMaturity : <Skeleton width={60} />}
           </>
         }
