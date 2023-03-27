@@ -206,5 +206,5 @@ export interface Token {
   name: string;
   symbol: string;
   decimals: number;
-  logoURI: string;
+  logoURI?: string;
 }

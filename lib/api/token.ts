@@ -44,7 +44,8 @@ const UNSUPPORTED_TOKEN_ADDRESSES = [
   "0x84119cb33e8f590d75c2d6ea4e6b0741a7494eda",
   "0x23581767a106ae21c074b2276d25e5c3e136a68b",
   "0x1da4858ad385cc377165a298cc2ce3fce0c5fd31",
-];
+  "0xE22910D04bDc9d55570f3BC52E786b49DddF37b4",
+].map((t) => t.toLowerCase());
 let tokens: Token[];
 export async function getAllTokens(): Promise<Record<string, Token>> {
   if (!tokens) {

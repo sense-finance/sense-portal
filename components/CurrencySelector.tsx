@@ -334,6 +334,7 @@ const CurrencySelectorTrigger = forwardRef<HTMLButtonElement, CurrencySelectorTr
         ref={ref}
         disabled={disabled}
         onClick={onClick}
+        data-testid="currency-selector-trigger"
         sx={{
           px: 2,
           py: 1,

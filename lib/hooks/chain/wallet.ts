@@ -53,7 +53,7 @@ export function useBalance(tokenAddress?: string, address?: string) {
     { refreshInterval: TEN_SECONDS_MS }
   );
 
-  if (response.error) log.error(response.error);
+  if (response.error) log.error("useBalance:", response.error);
 
   const [balance, decimals] = response.data ?? [];
 

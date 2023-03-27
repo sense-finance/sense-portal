@@ -30,6 +30,42 @@ describe("Rates Ticker Page", () => {
     });
   });
 
+  it("should change currency", function () {
+    visitPage(`/rates/${ACTIVE_SERIES.TARGET_NAME}`, this.jeff).then(() => {
+      cy.findByText("Balance: 1", { exact: false }).should("exist");
+
+      // Change to target.
+      cy.findByTestId("currency-selector-trigger").should("not.be.disabled").click();
+      cy.findByRole("dialog")
+        .should("be.visible")
+        .findByRole("textbox")
+        .click()
+        .type(ACTIVE_SERIES.TARGET_NAME);
+      cy.findByRole("dialog")
+        .should("be.visible")
+        .findByRole("option", { name: new RegExp(ACTIVE_SERIES.TARGET_NAME, "i") })
+        .click();
+
+      // Change back to underlying
+      cy.findByTestId("currency-selector-trigger").should("not.be.disabled").click();
+      cy.findByRole("dialog")
+        .should("be.visible")
+        .findByRole("textbox")
+        .click()
+        .type(ACTIVE_SERIES.UNDERLYING_NAME);
+      cy.findByRole("dialog").should("be.visible").findAllByRole("option").eq(1).click({ force: true });
+
+      // Change to a preselected currency
+      cy.findByTestId("currency-selector-trigger").should("not.be.disabled").click();
+      cy.findByRole("dialog")
+        .should("be.visible")
+        .findByRole("textbox")
+        .click()
+        .type(ACTIVE_SERIES.UNDERLYING_NAME);
+      cy.findByRole("dialog").should("be.visible").findByRole("button", { name: /usdc/i }).click();
+    });
+  });
+
   it("should swap for PTs", function () {
     const UNDERLYING_IN = "0.01";
     const underlyingInBN = new BigNumber(UNDERLYING_IN);

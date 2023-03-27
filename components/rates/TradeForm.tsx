@@ -55,6 +55,7 @@ import { isLeft } from "@/lib/either";
 import { generatePermit } from "@/lib/permit2";
 import { ReviewTransactionSection } from "./ReviewTransactionSection";
 import { CurrencySelector } from "../CurrencySelector";
+import { getAddress } from "ethers/lib/utils";
 
 const log = globalLog.getLogger("TradeForm.tsx");
 
@@ -186,19 +187,20 @@ function TradeForm({ series, defaultTradeType, defaultMaturity, ...props }: Trad
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
   const { balance: adapterTargetBalance } = useBalance(selectedSeries?.target, selectedSeries?.adapter);
 
-  const { tokens, mutate: mutateTokenBalances } = useValidTokenTender(selectedSeries, userAddress);
-  const [selectedToken, setSelectedToken] = useState<Pick<Token, "address" | "name" | "symbol">>({
-    address: selectedSeries.underlying,
+  const { tokens } = useValidTokenTender(selectedSeries, userAddress);
+  const [selectedToken, setSelectedToken] = useState<Omit<Token, "decimals">>({
+    address: getAddress(selectedSeries.underlying),
     name: selectedSeries.underlyingName,
     symbol: selectedSeries.underlyingName,
   });
   const handleCurrencySelect = (token) => {
     setSelectedToken(token);
   };
-  const { balance: selectedTokenBalance, decimals: selectedTokenDecimals } = useBalance(
-    selectedToken.address,
-    userAddress
-  );
+  const {
+    balance: selectedTokenBalance,
+    decimals: selectedTokenDecimals,
+    mutate: mutateSelectedTokenBalance,
+  } = useBalance(selectedToken.address, userAddress);
 
   const isSwappingTarget = !selectedSeries || selectedToken.name === selectedSeries.targetName;
 
@@ -350,7 +352,7 @@ function TradeForm({ series, defaultTradeType, defaultMaturity, ...props }: Trad
       `Sense was unable to swap ${amount} ${selectedToken.name} for PTs.`,
       {
         mined: () => {
-          mutateTokenBalances();
+          mutateSelectedTokenBalance();
           mutate(`${userAddress}/balance/${selectedSeries?.pt}`);
           mutate(`${userAddress}/history/swaps`);
           mutate(`${userAddress}/positions/${selectedSeries.targetName}`);
@@ -437,7 +439,7 @@ function TradeForm({ series, defaultTradeType, defaultMaturity, ...props }: Trad
       `Sense was unable to swap ${amount} ${selectedToken.name} for YTs.`,
       {
         mined: () => {
-          mutateTokenBalances();
+          mutateSelectedTokenBalance();
           mutate(`${userAddress}/balance/${selectedSeries?.yt}`);
           mutate(`${userAddress}/positions/${selectedSeries.targetName}`);
           mutate(`${userAddress}/history/swaps`);
@@ -591,8 +593,17 @@ function TradeForm({ series, defaultTradeType, defaultMaturity, ...props }: Trad
         variant="large"
         placeholder="0.0"
         labelRight={
-          selectedSeries ? (
-            <CurrencySelector onCurrencySelect={handleCurrencySelect} defaultSelectedCurrency={tokens[0]} />
+          selectedSeries && tokens ? (
+            <CurrencySelector
+              onCurrencySelect={handleCurrencySelect}
+              defaultSelectedCurrency={selectedToken}
+              extraCurrencies={
+                {
+                  [getAddress(tokens[0].address)]: tokens[0],
+                  [getAddress(tokens[1].address)]: tokens[1],
+                } as Record<string, Token>
+              }
+            />
           ) : (
             <Skeleton width={30} />
           )
