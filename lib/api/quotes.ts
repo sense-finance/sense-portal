@@ -161,7 +161,7 @@ export async function getSellQuote({
 }: GetSellQuoteParams): Promise<Either<string, Quote>> {
   if ([seriesTokens.underlying, seriesTokens.target].map(getAddress).includes(getAddress(sellToken))) {
     return right([
-      seriesTokens.underlying,
+      sellToken,
       ethers.constants.AddressZero,
       ethers.constants.AddressZero,
       ethers.constants.AddressZero,
@@ -187,7 +187,7 @@ export async function getBuyQuote({
   if ([seriesTokens.underlying, seriesTokens.target].map(getAddress).includes(getAddress(buyToken))) {
     return right([
       ethers.constants.AddressZero,
-      seriesTokens.underlying,
+      buyToken,
       ethers.constants.AddressZero,
       ethers.constants.AddressZero,
       "0x",
