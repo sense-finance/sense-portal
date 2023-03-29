@@ -8,11 +8,6 @@
         },
         {
           "internalType": "address",
-          "name": "_poolManager",
-          "type": "address"
-        },
-        {
-          "internalType": "address",
           "name": "_spaceFactory",
           "type": "address"
         },
@@ -67,7 +62,7 @@
     },
     {
       "inputs": [],
-      "name": "InvalidPrice",
+      "name": "OnlyAdapter",
       "type": "error"
     },
     {
@@ -81,14 +76,24 @@
       "type": "error"
     },
     {
+      "inputs": [],
+      "name": "UnexpectedSwapAmount",
+      "type": "error"
+    },
+    {
       "inputs": [
         {
           "internalType": "bytes",
-          "name": "res",
+          "name": "",
           "type": "bytes"
         }
       ],
       "name": "ZeroExSwapFailed",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "ZeroSwapAmt",
       "type": "error"
     },
     {
@@ -178,25 +183,6 @@
         }
       ],
       "name": "FactoryChanged",
-      "type": "event"
-    },
-    {
-      "anonymous": false,
-      "inputs": [
-        {
-          "indexed": false,
-          "internalType": "address",
-          "name": "oldPoolManager",
-          "type": "address"
-        },
-        {
-          "indexed": false,
-          "internalType": "address",
-          "name": "newPoolManager",
-          "type": "address"
-        }
-      ],
-      "name": "PoolManagerChanged",
       "type": "event"
     },
     {
@@ -391,6 +377,86 @@
         }
       ],
       "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "sender",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "adapter",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "maturity",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "ytBal",
+          "type": "uint256"
+        },
+        {
+          "components": [
+            {
+              "components": [
+                {
+                  "components": [
+                    {
+                      "internalType": "contract ERC20",
+                      "name": "token",
+                      "type": "address"
+                    },
+                    {
+                      "internalType": "uint256",
+                      "name": "amount",
+                      "type": "uint256"
+                    }
+                  ],
+                  "internalType": "struct IPermit2.TokenPermissions",
+                  "name": "permitted",
+                  "type": "tuple"
+                },
+                {
+                  "internalType": "uint256",
+                  "name": "nonce",
+                  "type": "uint256"
+                },
+                {
+                  "internalType": "uint256",
+                  "name": "deadline",
+                  "type": "uint256"
+                }
+              ],
+              "internalType": "struct IPermit2.PermitTransferFrom",
+              "name": "msg",
+              "type": "tuple"
+            },
+            {
+              "internalType": "bytes",
+              "name": "sig",
+              "type": "bytes"
+            }
+          ],
+          "internalType": "struct Periphery.PermitData",
+          "name": "permit",
+          "type": "tuple"
+        }
+      ],
+      "name": "_swapYTsForTarget",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "tBal",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
       "type": "function"
     },
     {
@@ -931,19 +997,6 @@
       "type": "function"
     },
     {
-      "inputs": [],
-      "name": "poolManager",
-      "outputs": [
-        {
-          "internalType": "contract PoolManager",
-          "name": "",
-          "type": "address"
-        }
-      ],
-      "stateMutability": "view",
-      "type": "function"
-    },
-    {
       "inputs": [
         {
           "internalType": "address",
@@ -1107,19 +1160,6 @@
         }
       ],
       "name": "setIsTrusted",
-      "outputs": [],
-      "stateMutability": "nonpayable",
-      "type": "function"
-    },
-    {
-      "inputs": [
-        {
-          "internalType": "address",
-          "name": "newPoolManager",
-          "type": "address"
-        }
-      ],
-      "name": "setPoolManager",
       "outputs": [],
       "stateMutability": "nonpayable",
       "type": "function"
@@ -1744,6 +1784,35 @@
       "inputs": [
         {
           "internalType": "address",
+          "name": "adapter",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "maturity",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "ytBal",
+          "type": "uint256"
+        }
+      ],
+      "name": "swapYTsForTarget",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "amt",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
           "name": "",
           "type": "address"
         }
@@ -1765,11 +1834,6 @@
           "internalType": "address",
           "name": "adapter",
           "type": "address"
-        },
-        {
-          "internalType": "bool",
-          "name": "addToPool",
-          "type": "bool"
         }
       ],
       "name": "verifyAdapter",

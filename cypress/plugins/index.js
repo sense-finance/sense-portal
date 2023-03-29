@@ -403,7 +403,6 @@ module.exports = (on, config) => {
       const peripheryV2Factory = new ethers.ContractFactory(JSON.parse(abi), initcode.toString(), signer);
       const peripheryV2 = await peripheryV2Factory.deploy(
         divider.address,
-        await findAddress("PoolManager", SupportedNetworks.ETH_LOCALHOST),
         await findAddress("SpaceFactory", SupportedNetworks.ETH_LOCALHOST),
         await prevPeriphery.balancerVault(),
         PERMIT2,
@@ -429,7 +428,7 @@ module.exports = (on, config) => {
 
       for (let adapter of adaptersOnboarded) {
         await peripheryV2.onboardAdapter(adapter, false).then((t) => t.wait());
-        await peripheryV2.verifyAdapter(adapter, false).then((t) => t.wait());
+        await peripheryV2.verifyAdapter(adapter).then((t) => t.wait());
       }
       for (let factory of factoriesOnboarded) {
         await peripheryV2.setFactory(factory, true).then((t) => t.wait());
