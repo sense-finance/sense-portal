@@ -1,7 +1,7 @@
 import { ethers } from "ethers";
 import BigNumber from "bignumber.js";
 
-import { INIT_BLOCK, ACCOUNTS, ACTIVE_SERIES } from "../common/constants";
+import { INIT_BLOCK, ACCOUNTS, ACTIVE_SERIES, USDC, USDC_DECIMALS } from "../common/constants";
 import { augmentWindow, visitPage } from "../common";
 import { forkNetwork, getSigner, getTestnetProvider } from "../common/provider";
 import { ethersToBn } from "@/lib/bignumber";
@@ -30,11 +30,49 @@ describe("Rates Ticker Page", () => {
     });
   });
 
-  it("should change currency", function () {
-    visitPage(`/rates/${ACTIVE_SERIES.TARGET_NAME}`, this.jeff).then(() => {
+  it.only("should change currency & buy PTs", function () {
+    function buyPTs(tokenIn: string): void {
+      cy.log(`Buying PTs with ${tokenIn} tokens`);
+      cy.findByLabelText("amount token in").type(TOKEN_AMOUNT_IN);
+      // Approve the Periphery to spend Jeff's token
+      cy.findByRole("button", { name: /approve/i }).click();
+      cy.waitForTxSuccess();
+
+      // Once the Token has been approved on the Periphery, the buy button should be enabled
+      cy.findByRole("button", { name: /buy PTs with/i })
+        .should("not.be.disabled")
+        .click();
+      cy.waitForTxSuccess();
+    }
+
+    const TOKEN_AMOUNT_IN = "0.1";
+    const TOKEN_AMOUNT_IN_BN = new BigNumber(TOKEN_AMOUNT_IN);
+
+    cy.task("deployPeripheryV2").as("peripheryArtifacts");
+    // Turn off guarded launch so that we don't have to worry issuance caps
+    cy.task("setGuarded", { guarded: false });
+
+    visitPage(`/rates/${ACTIVE_SERIES.TARGET_NAME}`, this.jeff).then((win) => {
+      augmentWindow(
+        win,
+        { Periphery: this.peripheryArtifacts.address },
+        { Periphery: this.peripheryArtifacts.abi }
+      );
+
       cy.findByText("Balance: 1", { exact: false }).should("exist");
 
-      // Change to target.
+      cy.findByRole("combobox").click();
+      const maturity = dayjs.unix(ACTIVE_SERIES.MATURITY_SECONDS).format(MATURITY_FORMAT);
+      cy.findAllByRole("option", { name: new RegExp(maturity, "i") }).click();
+
+      cy.task("mintTokens", {
+        tokenAddress: ACTIVE_SERIES.TARGET_ADDRESS,
+        recipient: this.jeffAddress,
+        // We avoid numerical errors by increasing the balance of the user by a small number
+        amount: TOKEN_AMOUNT_IN_BN.plus(TOKEN_AMOUNT_IN_BN.times(0.000000001)).toString(),
+      });
+
+      // Change to target & buy PTs.
       cy.findByTestId("currency-selector-trigger").should("not.be.disabled").click();
       cy.findByRole("dialog")
         .should("be.visible")
@@ -46,7 +84,16 @@ describe("Rates Ticker Page", () => {
         .findByRole("option", { name: new RegExp(ACTIVE_SERIES.TARGET_NAME, "i") })
         .click();
 
-      // Change back to underlying
+      buyPTs(TOKEN_AMOUNT_IN);
+
+      cy.task("mintTokens", {
+        tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
+        recipient: this.jeffAddress,
+        // We avoid numerical errors by increasing the balance of the user by a small number
+        amount: TOKEN_AMOUNT_IN_BN.plus(TOKEN_AMOUNT_IN_BN.times(0.000000001)).toString(),
+      });
+
+      // Change back to underlying & buy PTs.
       cy.findByTestId("currency-selector-trigger").should("not.be.disabled").click();
       cy.findByRole("dialog")
         .should("be.visible")
@@ -55,20 +102,27 @@ describe("Rates Ticker Page", () => {
         .type(ACTIVE_SERIES.UNDERLYING_NAME);
       cy.findByRole("dialog").should("be.visible").findAllByRole("option").eq(1).click({ force: true });
 
-      // Change to a preselected currency
+      buyPTs(TOKEN_AMOUNT_IN);
+
+      cy.task("mintTokens", {
+        tokenAddress: USDC,
+        decimals: USDC_DECIMALS,
+        recipient: this.jeffAddress,
+        // We avoid numerical errors by increasing the balance of the user by a small number
+        amount: TOKEN_AMOUNT_IN_BN.plus(TOKEN_AMOUNT_IN_BN.times(0.000000001)).toString(),
+      });
+
+      // Change to a preselected currency & buy PTs.
       cy.findByTestId("currency-selector-trigger").should("not.be.disabled").click();
-      cy.findByRole("dialog")
-        .should("be.visible")
-        .findByRole("textbox")
-        .click()
-        .type(ACTIVE_SERIES.UNDERLYING_NAME);
       cy.findByRole("dialog").should("be.visible").findByRole("button", { name: /usdc/i }).click();
+
+      buyPTs(TOKEN_AMOUNT_IN);
     });
   });
 
   it("should swap for PTs", function () {
     const UNDERLYING_IN = "0.01";
-    const underlyingInBN = new BigNumber(UNDERLYING_IN);
+    const UNDERLYING_IN_BN = new BigNumber(UNDERLYING_IN);
 
     cy.task("deployPeripheryV2").as("peripheryArtifacts");
     // Turn off guarded launch so that we don't have to worry issuance caps
@@ -90,7 +144,7 @@ describe("Rates Ticker Page", () => {
         tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
         recipient: this.jeffAddress,
         // We avoid numerical errors by increasing the balance of the user by a small number
-        amount: underlyingInBN.plus(underlyingInBN.times(0.000000001)).toString(),
+        amount: UNDERLYING_IN_BN.plus(UNDERLYING_IN_BN.times(0.000000001)).toString(),
       });
 
       cy.findByLabelText("amount token in").type(UNDERLYING_IN);
@@ -108,7 +162,7 @@ describe("Rates Ticker Page", () => {
 
   it(`should preview YTs out from Underlying in correctly`, function () {
     const UNDERLYING_IN = "0.01";
-    const underlyingInBN = new BigNumber(UNDERLYING_IN);
+    const UNDERLYING_IN_BN = new BigNumber(UNDERLYING_IN);
     const yt = new ethers.Contract(
       ACTIVE_SERIES.YT,
       ["function balanceOf(address) external view returns (uint256)"],
@@ -141,7 +195,7 @@ describe("Rates Ticker Page", () => {
         tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
         recipient: this.jeffAddress,
         // We avoid numerical errors by increasing the balance of the user by a small number
-        amount: underlyingInBN.plus(underlyingInBN.times(0.000000001)).toString(),
+        amount: UNDERLYING_IN_BN.plus(UNDERLYING_IN_BN.times(0.000000001)).toString(),
       });
 
       cy.findByLabelText("amount token in").type(UNDERLYING_IN);
