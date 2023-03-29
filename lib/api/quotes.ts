@@ -29,6 +29,7 @@ import { fetchJson } from ".";
 import globalLog from "@/lib/logger";
 import { getContract } from "../contracts";
 import { ethers } from "ethers";
+import { getAddress } from "ethers/lib/utils";
 
 const log = globalLog.getLogger("lib/api/quotes.ts");
 
@@ -158,7 +159,7 @@ export async function getSellQuote({
   sellAmount,
   slippagePercentage = 0.01,
 }: GetSellQuoteParams): Promise<Either<string, Quote>> {
-  if (sellToken === seriesTokens.underlying || sellToken === seriesTokens.target) {
+  if ([seriesTokens.underlying, seriesTokens.target].map(getAddress).includes(getAddress(sellToken))) {
     return right([
       seriesTokens.underlying,
       ethers.constants.AddressZero,
@@ -183,7 +184,7 @@ export async function getBuyQuote({
   sellAmount,
   slippagePercentage = 0.01,
 }: GetBuyQuoteParams): Promise<Either<string, Quote>> {
-  if (buyToken === seriesTokens.underlying || buyToken === seriesTokens.target) {
+  if ([seriesTokens.underlying, seriesTokens.target].map(getAddress).includes(getAddress(buyToken))) {
     return right([
       ethers.constants.AddressZero,
       seriesTokens.underlying,
