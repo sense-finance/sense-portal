@@ -6,8 +6,10 @@ export interface TickerMetadata {
   // The name of the project – MUST match the project's name on Defi Llama in order for rate fetching to work.
   project: string;
   yieldSource: string;
-  // If used, then it must match the pool meta field on Defi Llama in order for rate fetching to work.
+  // If used, then it must match the `poolMeta` field on Defi Llama in order for rate fetching to work.
   poolMeta?: string;
+  // If used, then it must match the pool field on Defi Llama in order for rate fetching to work.
+  pool?: string;
   // Adds support for tokens with three icons.
   bgIcons?: string[];
   bottomIcon?: string;
@@ -22,6 +24,7 @@ export const tickerMeta: TickerMetadata[] = [
     yieldSource: "Staking",
     bgIcons: ["stETH", "fraxETH"],
     bottomIcon: "bal",
+    pool: "f426f5a1-e2cf-483a-a6d4-0b37726afb71",
   },
   {
     title: "Angle sanFRAX_EUR Wrapper",
