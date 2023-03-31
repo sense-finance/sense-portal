@@ -86,6 +86,7 @@ const columns = [
               <TokenIcon
                 token={getTargetUnderlying(value) ?? value}
                 protocol={getTickerMetadata(value)?.icon}
+                bgIcons={getTickerMetadata(value)?.bgIcons}
                 scale={3}
                 sx={{ ml: 2, mb: 1 }}
               />{" "}
@@ -570,7 +571,7 @@ export default function Fixed(): JSX.Element {
                             {...cell.getCellProps()}
                             sx={{
                               py: [3, 3, 3, 4],
-                              px: cidx === 0 ? [3, 3, 3, 4] : 0,
+                              px: 0,
                               overflow: "hidden",
                             }}
                             key={`${key}-${cidx}`}

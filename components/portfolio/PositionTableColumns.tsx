@@ -51,14 +51,18 @@ export const nameColumn = {
     const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(series.adapter.toLowerCase());
     const isDeprecatedSeries = DEPRECATED_SERIES.includes(getSeriesId(series));
     const isDeprecated = isDeprecatedAdapter || isDeprecatedSeries;
+
+    const meta = getTickerMetadata(series.targetName);
     return (
       <Link href={getRatesDetailPath(series.targetName)}>
         <div>
           <Flex sx={{ display: "flex", alignItems: "center", cursor: "pointer" }}>
             <TokenIcon
               token={getTargetUnderlying(series.targetName) || series.underlyingName}
-              protocol={getTickerMetadata(series.targetName)?.icon}
-              assetType={kind !== "lpshare" ? kind : undefined}
+              protocol={meta?.icon}
+              bgIcons={
+                kind !== "lpshare" ? (meta && meta.bgIcons ? [...meta.bgIcons, kind] : [kind]) : meta?.bgIcons
+              }
               scale={2.8}
             />
             <Text sx={{ fontSize: 2, ml: 2, fontWeight: "bold" }}>

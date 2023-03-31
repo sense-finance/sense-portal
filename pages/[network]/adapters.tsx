@@ -43,7 +43,7 @@ const columns = [
           <TokenIcon
             token={getTargetUnderlying(targetName) ?? targetName}
             protocol={getTickerMetadata(targetName)?.icon}
-            assetType={getTickerMetadata(targetName)?.extraIcon}
+            bgIcons={getTickerMetadata(targetName)?.bgIcons}
             scale={3.2}
             sx={{ mr: 3 }}
           />

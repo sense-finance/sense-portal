@@ -251,7 +251,7 @@ export function bigNumberKFormat(num: BigNumber): string {
  */
 export function formatExtremeNumber(num: BigNumber): string {
   return num.lt(DISPLAY_NUMBER_THRESHOLD)
-    ? num.toFormat(3)
+    ? num.toFormat(2)
     : `>${bigNumberKFormat(new BigNumber(DISPLAY_NUMBER_THRESHOLD))}`;
 }
 

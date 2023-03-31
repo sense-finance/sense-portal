@@ -67,7 +67,7 @@ const columns = [
               protocol={
                 value.kind === "target" ? getTickerMetadata(row.original.targetName)?.icon : undefined
               }
-              assetType={value.kind}
+              bgIcons={[value.kind]}
               scale={3}
               sx={{ mb: 1, ml: 1 }}
             />{" "}
@@ -98,7 +98,7 @@ const columns = [
               protocol={
                 value.kind === "target" ? getTickerMetadata(row.original.targetName)?.icon : undefined
               }
-              assetType={value.kind}
+              bgIcons={[value.kind]}
               scale={3}
               sx={{ mb: 1, ml: 1 }}
             />{" "}
