@@ -29,12 +29,12 @@ import { fetchJson } from ".";
 import globalLog from "@/lib/logger";
 import { getContract } from "../contracts";
 import { ethers } from "ethers";
-import { getAddress } from "ethers/lib/utils";
+import { isTokenFromSeries } from "../utils";
 
 const log = globalLog.getLogger("lib/api/quotes.ts");
 
 // We only include params that Sense uses.
-interface QuoteRequest {
+export interface QuoteRequest {
   // Address of the token on the sell side of the trade.
   sellToken: Address;
   // Address of the token on the buy side of the trade.
@@ -72,7 +72,7 @@ export function getURLFromRequest(request: QuoteRequest, endpoint: "price" | "qu
   return `${api}/swap/v1/${endpoint}?${queryString}`;
 }
 
-interface QuoteResponse {
+export interface QuoteResponse {
   // The price of `sellToken` in `buyToken`.
   price: string;
   estimatedPriceImpact: string;
@@ -117,12 +117,12 @@ interface GetQuoteParams {
   slippagePercentage?: number;
 }
 
-async function getQuoteFromZeroEx({
+export async function getQuoteFromZeroEx({
   sellToken,
   buyToken,
   sellAmount,
   slippagePercentage = 0.01,
-}: GetQuoteParams): Promise<Either<string, Quote>> {
+}: GetQuoteParams): Promise<Either<string, QuoteResponse>> {
   const peripheryContract = await getContract("Periphery");
   const request = {
     sellToken,
@@ -133,11 +133,7 @@ async function getQuoteFromZeroEx({
     sellAmount,
   };
 
-  const quoteResponse = await fetchQuote(request);
-  return map(
-    quoteResponse,
-    (r: QuoteResponse): Quote => [r.sellTokenAddress, r.buyTokenAddress, r.allowanceTarget, r.to, r.data]
-  );
+  return fetchQuote(request);
 }
 
 interface WithSeriesTokens {
@@ -159,7 +155,7 @@ export async function getSellQuote({
   sellAmount,
   slippagePercentage = 0.01,
 }: GetSellQuoteParams): Promise<Either<string, Quote>> {
-  if ([seriesTokens.underlying, seriesTokens.target].map(getAddress).includes(getAddress(sellToken))) {
+  if (isTokenFromSeries(sellToken, seriesTokens)) {
     return right([
       sellToken,
       ethers.constants.AddressZero,
@@ -169,7 +165,16 @@ export async function getSellQuote({
     ]);
   }
 
-  return getQuoteFromZeroEx({ sellToken, buyToken: seriesTokens.underlying, sellAmount, slippagePercentage });
+  const quoteResponse = await getQuoteFromZeroEx({
+    sellToken,
+    buyToken: seriesTokens.underlying,
+    sellAmount,
+    slippagePercentage,
+  });
+  return map(
+    quoteResponse,
+    (r: QuoteResponse): Quote => [r.sellTokenAddress, r.buyTokenAddress, r.allowanceTarget, r.to, r.data]
+  );
 }
 
 interface GetBuyQuoteParams extends WithSeriesTokens {
@@ -184,7 +189,7 @@ export async function getBuyQuote({
   sellAmount,
   slippagePercentage = 0.01,
 }: GetBuyQuoteParams): Promise<Either<string, Quote>> {
-  if ([seriesTokens.underlying, seriesTokens.target].map(getAddress).includes(getAddress(buyToken))) {
+  if (isTokenFromSeries(buyToken, seriesTokens)) {
     return right([
       ethers.constants.AddressZero,
       buyToken,
@@ -194,5 +199,14 @@ export async function getBuyQuote({
     ]);
   }
 
-  return getQuoteFromZeroEx({ sellToken: seriesTokens.underlying, buyToken, sellAmount, slippagePercentage });
+  const quoteResponse = await getQuoteFromZeroEx({
+    sellToken: seriesTokens.underlying,
+    buyToken,
+    sellAmount,
+    slippagePercentage,
+  });
+  return map(
+    quoteResponse,
+    (r: QuoteResponse): Quote => [r.sellTokenAddress, r.buyTokenAddress, r.allowanceTarget, r.to, r.data]
+  );
 }

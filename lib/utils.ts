@@ -10,7 +10,8 @@ import {
 } from "@/lib/constants";
 import { tickerMeta, TickerMetadata } from "@/lib/meta/ticker";
 import { dayjs } from "@/lib/dayjs";
-import { Kind, SeriesInitialized } from "@/types/models";
+import { Address, Kind, SeriesInitialized } from "@/types/models";
+import { getAddress } from "ethers/lib/utils";
 
 export function formatAddress(address: string): string {
   return address.slice(0, 7) + "..." + address.slice(-4);
@@ -395,4 +396,11 @@ export function sortBN(rowA: any, rowB: any, columnId: string | number): -1 | 1 
 
 export function getSeriesId(series: SeriesInitialized): string {
   return `${series?.adapter}-${series?.maturity.unix()}`;
+}
+
+export function isTokenFromSeries(
+  tokenAddress: Address,
+  seriesTokens: { target: Address; underlying: Address }
+): boolean {
+  return [seriesTokens.target, seriesTokens.underlying].map(getAddress).includes(getAddress(tokenAddress));
 }

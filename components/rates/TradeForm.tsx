@@ -5,6 +5,7 @@ import { Box, Flex, Spinner, ThemeUIStyleObject, Text } from "theme-ui";
 import * as RadioGroup from "@radix-ui/react-radio-group";
 import Skeleton from "react-loading-skeleton";
 import BigNumber from "bignumber.js";
+import { ethers } from "ethers";
 
 import Icon from "@/components/Icon";
 import InfoBox from "@/components/InfoBox";
@@ -26,7 +27,7 @@ import {
 import type { ActiveSeriesResponse } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import { getContract } from "@/lib/contracts";
-import { bnToEthers } from "@/lib/bignumber";
+import { bnToEthers, bnWithDecimals } from "@/lib/bignumber";
 import globalLog from "@/lib/logger";
 import * as Select from "@/components/Select";
 import SlippageOptions from "@/components/SlippageOptions";
@@ -41,7 +42,7 @@ import {
   WETH_ADDR,
 } from "@/lib/constants";
 import { SeriesWithPool, Token } from "@/types/models";
-import { formatExtremeNumber, formatTargetSymbol, getSeriesId } from "@/lib/utils";
+import { formatExtremeNumber, formatTargetSymbol, getSeriesId, isTokenFromSeries } from "@/lib/utils";
 import { Alert } from "@/components/Alert";
 import * as Accordion from "@/components/Accordion";
 import { getImpreciseImpliedRate } from "@/lib/api/chain";
@@ -56,6 +57,7 @@ import { generatePermit } from "@/lib/permit2";
 import { ReviewTransactionSection } from "./ReviewTransactionSection";
 import { CurrencySelector } from "../CurrencySelector";
 import { getAddress } from "ethers/lib/utils";
+import { useQuote } from "@/lib/hooks/chain/quotes";
 
 const log = globalLog.getLogger("TradeForm.tsx");
 
@@ -186,6 +188,7 @@ function TradeForm({ series, defaultTradeType, defaultMaturity, ...props }: Trad
   const [isPurchasePending, toggleIsPurchasePending] = useReducer((prevPending) => !prevPending, false);
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
   const { balance: adapterTargetBalance } = useBalance(selectedSeries?.target, selectedSeries?.adapter);
+  const { decimals: underlyingDecimals } = useBalance(selectedSeries?.underlying, userAddress);
 
   const { tokens } = useValidTokenTender(selectedSeries, userAddress);
   const [selectedToken, setSelectedToken] = useState<Omit<Token, "decimals">>({
@@ -193,6 +196,8 @@ function TradeForm({ series, defaultTradeType, defaultMaturity, ...props }: Trad
     name: selectedSeries.underlyingName,
     symbol: selectedSeries.underlyingName,
   });
+  const isSeriesToken = isTokenFromSeries(selectedToken.address, selectedSeries);
+
   const handleCurrencySelect = (token) => {
     setSelectedToken(token);
   };
@@ -218,11 +223,19 @@ function TradeForm({ series, defaultTradeType, defaultMaturity, ...props }: Trad
   );
   const { scale } = useScale(selectedSeries);
   const wantsYTs = tradeType === "long";
+  const buyToken = isSeriesToken ? ethers.constants.AddressZero : selectedSeries.underlying;
+  const { quote } = useQuote(
+    selectedToken.address,
+    buyToken,
+    bnWithDecimals(amountStr, selectedTokenDecimals)
+  );
   const { tokenOut: gainedAmount, targetOut: targetRefunded } = useSwapToPTorYTPreview(
     selectedSeries?.pool,
     selectedSeries,
-    amount,
-    selectedToken,
+    quote ? new BigNumber(quote.guaranteedPrice) : new BigNumber(0),
+    selectedToken.address === selectedSeries?.target
+      ? { address: selectedSeries?.target }
+      : { address: selectedSeries?.underlying },
     wantsYTs
   );
 
@@ -325,7 +338,7 @@ function TradeForm({ series, defaultTradeType, defaultMaturity, ...props }: Trad
       signer,
     });
 
-    log.debug(
+    log.error(
       "Calling periphery.swapForPTs with:",
       JSON.stringify({
         adapter: selectedSeries.adapter,
