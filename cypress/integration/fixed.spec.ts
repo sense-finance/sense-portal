@@ -50,7 +50,7 @@ describe("Fixed Page", () => {
     });
   });
 
-  it.only("should change currency & fix a rate", function () {
+  it("should change currency & fix a rate", function () {
     function buyPTs(tokenIn: string): void {
       cy.log(`Buying PTs with ${tokenIn} tokens`);
       cy.findByLabelText("Enter Amount").clear().type(TOKEN_AMOUNT_IN);
