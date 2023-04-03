@@ -103,6 +103,7 @@ describe("Rates Ticker Page", () => {
       cy.findByRole("dialog")
         .should("be.visible")
         .findAllByRole("option", { name: new RegExp(ACTIVE_SERIES.UNDERLYING_NAME, "i") })
+        .should("have.length.gt", 1)
         .eq(1)
         .click({ force: true });
 

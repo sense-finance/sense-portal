@@ -9,7 +9,6 @@ import Skeleton from "react-loading-skeleton";
 
 import Button from "@/components/Button";
 import Input from "@/components/Input";
-import TokenSelector from "@/components/TokenSelector";
 import WithTooltip from "@/components/WithTooltip";
 import * as Dialog from "@/components/Dialog";
 import useAccountsStore from "@/stores/accounts";
@@ -24,21 +23,20 @@ import {
   useImpliedRateChange,
   usePortfolio,
   useBalance,
-  usePermit2Allowance,
   useAllowance,
 } from "@/lib/hooks";
-import { bnToEthers } from "@/lib/bignumber";
+import { bnToEthers, bnWithDecimals } from "@/lib/bignumber";
 import { getContract } from "@/lib/contracts";
 import { chainApi } from "@/lib/api";
 import globalLog from "@/lib/logger";
 import * as PreviewTx from "@/components/PreviewTx";
 import { SettingsMenu } from "@/components/SettingsMenu";
 import { DEFAULT_SLIPPAGE, PRICE_IMPACT_LIMIT_PC, MATURITY_FORMAT, WETH_ADDR } from "@/lib/constants";
-import { formatAddress, formatExtremeNumber, getEtherscanLink } from "@/lib/utils";
+import { formatAddress, formatExtremeNumber, getEtherscanLink, isTokenFromSeries } from "@/lib/utils";
 import { Alert } from "@/components/Alert";
 import SlippageOptions from "@/components/SlippageOptions";
 import * as Accordion from "@/components/Accordion";
-import { SeriesWithPool, WithImpliedRate } from "@/types/models";
+import { SeriesWithPool, Token, WithImpliedRate } from "@/types/models";
 import { PTsFaq } from "@/components/Faqs";
 import { UnverifiedWarning } from "@/components/UnverifiedWarning";
 import AdapterInfo from "@/components/AdapterInfo";
@@ -48,6 +46,10 @@ import { useUnverifiedWarning } from "@/lib/hooks/useUnverifiedWarning";
 import { getSellQuote } from "@/lib/api/quotes";
 import { isLeft } from "@/lib/either";
 import { generatePermit } from "@/lib/permit2";
+import { getAddress } from "ethers/lib/utils";
+import { useQuote } from "../../lib/hooks/chain/quotes";
+import { ethers } from "ethers";
+import { CurrencySelector } from "../CurrencySelector";
 
 const log = globalLog.getLogger("FixedDialog.tsx");
 
@@ -82,23 +84,42 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
 
   const { tokens, mutate: mutateBalances } = useValidTokenTender(series, userAddress);
-  function handleTokenChange(val: string) {
-    const idx = tokens.findIndex((t) => t.value === val);
-    if (idx >= 0) setSelectedTokenIdx(idx);
-  }
-  const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
-  const selectedToken = tokens[selectedTokenIdx];
+  const [selectedToken, setSelectedToken] = useState<Omit<Token, "decimals">>({
+    address: getAddress(series.underlying),
+    name: series.underlyingName,
+    symbol: series.underlyingName,
+  });
+  const handleCurrencySelect = (token: Omit<Token, "decimals">) => {
+    setSelectedToken(token);
+  };
+  const {
+    balance: selectedTokenBalance,
+    decimals: selectedTokenDecimals,
+    mutate: mutateSelectedTokenBalance,
+  } = useBalance(selectedToken.address, userAddress);
   const {
     allowance,
     approve: handleApprove,
     isPending: isApprovalPending,
   } = useAllowance(selectedToken, userAddress);
   const isPending = _isPending || isApprovalPending;
+
+  const isSeriesToken = isTokenFromSeries(selectedToken.address, series);
+  const buyToken = isSeriesToken ? ethers.constants.AddressZero : series.underlying;
+  const { quote } = useQuote(
+    selectedToken.address,
+    buyToken,
+    amountStr ? bnWithDecimals(amountStr, selectedTokenDecimals) : undefined
+  );
+  const amountToSwap =
+    quote && quote.guaranteedPrice ? new BigNumber(quote.guaranteedPrice).times(amount) : amount;
   const { tokenOut: ptsToPurchase } = useSwapToPTorYTPreview(
     series.pool,
     series,
-    amount,
-    selectedToken,
+    amountToSwap,
+    selectedToken.address.toLowerCase() === series?.target.toLowerCase()
+      ? { address: series?.target }
+      : { address: series?.underlying },
     false
   );
   const enoughLiquidity = ptsToPurchase !== null;
@@ -153,9 +174,7 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
   const oldYield = costBasis && pTBalance?.minus(costBasis);
   const newYield = costBasis && newCostBasis && newPTBalance?.minus(newCostBasis);
 
-  const handleMaxClick = () => {
-    setAmount(selectedToken.balance);
-  };
+  const handleMaxClick = () => setAmount(selectedTokenBalance);
 
   const track = useTransactionsStore((state) => state.track);
   const { mutate } = useSWRConfig();
@@ -169,7 +188,7 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
     // FIXME: use user input for slippage
     const _slippage = selectedToken.address === WETH_ADDR ? 10 : slippage;
     const minAccepted = bnToEthers(ptsToPurchase.times(1 - _slippage / 100), series.decimals);
-    const amountIn = bnToEthers(amount, selectedToken.decimals);
+    const amountIn = bnToEthers(amount, selectedTokenDecimals);
 
     const quoteEither = await getSellQuote({
       seriesTokens: { underlying: series.underlying, target: series.target },
@@ -218,6 +237,7 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
       {
         mined: () => {
           mutateBalances();
+          mutateSelectedTokenBalance();
           mutatePortfolio();
           mutateImpliedRate();
           mutate(`${userAddress}/positions/`);
@@ -236,8 +256,8 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
     !isPending &&
     isApproved &&
     amount.gt(0) &&
-    selectedToken.balance &&
-    amount.lte(selectedToken.balance) &&
+    selectedTokenBalance &&
+    amount.lte(selectedTokenBalance) &&
     enoughLiquidity &&
     ptsToPurchase;
   const buttonDisabled = !canBuy || disableActions;
@@ -324,21 +344,28 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
             variant="large"
             placeholder="0.0"
             labelRight={
-              <TokenSelector
-                value={selectedToken.value}
-                tokens={tokens}
-                disabled={isPending}
-                onChange={handleTokenChange}
-                sx={{ zIndex: 3 }}
-              />
+              series && tokens ? (
+                <CurrencySelector
+                  onCurrencySelect={handleCurrencySelect}
+                  defaultSelectedCurrency={selectedToken}
+                  extraCurrencies={
+                    {
+                      [getAddress(tokens[0].address)]: tokens[0],
+                      [getAddress(tokens[1].address)]: tokens[1],
+                    } as Record<string, Token>
+                  }
+                />
+              ) : (
+                <Skeleton width={30} />
+              )
             }
             value={amountStr}
             onChange={onAmountChange}
             after={
               isWalletConnected ? (
                 <div>
-                  Balance: {selectedToken.balance?.toFormat(6) ?? <Skeleton width={65} />}{" "}
-                  <Button variant="link" disabled={!selectedToken.balance} onClick={handleMaxClick}>
+                  Balance: {selectedTokenBalance?.toFormat(6) ?? <Skeleton width={65} />}{" "}
+                  <Button variant="link" disabled={!selectedTokenBalance} onClick={handleMaxClick}>
                     MAX
                   </Button>
                 </div>
@@ -407,8 +434,8 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
               <PreviewTx.InfoRow title="Maturity" value={series.maturity.format(MATURITY_FORMAT)} />
               <PreviewTx.Row
                 title={`${selectedToken.name} Balance`}
-                oldValue={selectedToken.balance}
-                newValue={selectedToken.balance?.minus(amount)}
+                oldValue={selectedTokenBalance}
+                newValue={selectedTokenBalance?.minus(amount)}
               />
               <PreviewTx.Row title="PT Balance" oldValue={pTBalance} newValue={newPTBalance} />
               <PreviewTx.InfoRow

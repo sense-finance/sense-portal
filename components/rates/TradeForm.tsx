@@ -1,5 +1,5 @@
 /** @jsxImportSource theme-ui */
-import { useEffect, useReducer, useState, ReactElement } from "react";
+import { useEffect, useReducer, useState, ReactElement, SetStateAction } from "react";
 import { useSWRConfig } from "swr";
 import { Box, Flex, Spinner, ThemeUIStyleObject, Text } from "theme-ui";
 import * as RadioGroup from "@radix-ui/react-radio-group";
@@ -188,7 +188,6 @@ function TradeForm({ series, defaultTradeType, defaultMaturity, ...props }: Trad
   const [isPurchasePending, toggleIsPurchasePending] = useReducer((prevPending) => !prevPending, false);
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
   const { balance: adapterTargetBalance } = useBalance(selectedSeries?.target, selectedSeries?.adapter);
-  const { decimals: underlyingDecimals } = useBalance(selectedSeries?.underlying, userAddress);
 
   const { tokens } = useValidTokenTender(selectedSeries, userAddress);
   const [selectedToken, setSelectedToken] = useState<Omit<Token, "decimals">>({
@@ -196,9 +195,7 @@ function TradeForm({ series, defaultTradeType, defaultMaturity, ...props }: Trad
     name: selectedSeries.underlyingName,
     symbol: selectedSeries.underlyingName,
   });
-  const isSeriesToken = isTokenFromSeries(selectedToken.address, selectedSeries);
-
-  const handleCurrencySelect = (token) => {
+  const handleCurrencySelect = (token: Omit<Token, "decimals">) => {
     setSelectedToken(token);
   };
   const {
@@ -223,6 +220,7 @@ function TradeForm({ series, defaultTradeType, defaultMaturity, ...props }: Trad
   );
   const { scale } = useScale(selectedSeries);
   const wantsYTs = tradeType === "long";
+  const isSeriesToken = isTokenFromSeries(selectedToken.address, selectedSeries);
   const buyToken = isSeriesToken ? ethers.constants.AddressZero : selectedSeries.underlying;
   const { quote } = useQuote(
     selectedToken.address,
@@ -340,7 +338,7 @@ function TradeForm({ series, defaultTradeType, defaultMaturity, ...props }: Trad
       signer,
     });
 
-    log.error(
+    log.debug(
       "Calling periphery.swapForPTs with:",
       JSON.stringify({
         adapter: selectedSeries.adapter,

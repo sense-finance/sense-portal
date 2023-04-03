@@ -232,6 +232,7 @@ function CurrencySearch({
     <ErrorBoundary>
       <Dialog.Content
         aria-label="Select a currency"
+        data-testid="currency-selector-dialog"
         sx={{
           variant: bpi === 0 ? "dialog.mobile" : "dialog.desktop",
           p: 0,
