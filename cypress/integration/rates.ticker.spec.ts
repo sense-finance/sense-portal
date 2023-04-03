@@ -30,10 +30,10 @@ describe("Rates Ticker Page", () => {
     });
   });
 
-  it.only("should change currency & buy PTs", function () {
+  it("should change currency & buy PTs", function () {
     function buyPTs(tokenIn: string): void {
       cy.log(`Buying PTs with ${tokenIn} tokens`);
-      cy.findByLabelText("amount token in").type(TOKEN_AMOUNT_IN);
+      cy.findByLabelText("amount token in").clear().type(TOKEN_AMOUNT_IN);
       // Approve the Periphery to spend Jeff's token
       cy.findByRole("button", { name: /approve/i }).click();
       cy.waitForTxSuccess();
@@ -65,44 +65,48 @@ describe("Rates Ticker Page", () => {
       const maturity = dayjs.unix(ACTIVE_SERIES.MATURITY_SECONDS).format(MATURITY_FORMAT);
       cy.findAllByRole("option", { name: new RegExp(maturity, "i") }).click();
 
-      // cy.task("mintTokens", {
-      //   tokenAddress: ACTIVE_SERIES.TARGET_ADDRESS,
-      //   recipient: this.jeffAddress,
-      //   // We avoid numerical errors by increasing the balance of the user by a small number
-      //   amount: TOKEN_AMOUNT_IN_BN.plus(TOKEN_AMOUNT_IN_BN.times(0.000000001)).toString(),
-      // });
+      cy.task("mintTokens", {
+        tokenAddress: ACTIVE_SERIES.TARGET_ADDRESS,
+        recipient: this.jeffAddress,
+        // We avoid numerical errors by increasing the balance of the user by a small number
+        amount: TOKEN_AMOUNT_IN_BN.plus(TOKEN_AMOUNT_IN_BN.times(0.000000001)).toString(),
+      });
 
-      // // Change to target & buy PTs.
-      // cy.findByTestId("currency-selector-trigger").should("not.be.disabled").click();
-      // cy.findByRole("dialog")
-      //   .should("be.visible")
-      //   .findByRole("textbox")
-      //   .click()
-      //   .type(ACTIVE_SERIES.TARGET_NAME);
-      // cy.findByRole("dialog")
-      //   .should("be.visible")
-      //   .findByRole("option", { name: new RegExp(ACTIVE_SERIES.TARGET_NAME, "i") })
-      //   .click();
+      // Change to target & buy PTs.
+      cy.findByTestId("currency-selector-trigger").should("not.be.disabled").click();
+      cy.findByRole("dialog")
+        .should("be.visible")
+        .findByRole("textbox")
+        .click()
+        .type(ACTIVE_SERIES.TARGET_NAME);
+      cy.findByRole("dialog")
+        .should("be.visible")
+        .findByRole("option", { name: new RegExp(ACTIVE_SERIES.TARGET_NAME, "i") })
+        .click();
 
-      // buyPTs(TOKEN_AMOUNT_IN);
+      buyPTs(TOKEN_AMOUNT_IN);
 
-      // cy.task("mintTokens", {
-      //   tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
-      //   recipient: this.jeffAddress,
-      //   // We avoid numerical errors by increasing the balance of the user by a small number
-      //   amount: TOKEN_AMOUNT_IN_BN.plus(TOKEN_AMOUNT_IN_BN.times(0.000000001)).toString(),
-      // });
+      cy.task("mintTokens", {
+        tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
+        recipient: this.jeffAddress,
+        // We avoid numerical errors by increasing the balance of the user by a small number
+        amount: TOKEN_AMOUNT_IN_BN.plus(TOKEN_AMOUNT_IN_BN.times(0.000000001)).toString(),
+      });
 
-      // // Change back to underlying & buy PTs.
-      // cy.findByTestId("currency-selector-trigger").should("not.be.disabled").click();
-      // cy.findByRole("dialog")
-      //   .should("be.visible")
-      //   .findByRole("textbox")
-      //   .click()
-      //   .type(ACTIVE_SERIES.UNDERLYING_NAME);
-      // cy.findByRole("dialog").should("be.visible").findAllByRole("option").eq(1).click({ force: true });
+      // Change back to underlying & buy PTs.
+      cy.findByTestId("currency-selector-trigger").should("not.be.disabled").click();
+      cy.findByRole("dialog")
+        .should("be.visible")
+        .findByRole("textbox")
+        .click()
+        .type(ACTIVE_SERIES.UNDERLYING_NAME);
+      cy.findByRole("dialog")
+        .should("be.visible")
+        .findAllByRole("option", { name: new RegExp(ACTIVE_SERIES.UNDERLYING_NAME, "i") })
+        .eq(1)
+        .click({ force: true });
 
-      // buyPTs(TOKEN_AMOUNT_IN);
+      buyPTs(TOKEN_AMOUNT_IN);
 
       cy.task("mintTokens", {
         tokenAddress: USDC,

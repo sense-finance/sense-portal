@@ -1,5 +1,6 @@
 import { BigNumber } from "bignumber.js";
 import useSWR from "swr";
+import { ethers } from "ethers";
 
 import { Address } from "@/types/models";
 import globalLog from "@/lib/logger";
@@ -16,7 +17,8 @@ export function useQuote(sellToken: Address, buyToken: Address, sellAmount?: Big
   const response = useSWR(
     key,
     async (): Promise<Either<string, QuoteResponse>> => {
-      if (!sellAmount || sellAmount.isZero()) return right({} as QuoteResponse);
+      if (!sellAmount || sellAmount.isZero() || [sellToken, buyToken].includes(ethers.constants.AddressZero))
+        return right({} as QuoteResponse);
 
       log.debug(
         "Fetching quote:",

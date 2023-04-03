@@ -227,13 +227,15 @@ function TradeForm({ series, defaultTradeType, defaultMaturity, ...props }: Trad
   const { quote } = useQuote(
     selectedToken.address,
     buyToken,
-    bnWithDecimals(amountStr, selectedTokenDecimals)
+    amountStr ? bnWithDecimals(amountStr, selectedTokenDecimals) : undefined
   );
+  const amountToSwap =
+    quote && quote.guaranteedPrice ? new BigNumber(quote.guaranteedPrice).times(amount) : amount;
   const { tokenOut: gainedAmount, targetOut: targetRefunded } = useSwapToPTorYTPreview(
     selectedSeries?.pool,
     selectedSeries,
-    quote ? new BigNumber(quote.guaranteedPrice) : new BigNumber(0),
-    selectedToken.address === selectedSeries?.target
+    amountToSwap,
+    selectedToken.address.toLowerCase() === selectedSeries?.target.toLowerCase()
       ? { address: selectedSeries?.target }
       : { address: selectedSeries?.underlying },
     wantsYTs
