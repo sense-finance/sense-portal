@@ -8,20 +8,9 @@ import globalLog from "@/lib/logger";
 import { getContract } from "@/lib/contracts";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { TEN_SECONDS_MS } from "@/lib/constants";
+import { getEmptyPermit } from "@/lib/permit2";
 
 const log = globalLog.getLogger("hooks/chain/periphery.ts");
-
-const EMPTY_PERMIT = (token) => ({
-  sig: "0x",
-  msg: {
-    permitted: {
-      token,
-      amount: ethers.BigNumber.from(0),
-    },
-    nonce: 0,
-    deadline: 0,
-  },
-});
 
 export function useMintPreview(
   adapter: Address | undefined,
@@ -56,7 +45,7 @@ export function useMintPreview(
           maturity: maturity.unix(),
           tBal: token.amount,
           receiver: ethers.constants.AddressZero,
-          permit: EMPTY_PERMIT(token.address),
+          permit: getEmptyPermit(token.address),
           quote,
         })
       );
@@ -66,7 +55,7 @@ export function useMintPreview(
         maturity.unix(),
         bnToEthers(token.amount, token.decimals),
         ethers.constants.AddressZero,
-        EMPTY_PERMIT(token.address),
+        getEmptyPermit(token.address),
         quote
       );
 

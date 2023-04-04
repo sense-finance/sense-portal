@@ -38,6 +38,21 @@ function getPermittedFromTokens(
   }));
 }
 
+export function getEmptyPermit(token: Address): Permit {
+  return {
+    sig: "0x",
+    msg: {
+      permitted: {
+        token,
+        amount: ethers.BigNumber.from(0),
+      },
+      nonce: 0,
+      deadline: 0,
+      spender: ethers.constants.AddressZero,
+    },
+  };
+}
+
 export async function generatePermit({
   tokens,
   amount,
