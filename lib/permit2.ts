@@ -73,8 +73,7 @@ export async function generatePermit({
   const permit2Contract = await getContract("Permit2");
 
   const network = getNetwork();
-  const chainId =
-    networkToIdMap[network === SupportedNetworks.ETH_LOCALHOST ? SupportedNetworks.ETH_MAINNET : network];
+  const chainId = networkToIdMap[network];
   const { domain, types, values } = SignatureTransfer.getPermitData(
     { ...message, spender } as PermitTransferFrom | PermitBatchTransferFrom,
     permit2Contract.address,

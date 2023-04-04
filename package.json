@@ -122,7 +122,7 @@
     "eslint-plugin-jest-dom": "^4.0.2",
     "eslint-plugin-react": "^7.22.0",
     "eslint-plugin-testing-library": "^4.12.4",
-    "hardhat": "^2.9.3",
+    "hardhat": "^2.13.0",
     "husky": "^4.3.8",
     "identity-obj-proxy": "^3.0.0",
     "inquirer": "^8.2.0",
