@@ -31,9 +31,9 @@ describe("Rates Ticker Page", () => {
   });
 
   it("should change currency & buy PTs", function () {
-    function buyPTs(tokenIn: string): void {
-      cy.log(`Buying PTs with ${tokenIn} tokens`);
-      cy.findByLabelText("amount token in").clear().type(TOKEN_AMOUNT_IN);
+    function buyPTs(amount: string): void {
+      cy.log(`Buying PTs with ${amount} tokens`);
+      cy.findByLabelText("amount token in").clear().type(amount);
       // Approve the Periphery to spend Jeff's token
       cy.findByRole("button", { name: /approve/i }).click();
       cy.waitForTxSuccess();

@@ -6,8 +6,10 @@ import { useBreakpointIndex } from "@theme-ui/match-media";
 import BigNumber from "bignumber.js";
 import Image from "next/image";
 import { useSWRConfig } from "swr";
+import { ethers } from "ethers";
+import { getAddress } from "ethers/lib/utils";
 
-import { PT, YT } from "@/types/models";
+import { PT, Token, YT } from "@/types/models";
 import Input from "@/components/Input";
 import Button from "@/components/Button";
 import ExternalLink from "@/components/ExternalLink";
@@ -22,7 +24,7 @@ import { Addresses } from "@/components/pool/Shared";
 import useBigNumberInput from "@/lib/hooks/useBigNumberInput";
 import useTransactionsStore from "@/stores/transactions";
 import useAccountsStore from "@/stores/accounts";
-import { bnToEthers } from "@/lib/bignumber";
+import { bnToEthers, bnWithDecimals } from "@/lib/bignumber";
 import {
   useAllowance,
   useBalance,
@@ -31,6 +33,7 @@ import {
   useSwapFromPTorYTPreview,
   useImpliedRateChange,
   usePortfolio,
+  useValidTokenTender,
 } from "@/lib/hooks";
 import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
 import SlippageOptions from "@/components/SlippageOptions";
@@ -39,10 +42,12 @@ import { dayjs } from "@/lib/dayjs";
 import { PTsFaq } from "@/components/Faqs";
 import AdapterInfo from "@/components/AdapterInfo";
 import { getNetwork } from "@/lib/network";
-import { formatAddress, getEtherscanLink } from "@/lib/utils";
+import { formatAddress, getEtherscanLink, isTokenFromSeries } from "@/lib/utils";
 import { getBuyQuote } from "@/lib/api/quotes";
 import { isLeft } from "@/lib/either";
 import { generatePermit } from "@/lib/permit2";
+import { CurrencySelector } from "@/components/CurrencySelector";
+import { useQuote } from "@/lib/hooks/chain/quotes";
 
 const log = globalLog.getLogger("PTDialog.tsx");
 
@@ -69,13 +74,25 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
   const [isCombine, setIsCombine] = useState(false);
 
-  // For now we set the target until we implement selecting an output token.
-  const [outputToken] = useState({ address: series.target, symbol: "DUMMY" });
+  const userAddress = useAccountsStore((state) => state.currentAccount?.address);
+  const { tokens } = useValidTokenTender(series, userAddress);
+  const [outputToken, setOutputToken] = useState<Omit<Token, "decimals">>({
+    address: getAddress(series.underlying),
+    name: series.underlyingName,
+    symbol: series.underlyingName,
+  });
+  const handleCurrencySelect = (token: Omit<Token, "decimals">) => {
+    setOutputToken(token);
+  };
 
   const [ptAmount, ptAmountStr, onPTAmountChange, setPTAmount] = useBigNumberInput(new BigNumber(0.0));
-  const userAddress = useAccountsStore((state) => state.currentAccount?.address);
-  const { balance: pTBalance, mutate: mutatePTBalance } = useBalance(address, userAddress);
+  const {
+    balance: pTBalance,
+    mutate: mutatePTBalance,
+    decimals: ptDecimals,
+  } = useBalance(address, userAddress);
   const { balance: targetBalance, mutate: mutateTargetBalance } = useBalance(series.target, userAddress);
+
   const {
     allowance,
     approve: handleApprove,
@@ -91,15 +108,24 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   const { scaleAtMaturity } = useIsSeriesSettled(series);
 
   const { tokenOut } = useSwapFromPTorYTPreview(series?.pool, series, ptAmount, false);
-  const enoughLiquidity = action !== "exit" || isCombine || tokenOut !== null;
 
-  const targetAmount =
+  const targetAmountOut =
     action === "exit"
       ? isCombine
         ? currentScale && ptAmount.dividedBy(currentScale)
         : tokenOut
       : scaleAtMaturity && ptAmount.dividedBy(scaleAtMaturity);
-  const underlyingAmount = action === "exit" ? currentScale && targetAmount?.times(currentScale) : ptAmount;
+  const underlyingAmountOut =
+    action === "exit" ? currentScale && targetAmountOut?.times(currentScale) : ptAmount;
+
+  const isSeriesToken = isTokenFromSeries(outputToken.address, series);
+  const sellToken = isSeriesToken ? ethers.constants.AddressZero : series.underlying;
+  const { quote } = useQuote(
+    sellToken,
+    outputToken.address,
+    underlyingAmountOut ? bnWithDecimals(underlyingAmountOut?.toString(), ptDecimals) : undefined
+  );
+
   const {
     impliedRateAfter,
     impliedRateBefore,
@@ -110,14 +136,18 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   const showImpactWarning = priceImpact?.gt(PRICE_IMPACT_LIMIT_PC) && action === "exit" && !isCombine;
 
   const avgRealizedPnL =
-    underlyingAmount &&
-    underlyingAmount.div(ptAmount).div(pt.purchasePriceInUnderlying.div(pt.totalAmount)).minus(1).times(100);
+    underlyingAmountOut &&
+    underlyingAmountOut
+      .div(ptAmount)
+      .div(pt.purchasePriceInUnderlying.div(pt.totalAmount))
+      .minus(1)
+      .times(100);
 
   const track = useTransactionsStore((state) => state.track);
 
   const { mutate } = useSWRConfig();
   const handleSell = async () => {
-    if (!targetAmount) return log.error("Cannot sell pts: unknown target amount");
+    if (!targetAmountOut) return log.error("Cannot sell pts: unknown target amount");
     if (!outputToken) return log.error("Cannot sell pts: unknown output token");
 
     const { signer } = useAccountsStore.getState();
@@ -125,7 +155,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
 
     toggleIsPending();
 
-    const minAccepted = bnToEthers(targetAmount.times(1 - slippage / 100), series.decimals);
+    const minAccepted = bnToEthers(targetAmountOut.times(1 - slippage / 100), series.decimals);
     const ptAmountIn = bnToEthers(ptAmount, series.decimals);
 
     const quoteEither = await getBuyQuote({
@@ -280,17 +310,19 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   const isWalletConnected = !!userAddress;
   const showApprovalButton = allowance?.isEqualTo(0) || (isCombine && ytAllowance?.isEqualTo(0));
   const enoughBalance = pTBalance && !ptAmount.isZero() && pTBalance.isGreaterThanOrEqualTo(ptAmount);
-  const canDoAction = isWalletConnected && !showApprovalButton && enoughBalance && !isPending && targetAmount;
+  const canDoAction =
+    isWalletConnected && !showApprovalButton && enoughBalance && !isPending && targetAmountOut;
   const exceedsYTBalance = action === "exit" && isCombine && ptAmount.gt(yt.balance);
 
   const defaultButtonText =
     action === "exit"
       ? isCombine
         ? "Combine PTs and YTs"
-        : `Sell PTs for ${target}`
-      : `Redeem PTs for ${target}`;
+        : `Sell PTs for ${outputToken.name}`
+      : `Redeem PTs for ${outputToken.name}`;
   const balanceAwareButtonText = !enoughBalance ? `Not enough ${ptTokenName} balance` : defaultButtonText;
   const ptAmountButtonText = ptAmount.isZero() ? `Select a ${ptTokenName} amount` : balanceAwareButtonText;
+  const enoughLiquidity = action !== "exit" || isCombine || tokenOut !== null;
   const enoughLiquidityButtonText = !enoughLiquidity ? `Not enough liquidity` : ptAmountButtonText;
 
   const approveButtonText =
@@ -340,6 +372,10 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
     );
 
   const bpi = useBreakpointIndex();
+  const formattedOutputAmount =
+    quote && quote.guaranteedPrice && underlyingAmountOut
+      ? underlyingAmountOut.times(quote.guaranteedPrice).toFormat(4)
+      : "---";
 
   return (
     <Dialog.Content
@@ -426,6 +462,68 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
           color: "mutedNeutral",
         }}
       >
+        <label htmlFor="amount-in">Enter Amount</label>
+      </Heading>
+      <Box mt={2}>
+        <Input
+          sx={{
+            pr: "16rem",
+            backgroundColor: "transparent",
+          }}
+          id="amount-in"
+          variant="large"
+          placeholder="0.0"
+          readOnly
+          labelRight={
+            series && tokens ? (
+              <CurrencySelector
+                onCurrencySelect={handleCurrencySelect}
+                defaultSelectedCurrency={outputToken}
+                extraCurrencies={
+                  {
+                    [getAddress(tokens[0].address)]: tokens[0],
+                    [getAddress(tokens[1].address)]: tokens[1],
+                  } as Record<string, Token>
+                }
+              />
+            ) : (
+              <Skeleton width={30} />
+            )
+          }
+          value={formattedOutputAmount}
+        />
+      </Box>
+      <Flex
+        sx={{
+          justifyContent: "center",
+        }}
+      >
+        <span
+          sx={{
+            display: "inline-flex",
+            alignItems: "center",
+            color: "neutral",
+            py: 2,
+            fontFamily: "body",
+            fontSize: 1,
+          }}
+        >
+          {enoughLiquidity && (
+            <>
+              1 {series.targetName} PT = {quote?.guaranteedPrice ?? "0.00"} {outputToken.name}{" "}
+            </>
+          )}
+        </span>
+      </Flex>
+
+      <Heading
+        as="h3"
+        variant="styles.h3"
+        sx={{
+          mt: 3,
+          color: "mutedNeutral",
+        }}
+      >
         Transaction Review
       </Heading>
 
@@ -464,7 +562,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
             <PreviewTx.Row
               title={`${target} Balance`}
               oldValue={targetBalance}
-              newValue={targetAmount && targetBalance?.plus(targetAmount)}
+              newValue={targetAmountOut && targetBalance?.plus(targetAmountOut)}
               unit={target}
             />
 

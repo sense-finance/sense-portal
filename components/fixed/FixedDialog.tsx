@@ -6,6 +6,8 @@ import { Box, Flex, Text, Heading } from "theme-ui";
 import BigNumber from "bignumber.js";
 import { useBreakpointIndex } from "@theme-ui/match-media";
 import Skeleton from "react-loading-skeleton";
+import { ethers } from "ethers";
+import { getAddress } from "ethers/lib/utils";
 
 import Button from "@/components/Button";
 import Input from "@/components/Input";
@@ -46,10 +48,8 @@ import { useUnverifiedWarning } from "@/lib/hooks/useUnverifiedWarning";
 import { getSellQuote } from "@/lib/api/quotes";
 import { isLeft } from "@/lib/either";
 import { generatePermit } from "@/lib/permit2";
-import { getAddress } from "ethers/lib/utils";
-import { useQuote } from "../../lib/hooks/chain/quotes";
-import { ethers } from "ethers";
-import { CurrencySelector } from "../CurrencySelector";
+import { useQuote } from "@/lib/hooks/chain/quotes";
+import { CurrencySelector } from "@/components/CurrencySelector";
 
 const log = globalLog.getLogger("FixedDialog.tsx");
 
@@ -80,7 +80,7 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
   const ptPosition = portfolio?.pt[0];
 
   const [_isPending, toggleIsPending] = useReducer((prev) => !prev, false);
-  const [amount, amountStr, onAmountChange, setAmount] = useBigNumberInput(new BigNumber(0));
+  const [amount, amountStr, handleAmountChange, setAmount] = useBigNumberInput(new BigNumber(0));
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
 
   const { tokens, mutate: mutateBalances } = useValidTokenTender(series, userAddress);
@@ -360,7 +360,7 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
               )
             }
             value={amountStr}
-            onChange={onAmountChange}
+            onChange={handleAmountChange}
             after={
               isWalletConnected ? (
                 <div>
