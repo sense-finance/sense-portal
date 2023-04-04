@@ -82,7 +82,7 @@ export function useAllowance(
   token?: { address?: string; name?: string },
   accountAddress?: string,
   onApproveCallback?: () => void,
-  contractInfo: { address?: string; abi: string } = { abi: "Periphery" }
+  contractInfo: { address?: string; abi: string } = { abi: "Permit2" }
 ) {
   const track = useTransactionsStore((state) => state.track);
   const [isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
