@@ -7,7 +7,6 @@ import type { Address } from "@/types/models";
 import { getNetwork, getProvider, networkToIdMap } from "./network";
 import { getContract } from "./contracts";
 import { signTypedData } from "@/lib/provider";
-import { SupportedNetworks } from "./constants";
 
 interface GeneratePermit2Params {
   tokens: Address[];
@@ -38,19 +37,16 @@ function getPermittedFromTokens(
   }));
 }
 
-export function getEmptyPermit(token: Address): Permit {
+export function getEmptyPermit(tokens: Address[]): Permit {
   return {
     sig: "0x",
     msg: {
-      permitted: {
-        token,
-        amount: ethers.BigNumber.from(0),
-      },
+      permitted: getPermittedFromTokens(tokens, ethers.BigNumber.from(0)),
       nonce: 0,
       deadline: 0,
       spender: ethers.constants.AddressZero,
     },
-  };
+  } as Permit;
 }
 
 export async function generatePermit({

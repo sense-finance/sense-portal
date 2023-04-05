@@ -45,7 +45,7 @@ export function useMintPreview(
           maturity: maturity.unix(),
           tBal: token.amount,
           receiver: ethers.constants.AddressZero,
-          permit: getEmptyPermit(token.address),
+          permit: getEmptyPermit([token.address]),
           quote,
         })
       );
@@ -55,7 +55,7 @@ export function useMintPreview(
         maturity.unix(),
         bnToEthers(token.amount, token.decimals),
         ethers.constants.AddressZero,
-        getEmptyPermit(token.address),
+        getEmptyPermit([token.address]),
         quote
       );
 
