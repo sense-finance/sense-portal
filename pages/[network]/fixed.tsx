@@ -87,6 +87,7 @@ const columns = [
                 token={getTargetUnderlying(value) ?? value}
                 protocol={getTickerMetadata(value)?.icon}
                 bgIcons={getTickerMetadata(value)?.bgIcons}
+                bottomIcon={getTickerMetadata(value)?.bottomIcon}
                 scale={3}
                 sx={{ ml: 2, mb: 1 }}
               />{" "}

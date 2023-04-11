@@ -96,10 +96,14 @@ function getProtocolBySymbol(protocols: RawLlamaPoolsItem[], symbol: string): Ra
     const pool = tickerMeta?.poolId;
     const matchesPool = !pool || protocol.pool === pool;
 
-    if (isOnEthereum && matchesUnderlying && isSupportedProject && matchesPoolMeta && matchesPool) {
+    if ((isOnEthereum && matchesUnderlying && isSupportedProject && matchesPoolMeta) || matchesPool) {
       // Stop if we find a perfect match since we know this is
       // the protocol we care about. Ex: stETH -> Lido, maDAI -> Morpho-Aave.
-      return { ...protocol, project: tickerMeta?.title ?? protocol.project };
+      return {
+        ...protocol,
+        project: tickerMeta?.title ?? protocol.project,
+        symbol: underlying ?? protocol.symbol,
+      };
     }
   }
 
