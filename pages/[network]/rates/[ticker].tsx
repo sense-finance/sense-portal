@@ -267,8 +267,10 @@ export default function Asset(): JSX.Element | null {
                   }}
                 >
                   <TokenIcon
-                    protocol={tickerMetadata?.icon}
                     token={getTargetUnderlying(ticker) ?? ""}
+                    protocol={tickerMetadata?.icon}
+                    bgIcons={tickerMetadata?.bgIcons}
+                    bottomIcon={tickerMetadata?.bottomIcon}
                     scale={3.2}
                     sx={{ mr: 3, mt: -2 }}
                   />
