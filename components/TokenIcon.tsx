@@ -49,7 +49,7 @@ export default function TokenIcon({
           <div
             sx={{
               display: "inline-flex",
-              zIndex: 6,
+              zIndex: 10,
               position: "absolute",
               top: toRem(-1.3 * scale),
               left: toRem(-1.3 * scale),
@@ -69,7 +69,7 @@ export default function TokenIcon({
           <div
             sx={{
               display: "inline-flex",
-              zIndex: 6,
+              zIndex: 10,
               position: "absolute",
               bottom: toRem(-1.3 * scale),
               left: toRem(-1.3 * scale),
@@ -90,7 +90,7 @@ export default function TokenIcon({
           sx={{
             display: "inline-flex",
             position: "relative",
-            zIndex: 5,
+            zIndex: 9,
             width: toRem(10 * scale),
             height: toRem(10 * scale),
           }}
@@ -112,7 +112,7 @@ export default function TokenIcon({
               bottom: 0,
               width: toRem(10 * scale),
               height: toRem(10 * scale),
-              zIndex: 4 - idx,
+              zIndex: 8 - idx,
             }}
           >
             <Image alt="" src={`/images/tokens/${bgIcon}.svg`} width={10 * scale} height={10 * scale} />
