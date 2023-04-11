@@ -93,7 +93,7 @@ function getProtocolBySymbol(protocols: RawLlamaPoolsItem[], symbol: string): Ra
     const matchesPoolMeta = !poolMeta || protocol.poolMeta === poolMeta;
 
     // The only way we can filter Aura projects is by pool.
-    const pool = tickerMeta?.pool;
+    const pool = tickerMeta?.poolId;
     const matchesPool = !pool || protocol.pool === pool;
 
     if (isOnEthereum && matchesUnderlying && isSupportedProject && matchesPoolMeta && matchesPool) {
