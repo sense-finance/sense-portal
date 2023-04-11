@@ -17,12 +17,12 @@ export interface TickerMetadata {
 
 export const tickerMeta: TickerMetadata[] = [
   {
-    title: "aura-wstETH-rETH-fraxETH-BPT",
-    exp: /aura-wstETH-(rETH)-fraxETH-BPT/i,
+    title: "aura-wstETH-rETH-sfrxETH",
+    exp: /w-aurawstETH-(rETH)-sfrxETH-BPT-vault/i,
     icon: "aura",
     project: "aura",
     yieldSource: "Staking",
-    bgIcons: ["stETH", "fraxETH"],
+    bgIcons: ["stETH", "frxETH"],
     bottomIcon: "bal",
     poolId: "f426f5a1-e2cf-483a-a6d4-0b37726afb71",
   },

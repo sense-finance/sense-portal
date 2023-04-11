@@ -76,6 +76,7 @@ export function TokenIconWithName({
         bgIcons={
           assetType ? (meta && meta.bgIcons ? [...meta.bgIcons, assetType] : [assetType]) : meta?.bgIcons
         }
+        bottomIcon={meta?.bottomIcon}
         scale={size}
         sx={{ mr, alignSelf: "center" }}
       />

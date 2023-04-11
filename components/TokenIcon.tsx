@@ -39,7 +39,7 @@ export default function TokenIcon({
           position: "relative",
           width: toRem(
             bgIcons?.length
-              ? scaledIconSizePx / 2 + (bgIcons.length + 1) * (scaledIconSizePx / 2)
+              ? scaledIconSizePx / 2 + ((bgIcons.length + 1) * scaledIconSizePx) / 2
               : scaledIconSizePx
           ),
           m: "auto",
@@ -91,15 +91,18 @@ export default function TokenIcon({
             display: "inline-flex",
             position: "relative",
             zIndex: 9,
-            width: toRem(10 * scale),
-            height: toRem(10 * scale),
+            width: toRem(scaledIconSizePx),
+            height: toRem(scaledIconSizePx),
+            borderRadius: "roundedFull",
+            border: "1px solid",
+            borderColor: "border",
           }}
         >
           <Image
             alt=""
             src={`/images/tokens/${token.toLowerCase()}.svg`}
-            width={10 * scale}
-            height={10 * scale}
+            width={scaledIconSizePx}
+            height={scaledIconSizePx}
           />
         </div>
 
@@ -108,14 +111,22 @@ export default function TokenIcon({
             key={bgIcon}
             sx={{
               position: "absolute",
-              left: 3 + 2 * idx,
+              left: toRem(scaledIconSizePx / 2 + (idx * scaledIconSizePx) / 2),
               bottom: 0,
-              width: toRem(10 * scale),
-              height: toRem(10 * scale),
+              width: toRem(scaledIconSizePx),
+              height: toRem(scaledIconSizePx),
               zIndex: 8 - idx,
+              borderRadius: "roundedFull",
+              border: "1px solid",
+              borderColor: "border",
             }}
           >
-            <Image alt="" src={`/images/tokens/${bgIcon}.svg`} width={10 * scale} height={10 * scale} />
+            <Image
+              alt=""
+              src={`/images/tokens/${bgIcon}.svg`}
+              width={scaledIconSizePx}
+              height={scaledIconSizePx}
+            />
           </div>
         ))}
       </Box>

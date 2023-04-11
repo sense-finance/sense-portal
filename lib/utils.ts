@@ -333,6 +333,8 @@ export function formatTargetSymbol(symbol: string): string {
     return "sanFRAX_EUR";
   } else if (symbol === "idleUSDCJunior4626") {
     return "idleUSDCJunior";
+  } else if (symbol === "w-aurawstETH-rETH-sfrxETH-BPT-vault") {
+    return "aura-wstETH-rETH-sfrxETH";
   } else {
     return symbol;
   }
