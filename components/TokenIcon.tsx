@@ -55,6 +55,10 @@ export default function TokenIcon({
               left: toRem(-1.3 * scale),
               width: toRem(5.3 * scale),
               height: toRem(5.3 * scale),
+              borderRadius: "roundedFull",
+              border: "1px solid",
+              borderColor: "border",
+              bg: "white",
             }}
           >
             <Image
@@ -75,6 +79,10 @@ export default function TokenIcon({
               left: toRem(-1.3 * scale),
               width: toRem(5.3 * scale),
               height: toRem(5.3 * scale),
+              borderRadius: "roundedFull",
+              border: "1px solid",
+              borderColor: "border",
+              bg: "white",
             }}
           >
             <Image
@@ -96,6 +104,7 @@ export default function TokenIcon({
             borderRadius: "roundedFull",
             border: "1px solid",
             borderColor: "border",
+            bg: "white",
           }}
         >
           <Image
@@ -119,11 +128,12 @@ export default function TokenIcon({
               borderRadius: "roundedFull",
               border: "1px solid",
               borderColor: "border",
+              bg: "white",
             }}
           >
             <Image
               alt=""
-              src={`/images/tokens/${bgIcon}.svg`}
+              src={`/images/tokens/${bgIcon.toLowerCase()}.svg`}
               width={scaledIconSizePx}
               height={scaledIconSizePx}
             />
