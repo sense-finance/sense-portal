@@ -46,11 +46,11 @@ export async function getTargetPerPT(space: ethers.Contract, pool: Pool): Promis
     .minus(1);
   return space
     .getPriceFromImpliedRate(bnToEthers(impliedRate, BASE_PRECISION))
-    .then((res) => ethersToBn(res, BASE_PRECISION))
     .catch((e) => {
       log.error("getTargetPerPT failed with error:", e);
-      return new BigNumber(0);
-    });
+      return ethers.BigNumber.from(0);
+    })
+    .then((res) => ethersToBn(res, BASE_PRECISION));
 }
 
 export async function swapTargetForPT(
