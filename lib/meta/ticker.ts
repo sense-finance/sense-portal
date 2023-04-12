@@ -6,20 +6,33 @@ export interface TickerMetadata {
   // The name of the project – MUST match the project's name on Defi Llama in order for rate fetching to work.
   project: string;
   yieldSource: string;
-  // If used, then it must match the pool meta field on Defi Llama in order for rate fetching to work.
+  // If used, then it must match the `poolMeta` field on Defi Llama in order for rate fetching to work.
   poolMeta?: string;
+  // If used, then it must match the pool field on Defi Llama in order for rate fetching to work.
+  poolId?: string;
   // Adds support for tokens with three icons.
-  extraIcon?: string;
+  bgIcons?: string[];
+  bottomIcon?: string;
 }
 
 export const tickerMeta: TickerMetadata[] = [
+  {
+    title: "aura-wstETH-rETH-sfrxETH",
+    exp: /w-aurawstETH-(rETH)-sfrxETH-BPT-vault/i,
+    icon: "aura",
+    project: "aura",
+    yieldSource: "Staking",
+    bgIcons: ["stETH", "frxETH"],
+    bottomIcon: "bal",
+    poolId: "f426f5a1-e2cf-483a-a6d4-0b37726afb71",
+  },
   {
     title: "Angle sanFRAX_EUR Wrapper",
     exp: /san(FRAX)_EUR/,
     icon: "angle",
     project: "angle",
     yieldSource: "Staking",
-    extraIcon: "agEUR",
+    bgIcons: ["agEUR"],
   },
   {
     title: "Junior USDC Best Yield",

@@ -38,12 +38,14 @@ const columns = [
     accessor: "number",
     Cell: ({ row }) => {
       const { targetName } = row.original;
+      const meta = getTickerMetadata(targetName);
       return typeof row.original === "object" ? (
         <Flex sx={{ alignItems: "center" }}>
           <TokenIcon
             token={getTargetUnderlying(targetName) ?? targetName}
-            protocol={getTickerMetadata(targetName)?.icon}
-            assetType={getTickerMetadata(targetName)?.extraIcon}
+            protocol={meta?.icon}
+            bgIcons={meta?.bgIcons}
+            bottomIcon={meta?.bottomIcon}
             scale={3.2}
             sx={{ mr: 3 }}
           />

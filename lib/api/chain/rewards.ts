@@ -100,7 +100,7 @@ export async function getAccruedMorpho(
   userAddress: string
 ): Promise<{ epoch: string; accrued: BigNumber; proof: string[] }> {
   const distribution: Distribution = await fetch(DISTRIBUTION_URL).then((res) => res.json());
-  const userData: UserData | undefined = distribution.proofs[userAddress.toLowerCase()];
+  const userData: UserData | undefined = distribution.proofs[ethers.utils.getAddress(userAddress)];
 
   return {
     epoch: distribution.epoch,

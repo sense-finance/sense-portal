@@ -61,6 +61,7 @@ export function TokenIconWithName({
   prefix,
   ...props
 }: TokenIconWithNameProps): JSX.Element {
+  const meta = getTickerMetadata(targetToTicker(targetName));
   return (
     <Flex
       sx={{
@@ -71,8 +72,11 @@ export function TokenIconWithName({
     >
       <TokenIcon
         token={getTargetUnderlying(targetName) || targetName}
-        protocol={getTickerMetadata(targetToTicker(targetName))?.icon}
-        assetType={assetType}
+        protocol={meta?.icon}
+        bgIcons={
+          assetType ? (meta && meta.bgIcons ? [...meta.bgIcons, assetType] : [assetType]) : meta?.bgIcons
+        }
+        bottomIcon={meta?.bottomIcon}
         scale={size}
         sx={{ mr, alignSelf: "center" }}
       />

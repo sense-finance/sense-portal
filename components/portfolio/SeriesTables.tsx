@@ -15,6 +15,7 @@ import {
   sortMaturity,
   formatAddress,
   getEtherscanLink,
+  formatTargetSymbol,
 } from "@/lib/utils";
 import Icon from "@/components/Icon";
 import TokenIcon from "@/components/TokenIcon";
@@ -24,10 +25,12 @@ import * as Radio from "@/components/RadioGroup";
 import { MaturityCell } from "./PositionTableColumns";
 import { getRatesDetailPath } from "@/lib/router";
 import { DEPRECATED_ADAPTERS } from "@/lib/constants";
-import ExternalLink from "../ExternalLink";
 import { getNetwork } from "@/lib/network";
 import { FullValueTooltip, HighlightData } from "./Shared";
-import Button from "../Button";
+import ExternalLink from "@/components/ExternalLink";
+import Button from "@/components/Button";
+import * as Dialog from "@/components/Dialog";
+import SettleSeriesDialog from "./SettleSeriesDialog";
 
 const adapterColumn = {
   Header: "Adapter",
@@ -47,7 +50,7 @@ const adapterColumn = {
           />
           <Link variant="links.nostyle" href={getRatesDetailPath(targetName)}>
             <AdapterInfo
-              targetName={targetName}
+              targetName={formatTargetSymbol(targetName)}
               number={row.original.adapterMeta.number}
               verified={row.original.adapterMeta.verified}
             />
@@ -118,7 +121,7 @@ const feesColumn = {
         body={
           <FullValueTooltip value={value}>
             <Text sx={{ fontWeight: "bold" }}>
-              {value.toFormat(4)} {row.original.targetName}
+              {value.toFormat(4)} {formatTargetSymbol(row.original.targetName)}
             </Text>
           </FullValueTooltip>
         }
@@ -151,7 +154,7 @@ const tvlColumn = {
         body={
           <FullValueTooltip value={value}>
             <Text sx={{ fontWeight: "bold", pb: 2 }}>
-              {value.toFormat(4)} {row.original.targetName}
+              {value.toFormat(4)} {formatTargetSymbol(row.original.targetName)}
             </Text>
           </FullValueTooltip>
         }
@@ -182,7 +185,26 @@ const settlerColumn = {
   },
 };
 
-const activeColumns = [adapterColumn, maturityColumn, stakeColumn, feesColumn, tvlColumn];
+const settleColumn = {
+  Header: "Action",
+  id: "action",
+  Cell: ({ row }) => {
+    const [isOpen, setIsOpen] = useState(false);
+    const isMature = row.original.maturity.isBefore();
+    return (
+      <div>
+        <Button variant={isMature ? "primary" : "primaryOutline"} onClick={() => setIsOpen(true)}>
+          Settle
+        </Button>
+        <Dialog.Root open={isOpen} onOpenChange={setIsOpen}>
+          {isOpen && <SettleSeriesDialog series={row.original} />}
+        </Dialog.Root>
+      </div>
+    );
+  },
+};
+
+const activeColumns = [adapterColumn, maturityColumn, stakeColumn, feesColumn, tvlColumn, settleColumn];
 const settledColumns = [
   adapterColumn,
   maturityColumn,

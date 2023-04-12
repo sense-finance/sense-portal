@@ -68,6 +68,11 @@ module.exports = (on, config) => {
 
   // Backend admin
   on("task", {
+    async setTimestamp({ timestamp }) {
+      await setTimestamp(timestamp);
+      return null;
+    },
+
     async setGuarded({ guarded }) {
       await startImpersonation(ETH_WHALE);
       const whale = getTestnetProvider().getSigner(ETH_WHALE);
@@ -170,59 +175,35 @@ module.exports = (on, config) => {
       return target.address;
     },
 
-    async deployPool() {
-      await startImpersonation(SENSE_ADMIN);
+    async sponsorSeries({ userAddress = SENSE_ADMIN }) {
+      await startImpersonation(userAddress);
 
       const provider = getTestnetProvider();
-      const signer = provider.getSigner(SENSE_ADMIN);
+      const signer = provider.getSigner(userAddress);
 
-      const contracts = await Promise.all([getContract("Periphery"), getContract("SpaceFactory")]);
-      const [periphery, spaceFactory] = contracts.map((c) => c.connect(signer));
+      const periphery = await getContract("Periphery");
 
       const version = await getVersion(SupportedNetworks.ETH_MAINNET);
-
-      const [tokenAbi, wethAddress] = await Promise.all([
-        findAbi("Token", version),
-        findAddress("WETH", SupportedNetworks.ETH_MAINNET),
-      ]);
-      const weth = new ethers.Contract(wethAddress, tokenAbi, signer);
-
-      // Give the admin enough tokens to be able to stake.
-      await mintTokens(provider, wethAddress, SENSE_ADMIN, ethers.BigNumber.from("1000000000000000000"));
-
       const adapterAddress = ACTIVE_SERIES.ADAPTER_ADDRESS;
       const adapterAbi = ["function getStakeAndTarget() public view returns (address, address, uint256)"];
-
+      const tokenAbi = await findAbi("Token", version);
       const adapter = new ethers.Contract(adapterAddress, adapterAbi, signer);
+
       const [, stakeAddress] = await adapter.getStakeAndTarget();
 
+      await mintTokens(provider, stakeAddress, userAddress, ethers.utils.parseEther("1"));
       const stake = new ethers.Contract(stakeAddress, tokenAbi, signer);
       await stake.approve(periphery.address, ethers.constants.MaxUint256).then((tx) => tx.wait());
 
-      const maturity = dayjs.unix(ACTIVE_SERIES.MATURITY_SECONDS).utc().add(4, "month").unix();
-      await periphery.sponsorSeries(adapterAddress, maturity, true).then((tx) => tx.wait());
-
-      const [poolAddress, spaceAbi] = await Promise.all([
-        spaceFactory.pools(adapterAddress, maturity),
-        findAbi("Space", version),
-      ]);
-      const pool = new ethers.Contract(poolAddress, spaceAbi, signer);
-      await pool.approve(periphery.address, ethers.constants.MaxUint256).then((tx) => tx.wait());
-
-      const wethDecimals = await weth.decimals();
+      const maturity = dayjs().utc().add(3, "month").startOf("month").unix();
       await periphery
-        .addLiquidityFromUnderlying(
-          adapterAddress,
-          maturity,
-          ethers.utils.parseUnits("0.1", wethDecimals),
-          1,
-          0
-        )
-        .then((t) => t.wait());
+        .connect(signer)
+        .sponsorSeries(adapterAddress, maturity, true)
+        .then((tx) => tx.wait());
 
-      await stopImpersonation(SENSE_ADMIN);
+      await stopImpersonation(userAddress);
 
-      return null;
+      return { adapterAddress, maturity };
     },
 
     async deployRLV(adapterAddress) {
@@ -262,10 +243,10 @@ module.exports = (on, config) => {
       };
     },
 
-    async roll(rlvAddress) {
-      await startImpersonation(SENSE_ADMIN);
+    async roll({ rlvAddress, userAddress = SENSE_ADMIN }) {
+      await startImpersonation(userAddress);
       const provider = getTestnetProvider();
-      const signer = provider.getSigner(SENSE_ADMIN);
+      const signer = provider.getSigner(userAddress);
       const version = await getVersion(SupportedNetworks.ETH_MAINNET);
 
       const [rlvAbi, adapterAbi, tokenAbi, spaceAbi] = await Promise.all([
@@ -287,8 +268,8 @@ module.exports = (on, config) => {
       const stakeContract = new ethers.Contract(adapterParams.stake, tokenAbi, signer);
 
       await Promise.all([
-        mintTokens(provider, targetAddress, SENSE_ADMIN, ethers.utils.parseEther("0.1")),
-        mintTokens(provider, adapterParams.stake, SENSE_ADMIN, ethers.utils.parseEther("1")),
+        mintTokens(provider, targetAddress, userAddress, ethers.utils.parseEther("0.1")),
+        mintTokens(provider, adapterParams.stake, userAddress, ethers.utils.parseEther("1")),
       ]);
 
       await Promise.all([
@@ -309,7 +290,7 @@ module.exports = (on, config) => {
 
       const series = await divider.series(adapterAddress, nextMaturity);
       const poolId = await spaceContract.getPoolId();
-      await stopImpersonation(SENSE_ADMIN);
+      await stopImpersonation(userAddress);
 
       return {
         pool: {
@@ -319,6 +300,7 @@ module.exports = (on, config) => {
             id: `${adapterAddress}-${nextMaturity}`,
             yt: series.yt,
             pt: series.pt,
+            maturity: nextMaturity.toString(),
             adapter: adapterAddress,
             target: targetAddress,
             underlying,

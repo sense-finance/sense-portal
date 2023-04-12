@@ -138,8 +138,12 @@ fragment MetaData on AdapterMeta {
   target
   number
   verified
+  stake
   stakeSize
   stakeSymbol
+  rlvs: autoRollers {
+    id
+  }
 }
 ${RLV_FRAGMENT}
 ${SERIES_FRAGMENT}

@@ -28,7 +28,7 @@ import { RLVDropdown, HighlightData, PoolDropdown } from "@/components/portfolio
 import { default as CustomStep, StepProps } from "@/components/Step";
 import Tooltip from "@/components/Tooltip";
 import WithTooltip from "@/components/WithTooltip";
-import { SpaceName, TokenIconWithName } from "@/components/pool/Shared";
+import { TokenIconWithName } from "@/components/pool/Shared";
 import { getNetwork } from "@/lib/network";
 import useStickyState from "@/lib/hooks/useStickyState";
 import { ErrorBoundary } from "@/components/ErrorBoundary";

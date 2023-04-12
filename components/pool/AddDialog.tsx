@@ -76,7 +76,6 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
 
   const selectedToken = tokens[selectedTokenIdx];
   const [target] = tokens;
-  const liquidityFromTarget = selectedToken.address === series.target;
   const {
     balance: ytBalance,
     decimals: ytDecimals,
@@ -221,7 +220,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
     );
 
     const peripheryContract = await getContract("Periphery", true);
-    const addLiquidity = liquidityFromTarget
+    const addLiquidity = isSwappingTarget
       ? peripheryContract.addLiquidityFromTarget
       : peripheryContract.addLiquidityFromUnderlying;
 

@@ -460,7 +460,7 @@ export default function MigrateDialog({ pool, series, ...props }: DialogProps): 
         <TokenIcon
           scale={3}
           token={series.underlyingName}
-          assetType="pt"
+          bgIcons={["pt"]}
           protocol={getTickerMetadata(targetToTicker(series.targetName))?.icon}
         />
 

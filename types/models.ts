@@ -167,8 +167,8 @@ export type PortfolioSeries = Omit<SeriesInitialized, "adapterMeta"> & {
   adapterBalance: BigNumber;
   adapterMeta: Pick<
     AdapterMeta,
-    "id" | "target" | "deployer" | "number" | "verified" | "stakeSize" | "stakeSymbol"
-  >;
+    "id" | "target" | "deployer" | "number" | "verified" | "stake" | "stakeSize" | "stakeSymbol"
+  > & { rlvs: { id: string }[] };
 };
 export interface Portfolio {
   pt: PT[];

@@ -252,7 +252,7 @@ export function bigNumberKFormat(num: BigNumber): string {
  */
 export function formatExtremeNumber(num: BigNumber): string {
   return num.lt(DISPLAY_NUMBER_THRESHOLD)
-    ? num.toFormat(3)
+    ? num.toFormat(2)
     : `>${bigNumberKFormat(new BigNumber(DISPLAY_NUMBER_THRESHOLD))}`;
 }
 
@@ -334,6 +334,8 @@ export function formatTargetSymbol(symbol: string): string {
     return "sanFRAX_EUR";
   } else if (symbol === "idleUSDCJunior4626") {
     return "idleUSDCJunior";
+  } else if (symbol === "w-aurawstETH-rETH-sfrxETH-BPT-vault") {
+    return "aura-wstETH-rETH-sfrxETH";
   } else {
     return symbol;
   }

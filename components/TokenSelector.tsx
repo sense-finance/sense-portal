@@ -30,6 +30,7 @@ export default function TokenSelector({
 }: TokenSelectorProps): JSX.Element {
   const selectedToken = tokens.find((t) => t.value === value);
 
+  const meta = selectedToken && getTickerMetadata(selectedToken.value);
   return (
     <Select.Root
       label={label}
@@ -45,13 +46,16 @@ export default function TokenSelector({
             <Flex sx={{ alignItems: "center" }}>
               {hideIcon ? undefined : (
                 <TokenIcon
-                  token={getTargetUnderlying(selectedToken.name) || selectedToken.name}
-                  protocol={getTickerMetadata(selectedToken.name)?.icon}
+                  token={getTargetUnderlying(selectedToken.value) || selectedToken.value}
+                  protocol={meta?.icon}
+                  bgIcons={meta?.bgIcons}
+                  bottomIcon={meta?.bottomIcon}
                   scale={2}
                 />
               )}
               <Tooltip sx={{ variant: "tooltips.small" }} content={selectedToken.name}>
                 <Text
+                  data-testid="token-selector-text"
                   sx={{
                     display: "inline-block",
                     pl: 2,
@@ -85,8 +89,10 @@ export default function TokenSelector({
               <Flex sx={{ pl: 3, flex: 1, alignItems: "center", justifyContent: "space-between" }}>
                 <Flex sx={{ alignItems: "center" }}>
                   <TokenIcon
-                    token={getTargetUnderlying(token.name) || token.name}
-                    protocol={getTickerMetadata(token.name)?.icon}
+                    token={getTargetUnderlying(token.value) || token.value}
+                    protocol={getTickerMetadata(token.value)?.icon}
+                    bgIcons={getTickerMetadata(token.value)?.bgIcons}
+                    bottomIcon={getTickerMetadata(token.value)?.bottomIcon}
                     scale={2}
                   />
                   <Text sx={{ pl: 2, fontSize: 2, fontWeight: "body" }}>{token.name}</Text>

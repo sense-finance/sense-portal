@@ -38,6 +38,12 @@ export enum SupportedResolutions {
   DAILY = "1D",
 }
 
+export const FACTORIES = [
+  { address: "0x3Aee253FB4B21aD4f42c05414E05Aa04238Df372", name: "Compound" },
+  { address: "0x60cD94a921C651723AFcbA8030951F2EB3Ca572a", name: "Ownable ERC-4626" },
+  { address: "0xe59835238e63a413b93Ba7B1fE65Bed583266F97", name: "Ownable ERC-4626 Crop" },
+];
+
 export const TEST_ADAPTER_ADDRESSES = [
   "0xf3b7ecc8238f5d6ec6c8d31d667ddd1c2a708a8c",
   "0xf61c68a42fe0d7aa22182953b0f4ad5960f1e439",
@@ -54,6 +60,10 @@ export const DEPRECATED_ADAPTERS = [
   "0x76702d538cda84592eb00f95e1c0fbad3ee8645a",
   "0x36c744dd2916e9e04173bee9d93d554f955a999d",
 ].map((addr) => addr.toLowerCase());
+
+export const PAUSED_ADAPTERS = ["0x0ED600EeCf445b71ae3f8170cd368439E2739289"].map((addr) =>
+  addr.toLowerCase()
+);
 
 export const DEPRECATED_SERIES = ["0x6fc4843aac4786b4420e954a2271be16f225a482-1680307200"].map((id) =>
   id.toLowerCase()

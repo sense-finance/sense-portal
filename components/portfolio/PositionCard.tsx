@@ -102,6 +102,8 @@ function PositionCardLayout({
   const isDeprecatedAdapter = DEPRECATED_ADAPTERS.includes(series.adapter.toLowerCase());
   const isDeprecatedSeries = DEPRECATED_SERIES.includes(getSeriesId(series));
   const isDeprecated = isDeprecatedAdapter || isDeprecatedSeries;
+
+  const meta = getTickerMetadata(target);
   return (
     <ErrorBoundary>
       <Flex sx={{ flexDirection: "column", flexBasis: ["32rem", "34rem"] }} {...props}>
@@ -160,8 +162,14 @@ function PositionCardLayout({
               <TokenIcon
                 sx={{ cursor: "pointer" }}
                 token={getTargetUnderlying(target) ?? target}
-                protocol={getTickerMetadata(target)?.icon}
-                assetType={assetType}
+                protocol={meta?.icon}
+                bgIcons={
+                  assetType
+                    ? meta && meta.bgIcons
+                      ? [...meta.bgIcons, assetType]
+                      : [assetType]
+                    : meta?.bgIcons
+                }
               />
             </Flex>
           </Link>
