@@ -61,8 +61,13 @@ export const nameColumn = {
               token={getTargetUnderlying(series.targetName) || series.underlyingName}
               protocol={meta?.icon}
               bgIcons={
-                kind !== "lpshare" ? (meta && meta.bgIcons ? [...meta.bgIcons, kind] : [kind]) : meta?.bgIcons
+                !["lpshare", "rlv"].includes(kind)
+                  ? meta && meta.bgIcons
+                    ? [...meta.bgIcons, kind]
+                    : [kind]
+                  : meta?.bgIcons
               }
+              bottomIcon={meta?.bottomIcon}
               scale={2.8}
             />
             <Text sx={{ fontSize: 2, ml: 2, fontWeight: "bold" }}>
