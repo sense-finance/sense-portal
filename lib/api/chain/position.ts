@@ -616,5 +616,6 @@ function toRLVShare(
     poolTvl,
     underlyingPriceUSD,
     totalAmount: new BigNumber(0), // TODO: add total amount to rlv position
+    invalidScale: adapter.scale.isZero(),
   };
 }

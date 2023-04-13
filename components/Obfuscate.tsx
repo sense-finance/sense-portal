@@ -5,7 +5,7 @@ import WithTooltip from "./WithTooltip";
 
 interface ObfuscateProps {
   sx?: ThemeUIStyleObject;
-  reason?: ReactElement;
+  reason?: ReactElement | string;
 }
 
 const costBasisObfReason = (

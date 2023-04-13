@@ -778,47 +778,57 @@ export const lpShareColumns = [
       </WithTooltip>
     ),
     accessor: "position",
-    Cell: ({ value, row }) => (
-      <HighlightData
-        body={
-          <FullValueTooltip value={value}>
-            <span>
-              {value.toFormat(4)} {row.original.series.underlyingName}
-            </span>
-          </FullValueTooltip>
-        }
-        info={
-          <div>
-            {row.original.underlyingPriceUSD && (
-              <Text
-                sx={{
-                  display: "inline-block",
-                  mt: -1,
-                  mb: 1,
-                  color: "neutral",
-                  fontSize: 1,
-                }}
-              >
-                ${bigNumberKFormat(value.times(row.original.underlyingPriceUSD))} USD
-              </Text>
-            )}
-            {!row.original.hasTransfers ? (
-              <Flex sx={{ alignItems: "center" }}>
-                Avg PnL:{" "}
-                <Text sx={{ color: "text", pl: 1 }}>
-                  <WithTooltip
-                    content={`Performance of your ${row.original.series.targetName} Space LP liquidity share since you were last flat.`}
-                  >
-                    {smallValueFormat(row.original.avgProfit, 3)}% in {row.original.series.underlyingName}{" "}
-                    terms
-                  </WithTooltip>
+    Cell: ({ value, row }) => {
+      const cell = (
+        <HighlightData
+          body={
+            <FullValueTooltip value={value}>
+              <span>
+                {value.toFormat(4)} {row.original.series.underlyingName}
+              </span>
+            </FullValueTooltip>
+          }
+          info={
+            <div>
+              {row.original.underlyingPriceUSD && (
+                <Text
+                  sx={{
+                    display: "inline-block",
+                    mt: -1,
+                    mb: 1,
+                    color: "neutral",
+                    fontSize: 1,
+                  }}
+                >
+                  ${bigNumberKFormat(value.times(row.original.underlyingPriceUSD))} USD
                 </Text>
-              </Flex>
-            ) : null}
-          </div>
-        }
-      />
-    ),
+              )}
+              {!row.original.hasTransfers ? (
+                <Flex sx={{ alignItems: "center" }}>
+                  Avg PnL:{" "}
+                  <Text sx={{ color: "text", pl: 1 }}>
+                    <WithTooltip
+                      content={`Performance of your ${row.original.series.targetName} Space LP liquidity share since you were last flat.`}
+                    >
+                      {smallValueFormat(row.original.avgProfit, 3)}% in {row.original.series.underlyingName}{" "}
+                      terms
+                    </WithTooltip>
+                  </Text>
+                </Flex>
+              ) : null}
+            </div>
+          }
+        />
+      );
+
+      return row.original.invalidScale ? (
+        <Obfuscate reason={"We couldn't fetch a scale value for this position."}>
+          N/A {row.original.series.underlyingName}
+        </Obfuscate>
+      ) : (
+        cell
+      );
+    },
   },
 ];
 
