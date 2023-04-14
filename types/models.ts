@@ -158,6 +158,7 @@ export interface RLVShare extends BasePosition {
   poolApy: BigNumber | null;
   poolTvl: BigNumber;
   avgProfit: BigNumber;
+  invalidScale: boolean;
 }
 
 export type PortfolioSeries = Omit<SeriesInitialized, "adapterMeta"> & {

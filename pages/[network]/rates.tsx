@@ -20,7 +20,7 @@ import PrimaryLayout from "@/components/Layouts/Primary";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { getNetwork } from "@/lib/network";
 import Icon from "@/components/Icon";
-import { doNothing, getTickerMetadata, tickerToTarget } from "@/lib/utils";
+import { doNothing, getTickerMetadata } from "@/lib/utils";
 import useUiStore from "@/stores/ui";
 import Tooltip from "@/components/Tooltip";
 import KeyboardKey from "@/components/KeyboardKey";

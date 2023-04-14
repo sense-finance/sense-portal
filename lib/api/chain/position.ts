@@ -46,6 +46,10 @@ export async function getTargetPerPT(space: ethers.Contract, pool: Pool): Promis
     .minus(1);
   return space
     .getPriceFromImpliedRate(bnToEthers(impliedRate, BASE_PRECISION))
+    .catch((e) => {
+      log.error("getTargetPerPT failed with error:", e);
+      return ethers.BigNumber.from(0);
+    })
     .then((res) => ethersToBn(res, BASE_PRECISION));
 }
 
@@ -189,8 +193,17 @@ export async function getPortfolio(
       const space = spaceBuilder(series.pool.address);
       const targetPerPT = await space.callStatic
         .getPriceFromImpliedRate(bnToEthers(impliedRate, BASE_PRECISION))
-        .then((res) => ethersToBn(res, BASE_PRECISION));
-      return { targetPerPT, impliedRate, address: series.pool.address };
+        .catch((e) => {
+          log.error("space.callStatic.getPriceFromImpliedRate() failed for series:", series, "with error", e);
+          return ethers.BigNumber.from(0);
+        })
+        .then((price) => ethersToBn(price, BASE_PRECISION));
+
+      return {
+        targetPerPT,
+        impliedRate,
+        address: series.pool.address,
+      };
     })
   ).then((res) => {
     log.debug("getPortfolio: Fetched pool data");
@@ -204,6 +217,10 @@ export async function getPortfolio(
     seriesList.map(async (series) => {
       const scale = await adapterBuilder(series.adapter)
         .callStatic.scale()
+        .catch((e) => {
+          log.error("adapter.callStatic.scale() failed for series:", series, "with error", e);
+          return ethers.BigNumber.from(0);
+        })
         .then((s) => ethersToBn(s, BASE_PRECISION));
       const balance = await tokenBuilder(series.target)
         .balanceOf(series.adapter)
@@ -599,5 +616,6 @@ function toRLVShare(
     poolTvl,
     underlyingPriceUSD,
     totalAmount: new BigNumber(0), // TODO: add total amount to rlv position
+    invalidScale: adapter.scale.isZero(),
   };
 }

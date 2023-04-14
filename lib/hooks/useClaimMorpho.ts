@@ -31,11 +31,16 @@ function useClaimMorphoPreview(userAddress: string | undefined) {
       // If there exists no proof for this address, then there is nothing to claim.
       let canClaim = false;
       if (proof) {
-        // This prevents the user from trying to claim if
-        // the transaction would revert.
-        await rewardsDistributor.callStatic.claim(userAddress, bnToEthers(accrued, BASE_PRECISION), proof);
-        const claimed = await rewardsDistributor.claimed(userAddress);
-        canClaim = accrued.gt(ethersToBn(claimed, BASE_PRECISION));
+        try {
+          // This prevents the user from trying to claim if
+          // the transaction would revert.
+          await rewardsDistributor.callStatic.claim(userAddress, bnToEthers(accrued, BASE_PRECISION), proof);
+          const claimed = await rewardsDistributor.claimed(userAddress);
+          canClaim = accrued.gt(ethersToBn(claimed, BASE_PRECISION));
+        } catch (e) {
+          log.warn("useClaimMorphoPreview:", response.error);
+          canClaim = false;
+        }
       }
 
       return { epoch, accrued, proof, canClaim };
