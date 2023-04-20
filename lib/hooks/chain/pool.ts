@@ -2,7 +2,7 @@ import useSWR from "swr";
 import BigNumber from "bignumber.js";
 
 import { chainApi } from "@/lib/api";
-import { SeriesWithPool, SeriesInitialized, Pool, SwapKind } from "@/types/models";
+import { SeriesWithPool, SeriesInitialized, Pool, SwapKind, Address } from "@/types/models";
 import { TEN_SECONDS_MS, ONE_DAY_MS, BASE_PRECISION, MIN_YT_BUY_INPUT_AMOUNT } from "@/lib/constants";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
@@ -10,6 +10,9 @@ import { PoolLiquidity } from "@/lib/api/chain/pool";
 import { useScale } from "./series";
 import globalLog from "@/lib/logger";
 import { useBalance, useTotalSupply } from "./wallet";
+import { generatePermit, getEmptyPermit } from "../../permit2";
+import { getBuyQuote } from "../../api/quotes";
+import useAccountsStore from "../../../stores/accounts";
 
 const log = globalLog.getLogger("hooks/chain/pool.ts");
 
@@ -95,6 +98,54 @@ export function useYTPrice({ series, direction }: SpotPriceParams) {
 
   return {
     price: response.data,
+    ...response,
+  };
+}
+
+export function useSwapPTs(series: SeriesInitialized, ptAmount: BigNumber, userAddress?: Address) {
+  const { signer } = useAccountsStore.getState();
+  const key = userAddress ? `swapPTs/${series.adapter}/${ptAmount.toFixed()}/${userAddress}` : null;
+
+  const response = useSWR(
+    key,
+    async () => {
+      if (!series || ptAmount.isZero() || !signer) return null;
+
+      const peripheryContract = await getContract("Periphery");
+      const ptAmountIn = bnToEthers(ptAmount, series.decimals);
+
+      const quoteEither = await getBuyQuote({
+        seriesTokens: { underlying: series.underlying, target: series.target },
+        buyToken: series.underlying,
+        sellAmount: ptAmountIn.toString(),
+      });
+
+      const permit = await generatePermit({
+        tokens: [series.pt],
+        amount: ptAmountIn,
+        spender: peripheryContract.address,
+        signer,
+      });
+
+      const amt = await peripheryContract.callStatic.swapPTs(
+        series.adapter,
+        series.maturity.unix(),
+        ptAmountIn,
+        0,
+        userAddress,
+        permit,
+        quoteEither.right
+      );
+
+      return ethersToBn(amt, series.decimals);
+    },
+    { refreshInterval: TEN_SECONDS_MS }
+  );
+
+  if (response.error) log.error(response.error);
+
+  return {
+    underlyingOut: response.data,
     ...response,
   };
 }

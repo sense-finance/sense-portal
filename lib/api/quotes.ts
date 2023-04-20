@@ -143,6 +143,10 @@ interface WithSeriesTokens {
   };
 }
 
+export function summarizeQuote(quote: QuoteResponse): Quote {
+  return [quote.sellTokenAddress, quote.buyTokenAddress, quote.allowanceTarget, quote.to, quote.data];
+}
+
 interface GetSellQuoteParams extends WithSeriesTokens {
   sellToken: Address;
   sellAmount: string;
@@ -171,10 +175,7 @@ export async function getSellQuote({
     sellAmount,
     slippagePercentage,
   });
-  return map(
-    quoteResponse,
-    (r: QuoteResponse): Quote => [r.sellTokenAddress, r.buyTokenAddress, r.allowanceTarget, r.to, r.data]
-  );
+  return map(quoteResponse, summarizeQuote);
 }
 
 interface GetBuyQuoteParams extends WithSeriesTokens {
@@ -205,8 +206,5 @@ export async function getBuyQuote({
     sellAmount,
     slippagePercentage,
   });
-  return map(
-    quoteResponse,
-    (r: QuoteResponse): Quote => [r.sellTokenAddress, r.buyTokenAddress, r.allowanceTarget, r.to, r.data]
-  );
+  return map(quoteResponse, summarizeQuote);
 }

@@ -34,6 +34,7 @@ import {
   useImpliedRateChange,
   usePortfolio,
   useValidTokenTender,
+  useSwapPTs,
 } from "@/lib/hooks";
 import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
 import SlippageOptions from "@/components/SlippageOptions";
@@ -108,6 +109,9 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   const { scaleAtMaturity } = useIsSeriesSettled(series);
 
   const { tokenOut } = useSwapFromPTorYTPreview(series?.pool, series, ptAmount, false);
+  // NOTE: Implemented static-calling `swapPTs` to check that `underlyingOut` and `underlyingAmountOut`
+  // were close values.
+  const { underlyingOut } = useSwapPTs(series, ptAmount, userAddress);
 
   const targetAmountOut =
     action === "exit"
@@ -148,6 +152,8 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   const { mutate } = useSWRConfig();
   const handleSell = async () => {
     if (!targetAmountOut) return log.error("Cannot sell pts: unknown target amount");
+    if (!underlyingAmountOut) return log.error("Cannot sell pts: unknown underlying amount");
+    if (!quote) return log.error("Cannot sell pts: could not fill quote");
     if (!outputToken) return log.error("Cannot sell pts: unknown output token");
 
     const { signer } = useAccountsStore.getState();
@@ -155,20 +161,27 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
 
     toggleIsPending();
 
-    const minAccepted = bnToEthers(targetAmountOut.times(1 - slippage / 100), series.decimals);
-    const ptAmountIn = bnToEthers(ptAmount, series.decimals);
+    const underlyingIn = bnToEthers(underlyingAmountOut, ptDecimals);
 
     const quoteEither = await getBuyQuote({
       seriesTokens: { underlying: series.underlying, target: series.target },
-      buyToken: series.underlying,
-      sellAmount: ptAmountIn.toString(),
-      slippagePercentage: slippage / 100,
+      buyToken: outputToken.address,
+      sellAmount: underlyingIn.toString(),
+      // NOTE: Should be `slippage / 100`. A value of `1` means any slippage is accepted.
+      slippagePercentage: 1,
     });
+
     if (isLeft(quoteEither)) {
       toggleIsPending();
       return log.error(`Cannot sell pts: Couldn't generate a quote. ${quoteEither.left}`);
     }
 
+    const tokenAmountOut = quote.guaranteedPrice
+      ? underlyingAmountOut.times(quote.guaranteedPrice)
+      : new BigNumber(0);
+
+    const minAccepted = bnToEthers(tokenAmountOut.times(1 - slippage / 100), series.decimals);
+    const ptAmountIn = bnToEthers(ptAmount, ptDecimals);
     const peripheryContract = await getContract("Periphery", true);
     const permit = await generatePermit({
       tokens: [series.pt],
@@ -177,7 +190,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
       signer,
     });
 
-    log.debug(
+    log.error(
       "Calling periphery.swapPTs with:",
       JSON.stringify({
         adapter: series.adapter,
@@ -195,13 +208,14 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
           pt.series.adapter,
           maturity.unix(),
           ptAmountIn,
-          minAccepted,
+          // NOTE: Should be `minAccepted`. A value of `0` means any slippage is accepted.
+          0,
           userAddress,
           permit,
           quoteEither.right
         ),
-      `Swap PTs for ${ptAmount} ${target}.`,
-      `Sense was unable to swap PTs for ${ptAmount} ${target}.`,
+      `Swap PTs for ${outputToken.name}.`,
+      `Sense was unable to swap PTs for ${outputToken.name}.`,
       {
         mined: () => {
           mutatePTBalance();
@@ -235,13 +249,13 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
     );
   };
 
-  const underlyingUnlocked = BigNumber.min(ptAmount, yt.balance);
   const handleCombine = async () => {
     const { signer } = useAccountsStore.getState();
     if (!userAddress || !signer) return log.error("Couldn't combine because the user is not connected.");
 
     toggleIsPending();
 
+    const underlyingUnlocked = BigNumber.min(ptAmount, yt.balance);
     const underlyingOut = bnToEthers(underlyingUnlocked, series.decimals);
     const quoteEither = await getBuyQuote({
       seriesTokens: { underlying: series.underlying, target: series.target },
@@ -266,7 +280,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
       JSON.stringify({
         adapter: series.adapter,
         maturity: series.maturity.unix(),
-        tBal: underlyingOut,
+        uBal: underlyingOut,
         userAddress,
         permit,
         quote: quoteEither.right,
@@ -311,7 +325,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   const showApprovalButton = allowance?.isEqualTo(0) || (isCombine && ytAllowance?.isEqualTo(0));
   const enoughBalance = pTBalance && !ptAmount.isZero() && pTBalance.isGreaterThanOrEqualTo(ptAmount);
   const canDoAction =
-    isWalletConnected && !showApprovalButton && enoughBalance && !isPending && targetAmountOut;
+    isWalletConnected && !showApprovalButton && enoughBalance && !isPending && targetAmountOut && !!quote;
   const exceedsYTBalance = action === "exit" && isCombine && ptAmount.gt(yt.balance);
 
   const defaultButtonText =
@@ -372,10 +386,22 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
     );
 
   const bpi = useBreakpointIndex();
+  const tokenAmountOut =
+    outputToken.address.toLowerCase() === series.targetName.toLowerCase()
+      ? targetAmountOut
+      : underlyingAmountOut;
   const formattedOutputAmount =
     quote && quote.guaranteedPrice && underlyingAmountOut
-      ? underlyingAmountOut.times(quote.guaranteedPrice).toFormat(4)
+      ? underlyingAmountOut.times(quote.guaranteedPrice).toFormat(6)
+      : isSeriesToken
+      ? tokenAmountOut?.toFixed(6)
       : "---";
+  const formattedPrice =
+    isSeriesToken && tokenAmountOut && !ptAmount.isZero()
+      ? tokenAmountOut.div(ptAmount).toFormat(2)
+      : quote && quote.guaranteedPrice
+      ? new BigNumber(quote.guaranteedPrice).toFormat(2)
+      : "0.00";
 
   return (
     <Dialog.Content
@@ -429,11 +455,12 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
           color: "mutedNeutral",
         }}
       >
-        Enter Amount
+        <label htmlFor="amount-in">Enter Amount</label>
       </Heading>
       <Box mt={2}>
         <Input
           sx={{ pr: "9rem", pb: 5 }}
+          id="amount-in"
           variant="large"
           placeholder="0.0"
           value={ptAmountStr}
@@ -510,7 +537,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
         >
           {enoughLiquidity && (
             <>
-              1 {series.targetName} PT = {quote?.guaranteedPrice ?? "0.00"} {outputToken.name}{" "}
+              1 {series.targetName} PT = {formattedPrice} {outputToken.name}{" "}
             </>
           )}
         </span>
