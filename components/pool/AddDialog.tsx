@@ -6,7 +6,6 @@ import { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
 
-import TokenSelector from "@/components/TokenSelector";
 import Input from "@/components/Input";
 import Tooltip from "@/components/Tooltip";
 import Button from "@/components/Button";
@@ -35,7 +34,7 @@ import {
   useRate,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
-import { SwapKind } from "@/types/models";
+import { SwapKind, Token } from "@/types/models";
 import { getContract } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers } from "@/lib/bignumber";
@@ -51,18 +50,17 @@ import AdapterInfo from "@/components/AdapterInfo";
 import { getNetwork } from "@/lib/network";
 import ExternalLink from "@/components/ExternalLink";
 import { useUnverifiedWarning } from "@/lib/hooks/useUnverifiedWarning";
+import { getAddress } from "ethers/lib/utils";
+import { CurrencySelector } from "../CurrencySelector";
+import { getSellQuote } from "../../lib/api/quotes";
+import { isLeft } from "../../lib/either";
+import { generatePermit } from "../../lib/permit2";
 
 const log = globalLog.getLogger("AddDialog.tsx");
 
 export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.Element {
   const [sellYTs, setSellYTs] = useState(false);
-  const [selectedTokenIdx, setSelectedTokenIdx] = useState(1);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
-
-  function handleTokenChange(token: string) {
-    const i = tokens.findIndex((t) => t.value === token);
-    if (i !== -1) setSelectedTokenIdx(i);
-  }
 
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
   const [
@@ -73,8 +71,20 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
   ] = useBigNumberInput(new BigNumber(0));
 
   const { tokens, mutate: mutateBalances } = useValidTokenTender(series, userAddress);
+  const [selectedToken, setSelectedToken] = useState<Omit<Token, "decimals">>({
+    address: getAddress(series.underlying),
+    name: series.underlyingName,
+    symbol: series.underlyingName,
+  });
+  const handleCurrencySelect = (token: Omit<Token, "decimals">) => {
+    setSelectedToken(token);
+  };
+  const {
+    balance: selectedTokenBalance,
+    decimals: selectedTokenDecimals,
+    mutate: mutateSelectedTokenBalance,
+  } = useBalance(selectedToken.address, userAddress);
 
-  const selectedToken = tokens[selectedTokenIdx];
   const [target] = tokens;
   const {
     balance: ytBalance,
@@ -115,7 +125,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
     pool,
     series,
     allowance?.isZero() ? new BigNumber(0) : selectedTokenAmount,
-    selectedToken,
+    { address: selectedToken.address, decimals: selectedTokenDecimals },
     { sellYTs },
     userAddress
   );
@@ -196,45 +206,78 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
       ? calculatePoolApy(pool, series.issuance, series.maturity, latestRate.apyBase, scale)
       : null;
 
-  const handleMaxClick = () => setSelectedTokenAmount(selectedToken.balance);
+  const handleMaxClick = () => setSelectedTokenAmount(selectedTokenBalance);
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => setSellYTs(e.target.checked);
 
   const track = useTransactionsStore((state) => state.track);
 
   const { mutate } = useSWRConfig();
   const handleAddingLiquidity = async () => {
-    if (!lpSharesDelta) return log.error("couldn't add liquidity: unknown amount of lp shares out");
+    if (!lpSharesDelta) return log.error("Couldn't add liquidity: unknown amount of lp shares out");
+    if (sellYTs && !targetNeededToBuyPTs)
+      return log.error("Couldn't add liquidity: unknown amount of target from the YT sell");
 
+    const { signer } = useAccountsStore.getState();
+    if (!userAddress || !signer)
+      return log.error("Couldn't add liquidity because the user is not connected.");
     toggleIsPending();
 
+    const amountIn = bnToEthers(selectedTokenAmount, selectedTokenDecimals);
     const minBptOut = bnToEthers(lpSharesDelta.times(1 - slippage / 100), pool.decimals);
+    const minAccepted =
+      sellYTs && targetNeededToBuyPTs
+        ? bnToEthers(targetNeededToBuyPTs.times(1 - slippage / 100), pool.decimals)
+        : 0;
+
+    const quoteEither = await getSellQuote({
+      seriesTokens: { underlying: series.underlying, target: series.target },
+      sellToken: selectedToken.address,
+      sellAmount: amountIn.toString(),
+      slippagePercentage: slippage / 100,
+    });
+    if (isLeft(quoteEither)) {
+      toggleIsPending();
+      return log.error(`Cannot buy Principal Tokens: Couldn't generate a quote. ${quoteEither.left}`);
+    }
+
+    const peripheryContract = await getContract("Periphery", true);
+    const permit = await generatePermit({
+      tokens: [selectedToken.address],
+      amount: amountIn,
+      spender: peripheryContract.address,
+      signer,
+    });
+
     log.debug(
-      "Calling `Periphery.addLiquidity*` with:",
+      "Calling `Periphery.addLiquidity` with:",
       JSON.stringify({
         adapter: series.adapter,
         maturity: series.maturity.unix(),
-        amount: bnToEthers(selectedTokenAmount, selectedToken.decimals).toString(),
-        mode: sellYTs ? "sell yts" : "hodl yts",
+        amount: bnToEthers(selectedTokenAmount, selectedTokenDecimals).toString(),
+        minAccepted: minAccepted.toString(),
         minBptOut: minBptOut.toString(),
+        mode: sellYTs ? "sell yts" : "hodl yts",
+        receiver: userAddress,
+        permit,
+        quote: quoteEither.right,
       })
     );
 
-    const peripheryContract = await getContract("Periphery", true);
-    const addLiquidity = isSwappingTarget
-      ? peripheryContract.addLiquidityFromTarget
-      : peripheryContract.addLiquidityFromUnderlying;
-
     track(
       () =>
-        addLiquidity(
+        peripheryContract.addLiquidity(
           series.adapter,
           series.maturity.unix(),
-          bnToEthers(selectedTokenAmount, selectedToken.decimals),
-          sellYTs ? 0 : 1,
+          amountIn,
+          minAccepted,
           // This final param is `minBptOut`, which is a guard where we can ensure users don't get fewer BPT
           // back than they might expect (imagine a sandwhich attack where
           // someone makes a big deposit moments before the `addLiquidity` goes through).
-          minBptOut
+          minBptOut,
+          sellYTs ? 0 : 1,
+          userAddress,
+          permit,
+          quoteEither.right
         ),
       `Add liquidity to the pool sP-${series.targetName} - ${series.targetName} with ${selectedTokenAmount} of ${selectedToken.name}.`,
       `Sense was unable to add liquidity to the pool sP-${series.targetName} - ${series.targetName} with ${selectedTokenAmount} of ${selectedToken.name}.`,
@@ -250,6 +293,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
           mutatePoolLiquidity();
           mutateTotalSupply();
           mutateImpliedRate();
+          mutateSelectedTokenBalance();
         },
         error: (error) => log.error(`Error on add liquidity tx: ${JSON.stringify(error)}`),
         finally: toggleIsPending,
@@ -266,13 +310,13 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
         "Add Liquidity",
         handleAddingLiquidity,
         selectedTokenAmount.isZero() ||
-          !selectedToken.balance ||
-          selectedToken.balance.isLessThan(selectedTokenAmount),
+          !selectedTokenBalance ||
+          selectedTokenBalance.isLessThan(selectedTokenAmount),
       ];
 
   const now = dayjs();
   const isMatured = now.unix() >= series.maturity.unix();
-  const notEnoughBalance = !!selectedToken.balance?.lt(selectedTokenAmount);
+  const notEnoughBalance = !!selectedTokenBalance?.lt(selectedTokenAmount);
   const exceedsIssuanceCap =
     series.guarded &&
     series.cap &&
@@ -295,7 +339,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
     isMatured ||
     buttonDisabledBeforeMaturity ||
     isPending ||
-    previewIsPending ||
+    (allowance?.gt(0) && previewIsPending) ||
     previewFailed ||
     notEnoughBalance ||
     exceedsIssuanceCap ||
@@ -385,19 +429,26 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
           placeholder="0.0"
           disabled={isPending && needsApproval}
           labelRight={
-            <TokenSelector
-              value={selectedToken.value}
-              tokens={tokens}
-              onChange={handleTokenChange}
-              disabled={isPending}
-              sx={{ zIndex: 3 }}
-            />
+            series && tokens ? (
+              <CurrencySelector
+                onCurrencySelect={handleCurrencySelect}
+                defaultSelectedCurrency={selectedToken}
+                extraCurrencies={
+                  {
+                    [getAddress(tokens[0].address)]: tokens[0],
+                    [getAddress(tokens[1].address)]: tokens[1],
+                  } as Record<string, Token>
+                }
+              />
+            ) : (
+              <Skeleton width={30} />
+            )
           }
           after={
             isWalletConnected ? (
               <div>
-                Balance: {selectedToken.balance?.toFormat(6) ?? <Skeleton width={65} />}{" "}
-                <Button variant="link" disabled={!selectedToken.balance} onClick={handleMaxClick}>
+                Balance: {selectedTokenBalance?.toFormat(6) ?? <Skeleton width={65} />}{" "}
+                <Button variant="link" disabled={!selectedTokenBalance} onClick={handleMaxClick}>
                   MAX
                 </Button>
               </div>
@@ -427,8 +478,8 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
             <PreviewTx.InfoRow title="Maturity" value={series.maturity.format(MATURITY_FORMAT)} />
             <PreviewTx.Row
               title={`${selectedToken.name} Balance`}
-              oldValue={selectedToken.balance}
-              newValue={selectedToken.balance
+              oldValue={selectedTokenBalance}
+              newValue={selectedTokenBalance
                 ?.minus(selectedTokenAmount)
                 .plus(
                   (selectedToken.name === series.targetName ? targetAmount : undefined) ?? new BigNumber(0)
@@ -543,7 +594,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
             variant="primaryLarge"
             onClick={buttonHandler}
             disabled={buttonDisabled}
-            loading={isPending || previewIsPending}
+            loading={isPending || (allowance?.gt(0) && previewIsPending)}
             error={exceedsIssuanceCap || previewFailed}
           >
             {buttonText}

@@ -10,9 +10,10 @@ import { PoolLiquidity } from "@/lib/api/chain/pool";
 import { useScale } from "./series";
 import globalLog from "@/lib/logger";
 import { useBalance, useTotalSupply } from "./wallet";
-import { generatePermit, getEmptyPermit } from "../../permit2";
-import { getBuyQuote } from "../../api/quotes";
-import useAccountsStore from "../../../stores/accounts";
+import { generatePermit } from "@/lib/permit2";
+import { getBuyQuote, getSellQuote } from "@/lib/api/quotes";
+import useAccountsStore from "@/stores/accounts";
+import { isLeft } from "@/lib/either";
 
 const log = globalLog.getLogger("hooks/chain/pool.ts");
 
@@ -239,49 +240,74 @@ export function useSwapToPTorYTPreview(
   };
 }
 
+const DEFAULT_ADD_LIQUIDITY_PREVIEW = {
+  targetAmount: new BigNumber(0),
+  issuedYTsAmount: new BigNumber(0),
+  totalLpShareAmount: undefined,
+};
+
 export function useAddLiquidityPreview(
   pool: Pool,
   series: SeriesInitialized,
   amount: BigNumber,
-  inputToken: { address: string; decimals?: number },
+  inputToken: { address: string; decimals?: number | BigNumber },
   opts: { sellYTs: boolean },
-  userAddr?: string
+  userAddress?: string
 ) {
-  const { balance: lpShareBalance } = useBalance(pool.address, userAddr);
+  const { balance: lpShareBalance } = useBalance(pool.address, userAddress);
   const key = inputToken.decimals
     ? `${series.adapter}/${series.maturity.unix()}/add-liquidity/${amount.toFixed()}/${inputToken.address}`
     : null;
+  const { signer } = useAccountsStore.getState();
   const response = useSWR(key, async () => {
-    if (amount.isZero())
-      return {
-        targetAmount: new BigNumber(0),
-        issuedYTsAmount: new BigNumber(0),
-        totalLpShareAmount: undefined,
-      };
-    const periphery = await getContract("Periphery", true);
-    const addLiquidity =
-      inputToken.address.toLowerCase() === series.target.toLowerCase()
-        ? periphery.callStatic.addLiquidityFromTarget
-        : periphery.callStatic.addLiquidityFromUnderlying;
+    if (amount.isZero() || !signer) return DEFAULT_ADD_LIQUIDITY_PREVIEW;
+
+    const peripheryContract = await getContract("Periphery", true);
     const amountIn = bnToEthers(amount, inputToken.decimals);
 
+    const quoteEither = await getSellQuote({
+      seriesTokens: { underlying: series.underlying, target: series.target },
+      sellToken: inputToken.address,
+      sellAmount: amountIn.toString(),
+    });
+    if (isLeft(quoteEither)) {
+      log.warn(
+        `Cannot preview periphery.callStatic.addLiquidity: Couldn't generate a quote. ${quoteEither.left}`
+      );
+      return DEFAULT_ADD_LIQUIDITY_PREVIEW;
+    }
+    const permit = await generatePermit({
+      tokens: [inputToken.address],
+      amount: amountIn,
+      spender: peripheryContract.address,
+      signer,
+    });
+
     log.debug(
-      "Calling `Periphery.addLiquidity*` with:",
+      "Calling `Periphery.callStatic.addLiquidity` with:",
       JSON.stringify({
         adapter: series.adapter,
         maturity: series.maturity.unix(),
         amount: amountIn.toString(),
-        mode: opts.sellYTs ? "sell yts" : "hodl yts",
+        minAccepted: 0,
         minBptOut: 0,
+        mode: opts.sellYTs ? "sell yts" : "hodl yts",
+        receiver: userAddress,
+        permit,
+        quote: quoteEither.right,
       })
     );
 
-    const [targetAmount, issuedYTsAmount, lpShareAmount] = await addLiquidity(
+    const [targetAmount, issuedYTsAmount, lpShareAmount] = await peripheryContract.callStatic.addLiquidity(
       series.adapter,
       series.maturity.unix(),
       amountIn,
+      0,
+      0,
       opts.sellYTs ? 0 : 1,
-      0
+      userAddress,
+      permit,
+      quoteEither.right
     );
 
     const res = {
@@ -291,7 +317,7 @@ export function useAddLiquidityPreview(
     };
 
     log.debug(
-      "`Periphery.addLiquidity*` returned:",
+      "`Periphery.callStatic.addLiquidity` returned:",
       JSON.stringify({
         targetAmount: res.targetAmount.toString(),
         issuedYTsAmount: res.issuedYTsAmount.toString(),

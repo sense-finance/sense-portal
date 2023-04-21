@@ -2,7 +2,7 @@ import { ethers } from "ethers";
 import { dayjs } from "@/lib/dayjs";
 
 import { INIT_BLOCK, ACCOUNTS, ACTIVE_SERIES } from "../common/constants";
-import { visitPage } from "../common";
+import { augmentWindow, visitPage } from "../common";
 import { forkNetwork, getSigner } from "../common/provider";
 import { MATURITY_FORMAT } from "@/lib/constants";
 import { GRAPH_API_MAINNET } from "@/lib/api/graph";
@@ -68,6 +68,23 @@ describe("Pool Page", () => {
 
     cy.task("setGuarded", { guarded: false });
     cy.task("setGuard", { adapter: ACTIVE_SERIES.ADAPTER_ADDRESS, cap: ethers.constants.MaxUint256 });
+  });
+
+  it.only("should add liquidity", function () {
+    cy.task("deployPeripheryV2").as("peripheryArtifacts");
+    visitPage("/pool", this.jeff).then((win) => {
+      augmentWindow(
+        win,
+        { Periphery: this.peripheryArtifacts.address },
+        { Periphery: this.peripheryArtifacts.abi }
+      );
+
+      cy.findByTestId("only-rlvs-checkbox")
+        .should("not.be.disabled")
+        .uncheck({ force: true })
+        .should("not.be.checked");
+      addLiquidity("1");
+    });
   });
 
   it("should be able to add and remove liqudity from a series", function () {

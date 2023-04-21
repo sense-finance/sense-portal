@@ -345,6 +345,7 @@ function TradeForm({ series, defaultTradeType, defaultMaturity, ...props }: Trad
         maturity: selectedSeries.maturity.unix(),
         amount: amountIn.toString(),
         minAccepted: minAccepted.toString(),
+        receiver: userAddress,
         permit,
         quote: quoteEither.right,
       })
