@@ -1,7 +1,8 @@
 import { ethers } from "ethers";
 import { dayjs } from "@/lib/dayjs";
+import BigNumber from "bignumber.js";
 
-import { INIT_BLOCK, ACCOUNTS, ACTIVE_SERIES } from "../common/constants";
+import { INIT_BLOCK, ACCOUNTS, ACTIVE_SERIES, USDC, USDC_DECIMALS } from "../common/constants";
 import { augmentWindow, visitPage } from "../common";
 import { forkNetwork, getSigner } from "../common/provider";
 import { MATURITY_FORMAT } from "@/lib/constants";
@@ -26,8 +27,6 @@ describe("Pool Page", () => {
   }
 
   function addLiquidity(amount: string): void {
-    openDialog("Add");
-
     cy.log("Approve spending of underlying");
     cy.findByRole("button", { name: /approve/i }).click();
     cy.waitForTxSuccess();
@@ -35,7 +34,6 @@ describe("Pool Page", () => {
     cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type(amount);
     cy.findByRole("button", { name: /add liquidity/i }).click();
     cy.waitForTxSuccess();
-    cy.findByRole("dialog").should("be.visible").findByTitle(/close/i).click();
   }
 
   function removeLiquidity(amount: string): void {
@@ -72,6 +70,7 @@ describe("Pool Page", () => {
 
   it.only("should add liquidity", function () {
     cy.task("deployPeripheryV2").as("peripheryArtifacts");
+
     visitPage("/pool", this.jeff).then((win) => {
       augmentWindow(
         win,
@@ -79,11 +78,61 @@ describe("Pool Page", () => {
         { Periphery: this.peripheryArtifacts.abi }
       );
 
+      const AMOUNT_IN = "1";
+      const AMOUNT_IN_BN = new BigNumber(AMOUNT_IN);
+
+      cy.task("mintTokens", {
+        tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
+        recipient: this.jeffAddress,
+        // We avoid numerical errors by increasing the balance of the user by a small number
+        amount: AMOUNT_IN_BN.plus(AMOUNT_IN_BN.times(0.000000001)).toString(),
+      });
+
       cy.findByTestId("only-rlvs-checkbox")
         .should("not.be.disabled")
         .uncheck({ force: true })
         .should("not.be.checked");
-      addLiquidity("1");
+      openDialog("Add");
+      addLiquidity(AMOUNT_IN);
+
+      cy.task("mintTokens", {
+        tokenAddress: ACTIVE_SERIES.TARGET_ADDRESS,
+        recipient: this.jeffAddress,
+        // We avoid numerical errors by increasing the balance of the user by a small number
+        amount: AMOUNT_IN_BN.plus(AMOUNT_IN_BN.times(0.000000001)).toString(),
+      });
+
+      cy.findByTestId("currency-selector-trigger").should("not.be.disabled").click();
+      cy.findByTestId("currency-selector-dialog")
+        .should("be.visible")
+        .findByRole("textbox")
+        .click()
+        .type(ACTIVE_SERIES.TARGET_NAME);
+      cy.findByTestId("currency-selector-dialog")
+        .should("be.visible")
+        .findByRole("option", { name: new RegExp(ACTIVE_SERIES.TARGET_NAME, "i") })
+        .click({ force: true });
+
+      cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().clear();
+      addLiquidity(AMOUNT_IN);
+
+      cy.task("mintTokens", {
+        tokenAddress: USDC,
+        decimals: USDC_DECIMALS,
+        recipient: this.jeffAddress,
+        // We avoid numerical errors by increasing the balance of the user by a small number
+        amount: AMOUNT_IN_BN.plus(AMOUNT_IN_BN.times(0.000000001)).toString(),
+      });
+
+      // Change to a preselected currency & buy PTs.
+      cy.findByTestId("currency-selector-trigger").should("not.be.disabled").click();
+      cy.findByTestId("currency-selector-dialog")
+        .should("be.visible")
+        .findByRole("button", { name: /usdc/i })
+        .click();
+
+      cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().clear();
+      addLiquidity(AMOUNT_IN);
     });
   });
 
@@ -93,7 +142,9 @@ describe("Pool Page", () => {
       .should("not.be.disabled")
       .uncheck({ force: true })
       .should("not.be.checked");
+    openDialog("Add");
     addLiquidity("1");
+    cy.findByRole("dialog").should("be.visible").findByTitle(/close/i).click();
     removeLiquidity("0.5");
   });
 
@@ -177,7 +228,9 @@ describe("Pool Page", () => {
       .should("not.be.disabled")
       .uncheck({ force: true })
       .should("not.be.checked");
+    openDialog("Add");
     addLiquidity("100");
+    cy.findByRole("dialog").should("be.visible").findByTitle(/close/i).click();
     openDialog("Remove");
 
     cy.log("Approve spending LP Shares");
@@ -201,7 +254,9 @@ describe("Pool Page", () => {
       .should("not.be.disabled")
       .uncheck({ force: true })
       .should("not.be.checked");
+    openDialog("Add");
     addLiquidity("10");
+    cy.findByRole("dialog").should("be.visible").findByTitle(/close/i).click();
     removeLiquidity("8");
 
     cy.log("Navigate to the portfolio and check positions");
