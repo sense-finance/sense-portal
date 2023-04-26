@@ -399,82 +399,92 @@ export function useMigrateLiquidityPreview(
   };
 }
 
-export function useRemoveLiquidityPreview(
+export function useRemoveLiquidityIntoTargetPreview(
   series: SeriesWithPool,
-  _amount: BigNumber,
+  amount: BigNumber,
   sellPTs: boolean,
-  outputToken: { address: string; decimals?: number }
+  userAddress?: string
 ) {
-  const response = useSWR(
-    `${series.adapter}/${series.maturity.unix()}/remove-liquidity/${_amount.toFixed()}/${
-      outputToken.address
-    }/${sellPTs ? 1 : 0}`,
-    async () => {
-      if (_amount.isZero())
-        return {
-          targetAmount: new BigNumber(0),
-          underlyingAmount: new BigNumber(0),
-          ptAmount: new BigNumber(0),
-        };
-      const peripheryContract = await getContract("Periphery", true);
-      const liquidityToTarget = outputToken.address === series.target;
-      const removeLiquidity = liquidityToTarget
-        ? peripheryContract.callStatic.removeLiquidity
-        : peripheryContract.callStatic.removeLiquidityAndUnwrapTarget;
-      const amount = bnToEthers(_amount, series.pool.decimals);
+  const { signer } = useAccountsStore.getState();
+  const key = userAddress
+    ? `${series.adapter}/${series.maturity.unix()}/remove-liquidity/${amount.toFixed()}/${series.target}/${
+        sellPTs ? 1 : 0
+      }`
+    : null;
 
-      log.debug(
-        "Calling `Periphery.removeLiquidity*` with:",
-        JSON.stringify({
-          adapter: series.adapter,
-          maturity: series.maturity.unix(),
-          amount: amount.toString(),
-          minAmountsOut: [0, 0],
-          minAccepted: 0,
-          intoTarget: sellPTs,
-        })
-      );
-      // TODO: handle `removeLiquidity` when it returns a `zBal` (PT balance) as well,
-      // which occurs when the Series is past maturity and the Periphery is unable to redeem the Principal Tokens it removes from the pool.
-      // This is an edge case and will only happen when principal redemption is "restricted".
-      const { uBal, tBal, ptBal } = await removeLiquidity(
-        series.adapter,
-        series.maturity.unix(),
-        amount,
-        // Since we are using this to know the amount we're getting, these can be dummy values.
-        // More info here:
-        // https://github.com/balancer-labs/docs-developers/blob/main/resources/joins-and-exits/pool-exits.md#minamountsout
-        [0, 0],
-        0,
-        // Note that we're sometimes setting intoTarget to true, which means we'll always be
-        // removing liquidity into Target. There's a rare edgecase where this will fail –
-        // when there's not enough liq in the pool to make the swap from PTs to Target –
-        // but we're not checking for that condition and guarding against it just yet (TODO).
-        sellPTs
-      );
-
-      const res = {
-        targetAmount: ethersToBn(liquidityToTarget ? tBal : 0, series.decimals),
-        underlyingAmount: ethersToBn(liquidityToTarget ? 0 : uBal, outputToken.decimals),
-        ptAmount: ethersToBn(ptBal, series.decimals),
+  const response = useSWR(key, async () => {
+    if (amount.isZero() || !signer)
+      return {
+        targetOut: new BigNumber(0),
+        ptAmount: new BigNumber(0),
       };
-      log.debug(
-        "`Periphery.removeLiquidity*` returned:",
-        JSON.stringify({
-          underlyingAmount: res.underlyingAmount.toString(),
-          targetAmount: res.targetAmount.toString(),
-          ptAmount: res.ptAmount.toString(),
-        })
-      );
-      return res;
-    }
-  );
+    const peripheryContract = await getContract("Periphery", true);
+    const amountIn = bnToEthers(amount, series.pool.decimals);
+
+    const quoteEither = await getBuyQuote({
+      seriesTokens: { underlying: series.underlying, target: series.target },
+      buyToken: series.target,
+      sellAmount: amountIn.toString(),
+    });
+
+    const permit = await generatePermit({
+      tokens: [series.pool.address],
+      amount: amountIn,
+      spender: peripheryContract.address,
+      signer,
+    });
+
+    log.debug(
+      "Calling `Periphery.callStatic.removeLiquidity` with:",
+      JSON.stringify({
+        adapter: series.adapter,
+        maturity: series.maturity.unix(),
+        amount: amountIn.toString(),
+        minAmountsOut: [0, 0],
+        minAccepted: 0,
+        intoTarget: sellPTs,
+        permit,
+        quote: quoteEither.right,
+      })
+    );
+
+    const { amt, ptBal } = await peripheryContract.callStatic.removeLiquidity(
+      series.adapter,
+      series.maturity.unix(),
+      amountIn,
+      // Since we are using this to know the amount we're getting, these can be dummy values.
+      // More info here:
+      // https://github.com/balancer-labs/docs-developers/blob/main/resources/joins-and-exits/pool-exits.md#minamountsout
+      [0, 0],
+      0,
+      // Note that we're sometimes setting intoTarget to true, which means we'll always be
+      // removing liquidity into Target. There's a rare edgecase where this will fail –
+      // when there's not enough liq in the pool to make the swap from PTs to Target –
+      // but we're not checking for that condition and guarding against it just yet (TODO).
+      sellPTs,
+      userAddress,
+      permit,
+      quoteEither.right
+    );
+
+    const res = {
+      targetOut: ethersToBn(amt, series.decimals),
+      ptAmount: ethersToBn(ptBal, series.decimals),
+    };
+    log.debug(
+      "`Periphery.callStatic.removeLiquidity` returned:",
+      JSON.stringify({
+        targetOut: res.targetOut.toString(),
+        ptAmount: res.ptAmount.toString(),
+      })
+    );
+    return res;
+  });
 
   if (response.error) log.error(response.error);
 
   return {
-    targetAmount: response.data?.targetAmount,
-    underlyingAmount: response.data?.underlyingAmount,
+    targetOut: response.data?.targetOut,
     ptAmount: response.data?.ptAmount,
     ...response,
   };

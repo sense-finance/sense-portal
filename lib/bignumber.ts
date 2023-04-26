@@ -8,8 +8,11 @@ BigNumber.config({ EXPONENTIAL_AT: 1_000_000 });
 // Converts `value` ethers.BigNumber to a BigNumber, optionally dividing by
 // 10 ^ `decimals` to produce a floating point representation of a fixed-point
 // integer `value`.
-export const ethersToBn = (value: ethers.BigNumber, decimals: ethers.BigNumber | number = 0): BigNumber => {
-  const base = ethers.BigNumber.from(10).pow(decimals);
+export const ethersToBn = (
+  value: ethers.BigNumber,
+  decimals: BigNumber | ethers.BigNumber | number = 0
+): BigNumber => {
+  const base = ethers.BigNumber.from(10).pow(decimals.toString());
   const bn = new BigNumber(value.toString());
   return bn.dividedBy(new BigNumber(base.toString()));
 };

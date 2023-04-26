@@ -489,7 +489,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
           color: "mutedNeutral",
         }}
       >
-        <label htmlFor="amount-in">Enter Amount</label>
+        <label htmlFor="amount-in">Output Amount</label>
       </Heading>
       <Box mt={2}>
         <Input
@@ -497,7 +497,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
             pr: "16rem",
             backgroundColor: "transparent",
           }}
-          id="amount-in"
+          id="amount-out"
           variant="large"
           placeholder="0.0"
           readOnly

@@ -7,6 +7,7 @@ import { useSWRConfig } from "swr";
 import BigNumber from "bignumber.js";
 import Skeleton from "react-loading-skeleton";
 import { ethers } from "ethers";
+import { getAddress } from "ethers/lib/utils";
 
 import Input from "@/components/Input";
 import Tooltip from "@/components/Tooltip";
@@ -22,18 +23,19 @@ import {
   useAllowance,
   useBalance,
   useBigNumberInput,
-  useRemoveLiquidityPreview,
   useSwapFee,
   useScale,
   useTotalSupply,
   useImpliedRateChange,
   useIsSeriesSettled,
+  useValidTokenTender,
+  useRemoveLiquidityIntoTargetPreview,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { getContract } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
-import { ethersToBn, bnToEthers } from "@/lib/bignumber";
-import { bigNumberKFormat, formatAddress, getEtherscanLink } from "@/lib/utils";
+import { ethersToBn, bnToEthers, bnWithDecimals } from "@/lib/bignumber";
+import { bigNumberKFormat, formatAddress, getEtherscanLink, isTokenFromSeries } from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import {
   DEFAULT_SLIPPAGE,
@@ -50,6 +52,11 @@ import AdapterInfo from "@/components/AdapterInfo";
 import { getNetwork } from "@/lib/network";
 import ExternalLink from "@/components/ExternalLink";
 import { useUnverifiedWarning } from "@/lib/hooks/useUnverifiedWarning";
+import { Token } from "@/types/models";
+import { CurrencySelector } from "../CurrencySelector";
+import { getBuyQuote } from "../../lib/api/quotes";
+import { generatePermit } from "../../lib/permit2";
+import { useQuote } from "../../lib/hooks/chain/quotes";
 
 const log = globalLog.getLogger("RemoveDialog.tsx");
 
@@ -64,6 +71,16 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
     new BigNumber(0)
   );
 
+  const { tokens } = useValidTokenTender(series, userAddress);
+  const [outputToken, setOutputToken] = useState<Omit<Token, "decimals">>({
+    address: getAddress(series.underlying),
+    name: series.underlyingName,
+    symbol: series.underlyingName,
+  });
+  const handleCurrencySelect = (token: Omit<Token, "decimals">) => {
+    setOutputToken(token);
+  };
+
   const { isAllowed, toggleIsAllowed, showWarning, disableActions } = useUnverifiedWarning(
     series.adapterMeta.verified
   );
@@ -76,19 +93,10 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
     { address: pool.address, name: `LP Shares of pool sP-${series.targetName} - ${series.targetName}` },
     userAddress
   );
-  const {
-    balance: targetBalance,
-    decimals: targetDecimals,
-    mutate: mutateTargetBalance,
-  } = useBalance(series.target, userAddress);
+  const { decimals: underlyingDecimals } = useBalance(series.underlying, userAddress);
   const isPending = _isPending || isApprovalPending;
 
   const { balance: pTBalance, mutate: mutatePTBalance } = useBalance(series.pt, userAddress);
-  const {
-    balance: underlyingBalance,
-    decimals: underlyingDecimals,
-    mutate: mutateUnderlyingBalance,
-  } = useBalance(series.underlying, userAddress);
   const {
     balance: lpShareBalance,
     decimals: lpShareDecimals,
@@ -98,21 +106,26 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
 
   const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
   const {
-    targetAmount,
-    underlyingAmount,
+    targetOut: tExpected,
     ptAmount,
     data: liquidityPreviewData,
     mutate: mutateLiquidityPreview,
     error: liquidityPreviewError,
-  } = useRemoveLiquidityPreview(
+  } = useRemoveLiquidityIntoTargetPreview(
     { ...series, pool },
     allowance?.gt(0) ? lpShareAmount : new BigNumber(0),
     sellPTs,
-    liquidityToTarget
-      ? { address: series.target, decimals: series.decimals }
-      : { address: series.underlying, decimals: underlyingDecimals?.toNumber() }
+    userAddress
   );
-  const tExpected = liquidityToTarget ? targetAmount : scale && underlyingAmount?.div(scale);
+  const uExpected = scale && tExpected ? tExpected.times(scale) : undefined;
+
+  const isSeriesToken = isTokenFromSeries(outputToken.address, series);
+  const sellToken = isSeriesToken ? ethers.constants.AddressZero : series.underlying;
+  const { quote } = useQuote(
+    sellToken,
+    outputToken.address,
+    uExpected ? bnWithDecimals(uExpected.toString(), underlyingDecimals) : undefined
+  );
 
   const lpShareDelta =
     lpShareAmount && lpShareBalance && BigNumber.min(lpShareAmount, lpShareBalance).negated();
@@ -137,12 +150,18 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
 
   const { mutate } = useSWRConfig();
   const handleRemovingLiquidity = async () => {
-    if (!lpShareTotalSupply) return log.error("couldn't remove liquidity: missing total supply");
-    if (!scale) return log.error("couldn't remove liquidity: missing scale");
-    if (!targetAmount || !underlyingAmount || !tExpected)
-      return log.error("couldn't remove liquidity: unknown amount of target or underlying out");
+    if (!lpShareTotalSupply) return log.error("Couldn't remove liquidity: missing total supply");
+    if (!scale) return log.error("Couldn't remove liquidity: missing scale");
+    if (!quote) return log.error("Couldn't remove liquidity: could not fill quote");
+    if (!uExpected || !tExpected) return log.error("Couldn't remove liquidity: unknown amount of token out");
+
+    const { signer } = useAccountsStore.getState();
+    if (!userAddress || !signer)
+      return log.error("Couldn't remove liquidity because the user is not connected.");
     toggleIsPending();
+
     const vault = await getContract("Vault");
+    const peripheryContract = await getContract("Periphery", true);
     const { balances, tokens } = await vault.getPoolTokens(pool.poolId);
     const ptIndex = tokens.findIndex((t: string) => t.toLowerCase() === series.pt.toLowerCase());
     const pTBalance = ethersToBn(balances[ptIndex], series.decimals);
@@ -161,8 +180,22 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
     const minAccepted = bnToEthers(tExpectedFromSwap, series.decimals);
     const lpAmount = bnToEthers(lpShareAmount, pool.decimals);
 
+    const underlyingIn = bnToEthers(uExpected, underlyingDecimals);
+    const quoteEither = await getBuyQuote({
+      seriesTokens: { underlying: series.underlying, target: series.target },
+      buyToken: outputToken.address,
+      sellAmount: underlyingIn.toString(),
+    });
+
+    const permit = await generatePermit({
+      tokens: [pool.address],
+      amount: lpAmount,
+      spender: peripheryContract.address,
+      signer,
+    });
+
     log.debug(
-      "Calling `Periphery.removeLiquidity*` with:",
+      "Calling `Periphery.removeLiquidity` with:",
       JSON.stringify({
         adapter: series.adapter,
         maturity: series.maturity.unix(),
@@ -173,20 +206,18 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
       })
     );
 
-    const peripheryContract = await getContract("Periphery", true);
-    const removeLiquidity = liquidityToTarget
-      ? peripheryContract.removeLiquidity
-      : peripheryContract.removeLiquidityAndUnwrapTarget;
-
     track(
       () =>
-        removeLiquidity(
+        peripheryContract.removeLiquidity(
           series.adapter,
           series.maturity.unix(),
           lpAmount,
           minAmountsOut,
           minAccepted,
-          sellPTs
+          sellPTs,
+          userAddress,
+          permit,
+          quoteEither.right
         ),
       `Remove liquidity from the pool sP-${series.targetName} - ${series.targetName}.`,
       `Sense was unable to remove liquidity from the pool sP-${series.targetName} - ${series.targetName}.`,
@@ -194,10 +225,6 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
         mined: () => {
           mutate(`${userAddress}/positions/`);
           mutate(`${userAddress}/positions/${series.targetName}`);
-          mutateTargetBalance(newTargetBalance && targetDecimals && [newTargetBalance, targetDecimals]);
-          mutateUnderlyingBalance(
-            newUnderlyingBalance && underlyingDecimals && [newUnderlyingBalance, underlyingDecimals]
-          );
           mutateLPShareBalance(newLPShareBalance && lpShareDecimals && [newLPShareBalance, lpShareDecimals]);
           mutatePTBalance();
           mutateLiquidityPreview();
@@ -221,8 +248,6 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
       : undefined;
 
   const newLPShareBalance = lpShareAmount && lpShareBalance?.minus(lpShareAmount);
-  const newTargetBalance = targetAmount && targetBalance?.plus(targetAmount);
-  const newUnderlyingBalance = underlyingBalance?.plus(underlyingAmount ?? new BigNumber(0));
 
   const issuanceFeeRate = series.issuanceFee.times(100).toFixed(2);
 
@@ -256,6 +281,21 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
       ];
 
   const bpi = useBreakpointIndex();
+
+  const tokenAmountOut =
+    outputToken.address.toLowerCase() === series.targetName.toLowerCase() ? tExpected : uExpected;
+  const formattedOutputAmount =
+    quote && quote.guaranteedPrice && uExpected && !uExpected.isZero()
+      ? uExpected.times(quote.guaranteedPrice).toFormat(6)
+      : isSeriesToken && tokenAmountOut && !tokenAmountOut.isZero()
+      ? tokenAmountOut.toFixed(6)
+      : "---";
+  const formattedPrice =
+    isSeriesToken && tokenAmountOut && !lpShareAmount.isZero()
+      ? tokenAmountOut.div(lpShareAmount).toFormat(2)
+      : quote && quote.guaranteedPrice && uExpected && !lpShareAmount.isZero()
+      ? new BigNumber(quote.guaranteedPrice).times(uExpected.div(lpShareAmount)).toFormat(2)
+      : "0.00";
 
   const description = sellPTs ? (
     <>
@@ -391,6 +431,66 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
           color: "mutedNeutral",
         }}
       >
+        <label htmlFor="amount-out">Output Amount</label>
+      </Heading>
+      <Box mt={2}>
+        <Input
+          sx={{
+            pr: "16rem",
+            backgroundColor: "transparent",
+          }}
+          id="amount-in"
+          variant="large"
+          placeholder="0.0"
+          readOnly
+          labelRight={
+            series && tokens ? (
+              <CurrencySelector
+                onCurrencySelect={handleCurrencySelect}
+                defaultSelectedCurrency={outputToken}
+                extraCurrencies={
+                  {
+                    [getAddress(tokens[0].address)]: tokens[0],
+                    [getAddress(tokens[1].address)]: tokens[1],
+                  } as Record<string, Token>
+                }
+              />
+            ) : (
+              <Skeleton width={30} />
+            )
+          }
+          value={formattedOutputAmount}
+        />
+      </Box>
+      <Flex
+        sx={{
+          justifyContent: "center",
+        }}
+      >
+        <span
+          sx={{
+            display: "inline-flex",
+            alignItems: "center",
+            color: "neutral",
+            py: 2,
+            fontFamily: "body",
+            fontSize: 1,
+          }}
+        >
+          <>
+            1 {series.targetName} LP Share = {formattedPrice} {outputToken.name}{" "}
+          </>
+        </span>
+      </Flex>
+
+      <Heading
+        as="h3"
+        variant="styles.h3"
+        sx={{
+          mt: 3,
+          color: "mutedNeutral",
+        }}
+      >
         Transaction Review
       </Heading>
       {isWalletConnected && !showApprovalButton ? (
@@ -407,13 +507,6 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
               oldValue={oldRelativeShare}
               newValue={!liquidityPreviewError ? newRelativeShare : null}
               unit="%"
-            />
-            <PreviewTx.Row
-              title={`${liquidityToTarget ? series.targetName : series.underlyingName} Balance`}
-              oldValue={liquidityToTarget ? targetBalance : underlyingBalance}
-              newValue={
-                !liquidityPreviewError ? (liquidityToTarget ? newTargetBalance : newUnderlyingBalance) : null
-              }
             />
             {sellPTs && series.maturity.diff() > 0 ? (
               <PreviewTx.Row

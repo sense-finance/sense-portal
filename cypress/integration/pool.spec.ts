@@ -37,13 +37,8 @@ describe("Pool Page", () => {
   }
 
   function removeLiquidity(amount: string): void {
-    openDialog("Remove");
-
-    cy.log("Approve spending LP Shares");
-    cy.findByRole("button", { name: /approve/i }).click();
-    cy.waitForTxSuccess();
     cy.log("Remove Liquidity");
-    cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type(amount);
+    cy.findByRole("dialog").should("be.visible").findAllByRole("textbox").first().click().type(amount);
     cy.findByRole("button", { name: /remove liquidity/i }).click();
     cy.waitForTxSuccess();
     cy.log("Assert PT Balance increases");
@@ -68,7 +63,7 @@ describe("Pool Page", () => {
     cy.task("setGuard", { adapter: ACTIVE_SERIES.ADAPTER_ADDRESS, cap: ethers.constants.MaxUint256 });
   });
 
-  it.only("should add liquidity", function () {
+  it("should add liquidity", function () {
     cy.task("deployPeripheryV2").as("peripheryArtifacts");
 
     visitPage("/pool", this.jeff).then((win) => {
@@ -136,16 +131,83 @@ describe("Pool Page", () => {
     });
   });
 
-  it("should be able to add and remove liqudity from a series", function () {
-    visitPage("/pool", this.jeff);
-    cy.findByTestId("only-rlvs-checkbox")
-      .should("not.be.disabled")
-      .uncheck({ force: true })
-      .should("not.be.checked");
-    openDialog("Add");
-    addLiquidity("1");
-    cy.findByRole("dialog").should("be.visible").findByTitle(/close/i).click();
-    removeLiquidity("0.5");
+  it.only("should be able to add and remove liqudity from a series", function () {
+    cy.task("deployPeripheryV2").as("peripheryArtifacts");
+
+    visitPage("/pool", this.jeff).then((win) => {
+      augmentWindow(
+        win,
+        { Periphery: this.peripheryArtifacts.address },
+        { Periphery: this.peripheryArtifacts.abi }
+      );
+      cy.findByTestId("only-rlvs-checkbox")
+        .should("not.be.disabled")
+        .uncheck({ force: true })
+        .should("not.be.checked");
+      openDialog("Add");
+      addLiquidity("5");
+      cy.findByRole("dialog").should("be.visible").findByTitle(/close/i).click();
+
+      const AMOUNT_OUT = "1";
+      const AMOUNT_OUT_BN = new BigNumber(AMOUNT_OUT);
+
+      cy.task("mintTokens", {
+        tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
+        recipient: this.jeffAddress,
+        // We avoid numerical errors by increasing the balance of the user by a small number
+        amount: AMOUNT_OUT_BN.plus(AMOUNT_OUT_BN.times(0.000000001)).toString(),
+      });
+
+      cy.findByTestId("only-rlvs-checkbox")
+        .should("not.be.disabled")
+        .uncheck({ force: true })
+        .should("not.be.checked");
+      openDialog("Remove");
+
+      cy.log("Approve spending LP Shares");
+      cy.findByRole("button", { name: /approve/i }).click();
+      cy.waitForTxSuccess();
+      removeLiquidity(AMOUNT_OUT);
+
+      cy.task("mintTokens", {
+        tokenAddress: ACTIVE_SERIES.TARGET_ADDRESS,
+        recipient: this.jeffAddress,
+        // We avoid numerical errors by increasing the balance of the user by a small number
+        amount: AMOUNT_OUT_BN.plus(AMOUNT_OUT_BN.times(0.000000001)).toString(),
+      });
+
+      cy.findByTestId("currency-selector-trigger").should("not.be.disabled").click();
+      cy.findByTestId("currency-selector-dialog")
+        .should("be.visible")
+        .findByRole("textbox")
+        .click()
+        .type(ACTIVE_SERIES.TARGET_NAME);
+      cy.findByTestId("currency-selector-dialog")
+        .should("be.visible")
+        .findByRole("option", { name: new RegExp(ACTIVE_SERIES.TARGET_NAME, "i") })
+        .click({ force: true });
+
+      cy.findByRole("dialog").should("be.visible").findAllByRole("textbox").first().click().clear();
+      removeLiquidity(AMOUNT_OUT);
+
+      cy.task("mintTokens", {
+        tokenAddress: USDC,
+        decimals: USDC_DECIMALS,
+        recipient: this.jeffAddress,
+        // We avoid numerical errors by increasing the balance of the user by a small number
+        amount: AMOUNT_OUT_BN.plus(AMOUNT_OUT_BN.times(0.000000001)).toString(),
+      });
+
+      // Change to a preselected currency & buy PTs.
+      cy.findByTestId("currency-selector-trigger").should("not.be.disabled").click();
+      cy.findByTestId("currency-selector-dialog")
+        .should("be.visible")
+        .findByRole("button", { name: /usdc/i })
+        .click();
+
+      cy.findByRole("dialog").should("be.visible").findAllByRole("textbox").first().click().clear();
+      removeLiquidity(AMOUNT_OUT);
+    });
   });
 
   it("should maintain settings toggle state", function () {
@@ -257,6 +319,11 @@ describe("Pool Page", () => {
     openDialog("Add");
     addLiquidity("10");
     cy.findByRole("dialog").should("be.visible").findByTitle(/close/i).click();
+    openDialog("Remove");
+
+    cy.log("Approve spending LP Shares");
+    cy.findByRole("button", { name: /approve/i }).click();
+    cy.waitForTxSuccess();
     removeLiquidity("8");
 
     cy.log("Navigate to the portfolio and check positions");
