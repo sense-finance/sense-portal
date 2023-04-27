@@ -128,7 +128,7 @@ export async function getQuoteFromZeroEx({
     sellToken,
     buyToken,
     slippagePercentage,
-    enableSlippageProtection: false,
+    enableSlippageProtection: true,
     affiliateAddress: peripheryContract.address,
     sellAmount,
   };
