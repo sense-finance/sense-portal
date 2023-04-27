@@ -93,6 +93,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
     decimals: ptDecimals,
   } = useBalance(address, userAddress);
   const { balance: targetBalance, mutate: mutateTargetBalance } = useBalance(series.target, userAddress);
+  const { decimals: outputTokenDecimals } = useBalance(outputToken.address, userAddress);
 
   const {
     allowance,
@@ -175,7 +176,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
       ? underlyingAmountOut.times(quote.guaranteedPrice)
       : new BigNumber(0);
 
-    const minAccepted = bnToEthers(tokenAmountOut.times(1 - slippage / 100), series.decimals);
+    const minAccepted = bnToEthers(tokenAmountOut.times(1 - slippage / 100), outputTokenDecimals);
     const ptAmountIn = bnToEthers(ptAmount, ptDecimals);
     const peripheryContract = await getContract("Periphery", true);
     const permit = await generatePermit({
