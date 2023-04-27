@@ -123,10 +123,12 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
     action === "exit" ? currentScale && targetAmountOut?.times(currentScale) : ptAmount;
 
   const isSeriesToken = isTokenFromSeries(outputToken.address, series);
+
   const sellToken = isSeriesToken ? ethers.constants.AddressZero : series.underlying;
   const { quote } = useQuote(
     sellToken,
     outputToken.address,
+
     underlyingAmountOut ? bnWithDecimals(underlyingAmountOut?.toString(), ptDecimals) : undefined
   );
 
@@ -137,6 +139,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   } = useImpliedRateChange(series, series.pool, tokenOut?.negated(), ptAmount, new BigNumber(0));
   const priceImpact =
     impliedRateBefore && impliedRateAfter && impliedRateAfter.minus(impliedRateBefore).abs();
+
   const showImpactWarning = priceImpact?.gt(PRICE_IMPACT_LIMIT_PC) && action === "exit" && !isCombine;
 
   const avgRealizedPnL =
@@ -209,6 +212,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
           maturity.unix(),
           ptAmountIn,
           // NOTE: Should be `minAccepted`. A value of `0` means any slippage is accepted.
+          1686574814, // fixme: far future deadline
           0,
           userAddress,
           permit,
@@ -489,7 +493,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
           color: "mutedNeutral",
         }}
       >
-        <label htmlFor="amount-in">Output Amount</label>
+        <label htmlFor="amount-in">Enter Amount</label>
       </Heading>
       <Box mt={2}>
         <Input
@@ -497,7 +501,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
             pr: "16rem",
             backgroundColor: "transparent",
           }}
-          id="amount-out"
+          id="amount-in"
           variant="large"
           placeholder="0.0"
           readOnly

@@ -6,6 +6,7 @@ require("dotenv").config();
 // Go to https://hardhat.org/config/ to learn more
 require("@nomiclabs/hardhat-ethers");
 require("@nomiclabs/hardhat-web3");
+require("hardhat-tracer");
 
 module.exports = {
   networks: {

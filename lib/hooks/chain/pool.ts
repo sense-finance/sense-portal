@@ -132,6 +132,7 @@ export function useSwapPTs(series: SeriesInitialized, ptAmount: BigNumber, userA
         series.adapter,
         series.maturity.unix(),
         ptAmountIn,
+        1686574814,
         0,
         userAddress,
         permit,

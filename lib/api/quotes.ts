@@ -128,7 +128,7 @@ export async function getQuoteFromZeroEx({
     sellToken,
     buyToken,
     slippagePercentage,
-    enableSlippageProtection: true,
+    enableSlippageProtection: false,
     affiliateAddress: peripheryContract.address,
     sellAmount,
   };
@@ -143,10 +143,18 @@ interface WithSeriesTokens {
   };
 }
 
-export function summarizeQuote(quote: QuoteResponse): Quote {
-  return [quote.sellTokenAddress, quote.buyTokenAddress, quote.allowanceTarget, quote.to, quote.data];
+export function summarizeQuote(sellAmount) {
+  return function (quote: QuoteResponse): Quote {
+    return [
+      quote.sellTokenAddress,
+      quote.buyTokenAddress,
+      sellAmount,
+      quote.allowanceTarget,
+      quote.to,
+      quote.data,
+    ];
+  };
 }
-
 interface GetSellQuoteParams extends WithSeriesTokens {
   sellToken: Address;
   sellAmount: string;
@@ -175,6 +183,7 @@ export async function getSellQuote({
     sellAmount,
     slippagePercentage,
   });
+
   return map(quoteResponse, summarizeQuote);
 }
 
@@ -206,5 +215,5 @@ export async function getBuyQuote({
     sellAmount,
     slippagePercentage,
   });
-  return map(quoteResponse, summarizeQuote);
+  return map(quoteResponse, summarizeQuote(sellAmount));
 }

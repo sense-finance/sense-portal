@@ -8,7 +8,7 @@ export const CREATE3_FACTORY_INTERFACE = [
 
 // Mainnet block to fork from.
 // NOTE: this should be updated periodically as we deploy new contracts.
-export const INIT_BLOCK = 16797066; // Mar-10-2023 10:13:35 AM +UTC
+export const INIT_BLOCK = 17135670; // Mar-10-2023 10:13:35 AM +UTC
 
 // The following constants are relevant given the current INIT_BLOCK,
 // don't change that without re-checking and expect good things.
