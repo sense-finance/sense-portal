@@ -2,11 +2,12 @@ import { ethers } from "ethers";
 import { dayjs } from "@/lib/dayjs";
 import BigNumber from "bignumber.js";
 
-import { INIT_BLOCK, ACCOUNTS, ACTIVE_SERIES, USDC, USDC_DECIMALS } from "../common/constants";
+import { ACCOUNTS, ACTIVE_SERIES, USDC, USDC_DECIMALS } from "../common/constants";
 import { augmentWindow, visitPage } from "../common";
-import { forkNetwork, getSigner } from "../common/provider";
-import { MATURITY_FORMAT } from "@/lib/constants";
+import { forkNetwork, forkToLatestBlock, getSigner } from "../common/provider";
+import { MATURITY_FORMAT, SupportedNetworks } from "@/lib/constants";
 import { GRAPH_API_MAINNET } from "@/lib/api/graph";
+import { getProvider } from "../../lib/network";
 
 describe("Pool Page", () => {
   type DialogName = "Add" | "Remove" | "Migrate";
@@ -46,17 +47,24 @@ describe("Pool Page", () => {
   }
 
   beforeEach(function () {
-    forkNetwork(INIT_BLOCK);
-    cy.wrap(getSigner(ACCOUNTS.JEFF))
-      .as("jeff")
-      .then((jeff) => jeff.getAddress())
-      .as("jeffAddress")
-      .then((jeffAddress) => {
-        cy.task("mintTokens", {
-          tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
-          recipient: jeffAddress,
-          amount: "1000",
-        });
+    cy.wrap(getProvider(SupportedNetworks.ETH_MAINNET))
+      .as("provider")
+      .then(async (provider) => {
+        const block = await provider.getBlock("latest");
+        forkNetwork(block.number - 20);
+      })
+      .then(() => {
+        cy.wrap(getSigner(ACCOUNTS.JEFF))
+          .as("jeff")
+          .then((jeff) => jeff.getAddress())
+          .as("jeffAddress")
+          .then((jeffAddress) => {
+            cy.task("mintTokens", {
+              tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
+              recipient: jeffAddress,
+              amount: "1",
+            });
+          });
       });
 
     cy.task("setGuarded", { guarded: false });
@@ -131,7 +139,7 @@ describe("Pool Page", () => {
     });
   });
 
-  it.only("should be able to add and remove liqudity from a series", function () {
+  it("should be able to add and remove liqudity from a series", function () {
     cy.task("deployPeripheryV2").as("peripheryArtifacts");
 
     visitPage("/pool", this.jeff).then((win) => {
@@ -392,7 +400,9 @@ describe("Pool Page", () => {
       });
   });
 
-  it("should allow to deposit from underlying", function () {
+  it.only("should allow to deposit from underlying", function () {
+    cy.task("deployRollerPeripheryV2").as("peripheryArtifacts");
+
     cy.task("mintTokens", {
       tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
       recipient: this.jeffAddress,
@@ -405,42 +415,48 @@ describe("Pool Page", () => {
         cy.intercept("POST", `${GRAPH_API_MAINNET}*`, pools).as("pools");
       })
       .then(() => {
-        visitPage("/pool", this.jeff);
-        cy.findByTestId("only-rlvs-checkbox")
-          .should("not.be.disabled")
-          .check({ force: true })
-          .should("be.checked");
+        visitPage("/pool", this.jeff).then((win) => {
+          augmentWindow(
+            win,
+            { Periphery: this.peripheryArtifacts.address },
+            { Periphery: this.peripheryArtifacts.abi }
+          );
+          cy.findByTestId("only-rlvs-checkbox")
+            .should("not.be.disabled")
+            .check({ force: true })
+            .should("be.checked");
 
-        cy.findAllByTestId("rlv-icon").should("be.visible");
-        cy.findAllByRole("row").should("have.lengthOf.at.least", 2); // 1 for the header, 1 for the AR
+          cy.findAllByTestId("rlv-icon").should("be.visible");
+          cy.findAllByRole("row").should("have.lengthOf.at.least", 2); // 1 for the header, 1 for the AR
 
-        cy.log("Open Deposit liquidity dialog");
-        cy.findAllByRole("row")
-          .contains("wstETH")
-          .closest("tr")
-          .findByRole("button", { name: /manage/i })
-          .click();
-        cy.findByRole("menu")
-          .should("be.visible")
-          .findByRole("menuitem", { name: /add liquidity/i })
-          .click();
+          cy.log("Open Deposit liquidity dialog");
+          cy.findAllByRole("row")
+            .contains("wstETH")
+            .closest("tr")
+            .findByRole("button", { name: /manage/i })
+            .click();
+          cy.findByRole("menu")
+            .should("be.visible")
+            .findByRole("menuitem", { name: /add liquidity/i })
+            .click();
 
-        cy.findByRole("dialog")
-          .should("be.visible")
-          .findByTestId("token-selector-text")
-          .closest("button")
-          .click();
-        cy.findAllByRole("option").eq(1).click();
+          cy.findByRole("dialog")
+            .should("be.visible")
+            .findByTestId("token-selector-text")
+            .closest("button")
+            .click();
+          cy.findAllByRole("option").eq(1).click();
 
-        cy.log("Approve spending of underlying");
-        cy.findByRole("button", { name: /approve/i }).click();
-        cy.waitForTxSuccess();
+          cy.log("Approve spending of underlying");
+          cy.findByRole("button", { name: /approve/i }).click();
+          cy.waitForTxSuccess();
 
-        cy.log("Deposit underlying into rlv");
-        cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.1");
-        cy.findByRole("button", { name: /add liquidity/i }).click();
-        cy.waitForTxSuccess();
-        cy.get("body").type("{esc}");
+          cy.log("Deposit underlying into rlv");
+          cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.1");
+          cy.findByRole("button", { name: /add liquidity/i }).click();
+          cy.waitForTxSuccess();
+          cy.get("body").type("{esc}");
+        });
       });
   });
 

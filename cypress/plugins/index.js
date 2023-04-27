@@ -422,6 +422,36 @@ module.exports = (on, config) => {
 
       return { address: peripheryV2.address, abi: JSON.parse(abi) };
     },
+
+    async deployRollerPeripheryV2() {
+      await startImpersonation(ETH_WHALE);
+      const whale = getTestnetProvider().getSigner(ETH_WHALE);
+      await sendETH(whale, SENSE_ADMIN, "100");
+      await stopImpersonation(ETH_WHALE);
+
+      await startImpersonation(SENSE_ADMIN);
+      const provider = getTestnetProvider();
+      const signer = provider.getSigner(SENSE_ADMIN);
+
+      const abi = await fs.readFile(`${__dirname}/../fixtures/contracts/RollerPeripheryV2.abi`);
+      const initcode = await fs.readFile(`${__dirname}/../fixtures/contracts/RollerPeripheryV2.bin`);
+
+      const rollerPeripheryV2Factory = new ethers.ContractFactory(
+        JSON.parse(abi),
+        initcode.toString(),
+        signer
+      );
+      const rollerPeripheryV2 = await rollerPeripheryV2Factory.deploy(PERMIT2, ZERO_EX_EXCHANGE_PROXY);
+
+      await rollerPeripheryV2.deployed();
+
+      const rlvFactory = (await getContract("AutoRollerFactory")).connect(signer);
+      await rlvFactory.setRollerPeriphery(rollerPeripheryV2.address).then((t) => t.wait());
+
+      await stopImpersonation(SENSE_ADMIN);
+
+      return { address: rollerPeripheryV2.address, abi: JSON.parse(abi) };
+    },
   });
 
   config.env.TEST_MNEMONIC = process.env.TEST_MNEMONIC;

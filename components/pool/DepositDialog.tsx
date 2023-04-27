@@ -51,6 +51,9 @@ import AdapterInfo from "@/components/AdapterInfo";
 import { getNetwork } from "@/lib/network";
 import { useUnverifiedWarning } from "@/lib/hooks/useUnverifiedWarning";
 import TokenSelector from "@/components/TokenSelector";
+import { getSellQuote } from "../../lib/api/quotes";
+import { isLeft } from "../../lib/either";
+import { generatePermit } from "../../lib/permit2";
 
 const log = globalLog.getLogger("DepositDialog.tsx");
 
@@ -107,20 +110,37 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
   const track = useTransactionsStore((state) => state.track);
   const handleAddingLiquidity = async () => {
     if (!preview.shares) return log.error("Couldn't deposit liquidity: unknown amount of rlv shares out");
+
+    const { signer } = useAccountsStore.getState();
+    if (!userAddress || !signer) return log.error("Couldn't deposit liquidity: the user is not connected.");
     toggleIsPending();
+
+    const amountIn = bnToEthers(selectedTokenAmount, selectedToken.decimals);
+    const quoteEither = await getSellQuote({
+      seriesTokens: { underlying: series.underlying, target: series.target },
+      sellToken: selectedToken.address,
+      sellAmount: amountIn.toString(),
+      slippagePercentage: slippage / 100,
+    });
+    if (isLeft(quoteEither)) {
+      toggleIsPending();
+      return log.error(`Cannot buy Principal Tokens: Couldn't generate a quote. ${quoteEither.left}`);
+    }
 
     const rollingLiquidityVault = await getContractByAddressAndAbi(pool.rlv.address, "AutoRoller", true);
     const rollerPeripheryContract = await getContract("RollerPeriphery", true);
 
-    const deposit = isSwappingTarget
-      ? rollerPeripheryContract.deposit
-      : rollerPeripheryContract.depositUnderlying;
+    const permit = await generatePermit({
+      tokens: [selectedToken.address],
+      amount: amountIn,
+      spender: rollerPeripheryContract.address,
+      signer,
+    });
 
-    const amountIn = bnToEthers(selectedTokenAmount, selectedToken.decimals);
     const minSharesOut = bnToEthers(preview.shares.times(1 - slippage / 100), arShareDecimals);
 
-    log.debug(
-      "Calling `rollerPeriphery.deposit[Underlying]` with:",
+    log.error(
+      "Calling `rollerPeriphery.deposit` with:",
       JSON.stringify({
         rlv: pool.rlv.address,
         amountIn: amountIn.toString(),
@@ -130,7 +150,15 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
     );
 
     track(
-      () => deposit(rollingLiquidityVault.address, amountIn, userAddress, minSharesOut),
+      () =>
+        rollerPeripheryContract.deposit(
+          rollingLiquidityVault.address,
+          amountIn,
+          userAddress,
+          minSharesOut,
+          permit,
+          quoteEither.right
+        ),
       `Add liquidity to the Rolling Liquidity Vault ${formatTargetSymbol(
         selectedToken.name
       )}-sRLV with ${selectedTokenAmount} of ${formatTargetSymbol(selectedToken.name)}.`,

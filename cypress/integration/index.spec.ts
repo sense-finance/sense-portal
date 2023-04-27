@@ -1,5 +1,4 @@
 import {
-  INIT_BLOCK,
   ACCOUNTS,
   MATURED_PT_HOLDER,
   ACTIVE_SERIES,
@@ -17,13 +16,19 @@ import {
 } from "../common/provider";
 import { modalAddressEquals } from "../common/account";
 import { GRAPH_API_MAINNET } from "@/lib/api/graph";
-import { MATURITY_FORMAT } from "@/lib/constants";
+import { MATURITY_FORMAT, SupportedNetworks } from "@/lib/constants";
 import { dayjs } from "@/lib/dayjs";
 import BigNumber from "bignumber.js";
+import { getProvider } from "../../lib/network";
 
 describe("Index Page", () => {
   beforeEach(function () {
-    forkNetwork(INIT_BLOCK);
+    cy.wrap(getProvider(SupportedNetworks.ETH_MAINNET))
+      .as("provider")
+      .then(async (provider) => {
+        const block = await provider.getBlock("latest");
+        forkNetwork(block.number - 20);
+      });
   });
 
   it("should visit the landing page with the set connected account", () => {

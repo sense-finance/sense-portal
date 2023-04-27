@@ -2,6 +2,8 @@
 
 import { ethers } from "ethers";
 import invariant from "tiny-invariant";
+import { SupportedNetworks } from "../../lib/constants";
+import { getProvider } from "../../lib/network";
 
 export function getSigner(index: number): ethers.Signer {
   const provider = getTestnetProvider();
@@ -36,6 +38,20 @@ export function forkNetwork(block: string | number): Promise<unknown> {
       forking: {
         jsonRpcUrl: `https://eth-mainnet.alchemyapi.io/v2/${Cypress.env("ALCHEMY_KEY")}`,
         blockNumber: block,
+      },
+    },
+  ]);
+}
+
+export async function forkToLatestBlock(): Promise<unknown> {
+  const provider = getProvider(SupportedNetworks.ETH_MAINNET);
+  const block = await provider.getBlock("latest");
+  const testnetProvider = getTestnetProvider();
+  return testnetProvider.send("hardhat_reset", [
+    {
+      forking: {
+        jsonRpcUrl: `https://eth-mainnet.alchemyapi.io/v2/${Cypress.env("ALCHEMY_KEY")}`,
+        blockNumber: block.number - 20,
       },
     },
   ]);
