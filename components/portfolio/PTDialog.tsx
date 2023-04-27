@@ -34,7 +34,6 @@ import {
   useImpliedRateChange,
   usePortfolio,
   useValidTokenTender,
-  useSwapPTs,
 } from "@/lib/hooks";
 import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
 import SlippageOptions from "@/components/SlippageOptions";
@@ -49,6 +48,7 @@ import { isLeft } from "@/lib/either";
 import { generatePermit } from "@/lib/permit2";
 import { CurrencySelector } from "@/components/CurrencySelector";
 import { useQuote } from "@/lib/hooks/chain/quotes";
+import { generateCloseDeadline } from "../../lib/chain/utils";
 
 const log = globalLog.getLogger("PTDialog.tsx");
 
@@ -109,10 +109,6 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   const { scaleAtMaturity } = useIsSeriesSettled(series);
 
   const { tokenOut } = useSwapFromPTorYTPreview(series?.pool, series, ptAmount, false);
-  // NOTE: Implemented static-calling `swapPTs` to check that `underlyingOut` and `underlyingAmountOut`
-  // were close values.
-  const { underlyingOut } = useSwapPTs(series, ptAmount, userAddress);
-
   const targetAmountOut =
     action === "exit"
       ? isCombine
@@ -167,8 +163,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
       seriesTokens: { underlying: series.underlying, target: series.target },
       buyToken: outputToken.address,
       sellAmount: underlyingIn.toString(),
-      // NOTE: Should be `slippage / 100`. A value of `1` means any slippage is accepted.
-      slippagePercentage: 1,
+      slippagePercentage: slippage / 100,
     });
 
     if (isLeft(quoteEither)) {
@@ -189,6 +184,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
       spender: peripheryContract.address,
       signer,
     });
+    const deadline = await generateCloseDeadline();
 
     log.error(
       "Calling periphery.swapPTs with:",
@@ -208,8 +204,8 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
           pt.series.adapter,
           maturity.unix(),
           ptAmountIn,
-          // NOTE: Should be `minAccepted`. A value of `0` means any slippage is accepted.
-          0,
+          deadline,
+          minAccepted,
           userAddress,
           permit,
           quoteEither.right

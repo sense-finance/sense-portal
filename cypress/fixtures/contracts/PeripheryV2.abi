@@ -77,6 +77,11 @@
     },
     {
       "inputs": [],
+      "name": "TransferFailed",
+      "type": "error"
+    },
+    {
+      "inputs": [],
       "name": "UnexpectedSwapAmount",
       "type": "error"
     },
@@ -402,6 +407,11 @@
           "type": "uint256"
         },
         {
+          "internalType": "uint256",
+          "name": "deadline",
+          "type": "uint256"
+        },
+        {
           "components": [
             {
               "components": [
@@ -477,14 +487,26 @@
           "type": "uint256"
         },
         {
-          "internalType": "uint256",
-          "name": "minAccepted",
-          "type": "uint256"
-        },
-        {
-          "internalType": "uint256",
-          "name": "minBptOut",
-          "type": "uint256"
+          "components": [
+            {
+              "internalType": "uint256",
+              "name": "minAccepted",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "minBptOut",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256",
+              "name": "deadline",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct Periphery.AddLiquidityParams",
+          "name": "params",
+          "type": "tuple"
         },
         {
           "internalType": "uint8",
@@ -553,6 +575,11 @@
               "internalType": "contract ERC20",
               "name": "buyToken",
               "type": "address"
+            },
+            {
+              "internalType": "uint256",
+              "name": "amount",
+              "type": "uint256"
             },
             {
               "internalType": "address",
@@ -690,6 +717,11 @@
               "type": "address"
             },
             {
+              "internalType": "uint256",
+              "name": "amount",
+              "type": "uint256"
+            },
+            {
               "internalType": "address",
               "name": "spender",
               "type": "address"
@@ -718,7 +750,7 @@
           "type": "uint256"
         }
       ],
-      "stateMutability": "nonpayable",
+      "stateMutability": "payable",
       "type": "function"
     },
     {
@@ -895,6 +927,11 @@
               "type": "address"
             },
             {
+              "internalType": "uint256",
+              "name": "amount",
+              "type": "uint256"
+            },
+            {
               "internalType": "address",
               "name": "spender",
               "type": "address"
@@ -923,7 +960,7 @@
           "type": "uint256"
         }
       ],
-      "stateMutability": "nonpayable",
+      "stateMutability": "payable",
       "type": "function"
     },
     {
@@ -1014,14 +1051,26 @@
           "type": "uint256"
         },
         {
-          "internalType": "uint256[]",
-          "name": "minAmountsOut",
-          "type": "uint256[]"
-        },
-        {
-          "internalType": "uint256",
-          "name": "minAccepted",
-          "type": "uint256"
+          "components": [
+            {
+              "internalType": "uint256",
+              "name": "minAccepted",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint256[]",
+              "name": "minAmountsOut",
+              "type": "uint256[]"
+            },
+            {
+              "internalType": "uint256",
+              "name": "deadline",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct Periphery.RemoveLiquidityParams",
+          "name": "params",
+          "type": "tuple"
         },
         {
           "internalType": "bool",
@@ -1092,6 +1141,11 @@
               "type": "address"
             },
             {
+              "internalType": "uint256",
+              "name": "amount",
+              "type": "uint256"
+            },
+            {
               "internalType": "address",
               "name": "spender",
               "type": "address"
@@ -1125,7 +1179,7 @@
           "type": "uint256"
         }
       ],
-      "stateMutability": "nonpayable",
+      "stateMutability": "payable",
       "type": "function"
     },
     {
@@ -1266,6 +1320,11 @@
               "type": "address"
             },
             {
+              "internalType": "uint256",
+              "name": "amount",
+              "type": "uint256"
+            },
+            {
               "internalType": "address",
               "name": "spender",
               "type": "address"
@@ -1317,6 +1376,11 @@
         {
           "internalType": "uint256",
           "name": "amt",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "deadline",
           "type": "uint256"
         },
         {
@@ -1388,6 +1452,11 @@
               "type": "address"
             },
             {
+              "internalType": "uint256",
+              "name": "amount",
+              "type": "uint256"
+            },
+            {
               "internalType": "address",
               "name": "spender",
               "type": "address"
@@ -1434,6 +1503,11 @@
         {
           "internalType": "uint256",
           "name": "amt",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "deadline",
           "type": "uint256"
         },
         {
@@ -1510,6 +1584,11 @@
               "type": "address"
             },
             {
+              "internalType": "uint256",
+              "name": "amount",
+              "type": "uint256"
+            },
+            {
               "internalType": "address",
               "name": "spender",
               "type": "address"
@@ -1565,6 +1644,11 @@
         },
         {
           "internalType": "uint256",
+          "name": "deadline",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
           "name": "minAccepted",
           "type": "uint256"
         },
@@ -1630,6 +1714,11 @@
               "internalType": "contract ERC20",
               "name": "buyToken",
               "type": "address"
+            },
+            {
+              "internalType": "uint256",
+              "name": "amount",
+              "type": "uint256"
             },
             {
               "internalType": "address",
@@ -1660,7 +1749,7 @@
           "type": "uint256"
         }
       ],
-      "stateMutability": "nonpayable",
+      "stateMutability": "payable",
       "type": "function"
     },
     {
@@ -1678,6 +1767,11 @@
         {
           "internalType": "uint256",
           "name": "ytBal",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "deadline",
           "type": "uint256"
         },
         {
@@ -1749,6 +1843,11 @@
               "type": "address"
             },
             {
+              "internalType": "uint256",
+              "name": "amount",
+              "type": "uint256"
+            },
+            {
               "internalType": "address",
               "name": "spender",
               "type": "address"
@@ -1777,7 +1876,7 @@
           "type": "uint256"
         }
       ],
-      "stateMutability": "nonpayable",
+      "stateMutability": "payable",
       "type": "function"
     },
     {

@@ -105,10 +105,11 @@ async function fetchQuote(request: QuoteRequest): Promise<Either<string, QuoteRe
 
 type SellToken = Address;
 type BuyToken = Address;
+type SellAmount = string;
 type AllowanceTarget = Address;
 type To = Address;
 type Data = string;
-export type Quote = [SellToken, BuyToken, AllowanceTarget, To, Data];
+export type Quote = [SellToken, BuyToken, SellAmount, AllowanceTarget, To, Data];
 
 interface GetQuoteParams {
   sellToken: Address;
@@ -143,8 +144,17 @@ interface WithSeriesTokens {
   };
 }
 
-export function summarizeQuote(quote: QuoteResponse): Quote {
-  return [quote.sellTokenAddress, quote.buyTokenAddress, quote.allowanceTarget, quote.to, quote.data];
+export function summarizeQuote(sellAmount: string): (quote: QuoteResponse) => Quote {
+  return function (quote: QuoteResponse): Quote {
+    return [
+      quote.sellTokenAddress,
+      quote.buyTokenAddress,
+      sellAmount,
+      quote.allowanceTarget,
+      quote.to,
+      quote.data,
+    ];
+  };
 }
 
 interface GetSellQuoteParams extends WithSeriesTokens {
@@ -163,6 +173,7 @@ export async function getSellQuote({
     return right([
       sellToken,
       ethers.constants.AddressZero,
+      sellAmount,
       ethers.constants.AddressZero,
       ethers.constants.AddressZero,
       "0x",
@@ -175,7 +186,7 @@ export async function getSellQuote({
     sellAmount,
     slippagePercentage,
   });
-  return map(quoteResponse, summarizeQuote);
+  return map(quoteResponse, summarizeQuote(sellAmount));
 }
 
 interface GetBuyQuoteParams extends WithSeriesTokens {
@@ -194,6 +205,7 @@ export async function getBuyQuote({
     return right([
       ethers.constants.AddressZero,
       buyToken,
+      sellAmount,
       ethers.constants.AddressZero,
       ethers.constants.AddressZero,
       "0x",
@@ -206,5 +218,5 @@ export async function getBuyQuote({
     sellAmount,
     slippagePercentage,
   });
-  return map(quoteResponse, summarizeQuote);
+  return map(quoteResponse, summarizeQuote(sellAmount));
 }

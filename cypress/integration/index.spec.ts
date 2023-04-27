@@ -209,40 +209,40 @@ describe("Index Page", () => {
             .click();
           cy.waitForTxSuccess();
 
-          // cy.task("mintTokens", {
-          //   tokenAddress: ACTIVE_SERIES.TARGET_ADDRESS,
-          //   recipient: this.jeffAddress,
-          //   // We avoid numerical errors by increasing the balance of the user by a small number
-          //   amount: PT_AMOUNT_IN_BN.plus(PT_AMOUNT_IN_BN.times(0.000000001)).toString(),
-          // });
+          cy.task("mintTokens", {
+            tokenAddress: ACTIVE_SERIES.TARGET_ADDRESS,
+            recipient: this.jeffAddress,
+            // We avoid numerical errors by increasing the balance of the user by a small number
+            amount: PT_AMOUNT_IN_BN.plus(PT_AMOUNT_IN_BN.times(0.000000001)).toString(),
+          });
 
-          // cy.findByTestId("currency-selector-trigger").should("not.be.disabled").click();
-          // cy.findByTestId("currency-selector-dialog")
-          //   .should("be.visible")
-          //   .findByRole("textbox")
-          //   .click()
-          //   .type(ACTIVE_SERIES.TARGET_NAME);
-          // cy.findByTestId("currency-selector-dialog")
-          //   .should("be.visible")
-          //   .findByRole("option", { name: new RegExp(ACTIVE_SERIES.TARGET_NAME, "i") })
-          //   .click();
+          cy.findByTestId("currency-selector-trigger").should("not.be.disabled").click();
+          cy.findByTestId("currency-selector-dialog")
+            .should("be.visible")
+            .findByRole("textbox")
+            .click()
+            .type(ACTIVE_SERIES.TARGET_NAME);
+          cy.findByTestId("currency-selector-dialog")
+            .should("be.visible")
+            .findByRole("option", { name: new RegExp(ACTIVE_SERIES.TARGET_NAME, "i") })
+            .click();
 
-          // sellPTs(PT_AMOUNT_IN_BN.div(10).toString());
+          sellPTs(PT_AMOUNT_IN_BN.div(10).toString());
 
-          // cy.findByTestId("currency-selector-trigger").should("not.be.disabled").click();
-          // cy.findByTestId("currency-selector-dialog")
-          //   .should("be.visible")
-          //   .findByRole("textbox")
-          //   .click()
-          //   .type(ACTIVE_SERIES.UNDERLYING_NAME);
-          // cy.findByTestId("currency-selector-dialog")
-          //   .should("be.visible")
-          //   .findAllByRole("option", { name: new RegExp(ACTIVE_SERIES.UNDERLYING_NAME, "i") })
-          //   .should("have.length.gt", 1)
-          //   .eq(1)
-          //   .click({ force: true });
+          cy.findByTestId("currency-selector-trigger").should("not.be.disabled").click();
+          cy.findByTestId("currency-selector-dialog")
+            .should("be.visible")
+            .findByRole("textbox")
+            .click()
+            .type(ACTIVE_SERIES.UNDERLYING_NAME);
+          cy.findByTestId("currency-selector-dialog")
+            .should("be.visible")
+            .findAllByRole("option", { name: new RegExp(ACTIVE_SERIES.UNDERLYING_NAME, "i") })
+            .should("have.length.gt", 1)
+            .eq(1)
+            .click({ force: true });
 
-          // sellPTs(PT_AMOUNT_IN_BN.div(10).toString());
+          sellPTs(PT_AMOUNT_IN_BN.div(10).toString());
 
           cy.task("mintTokens", {
             tokenAddress: USDC,

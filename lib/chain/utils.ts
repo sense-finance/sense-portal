@@ -65,3 +65,11 @@ export function getBlockFinder(): BlockFinder {
   }
   return finder;
 }
+
+export async function generateCloseDeadline(): Promise<number> {
+  const provider = getProvider(getNetwork());
+  const block = await provider.getBlock("latest");
+  const deadline = block.timestamp + 60 * 1000; // 60 seconds from now
+
+  return deadline;
+}

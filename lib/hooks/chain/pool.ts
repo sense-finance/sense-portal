@@ -103,54 +103,6 @@ export function useYTPrice({ series, direction }: SpotPriceParams) {
   };
 }
 
-export function useSwapPTs(series: SeriesInitialized, ptAmount: BigNumber, userAddress?: Address) {
-  const { signer } = useAccountsStore.getState();
-  const key = userAddress ? `swapPTs/${series.adapter}/${ptAmount.toFixed()}/${userAddress}` : null;
-
-  const response = useSWR(
-    key,
-    async () => {
-      if (!series || ptAmount.isZero() || !signer) return null;
-
-      const peripheryContract = await getContract("Periphery");
-      const ptAmountIn = bnToEthers(ptAmount, series.decimals);
-
-      const quoteEither = await getBuyQuote({
-        seriesTokens: { underlying: series.underlying, target: series.target },
-        buyToken: series.underlying,
-        sellAmount: ptAmountIn.toString(),
-      });
-
-      const permit = await generatePermit({
-        tokens: [series.pt],
-        amount: ptAmountIn,
-        spender: peripheryContract.address,
-        signer,
-      });
-
-      const amt = await peripheryContract.callStatic.swapPTs(
-        series.adapter,
-        series.maturity.unix(),
-        ptAmountIn,
-        0,
-        userAddress,
-        permit,
-        quoteEither.right
-      );
-
-      return ethersToBn(amt, series.decimals);
-    },
-    { refreshInterval: TEN_SECONDS_MS }
-  );
-
-  if (response.error) log.error(response.error);
-
-  return {
-    underlyingOut: response.data,
-    ...response,
-  };
-}
-
 export function useSwapFromPTorYTPreview(
   pool: Pool | undefined,
   series: SeriesInitialized | undefined,
