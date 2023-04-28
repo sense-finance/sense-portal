@@ -62,7 +62,7 @@ describe("Pool Page", () => {
             cy.task("mintTokens", {
               tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
               recipient: jeffAddress,
-              amount: "1",
+              amount: "10",
             });
           });
       });

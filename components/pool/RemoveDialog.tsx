@@ -53,10 +53,11 @@ import { getNetwork } from "@/lib/network";
 import ExternalLink from "@/components/ExternalLink";
 import { useUnverifiedWarning } from "@/lib/hooks/useUnverifiedWarning";
 import { Token } from "@/types/models";
-import { CurrencySelector } from "../CurrencySelector";
-import { getBuyQuote } from "../../lib/api/quotes";
-import { generatePermit } from "../../lib/permit2";
-import { useQuote } from "../../lib/hooks/chain/quotes";
+import { CurrencySelector } from "@/components/CurrencySelector";
+import { getBuyQuote } from "@/lib/api/quotes";
+import { generatePermit } from "@/lib/permit2";
+import { useQuote } from "@/lib/hooks/chain/quotes";
+import { generateCloseDeadline } from "@/lib/chain/utils";
 
 const log = globalLog.getLogger("RemoveDialog.tsx");
 
@@ -206,14 +207,18 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
       })
     );
 
+    const deadline = generateCloseDeadline();
     track(
       () =>
         peripheryContract.removeLiquidity(
           series.adapter,
           series.maturity.unix(),
           lpAmount,
-          minAmountsOut,
-          minAccepted,
+          {
+            minAmountsOut,
+            minAccepted,
+            deadline,
+          },
           sellPTs,
           userAddress,
           permit,

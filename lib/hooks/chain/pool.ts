@@ -401,15 +401,19 @@ export function useRemoveLiquidityIntoTargetPreview(
       })
     );
 
+    const deadline = generateCloseDeadline();
     const { amt, ptBal } = await peripheryContract.callStatic.removeLiquidity(
       series.adapter,
       series.maturity.unix(),
       amountIn,
-      // Since we are using this to know the amount we're getting, these can be dummy values.
-      // More info here:
-      // https://github.com/balancer-labs/docs-developers/blob/main/resources/joins-and-exits/pool-exits.md#minamountsout
-      [0, 0],
-      0,
+      {
+        // Since we are using this to know the amount we're getting, these can be dummy values.
+        // More info here:
+        // https://github.com/balancer-labs/docs-developers/blob/main/resources/joins-and-exits/pool-exits.md#minamountsout
+        minAmountsOut: [0, 0],
+        minAccepted: 0,
+        deadline,
+      },
       // Note that we're sometimes setting intoTarget to true, which means we'll always be
       // removing liquidity into Target. There's a rare edgecase where this will fail –
       // when there's not enough liq in the pool to make the swap from PTs to Target –
