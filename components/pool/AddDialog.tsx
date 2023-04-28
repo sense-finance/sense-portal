@@ -37,8 +37,14 @@ import useAccountsStore from "@/stores/accounts";
 import { SwapKind, Token } from "@/types/models";
 import { getContract } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
-import { bnToEthers } from "@/lib/bignumber";
-import { bigNumberKFormat, formatAddress, getEtherscanLink, targetToTicker } from "@/lib/utils";
+import { bnToEthers, bnWithDecimals } from "@/lib/bignumber";
+import {
+  bigNumberKFormat,
+  formatAddress,
+  getEtherscanLink,
+  isTokenFromSeries,
+  targetToTicker,
+} from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, PRICE_IMPACT_LIMIT_PC } from "@/lib/constants";
 import { Alert } from "@/components/Alert";
@@ -55,6 +61,9 @@ import { CurrencySelector } from "../CurrencySelector";
 import { getSellQuote } from "../../lib/api/quotes";
 import { isLeft } from "../../lib/either";
 import { generatePermit } from "../../lib/permit2";
+import { generateCloseDeadline } from "../../lib/chain/utils";
+import { useQuote } from "../../lib/hooks/chain/quotes";
+import { ethers } from "ethers";
 
 const log = globalLog.getLogger("AddDialog.tsx");
 
@@ -91,6 +100,7 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
     decimals: ytDecimals,
     mutate: mutateYTsBalance,
   } = useBalance(series.yt, userAddress);
+  const { decimals: underlyingDecimals } = useBalance(series.underlying, userAddress);
   const {
     allowance,
     approve: handleApprove,
@@ -114,6 +124,20 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
   const { balance: adapterTargetBalance } = useBalance(series.target, series.adapter);
   const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
 
+  const isSeriesToken = isTokenFromSeries(selectedToken.address, series);
+  const buyToken = isSeriesToken ? ethers.constants.AddressZero : series.underlying;
+  const { quote } = useQuote(
+    selectedToken.address,
+    buyToken,
+    selectedTokenAmountStr ? bnWithDecimals(selectedTokenAmountStr, selectedTokenDecimals) : undefined
+  );
+  // How much did we get from selling `selectedToken`? If `selectedToken` is a series token,
+  // we can just forward it to the preview.
+  const tokenAmountOut = isSeriesToken
+    ? selectedTokenAmount
+    : quote && quote.guaranteedPrice
+    ? selectedTokenAmount.times(quote.guaranteedPrice)
+    : undefined;
   const {
     targetAmount,
     issuedYTsAmount,
@@ -124,8 +148,10 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
   } = useAddLiquidityPreview(
     pool,
     series,
-    allowance?.isZero() ? new BigNumber(0) : selectedTokenAmount,
-    { address: selectedToken.address, decimals: selectedTokenDecimals },
+    allowance?.isZero() || !tokenAmountOut ? new BigNumber(0) : tokenAmountOut,
+    isSeriesToken
+      ? { address: selectedToken.address, decimals: selectedTokenDecimals }
+      : { address: series.underlying, decimals: underlyingDecimals },
     { sellYTs },
     userAddress
   );
@@ -269,11 +295,11 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
           series.adapter,
           series.maturity.unix(),
           amountIn,
-          minAccepted,
-          // This final param is `minBptOut`, which is a guard where we can ensure users don't get fewer BPT
-          // back than they might expect (imagine a sandwhich attack where
-          // someone makes a big deposit moments before the `addLiquidity` goes through).
-          minBptOut,
+          {
+            minAccepted,
+            minBptOut,
+            deadline: generateCloseDeadline(),
+          },
           sellYTs ? 0 : 1,
           userAddress,
           permit,
