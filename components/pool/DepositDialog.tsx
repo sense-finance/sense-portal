@@ -31,7 +31,7 @@ import {
   useValidTokenTender,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
-import { RLV } from "@/types/models";
+import { RLV, Token } from "@/types/models";
 import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
 import { bnToEthers } from "@/lib/bignumber";
@@ -50,10 +50,11 @@ import { UnverifiedWarning } from "@/components/UnverifiedWarning";
 import AdapterInfo from "@/components/AdapterInfo";
 import { getNetwork } from "@/lib/network";
 import { useUnverifiedWarning } from "@/lib/hooks/useUnverifiedWarning";
-import TokenSelector from "@/components/TokenSelector";
 import { getSellQuote } from "../../lib/api/quotes";
 import { isLeft } from "../../lib/either";
 import { generatePermit } from "../../lib/permit2";
+import { getAddress } from "ethers/lib/utils";
+import { CurrencySelector } from "../CurrencySelector";
 
 const log = globalLog.getLogger("DepositDialog.tsx");
 
@@ -64,9 +65,12 @@ interface DepositDialogProps extends Omit<DialogProps, "pool"> {
 export default function DepositDialog({ pool, series, ...props }: DepositDialogProps): JSX.Element {
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
-  const [selectedTokenIdx, setSelectedTokenIdx] = useState(0);
   const { tokens, mutate: mutateBalances } = useValidTokenTender(series, userAddress);
-  const selectedToken = tokens[selectedTokenIdx];
+  const [selectedToken, setSelectedToken] = useState<Omit<Token, "decimals">>({
+    address: getAddress(series.underlying),
+    name: series.underlyingName,
+    symbol: series.underlyingName,
+  });
   const [
     selectedTokenAmount,
     selectedTokenAmountStr,
@@ -76,11 +80,14 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
   const { scale } = useScale(series);
   const isSwappingTarget = selectedToken.address.toLowerCase() === series.target.toLowerCase();
   const targetAmountIn = scale && (isSwappingTarget ? selectedTokenAmount : selectedTokenAmount.div(scale));
-
-  function handleTokenChange(token: string) {
-    const i = tokens.findIndex((t) => t.value === token);
-    if (i !== -1) setSelectedTokenIdx(i);
-  }
+  const {
+    balance: selectedTokenBalance,
+    decimals: selectedTokenDecimals,
+    mutate: mutateSelectedTokenBalance,
+  } = useBalance(selectedToken.address, userAddress);
+  const handleCurrencySelect = (token: Omit<Token, "decimals">) => {
+    setSelectedToken(token);
+  };
 
   const { isAllowed, toggleIsAllowed, showWarning, disableActions } = useUnverifiedWarning(
     series.adapterMeta.verified
@@ -89,9 +96,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
     allowance,
     approve: handleApprove,
     isPending: isApprovalPending,
-  } = useAllowance(selectedToken, userAddress, undefined, {
-    abi: "RollerPeriphery",
-  });
+  } = useAllowance(selectedToken, userAddress);
   const [_isPending, toggleIsPending] = useReducer((prev) => !prev, false);
   const isPending = _isPending || isApprovalPending;
 
@@ -104,7 +109,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
   } = useBalance(pool.rlv.address, userAddress);
   const { targetInSwapFee, ptInSwapFee } = useSwapFee(pool);
 
-  const handleMaxClick = () => setSelectedTokenAmount(selectedToken.balance);
+  const handleMaxClick = () => setSelectedTokenAmount(selectedTokenBalance);
 
   const { mutate } = useSWRConfig();
   const track = useTransactionsStore((state) => state.track);
@@ -115,7 +120,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
     if (!userAddress || !signer) return log.error("Couldn't deposit liquidity: the user is not connected.");
     toggleIsPending();
 
-    const amountIn = bnToEthers(selectedTokenAmount, selectedToken.decimals);
+    const amountIn = bnToEthers(selectedTokenAmount, selectedTokenDecimals);
     const quoteEither = await getSellQuote({
       seriesTokens: { underlying: series.underlying, target: series.target },
       sellToken: selectedToken.address,
@@ -124,11 +129,13 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
     });
     if (isLeft(quoteEither)) {
       toggleIsPending();
-      return log.error(`Cannot buy Principal Tokens: Couldn't generate a quote. ${quoteEither.left}`);
+      return log.error(`Cannot deposit liquidity: Couldn't generate a quote. ${quoteEither.left}`);
     }
 
     const rollingLiquidityVault = await getContractByAddressAndAbi(pool.rlv.address, "AutoRoller", true);
     const rollerPeripheryContract = await getContract("RollerPeriphery", true);
+    const balance = await rollingLiquidityVault.balanceOf(userAddress);
+    console.log("0xeb9e7e1f892bb2931e8c319d6f10fdf147090818", balance.toString(), series);
 
     const permit = await generatePermit({
       tokens: [selectedToken.address],
@@ -142,10 +149,12 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
     log.error(
       "Calling `rollerPeriphery.deposit` with:",
       JSON.stringify({
-        rlv: pool.rlv.address,
+        rlv: rollingLiquidityVault.address,
         amountIn: amountIn.toString(),
         receiver: userAddress,
         minSharesOut: minSharesOut.toString(),
+        permit,
+        quote: quoteEither.right,
       })
     );
 
@@ -174,6 +183,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
           mutateBalances();
           mutateARShareBalance();
           mutateTotalSupply();
+          mutateSelectedTokenBalance();
         },
         error: (error) => log.error(`Error on deposit liquidity tx: ${JSON.stringify(error)}`),
         finally: toggleIsPending,
@@ -183,14 +193,14 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
 
   const isWalletConnected = !!userAddress;
   const needsApproval = allowance?.isEqualTo(0) && isWalletConnected;
-  const notEnoughBalance = !!selectedToken.balance?.lt(selectedTokenAmount);
+  const notEnoughBalance = !!selectedTokenBalance?.lt(selectedTokenAmount);
   const [defaultButtonText, buttonHandler, defaultButtonDisabled] = needsApproval
     ? [`Approve spending your ${formatTargetSymbol(selectedToken.name)}`, handleApprove, false]
     : [
         "Add Liquidity",
         handleAddingLiquidity,
         selectedTokenAmount.isZero() ||
-          !selectedToken.balance ||
+          !selectedTokenBalance ||
           notEnoughBalance ||
           isPending ||
           !preview.shares,
@@ -331,19 +341,26 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
           placeholder="0.0"
           disabled={isPending && needsApproval}
           labelRight={
-            <TokenSelector
-              value={selectedToken.value}
-              tokens={tokens}
-              onChange={handleTokenChange}
-              disabled={isPending}
-              sx={{ zIndex: 3 }}
-            />
+            series && tokens ? (
+              <CurrencySelector
+                onCurrencySelect={handleCurrencySelect}
+                defaultSelectedCurrency={selectedToken}
+                extraCurrencies={
+                  {
+                    [getAddress(tokens[0].address)]: tokens[0],
+                    [getAddress(tokens[1].address)]: tokens[1],
+                  } as Record<string, Token>
+                }
+              />
+            ) : (
+              <Skeleton width={30} />
+            )
           }
           after={
             isWalletConnected ? (
               <div>
-                Balance: {selectedToken.balance?.toFormat(6) ?? <Skeleton width={65} />}{" "}
-                <Button variant="link" disabled={!selectedToken.balance} onClick={handleMaxClick}>
+                Balance: {selectedTokenBalance?.toFormat(6) ?? <Skeleton width={65} />}{" "}
+                <Button variant="link" disabled={!selectedTokenBalance} onClick={handleMaxClick}>
                   MAX
                 </Button>
               </div>
@@ -383,8 +400,8 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
             />
             <PreviewTx.Row
               title={`${formatTargetSymbol(selectedToken.name)} Balance`}
-              oldValue={selectedToken?.balance}
-              newValue={selectedToken?.balance?.minus(selectedTokenAmount) ?? new BigNumber(0)}
+              oldValue={selectedTokenBalance}
+              newValue={selectedTokenBalance?.minus(selectedTokenAmount) ?? new BigNumber(0)}
             />
             <PreviewTx.InfoRow
               title="Adapter"

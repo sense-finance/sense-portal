@@ -61,11 +61,6 @@
       "type": "error"
     },
     {
-      "inputs": [],
-      "name": "TransferFailed",
-      "type": "error"
-    },
-    {
       "inputs": [
         {
           "internalType": "bytes",
@@ -637,7 +632,7 @@
           "type": "uint256"
         }
       ],
-      "stateMutability": "payable",
+      "stateMutability": "nonpayable",
       "type": "function"
     },
     {

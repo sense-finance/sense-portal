@@ -4,7 +4,7 @@ import BigNumber from "bignumber.js";
 
 import { ACCOUNTS, ACTIVE_SERIES, USDC, USDC_DECIMALS } from "../common/constants";
 import { augmentWindow, visitPage } from "../common";
-import { forkNetwork, forkToLatestBlock, getSigner } from "../common/provider";
+import { forkNetwork, getSigner } from "../common/provider";
 import { MATURITY_FORMAT, SupportedNetworks } from "@/lib/constants";
 import { GRAPH_API_MAINNET } from "@/lib/api/graph";
 import { getProvider } from "../../lib/network";
@@ -81,7 +81,7 @@ describe("Pool Page", () => {
         { Periphery: this.peripheryArtifacts.abi }
       );
 
-      const AMOUNT_IN = "1";
+      const AMOUNT_IN = "0.1";
       const AMOUNT_IN_BN = new BigNumber(AMOUNT_IN);
 
       cy.task("mintTokens", {
@@ -139,7 +139,7 @@ describe("Pool Page", () => {
     });
   });
 
-  it("should be able to add and remove liqudity from a series", function () {
+  it.only("should be able to add and remove liqudity from a series", function () {
     cy.task("deployPeripheryV2").as("peripheryArtifacts");
 
     visitPage("/pool", this.jeff).then((win) => {
@@ -400,7 +400,7 @@ describe("Pool Page", () => {
       });
   });
 
-  it.only("should allow to deposit from underlying", function () {
+  it("should allow to deposit from underlying", function () {
     cy.task("deployRollerPeripheryV2").as("peripheryArtifacts");
 
     cy.task("mintTokens", {
@@ -418,8 +418,8 @@ describe("Pool Page", () => {
         visitPage("/pool", this.jeff).then((win) => {
           augmentWindow(
             win,
-            { Periphery: this.peripheryArtifacts.address },
-            { Periphery: this.peripheryArtifacts.abi }
+            { RollerPeriphery: this.peripheryArtifacts.address },
+            { RollerPeriphery: this.peripheryArtifacts.abi }
           );
           cy.findByTestId("only-rlvs-checkbox")
             .should("not.be.disabled")
@@ -439,13 +439,6 @@ describe("Pool Page", () => {
             .should("be.visible")
             .findByRole("menuitem", { name: /add liquidity/i })
             .click();
-
-          cy.findByRole("dialog")
-            .should("be.visible")
-            .findByTestId("token-selector-text")
-            .closest("button")
-            .click();
-          cy.findAllByRole("option").eq(1).click();
 
           cy.log("Approve spending of underlying");
           cy.findByRole("button", { name: /approve/i }).click();

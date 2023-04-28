@@ -155,12 +155,6 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
     { sellYTs },
     userAddress
   );
-  console.log(
-    "liquidityPreviewData",
-    targetAmount?.toString(),
-    issuedYTsAmount?.toString(),
-    lpSharesDelta?.toString()
-  );
   const { tokenOut: targetNeededToBuyPTs } = useSwapToPTorYTPreview(
     pool,
     series,

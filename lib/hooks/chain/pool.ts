@@ -14,6 +14,7 @@ import { generatePermit } from "@/lib/permit2";
 import { getBuyQuote, getSellQuote } from "@/lib/api/quotes";
 import useAccountsStore from "@/stores/accounts";
 import { isLeft } from "@/lib/either";
+import { generateCloseDeadline } from "../../chain/utils";
 
 const log = globalLog.getLogger("hooks/chain/pool.ts");
 
@@ -249,13 +250,13 @@ export function useAddLiquidityPreview(
         quote: quoteEither.right,
       })
     );
+    const deadline = await generateCloseDeadline();
 
     const [targetAmount, issuedYTsAmount, lpShareAmount] = await peripheryContract.callStatic.addLiquidity(
       series.adapter,
       series.maturity.unix(),
       amountIn,
-      0,
-      0,
+      { minAccepted: 0, minBptOut: 0, deadline },
       opts.sellYTs ? 0 : 1,
       userAddress,
       permit,
@@ -280,14 +281,14 @@ export function useAddLiquidityPreview(
     return res;
   });
 
-  if (response.error) log.error(response.error);
+  if (response.error) log.error("useAddLiquidityPreview", response.error);
 
   return {
     targetAmount: response.data?.targetAmount,
     issuedYTsAmount: response.data?.issuedYTsAmount,
     lpSharesDelta:
       lpShareBalance && response.data
-        ? response.data.totalLpShareAmount?.minus(lpShareBalance) ?? new BigNumber(0)
+        ? response.data.totalLpShareAmount?.minus(lpShareBalance).abs() ?? new BigNumber(0)
         : undefined,
     ...response,
   };

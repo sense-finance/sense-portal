@@ -447,6 +447,7 @@ module.exports = (on, config) => {
 
       const rlvFactory = (await getContract("AutoRollerFactory")).connect(signer);
       await rlvFactory.setRollerPeriphery(rollerPeripheryV2.address).then((t) => t.wait());
+      await rollerPeripheryV2.setIsTrusted(rlvFactory.address, true).then((t) => t.wait());
 
       await stopImpersonation(SENSE_ADMIN);
 
