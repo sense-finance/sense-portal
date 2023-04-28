@@ -453,6 +453,42 @@ module.exports = (on, config) => {
 
       return { address: rollerPeripheryV2.address, abi: JSON.parse(abi) };
     },
+
+    async setupRPApprovals({ rollerPeriphery, pool }) {
+      await startImpersonation(SENSE_ADMIN);
+      const provider = getTestnetProvider();
+      const signer = provider.getSigner(SENSE_ADMIN);
+      const rollerPeripheryV2 = new ethers.Contract(rollerPeriphery.address, rollerPeriphery.abi, signer);
+      await rollerPeripheryV2.approve(pool.series.target, pool.rlv.id).then((t) => t.wait());
+
+      const version = await getVersion(SupportedNetworks.ETH_LOCALHOST);
+      const abi = await findAbi("Token", version);
+
+      const underlyingContract = new ethers.Contract(pool.series.underlying, abi, signer);
+      const uAllowance = await underlyingContract.allowance(
+        rollerPeripheryV2.address,
+        pool.rlv.pool.series.adapter
+      );
+      if (uAllowance.isZero()) {
+        await rollerPeripheryV2
+          .approve(pool.series.underlying, pool.rlv.pool.series.adapter)
+          .then((t) => t.wait());
+      }
+
+      const targetContract = new ethers.Contract(pool.series.target, abi, signer);
+      const tAllowance = await targetContract.allowance(
+        rollerPeripheryV2.address,
+        pool.rlv.pool.series.adapter
+      );
+      if (tAllowance.isZero()) {
+        await rollerPeripheryV2
+          .approve(pool.series.target, pool.rlv.pool.series.adapter)
+          .then((t) => t.wait());
+      }
+      await stopImpersonation(SENSE_ADMIN);
+
+      return null;
+    },
   });
 
   config.env.TEST_MNEMONIC = process.env.TEST_MNEMONIC;

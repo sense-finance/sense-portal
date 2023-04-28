@@ -134,8 +134,6 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
 
     const rollingLiquidityVault = await getContractByAddressAndAbi(pool.rlv.address, "AutoRoller", true);
     const rollerPeripheryContract = await getContract("RollerPeriphery", true);
-    const balance = await rollingLiquidityVault.balanceOf(userAddress);
-    console.log("0xeb9e7e1f892bb2931e8c319d6f10fdf147090818", balance.toString(), series);
 
     const permit = await generatePermit({
       tokens: [selectedToken.address],
@@ -157,17 +155,17 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
         quote: quoteEither.right,
       })
     );
+    const q = [
+      quoteEither.right[0],
+      quoteEither.right[1],
+      quoteEither.right[3],
+      quoteEither.right[4],
+      quoteEither.right[5],
+    ];
 
     track(
       () =>
-        rollerPeripheryContract.deposit(
-          rollingLiquidityVault.address,
-          amountIn,
-          userAddress,
-          minSharesOut,
-          permit,
-          quoteEither.right
-        ),
+        rollerPeripheryContract.deposit(rollingLiquidityVault.address, amountIn, userAddress, 0, permit, q),
       `Add liquidity to the Rolling Liquidity Vault ${formatTargetSymbol(
         selectedToken.name
       )}-sRLV with ${selectedTokenAmount} of ${formatTargetSymbol(selectedToken.name)}.`,
