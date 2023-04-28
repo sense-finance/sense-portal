@@ -155,6 +155,12 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
     { sellYTs },
     userAddress
   );
+  console.log(
+    "liquidityPreviewData",
+    targetAmount?.toString(),
+    issuedYTsAmount?.toString(),
+    lpSharesDelta?.toString()
+  );
   const { tokenOut: targetNeededToBuyPTs } = useSwapToPTorYTPreview(
     pool,
     series,
@@ -319,7 +325,12 @@ export default function AddDialog({ pool, series, ...props }: DialogProps): JSX.
           mutatePoolLiquidity();
           mutateTotalSupply();
           mutateImpliedRate();
-          mutateSelectedTokenBalance();
+          selectedTokenBalance &&
+            selectedTokenDecimals &&
+            mutateSelectedTokenBalance([
+              selectedTokenBalance.minus(selectedTokenAmount),
+              selectedTokenDecimals,
+            ]);
         },
         error: (error) => log.error(`Error on add liquidity tx: ${JSON.stringify(error)}`),
         finally: toggleIsPending,
