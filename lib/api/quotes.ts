@@ -109,7 +109,9 @@ type SellAmount = string;
 type AllowanceTarget = Address;
 type To = Address;
 type Data = string;
-export type Quote = [SellToken, BuyToken, SellAmount, AllowanceTarget, To, Data];
+export type Quote =
+  | [SellToken, BuyToken, AllowanceTarget, To, Data]
+  | [SellToken, BuyToken, SellAmount, AllowanceTarget, To, Data];
 
 interface GetQuoteParams {
   sellToken: Address;
@@ -144,16 +146,21 @@ interface WithSeriesTokens {
   };
 }
 
-export function summarizeQuote(sellAmount: string): (quote: QuoteResponse) => Quote {
+export function summarizeQuote(
+  sellAmount: string,
+  excludeSellAmount?: boolean
+): (quote: QuoteResponse) => Quote {
   return function (quote: QuoteResponse): Quote {
-    return [
-      quote.sellTokenAddress,
-      quote.buyTokenAddress,
-      sellAmount,
-      quote.allowanceTarget,
-      quote.to,
-      quote.data,
-    ];
+    return excludeSellAmount
+      ? [quote.sellTokenAddress, quote.buyTokenAddress, quote.allowanceTarget, quote.to, quote.data]
+      : [
+          quote.sellTokenAddress,
+          quote.buyTokenAddress,
+          sellAmount,
+          quote.allowanceTarget,
+          quote.to,
+          quote.data,
+        ];
   };
 }
 
@@ -161,6 +168,7 @@ interface GetSellQuoteParams extends WithSeriesTokens {
   sellToken: Address;
   sellAmount: string;
   slippagePercentage?: number;
+  excludeSellAmount?: boolean;
 }
 
 export async function getSellQuote({
@@ -168,16 +176,27 @@ export async function getSellQuote({
   sellToken,
   sellAmount,
   slippagePercentage = 0.01,
+  excludeSellAmount = false,
 }: GetSellQuoteParams): Promise<Either<string, Quote>> {
   if (isTokenFromSeries(sellToken, seriesTokens)) {
-    return right([
-      sellToken,
-      ethers.constants.AddressZero,
-      sellAmount,
-      ethers.constants.AddressZero,
-      ethers.constants.AddressZero,
-      "0x",
-    ]);
+    return right(
+      excludeSellAmount
+        ? [
+            sellToken,
+            ethers.constants.AddressZero,
+            ethers.constants.AddressZero,
+            ethers.constants.AddressZero,
+            "0x",
+          ]
+        : [
+            sellToken,
+            ethers.constants.AddressZero,
+            sellAmount,
+            ethers.constants.AddressZero,
+            ethers.constants.AddressZero,
+            "0x",
+          ]
+    );
   }
 
   const quoteResponse = await getQuoteFromZeroEx({
@@ -186,13 +205,14 @@ export async function getSellQuote({
     sellAmount,
     slippagePercentage,
   });
-  return map(quoteResponse, summarizeQuote(sellAmount));
+  return map(quoteResponse, summarizeQuote(sellAmount, excludeSellAmount));
 }
 
 interface GetBuyQuoteParams extends WithSeriesTokens {
   buyToken: Address;
   sellAmount: string;
   slippagePercentage?: number;
+  excludeSellAmount?: boolean;
 }
 
 export async function getBuyQuote({
@@ -200,16 +220,27 @@ export async function getBuyQuote({
   buyToken,
   sellAmount,
   slippagePercentage = 0.01,
+  excludeSellAmount = false,
 }: GetBuyQuoteParams): Promise<Either<string, Quote>> {
   if (isTokenFromSeries(buyToken, seriesTokens)) {
-    return right([
-      ethers.constants.AddressZero,
-      buyToken,
-      sellAmount,
-      ethers.constants.AddressZero,
-      ethers.constants.AddressZero,
-      "0x",
-    ]);
+    return right(
+      excludeSellAmount
+        ? [
+            ethers.constants.AddressZero,
+            buyToken,
+            ethers.constants.AddressZero,
+            ethers.constants.AddressZero,
+            "0x",
+          ]
+        : [
+            ethers.constants.AddressZero,
+            buyToken,
+            sellAmount,
+            ethers.constants.AddressZero,
+            ethers.constants.AddressZero,
+            "0x",
+          ]
+    );
   }
 
   const quoteResponse = await getQuoteFromZeroEx({
@@ -218,5 +249,5 @@ export async function getBuyQuote({
     sellAmount,
     slippagePercentage,
   });
-  return map(quoteResponse, summarizeQuote(sellAmount));
+  return map(quoteResponse, summarizeQuote(sellAmount, excludeSellAmount));
 }

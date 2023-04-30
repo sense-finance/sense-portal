@@ -126,6 +126,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
       sellToken: selectedToken.address,
       sellAmount: amountIn.toString(),
       slippagePercentage: slippage / 100,
+      excludeSellAmount: true,
     });
     if (isLeft(quoteEither)) {
       toggleIsPending();
@@ -144,7 +145,7 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
 
     const minSharesOut = bnToEthers(preview.shares.times(1 - slippage / 100), arShareDecimals);
 
-    log.error(
+    log.debug(
       "Calling `rollerPeriphery.deposit` with:",
       JSON.stringify({
         rlv: rollingLiquidityVault.address,
@@ -155,17 +156,17 @@ export default function DepositDialog({ pool, series, ...props }: DepositDialogP
         quote: quoteEither.right,
       })
     );
-    const q = [
-      quoteEither.right[0],
-      quoteEither.right[1],
-      quoteEither.right[3],
-      quoteEither.right[4],
-      quoteEither.right[5],
-    ];
 
     track(
       () =>
-        rollerPeripheryContract.deposit(rollingLiquidityVault.address, amountIn, userAddress, 0, permit, q),
+        rollerPeripheryContract.deposit(
+          rollingLiquidityVault.address,
+          amountIn,
+          userAddress,
+          0,
+          permit,
+          quoteEither.right
+        ),
       `Add liquidity to the Rolling Liquidity Vault ${formatTargetSymbol(
         selectedToken.name
       )}-sRLV with ${selectedTokenAmount} of ${formatTargetSymbol(selectedToken.name)}.`,
