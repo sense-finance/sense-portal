@@ -2,61 +2,67 @@ import { BigNumber } from "bignumber.js";
 import useSWR from "swr";
 import { ethers } from "ethers";
 
-import { Address } from "@/types/models";
+import { Address, SeriesInitialized } from "@/types/models";
 import { dayjs } from "@/lib/dayjs";
 import globalLog from "@/lib/logger";
 import { getContract } from "@/lib/contracts";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import { TEN_SECONDS_MS } from "@/lib/constants";
-import { getEmptyPermit } from "@/lib/permit2";
+import { generatePermit } from "@/lib/permit2";
+import { getSellQuote } from "@/lib/api/quotes";
+import useAccountsStore from "@/stores/accounts";
 
 const log = globalLog.getLogger("hooks/chain/periphery.ts");
 
 export function useMintPreview(
-  adapter: Address | undefined,
-  maturity: dayjs.Dayjs | undefined,
-  token: { address: Address; amount: BigNumber; decimals: number } | undefined
+  series: SeriesInitialized | undefined,
+  token: { address: Address; amount: BigNumber; decimals: BigNumber | number } | undefined
 ) {
+  const { signer } = useAccountsStore.getState();
+
   const key =
-    adapter && maturity && token
-      ? `${adapter}-${maturity.unix()}/mint/${token.amount.toString()}/${token.address}`
+    series && token
+      ? `${series.adapter}-${series.maturity.unix()}/mint/${token.amount.toString()}/${token.address}`
       : null;
   const response = useSWR(
     key,
     async () => {
-      if (!adapter || !maturity || !token || token.amount.isZero()) return new BigNumber(0);
+      if (!series || !token || token.amount.isZero() || !signer) return new BigNumber(0);
+      const amountIn = bnToEthers(token.amount, token.decimals);
 
-      // For now, we only mint from target or underlying so the quote
-      // is rather simple.
-      const quote = [
-        token.address,
-        ethers.constants.AddressZero,
-        ethers.constants.AddressZero,
-        ethers.constants.AddressZero,
-        "0x",
-      ];
+      const quoteEither = await getSellQuote({
+        seriesTokens: { underlying: series.underlying, target: series.target },
+        sellToken: token.address,
+        sellAmount: amountIn.toString(),
+      });
 
       const peripheryContract = await getContract("Periphery", true);
+      const permit = await generatePermit({
+        tokens: [token.address],
+        amount: amountIn,
+        spender: peripheryContract.address,
+        signer,
+      });
 
       log.debug(
         "Calling `periphery.callStatic.issue` with:",
         JSON.stringify({
-          adapter,
-          maturity: maturity.unix(),
+          adapter: series.adapter,
+          maturity: series.maturity.unix(),
           tBal: token.amount,
           receiver: ethers.constants.AddressZero,
-          permit: getEmptyPermit([token.address]),
-          quote,
+          permit,
+          quote: quoteEither.right,
         })
       );
 
       const issued = await peripheryContract.callStatic.issue(
-        adapter,
-        maturity.unix(),
-        bnToEthers(token.amount, token.decimals),
+        series.adapter,
+        series.maturity.unix(),
+        amountIn,
         ethers.constants.AddressZero,
-        getEmptyPermit([token.address]),
-        quote
+        permit,
+        quoteEither.right
       );
 
       log.debug(

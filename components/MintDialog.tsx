@@ -21,9 +21,10 @@ import {
   useActiveSeries,
   useScale,
   useValidTokenTender,
+  ActiveSeriesResponse,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
-import { SeriesWithPool } from "@/types/models";
+import { SeriesWithPool, Token } from "@/types/models";
 import useTransactionsStore from "@/stores/transactions";
 import { getSeriesId, tickerToTarget } from "@/lib/utils";
 import globalLog from "@/lib/logger";
@@ -36,13 +37,14 @@ import { useMintPreview } from "@/lib/hooks/chain/periphery";
 import WithTooltip from "./WithTooltip";
 import { AdapterAndMaturityInfo } from "./rates/Shared";
 import { MintFaq } from "./Faqs";
-import TokenSelector from "./TokenSelector";
 import AdapterInfo from "@/components/AdapterInfo";
 import { getNetwork } from "@/lib/network";
 import ExternalLink from "@/components/ExternalLink";
 import { generatePermit } from "@/lib/permit2";
 import { getSellQuote } from "@/lib/api/quotes";
 import { isLeft } from "@/lib/either";
+import { getAddress } from "ethers/lib/utils";
+import { CurrencySelector } from "./CurrencySelector";
 
 const log = globalLog.getLogger("MintDialog.tsx");
 
@@ -51,26 +53,42 @@ interface MintDialogProps {
   sx?: ThemeUIStyleObject;
 }
 
-export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.Element {
+export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.Element | null {
   const { series: allSeries } = useActiveSeries(tickerToTarget(ticker));
+  return allSeries ? <MintDialogInner {...props} allSeries={allSeries} /> : null;
+}
+
+interface MintDialogInnerProps {
+  allSeries: ActiveSeriesResponse;
+  sx?: ThemeUIStyleObject;
+}
+
+function MintDialogInner({ allSeries, ...props }: MintDialogInnerProps): JSX.Element {
   const [seriesIdx, setSeriesIdx] = useState(0);
   // We can assume there is at least one series with this target because
   // we can only open this dialog from this target's row in the trade page.
-  const series = allSeries?.[seriesIdx];
+  const selectedSeries = allSeries?.[seriesIdx];
 
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
-  const { tokens, mutate: mutateBalances } = useValidTokenTender(series, userAddress);
-  function onTokenChange(val: string) {
-    const idx = tokens.findIndex((t) => t.name === val);
-    if (idx >= 0) setSelectedTokenIdx(idx);
-  }
-  const [selectedTokenIdx, setSelectedTokenIdx] = useState(0);
-  const selectedToken = tokens[selectedTokenIdx];
+  const { tokens, mutate: mutateBalances } = useValidTokenTender(selectedSeries, userAddress);
+  const [selectedToken, setSelectedToken] = useState<Omit<Token, "decimals">>({
+    address: getAddress(selectedSeries.underlying),
+    name: selectedSeries.underlyingName,
+    symbol: selectedSeries.underlyingName,
+  });
+  const handleCurrencySelect = (token: Omit<Token, "decimals">) => {
+    setSelectedToken(token);
+  };
 
   const [tokenAmount, tokenAmountStr, handleTokenAmountChange, setTokenAmount] = useBigNumberInput();
 
-  const { balance: ptBalance, mutate: mutatePTBalance } = useBalance(series?.pt, userAddress);
-  const { balance: ytBalance, mutate: mutateYTBalance } = useBalance(series?.yt, userAddress);
+  const { balance: ptBalance, mutate: mutatePTBalance } = useBalance(selectedSeries?.pt, userAddress);
+  const { balance: ytBalance, mutate: mutateYTBalance } = useBalance(selectedSeries?.yt, userAddress);
+  const {
+    balance: selectedTokenBalance,
+    mutate: mutateSelectedTokenBalance,
+    decimals: selectedTokenDecimals,
+  } = useBalance(selectedSeries ? selectedToken.address : undefined, userAddress);
   const {
     allowance,
     approve: handleApprove,
@@ -79,9 +97,9 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
   const [_isPending, toggleIsPending] = useReducer((prevPending) => !prevPending, false);
   const isPending = _isPending || isApprovalPending;
 
-  const isMintingFromTarget = selectedToken?.name === series?.targetName;
-  const { scale } = useScale(series);
-  const issuanceAfterFee = series && new BigNumber(1).minus(series.issuanceFee);
+  const isMintingFromTarget = selectedToken?.name === selectedSeries?.targetName;
+  const { scale } = useScale(selectedSeries);
+  const issuanceAfterFee = selectedSeries && new BigNumber(1).minus(selectedSeries.issuanceFee);
   const tokenOut =
     issuanceAfterFee &&
     scale &&
@@ -94,14 +112,13 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
   // we still need to check if the preview fails so that the user doesn't
   // trigger a tx that will revert.
   const preview = useMintPreview(
-    series?.adapter,
-    series?.maturity,
-    tokenAmount && selectedToken?.decimals
-      ? { address: selectedToken.address, amount: tokenAmount, decimals: selectedToken?.decimals }
+    selectedSeries,
+    tokenAmount && selectedTokenDecimals && selectedTokenBalance
+      ? { address: selectedToken.address, amount: tokenAmount, decimals: selectedTokenDecimals }
       : undefined
   );
 
-  const handleMaxClick = () => setTokenAmount(selectedToken?.balance);
+  const handleMaxClick = () => setTokenAmount(selectedTokenBalance);
   const handleDateChange = (newId: string) =>
     setSeriesIdx(allSeries?.findIndex((s) => getSeriesId(s) === newId) ?? 0);
 
@@ -109,18 +126,18 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
   const track = useTransactionsStore((state) => state.track);
   const handleMint = async () => {
     if (preview.error) return log.error("Couldn't mint because the preview failed.");
-    if (!series) return log.error("Couldn't mint because the series couldn't be found.");
+    if (!selectedSeries) return log.error("Couldn't mint because the series couldn't be found.");
 
     const { signer } = useAccountsStore.getState();
     if (!userAddress || !signer) return log.error("Couldn't mint because the user is not connected.");
 
     toggleIsPending();
 
-    const amountIn = bnToEthers(tokenAmount, selectedToken.decimals);
+    const amountIn = bnToEthers(tokenAmount, selectedTokenDecimals);
     const quoteEither = await getSellQuote({
-      seriesTokens: { underlying: series.underlying, target: series.target },
+      seriesTokens: { underlying: selectedSeries.underlying, target: selectedSeries.target },
       sellToken: selectedToken.address,
-      sellAmount: tokenAmount.toString(),
+      sellAmount: amountIn.toString(),
     });
     if (isLeft(quoteEither)) {
       toggleIsPending();
@@ -138,8 +155,8 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
     log.debug(
       "Calling `periphery.issue` with:",
       JSON.stringify({
-        adapter: series.adapter,
-        maturity: series.maturity.unix(),
+        adapter: selectedSeries.adapter,
+        maturity: selectedSeries.maturity.unix(),
         tBal: tokenAmount,
         userAddress,
         permit,
@@ -150,28 +167,29 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
     track(
       () =>
         peripheryContract.issue(
-          series.adapter,
-          series.maturity.unix(),
+          selectedSeries.adapter,
+          selectedSeries.maturity.unix(),
           amountIn,
           userAddress,
           permit,
           quoteEither.right
         ),
-      `Mint PTs and YTs of adapter ${series.adapterMeta.number} and maturity ${series.maturity.format(
-        MATURITY_FORMAT
-      )}.`,
+      `Mint PTs and YTs of adapter ${
+        selectedSeries.adapterMeta.number
+      } and maturity ${selectedSeries.maturity.format(MATURITY_FORMAT)}.`,
       `Sense was unable to mint PTs and YTs of adapter ${
-        series.adapterMeta.number
-      } and maturity ${series.maturity.format(MATURITY_FORMAT)}.`,
+        selectedSeries.adapterMeta.number
+      } and maturity ${selectedSeries.maturity.format(MATURITY_FORMAT)}.`,
       {
         mined: () => {
           mutate(`${userAddress}/positions/`);
-          mutate(`${userAddress}/positions/${series.targetName}`);
+          mutate(`${userAddress}/positions/${selectedSeries.targetName}`);
           mutateBalances();
-          if (ptBalance && preview.issued && series.decimals)
-            mutatePTBalance([ptBalance.plus(preview.issued), new BigNumber(series.decimals)]);
-          if (ytBalance && preview.issued && series.decimals)
-            mutateYTBalance([ytBalance.plus(preview.issued), new BigNumber(series.decimals)]);
+          mutateSelectedTokenBalance();
+          if (ptBalance && preview.issued && selectedSeries.decimals)
+            mutatePTBalance([ptBalance.plus(preview.issued), new BigNumber(selectedSeries.decimals)]);
+          if (ytBalance && preview.issued && selectedSeries.decimals)
+            mutateYTBalance([ytBalance.plus(preview.issued), new BigNumber(selectedSeries.decimals)]);
         },
         error: (error) => log.error(`Error on issue tx: ${JSON.stringify(error)}`),
         finally: toggleIsPending,
@@ -179,20 +197,20 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
     );
   };
 
-  const { balance: adapterTargetBalance } = useBalance(series?.target, series?.adapter);
+  const { balance: adapterTargetBalance } = useBalance(selectedSeries?.target, selectedSeries?.adapter);
 
   const isWalletConnected = !!userAddress;
   const needsApproval = allowance?.isEqualTo(0) && isWalletConnected;
-  const notEnoughBalance = !!selectedToken?.balance?.lt(tokenAmount);
+  const notEnoughBalance = !!selectedTokenBalance?.lt(tokenAmount);
   const exceedsIssuanceCap =
-    series?.guarded &&
-    series?.cap &&
+    selectedSeries?.guarded &&
+    selectedSeries?.cap &&
     tokenAmount &&
     adapterTargetBalance &&
     scale &&
     (isMintingFromTarget
-      ? tokenAmount.plus(adapterTargetBalance).gt(series.cap)
-      : tokenAmount.div(scale).plus(adapterTargetBalance).gt(series.cap));
+      ? tokenAmount.plus(adapterTargetBalance).gt(selectedSeries.cap)
+      : tokenAmount.div(scale).plus(adapterTargetBalance).gt(selectedSeries.cap));
 
   const buttonTextAfterApproval = exceedsIssuanceCap
     ? "Exceeds Issuance Cap"
@@ -206,7 +224,7 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
     exceedsIssuanceCap ||
     preview.error ||
     tokenAmount.isZero() ||
-    !selectedToken?.balance ||
+    !selectedTokenBalance ||
     notEnoughBalance ||
     isPending;
 
@@ -217,7 +235,7 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
   const buttonError = !needsApproval && !notEnoughBalance && (exceedsIssuanceCap || preview.error);
 
   const bpi = useBreakpointIndex();
-  const issuanceFeeRate = series?.issuanceFee.times(100).toFixed(2);
+  const issuanceFeeRate = selectedSeries?.issuanceFee.times(100).toFixed(2);
 
   return (
     <Dialog.Content
@@ -240,7 +258,7 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
           <p>
             Mint PTs & YTs from{" "}
             <TokenIconWithName
-              targetName={series?.targetName ?? ""}
+              targetName={selectedSeries?.targetName ?? ""}
               size={1.5}
               mr={1}
               fontSize={0}
@@ -261,12 +279,12 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
         Select Term
       </Heading>
       <Select.Root
-        defaultValue={series ? getSeriesId(series) : undefined}
-        value={series ? getSeriesId(series) : undefined}
+        defaultValue={selectedSeries ? getSeriesId(selectedSeries) : undefined}
+        value={selectedSeries ? getSeriesId(selectedSeries) : undefined}
         onValueChange={handleDateChange}
         trigger={
           <Select.Trigger
-            disabled={series === undefined}
+            disabled={selectedSeries === undefined}
             sx={{
               variant: "forms.large",
               display: "flex",
@@ -277,7 +295,7 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
               "&:hover": { bg: "transparent" },
             }}
           >
-            <AdapterAndMaturityInfo series={series} />
+            <AdapterAndMaturityInfo series={selectedSeries} />
           </Select.Trigger>
         }
       >
@@ -312,19 +330,26 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
           disabled={isPending && needsApproval}
           data-testid="mint-input"
           labelRight={
-            <TokenSelector
-              value={selectedToken?.value}
-              tokens={tokens}
-              disabled={isPending}
-              onChange={onTokenChange}
-              sx={{ zIndex: 3 }}
-            />
+            selectedSeries && tokens ? (
+              <CurrencySelector
+                onCurrencySelect={handleCurrencySelect}
+                defaultSelectedCurrency={selectedToken}
+                extraCurrencies={
+                  {
+                    [getAddress(tokens[0].address)]: tokens[0],
+                    [getAddress(tokens[1].address)]: tokens[1],
+                  } as Record<string, Token>
+                }
+              />
+            ) : (
+              <Skeleton width={30} />
+            )
           }
           after={
             isWalletConnected ? (
               <div>
-                Balance: {selectedToken?.balance?.toFormat(6) ?? <Skeleton width={65} />}{" "}
-                <Button variant="link" disabled={!selectedToken?.balance} onClick={handleMaxClick}>
+                Balance: {selectedTokenBalance?.toFormat(6) ?? <Skeleton width={65} />}{" "}
+                <Button variant="link" disabled={!selectedTokenBalance} onClick={handleMaxClick}>
                   MAX
                 </Button>
               </div>
@@ -375,21 +400,21 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
       </Heading>
       <Flex sx={{ pt: 2, gap: 2, flexWrap: "wrap" }}>
         <PreviewTx.Root sx={{ gridTemplateColumns: "1fr 20rem auto auto", width: "100%" }}>
-          <IssuanceCap series={series} />
-          <PreviewTx.InfoRow title="Maturity" value={series?.maturity.format(MATURITY_FORMAT)} />
+          <IssuanceCap series={selectedSeries} />
+          <PreviewTx.InfoRow title="Maturity" value={selectedSeries?.maturity.format(MATURITY_FORMAT)} />
           <PreviewTx.InfoRow
             title={
               <WithTooltip
                 content={`The issuance fee is the fee charged when users issue new PTs and YTs for a series, and they are awarded to whomever settles that series. The purpose of the issuance fee is to incentivize proactive series sponsorship. The issuance fee rate for this series is ${
-                  series ? issuanceFeeRate : <Skeleton width={65} />
+                  selectedSeries ? issuanceFeeRate : <Skeleton width={65} />
                 }%.`}
               >
                 Issuance Fee
               </WithTooltip>
             }
             value={
-              tokenAmount && series?.issuanceFee ? (
-                tokenAmount.times(series?.issuanceFee).toFixed(3)
+              tokenAmount && selectedSeries?.issuanceFee ? (
+                tokenAmount.times(selectedSeries?.issuanceFee).toFixed(3)
               ) : (
                 <Skeleton width={65} />
               )
@@ -401,8 +426,8 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
               <PreviewTx.Row
                 title={`${selectedToken?.name} Balance`}
                 unit={selectedToken?.name}
-                oldValue={selectedToken?.balance}
-                newValue={selectedToken?.balance?.minus(tokenAmount) ?? new BigNumber(0)}
+                oldValue={selectedTokenBalance}
+                newValue={selectedTokenBalance?.minus(tokenAmount) ?? new BigNumber(0)}
               />
               <PreviewTx.Row
                 title={`PT Balance`}
@@ -416,19 +441,19 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
               />
             </>
           ) : null}
-          {series ? (
+          {selectedSeries ? (
             <PreviewTx.InfoRow
               title="Adapter"
               value={
                 <AdapterInfo
-                  targetName={series.targetName}
-                  number={series.adapterMeta.number}
-                  verified={series.adapterMeta.verified}
+                  targetName={selectedSeries.targetName}
+                  number={selectedSeries.adapterMeta.number}
+                  verified={selectedSeries.adapterMeta.verified}
                   deployer={
                     <ExternalLink
-                      href={getEtherscanLink(getNetwork(), series.adapterMeta.deployer, "address")}
+                      href={getEtherscanLink(getNetwork(), selectedSeries.adapterMeta.deployer, "address")}
                     >
-                      {formatAddress(series.adapterMeta.deployer)}
+                      {formatAddress(selectedSeries.adapterMeta.deployer)}
                     </ExternalLink>
                   }
                 />
@@ -466,12 +491,12 @@ export default function MintDialog({ ticker, ...props }: MintDialogProps): JSX.E
             <Grid sx={{ pt: 2, rowGap: 3 }}>
               <Addresses
                 addresses={
-                  series
+                  selectedSeries
                     ? [
-                        { address: series.adapter, title: "Adapter" },
-                        { address: series.target, title: "Target Token" },
-                        { address: series.pt, title: "Principal Token" },
-                        { address: series.yt, title: "Yield Token" },
+                        { address: selectedSeries.adapter, title: "Adapter" },
+                        { address: selectedSeries.target, title: "Target Token" },
+                        { address: selectedSeries.pt, title: "Principal Token" },
+                        { address: selectedSeries.yt, title: "Yield Token" },
                       ]
                     : []
                 }
