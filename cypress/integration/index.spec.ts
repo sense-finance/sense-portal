@@ -27,7 +27,7 @@ describe("Index Page", () => {
       .as("provider")
       .then(async (provider) => {
         const block = await provider.getBlock("latest");
-        forkNetwork(block.number - 20);
+        forkNetwork(block.number - 6);
       });
   });
 
@@ -153,7 +153,7 @@ describe("Index Page", () => {
     });
   });
 
-  it.only("should change currency & sell PTs", function () {
+  it("should change currency & sell PTs", function () {
     function sellPTs(amount: string): void {
       cy.log(`Selling ${amount} PT tokens`);
       // Once the Token has been approved on the Periphery, the CTA should be enabled.
@@ -325,7 +325,7 @@ describe("Index Page", () => {
       });
   });
 
-  it("should combine PTs & YTs", function () {
+  it.only("should combine PTs & YTs", function () {
     function combine(amount: string): void {
       cy.log(`Combining ${amount} of PTs & YTs`);
       cy.findByLabelText("Enter Amount").clear().type(amount);

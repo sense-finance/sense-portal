@@ -478,67 +478,71 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
         />
       </Box>
 
-      <Heading
-        as="h3"
-        variant="styles.h3"
-        sx={{
-          mt: 3,
-          color: "mutedNeutral",
-        }}
-      >
-        <label htmlFor="amount-in">Output Amount</label>
-      </Heading>
-      <Box mt={2}>
-        <Input
-          sx={{
-            pr: "16rem",
-            backgroundColor: "transparent",
-          }}
-          id="amount-out"
-          variant="large"
-          placeholder="0.0"
-          readOnly
-          labelRight={
-            series && tokens ? (
-              <CurrencySelector
-                onCurrencySelect={handleCurrencySelect}
-                defaultSelectedCurrency={outputToken}
-                extraCurrencies={
-                  {
-                    [getAddress(tokens[0].address)]: tokens[0],
-                    [getAddress(tokens[1].address)]: tokens[1],
-                  } as Record<string, Token>
-                }
-              />
-            ) : (
-              <Skeleton width={30} />
-            )
-          }
-          value={formattedOutputAmount}
-        />
-      </Box>
-      <Flex
-        sx={{
-          justifyContent: "center",
-        }}
-      >
-        <span
-          sx={{
-            display: "inline-flex",
-            alignItems: "center",
-            color: "neutral",
-            py: 2,
-            fontFamily: "body",
-            fontSize: 1,
-          }}
-        >
-          {enoughLiquidity && (
-            <>
-              1 {series.targetName} PT = {formattedPrice} {outputToken.name}{" "}
-            </>
-          )}
-        </span>
-      </Flex>
+      {action === "exit" && (
+        <>
+          <Heading
+            as="h3"
+            variant="styles.h3"
+            sx={{
+              mt: 3,
+              color: "mutedNeutral",
+            }}
+          >
+            <label htmlFor="amount-in">Output Amount</label>
+          </Heading>
+          <Box mt={2}>
+            <Input
+              sx={{
+                pr: "16rem",
+                backgroundColor: "transparent",
+              }}
+              id="amount-out"
+              variant="large"
+              placeholder="0.0"
+              readOnly
+              labelRight={
+                series && tokens ? (
+                  <CurrencySelector
+                    onCurrencySelect={handleCurrencySelect}
+                    defaultSelectedCurrency={outputToken}
+                    extraCurrencies={
+                      {
+                        [getAddress(tokens[0].address)]: tokens[0],
+                        [getAddress(tokens[1].address)]: tokens[1],
+                      } as Record<string, Token>
+                    }
+                  />
+                ) : (
+                  <Skeleton width={30} />
+                )
+              }
+              value={formattedOutputAmount}
+            />
+          </Box>
+          <Flex
+            sx={{
+              justifyContent: "center",
+            }}
+          >
+            <span
+              sx={{
+                display: "inline-flex",
+                alignItems: "center",
+                color: "neutral",
+                py: 2,
+                fontFamily: "body",
+                fontSize: 1,
+              }}
+            >
+              {enoughLiquidity && (
+                <>
+                  1 {series.targetName} PT = {formattedPrice} {outputToken.name}{" "}
+                </>
+              )}
+            </span>
+          </Flex>
+        </>
+      )}
 
       <Heading
         as="h3"
