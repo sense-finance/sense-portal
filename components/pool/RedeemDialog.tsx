@@ -27,15 +27,23 @@ import {
   useIsSeriesSettled,
   useRedeemLiquidityPreview,
   useEjectLiquidityPreview,
+  useValidTokenTender,
+  useScale,
 } from "@/lib/hooks";
 import useAccountsStore from "@/stores/accounts";
 import { getContract } from "@/lib/contracts";
 import useTransactionsStore from "@/stores/transactions";
-import { bnToEthers } from "@/lib/bignumber";
-import { bigNumberKFormat, formatAddress, formatTargetSymbol, getEtherscanLink } from "@/lib/utils";
+import { bnToEthers, bnWithDecimals } from "@/lib/bignumber";
+import {
+  bigNumberKFormat,
+  formatAddress,
+  formatTargetSymbol,
+  getEtherscanLink,
+  isTokenFromSeries,
+} from "@/lib/utils";
 import globalLog from "@/lib/logger";
 import { DEFAULT_SLIPPAGE, MATURITY_FORMAT, UNSET_MATURITY_IN_SECONDS } from "@/lib/constants";
-import { RLV } from "@/types/models";
+import { RLV, Token } from "@/types/models";
 import Icon from "@/components/Icon";
 import { getRLVKind } from "@/lib/api/chain";
 import IssuanceCap from "@/components/IssuanceCap";
@@ -43,6 +51,10 @@ import { UnverifiedWarning } from "@/components/UnverifiedWarning";
 import AdapterInfo from "@/components/AdapterInfo";
 import { getNetwork } from "@/lib/network";
 import { useUnverifiedWarning } from "@/lib/hooks/useUnverifiedWarning";
+import { getAddress } from "ethers/lib/utils";
+import { CurrencySelector } from "../CurrencySelector";
+import { ethers } from "ethers";
+import { useQuote } from "../../lib/hooks/chain/quotes";
 
 const log = globalLog.getLogger("RedeemDialog.tsx");
 
@@ -57,6 +69,16 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
     new BigNumber(0)
   );
 
+  const { tokens } = useValidTokenTender(series, userAddress);
+  const [outputToken, setOutputToken] = useState<Omit<Token, "decimals">>({
+    address: getAddress(series.underlying),
+    name: series.underlyingName,
+    symbol: series.underlyingName,
+  });
+  const handleCurrencySelect = (token: Omit<Token, "decimals">) => {
+    setOutputToken(token);
+  };
+
   const [isRemovingLiquidity, toggleIsRemovingLiquidity] = useReducer((prevPending) => !prevPending, false);
   const { isAllowed, toggleIsAllowed, showWarning, disableActions } = useUnverifiedWarning(
     series.adapterMeta.verified
@@ -65,9 +87,7 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
     allowance,
     approve: handleApprove,
     isPending: isApprovalPending,
-  } = useAllowance({ address: pool.rlv.address, name: `${series.targetName}-sRLV` }, userAddress, undefined, {
-    abi: "RollerPeriphery",
-  });
+  } = useAllowance({ address: pool.rlv.address, name: `${series.targetName}-sRLV` }, userAddress);
 
   const {
     balance: targetBalance,
@@ -90,6 +110,8 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
     decimals: arShareDecimals,
     mutate: mutateARShareBalance,
   } = useBalance(pool.rlv.address, userAddress);
+  const { decimals: underlyingDecimals } = useBalance(series.underlying, userAddress);
+
   const { totalSupply: arShareTotalSupply, mutate: mutateTotalSupply } = useTotalSupply(pool.rlv.address);
 
   const [isEjecting, setIsEjecting] = useState(false);
@@ -104,6 +126,17 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
     amount: arShareAmount,
     decimals: arShareDecimals,
   });
+
+  const { scale } = useScale(series);
+  const uExpected = scale && redeemPreview?.assets ? redeemPreview.assets.times(scale) : undefined;
+  const isSeriesToken = isTokenFromSeries(outputToken.address, series);
+  const sellToken = isSeriesToken ? ethers.constants.AddressZero : series.underlying;
+  const { quote } = useQuote(
+    sellToken,
+    outputToken.address,
+    uExpected ? bnWithDecimals(uExpected.toString(), underlyingDecimals) : undefined
+  );
+
   // If we are in the cooldown phase, eject doesn't make sense, because there is no
   // work to be done: the assets are denominated in target. Therefore, hide the eject toggle.
   const showEjectToggle = !isCooldown;
@@ -217,6 +250,15 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
   const handleMaxClick = () => setARShareAmount(arShareBalance);
   const rlvKind =
     pool.rlv?.targetDurationMonths !== undefined ? getRLVKind(pool.rlv.targetDurationMonths) : null;
+
+  const tokenAmountOut =
+    outputToken.address.toLowerCase() === series.targetName.toLowerCase() ? redeemPreview?.assets : uExpected;
+  const formattedOutputAmount =
+    quote && quote.guaranteedPrice && uExpected && !uExpected.isZero()
+      ? uExpected.times(quote.guaranteedPrice).toFormat(6)
+      : isSeriesToken && tokenAmountOut && !tokenAmountOut.isZero()
+      ? tokenAmountOut.toFixed(6)
+      : "---";
 
   return (
     <Dialog.Content
@@ -334,6 +376,46 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
           }
           value={arShareAmountStr}
           onChange={handleARShareAmountShare}
+        />
+      </Box>
+
+      <Heading
+        as="h3"
+        variant="styles.h3"
+        sx={{
+          mt: 3,
+          color: "mutedNeutral",
+        }}
+      >
+        <label htmlFor="amount-out">Output Amount</label>
+      </Heading>
+      <Box mt={2}>
+        <Input
+          sx={{
+            pr: "16rem",
+            backgroundColor: "transparent",
+          }}
+          id="amount-in"
+          variant="large"
+          placeholder="0.0"
+          readOnly
+          labelRight={
+            series && tokens ? (
+              <CurrencySelector
+                onCurrencySelect={handleCurrencySelect}
+                defaultSelectedCurrency={outputToken}
+                extraCurrencies={
+                  {
+                    [getAddress(tokens[0].address)]: tokens[0],
+                    [getAddress(tokens[1].address)]: tokens[1],
+                  } as Record<string, Token>
+                }
+              />
+            ) : (
+              <Skeleton width={30} />
+            )
+          }
+          value={formattedOutputAmount}
         />
       </Box>
 

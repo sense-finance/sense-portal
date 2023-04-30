@@ -7,6 +7,8 @@ import { getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { bnToEthers, ethersToBn } from "@/lib/bignumber";
 import useAccountsStore from "@/stores/accounts";
 import globalLog from "@/lib/logger";
+import { getBuyQuote } from "../../api/quotes";
+import { generatePermit } from "../../permit2";
 
 const log = globalLog.getLogger("hooks/chain/rlv.ts");
 
@@ -64,6 +66,7 @@ export function useRedeemLiquidityPreview(
   shares: { amount: BigNumber; decimals?: BigNumber }
 ): ApiResponse<RedeemLiquidityPreviewResult> {
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
+  const { signer } = useAccountsStore.getState();
 
   const key =
     userAddress && shares.decimals
@@ -71,23 +74,44 @@ export function useRedeemLiquidityPreview(
       : null;
   const response = useSWR(key, async () => {
     if (shares.amount.isZero()) return new BigNumber(0);
-    if (!userAddress) throw new Error("Cannot preview redeem without a user address.");
+    if (!userAddress || !signer) throw new Error("Cannot preview redeem without a user address.");
+
+    const rollerPeripheryContract = await getContract("RollerPeriphery", true);
+    const amountIn = bnToEthers(shares.amount, shares.decimals);
+
+    const quoteEither = await getBuyQuote({
+      seriesTokens: { underlying: series.underlying, target: series.target },
+      buyToken: series.target,
+      sellAmount: amountIn.toString(),
+      excludeSellAmount: true,
+    });
+
+    const permit = await generatePermit({
+      tokens: [pool.rlv.address],
+      amount: amountIn,
+      spender: rollerPeripheryContract.address,
+      signer,
+    });
 
     log.debug(
       "Calling `rlv.callStatic.redeem` with:",
       JSON.stringify({
         rlv: pool.rlv.id,
         shares: bnToEthers(shares.amount, shares.decimals).toString(),
+        userAddress,
+        permit,
+        quote: quoteEither.right,
       })
     );
 
-    const rollerPeripheryContract = await getContract("RollerPeriphery", true);
     // We don't use `previewRedeem` here because sometimes the preview succeeded, but the actual redeem failed.
     const assets = await rollerPeripheryContract.callStatic.redeem(
       pool.rlv.address,
-      bnToEthers(shares.amount, shares.decimals),
+      amountIn,
       userAddress,
-      0
+      0,
+      permit,
+      quoteEither.right
     );
 
     log.debug(

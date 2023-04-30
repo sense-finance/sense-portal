@@ -85,7 +85,6 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
   const { isAllowed, toggleIsAllowed, showWarning, disableActions } = useUnverifiedWarning(
     series.adapterMeta.verified
   );
-  const { scale } = useScale(series);
   const {
     allowance,
     approve: handleApprove,
@@ -118,6 +117,7 @@ export default function RemoveDialog({ pool, series, ...props }: DialogProps): J
     sellPTs,
     userAddress
   );
+  const { scale } = useScale(series);
   const uExpected = scale && tExpected ? tExpected.times(scale) : undefined;
 
   const isSeriesToken = isTokenFromSeries(outputToken.address, series);
