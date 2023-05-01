@@ -58,6 +58,7 @@ import { ReviewTransactionSection } from "./ReviewTransactionSection";
 import { CurrencySelector } from "../CurrencySelector";
 import { getAddress } from "ethers/lib/utils";
 import { useQuote } from "@/lib/hooks/chain/quotes";
+import { generateCloseDeadline } from "../../lib/chain/utils";
 
 const log = globalLog.getLogger("TradeForm.tsx");
 
@@ -351,12 +352,14 @@ function TradeForm({ series, defaultTradeType, defaultMaturity, ...props }: Trad
       })
     );
 
+    const deadline = generateCloseDeadline();
     track(
       () =>
         peripheryContract.swapForPTs(
           selectedSeries.adapter,
           selectedSeries.maturity.unix(),
           amountIn,
+          deadline,
           minAccepted,
           userAddress,
           permit,
@@ -437,12 +440,14 @@ function TradeForm({ series, defaultTradeType, defaultMaturity, ...props }: Trad
       })
     );
 
+    const deadline = generateCloseDeadline();
     track(
       () =>
         peripheryContract.swapForYTs(
           selectedSeries.adapter,
           selectedSeries.maturity.unix(),
           amountIn,
+          deadline,
           targetToBorrow,
           minAccepted,
           userAddress,
