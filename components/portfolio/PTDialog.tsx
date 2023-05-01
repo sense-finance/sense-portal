@@ -257,7 +257,8 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
     const quoteEither = await getBuyQuote({
       seriesTokens: { underlying: series.underlying, target: series.target },
       buyToken: outputToken.address,
-      sellAmount: underlyingOut.toString(),
+      // Subtract 2 wei to avoid rounding issues (combine into Target [rounds down] -> Unwrap [rounds down] -> Swap)
+      sellAmount: underlyingOut.sub(2).toString(),
     });
     if (isLeft(quoteEither)) {
       toggleIsPending();
