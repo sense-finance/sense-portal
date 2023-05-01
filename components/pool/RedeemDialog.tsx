@@ -55,6 +55,8 @@ import { getAddress } from "ethers/lib/utils";
 import { CurrencySelector } from "../CurrencySelector";
 import { ethers } from "ethers";
 import { useQuote } from "../../lib/hooks/chain/quotes";
+import { getBuyQuote } from "../../lib/api/quotes";
+import { generatePermit } from "../../lib/permit2";
 
 const log = globalLog.getLogger("RedeemDialog.tsx");
 
@@ -179,6 +181,9 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
     if (!preview?.assets) return log.error("couldn't remove liquidity: unknown amount of rlv assets out");
     if (isCooldown && redeemPreview.error) log.error("couldn't remove liquidity: previewRedeem errored");
     if (isEjecting && ejectPreview.error) log.error("couldn't remove liquidity: callStatic.eject errored");
+    const { signer } = useAccountsStore.getState();
+    if (!userAddress || !signer)
+      return log.error("Couldn't remove liquidity because the user is not connected.");
 
     toggleIsRemovingLiquidity();
 
@@ -190,7 +195,30 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
     const rollerPeripheryContract = await getContract("RollerPeriphery", true);
     const shares = bnToEthers(arShareAmount, arShareDecimals);
     const fnName = isEjecting ? "eject" : "redeem";
-    const redeem = () => rollerPeripheryContract.redeem(pool.rlv.address, shares, userAddress, minAssetsOut);
+
+    const quoteEither = await getBuyQuote({
+      seriesTokens: { underlying: series.underlying, target: series.target },
+      buyToken: outputToken.address,
+      sellAmount: shares.toString(),
+      excludeSellAmount: true,
+    });
+
+    const permit = await generatePermit({
+      tokens: [pool.rlv.address],
+      amount: shares,
+      spender: rollerPeripheryContract.address,
+      signer,
+    });
+
+    const redeem = () =>
+      rollerPeripheryContract.redeem(
+        pool.rlv.address,
+        shares,
+        userAddress,
+        minAssetsOut,
+        permit,
+        quoteEither.right
+      );
     const eject = () =>
       rollerPeripheryContract.eject(pool.rlv.address, shares, userAddress, minAssetsOut, minExcessOut);
 
@@ -200,6 +228,8 @@ export default function RedeemDialog({ pool, series, ...props }: RedeemDialogPro
         rlv: pool.rlv.id,
         shares: bnToEthers(arShareAmount, arShareDecimals).toString(),
         receiver: userAddress,
+        permit,
+        quote: quoteEither.right,
       })
     );
 

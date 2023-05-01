@@ -325,7 +325,7 @@ describe("Index Page", () => {
       });
   });
 
-  it.only("should combine PTs & YTs", function () {
+  it("should combine PTs & YTs", function () {
     function combine(amount: string): void {
       cy.log(`Combining ${amount} of PTs & YTs`);
       cy.findByLabelText("Enter Amount").clear().type(amount);
