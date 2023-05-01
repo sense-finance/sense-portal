@@ -19,7 +19,7 @@ import { GRAPH_API_MAINNET } from "@/lib/api/graph";
 import { MATURITY_FORMAT, SupportedNetworks } from "@/lib/constants";
 import { dayjs } from "@/lib/dayjs";
 import BigNumber from "bignumber.js";
-import { getProvider } from "../../lib/network";
+import { getProvider } from "@/lib/network";
 
 describe("Index Page", () => {
   beforeEach(function () {

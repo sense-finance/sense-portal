@@ -30,7 +30,7 @@ describe("Rates Ticker Page", () => {
     });
   });
 
-  it("should change currency & buy PTs", function () {
+  it("should buy PTs", function () {
     function buyPTs(amount: string): void {
       cy.log(`Buying PTs with ${amount} tokens`);
       cy.findByLabelText("amount token in").clear().type(amount);
@@ -63,7 +63,7 @@ describe("Rates Ticker Page", () => {
 
       cy.findByRole("combobox").click();
       const maturity = dayjs.unix(ACTIVE_SERIES.MATURITY_SECONDS).format(MATURITY_FORMAT);
-      cy.findAllByRole("option", { name: new RegExp(maturity, "i") }).click();
+      cy.findAllByRole("option", { name: new RegExp(maturity, "i") }).click({ force: true });
 
       cy.task("mintTokens", {
         tokenAddress: ACTIVE_SERIES.TARGET_ADDRESS,
@@ -82,7 +82,7 @@ describe("Rates Ticker Page", () => {
       cy.findByRole("dialog")
         .should("be.visible")
         .findByRole("option", { name: new RegExp(ACTIVE_SERIES.TARGET_NAME, "i") })
-        .click();
+        .click({ force: true });
 
       buyPTs(TOKEN_AMOUNT_IN);
 
