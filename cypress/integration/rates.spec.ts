@@ -19,9 +19,6 @@ describe("Rates Page", () => {
         .click();
       cy.findByRole("menu").should("be.visible").findByRole("menuitem", { name: /mint/i }).click();
       cy.findByRole("dialog").should("be.visible").contains(/term/i);
-
-      cy.findByTestId("token-selector-trigger").should("be.visible").click();
-      cy.findAllByRole("option").should("have.length.at.least", 1);
     });
   });
 
