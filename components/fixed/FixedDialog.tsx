@@ -50,6 +50,7 @@ import { isLeft } from "@/lib/either";
 import { generatePermit } from "@/lib/permit2";
 import { useQuote } from "@/lib/hooks/chain/quotes";
 import { CurrencySelector } from "@/components/CurrencySelector";
+import { generateCloseDeadline } from "../../lib/chain/utils";
 
 const log = globalLog.getLogger("FixedDialog.tsx");
 
@@ -221,12 +222,14 @@ export default function FixedDialog({ series }: FixedDialogProps): JSX.Element {
       })
     );
 
+    const deadline = generateCloseDeadline();
     track(
       () =>
         peripheryContract.swapForPTs(
           series.adapter,
           series.maturity.unix(),
           amountIn,
+          deadline,
           minAccepted,
           userAddress,
           permit,
