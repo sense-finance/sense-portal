@@ -153,15 +153,15 @@ describe("Index Page", () => {
     });
   });
 
-  it("should change currency & sell PTs", function () {
+  it("should sell PTs", function () {
     function sellPTs(amount: string): void {
       cy.log(`Selling ${amount} PT tokens`);
-      // Once the Token has been approved on the Periphery, the CTA should be enabled.
       cy.findAllByRole("textbox").first().click().clear().type(amount);
       cy.findByRole("button", { name: /sell/i }).should("not.be.disabled").click();
       cy.waitForTxSuccess();
     }
 
+    cy.task("deployPeripheryV2").as("peripheryArtifacts");
     cy.wrap(getSigner(ACCOUNTS.JEFF))
       .as("jeff")
       .then((jeff) => jeff.getAddress())
@@ -174,8 +174,6 @@ describe("Index Page", () => {
         });
       })
       .then(() => {
-        cy.task("deployPeripheryV2").as("peripheryArtifacts");
-
         const PT_AMOUNT_IN = 1;
         const PT_AMOUNT_IN_BN = new BigNumber(PT_AMOUNT_IN);
         cy.fixture("graph/positions.json").then((positionsData) => {
@@ -270,6 +268,13 @@ describe("Index Page", () => {
   });
 
   it("should sell YTs", function () {
+    function sellYTs(amount: string): void {
+      cy.log(`Selling ${amount} YT tokens`);
+      cy.findAllByRole("textbox").first().click().clear().type(amount);
+      cy.findByRole("button", { name: /sell/i }).should("not.be.disabled").click();
+      cy.waitForTxSuccess();
+    }
+
     cy.wrap(getSigner(ACCOUNTS.JEFF))
       .as("jeff")
       .then((jeff) => jeff.getAddress())
@@ -284,7 +289,8 @@ describe("Index Page", () => {
       .then(() => {
         cy.task("deployPeripheryV2").as("peripheryArtifacts");
 
-        const ytAmount = "0.001";
+        const YT_AMOUNT_IN = "0.001";
+        const YT_AMOUNT_IN_BN = new BigNumber(YT_AMOUNT_IN);
         cy.fixture("graph/positions.json").then((positionsData) => {
           positionsData.data.rlvPositions = [];
           positionsData.data.ptPositions = [];
@@ -293,7 +299,7 @@ describe("Index Page", () => {
           cy.task("mintTokens", {
             tokenAddress: positionsData.data.ytpositions[1].series.yt,
             recipient: this.jeffAddress,
-            amount: ytAmount,
+            amount: YT_AMOUNT_IN,
           });
         });
 
@@ -313,14 +319,65 @@ describe("Index Page", () => {
             .findByRole("button", { name: /manage/i })
             .click();
           cy.findByRole("menu").should("be.visible").findByRole("menuitem", { name: /sell/i }).click();
+
+          // Approve the Periphery to spend Jeff's YT tokens
           cy.findByRole("dialog")
             .should("be.visible")
             .findByRole("button", { name: /approve/i })
             .click();
           cy.waitForTxSuccess();
-          cy.findByRole("textbox").click().type(ytAmount);
-          cy.findByRole("button", { name: /sell/i }).should("not.be.disabled").click();
-          cy.findAllByRole("row").should("have.length", 0);
+
+          cy.task("mintTokens", {
+            tokenAddress: ACTIVE_SERIES.TARGET_ADDRESS,
+            recipient: this.jeffAddress,
+            // We avoid numerical errors by increasing the balance of the user by a small number
+            amount: YT_AMOUNT_IN_BN.plus(YT_AMOUNT_IN_BN.times(0.000000001)).toString(),
+          });
+
+          cy.findByTestId("currency-selector-trigger").should("not.be.disabled").click();
+          cy.findByTestId("currency-selector-dialog")
+            .should("be.visible")
+            .findByRole("textbox")
+            .click()
+            .type(ACTIVE_SERIES.TARGET_NAME);
+          cy.findByTestId("currency-selector-dialog")
+            .should("be.visible")
+            .findByRole("option", { name: new RegExp(ACTIVE_SERIES.TARGET_NAME, "i") })
+            .click();
+
+          sellYTs(YT_AMOUNT_IN_BN.div(10).toString());
+
+          cy.findByTestId("currency-selector-trigger").should("not.be.disabled").click();
+          cy.findByTestId("currency-selector-dialog")
+            .should("be.visible")
+            .findByRole("textbox")
+            .click()
+            .type(ACTIVE_SERIES.UNDERLYING_NAME);
+          cy.findByTestId("currency-selector-dialog")
+            .should("be.visible")
+            .findAllByRole("option", { name: new RegExp(ACTIVE_SERIES.UNDERLYING_NAME, "i") })
+            .should("have.length.gt", 1)
+            .eq(1)
+            .click({ force: true });
+
+          sellYTs(YT_AMOUNT_IN_BN.div(10).toString());
+
+          cy.task("mintTokens", {
+            tokenAddress: USDC,
+            decimals: USDC_DECIMALS,
+            recipient: this.jeffAddress,
+            // We avoid numerical errors by increasing the balance of the user by a small number
+            amount: YT_AMOUNT_IN_BN.plus(YT_AMOUNT_IN_BN.times(0.000000001)).toString(),
+          });
+
+          // Change to a preselected currency & buy PTs.
+          cy.findByTestId("currency-selector-trigger").should("not.be.disabled").click();
+          cy.findByTestId("currency-selector-dialog")
+            .should("be.visible")
+            .findByRole("button", { name: /usdc/i })
+            .click();
+
+          sellYTs(YT_AMOUNT_IN_BN.div(10).toString());
         });
       });
   });

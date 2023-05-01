@@ -187,7 +187,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
     });
     const deadline = await generateCloseDeadline();
 
-    log.error(
+    log.debug(
       "Calling periphery.swapPTs with:",
       JSON.stringify({
         adapter: series.adapter,
@@ -273,7 +273,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
       signer,
     });
 
-    log.error(
+    log.debug(
       "Calling `periphery.combine` with:",
       JSON.stringify({
         adapter: series.adapter,

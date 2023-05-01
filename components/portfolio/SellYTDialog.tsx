@@ -12,17 +12,18 @@ import ExternalLink from "@/components/ExternalLink";
 import * as Accordion from "@/components/Accordion";
 import * as Dialog from "@/components/Dialog";
 import { getContract } from "@/lib/contracts";
-import { SwapKind, YT } from "@/types/models";
+import { SwapKind, Token, YT } from "@/types/models";
 import { Addresses } from "@/components/pool/Shared";
 import {
   useBigNumberInput,
   useImpliedRateChange,
   useSwapFromPTorYTPreview,
   useSwapToPTorYTPreview,
+  useValidTokenTender,
 } from "@/lib/hooks";
 import useTransactionsStore from "@/stores/transactions";
 import useAccountsStore from "@/stores/accounts";
-import { bnToEthers } from "@/lib/bignumber";
+import { bnToEthers, bnWithDecimals } from "@/lib/bignumber";
 import { useAllowance, useBalance, useScale } from "@/lib/hooks";
 import { DEFAULT_SLIPPAGE, MATURITY_FORMAT } from "@/lib/constants";
 import globalLog from "@/lib/logger";
@@ -35,6 +36,12 @@ import SlippageOptions from "@/components/SlippageOptions";
 import { getBuyQuote } from "@/lib/api/quotes";
 import { isLeft } from "@/lib/either";
 import { generatePermit } from "@/lib/permit2";
+import { generateCloseDeadline } from "@/lib/chain/utils";
+import { getAddress } from "ethers/lib/utils";
+import { isTokenFromSeries } from "../../lib/utils";
+import { ethers } from "ethers";
+import { useQuote } from "../../lib/hooks/chain/quotes";
+import { CurrencySelector } from "../CurrencySelector";
 
 const log = globalLog.getLogger("SellYTDialog.tsx");
 
@@ -50,11 +57,22 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
   const [slippage, setSlippage] = useState(DEFAULT_SLIPPAGE);
   const [ytAmount, ytAmountStr, onYTAmountChange, setYTAmount] = useBigNumberInput(new BigNumber(0));
 
-  // For now we set the target until we implement selecting an output token.
-  const [outputToken] = useState({ address: series.target, symbol: "DUMMY" });
-
   const userAddress = useAccountsStore((state) => state.currentAccount?.address);
-  const { balance: ytBalance, mutate: mutateYTBalance } = useBalance(address, userAddress);
+  const { tokens } = useValidTokenTender(series, userAddress);
+  const [outputToken, setOutputToken] = useState<Omit<Token, "decimals">>({
+    address: getAddress(series.underlying),
+    name: series.underlyingName,
+    symbol: series.underlyingName,
+  });
+  const handleCurrencySelect = (token: Omit<Token, "decimals">) => {
+    setOutputToken(token);
+  };
+
+  const {
+    balance: ytBalance,
+    mutate: mutateYTBalance,
+    decimals: ytDecimals,
+  } = useBalance(address, userAddress);
   const { balance: targetBalance, mutate: mutateTargetBalance } = useBalance(series.target, userAddress);
   const {
     allowance,
@@ -62,12 +80,13 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
     isPending: isApprovalPending,
   } = useAllowance({ address, name: `${target} YTs from this series` }, userAddress);
   const { scale } = useScale(series);
-  const { tokenOut: targetAmount, mutate: mutateSwapPreview } = useSwapFromPTorYTPreview(
+  const { tokenOut: targetAmountOut, mutate: mutateSwapPreview } = useSwapFromPTorYTPreview(
     series?.pool,
     series,
     ytAmount,
     true
   );
+  const underlyingAmountOut = scale && targetAmountOut?.times(scale);
   const handleMaxClick = () => setYTAmount(ytBalance);
 
   const { tokenOut: targetNeededToBuyPTs, mutate: mutateTargetPreview } = useSwapToPTorYTPreview(
@@ -78,6 +97,15 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
     false,
     SwapKind.GIVEN_OUT
   );
+
+  const isSeriesToken = isTokenFromSeries(outputToken.address, series);
+  const sellToken = isSeriesToken ? ethers.constants.AddressZero : series.underlying;
+  const { quote } = useQuote(
+    sellToken,
+    outputToken.address,
+    underlyingAmountOut ? bnWithDecimals(underlyingAmountOut?.toString(), ytDecimals) : undefined
+  );
+
   const {
     impliedRateAfter,
     impliedRateBefore,
@@ -93,7 +121,7 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
 
   const { mutate } = useSWRConfig();
   const handleSell = async () => {
-    if (!targetAmount) return log.error("Cannot sell yts: unknown target amount");
+    if (!targetAmountOut) return log.error("Cannot sell yts: unknown target amount");
     if (!outputToken) return log.error("Cannot sell yts: unknown output token");
 
     const { signer } = useAccountsStore.getState();
@@ -101,7 +129,7 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
 
     toggleIsSwapPending();
 
-    const minAccepted = bnToEthers(targetAmount.times(1 - slippage / 100), series.decimals);
+    const minAccepted = bnToEthers(targetAmountOut.times(1 - slippage / 100), series.decimals);
     const ytAmountIn = bnToEthers(ytAmount, series.decimals);
 
     const quoteEither = await getBuyQuote({
@@ -123,12 +151,14 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
       signer,
     });
 
+    const deadline = generateCloseDeadline();
     track(
       () =>
         peripheryContract.swapYTs(
           yt.series.adapter,
           maturity.unix(),
           ytAmountIn,
+          deadline,
           minAccepted,
           userAddress,
           permit,
@@ -156,7 +186,7 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
 
   const isWalletConnected = !!userAddress;
   const showApprovalButton = allowance?.isEqualTo(0) && isWalletConnected;
-  const enoughLiquidity = !!targetAmount;
+  const enoughLiquidity = !!targetAmountOut;
   const enoughBalance = ytBalance && !ytAmount.isZero() && ytBalance.isGreaterThanOrEqualTo(ytAmount);
   const canSell =
     isWalletConnected && !showApprovalButton && enoughBalance && enoughLiquidity && !isSwapPending;
@@ -177,7 +207,7 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
     scale &&
     yt.accruedYieldInTarget &&
     ytBalance &&
-    targetAmount
+    targetAmountOut
       ?.plus(yt.accruedYieldInTarget.times(ytAmount.div(ytBalance)))
       .div(ytAmount)
       .times(scale);
@@ -198,6 +228,22 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
   );
 
   const bpi = useBreakpointIndex();
+  const tokenAmountOut =
+    outputToken.address.toLowerCase() === series.targetName.toLowerCase()
+      ? targetAmountOut
+      : underlyingAmountOut;
+  const formattedOutputAmount =
+    quote && quote.guaranteedPrice && underlyingAmountOut
+      ? underlyingAmountOut.times(quote.guaranteedPrice).toFormat(6)
+      : isSeriesToken
+      ? tokenAmountOut?.toFixed(6)
+      : "---";
+  const formattedPrice =
+    isSeriesToken && tokenAmountOut && !ytAmount.isZero()
+      ? tokenAmountOut.div(ytAmount).toFormat(2)
+      : quote && quote.guaranteedPrice
+      ? new BigNumber(quote.guaranteedPrice).toFormat(2)
+      : "0.00";
 
   return (
     <Dialog.Content
@@ -265,6 +311,68 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
           color: "mutedNeutral",
         }}
       >
+        <label htmlFor="amount-in">Output Amount</label>
+      </Heading>
+      <Box mt={2}>
+        <Input
+          sx={{
+            pr: "16rem",
+            backgroundColor: "transparent",
+          }}
+          id="amount-out"
+          variant="large"
+          placeholder="0.0"
+          readOnly
+          labelRight={
+            series && tokens ? (
+              <CurrencySelector
+                onCurrencySelect={handleCurrencySelect}
+                defaultSelectedCurrency={outputToken}
+                extraCurrencies={
+                  {
+                    [getAddress(tokens[0].address)]: tokens[0],
+                    [getAddress(tokens[1].address)]: tokens[1],
+                  } as Record<string, Token>
+                }
+              />
+            ) : (
+              <Skeleton width={30} />
+            )
+          }
+          value={formattedOutputAmount}
+        />
+      </Box>
+      <Flex
+        sx={{
+          justifyContent: "center",
+        }}
+      >
+        <span
+          sx={{
+            display: "inline-flex",
+            alignItems: "center",
+            color: "neutral",
+            py: 2,
+            fontFamily: "body",
+            fontSize: 1,
+          }}
+        >
+          {enoughLiquidity && (
+            <>
+              1 {series.targetName} PT = {formattedPrice} {outputToken.name}{" "}
+            </>
+          )}
+        </span>
+      </Flex>
+
+      <Heading
+        as="h3"
+        variant="styles.h3"
+        sx={{
+          mt: 3,
+          color: "mutedNeutral",
+        }}
+      >
         Transaction Review
       </Heading>
 
@@ -281,7 +389,7 @@ export default function SellYTDialog({ yt, ...props }: SellYTDialogProps): JSX.E
             <PreviewTx.Row
               title={`${series.targetName} Balance`}
               oldValue={targetBalance}
-              newValue={targetAmount && targetBalance?.plus(targetAmount)}
+              newValue={targetAmountOut && targetBalance?.plus(targetAmountOut)}
               unit={series.targetName}
             />
             <PreviewTx.Row
