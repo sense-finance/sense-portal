@@ -16,7 +16,7 @@ import {
 } from "../common/provider";
 import { modalAddressEquals } from "../common/account";
 import { GRAPH_API_MAINNET } from "@/lib/api/graph";
-import { MATURITY_FORMAT, SupportedNetworks } from "@/lib/constants";
+import { ETH_ADDR, MATURITY_FORMAT, SupportedNetworks } from "@/lib/constants";
 import { dayjs } from "@/lib/dayjs";
 import BigNumber from "bignumber.js";
 import { getProvider } from "@/lib/network";
@@ -154,13 +154,6 @@ describe("Index Page", () => {
   });
 
   it("should sell PTs", function () {
-    function sellPTs(amount: string): void {
-      cy.log(`Selling ${amount} PT tokens`);
-      cy.findAllByRole("textbox").first().click().clear().type(amount);
-      cy.findByRole("button", { name: /sell/i }).should("not.be.disabled").click();
-      cy.waitForTxSuccess();
-    }
-
     cy.task("deployPeripheryV2").as("peripheryArtifacts");
     cy.wrap(getSigner(ACCOUNTS.JEFF))
       .as("jeff")
@@ -176,6 +169,7 @@ describe("Index Page", () => {
       .then(() => {
         const PT_AMOUNT_IN = 1;
         const PT_AMOUNT_IN_BN = new BigNumber(PT_AMOUNT_IN);
+        const AMOUNT = PT_AMOUNT_IN_BN.div(10).toString();
         cy.fixture("graph/positions.json").then((positionsData) => {
           positionsData.data.rlvPositions = [];
           positionsData.data.ytPositions = [];
@@ -230,7 +224,10 @@ describe("Index Page", () => {
             .findByRole("option", { name: new RegExp(ACTIVE_SERIES.TARGET_NAME, "i") })
             .click();
 
-          sellPTs(PT_AMOUNT_IN_BN.div(10).toString());
+          cy.findAllByRole("textbox").first().click().clear().type(AMOUNT);
+          cy.findByRole("button", { name: /sell/i }).should("not.be.disabled").click();
+          cy.waitForTxSuccess();
+          cy.findByTestId("input-token-balance").should("contain", "0.9");
 
           cy.findByTestId("currency-selector-trigger").should("not.be.disabled").click();
           cy.findByTestId("currency-selector-dialog")
@@ -245,7 +242,10 @@ describe("Index Page", () => {
             .eq(1)
             .click({ force: true });
 
-          sellPTs(PT_AMOUNT_IN_BN.div(10).toString());
+          cy.findAllByRole("textbox").first().click().clear().type(AMOUNT);
+          cy.findByRole("button", { name: /sell/i }).should("not.be.disabled").click();
+          cy.waitForTxSuccess();
+          cy.findByTestId("input-token-balance").should("contain", "0.8");
 
           cy.task("mintTokens", {
             tokenAddress: USDC,
@@ -262,7 +262,31 @@ describe("Index Page", () => {
             .findByRole("button", { name: /usdc/i })
             .click();
 
-          sellPTs(PT_AMOUNT_IN_BN.div(10).toString());
+          cy.findAllByRole("textbox").first().click().clear().type(AMOUNT);
+          cy.findByRole("button", { name: /sell/i }).should("be.disabled");
+          cy.findByRole("button", { name: /sell/i }).should("not.be.disabled").click();
+          cy.waitForTxSuccess();
+          cy.findByTestId("input-token-balance").should("contain", "0.7");
+
+          cy.task("mintTokens", {
+            tokenAddress: ETH_ADDR,
+            recipient: this.jeffAddress,
+            // We avoid numerical errors by increasing the balance of the user by a small number
+            amount: PT_AMOUNT_IN_BN.plus(PT_AMOUNT_IN_BN.times(0.000000001)).toString(),
+          });
+
+          cy.findByTestId("currency-selector-trigger").should("not.be.disabled").click();
+          cy.findByTestId("currency-selector-dialog")
+            .should("be.visible")
+            .findAllByRole("button", { name: /eth/i })
+            .first()
+            .click();
+
+          cy.findAllByRole("textbox").first().click().clear().type(AMOUNT);
+          cy.findByRole("button", { name: /sell/i }).should("be.disabled");
+          cy.findByRole("button", { name: /sell/i }).should("not.be.disabled").click();
+          cy.waitForTxSuccess();
+          cy.findByTestId("input-token-balance").should("contain", "0.6");
         });
       });
   });

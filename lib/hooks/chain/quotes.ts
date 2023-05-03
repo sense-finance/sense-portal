@@ -13,7 +13,7 @@ import type { Either } from "@/lib/either";
 const log = globalLog.getLogger("hooks/chain/quotes.ts");
 
 export function useQuote(sellToken: Address, buyToken: Address, sellAmount?: BigNumber) {
-  const key = sellAmount ? `${sellToken}/${buyToken}/${sellAmount.toString()}` : null;
+  const key = sellAmount && !sellAmount.isZero() ? `${sellToken}/${buyToken}/${sellAmount.toString()}` : null;
   const response = useSWR(
     key,
     async (): Promise<Either<string, QuoteResponse>> => {

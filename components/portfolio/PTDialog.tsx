@@ -48,7 +48,7 @@ import { isLeft } from "@/lib/either";
 import { generatePermit } from "@/lib/permit2";
 import { CurrencySelector } from "@/components/CurrencySelector";
 import { useQuote } from "@/lib/hooks/chain/quotes";
-import { generateCloseDeadline } from "../../lib/chain/utils";
+import { generateCloseDeadline } from "@/lib/chain/utils";
 
 const log = globalLog.getLogger("PTDialog.tsx");
 
@@ -92,7 +92,6 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
     mutate: mutatePTBalance,
     decimals: ptDecimals,
   } = useBalance(address, userAddress);
-  const { balance: targetBalance, mutate: mutateTargetBalance } = useBalance(series.target, userAddress);
   const { decimals: outputTokenDecimals } = useBalance(outputToken.address, userAddress);
 
   const {
@@ -216,7 +215,6 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
       {
         mined: () => {
           mutatePTBalance();
-          mutateTargetBalance();
           mutateImpliedRate();
           mutate(`${userAddress}/positions/`);
           mutate(`${userAddress}/positions/${target}`);
@@ -302,7 +300,6 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
       {
         mined: () => {
           mutatePTBalance();
-          mutateTargetBalance();
           mutate(`${userAddress}/positions/`);
           mutate(`${userAddress}/positions/${target}`);
         },
@@ -323,7 +320,13 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
   const showApprovalButton = allowance?.isEqualTo(0) || (isCombine && ytAllowance?.isEqualTo(0));
   const enoughBalance = pTBalance && !ptAmount.isZero() && pTBalance.isGreaterThanOrEqualTo(ptAmount);
   const canDoAction =
-    isWalletConnected && !showApprovalButton && enoughBalance && !isPending && targetAmountOut && !!quote;
+    isWalletConnected &&
+    !showApprovalButton &&
+    enoughBalance &&
+    !isPending &&
+    targetAmountOut &&
+    quote !== undefined;
+
   const exceedsYTBalance = action === "exit" && isCombine && ptAmount.gt(yt.balance);
 
   const defaultButtonText =
@@ -465,7 +468,7 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
           onChange={onPTAmountChange}
           after={
             isWalletConnected ? (
-              <div>
+              <div data-testid="input-token-balance">
                 Balance: {pTBalance?.toFormat(6) ?? <Skeleton width={65} />}{" "}
                 <Button variant="link" disabled={!pTBalance} onClick={handleMaxClick}>
                   MAX
@@ -588,12 +591,6 @@ export default function PTDialog({ pt, action, ...props }: SellPTDialogProps): J
                 unit={ytTokenName}
               />
             )}
-            <PreviewTx.Row
-              title={`${target} Balance`}
-              oldValue={targetBalance}
-              newValue={targetAmountOut && targetBalance?.plus(targetAmountOut)}
-              unit={target}
-            />
 
             {action === "exit" && !isCombine && (
               <PreviewTx.Row
