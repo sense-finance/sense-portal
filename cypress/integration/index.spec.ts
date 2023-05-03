@@ -107,7 +107,7 @@ describe("Index Page", () => {
         cy.task("mintTokens", {
           tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
           recipient: jeffAddress,
-          amount: "1000",
+          amount: "10",
         });
       });
 
