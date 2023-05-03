@@ -213,7 +213,7 @@ module.exports = (on, config) => {
       // Fund the sense admin with enough tokens to be able to pay gas fees.
       await startImpersonation(ETH_WHALE);
       const whale = provider.getSigner(ETH_WHALE);
-      await sendETH(whale, SENSE_ADMIN, "1");
+      await sendETH(whale, SENSE_ADMIN, "10");
       await stopImpersonation(ETH_WHALE);
 
       await startImpersonation(SENSE_ADMIN);
@@ -311,6 +311,10 @@ module.exports = (on, config) => {
     },
 
     async mintRLVShares({ rlvAddress, recipient, amount }) {
+      await startImpersonation(ETH_WHALE);
+      const whale = provider.getSigner(ETH_WHALE);
+      await sendETH(whale, SENSE_ADMIN, "10");
+      await stopImpersonation(ETH_WHALE);
       await startImpersonation(SENSE_ADMIN);
       const provider = getTestnetProvider();
       const signer = provider.getSigner(SENSE_ADMIN);

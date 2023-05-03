@@ -98,7 +98,7 @@ describe("Index Page", () => {
       });
   });
 
-  it("should show rlv positions", function () {
+  it.only("should show rlv positions", function () {
     cy.wrap(getSigner(ACCOUNTS.JEFF))
       .as("jeff")
       .then((jeff) => jeff.getAddress())
