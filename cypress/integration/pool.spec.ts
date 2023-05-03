@@ -652,8 +652,9 @@ describe("Pool Page", () => {
       });
   });
 
-  it.skip("should allow to deposit, redeem and eject in RLV pools", function () {
-    cy.task("deployRollerPeripheryV2").as("peripheryArtifacts");
+  it.only("should allow to deposit, redeem and eject in RLV pools", function () {
+    cy.task("deployPeripheryV2").as("peripheryArtifacts");
+    cy.task("deployRollerPeripheryV2").as("rollerPeripheryArtifacts");
 
     cy.task("mintTokens", {
       tokenAddress: ACTIVE_SERIES.TARGET_ADDRESS,
@@ -669,16 +670,24 @@ describe("Pool Page", () => {
         const pools = { data: { pools: responsePools } };
         cy.intercept("POST", `${GRAPH_API_MAINNET}*`, pools).as("pools");
         cy.task("setupRPApprovals", {
-          rollerPeriphery: this.peripheryArtifacts,
+          rollerPeriphery: this.rollerPeripheryArtifacts,
           pool: responsePools[0],
+        });
+        cy.task("setRLVParam", {
+          rlv: responsePools[0].rlv,
+          param: "PERIPHERY",
+          address: this.peripheryArtifacts.address,
         });
       })
       .then(() => {
         visitPage("/pool", this.jeff).then((win) => {
           augmentWindow(
             win,
-            { RollerPeriphery: this.peripheryArtifacts.address },
-            { RollerPeriphery: this.peripheryArtifacts.abi }
+            {
+              RollerPeriphery: this.rollerPeripheryArtifacts.address,
+              Periphery: this.peripheryArtifacts.address,
+            },
+            { RollerPeriphery: this.rollerPeripheryArtifacts.abi, Periphery: this.peripheryArtifacts.abi }
           );
 
           cy.findByTestId("only-rlvs-checkbox")

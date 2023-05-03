@@ -36,6 +36,7 @@ import {
   PERMIT2,
   ZERO_EX_EXCHANGE_PROXY,
 } from "../common/constants";
+import { ETH_ADDR } from "../../lib/constants";
 
 dotenv.config();
 
@@ -329,6 +330,15 @@ module.exports = (on, config) => {
     },
 
     async mintTokens({ tokenAddress, recipient, amount, decimals = BASE_PRECISION }) {
+      if (tokenAddress === ETH_ADDR) {
+        await startImpersonation(ETH_WHALE);
+        const whale = getTestnetProvider().getSigner(ETH_WHALE);
+        await sendETH(whale, recipient, amount);
+        await stopImpersonation(ETH_WHALE);
+
+        return null;
+      }
+
       const provider = getTestnetProvider();
       const amt = bnToEthers(new BigNumber(amount), decimals);
       const whaleAddress = WHALE_BY_TOKEN[tokenAddress];
@@ -485,6 +495,24 @@ module.exports = (on, config) => {
           .approve(pool.series.target, pool.rlv.pool.series.adapter)
           .then((t) => t.wait());
       }
+      await stopImpersonation(SENSE_ADMIN);
+
+      return null;
+    },
+
+    async setRLVParam({ rlv, param, address }) {
+      await startImpersonation(SENSE_ADMIN);
+      const provider = getTestnetProvider();
+      const signer = provider.getSigner(SENSE_ADMIN);
+
+      const version = await getVersion(SupportedNetworks.ETH_MAINNET);
+      const rlvAbi = await findAbi("AutoRoller", version);
+
+      const rlvContract = new ethers.Contract(rlv.id, rlvAbi, signer);
+
+      await rlvContract["setParam(bytes32,address)"](ethers.utils.formatBytes32String(param), address).then(
+        (t) => t.wait()
+      );
       await stopImpersonation(SENSE_ADMIN);
 
       return null;
