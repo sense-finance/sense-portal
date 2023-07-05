@@ -59,7 +59,7 @@ function ClaimMorphoButton(): JSX.Element | null {
   const userAddress = useAccountsStore(accountStoreSelector);
   const { canClaim, claim, accrued, epoch } = useClaimMorpho(userAddress);
 
-  if (!canClaim) return null;
+  if (accrued.eq(0)) return null;
 
   const handleClick = () => {
     toggleClaiming();
@@ -69,7 +69,7 @@ function ClaimMorphoButton(): JSX.Element | null {
   return (
     <Tooltip
       sx={{ py: 2, px: 3 }}
-      content={`Click this button to claim your MORPHO tokens. Since you held a Morpho YT position during epoch ${epoch}, you are eligible to claim ${accrued.toFormat(
+      content={`Once MORPHO is made transferrable, you will be able to use this button to claim your tokens. Since you held a Morpho YT position during epoch ${epoch}, you are eligible to claim ${accrued.toFormat(
         3
       )} MORPHO tokens.`}
     >
