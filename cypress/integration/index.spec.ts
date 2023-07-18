@@ -154,7 +154,9 @@ describe("Index Page", () => {
   });
 
   it("should sell PTs", function () {
-    cy.task("deployPeripheryV2").as("peripheryArtifacts");
+    cy.task("setPeriphery", { peripheryAddress: "0x1DC2cFF5451B839d83b6D2598779C90f34CD3Bc7" }).as(
+      "peripheryArtifacts"
+    );
     cy.wrap(getSigner(ACCOUNTS.JEFF))
       .as("jeff")
       .then((jeff) => jeff.getAddress())
@@ -311,7 +313,9 @@ describe("Index Page", () => {
         });
       })
       .then(() => {
-        cy.task("deployPeripheryV2").as("peripheryArtifacts");
+        cy.task("setPeriphery", { peripheryAddress: "0x1DC2cFF5451B839d83b6D2598779C90f34CD3Bc7" }).as(
+          "peripheryArtifacts"
+        );
 
         const YT_AMOUNT_IN = "0.001";
         const YT_AMOUNT_IN_BN = new BigNumber(YT_AMOUNT_IN);
@@ -430,7 +434,9 @@ describe("Index Page", () => {
         });
       })
       .then(() => {
-        cy.task("deployPeripheryV2").as("peripheryArtifacts");
+        cy.task("setPeriphery", { peripheryAddress: "0x1DC2cFF5451B839d83b6D2598779C90f34CD3Bc7" }).as(
+          "peripheryArtifacts"
+        );
 
         const AMOUNT_IN = "0.001";
         const AMOUNT_IN_BN = new BigNumber(AMOUNT_IN);
