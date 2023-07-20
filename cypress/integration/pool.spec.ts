@@ -1,14 +1,14 @@
 import { ethers } from "ethers";
 import { dayjs } from "@/lib/dayjs";
 import BigNumber from "bignumber.js";
+import { getAddress } from "ethers/lib/utils";
 
 import { ACCOUNTS, ACTIVE_SERIES, OWNABLE_WSTETH_ADAPTER, USDC, USDC_DECIMALS } from "../common/constants";
 import { augmentWindow, visitPage } from "../common";
 import { forkNetwork, getSigner } from "../common/provider";
 import { MATURITY_FORMAT, SupportedNetworks } from "@/lib/constants";
 import { GRAPH_API_MAINNET } from "@/lib/api/graph";
-import { getProvider } from "../../lib/network";
-import { getAddress } from "ethers/lib/utils";
+import { getProvider } from "@/lib/network";
 
 describe("Pool Page", () => {
   type DialogName = "Add" | "Remove" | "Migrate";
@@ -79,9 +79,11 @@ describe("Pool Page", () => {
   });
 
   it("should add liquidity", function () {
-    cy.task("setPeriphery", { peripheryAddress: "0x1DC2cFF5451B839d83b6D2598779C90f34CD3Bc7" }).as(
-      "peripheryArtifacts"
-    );
+    // TODO: After the new periphery is deployed, we can test it here.
+    // cy.task("setPeriphery", { peripheryAddress: "0x1DC2cFF5451B839d83b6D2598779C90f34CD3Bc7" }).as(
+    //   "peripheryArtifacts"
+    // );
+    cy.task("deployPeripheryV2").as("peripheryArtifacts");
 
     cy.fixture("graph/pools.json")
       .then((graphResponse) => {
@@ -159,9 +161,7 @@ describe("Pool Page", () => {
   });
 
   it("should be able to add and remove liqudity from a series", function () {
-    cy.task("setPeriphery", { peripheryAddress: "0x1DC2cFF5451B839d83b6D2598779C90f34CD3Bc7" }).as(
-      "peripheryArtifacts"
-    );
+    cy.task("deployPeripheryV2").as("peripheryArtifacts");
 
     cy.fixture("graph/pools.json")
       .then((graphResponse) => {
@@ -295,9 +295,7 @@ describe("Pool Page", () => {
   });
 
   it("should not show guarded launch info when divider is not guarded and cap is MaxUint256", function () {
-    cy.task("setPeriphery", { peripheryAddress: "0x1DC2cFF5451B839d83b6D2598779C90f34CD3Bc7" }).as(
-      "peripheryArtifacts"
-    );
+    cy.task("deployPeripheryV2").as("peripheryArtifacts");
 
     cy.fixture("graph/pools.json")
       .then((graphResponse) => {
@@ -332,9 +330,7 @@ describe("Pool Page", () => {
   });
 
   it("should show guarded launch info when divider is guarded and cap is set", function () {
-    cy.task("setPeriphery", { peripheryAddress: "0x1DC2cFF5451B839d83b6D2598779C90f34CD3Bc7" }).as(
-      "peripheryArtifacts"
-    );
+    cy.task("deployPeripheryV2").as("peripheryArtifacts");
 
     cy.task("mintTokens", {
       tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
@@ -376,9 +372,7 @@ describe("Pool Page", () => {
   });
 
   it("should show price impact warning", function () {
-    cy.task("setPeriphery", { peripheryAddress: "0x1DC2cFF5451B839d83b6D2598779C90f34CD3Bc7" }).as(
-      "peripheryArtifacts"
-    );
+    cy.task("deployPeripheryV2").as("peripheryArtifacts");
 
     cy.fixture("graph/pools.json")
       .then((graphResponse) => {
@@ -427,9 +421,7 @@ describe("Pool Page", () => {
   });
 
   it("should combine PTs and YTs after adding and removing liquidity", function () {
-    cy.task("setPeriphery", { peripheryAddress: "0x1DC2cFF5451B839d83b6D2598779C90f34CD3Bc7" }).as(
-      "peripheryArtifacts"
-    );
+    cy.task("deployPeripheryV2").as("peripheryArtifacts");
     cy.fixture("graph/pools.json")
       .then((graphResponse) => {
         const responsePools = graphResponse.data.pools.filter(
@@ -667,140 +659,8 @@ describe("Pool Page", () => {
       });
   });
 
-  it.only("should deposit, redeem and eject in recently deployed RLV pools", function () {
-    cy.task("setPeriphery", { peripheryAddress: "0x1DC2cFF5451B839d83b6D2598779C90f34CD3Bc7" }).as(
-      "peripheryArtifacts"
-    );
-    cy.task("deployRollerPeripheryV2").as("rollerPeripheryArtifacts");
-
-    cy.task("mintTokens", {
-      tokenAddress: ACTIVE_SERIES.TARGET_ADDRESS,
-      recipient: this.jeffAddress,
-      amount: "1",
-    });
-
-    cy.fixture("graph/pools.json")
-      .then((graphResponse) => {
-        const responsePools = graphResponse.data.pools
-          .filter((pool) => pool.rlv?.id === "0xeb9e7e1f892bb2931e8c319d6f10fdf147090818")
-          .filter((pool) => pool.series.target === ACTIVE_SERIES.TARGET_ADDRESS);
-        const pools = { data: { pools: responsePools } };
-        cy.intercept("POST", `${GRAPH_API_MAINNET}*`, pools).as("pools");
-        cy.task("setupRPApprovals", {
-          rollerPeriphery: this.rollerPeripheryArtifacts,
-          pool: responsePools[0],
-        });
-        cy.task("setRLVParam", {
-          rlv: responsePools[0].rlv,
-          param: "PERIPHERY",
-          address: this.peripheryArtifacts.address,
-        });
-      })
-      .then(() => {
-        cy.task("roll", {
-          rlvAddress: getAddress("0xeb9e7e1f892bb2931e8c319d6f10fdf147090818"),
-          userAddress: this.jeffAddress,
-        }).then(() => {
-          visitPage("/pool", this.jeff).then((win) => {
-            augmentWindow(
-              win,
-              {
-                RollerPeriphery: this.rollerPeripheryArtifacts.address,
-                Periphery: this.peripheryArtifacts.address,
-              },
-              {
-                RollerPeriphery: this.rollerPeripheryArtifacts.abi,
-                Periphery: this.peripheryArtifacts.abi,
-              }
-            );
-
-            cy.findByTestId("only-rlvs-checkbox")
-              .should("not.be.disabled")
-              .check({ force: true })
-              .should("be.checked");
-
-            cy.findAllByTestId("rlv-icon").should("be.visible");
-            cy.findAllByRole("row").should("have.lengthOf.at.least", 2); // 1 for the header, 1 for the AR
-
-            cy.log("Open Deposit liquidity dialog");
-            cy.findAllByRole("row")
-              .contains("wstETH")
-              .closest("tr")
-              .findByRole("button", { name: /manage/i })
-              .click();
-            cy.findByRole("menu")
-              .should("be.visible")
-              .findByRole("menuitem", { name: /add liquidity/i })
-              .click();
-
-            cy.log("Approve spending of target");
-            cy.findByRole("button", { name: /approve/i }).click();
-            cy.waitForTxSuccess();
-
-            cy.log("Deposit target into rlv");
-            cy.findByRole("dialog").should("be.visible").findByRole("textbox").click().type("0.1");
-            cy.findByRole("button", { name: /add liquidity/i }).click();
-            cy.waitForTxSuccess();
-            cy.get("body").type("{esc}");
-
-            cy.log("Open Redeem liquidity dialog");
-            cy.findAllByRole("row")
-              .contains("wstETH")
-              .closest("tr")
-              .findByRole("button", { name: /manage/i })
-              .click();
-            cy.findByRole("menu")
-              .should("be.visible")
-              .findByRole("menuitem", { name: /remove liquidity/i })
-              .click();
-
-            cy.log("Approve spending LP Shares");
-            cy.findByRole("button", { name: /approve/i }).click();
-            cy.waitForTxSuccess();
-            cy.log("Redeem Liquidity");
-            cy.findByRole("dialog")
-              .should("be.visible")
-              .findAllByRole("textbox")
-              .first()
-              .click()
-              .clear()
-              .type("0.05");
-            cy.findByRole("button", { name: /remove liquidity/i }).click();
-            cy.waitForTxSuccess();
-            cy.log("Assert Balance decreases");
-            cy.findByRole("dialog")
-              .should("be.visible")
-              .contains(/balance: 0.05/i);
-
-            cy.log("Eject Liquidity");
-            cy.log("Open the settings menu and check the eject toggle");
-            cy.findByTestId("settings-menu-icon").should("be.visible").click();
-            cy.findByTestId("eject-toggle-checkbox").check({ force: true }).should("be.checked");
-            cy.get("body").type("{esc}");
-            cy.findByRole("checkbox").should("not.exist");
-
-            cy.findByRole("dialog")
-              .should("be.visible")
-              .findAllByRole("textbox")
-              .first()
-              .click()
-              .clear()
-              .type("0.02");
-            cy.findByRole("button", { name: /eject liquidity/i }).click();
-            cy.waitForTxSuccess();
-            cy.log("Assert Balance decreases");
-            cy.findByRole("dialog")
-              .should("be.visible")
-              .contains(/balance: 0.03/i);
-          });
-        });
-      });
-  });
-
-  it.skip("should allow to deposit, redeem and eject in RLV pools", function () {
-    cy.task("setPeriphery", { peripheryAddress: "0x1DC2cFF5451B839d83b6D2598779C90f34CD3Bc7" }).as(
-      "peripheryArtifacts"
-    );
+  it("should allow to deposit, redeem and eject in RLV pools", function () {
+    cy.task("deployPeripheryV2").as("peripheryArtifacts");
     cy.task("deployRollerPeripheryV2").as("rollerPeripheryArtifacts");
 
     cy.task("mintTokens", {
