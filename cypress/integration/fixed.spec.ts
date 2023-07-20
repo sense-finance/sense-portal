@@ -27,9 +27,7 @@ describe("Fixed Page", () => {
   });
 
   it("should fix a rate", function () {
-    cy.task("setPeriphery", { peripheryAddress: "0x1DC2cFF5451B839d83b6D2598779C90f34CD3Bc7" }).as(
-      "peripheryArtifacts"
-    );
+    cy.task("deployPeripheryV2").as("peripheryArtifacts");
     visitPage("/fixed", this.jeff).then((win) => {
       augmentWindow(
         win,
@@ -68,9 +66,7 @@ describe("Fixed Page", () => {
     const TOKEN_AMOUNT_IN = "0.1";
     const TOKEN_AMOUNT_IN_BN = new BigNumber(TOKEN_AMOUNT_IN);
 
-    cy.task("setPeriphery", { peripheryAddress: "0x1DC2cFF5451B839d83b6D2598779C90f34CD3Bc7" }).as(
-      "peripheryArtifacts"
-    );
+    cy.task("deployPeripheryV2").as("peripheryArtifacts");
     // Turn off guarded launch so that we don't have to worry issuance caps
     cy.task("setGuarded", { guarded: false });
 

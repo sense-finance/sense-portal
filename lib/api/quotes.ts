@@ -95,7 +95,9 @@ export interface QuoteResponse {
 
 async function fetchQuote(request: QuoteRequest): Promise<Either<string, QuoteResponse>> {
   try {
-    const response = await fetchJson(getURLFromRequest(request, "quote"));
+    const response = await fetchJson(getURLFromRequest(request, "quote"), {
+      headers: { "0x-api-key": process.env.NEXT_PUBLIC_ZERO_EX_API_KEY! },
+    });
     return right(response);
   } catch (error) {
     log.error("Error getting quote", error);

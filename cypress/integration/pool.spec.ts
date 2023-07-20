@@ -79,10 +79,6 @@ describe("Pool Page", () => {
   });
 
   it("should add liquidity", function () {
-    // TODO: After the new periphery is deployed, we can test it here.
-    // cy.task("setPeriphery", { peripheryAddress: "0x1DC2cFF5451B839d83b6D2598779C90f34CD3Bc7" }).as(
-    //   "peripheryArtifacts"
-    // );
     cy.task("deployPeripheryV2").as("peripheryArtifacts");
 
     cy.fixture("graph/pools.json")
@@ -476,9 +472,7 @@ describe("Pool Page", () => {
               cy.intercept("POST", `${GRAPH_API_MAINNET}*`, positions).as("positions");
             })
             .then(() => {
-              cy.task("setPeriphery", { peripheryAddress: "0x1DC2cFF5451B839d83b6D2598779C90f34CD3Bc7" }).as(
-                "peripheryArtifacts"
-              );
+              cy.task("deployPeripheryV2").as("peripheryArtifacts");
               visitPage("/", this.jeff).then((win) => {
                 augmentWindow(
                   win,
