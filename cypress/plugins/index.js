@@ -379,13 +379,13 @@ module.exports = (on, config) => {
     },
 
     async deployPeripheryV2() {
+      const provider = getTestnetProvider();
       await startImpersonation(ETH_WHALE);
-      const whale = getTestnetProvider().getSigner(ETH_WHALE);
+      const whale = provider.getSigner(ETH_WHALE);
       await sendETH(whale, SENSE_ADMIN, "100");
       await stopImpersonation(ETH_WHALE);
 
       await startImpersonation(SENSE_ADMIN);
-      const provider = getTestnetProvider();
       const signer = provider.getSigner(SENSE_ADMIN);
 
       const divider = (await getContract("Divider")).connect(signer);

@@ -44,7 +44,7 @@ export const USDC_DECIMALS = 6;
 
 export const WHALE_BY_TOKEN = {
   // stETH
-  "0xae7ab96520de3a18e5e111b5eaab095312d7fe84": "0x1982b2F5814301d4e9a8b0201555376e62F82428",
+  "0xae7ab96520de3a18e5e111b5eaab095312d7fe84": "0xb243dafa9873869aa00504ec36ffe0d426129d4a",
   // wstETH
   "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0": "0x188C30E9A6527F5F0c3f7fe59B72ac7253C62F28",
   // Should have wstETH PTs June 1st, 2027
