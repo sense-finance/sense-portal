@@ -35,6 +35,11 @@ describe("Rates Page", () => {
           recipient: this.jeffAddress,
           amount: "1",
         });
+        cy.task("mintTokens", {
+          tokenAddress: ACTIVE_SERIES.UNDERLYING_ADDRESS,
+          recipient: this.jeffAddress,
+          amount: "1",
+        });
       })
       .then(() => {
         visitPage(`/rates`, this.jeff).then(() => {
