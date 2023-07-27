@@ -19,7 +19,7 @@ import Dotenv from "dotenv-webpack";
 import BigNumber from "bignumber.js";
 import webpackPreprocessor from "@cypress/webpack-batteries-included-preprocessor";
 
-import { findAddress, findAbi, getContract } from "@/lib/contracts";
+import { findAddress, findAbi, getContract, getContractByAddressAndAbi } from "@/lib/contracts";
 import { SupportedNetworks, RLV_LAST_ROLLER_SLOT_NUMBER, BASE_PRECISION } from "@/lib/constants";
 import { getVersion } from "@/lib/network";
 import { dayjs } from "@/lib/dayjs";
@@ -390,7 +390,8 @@ module.exports = (on, config) => {
 
       const divider = (await getContract("Divider")).connect(signer);
 
-      const prevPeriphery = (await getContract("Periphery")).connect(signer);
+      const peripheryAddr = await divider.periphery();
+      const periphery = (await getContractByAddressAndAbi(peripheryAddr, "Periphery", false)).connect(signer);
 
       // NOTE: to update these periphery artifacts, run 'forge build' in sense-v1 pkg/core/ and copy data from the files in out/
       const abi = await fs.readFile(`${__dirname}/../fixtures/contracts/PeripheryV2.abi`);
@@ -400,7 +401,7 @@ module.exports = (on, config) => {
       const peripheryV2 = await peripheryV2Factory.deploy(
         divider.address,
         await findAddress("SpaceFactory", SupportedNetworks.ETH_LOCALHOST),
-        await prevPeriphery.balancerVault(),
+        await periphery.balancerVault(),
         PERMIT2,
         ZERO_EX_EXCHANGE_PROXY
       );
@@ -409,16 +410,12 @@ module.exports = (on, config) => {
 
       const adaptersOnboarded = [
         ...new Set(
-          (await prevPeriphery.queryFilter(prevPeriphery.filters.AdapterOnboarded(null))).map(
-            (e) => e.args.adapter
-          )
+          (await periphery.queryFilter(periphery.filters.AdapterOnboarded(null))).map((e) => e.args.adapter)
         ),
       ];
       const factoriesOnboarded = [
         ...new Set(
-          (await prevPeriphery.queryFilter(prevPeriphery.filters.FactoryChanged(null))).map(
-            (e) => e.args.factory
-          )
+          (await periphery.queryFilter(periphery.filters.FactoryChanged(null))).map((e) => e.args.factory)
         ),
       ];
 
