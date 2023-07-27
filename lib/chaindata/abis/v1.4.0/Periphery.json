@@ -8,17 +8,22 @@
       },
       {
         "internalType": "address",
-        "name": "_poolManager",
-        "type": "address"
-      },
-      {
-        "internalType": "address",
         "name": "_spaceFactory",
         "type": "address"
       },
       {
         "internalType": "address",
         "name": "_balancerVault",
+        "type": "address"
+      },
+      {
+        "internalType": "address",
+        "name": "_permit2",
+        "type": "address"
+      },
+      {
+        "internalType": "address",
+        "name": "_exchangeProxy",
         "type": "address"
       }
     ],
@@ -52,6 +57,16 @@
   },
   {
     "inputs": [],
+    "name": "InvalidExchangeProxy",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "OnlyPeriphery",
+    "type": "error"
+  },
+  {
+    "inputs": [],
     "name": "OnlyPermissionless",
     "type": "error"
   },
@@ -62,7 +77,28 @@
   },
   {
     "inputs": [],
-    "name": "TargetMismatch",
+    "name": "TransferFailed",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "UnexpectedSwapAmount",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes",
+        "name": "",
+        "type": "bytes"
+      }
+    ],
+    "name": "ZeroExSwapFailed",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "ZeroSwapAmt",
     "type": "error"
   },
   {
@@ -110,6 +146,37 @@
       {
         "indexed": true,
         "internalType": "address",
+        "name": "sellToken",
+        "type": "address"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "buyToken",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "sellAmount",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "boughtAmount",
+        "type": "uint256"
+      }
+    ],
+    "name": "BoughtTokens",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "address",
         "name": "factory",
         "type": "address"
       },
@@ -121,19 +188,6 @@
       }
     ],
     "name": "FactoryChanged",
-    "type": "event"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
-      {
-        "indexed": false,
-        "internalType": "address",
-        "name": "newPoolManager",
-        "type": "address"
-      }
-    ],
-    "name": "PoolManagerChanged",
     "type": "event"
   },
   {
@@ -164,6 +218,12 @@
   {
     "anonymous": false,
     "inputs": [
+      {
+        "indexed": false,
+        "internalType": "address",
+        "name": "oldSpaceFactory",
+        "type": "address"
+      },
       {
         "indexed": false,
         "internalType": "address",
@@ -243,6 +303,62 @@
     "type": "event"
   },
   {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "sender",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "address",
+        "name": "adapter",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "maturity",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "targetIn",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "targetReturned",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "ytOut",
+        "type": "uint256"
+      }
+    ],
+    "name": "YTsPurchased",
+    "type": "event"
+  },
+  {
+    "inputs": [],
+    "name": "ETH",
+    "outputs": [
+      {
+        "internalType": "address",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
     "inputs": [],
     "name": "MIN_YT_SWAP_IN",
     "outputs": [
@@ -282,8 +398,30 @@
       },
       {
         "internalType": "uint256",
-        "name": "tBal",
+        "name": "amt",
         "type": "uint256"
+      },
+      {
+        "components": [
+          {
+            "internalType": "uint256",
+            "name": "minAccepted",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "minBptOut",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "deadline",
+            "type": "uint256"
+          }
+        ],
+        "internalType": "struct Periphery.AddLiquidityParams",
+        "name": "params",
+        "type": "tuple"
       },
       {
         "internalType": "uint8",
@@ -291,12 +429,95 @@
         "type": "uint8"
       },
       {
-        "internalType": "uint256",
-        "name": "minBptOut",
-        "type": "uint256"
+        "internalType": "address",
+        "name": "receiver",
+        "type": "address"
+      },
+      {
+        "components": [
+          {
+            "components": [
+              {
+                "components": [
+                  {
+                    "internalType": "contract ERC20",
+                    "name": "token",
+                    "type": "address"
+                  },
+                  {
+                    "internalType": "uint256",
+                    "name": "amount",
+                    "type": "uint256"
+                  }
+                ],
+                "internalType": "struct IPermit2.TokenPermissions",
+                "name": "permitted",
+                "type": "tuple"
+              },
+              {
+                "internalType": "uint256",
+                "name": "nonce",
+                "type": "uint256"
+              },
+              {
+                "internalType": "uint256",
+                "name": "deadline",
+                "type": "uint256"
+              }
+            ],
+            "internalType": "struct IPermit2.PermitTransferFrom",
+            "name": "msg",
+            "type": "tuple"
+          },
+          {
+            "internalType": "bytes",
+            "name": "sig",
+            "type": "bytes"
+          }
+        ],
+        "internalType": "struct Periphery.PermitData",
+        "name": "permit",
+        "type": "tuple"
+      },
+      {
+        "components": [
+          {
+            "internalType": "contract ERC20",
+            "name": "sellToken",
+            "type": "address"
+          },
+          {
+            "internalType": "contract ERC20",
+            "name": "buyToken",
+            "type": "address"
+          },
+          {
+            "internalType": "uint256",
+            "name": "amount",
+            "type": "uint256"
+          },
+          {
+            "internalType": "address",
+            "name": "spender",
+            "type": "address"
+          },
+          {
+            "internalType": "address payable",
+            "name": "swapTarget",
+            "type": "address"
+          },
+          {
+            "internalType": "bytes",
+            "name": "swapCallData",
+            "type": "bytes"
+          }
+        ],
+        "internalType": "struct Periphery.SwapQuote",
+        "name": "quote",
+        "type": "tuple"
       }
     ],
-    "name": "addLiquidityFromTarget",
+    "name": "addLiquidity",
     "outputs": [
       {
         "internalType": "uint256",
@@ -314,7 +535,20 @@
         "type": "uint256"
       }
     ],
-    "stateMutability": "nonpayable",
+    "stateMutability": "payable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "balancerVault",
+    "outputs": [
+      {
+        "internalType": "contract BalancerVault",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
     "type": "function"
   },
   {
@@ -335,48 +569,103 @@
         "type": "uint256"
       },
       {
-        "internalType": "uint8",
-        "name": "mode",
-        "type": "uint8"
-      },
-      {
-        "internalType": "uint256",
-        "name": "minBptOut",
-        "type": "uint256"
-      }
-    ],
-    "name": "addLiquidityFromUnderlying",
-    "outputs": [
-      {
-        "internalType": "uint256",
-        "name": "tAmount",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint256",
-        "name": "issued",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint256",
-        "name": "lpShares",
-        "type": "uint256"
-      }
-    ],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [],
-    "name": "balancerVault",
-    "outputs": [
-      {
-        "internalType": "contract BalancerVault",
-        "name": "",
+        "internalType": "address",
+        "name": "receiver",
         "type": "address"
+      },
+      {
+        "components": [
+          {
+            "components": [
+              {
+                "components": [
+                  {
+                    "internalType": "contract ERC20",
+                    "name": "token",
+                    "type": "address"
+                  },
+                  {
+                    "internalType": "uint256",
+                    "name": "amount",
+                    "type": "uint256"
+                  }
+                ],
+                "internalType": "struct IPermit2.TokenPermissions[]",
+                "name": "permitted",
+                "type": "tuple[]"
+              },
+              {
+                "internalType": "uint256",
+                "name": "nonce",
+                "type": "uint256"
+              },
+              {
+                "internalType": "uint256",
+                "name": "deadline",
+                "type": "uint256"
+              }
+            ],
+            "internalType": "struct IPermit2.PermitBatchTransferFrom",
+            "name": "msg",
+            "type": "tuple"
+          },
+          {
+            "internalType": "bytes",
+            "name": "sig",
+            "type": "bytes"
+          }
+        ],
+        "internalType": "struct Periphery.PermitBatchData",
+        "name": "permit",
+        "type": "tuple"
+      },
+      {
+        "components": [
+          {
+            "internalType": "contract ERC20",
+            "name": "sellToken",
+            "type": "address"
+          },
+          {
+            "internalType": "contract ERC20",
+            "name": "buyToken",
+            "type": "address"
+          },
+          {
+            "internalType": "uint256",
+            "name": "amount",
+            "type": "uint256"
+          },
+          {
+            "internalType": "address",
+            "name": "spender",
+            "type": "address"
+          },
+          {
+            "internalType": "address payable",
+            "name": "swapTarget",
+            "type": "address"
+          },
+          {
+            "internalType": "bytes",
+            "name": "swapCallData",
+            "type": "bytes"
+          }
+        ],
+        "internalType": "struct Periphery.SwapQuote",
+        "name": "quote",
+        "type": "tuple"
       }
     ],
-    "stateMutability": "view",
+    "name": "combine",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "amt",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "payable",
     "type": "function"
   },
   {
@@ -414,6 +703,19 @@
     "outputs": [
       {
         "internalType": "contract Divider",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "exchangeProxy",
+    "outputs": [
+      {
+        "internalType": "address",
         "name": "",
         "type": "address"
       }
@@ -463,79 +765,117 @@
     "inputs": [
       {
         "internalType": "address",
-        "name": "srcAdapter",
+        "name": "adapter",
         "type": "address"
+      },
+      {
+        "internalType": "uint256",
+        "name": "maturity",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "amt",
+        "type": "uint256"
       },
       {
         "internalType": "address",
-        "name": "dstAdapter",
+        "name": "receiver",
         "type": "address"
       },
       {
-        "internalType": "uint256",
-        "name": "srcMaturity",
-        "type": "uint256"
+        "components": [
+          {
+            "components": [
+              {
+                "components": [
+                  {
+                    "internalType": "contract ERC20",
+                    "name": "token",
+                    "type": "address"
+                  },
+                  {
+                    "internalType": "uint256",
+                    "name": "amount",
+                    "type": "uint256"
+                  }
+                ],
+                "internalType": "struct IPermit2.TokenPermissions",
+                "name": "permitted",
+                "type": "tuple"
+              },
+              {
+                "internalType": "uint256",
+                "name": "nonce",
+                "type": "uint256"
+              },
+              {
+                "internalType": "uint256",
+                "name": "deadline",
+                "type": "uint256"
+              }
+            ],
+            "internalType": "struct IPermit2.PermitTransferFrom",
+            "name": "msg",
+            "type": "tuple"
+          },
+          {
+            "internalType": "bytes",
+            "name": "sig",
+            "type": "bytes"
+          }
+        ],
+        "internalType": "struct Periphery.PermitData",
+        "name": "permit",
+        "type": "tuple"
       },
       {
-        "internalType": "uint256",
-        "name": "dstMaturity",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint256",
-        "name": "lpBal",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint256[]",
-        "name": "minAmountsOut",
-        "type": "uint256[]"
-      },
-      {
-        "internalType": "uint256",
-        "name": "minAccepted",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint8",
-        "name": "mode",
-        "type": "uint8"
-      },
-      {
-        "internalType": "bool",
-        "name": "intoTarget",
-        "type": "bool"
-      },
-      {
-        "internalType": "uint256",
-        "name": "minBptOut",
-        "type": "uint256"
+        "components": [
+          {
+            "internalType": "contract ERC20",
+            "name": "sellToken",
+            "type": "address"
+          },
+          {
+            "internalType": "contract ERC20",
+            "name": "buyToken",
+            "type": "address"
+          },
+          {
+            "internalType": "uint256",
+            "name": "amount",
+            "type": "uint256"
+          },
+          {
+            "internalType": "address",
+            "name": "spender",
+            "type": "address"
+          },
+          {
+            "internalType": "address payable",
+            "name": "swapTarget",
+            "type": "address"
+          },
+          {
+            "internalType": "bytes",
+            "name": "swapCallData",
+            "type": "bytes"
+          }
+        ],
+        "internalType": "struct Periphery.SwapQuote",
+        "name": "quote",
+        "type": "tuple"
       }
     ],
-    "name": "migrateLiquidity",
+    "name": "issue",
     "outputs": [
       {
         "internalType": "uint256",
-        "name": "tAmount",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint256",
-        "name": "issued",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint256",
-        "name": "lpShares",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint256",
-        "name": "ptBal",
+        "name": "uBal",
         "type": "uint256"
       }
     ],
-    "stateMutability": "nonpayable",
+    "stateMutability": "payable",
     "type": "function"
   },
   {
@@ -597,10 +937,10 @@
   },
   {
     "inputs": [],
-    "name": "poolManager",
+    "name": "permit2",
     "outputs": [
       {
-        "internalType": "contract PoolManager",
+        "internalType": "contract IPermit2",
         "name": "",
         "type": "address"
       }
@@ -626,26 +966,126 @@
         "type": "uint256"
       },
       {
-        "internalType": "uint256[]",
-        "name": "minAmountsOut",
-        "type": "uint256[]"
-      },
-      {
-        "internalType": "uint256",
-        "name": "minAccepted",
-        "type": "uint256"
+        "components": [
+          {
+            "internalType": "uint256",
+            "name": "minAccepted",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256[]",
+            "name": "minAmountsOut",
+            "type": "uint256[]"
+          },
+          {
+            "internalType": "uint256",
+            "name": "deadline",
+            "type": "uint256"
+          }
+        ],
+        "internalType": "struct Periphery.RemoveLiquidityParams",
+        "name": "params",
+        "type": "tuple"
       },
       {
         "internalType": "bool",
-        "name": "intoTarget",
+        "name": "swapPTs",
         "type": "bool"
+      },
+      {
+        "internalType": "address",
+        "name": "receiver",
+        "type": "address"
+      },
+      {
+        "components": [
+          {
+            "components": [
+              {
+                "components": [
+                  {
+                    "internalType": "contract ERC20",
+                    "name": "token",
+                    "type": "address"
+                  },
+                  {
+                    "internalType": "uint256",
+                    "name": "amount",
+                    "type": "uint256"
+                  }
+                ],
+                "internalType": "struct IPermit2.TokenPermissions",
+                "name": "permitted",
+                "type": "tuple"
+              },
+              {
+                "internalType": "uint256",
+                "name": "nonce",
+                "type": "uint256"
+              },
+              {
+                "internalType": "uint256",
+                "name": "deadline",
+                "type": "uint256"
+              }
+            ],
+            "internalType": "struct IPermit2.PermitTransferFrom",
+            "name": "msg",
+            "type": "tuple"
+          },
+          {
+            "internalType": "bytes",
+            "name": "sig",
+            "type": "bytes"
+          }
+        ],
+        "internalType": "struct Periphery.PermitData",
+        "name": "permit",
+        "type": "tuple"
+      },
+      {
+        "components": [
+          {
+            "internalType": "contract ERC20",
+            "name": "sellToken",
+            "type": "address"
+          },
+          {
+            "internalType": "contract ERC20",
+            "name": "buyToken",
+            "type": "address"
+          },
+          {
+            "internalType": "uint256",
+            "name": "amount",
+            "type": "uint256"
+          },
+          {
+            "internalType": "address",
+            "name": "spender",
+            "type": "address"
+          },
+          {
+            "internalType": "address payable",
+            "name": "swapTarget",
+            "type": "address"
+          },
+          {
+            "internalType": "bytes",
+            "name": "swapCallData",
+            "type": "bytes"
+          }
+        ],
+        "internalType": "struct Periphery.SwapQuote",
+        "name": "quote",
+        "type": "tuple"
       }
     ],
     "name": "removeLiquidity",
     "outputs": [
       {
         "internalType": "uint256",
-        "name": "tBal",
+        "name": "amt",
         "type": "uint256"
       },
       {
@@ -654,56 +1094,7 @@
         "type": "uint256"
       }
     ],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "address",
-        "name": "adapter",
-        "type": "address"
-      },
-      {
-        "internalType": "uint256",
-        "name": "maturity",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint256",
-        "name": "lpBal",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint256[]",
-        "name": "minAmountsOut",
-        "type": "uint256[]"
-      },
-      {
-        "internalType": "uint256",
-        "name": "minAccepted",
-        "type": "uint256"
-      },
-      {
-        "internalType": "bool",
-        "name": "intoTarget",
-        "type": "bool"
-      }
-    ],
-    "name": "removeLiquidityAndUnwrapTarget",
-    "outputs": [
-      {
-        "internalType": "uint256",
-        "name": "uBal",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint256",
-        "name": "ptBal",
-        "type": "uint256"
-      }
-    ],
-    "stateMutability": "nonpayable",
+    "stateMutability": "payable",
     "type": "function"
   },
   {
@@ -746,19 +1137,6 @@
     "inputs": [
       {
         "internalType": "address",
-        "name": "newPoolManager",
-        "type": "address"
-      }
-    ],
-    "name": "setPoolManager",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "address",
         "name": "newSpaceFactory",
         "type": "address"
       }
@@ -779,6 +1157,123 @@
       }
     ],
     "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "adapter",
+        "type": "address"
+      },
+      {
+        "internalType": "uint256",
+        "name": "maturity",
+        "type": "uint256"
+      },
+      {
+        "internalType": "bool",
+        "name": "withPool",
+        "type": "bool"
+      },
+      {
+        "components": [
+          {
+            "components": [
+              {
+                "components": [
+                  {
+                    "internalType": "contract ERC20",
+                    "name": "token",
+                    "type": "address"
+                  },
+                  {
+                    "internalType": "uint256",
+                    "name": "amount",
+                    "type": "uint256"
+                  }
+                ],
+                "internalType": "struct IPermit2.TokenPermissions",
+                "name": "permitted",
+                "type": "tuple"
+              },
+              {
+                "internalType": "uint256",
+                "name": "nonce",
+                "type": "uint256"
+              },
+              {
+                "internalType": "uint256",
+                "name": "deadline",
+                "type": "uint256"
+              }
+            ],
+            "internalType": "struct IPermit2.PermitTransferFrom",
+            "name": "msg",
+            "type": "tuple"
+          },
+          {
+            "internalType": "bytes",
+            "name": "sig",
+            "type": "bytes"
+          }
+        ],
+        "internalType": "struct Periphery.PermitData",
+        "name": "permit",
+        "type": "tuple"
+      },
+      {
+        "components": [
+          {
+            "internalType": "contract ERC20",
+            "name": "sellToken",
+            "type": "address"
+          },
+          {
+            "internalType": "contract ERC20",
+            "name": "buyToken",
+            "type": "address"
+          },
+          {
+            "internalType": "uint256",
+            "name": "amount",
+            "type": "uint256"
+          },
+          {
+            "internalType": "address",
+            "name": "spender",
+            "type": "address"
+          },
+          {
+            "internalType": "address payable",
+            "name": "swapTarget",
+            "type": "address"
+          },
+          {
+            "internalType": "bytes",
+            "name": "swapCallData",
+            "type": "bytes"
+          }
+        ],
+        "internalType": "struct Periphery.SwapQuote",
+        "name": "quote",
+        "type": "tuple"
+      }
+    ],
+    "name": "sponsorSeries",
+    "outputs": [
+      {
+        "internalType": "address",
+        "name": "pt",
+        "type": "address"
+      },
+      {
+        "internalType": "address",
+        "name": "yt",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "payable",
     "type": "function"
   },
   {
@@ -829,24 +1324,117 @@
       },
       {
         "internalType": "uint256",
-        "name": "ptBal",
+        "name": "amt",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "deadline",
         "type": "uint256"
       },
       {
         "internalType": "uint256",
         "name": "minAccepted",
         "type": "uint256"
+      },
+      {
+        "internalType": "address",
+        "name": "receiver",
+        "type": "address"
+      },
+      {
+        "components": [
+          {
+            "components": [
+              {
+                "components": [
+                  {
+                    "internalType": "contract ERC20",
+                    "name": "token",
+                    "type": "address"
+                  },
+                  {
+                    "internalType": "uint256",
+                    "name": "amount",
+                    "type": "uint256"
+                  }
+                ],
+                "internalType": "struct IPermit2.TokenPermissions",
+                "name": "permitted",
+                "type": "tuple"
+              },
+              {
+                "internalType": "uint256",
+                "name": "nonce",
+                "type": "uint256"
+              },
+              {
+                "internalType": "uint256",
+                "name": "deadline",
+                "type": "uint256"
+              }
+            ],
+            "internalType": "struct IPermit2.PermitTransferFrom",
+            "name": "msg",
+            "type": "tuple"
+          },
+          {
+            "internalType": "bytes",
+            "name": "sig",
+            "type": "bytes"
+          }
+        ],
+        "internalType": "struct Periphery.PermitData",
+        "name": "permit",
+        "type": "tuple"
+      },
+      {
+        "components": [
+          {
+            "internalType": "contract ERC20",
+            "name": "sellToken",
+            "type": "address"
+          },
+          {
+            "internalType": "contract ERC20",
+            "name": "buyToken",
+            "type": "address"
+          },
+          {
+            "internalType": "uint256",
+            "name": "amount",
+            "type": "uint256"
+          },
+          {
+            "internalType": "address",
+            "name": "spender",
+            "type": "address"
+          },
+          {
+            "internalType": "address payable",
+            "name": "swapTarget",
+            "type": "address"
+          },
+          {
+            "internalType": "bytes",
+            "name": "swapCallData",
+            "type": "bytes"
+          }
+        ],
+        "internalType": "struct Periphery.SwapQuote",
+        "name": "quote",
+        "type": "tuple"
       }
     ],
-    "name": "swapPTsForTarget",
+    "name": "swapForPTs",
     "outputs": [
       {
         "internalType": "uint256",
-        "name": "tBal",
+        "name": "ptBal",
         "type": "uint256"
       }
     ],
-    "stateMutability": "nonpayable",
+    "stateMutability": "payable",
     "type": "function"
   },
   {
@@ -863,75 +1451,12 @@
       },
       {
         "internalType": "uint256",
-        "name": "ptBal",
+        "name": "amt",
         "type": "uint256"
       },
       {
         "internalType": "uint256",
-        "name": "minAccepted",
-        "type": "uint256"
-      }
-    ],
-    "name": "swapPTsForUnderlying",
-    "outputs": [
-      {
-        "internalType": "uint256",
-        "name": "uBal",
-        "type": "uint256"
-      }
-    ],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "address",
-        "name": "adapter",
-        "type": "address"
-      },
-      {
-        "internalType": "uint256",
-        "name": "maturity",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint256",
-        "name": "tBal",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint256",
-        "name": "minAccepted",
-        "type": "uint256"
-      }
-    ],
-    "name": "swapTargetForPTs",
-    "outputs": [
-      {
-        "internalType": "uint256",
-        "name": "ptBal",
-        "type": "uint256"
-      }
-    ],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "address",
-        "name": "adapter",
-        "type": "address"
-      },
-      {
-        "internalType": "uint256",
-        "name": "maturity",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint256",
-        "name": "targetIn",
+        "name": "deadline",
         "type": "uint256"
       },
       {
@@ -941,11 +1466,99 @@
       },
       {
         "internalType": "uint256",
-        "name": "minOut",
+        "name": "minAccepted",
         "type": "uint256"
+      },
+      {
+        "internalType": "address",
+        "name": "receiver",
+        "type": "address"
+      },
+      {
+        "components": [
+          {
+            "components": [
+              {
+                "components": [
+                  {
+                    "internalType": "contract ERC20",
+                    "name": "token",
+                    "type": "address"
+                  },
+                  {
+                    "internalType": "uint256",
+                    "name": "amount",
+                    "type": "uint256"
+                  }
+                ],
+                "internalType": "struct IPermit2.TokenPermissions",
+                "name": "permitted",
+                "type": "tuple"
+              },
+              {
+                "internalType": "uint256",
+                "name": "nonce",
+                "type": "uint256"
+              },
+              {
+                "internalType": "uint256",
+                "name": "deadline",
+                "type": "uint256"
+              }
+            ],
+            "internalType": "struct IPermit2.PermitTransferFrom",
+            "name": "msg",
+            "type": "tuple"
+          },
+          {
+            "internalType": "bytes",
+            "name": "sig",
+            "type": "bytes"
+          }
+        ],
+        "internalType": "struct Periphery.PermitData",
+        "name": "permit",
+        "type": "tuple"
+      },
+      {
+        "components": [
+          {
+            "internalType": "contract ERC20",
+            "name": "sellToken",
+            "type": "address"
+          },
+          {
+            "internalType": "contract ERC20",
+            "name": "buyToken",
+            "type": "address"
+          },
+          {
+            "internalType": "uint256",
+            "name": "amount",
+            "type": "uint256"
+          },
+          {
+            "internalType": "address",
+            "name": "spender",
+            "type": "address"
+          },
+          {
+            "internalType": "address payable",
+            "name": "swapTarget",
+            "type": "address"
+          },
+          {
+            "internalType": "bytes",
+            "name": "swapCallData",
+            "type": "bytes"
+          }
+        ],
+        "internalType": "struct Periphery.SwapQuote",
+        "name": "quote",
+        "type": "tuple"
       }
     ],
-    "name": "swapTargetForYTs",
+    "name": "swapForYTs",
     "outputs": [
       {
         "internalType": "uint256",
@@ -958,7 +1571,7 @@
         "type": "uint256"
       }
     ],
-    "stateMutability": "nonpayable",
+    "stateMutability": "payable",
     "type": "function"
   },
   {
@@ -975,24 +1588,117 @@
       },
       {
         "internalType": "uint256",
-        "name": "uBal",
+        "name": "ptBal",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "deadline",
         "type": "uint256"
       },
       {
         "internalType": "uint256",
         "name": "minAccepted",
         "type": "uint256"
+      },
+      {
+        "internalType": "address",
+        "name": "receiver",
+        "type": "address"
+      },
+      {
+        "components": [
+          {
+            "components": [
+              {
+                "components": [
+                  {
+                    "internalType": "contract ERC20",
+                    "name": "token",
+                    "type": "address"
+                  },
+                  {
+                    "internalType": "uint256",
+                    "name": "amount",
+                    "type": "uint256"
+                  }
+                ],
+                "internalType": "struct IPermit2.TokenPermissions",
+                "name": "permitted",
+                "type": "tuple"
+              },
+              {
+                "internalType": "uint256",
+                "name": "nonce",
+                "type": "uint256"
+              },
+              {
+                "internalType": "uint256",
+                "name": "deadline",
+                "type": "uint256"
+              }
+            ],
+            "internalType": "struct IPermit2.PermitTransferFrom",
+            "name": "msg",
+            "type": "tuple"
+          },
+          {
+            "internalType": "bytes",
+            "name": "sig",
+            "type": "bytes"
+          }
+        ],
+        "internalType": "struct Periphery.PermitData",
+        "name": "permit",
+        "type": "tuple"
+      },
+      {
+        "components": [
+          {
+            "internalType": "contract ERC20",
+            "name": "sellToken",
+            "type": "address"
+          },
+          {
+            "internalType": "contract ERC20",
+            "name": "buyToken",
+            "type": "address"
+          },
+          {
+            "internalType": "uint256",
+            "name": "amount",
+            "type": "uint256"
+          },
+          {
+            "internalType": "address",
+            "name": "spender",
+            "type": "address"
+          },
+          {
+            "internalType": "address payable",
+            "name": "swapTarget",
+            "type": "address"
+          },
+          {
+            "internalType": "bytes",
+            "name": "swapCallData",
+            "type": "bytes"
+          }
+        ],
+        "internalType": "struct Periphery.SwapQuote",
+        "name": "quote",
+        "type": "tuple"
       }
     ],
-    "name": "swapUnderlyingForPTs",
+    "name": "swapPTs",
     "outputs": [
       {
         "internalType": "uint256",
-        "name": "ptBal",
+        "name": "amt",
         "type": "uint256"
       }
     ],
-    "stateMutability": "nonpayable",
+    "stateMutability": "payable",
     "type": "function"
   },
   {
@@ -1009,34 +1715,117 @@
       },
       {
         "internalType": "uint256",
-        "name": "underlyingIn",
+        "name": "ytBal",
         "type": "uint256"
       },
       {
         "internalType": "uint256",
-        "name": "targetToBorrow",
+        "name": "deadline",
         "type": "uint256"
       },
       {
         "internalType": "uint256",
-        "name": "minOut",
+        "name": "minAccepted",
         "type": "uint256"
+      },
+      {
+        "internalType": "address",
+        "name": "receiver",
+        "type": "address"
+      },
+      {
+        "components": [
+          {
+            "components": [
+              {
+                "components": [
+                  {
+                    "internalType": "contract ERC20",
+                    "name": "token",
+                    "type": "address"
+                  },
+                  {
+                    "internalType": "uint256",
+                    "name": "amount",
+                    "type": "uint256"
+                  }
+                ],
+                "internalType": "struct IPermit2.TokenPermissions",
+                "name": "permitted",
+                "type": "tuple"
+              },
+              {
+                "internalType": "uint256",
+                "name": "nonce",
+                "type": "uint256"
+              },
+              {
+                "internalType": "uint256",
+                "name": "deadline",
+                "type": "uint256"
+              }
+            ],
+            "internalType": "struct IPermit2.PermitTransferFrom",
+            "name": "msg",
+            "type": "tuple"
+          },
+          {
+            "internalType": "bytes",
+            "name": "sig",
+            "type": "bytes"
+          }
+        ],
+        "internalType": "struct Periphery.PermitData",
+        "name": "permit",
+        "type": "tuple"
+      },
+      {
+        "components": [
+          {
+            "internalType": "contract ERC20",
+            "name": "sellToken",
+            "type": "address"
+          },
+          {
+            "internalType": "contract ERC20",
+            "name": "buyToken",
+            "type": "address"
+          },
+          {
+            "internalType": "uint256",
+            "name": "amount",
+            "type": "uint256"
+          },
+          {
+            "internalType": "address",
+            "name": "spender",
+            "type": "address"
+          },
+          {
+            "internalType": "address payable",
+            "name": "swapTarget",
+            "type": "address"
+          },
+          {
+            "internalType": "bytes",
+            "name": "swapCallData",
+            "type": "bytes"
+          }
+        ],
+        "internalType": "struct Periphery.SwapQuote",
+        "name": "quote",
+        "type": "tuple"
       }
     ],
-    "name": "swapUnderlyingForYTs",
+    "name": "swapYTs",
     "outputs": [
       {
         "internalType": "uint256",
-        "name": "targetBal",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint256",
-        "name": "ytBal",
+        "name": "amt",
         "type": "uint256"
       }
     ],
-    "stateMutability": "nonpayable",
+    "stateMutability": "payable",
     "type": "function"
   },
   {
@@ -1061,7 +1850,7 @@
     "outputs": [
       {
         "internalType": "uint256",
-        "name": "tBal",
+        "name": "amt",
         "type": "uint256"
       }
     ],
@@ -1070,6 +1859,11 @@
   },
   {
     "inputs": [
+      {
+        "internalType": "address",
+        "name": "sender",
+        "type": "address"
+      },
       {
         "internalType": "address",
         "name": "adapter",
@@ -1084,13 +1878,59 @@
         "internalType": "uint256",
         "name": "ytBal",
         "type": "uint256"
+      },
+      {
+        "components": [
+          {
+            "components": [
+              {
+                "components": [
+                  {
+                    "internalType": "contract ERC20",
+                    "name": "token",
+                    "type": "address"
+                  },
+                  {
+                    "internalType": "uint256",
+                    "name": "amount",
+                    "type": "uint256"
+                  }
+                ],
+                "internalType": "struct IPermit2.TokenPermissions",
+                "name": "permitted",
+                "type": "tuple"
+              },
+              {
+                "internalType": "uint256",
+                "name": "nonce",
+                "type": "uint256"
+              },
+              {
+                "internalType": "uint256",
+                "name": "deadline",
+                "type": "uint256"
+              }
+            ],
+            "internalType": "struct IPermit2.PermitTransferFrom",
+            "name": "msg",
+            "type": "tuple"
+          },
+          {
+            "internalType": "bytes",
+            "name": "sig",
+            "type": "bytes"
+          }
+        ],
+        "internalType": "struct Periphery.PermitData",
+        "name": "permit",
+        "type": "tuple"
       }
     ],
-    "name": "swapYTsForUnderlying",
+    "name": "swapYTsForTargetHelper",
     "outputs": [
       {
         "internalType": "uint256",
-        "name": "uBal",
+        "name": "amt",
         "type": "uint256"
       }
     ],
@@ -1122,16 +1962,15 @@
         "internalType": "address",
         "name": "adapter",
         "type": "address"
-      },
-      {
-        "internalType": "bool",
-        "name": "addToPool",
-        "type": "bool"
       }
     ],
     "name": "verifyAdapter",
     "outputs": [],
     "stateMutability": "nonpayable",
     "type": "function"
+  },
+  {
+    "stateMutability": "payable",
+    "type": "receive"
   }
 ]

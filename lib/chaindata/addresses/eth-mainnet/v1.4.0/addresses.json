@@ -3,9 +3,8 @@
   "Divider": "0x86bA3E96Be68563E41c2f5769F1AF9fAf758e6E0",
   "PoolManager": "0x9BFcA4882c1D8CDE3b4f787d3d74eb0E1bb0ec1B",
   "SpaceFactory": "0x9e629751b3FE0b030C219e567156adCB70ad5541",
-  "Periphery": "0xaa17633AA5A3Cb56698838561161bdb16Cebb8E3",
+  "Periphery": "0xAe90a191999DfA22d42c2D704f4712D6eb3cB0B3",
   "EmergencyStop": "0xdC2eDFf06AF7944F4eFd22A105ac693d848Ee52f",
   "AutoRollerFactory": "0x3B0f35bDD6Da9e3b8513c58Af8Fdf231f60232E5",
   "RollerAdapterDeployer": "0x4ec9a47932b5a08b97cef9c5e7f8b88a4c170f49"
 }
-
