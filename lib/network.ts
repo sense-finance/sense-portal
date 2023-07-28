@@ -160,7 +160,7 @@ export function getProvider(network: SupportedNetworks): zeroExSeqProviders.Mult
       provider = new zeroExSeqProviders.MulticallProvider(
         new ethers.providers.AlchemyProvider(
           currentNetwork.replace(/^eth-/, ""),
-          process.env.NEXT_PUBLIC_ALCHEMY_KEY
+          process.env.ALCHEMY_KEY || process.env.NEXT_PUBLIC_ALCHEMY_KEY
         ),
         {
           timeWindow: 25,
