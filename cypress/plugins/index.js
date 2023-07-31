@@ -182,7 +182,7 @@ module.exports = (on, config) => {
       const provider = getTestnetProvider();
       const signer = provider.getSigner(userAddress);
 
-      const periphery = await getContract("Periphery");
+      const periphery = (await getContract("Periphery")).connect(signer);
 
       const version = await getVersion(SupportedNetworks.ETH_MAINNET);
       const adapterAddress = ACTIVE_SERIES.ADAPTER_ADDRESS;
@@ -197,10 +197,9 @@ module.exports = (on, config) => {
       await stake.approve(periphery.address, ethers.constants.MaxUint256).then((tx) => tx.wait());
 
       const maturity = dayjs().utc().add(3, "month").startOf("month").unix();
-      await periphery
-        .connect(signer)
-        .sponsorSeries(adapterAddress, maturity, true)
-        .then((tx) => tx.wait());
+      await periphery["sponsorSeries(address,uint256,bool)"](adapterAddress, maturity, true).then((tx) =>
+        tx.wait()
+      );
 
       await stopImpersonation(userAddress);
 
