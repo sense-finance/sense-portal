@@ -266,7 +266,7 @@
         "underlying": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
         "underlyingName": "USDC",
         "adapter": "0x529c90e6d3a1aedab9b3011196c495439d23b893",
-        "maturity": 1680307200,
+        "maturity": 1693487051,
         "issuance": 0,
         "decimals": 18,
         "mscale": null,
