@@ -1,9 +1,8 @@
 import { ethers } from "ethers";
 import { dayjs } from "@/lib/dayjs";
 import BigNumber from "bignumber.js";
-import { getAddress } from "ethers/lib/utils";
 
-import { ACCOUNTS, ACTIVE_SERIES, OWNABLE_WSTETH_ADAPTER, USDC, USDC_DECIMALS } from "../common/constants";
+import { ACCOUNTS, ACTIVE_SERIES, USDC, USDC_DECIMALS } from "../common/constants";
 import { augmentWindow, visitPage } from "../common";
 import { forkNetwork, getSigner } from "../common/provider";
 import { MATURITY_FORMAT, SupportedNetworks } from "@/lib/constants";
