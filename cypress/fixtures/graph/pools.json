@@ -2,6 +2,81 @@
   "data": {
     "pools": [
       {
+        "poolId": "0xd0f001dbc3b5c3cfd5d2584f8c2cbd998c4d61e10002000000000000000005ae",
+        "address": "0xd0f001dbc3b5c3cfd5d2584f8c2cbd998c4d61e1",
+        "decimals": 18,
+        "impliedRate": "4.809591478179742",
+        "pTBalance": "71.877554895235292297",
+        "targetBalance": "166.962763173692809442",
+        "initScale": "1.133636644187815675",
+        "underlyingVolume": "0",
+        "lpShareTotalSupply": "260.842677299276490037",
+        "ts": "0.000000002640612622",
+        "series": {
+            "id": "0x66e1ad7cda66a0b291aec63f3dbd8cb9eaf76680-1696118400",
+            "target": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+            "pt": "0x7c9345636b1289b520831e0bab4d4a011d518186",
+            "yt": "0xe688e45e112935335994f4b4301bf9e63f63928d",
+            "targetName": "wstETH",
+            "underlying": "0xae7ab96520de3a18e5e111b5eaab095312d7fe84",
+            "underlyingName": "stETH",
+            "adapter": "0x66e1ad7cda66a0b291aec63f3dbd8cb9eaf76680",
+            "maturity": 1696118400,
+            "issuance": 0,
+            "decimals": 18,
+            "mscale": null,
+            "issuanceFee": "0",
+            "adapterMeta": {
+            "id": "0x66e1ad7cda66a0b291aec63f3dbd8cb9eaf76680",
+            "deployer": "0x24ed44f9da91af503c963de323c46e5bf7b5dc9f",
+            "number": "12",
+            "target": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+            "verified": true
+            }
+        },
+        "rlv": {
+            "id": "0xeb9e7e1f892bb2931e8c319d6f10fdf147090818",
+            "cooldown": "345600",
+            "lastSettle": "1688158895",
+            "targetDurationMonths": 3,
+            "isOnCooldown": false,
+            "pool": {
+            "poolId": "0xd0f001dbc3b5c3cfd5d2584f8c2cbd998c4d61e10002000000000000000005ae",
+            "address": "0xd0f001dbc3b5c3cfd5d2584f8c2cbd998c4d61e1",
+            "decimals": 18,
+            "impliedRate": "4.809591478179742",
+            "pTBalance": "71.877554895235292297",
+            "targetBalance": "166.962763173692809442",
+            "initScale": "1.133636644187815675",
+            "underlyingVolume": "0",
+            "lpShareTotalSupply": "260.842677299276490037",
+            "ts": "0.000000002640612622",
+            "series": {
+                "id": "0x66e1ad7cda66a0b291aec63f3dbd8cb9eaf76680-1696118400",
+                "target": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+                "pt": "0x7c9345636b1289b520831e0bab4d4a011d518186",
+                "yt": "0xe688e45e112935335994f4b4301bf9e63f63928d",
+                "targetName": "wstETH",
+                "underlying": "0xae7ab96520de3a18e5e111b5eaab095312d7fe84",
+                "underlyingName": "stETH",
+                "adapter": "0x66e1ad7cda66a0b291aec63f3dbd8cb9eaf76680",
+                "maturity": 1696118400,
+                "issuance": 0,
+                "decimals": 18,
+                "mscale": null,
+                "issuanceFee": "0",
+                "adapterMeta": {
+                "id": "0x66e1ad7cda66a0b291aec63f3dbd8cb9eaf76680",
+                "deployer": "0x24ed44f9da91af503c963de323c46e5bf7b5dc9f",
+                "number": "12",
+                "target": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+                "verified": true
+                }
+            }
+            }
+        }
+      },
+      {
         "poolId": "0x000b87c8a4c6cbcef7a2577e8aa0dc134c67c3d8000200000000000000000178",
         "address": "0x000b87c8a4c6cbcef7a2577e8aa0dc134c67c3d8",
         "decimals": 18,
