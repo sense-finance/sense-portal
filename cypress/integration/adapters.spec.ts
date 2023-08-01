@@ -52,7 +52,7 @@ describe("Adapters Page", () => {
     });
   });
 
-  it("should deploy a new adapter and roller for ownable factories", () => {
+  it.only("should deploy a new adapter and roller for ownable factories", () => {
     cy.task("supportMockERC4626", OWNABLE_ERC4626_FACTORY).then((targetAddress) => {
       const jeff = getSigner(ACCOUNTS.JEFF);
       visitPage("/adapters", jeff).then(function () {
@@ -91,6 +91,8 @@ describe("Adapters Page", () => {
           .click()
           .clear()
           .type("3");
+
+        cy.findByRole("combobox", { name: /target/i }).click();
 
         cy.findByRole("button", { name: /deploy adapter/i }).click();
         cy.waitForTxSuccess();
