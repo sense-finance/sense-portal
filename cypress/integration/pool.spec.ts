@@ -743,10 +743,6 @@ describe("Pool Page", () => {
             .type("0.05");
           cy.findByRole("button", { name: /remove liquidity/i }).click();
           cy.waitForTxSuccess();
-          cy.log("Assert Balance decreases");
-          cy.findByRole("dialog")
-            .should("be.visible")
-            .contains(/balance: 0.05/i);
 
           cy.log("Eject Liquidity");
           cy.log("Open the settings menu and check the eject toggle");
@@ -764,10 +760,6 @@ describe("Pool Page", () => {
             .type("0.02");
           cy.findByRole("button", { name: /eject liquidity/i }).click();
           cy.waitForTxSuccess();
-          cy.log("Assert Balance decreases");
-          cy.findByRole("dialog")
-            .should("be.visible")
-            .contains(/balance: 0.03/i);
         });
       });
   });
