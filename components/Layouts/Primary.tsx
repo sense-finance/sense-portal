@@ -9,6 +9,7 @@ import Icon from "../Icon";
 import Header from "../Header";
 import { getNetwork, isNetworkSupported } from "@/lib/network";
 import { SupportedNetworks, DEFAULT_NETWORK } from "@/lib/constants";
+import Banner from "../Banner";
 
 type Props = {
   home?: boolean;
@@ -102,6 +103,7 @@ export default function PrimaryLayout({
               // mx: 8,
             }}
           >
+            <Banner />
             <Header />
 
             <Flex
