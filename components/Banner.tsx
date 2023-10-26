@@ -33,18 +33,7 @@ export default function Banner(props: BannerProps): JSX.Element {
             color: "black",
           }}
         >
-          Sense V1 will be sunsetting by the end of Q4 2023. While contracts will remain functional in a
-          permissionless manner, there will be no support for the Portal UI. Consider withdrawing any position
-          you may have. For more info, check out our post{" "}
-          <a
-            sx={{ color: "#45a6ff", textDecoration: "none" }}
-            href="https://medium.com/sensefinance"
-            target="_blank"
-            rel="noreferrer"
-          >
-            <b>here</b>
-          </a>
-          .
+          The Sense Project is winding down and the UI will be deprecated in Q4 2023. We encourage users to withdraw any remaining funds via the existing <a sx={{ color: "#45a6ff", textDecoration: "none"}} href="https://app.sense.finance/eth-mainnet" target="_blank" rel="noopener noreferrer">Portal UI</a> by December 1, 2023. For more info, check out our <a sx={{ color: "#45a6ff", textDecoration: "none"}} href="https://medium.com/sensefinance" target="_blank" rel="noopener noreferrer">pinned post</a>.
         </Text>
       </Box>
     </Box>
